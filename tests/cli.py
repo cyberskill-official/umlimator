@@ -2646,7 +2646,7 @@ if part("audit 54 tools"):
     # audit 54: the map-repo skill's pin moved to v0.43.0 and v0.44.0 with plugin.json kept at 0.1.15, so Claude Code offered no
     # update and installed skills ran the 0.42.0 pin; each pin is recorded here with the plugin version it shipped in, so a pin
     # move without a version bump fails until both are recorded
-    shipped = {"2026.12.1-0000000": "2026.12.1"}
+    shipped = {"2026.12.1-468ae25": "2026.12.1"}
     launcher = (ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py").read_text(encoding="utf-8")
     pin = re.search(r'REF, SHA = "([^"]+)"', launcher).group(1)
     plugin = json.loads((ROOT / "plugins" / "umlimator" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
