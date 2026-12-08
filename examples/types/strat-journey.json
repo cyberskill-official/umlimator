@@ -1,0 +1,82 @@
+{
+ "schemaVersion": 2,
+ "title": "Shopper journey map",
+ "root": "journey",
+ "nodes": [
+  {
+   "id": "st1",
+   "type": "strat.Stage",
+   "label": "Discovery"
+  },
+  {
+   "id": "st2",
+   "type": "strat.Stage",
+   "label": "Checkout"
+  },
+  {
+   "id": "st3",
+   "type": "strat.Stage",
+   "label": "Delivery"
+  },
+  {
+   "id": "sp1",
+   "type": "strat.Step",
+   "label": "Search Book",
+   "parent": "st1",
+   "props": {
+    "score": 3,
+    "actor": "Shopper"
+   }
+  },
+  {
+   "id": "sp2",
+   "type": "strat.Step",
+   "label": "3DS Challenge",
+   "parent": "st2",
+   "props": {
+    "score": -2,
+    "painPoint": true,
+    "actor": "Shopper"
+   }
+  },
+  {
+   "id": "sp3",
+   "type": "strat.Step",
+   "label": "Parcel Arrives",
+   "parent": "st3",
+   "props": {
+    "score": 4,
+    "actor": "Shopper"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "strat.Flow",
+   "from": "sp1",
+   "to": "sp2"
+  },
+  {
+   "id": "f2",
+   "type": "strat.Flow",
+   "from": "sp2",
+   "to": "sp3"
+  }
+ ],
+ "views": [
+  {
+   "id": "journey",
+   "title": "Shopper journey map",
+   "diagram": "strat.journey",
+   "nodeIds": [
+    "st1",
+    "st2",
+    "st3",
+    "sp1",
+    "sp2",
+    "sp3"
+   ]
+  }
+ ]
+}

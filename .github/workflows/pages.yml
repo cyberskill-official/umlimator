@@ -1,0 +1,115 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'examples/**'
+      - 'icons/**'
+      - 'lib/**'
+      - 'tools/gallery.mjs'
+      - 'tools/gallery.json'
+      - 'tools/linkcheck.mjs'
+      - 'umlimator*.py'
+      - 'package.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # The documentation site and every example model's page and pictures are built and published
+  # on GitHub Pages (cyberskill-official.github.io/umlimator).
+  site:
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Vendors' icons show on the Pages site only once their terms are accepted by pin in icons/packs.json.
+      - name: Fetch the cloud icon packs, their terms accepted
+        env:
+          UMLIMATOR_ICON_CACHE: ${{ runner.temp }}/icons
+        run: |
+          for a in gcp@2026-11-14 azure@V25 aws@2026-07-31; do
+            python3 umlimator.py pack fetch "${a%@*}" --accept-terms "$a" || echo "::warning::the ${a%@*} pack was not fetched; the site draws its glyphs"
+          done
+
+      - name: Build the example site assets
+        env:
+          UMLIMATOR_ICON_CACHE: ${{ runner.temp }}/icons
+        run: |
+          mkdir -p _site/examples
+          cp -r lib icons _site/
+          cp examples/*.json examples/*.html examples/*.js examples/*.mjs examples/README.md _site/examples/
+          cp -r examples/traces _site/examples/
+          for m in examples/*.json; do
+            n=$(basename "$m" .json)
+            python3 umlimator.py render "$m" --out "_site/examples/$n.html" --no-check --docs "$(node tools/gallery.mjs --docs-of "$m")"
+            python3 umlimator.py stills "_site/examples/$n.html" --out "_site/examples/stills/$n"
+            python3 umlimator.py pdf "_site/examples/$n.html" --out "_site/examples/$n.pdf"
+            for s in $(python3 -I -c "import json, sys; print(' '.join(s['id'] for s in json.load(open(sys.argv[1])).get('stories', [])))" "$m"); do
+              python3 umlimator.py record "_site/examples/$n.html" --story "$s" --out "_site/examples/stills/$n/story-$s.png"
+            done
+          done
+          mkdir -p _site/examples/types
+          cp examples/types/*.json _site/examples/types/
+          for m in examples/types/*.json; do
+            n=$(basename "$m" .json)
+            python3 umlimator.py render "$m" --out "_site/examples/types/$n.html" --no-check --docs "$(node tools/gallery.mjs --docs-of "$m")"
+            python3 umlimator.py stills "_site/examples/types/$n.html" --out "_site/examples/types/stills/$n"
+            python3 umlimator.py pdf "_site/examples/types/$n.html" --out "_site/examples/types/$n.pdf"
+          done
+
+      - name: Build the documentation site
+        run: |
+          npm ci --prefix docs
+          npm --prefix docs run build
+          cp -r docs/.vitepress/dist/. _site/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          retention-days: 1
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  site-links:
+    needs: site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Every internal link and frame of the deployed site answers 200
+        env:
+          URL: ${{ needs.site.outputs.url }}
+        run: node tools/linkcheck.mjs "$URL"

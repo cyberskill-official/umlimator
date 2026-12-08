@@ -1,0 +1,50 @@
+{
+ "schemaVersion": 2,
+ "title": "Requirement, minimal",
+ "nodes": [
+  {
+   "id": "need",
+   "type": "sysml.Requirement",
+   "label": "Delivery",
+   "props": {
+    "reqId": "N-1",
+    "text": "The cargo bike shall carry book orders to local customers."
+   }
+  },
+  {
+   "id": "lock",
+   "type": "sysml.Requirement",
+   "label": "Lock",
+   "parent": "need",
+   "props": {
+    "reqId": "N-1.1",
+    "text": "The cargo box shall lock the parcels in."
+   }
+  },
+  {
+   "id": "cargo-box",
+   "type": "sysml.Block",
+   "label": "CargoBox"
+  }
+ ],
+ "edges": [
+  {
+   "id": "cargo-box-satisfies-lock",
+   "type": "sysml.Satisfy",
+   "from": "cargo-box",
+   "to": "lock"
+  }
+ ],
+ "views": [
+  {
+   "id": "v",
+   "diagram": "sysml.requirement",
+   "title": "Minimal",
+   "nodeIds": [
+    "need",
+    "lock",
+    "cargo-box"
+   ]
+  }
+ ]
+}

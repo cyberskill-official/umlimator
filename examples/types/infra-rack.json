@@ -1,0 +1,78 @@
+{
+ "schemaVersion": 2,
+ "title": "Datacenter rack elevation",
+ "root": "rack",
+ "nodes": [
+  {
+   "id": "cab",
+   "type": "rack.Cabinet",
+   "label": "Rack A1",
+   "props": {
+    "totalU": 12,
+    "location": "DC-West"
+   }
+  },
+  {
+   "id": "sw",
+   "type": "rack.Device",
+   "label": "ToR Switch",
+   "parent": "cab",
+   "props": {
+    "deviceType": "switch",
+    "uStart": 10,
+    "uHeight": 2,
+    "powerW": 250
+   }
+  },
+  {
+   "id": "srv",
+   "type": "rack.Device",
+   "label": "Compute-01",
+   "parent": "cab",
+   "props": {
+    "deviceType": "server",
+    "uStart": 5,
+    "uHeight": 2,
+    "powerW": 600
+   }
+  },
+  {
+   "id": "ups",
+   "type": "rack.Device",
+   "label": "UPS-01",
+   "parent": "cab",
+   "props": {
+    "deviceType": "ups",
+    "uStart": 1,
+    "uHeight": 3,
+    "powerW": 100
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "rack.Link",
+   "from": "srv",
+   "to": "sw",
+   "label": "25GbE",
+   "props": {
+    "speed": "25G",
+    "media": "fiber"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "rack",
+   "title": "Rack A1 elevation",
+   "diagram": "infra.rack",
+   "nodeIds": [
+    "cab",
+    "sw",
+    "srv",
+    "ups"
+   ]
+  }
+ ]
+}

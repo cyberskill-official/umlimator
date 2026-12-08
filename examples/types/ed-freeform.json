@@ -1,0 +1,64 @@
+{
+ "schemaVersion": 2,
+ "title": "Architecture whiteboard",
+ "root": "freeform",
+ "nodes": [
+  {
+   "id": "fr",
+   "type": "ed.Frame",
+   "label": "Checkout Workshop",
+   "props": {
+    "x": 40,
+    "y": 40,
+    "w": 380,
+    "h": 200
+   }
+  },
+  {
+   "id": "st1",
+   "type": "ed.Sticky",
+   "label": "Async Stock Hold",
+   "parent": "fr",
+   "props": {
+    "x": 70,
+    "y": 90,
+    "w": 140,
+    "h": 90,
+    "tone": "amber"
+   }
+  },
+  {
+   "id": "cd1",
+   "type": "ed.Card",
+   "label": "ADR-014 Adopted",
+   "parent": "fr",
+   "props": {
+    "x": 240,
+    "y": 90,
+    "w": 150,
+    "h": 90
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "ed.Connector",
+   "from": "st1",
+   "to": "cd1",
+   "label": "ratified"
+  }
+ ],
+ "views": [
+  {
+   "id": "freeform",
+   "title": "Architecture whiteboard",
+   "diagram": "ed.freeform",
+   "nodeIds": [
+    "fr",
+    "st1",
+    "cd1"
+   ]
+  }
+ ]
+}

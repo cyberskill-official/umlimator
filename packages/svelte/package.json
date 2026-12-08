@@ -1,0 +1,32 @@
+{
+  "name": "@cyberskill/umlimator-svelte",
+  "version": "2026.12.1",
+  "description": "Official zero-dependency, SSR-safe Svelte action and component for Umlimator diagrams.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "svelte": "./UmlimatorDiagram.svelte",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./UmlimatorDiagram.svelte": "./UmlimatorDiagram.svelte"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "UmlimatorDiagram.svelte",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "svelte": "^4.0.0 || ^5.0.0",
+    "@cyberskill/umlimator": ">=2026.12.1"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  }
+}

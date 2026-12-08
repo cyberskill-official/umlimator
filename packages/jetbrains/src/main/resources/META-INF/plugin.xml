@@ -1,0 +1,19 @@
+<idea-plugin>
+    <id>com.umlimator.jetbrains</id>
+    <name>Umlimator Architecture Diagrams</name>
+    <vendor email="support@cyberskill.world" url="https://github.com/cyberskill-official">CyberSkill</vendor>
+    <description><![CDATA[
+        Interactive offline architecture and semantic diagram preview for .umlimator and .umlimator.json models
+        using JetBrains JCEF with live file sync and click-to-source navigation.
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.json</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <toolWindow id="Umlimator"
+                    anchor="right"
+                    factoryClass="com.umlimator.UmlimatorToolWindowFactory"
+                    canCloseContents="false"/>
+    </extensions>
+</idea-plugin>

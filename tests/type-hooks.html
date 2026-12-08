@@ -1,0 +1,432 @@
+<!doctype html>
+<!-- A type's definition on the canvas (notes/spike-sequence.md §1, tests/embed.py): a relationship picker entry's `props`
+     are copied onto the new line, a type's `edits.connect` gives the commands a new line emits, and a type's `layout.run`
+     and `draw` layers reach the picture. The canvas hooks (3.4, notes/stage-3.md §5.1), with src/typed/edit.js loaded: on a
+     stand-in sequence type with a palette, slots and geo.order, each of connect, moveTo, wrap, add and remove is called by
+     pointer and by keyboard, with the slot the gesture names, and the edit event carries what it returns; { error } emits
+     nothing and is said; a line to itself is drawn; a fragment shows its properties and members. 4.1's typed engine
+     (notes/stage-4.md §4.2, §6.3, §12.1), on a stand-in type with an ellipse, a diamond, a bar, a 20 px circle and a state
+     whose regions are boxes with a member's id: every line end on its shape's outline within 1 px under three fonts; F2 on a
+     line calls edits.rename by key and by a double-click; F2 on a diamond opens a field 120 px wide at least; a region box
+     is selected as a container, and a drop into it emits reparent to the region; a hook's { pick, then } opens the picker
+     and applies the choice; a name: false entry is added with no name field; V emits set opensView; moveTo's at holds
+     geo. 5.2 (notes/stage-5.md §12.1, §6), on a stand-in type: edits.member on the panel's member rows by Enter and by a
+     change, edits.key on a selection by pointer and by its ring, each result emitted, said, refused or picked, a null left to
+     the panel's member.add and member.edit or the canvas's own key; a node whose id holds "->" selected, renamed and deleted
+     through rename and remove. Imports src/ to register test types. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lib/umlimator-theme.css">
+<title>umlimator type hooks test</title>
+<body style="margin:0">
+<div id="m" style="width:1100px;height:680px"></div>
+<script type="module">
+import { render } from '../src/canvas/render.js';
+import { registerDiagramType } from '../src/core/registry.js';
+import { apply } from '../src/core/apply.js';
+import '../src/uml/frame.js'; // SHAPE.lifeline and SHAPE.frame, the stand-in's heads and fragments
+import '../src/typed/edit.js'; // TYPED.edit: the type's hooks on the canvas (3.4)
+import { SHAPE, boxOut, r2 } from '../src/draw/shapes.js';
+import { esc } from '../src/core/text.js';
+import { layoutTyped } from '../src/typed/layout.js';
+import { ownersOn, readingOrder } from '../src/uml/owners.js';
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+registerDiagramType('test.props', { elements: [{ type: 'test.Box', label: 'Box' }],
+  lines: [{ type: 'test.Msg', label: 'Call', props: { sort: 'call' } }, { type: 'test.Msg', label: 'Reply', props: { sort: 'reply' } }] });
+let asked = null;
+registerDiagramType('test.hooks', { elements: [{ type: 'test.Box', label: 'Box' }], lines: [{ type: 'test.Msg', label: 'Call', props: { sort: 'call' } }],
+  edits: { connect(model, view, from, to, at, line) { asked = { views: model.views.length, view: view.id, from, to, at, line: line.label };
+    return [{ op: 'add', element: { id: 'msg1', type: line.type, from, to, props: { ...line.props } }, view: view.id, index: 0, in: 'view' }]; } },
+  layout: { run(model, view) { const nodes = view.nodeIds.map((id, i) => ({ id, label: id.toUpperCase(), x: 40 + i * 200, y: 40, w: 120, h: 40, k: 'file' }));
+    return { nodes, edges: [], groups: [], bounds: { x: 0, y: 0, w: 500, h: 300 }, byId: Object.fromEntries(nodes.map(n => [n.id, n])), map: false }; } },
+  draw: () => ({ under: '<g class="t-under"><rect x="0" y="0" width="10" height="10"/></g>', over: '<g class="t-over"><text x="5" y="5">over</text></g>' }) });
+const MODEL = { schemaVersion: 2, nodes: [{ id: 'a', type: 'test.Box', label: 'Alpha' }, { id: 'b', type: 'test.Box', label: 'Beta' }], edges: [],
+  views: [{ id: 'p', diagram: 'test.props', nodeIds: ['a', 'b'], layout: { a: [0, 0], b: [1, 0] } }, { id: 'h', diagram: 'test.hooks', nodeIds: ['a', 'b'], edges: [] }] };
+// 3.4's stand-in sequence: lifelines whose stems hold a 24 px hit strip (SHAPE.lifeline), messages one row each, a slot
+// between every two rows and at each end, a fragment beside them (SHAPE.frame), geo.order, and every hook of §5.1
+const calls = [], R0 = 160, RW = 70;
+const SEQDEF = { title: 'stand-in sequence', elements: [{ type: 'test.Use', label: 'Use' }, { type: 'test.Head', label: 'Lifeline' }],
+  lines: [{ type: 'test.Msg', label: 'Call', props: { sort: 'call' } }, { type: 'test.Msg', label: 'Reply', props: { sort: 'reply' } }], wraps: ['alt', 'opt'],
+  layout: { pins: false, run(model, view) {
+    const rows = view.edges, heads = view.nodeIds.map((id, i) => { const x = 40 + i * 260;
+      return { id, label: model.nodes.find(n => n.id === id).label, type: 'test.Head', shape: 'lifeline', k: 'file', x, y: 40, w: 140, h: 44, col: i, row: 0,
+        stem: { x: x + 70, y1: 84, y2: R0 + rows.length * RW, gaps: rows.map((e, k) => ({ y1: R0 + k * RW - 12, y2: R0 + k * RW + (e.from === e.to ? 36 : 12) })) } }; });
+    const frags = (view.fragments || []).map((f, k) => ({ id: f.id, label: f.label, type: f.type, shape: 'frame', k: 'file', x: 40 + heads.length * 260, y: R0 + k * 90, w: 120, h: 60, col: heads.length, row: 1 + k }));
+    const byId = Object.fromEntries([...heads, ...frags].map(n => [n.id, n])), cx = id => byId[id].x + 70;
+    const edges = rows.map((e, k) => { const y = R0 + k * RW, a = cx(e.from), b = cx(e.to);
+      return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, s: byId[e.from], t: byId[e.to], pts: e.from === e.to ? [[a, y], [a + 40, y], [a + 40, y + 24], [a, y + 24]] : [[a, y], [b, y]], aria: `Message ${k + 1} of ${rows.length}: ${e.label}` }; });
+    const slots = [...rows.keys(), rows.length].map(k => ({ index: k, y: R0 + k * RW - RW / 2, parent: null, after: k ? rows[k - 1].id : null }));
+    return { nodes: [...heads, ...frags], edges, groups: [], byId, bounds: { x: 0, y: 0, w: 40 + (heads.length + 1) * 260, h: R0 + rows.length * RW + 40 }, map: false, slots,
+      order: [...heads, ...frags, ...edges].map(x => x.id) }; } },
+  edits: {
+    connect(model, view, from, to, at, line) { calls.push(['connect', from, to, at && at.index, line.label]);
+      if (from === 'a' && to === 'a') return { error: 'Alpha calls no one but others' };
+      if (from === 'c' && to === 'b') return null;
+      return [{ op: 'add', element: { id: 'n1', type: line.type, from, to, props: { ...line.props } }, view: view.id, index: at.index, in: 'view' }]; },
+    moveTo(model, view, id, at) { calls.push(['moveTo', id, at && (at.by || at.index)]);
+      if (id === 'f1') return { error: 'A fragment moves with what it holds' };
+      if (view.nodeIds.includes(id)) return null;
+      const i = view.edges.findIndex(e => e.id === id), to = at.by ? i + at.by[1] : at.index > i ? at.index - 1 : at.index;
+      return [{ op: 'move', id, view: view.id, index: to }]; },
+    wrap(model, view, ids, kind) { calls.push(['wrap', ids, kind]); return [{ op: 'add', element: { id: 'f2', type: 'test.Frag', label: kind }, view: view.id }, ...ids.map(id => ({ op: 'reparent', id, parent: 'f2' }))]; },
+    add(model, view, entry, label, at) { calls.push(['add', entry.type, label, at && at.index]); return entry.type === 'test.Head' ? null : [{ op: 'add', element: { id: 'u1', type: entry.type, label }, view: view.id, index: at.index, in: 'view' }]; },
+    remove(model, view, ids, fromModel) { calls.push(['remove', ids, fromModel]); return ids.includes('a') && !fromModel ? { error: 'A lifeline goes with its messages: Shift + Delete' } : ids.map(id => ({ op: 'delete', id })); } } };
+registerDiagramType('test.seq', SEQDEF);
+{ const { edits, ...bare } = SEQDEF; registerDiagramType('test.bare', bare); } // the same with no hooks
+const SEQ = { schemaVersion: 2, nodes: [['a', 'Alpha'], ['b', 'Beta'], ['c', 'Gamma']].map(([id, label]) => ({ id, type: 'test.Head', label })), edges: [],
+  views: [{ id: 's', diagram: 'test.seq', nodeIds: ['a', 'b', 'c'],
+    edges: [{ id: 'm1', type: 'test.Msg', from: 'a', to: 'b', label: 'ask' }, { id: 'm2', type: 'test.Msg', from: 'b', to: 'c', label: 'pass' }, { id: 'm3', type: 'test.Msg', from: 'c', to: 'a', label: 'tell' }],
+    fragments: [{ id: 'f1', type: 'test.Frag', label: 'loop', members: [{ id: 'f1-a', type: 'test.Op', label: 'each' }] }] }] };
+const el = document.getElementById('m');
+let sr, stage, ed = [], hh = null;
+const pick = s => sr.querySelector(s), all = s => [...sr.querySelectorAll(s)];
+const key = (k, extra = {}, target = stage) => target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true, ...extra }));
+const mount = (view, model = MODEL) => { el.innerHTML = ''; ed = []; const h = hh = render(el, model, { view, editable: true, on: { edit: e => ed.push(e) } }); sr = el.querySelector('.umlimator').shadowRoot; stage = pick('.stage'); return h; };
+const last = () => ed[ed.length - 1], select = r => hh.select(r), ring = i => pick(`.line-key[data-i="${i}"]`);
+const button = text => [...sr.querySelectorAll('.um-editor button')].find(b => b.textContent.trim() === text);
+const ptr = (target, type, [x, y], extra = {}) => target.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button: 0, pointerId: 7, pointerType: 'mouse', bubbles: true, composed: true, ...extra }));
+const mid = s => { const r = pick(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+const client = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(pick('svg').getScreenCTM()); return [p.x, p.y]; }; // a point of the picture, on the screen
+const click = (g, extra = {}) => { const r = g.getBoundingClientRect(), at = [r.x + r.width / 2, r.y + r.height / 2]; ptr(g, 'pointerdown', at); ptr(g, 'pointerup', at); g.dispatchEvent(new MouseEvent('click', { clientX: at[0], clientY: at[1], bubbles: true, composed: true, ...extra })); };
+const clickLine = (i, extra) => click(pick(`.edge-g[data-i="${i}"] .hitline`), extra);
+const handleTo = (x, y) => { const c = pick('.um-handle circle'), to = client(x, y); ptr(c, 'pointerdown', mid('.um-handle circle')); ptr(stage, 'pointermove', to); ptr(stage, 'pointerup', to); };
+const glide = (g, from, to) => { ptr(g, 'pointerdown', from); for (let i = 1; i <= 4; i++) ptr(stage, 'pointermove', [from[0] + (to[0] - from[0]) * i / 4, from[1] + (to[1] - from[1]) * i / 4]); ptr(stage, 'pointerup', to); };
+const dragLine = (i, y) => { const s = `.edge-g[data-i="${i}"] .hitline`, from = mid(s), g = pick(s); glide(g, from, [from[0], client(0, y)[1]]); g.dispatchEvent(new MouseEvent('click', { clientX: from[0], clientY: client(0, y)[1], bubbles: true, composed: true })); };
+const dragNode = (id, dx, dy) => { const g = pick(`.node[data-id="${id}"]`), r = g.querySelector('.n-body, .f-hit').getBoundingClientRect(), from = [r.x + r.width / 2, r.y + Math.min(r.height / 2, 20)], k = pick('svg').getScreenCTM().a;
+  glide(g, from, [from[0] + dx * k, from[1] + dy * k]); };
+const card = id => { const g = pick(`.node[data-id="${id}"]`), r = g.getBoundingClientRect(), at = { clientX: r.x + r.width / 2, clientY: r.y + r.height / 2, button: 0, pointerId: 7, pointerType: 'mouse', bubbles: true, composed: true };
+  g.dispatchEvent(new PointerEvent('pointerdown', at)); g.dispatchEvent(new PointerEvent('pointerup', at)); g.dispatchEvent(new MouseEvent('click', at)); };
+try {
+  // ---- the picker copies an entry's props onto the new line
+  let h = mount('p');
+  card('a'); key('l'); key('b'); key('Enter');
+  check('the picker offers both entries of one line type', same(all('.um-pick button').map(b => b.textContent), ['Call', 'Reply']));
+  key('ArrowDown', {}, sr.activeElement); key('Enter', {}, sr.activeElement);
+  const e = ed[ed.length - 1];
+  check('the new line takes the entry\'s props', !!e && same(e.commands, [{ op: 'add', element: { id: 'msg1', type: 'test.Msg', from: 'a', to: 'b', props: { sort: 'reply' } }, view: 'p' }]), e);
+  check('its commands apply', !!e && apply(MODEL, e.commands).edges[0].props.sort === 'reply');
+  h.destroy();
+
+  // ---- a type's layout.run and draw reach the picture; its edits.connect gives the new line's commands
+  h = mount('h');
+  check('the type\'s run lays the view out', pick('.node[data-id="b"]') && pick('.node[data-id="b"]').textContent.includes('B'));
+  const svg = pick('svg').outerHTML;
+  check('the type\'s layers: under before the lines, over after the nodes', svg.indexOf('t-under') < svg.indexOf('class="edges"') && svg.indexOf('class="nodes"') < svg.indexOf('t-over'), svg.slice(0, 400));
+  card('a'); key('l'); key('b'); key('Enter');
+  const c = ed[ed.length - 1];
+  check('connect asks the type, with the model, the view, both ends, no slot (its geometry has none) and the picker\'s line', same(asked, { views: 2, view: 'h', from: 'a', to: 'b', at: null, line: 'Call' }), asked);
+  check('and emits what it returns', !!c && same(c.commands, [{ op: 'add', element: { id: 'msg1', type: 'test.Msg', from: 'a', to: 'b', props: { sort: 'call' } }, view: 'h', index: 0, in: 'view' }]), c);
+  check('which puts the line in the view, not the model', !!c && (m => !m.edges.length && m.views[1].edges[0].id === 'msg1')(apply(MODEL, c.commands)));
+  h.destroy();
+
+  // ---- 3.4: the stand-in sequence. Rows 70 px apart from y 160; a slot between each two, and one at each end
+  h = mount('s', SEQ);
+  check('3.4 geo.order: one key ring per id, in its order, after the cards; a line\'s named by its aria, a node\'s round it',
+    same(all('.keys > .um-key').map(k => k.dataset.node ?? k.dataset.i), ['a', 'b', 'c', 'f1', '0', '1', '2']) && pick('.line-key[data-i="1"]').getAttribute('aria-label') === 'Message 2 of 3: pass'
+    && pick('svg').innerHTML.indexOf('class="nodes"') < pick('svg').innerHTML.indexOf('class="keys"'), all('.keys > .um-key').map(k => k.outerHTML.slice(0, 90)));
+  pick('.node-key[data-node="b"]').focus(); key('Enter', {}, sr.activeElement);
+  check('Enter on a node\'s ring selects the node, and the ring says so', h.selection && h.selection.id === 'b' && pick('.node-key[data-node="b"]').getAttribute('aria-pressed') === 'true', h.selection);
+  key('ArrowLeft', {}, sr.activeElement);
+  check('an arrow from a node\'s ring goes to the nearest node\'s ring', sr.activeElement === pick('.node-key[data-node="a"]'), sr.activeElement && sr.activeElement.outerHTML.slice(0, 80));
+
+  // connect, by pointer: the handle to another lifeline's stem, the slot nearest the release; to its own stem, a line to itself
+  const n0 = () => ed.length;
+  let n1 = n0(); calls.length = 0;
+  card('a'); handleTo(370, 265); click(all('.um-pick button').find(b => b.textContent === 'Reply'));
+  check('connect by pointer: the slot nearest the release (2)', same(calls, [['connect', 'a', 'b', 2, 'Reply']]), calls);
+  check('…and its commands are the edit', ed.length === n1 + 1 && same(last().commands, [{ op: 'add', element: { id: 'n1', type: 'test.Msg', from: 'a', to: 'b', props: { sort: 'reply' } }, view: 's', index: 2, in: 'view' }]), last());
+  check('…which apply() takes: the message in the view, at its slot', same(apply(SEQ, last().commands).views[0].edges.map(e => e.id), ['m1', 'm2', 'n1', 'm3']));
+  calls.length = 0; card('b'); handleTo(370, 195); click(all('.um-pick button')[0]);
+  check('a line to itself by pointer: the handle to its own stem', same(calls, [['connect', 'b', 'b', 1, 'Call']]) && last().commands[0].element.to === 'b', calls);
+  // connect, by keyboard: L on a message starts at its receiver, and the new one goes in the slot after it
+  calls.length = 0; clickLine(0); key('l');
+  check('L on a message: a line from its receiver', h.state.gesture === 'connecting' && sr.querySelector('.um-live').textContent.startsWith('Line from Beta'), sr.querySelector('.um-live').textContent);
+  key('g'); key('Enter'); key('Enter', {}, sr.activeElement);
+  check('connect by keyboard: the slot after the message selected', same(calls, [['connect', 'b', 'c', 1, 'Call']]), calls);
+  calls.length = 0; card('c'); key('l'); key('g'); key('a'); key('m'); key('Enter'); key('Enter', {}, sr.activeElement);
+  check('a line to itself by keyboard: its own name typed; from a lifeline, the last slot', same(calls, [['connect', 'c', 'c', 3, 'Call']]), calls);
+  // connect's { error }: said, nothing emitted, by pointer and by keyboard; its null: the default line
+  const live = () => sr.querySelector('.um-live').textContent;
+  calls.length = 0; n1 = n0(); card('a'); handleTo(110, 195); click(all('.um-pick button')[0]);
+  check('connect\'s { error } by pointer: no edit, said', same(calls, [['connect', 'a', 'a', 1, 'Call']]) && ed.length === n1 && live() === 'Alpha calls no one but others', [calls, live()]);
+  calls.length = 0; card('a'); key('l'); key('a'); key('l'); key('Enter'); key('Enter', {}, sr.activeElement);
+  check('connect\'s { error } by keyboard: no edit, said', same(calls, [['connect', 'a', 'a', 3, 'Call']]) && ed.length === n1 && live() === 'Alpha calls no one but others', [calls, live()]);
+  calls.length = 0; card('c'); key('l'); key('b'); key('Enter'); key('Enter', {}, sr.activeElement);
+  check('connect\'s null by keyboard: the default line', calls.length === 1 && ed.length === n1 + 1 && same(last().commands.map(c => [c.op, c.element.from, c.element.to, c.view]), [['add', 'c', 'b', 's']]), [calls, last()]);
+  calls.length = 0; card('c'); handleTo(370, 265); click(all('.um-pick button')[0]);
+  check('connect\'s null by pointer: the default line', calls.length === 1 && ed.length === n1 + 2 && same(last().commands.map(c => [c.op, c.element.from, c.element.to]), [['add', 'c', 'b']]), [calls, last()]);
+
+  // moveTo, by pointer: a message dragged to a slot; a lifeline dragged (null: the default, and no pin with pins false); a fragment
+  calls.length = 0; n1 = n0();
+  dragLine(2, 125);
+  check('moveTo by pointer: a message dropped nearest slot 0', same(calls, [['moveTo', 'm3', 0]]) && ed.length === n1 + 1 && same(last().commands, [{ op: 'move', id: 'm3', view: 's', index: 0 }]), [calls, last()]);
+  check('…which apply() takes', same(apply(SEQ, last().commands).views[0].edges.map(e => e.id), ['m3', 'm1', 'm2']));
+  check('…and the click after the drag selects nothing', !h.selection || h.selection.type !== 'edge' || h.selection.ids[0] !== 'm3', h.selection);
+  calls.length = 0; n1 = n0();
+  dragNode('b', 260, 0);
+  check('a lifeline dropped: moveTo asked; its null leaves the default, which pins nothing (layout.pins false)', calls.length === 1 && calls[0][1] === 'b' && ed.length === n1, [calls, ed.length - n1]);
+  calls.length = 0; dragNode('f1', 0, 70);
+  check('{ error }: no edit, and the error said', calls.length === 1 && ed.length === n1 && sr.querySelector('.um-live').textContent === 'A fragment moves with what it holds', sr.querySelector('.um-live').textContent);
+  // by keyboard: Alt + arrows
+  calls.length = 0; clickLine(1); key('ArrowUp', { altKey: true });
+  check('moveTo by keyboard: Alt + ↑ on a message, { by: [0, -1] }', same(calls, [['moveTo', 'm2', [0, -1]]]) && same(last().commands, [{ op: 'move', id: 'm2', view: 's', index: 0 }]), [calls, last()]);
+  calls.length = 0; n1 = n0(); card('a'); key('ArrowRight', { altKey: true });
+  check('Alt + → on a lifeline whose moveTo gives null: no pin with pins false', same(calls, [['moveTo', 'a', [1, 0]]]) && ed.length === n1, calls);
+  // Escape during a drag: nothing
+  n1 = n0(); calls.length = 0; { const [x, y] = mid('.edge-g[data-i="0"] .hitline'); ptr(pick('.edge-g[data-i="0"] .hitline'), 'pointerdown', [x, y]); ptr(stage, 'pointermove', [x, y - 40]); key('Escape'); ptr(stage, 'pointerup', [x, y - 40]); }
+  check('Escape during a message drag: no moveTo, no edit, no ghost', ed.length === n1 && !calls.length && !pick('.um-ghost'));
+
+  // wrap: Shift + click two messages, W, the picker; by keyboard, Enter and Shift + Enter on their rings
+  calls.length = 0; clickLine(0); clickLine(1, { shiftKey: true });
+  check('Shift + click: two messages selected', same(h.selected.map(r => r.ids[0]), ['m1', 'm2']), h.selected);
+  key('w');
+  check('W: a picker of the type\'s wraps, named', same(all('.um-pick button').map(b => b.textContent), ['alt', 'opt']) && pick('.um-pick').getAttribute('aria-label') === 'Wrap in');
+  click(all('.um-pick button')[1]);
+  check('wrap by pointer: the ids selected and the kind picked', same(calls, [['wrap', ['m1', 'm2'], 'opt']]) && last().commands.length === 3, calls);
+  calls.length = 0; select(null);
+  ring(0).focus(); key('Enter', {}, ring(0)); ring(2).focus(); key('Enter', { shiftKey: true }, ring(2)); key('W', {}, ring(2)); key('Enter', {}, sr.activeElement);
+  check('wrap by keyboard: Enter, Shift + Enter on another ring, W, Enter', same(calls, [['wrap', ['m1', 'm3'], 'alt']]), calls);
+
+  // add: N with a message selected, at the slot after it; the palette, whose null leaves the default add
+  calls.length = 0; clickLine(1); key('n'); pick('.um-rename').value = 'Audit'; key('Enter', {}, pick('.um-rename'));
+  check('add by keyboard: N, a name, the slot after the message', same(calls, [['add', 'test.Use', 'Audit', 2]]) && same(last().commands, [{ op: 'add', element: { id: 'u1', type: 'test.Use', label: 'Audit' }, view: 's', index: 2, in: 'view' }]), [calls, last()]);
+  calls.length = 0; select(null); button('Lifeline').click(); pick('.um-rename').value = 'Delta'; key('Enter', {}, pick('.um-rename'));
+  check('add by pointer: the palette; null: the default add', same(calls, [['add', 'test.Head', 'Delta', 3]]) && same(last().commands, [{ op: 'add', element: { id: 'head1', type: 'test.Head', label: 'Delta' }, view: 's' }]), [calls, last()]);
+
+  // remove: Delete, Shift + Delete, the panel's buttons and the outline's ✕
+  calls.length = 0; clickLine(0); key('Delete');
+  check('remove by keyboard: Delete', same(calls, [['remove', ['m1'], false]]) && same(last().commands, [{ op: 'delete', id: 'm1' }]), calls);
+  calls.length = 0; n1 = n0(); card('a'); key('Delete');
+  check('remove\'s { error }: no edit, said', same(calls, [['remove', ['a'], false]]) && ed.length === n1 && sr.querySelector('.um-live').textContent.startsWith('A lifeline goes'), calls);
+  key('Delete', { shiftKey: true });
+  check('Shift + Delete', same(calls.at(-1), ['remove', ['a'], true]) && same(last().commands, [{ op: 'delete', id: 'a' }]), calls);
+  calls.length = 0; clickLine(2); button('Remove from view').click();
+  check('remove by pointer: the panel\'s Remove from view', same(calls, [['remove', ['m3'], false]]), calls);
+  calls.length = 0; pick('.um-editor [data-del="b"]').click();
+  check('the outline\'s ✕: remove from the model', same(calls, [['remove', ['b'], true]]) && same(last().commands, [{ op: 'delete', id: 'b' }]), calls);
+
+  // a fragment is an element: selected, its properties and its members (operands)
+  card('f1');
+  const f = k => pick(`.um-editor [data-f="${k}"]`);
+  check('a fragment selected: its name and its members in the panel', !!f('label') && f('label').value === 'loop' && !!f('m:f1-a') && f('m:f1-a').value === 'each', pick('.um-props').innerHTML.slice(0, 300));
+  f('new').value = 'else'; key('Enter', {}, f('new'));
+  check('…and a member added to it', same(last().commands, [{ op: 'add', element: { id: 'op1', type: 'test.Op', label: 'else' }, owner: 'f1' }]), last());
+  h.destroy();
+
+  // a fragment of a view only, with no remove hook: Delete deletes it, as a card of that view only
+  const BARE = { ...SEQ, views: [{ ...SEQ.views[0], diagram: 'test.bare' }] };
+  h = mount('s', BARE); card('f1'); key('Delete');
+  check('no remove hook: Delete on a view\'s own fragment deletes it, which apply() takes', !!last() && same(last().commands, [{ op: 'delete', id: 'f1' }]) && !apply(BARE, last().commands).views[0].fragments.length, last());
+  h.destroy();
+
+  // ---- 4.1: the stand-in shapes (as tests/typed-shapes.test.mjs's), each with its inset and how far a point is off its outline
+  const dip = (e, u, r) => e * (1 - Math.sqrt(Math.max(0, 1 - (u / r) ** 2)));
+  const ellInset = (n, s, t) => s === 'L' || s === 'R' ? dip(n.w / 2, t - n.y - n.h / 2, n.h / 2) : dip(n.h / 2, t - n.x - n.w / 2, n.w / 2);
+  const look = inner => (n, c, f) => `<g class="node" data-id="${esc(n.id)}" data-shape="${n.shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || '')}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-mask" fill="transparent"/>${inner(n, c, f)}</g>`;
+  const box0 = { out: boxOut(0), face: n => [n.y, n.y + n.h] };
+  Object.assign(SHAPE, {
+    'h-ellipse': { ...box0, size: () => ({ w: 140, h: 64 }), inset: ellInset, draw: look((n, c, f) => `<ellipse cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" rx="${n.w / 2}" ry="${n.h / 2}" fill="${f}" stroke="${c}"/>`) },
+    'h-diamond': { ...box0, size: () => ({ w: 28, h: 28 }), inset: (n, s, t) => s === 'L' || s === 'R' ? n.w / 2 * Math.min(1, Math.abs(t - n.y - n.h / 2) / (n.h / 2)) : n.h / 2 * Math.min(1, Math.abs(t - n.x - n.w / 2) / (n.w / 2)),
+      draw: look((n, c, f) => { const cx = n.x + n.w / 2, cy = n.y + n.h / 2; return `<path d="M${cx} ${n.y}L${n.x + n.w} ${cy}L${cx} ${n.y + n.h}L${n.x} ${cy}Z" fill="${f}" stroke="${c}"/>`; }) },
+    'h-circle': { ...box0, size: () => ({ w: 20, h: 20 }), inset: ellInset, draw: look((n, c) => `<circle cx="${n.x + 10}" cy="${n.y + 10}" r="10" fill="${c}"/>`) },
+    'h-bar': { ...box0, size: () => ({ w: 6, h: 64 }), inset: () => 0, draw: look((n, c) => `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${c}"/>`) } });
+  const OFF = { 'h-ellipse': (n, [x, y]) => Math.abs(Math.hypot((x - n.x - n.w / 2) / (n.w / 2), (y - n.y - n.h / 2) / (n.h / 2)) - 1) * Math.min(n.w, n.h) / 2,
+    'h-diamond': (n, [x, y]) => Math.abs(Math.abs(x - n.x - n.w / 2) / (n.w / 2) + Math.abs(y - n.y - n.h / 2) / (n.h / 2) - 1) * n.w / 2 / Math.SQRT2,
+    'h-circle': (n, [x, y]) => Math.abs(Math.hypot(x - n.x - 10, y - n.y - 10) - 10) };
+  const offBox = (n, [x, y]) => { const dx = Math.max(n.x - x, 0, x - n.x - n.w), dy = Math.max(n.y - y, 0, y - n.y - n.h); return dx || dy ? Math.hypot(dx, dy) : Math.min(x - n.x, n.x + n.w - x, y - n.y, n.y + n.h - y); };
+  const SH = { 'test.Case': 'h-ellipse', 'test.Decision': 'h-diamond', 'test.Start': 'h-circle', 'test.Fork': 'h-bar' };
+  const LOOK = { boxTypes: ['test.State'], qualify: false, members: ['test.Region'], word: x => x.type === 'test.Region' ? 'Region' : 'State' };
+  const said = [];
+  registerDiagramType('test.shapes', { title: 'shapes stand-in',
+    elements: [{ type: 'test.Case', label: 'Case' }, { type: 'test.Decision', label: 'Decision', name: false }, { type: 'test.Start', label: 'Start', name: false }, { type: 'test.Use', label: 'Use', opens: 'test.sub' }, { type: 'test.Empty', label: 'Empty' }],
+    lines: [{ type: 'test.Flow', label: 'Flow' }],
+    boxes: (model, view) => ownersOn(model, view, LOOK).boxes,
+    layout({ model, view, pos, memo }) { const pic = ownersOn(model, view, LOOK), at = id => pic.at.get(id);
+      const nodes = pic.ids.filter(id => !pic.open.has(id)).map(id => { const x = at(id), shape = SH[x.type] || 'classifier', d = { id, label: x.label ?? '', type: x.type, kind: 'file', shape, aria: x.label, col: (pos[id] || [0, 0])[0], row: (pos[id] || [0, 0])[1] }; return { ...d, ...SHAPE[shape].size(d) }; });
+      const ids = new Set(nodes.map(n => n.id)), bar = id => at(id).type === 'test.Fork';
+      const edges = model.edges.filter(e => ids.has(e.from) && ids.has(e.to)).map(e => ({ id: e.id, _id: e.id, from: e.from, to: e.to, label: e.label, end: { to: 'open' }, aria: 'Flow ' + e.id, ...(bar(e.from) ? { fromSide: 'right' } : {}), ...(bar(e.to) ? { toSide: 'left' } : {}) }));
+      const g = layoutTyped({ nodes, edges, ...(pic.boxes.length ? { containers: pic.boxes } : {}), gap: 64, rgap: 64, repair: false, reroute: false }, memo);
+      return { ...g, order: [...readingOrder(pic), ...g.edges.map(e => e.id)] }; },
+    edits: {
+      rename(model, view, id, text) { said.push(['rename', id, text]); if (text === 'bad [') return { error: 'unbalanced [' };
+        return model.edges.some(e => e.id === id) ? [{ op: 'set', id, path: 'props.guard', value: text }] : null; },
+      add(model, view, entry, label, at) { said.push(['add', entry.type, label]);
+        if (entry.type === 'test.Use') return { pick: ['First sub', 'Second sub'], then: i => [{ op: 'add', element: { id: 'use1', type: entry.type, label, opensView: ['sub1', 'sub2'][i] }, view: view.id }] };
+        if (entry.type === 'test.Empty') return { pick: [], then: () => [] };
+        return null; },
+      moveTo(model, view, id, at) { said.push(['moveTo', id, !!(at && at.geo && at.geo.byId && at.geo.byId[id])]); return null; } } });
+  const Nd = (id, type, label, more = {}) => ({ id, type: 'test.' + type, label, ...more }), Ln = (id, from, to, label) => ({ id, type: 'test.Flow', from, to, ...(label ? { label } : {}) });
+  const SHP = { schemaVersion: 2,
+    nodes: [Nd('s', 'Start', ''), Nd('d', 'Decision', 'Ready?'), Nd('u', 'Case', 'Check out'), Nd('v', 'Case', 'Pay'), Nd('w', 'Case', 'Ship'), Nd('x', 'Case', 'Wrap'), Nd('f', 'Fork', ''), Nd('z', 'Case', 'Done'), Nd('j', 'Case', 'Log'),
+      Nd('S', 'State', 'Busy', { members: [{ id: 'S.r1', type: 'test.Region', label: 'left' }, { id: 'S.r2', type: 'test.Region', label: 'right' }] }), Nd('p', 'Case', 'Pick', { parent: 'S.r1' }), Nd('q', 'Case', 'Pack', { parent: 'S.r2' }),
+      Nd('o', 'Use', 'Find', { opensView: 'sub1' })],
+    edges: [Ln('e1', 's', 'd'), Ln('e2', 'd', 'u', 'yes'), Ln('e3', 'd', 'v', 'no'), Ln('e4', 'd', 'w'), Ln('e5', 'x', 'd'), Ln('e7', 'u', 'f'), Ln('e8', 'v', 'f'), Ln('e9', 'w', 'f'), Ln('e10', 'f', 'z'), Ln('e11', 'f', 'j'),
+      Ln('e12', 'x', 'u'), Ln('e14', 'z', 'u'), Ln('e16', 'p', 'q'), Ln('e17', 'z', 'p'), Ln('e18', 'j', 'o')],
+    views: [{ id: 'sh', diagram: 'test.shapes', nodeIds: ['s', 'd', 'u', 'v', 'w', 'x', 'f', 'z', 'j', 'S', 'p', 'q', 'o'] },
+      { id: 'sub1', diagram: 'test.sub', title: 'First sub', nodeIds: [] }, { id: 'sub2', diagram: 'test.sub', title: 'Second sub', nodeIds: [] }] };
+  const num = (g, k) => +g.getAttribute(k);
+  for (const family of ['serif', 'sans-serif', 'monospace']) { // three fonts: the labels, and so the layout, differ
+    el.style.setProperty('--um-sans', family); h = mount('sh', SHP);
+    const off = [], nodeAt = id => { const g = pick(`.node[data-id="${CSS.escape(id)}"]`), r = g && g.querySelector('.n-mask, .n-body');
+      if (r) return { shape: g.dataset.shape, x: num(r, 'x'), y: num(r, 'y'), w: num(r, 'width'), h: num(r, 'height') };
+      const b = pick(`.family[data-family="${CSS.escape(id)}"] .family-box`); return { shape: 'box', x: num(b, 'x'), y: num(b, 'y'), w: num(b, 'width'), h: num(b, 'height') }; };
+    all('.edge-g').forEach(g => { const v = g.querySelector('.edge').getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+      [[g.dataset.from, v.slice(0, 2)], [g.dataset.to, v.slice(-2)]].forEach(([id, p]) => { const n = nodeAt(id), d = (OFF[n.shape] || offBox)(n, p); if (!(d <= 1)) off.push(`${g.dataset.from}>${g.dataset.to} at ${id} (${n.shape}): ${d.toFixed(2)} px`); }); });
+    check(`4.1 ${family}: every line end on its shape's outline within 1 px (ellipse, diamond, circle, bar, box)`, all('.edge-g').length === 15 && !off.length, off);
+    if (family !== 'monospace') h.destroy();
+  }
+  el.style.removeProperty('--um-sans');
+  // F2 on a line: edits.rename, by key and by a double-click on the selected line; its { error } said, nothing emitted
+  said.length = 0; let k0 = ed.length;
+  const lineI = id => all('.edge-g').findIndex(g => g.dataset.from === 'd' && g.dataset.to === 'u'), li = lineI();
+  clickLine(li); key('F2');
+  check('4.1 F2 on a line opens its drawn label', !!pick('.um-rename') && pick('.um-rename').value === 'yes', pick('.um-rename') && pick('.um-rename').value);
+  pick('.um-rename').value = 'in stock'; key('Enter', {}, pick('.um-rename'));
+  check('4.1 F2 on a line, by key: rename asked with the line\'s id and the text, and its commands emitted', same(said, [['rename', 'e2', 'in stock']]) && ed.length === k0 + 1 && same(last().commands, [{ op: 'set', id: 'e2', path: 'props.guard', value: 'in stock' }]), [said, last()]);
+  said.length = 0; clickLine(li); pick(`.edge-g[data-i="${li}"] .hitline`).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }));
+  check('4.1 a double-click on the selected line opens the same field', !!pick('.um-rename'));
+  pick('.um-rename').value = 'bad ['; key('Enter', {}, pick('.um-rename'));
+  check('4.1 rename by pointer; its { error }: said on the hint line, nothing emitted', same(said, [['rename', 'e2', 'bad [']]) && ed.length === k0 + 1 && sr.querySelector('.um-live').textContent === 'unbalanced [', [said, sr.querySelector('.um-live').textContent]);
+  said.length = 0; card('u'); key('F2'); pick('.um-rename').value = 'Check in'; key('Enter', {}, pick('.um-rename'));
+  check('4.1 rename\'s null: set label, as before', same(said, [['rename', 'u', 'Check in']]) && same(last().commands, [{ op: 'set', id: 'u', path: 'label', value: 'Check in' }]), last());
+  // F2 on a diamond (28 px): a field 120 px wide at least
+  card('d'); key('F2');
+  check('4.1 F2 on a 28 px diamond opens a field 120 px wide at least', !!pick('.um-rename') && pick('.um-rename').getBoundingClientRect().width >= 120, pick('.um-rename') && pick('.um-rename').getBoundingClientRect().width);
+  key('Escape', {}, pick('.um-rename'));
+  // a region's box: a box whose id is a member's, selected as a container; a drop into it reparents to the region
+  click(pick('.family[data-family="S.r2"] .family-box'));
+  check('4.1 a region\'s box is selected as a container, by its member id', !!h.selection && h.selection.type === 'container' && h.selection.id === 'S.r2', h.selection);
+  said.length = 0; k0 = ed.length;
+  { const g = pick('.node[data-id="p"]'), r = g.querySelector('.n-mask').getBoundingClientRect(), b = pick('.family[data-family="S.r2"] .family-box').getBoundingClientRect();
+    glide(g, [r.x + r.width / 2, r.y + r.height / 2], [b.x + b.width - 10, b.y + b.height - 10]); } // p's centre to the region's bottom right corner
+  check('4.1 a drop into a region\'s box: moveTo asked, with the canvas\'s geometry in at.geo', same(said, [['moveTo', 'p', true]]), said);
+  check('4.1 …and its null: reparent to the region (a member), which apply() takes', ed.length === k0 + 1 && same(last().commands, [{ op: 'reparent', id: 'p', parent: 'S.r2' }]) && apply(SHP, last().commands).nodes.find(n => n.id === 'p').parent === 'S.r2', last());
+  said.length = 0; card('u'); key('ArrowRight', { altKey: true });
+  check('4.1 Alt + arrow: moveTo\'s at holds geo too', same(said, [['moveTo', 'u', true]]), said);
+  // a hook's { pick, then }: the picker opens with its labels and the choice is applied; an empty pick is said
+  said.length = 0; k0 = ed.length; select(null); button('Use').click(); pick('.um-rename').value = 'Browse'; key('Enter', {}, pick('.um-rename'));
+  await Promise.resolve(); // the picker opens once the name field has closed
+  check('4.1 { pick, then }: the picker opens with the labels, named', same(all('.um-pick button').map(b => b.textContent), ['First sub', 'Second sub']) && pick('.um-pick').getAttribute('aria-label') === 'Choose' && ed.length === k0, all('.um-pick button').map(b => b.textContent));
+  click(all('.um-pick button')[1]);
+  check('4.1 …and the choice goes to then, whose commands are emitted', same(said, [['add', 'test.Use', 'Browse']]) && same(last().commands, [{ op: 'add', element: { id: 'use1', type: 'test.Use', label: 'Browse', opensView: 'sub2' }, view: 'sh' }]), last());
+  k0 = ed.length; button('Empty').click(); pick('.um-rename').value = 'None'; key('Enter', {}, pick('.um-rename'));
+  check('4.1 an empty pick: said, nothing opened or emitted', !pick('.um-pick') && ed.length === k0 && sr.querySelector('.um-live').textContent === 'Nothing to choose from', sr.querySelector('.um-live').textContent);
+  // name: false: added with no name field, add asked with an empty label; its null: the default add, with no label
+  said.length = 0; button('Decision').click();
+  check('4.1 name: false: no name field; add asked with an empty label; null, the default add, unnamed', !pick('.um-rename') && same(said, [['add', 'test.Decision', '']]) && same(last().commands, [{ op: 'add', element: { id: 'decision1', type: 'test.Decision' }, view: 'sh' }]), [said, last()]);
+  // V on a node whose entry opens a kind: a picker of the model's views of that kind, then set opensView
+  card('o'); key('v'); await Promise.resolve();
+  check('4.1 V: a picker of the views of its entry\'s kind, named', same(all('.um-pick button').map(b => b.textContent), ['First sub', 'Second sub']) && pick('.um-pick').getAttribute('aria-label') === 'Opens view', all('.um-pick button').map(b => b.textContent));
+  key('ArrowDown', {}, sr.activeElement); key('Enter', {}, sr.activeElement);
+  check('4.1 …by keyboard: set opensView, which apply() takes', same(last().commands, [{ op: 'set', id: 'o', path: 'opensView', value: 'sub2' }]) && apply(SHP, last().commands).nodes.find(n => n.id === 'o').opensView === 'sub2', last());
+  k0 = ed.length; card('u'); key('v'); await Promise.resolve();
+  check('4.1 V on a node whose entry opens nothing: no picker, nothing emitted', !pick('.um-pick') && ed.length === k0);
+  // a view titled "": listed by its id, as describe() names it (audit 33: an empty entry)
+  h.update(apply(SHP, [{ op: 'set', view: 'sub2', path: ['title'], value: '' }])); card('o'); key('v'); await Promise.resolve();
+  check('4.1 V: a view titled "" is listed by its id', same(all('.um-pick button').map(b => b.textContent), ['First sub', 'sub2']), all('.um-pick button').map(b => b.textContent));
+  key('Escape', {}, sr.activeElement); h.update(SHP);
+  // places are kept (withPlaces) across an update that changes no box, a region's box included; a move to another region lays out again
+  const at = id => pick(`.node[data-id="${id}"] .n-mask`).getAttribute('x') + ',' + pick(`.node[data-id="${id}"] .n-mask`).getAttribute('y');
+  const famAt = id => ['x', 'y', 'width', 'height'].map(k => pick(`.family[data-family="${id}"] .family-box`).getAttribute(k)).join(), was = ['p', 'q', 'u'].map(at).join(' '), wasBox = famAt('S.r1');
+  h.update(apply(SHP, [{ op: 'set', id: 'w', path: 'label', value: 'Ship it' }]));
+  check('4.1 an update that changes no box keeps every place, and the region boxes', ['p', 'q', 'u'].map(at).join(' ') === was && famAt('S.r1') === wasBox, [was, ['p', 'q', 'u'].map(at).join(' ')]);
+  h.update(apply(SHP, [{ op: 'reparent', id: 'q', parent: 'S.r1' }]));
+  check('4.1 a move into the other region lays the view out again: one region holds both, its box only (§6.1, 2)', !!pick('.family[data-family="S.r1"]') && !pick('.family[data-family="S.r2"]') && !!pick('.family[data-family="S"]'));
+  // F2 on a line with no id (a positional id, d->u#0): rename is not asked with an id the model does not hold
+  h.update({ ...SHP, edges: SHP.edges.map(({ id, ...e }) => id === 'e2' ? e : { id, ...e }) }); said.length = 0;
+  clickLine(lineI()); key('F2'); pick('.um-rename').value = 'in stock'; key('Enter', {}, pick('.um-rename'));
+  check('4.1 F2 on a line with no id: rename not asked with its positional id', !said.some(s => s[0] === 'rename'), said);
+  h.destroy();
+
+  // ---- 5.2 (notes/stage-5.md §12.1, §6): edits.member and edits.key on a stand-in type, and a node drawn under a geometry id
+  // no element has (a port on a part, part1->port), selected, renamed and deleted through the hooks
+  const heard = [], set = (id, k, value) => ({ op: 'set', id, path: 'props.' + k, value });
+  registerDiagramType('test.rows', { title: 'rows stand-in', elements: [{ type: 'test.Box', label: 'Box' }], lines: [{ type: 'test.Flow', label: 'Flow' }],
+    member: { print: m => m.label ?? '', add(text) { heard.push(['member.add', text]); return { type: 'test.Item', label: text, props: {} }; },
+      edit(m, text) { heard.push(['member.edit', m.id, text]); return { commands: [{ op: 'set', id: m.id, path: 'label', value: text }] }; } },
+    layout: { run(model, view) { const sq = id => id.includes('->');
+      const nodes = [...view.nodeIds, 'part1->port'].map((id, i) => ({ id, label: sq(id) ? 'port' : model.nodes.find(n => n.id === id).label, x: 40 + i * 200, y: 60, w: sq(id) ? 12 : 120, h: sq(id) ? 12 : 40, k: 'file', col: i, row: 0, aria: id }));
+      return { nodes, edges: [], groups: [], bounds: { x: 0, y: 0, w: 700, h: 200 }, byId: Object.fromEntries(nodes.map(n => [n.id, n])), map: false, order: nodes.map(n => n.id) }; } },
+    edits: {
+      member(model, view, owner, id, text) { heard.push(['member', owner, id, text]);
+        if (text.startsWith('note ')) return [set(owner, 'note', text.slice(5))];
+        if (text === 'loud') return { commands: [set(owner, 'note', 'loud')], say: 'Noted aloud' };
+        if (text === 'bad row') return { error: 'Not a row this type reads' };
+        if (text === 'which') return { pick: ['first', 'second'], then: i => [set(owner, 'note', ['first', 'second'][i])] };
+        if (text === 'which bad') return { pick: ['only'], then: () => ({ error: 'No such row' }) };
+        return null; },
+      key(model, view, ids, key) { heard.push(['key', ids, key]);
+        if (key === 'b' || key === 'B') return ids.includes('iface') ? [{ op: 'set', view: view.id, path: ['present', 'iface', 'as'], value: 'ball' }] : { error: 'B: only an interface is a ball' };
+        if (key === 'y') return { commands: [set(ids[0], 'seen', true)], say: 'Seen' };
+        return null; },
+      rename(model, view, id, text) { heard.push(['rename', id, text]); return id.includes('->') ? [{ op: 'set', id: id.split('->')[1], path: 'label', value: text }] : null; },
+      remove(model, view, ids, fromModel) { heard.push(['remove', ids, fromModel]); return ids.some(i => i.includes('->')) ? { commands: [{ op: 'delete', id: 'c1' }], say: 'Deleted its connector' } : null; } } });
+  const ROWS = { schemaVersion: 2, nodes: [{ id: 'a', type: 'test.Box', label: 'Alpha', members: [{ id: 'a.i1', type: 'test.Item', label: 'one' }] }, { id: 'iface', type: 'test.Box', label: 'Orders' },
+    { id: 'port', type: 'test.Box', label: 'requests' }], edges: [{ id: 'c1', type: 'test.Flow', from: 'a', to: 'iface' }], views: [{ id: 'r', diagram: 'test.rows', nodeIds: ['a', 'iface'] }] };
+  h = mount('r', ROWS);
+  const row = s => pick(`.um-editor ${s}`), live2 = () => sr.querySelector('.um-live').textContent, k1 = () => ed.length;
+  const change = (t, v) => { t.value = v; t.dispatchEvent(new Event('change', { bubbles: true })); }, type = (t, v) => { t.value = v; key('Enter', {}, t); };
+  // edits.member: by key (Enter) and by pointer (a change, as when the field loses the focus to a click)
+  card('a'); heard.length = 0; let n2 = k1();
+  type(row('[data-new]'), 'note hi');
+  check('5.2 member by key: asked with the owner, no id and the text; its commands emitted; the field cleared', same(heard, [['member', 'a', null, 'note hi']]) && ed.length === n2 + 1 && same(last().commands, [set('a', 'note', 'hi')]) && row('[data-new]').value === '', [heard, last()]);
+  heard.length = 0; change(row('[data-m="a.i1"]'), '  note there ');
+  check('5.2 member by pointer: a row changed, asked with its id and the text trimmed', same(heard, [['member', 'a', 'a.i1', 'note there']]) && same(last().commands, [set('a', 'note', 'there')]), [heard, last()]);
+  heard.length = 0; n2 = k1(); type(row('[data-new]'), 'loud');
+  check('5.2 member\'s { commands, say }: emitted and said', same(last().commands, [set('a', 'note', 'loud')]) && ed.length === n2 + 1 && live2() === 'Noted aloud', [last(), live2()]);
+  heard.length = 0; n2 = k1(); type(row('[data-new]'), 'bad row');
+  check('5.2 member\'s { error } by key: nothing emitted, said, the row marked invalid and kept', ed.length === n2 && live2() === 'Not a row this type reads' && row('[data-new]').getAttribute('aria-invalid') === 'true' && row('[data-new]').value === 'bad row' && !heard.some(x => x[0] === 'member.add'), [heard, live2()]);
+  heard.length = 0; change(row('[data-m="a.i1"]'), 'bad row');
+  check('5.2 member\'s { error } by pointer: nothing emitted, the panel\'s edit not asked', ed.length === n2 && row('[data-m="a.i1"]').getAttribute('aria-invalid') === 'true' && same(heard, [['member', 'a', 'a.i1', 'bad row']]), heard);
+  key('Escape', {}, row('[data-m="a.i1"]'));
+  heard.length = 0; type(row('[data-new]'), 'plain');
+  check('5.2 member\'s null by key: the panel\'s member.add, as before', same(heard, [['member', 'a', null, 'plain'], ['member.add', 'plain']]) && same(last().commands, [{ op: 'add', element: { id: 'item1', type: 'test.Item', label: 'plain' }, owner: 'a' }]) && !row('[data-new]').hasAttribute('aria-invalid'), [heard, last()]);
+  heard.length = 0; change(row('[data-m="a.i1"]'), 'two');
+  check('5.2 member\'s null by pointer: the panel\'s member.edit, as before', same(heard, [['member', 'a', 'a.i1', 'two'], ['member.edit', 'a.i1', 'two']]) && same(last().commands, [{ op: 'set', id: 'a.i1', path: 'label', value: 'two' }]), [heard, last()]);
+  type(row('[data-new]'), 'which'); await Promise.resolve();
+  check('5.2 member\'s { pick, then }: the picker opens', same(all('.um-pick button').map(b => b.textContent), ['first', 'second']), all('.um-pick button').map(b => b.textContent));
+  if (pick('.um-pick')) click(all('.um-pick button')[1]);
+  check('5.2 …and the choice is emitted', same(last().commands, [set('a', 'note', 'second')]), last());
+  check('5.2 …and the field cleared after the choice', row('[data-new]').value === '', row('[data-new]').value);
+  type(row('[data-new]'), 'which'); await Promise.resolve(); n2 = k1();
+  if (pick('.um-pick')) key('Escape', {}, all('.um-pick button')[0]);
+  check('5.2 member\'s pick cancelled: nothing emitted, the row kept as typed', !pick('.um-pick') && ed.length === n2 && row('[data-new]').value === 'which', [ed.length - n2, row('[data-new]').value]);
+  type(row('[data-new]'), 'which bad'); await Promise.resolve();
+  if (pick('.um-pick')) click(all('.um-pick button')[0]);
+  check('5.2 member\'s pick then { error }: nothing emitted, said, the row marked invalid and kept', ed.length === n2 && live2() === 'No such row' && row('[data-new]').getAttribute('aria-invalid') === 'true' && row('[data-new]').value === 'which bad', [live2(), row('[data-new]').value]);
+  key('Escape', {}, row('[data-new]'));
+  heard.length = 0; type(row('[data-new]'), '   '); change(row('[data-m="a.i1"]'), ' ');
+  check('5.2 member not asked for an empty row: the panel\'s own (nothing added, the row put back)', !heard.length && ed.length === n2 && row('[data-m="a.i1"]').value === 'two' && !row('[data-new]').hasAttribute('aria-invalid'), [heard, ed.length - n2, row('[data-m="a.i1"]').value]);
+  // edits.key: by pointer (a card clicked) and by keyboard (its ring), before the canvas's own
+  heard.length = 0; n2 = k1(); card('iface'); key('B');
+  check('5.2 key on a selection by pointer: asked with the ids and the key, its commands emitted', same(heard, [['key', ['iface'], 'B']]) && ed.length === n2 + 1 && same(last().commands, [{ op: 'set', view: 'r', path: ['present', 'iface', 'as'], value: 'ball' }]), [heard, last()]);
+  check('5.2 …which apply() takes', apply(ROWS, last().commands).views[0].present?.iface?.as === 'ball');
+  select(null); pick('.node-key[data-node="a"]').focus(); key('Enter', {}, sr.activeElement); heard.length = 0; n2 = k1(); key('b', {}, sr.activeElement);
+  check('5.2 key by keyboard (the ring): its { error } said, nothing emitted', same(heard, [['key', ['a'], 'b']]) && ed.length === n2 && live2() === 'B: only an interface is a ball', [heard, live2()]);
+  key('y', {}, sr.activeElement);
+  check('5.2 key\'s { commands, say }: emitted and said', same(last().commands, [set('a', 'seen', true)]) && live2() === 'Seen', [last(), live2()]);
+  heard.length = 0; card('a'); key('n');
+  check('5.2 key\'s null: the canvas\'s own (N opens the name field)', same(heard, [['key', ['a'], 'n']]) && !!pick('.um-rename'), heard);
+  key('Escape', {}, pick('.um-rename'));
+  heard.length = 0; card('a'); key('b', { altKey: true }); key('b', { ctrlKey: true }); key('b', { metaKey: true });
+  check('5.2 key with Alt, Ctrl or Meta: not asked', !heard.some(x => x[0] === 'key'), heard);
+  // a node whose geometry id holds "->": selected, renamed and deleted through the hooks
+  heard.length = 0; card('part1->port');
+  check('5.2 a node whose id holds "->" is selected', !!h.selection && h.selection.type === 'node' && h.selection.id === 'part1->port', h.selection);
+  key('F2'); pick('.um-rename').value = 'orders'; key('Enter', {}, pick('.um-rename'));
+  check('5.2 …renamed through rename, with its geometry id; its commands emitted', same(heard.filter(x => x[0] === 'rename'), [['rename', 'part1->port', 'orders']]) && same(last().commands, [{ op: 'set', id: 'port', path: 'label', value: 'orders' }]), [heard, last()]);
+  heard.length = 0; card('part1->port'); key('Delete');
+  check('5.2 …deleted through remove: asked with its geometry id, emitted and said', same(heard.filter(x => x[0] === 'remove'), [['remove', ['part1->port'], false]]) && same(last().commands, [{ op: 'delete', id: 'c1' }]) && live2() === 'Deleted its connector', [heard, last()]);
+  heard.length = 0; pick('.node-key[data-node="part1->port"]').focus(); key('Enter', {}, sr.activeElement); key('Delete', { shiftKey: true }, sr.activeElement);
+  check('5.2 …selected by its ring and deleted by key: the same', h.selection && h.selection.id === 'part1->port' && same(heard.filter(x => x[0] === 'remove'), [['remove', ['part1->port'], true]]), [heard, h.selection]);
+  h.destroy();
+  // read-only for renames: key is not asked
+  el.innerHTML = ''; ed = []; h = hh = render(el, ROWS, { view: 'r', editable: { add: true, move: true, delete: true }, on: { edit: e => ed.push(e) } }); sr = el.querySelector('.umlimator').shadowRoot; stage = pick('.stage');
+  heard.length = 0; card('iface'); key('B');
+  check('5.2 with rename not offered, key is not asked', !heard.length && !ed.length, heard);
+  h.destroy();
+} catch (x) { out.fail.push('threw: ' + (x && x.stack || x)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

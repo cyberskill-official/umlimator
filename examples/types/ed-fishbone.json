@@ -1,0 +1,81 @@
+{
+ "schemaVersion": 2,
+ "title": "Latency spike fishbone",
+ "root": "fishbone",
+ "nodes": [
+  {
+   "id": "ef",
+   "type": "ed.Effect",
+   "label": "P95 Latency Spike"
+  },
+  {
+   "id": "cat1",
+   "type": "ed.Category",
+   "label": "Machine"
+  },
+  {
+   "id": "cat2",
+   "type": "ed.Category",
+   "label": "Method"
+  },
+  {
+   "id": "cat3",
+   "type": "ed.Category",
+   "label": "Data"
+  },
+  {
+   "id": "c1",
+   "type": "ed.Cause",
+   "label": "GC Stop-the-World",
+   "parent": "cat1"
+  },
+  {
+   "id": "c2",
+   "type": "ed.Cause",
+   "label": "N+1 Query Loop",
+   "parent": "cat2"
+  },
+  {
+   "id": "c3",
+   "type": "ed.Cause",
+   "label": "Missing Index",
+   "parent": "cat3"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ed.Causes",
+   "from": "c1",
+   "to": "ef"
+  },
+  {
+   "id": "e2",
+   "type": "ed.Causes",
+   "from": "c2",
+   "to": "ef"
+  },
+  {
+   "id": "e3",
+   "type": "ed.Causes",
+   "from": "c3",
+   "to": "ef"
+  }
+ ],
+ "views": [
+  {
+   "id": "fishbone",
+   "title": "Latency root-cause analysis",
+   "diagram": "ed.fishbone",
+   "nodeIds": [
+    "ef",
+    "cat1",
+    "cat2",
+    "cat3",
+    "c1",
+    "c2",
+    "c3"
+   ]
+  }
+ ]
+}

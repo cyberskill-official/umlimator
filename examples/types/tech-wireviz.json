@@ -1,0 +1,110 @@
+{
+ "schemaVersion": 2,
+ "title": "USB harness pinout",
+ "root": "wireviz",
+ "nodes": [
+  {
+   "id": "j1",
+   "type": "tech.Connector",
+   "label": "J1 Host",
+   "props": {
+    "pinCount": 4,
+    "gender": "female",
+    "pins": [
+     "VBUS",
+     "D-",
+     "D+",
+     "GND"
+    ]
+   }
+  },
+  {
+   "id": "cb",
+   "type": "tech.Cable",
+   "label": "Shielded 24AWG",
+   "props": {
+    "wireCount": 4,
+    "gauge": "24AWG",
+    "pins": [
+     "1",
+     "2",
+     "3",
+     "4"
+    ]
+   }
+  },
+  {
+   "id": "j2",
+   "type": "tech.Connector",
+   "label": "J2 Device",
+   "props": {
+    "pinCount": 4,
+    "gender": "male",
+    "pins": [
+     "5V",
+     "DN",
+     "DP",
+     "GND"
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "w1",
+   "type": "tech.Wire",
+   "from": "j1",
+   "to": "cb",
+   "props": {
+    "fromPin": 1,
+    "toPin": 1,
+    "color": "red"
+   }
+  },
+  {
+   "id": "w2",
+   "type": "tech.Wire",
+   "from": "cb",
+   "to": "j2",
+   "props": {
+    "fromPin": 1,
+    "toPin": 1,
+    "color": "red"
+   }
+  },
+  {
+   "id": "w3",
+   "type": "tech.Wire",
+   "from": "j1",
+   "to": "cb",
+   "props": {
+    "fromPin": 4,
+    "toPin": 4,
+    "color": "black"
+   }
+  },
+  {
+   "id": "w4",
+   "type": "tech.Wire",
+   "from": "cb",
+   "to": "j2",
+   "props": {
+    "fromPin": 4,
+    "toPin": 4,
+    "color": "black"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "wireviz",
+   "title": "USB harness pinout",
+   "diagram": "tech.wireviz",
+   "nodeIds": [
+    "j1",
+    "cb",
+    "j2"
+   ]
+  }
+ ]
+}

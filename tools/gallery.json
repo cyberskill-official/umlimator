@@ -1,0 +1,1148 @@
+{
+ "about": "What tools/gallery.mjs writes into the documentation site's Diagrams pages (docs/types/), its atlas pages (docs/atlas/) and its sidebar (docs/.vitepress/sidebar.json) besides what it reads from tools/types.json, tools/types.md, the conformance notes (docs/diagrams/conformance/) and the models: the hand-written pages the sidebar lists (docs), each type card's picture alt text (the picture is the main view of its type page, examples/types/<type>.html), the atlases' entries, and the checklist of what the map draws on the atlas view that is the map's showcase. tests/gallery.test.mjs fails when a committed page is not what the tool writes.",
+ "docs": {
+  "about": "The hand-written pages of the documentation site, as the sidebar lists them around the pages tools/gallery.mjs writes (Diagrams, and the atlases under Maps and atlases): each [text, link], link the page's path on the site without .md. Each group is a part of the sidebar, in reading order.",
+  "start": [
+   [
+    "What umlimator is",
+    "/"
+   ],
+   [
+    "Install",
+    "/start/install"
+   ],
+   [
+    "A first diagram",
+    "/start/first-diagram"
+   ]
+  ],
+  "maps": [
+   [
+    "The model",
+    "/maps/model"
+   ],
+   [
+    "Views and layers",
+    "/maps/views-and-layers"
+   ],
+   [
+    "Stories, lenses and live data",
+    "/maps/stories-lenses-live"
+   ]
+  ],
+  "use": [
+   [
+    "Command line",
+    "/use/cli"
+   ],
+   [
+    "Embedding",
+    "/use/embedding"
+   ],
+   [
+    "The standalone page",
+    "/use/standalone-page"
+   ],
+   [
+    "MCP server",
+    "/use/mcp"
+   ],
+   [
+    "GitHub Action and diff",
+    "/use/github-action"
+   ],
+   [
+    "Import and export",
+    "/use/import-export"
+   ],
+   [
+    "Icons and icon packs",
+    "/use/icon-packs"
+   ],
+   [
+    "Editing",
+    "/use/editing"
+   ]
+  ],
+  "reference": [
+   [
+    "API overview",
+    "/api/"
+   ],
+   [
+    "render",
+    "/api/render"
+   ],
+   [
+    "Apply and commands",
+    "/api/apply-and-commands"
+   ],
+   [
+    "Events and state",
+    "/api/events-and-state"
+   ],
+   [
+    "Element and plugins",
+    "/api/element-and-plugins"
+   ],
+   [
+    "Model and schema",
+    "/api/model-and-schema"
+   ],
+   [
+    "Typed diagrams",
+    "/api/typed-diagrams"
+   ],
+   [
+    "Changelog",
+    "/changelog"
+   ],
+   [
+    "Releasing",
+    "/releasing"
+   ]
+  ],
+  "compliance": [
+   [
+    "Compliance overview",
+    "/compliance/README"
+   ],
+   [
+    "SOC 2 Type II",
+    "/compliance/SOC2_TYPE_II"
+   ],
+   [
+    "ISO/IEC 27001:2022",
+    "/compliance/ISO_27001_2022"
+   ],
+   [
+    "ISO/IEC 42001",
+    "/compliance/ISO_42001"
+   ],
+   [
+    "LTS & licensing policy",
+    "/compliance/LTS_POLICY"
+   ]
+  ]
+ },
+ "retired": {
+  "about": "Models of examples/ the gallery does not show: none. The test models live in tests/fixtures/ and the bench's in bench/models/ (the maintainer's decision, 20 Nov 2026); the real-world models that left the gallery on 19 Nov 2026 were deleted.",
+  "files": []
+ },
+ "map": {
+  "about": "The map is not one of the 28 diagram types and has no page of its own: its example is the first layer every atlas opens on, the Bookshop atlas's overview first (atlas, the file in examples/; main, the view). shows is the checklist of what that view draws, which the atlas's page lists under it.",
+  "atlas": "bookshop-atlas",
+  "main": "overview",
+  "shows": [
+   "The view's title and caption over the map",
+   "A card drawn by its kind: person (Shopper), user (Shop staff), browser app (Storefront), phone (Shop app), terminal (Admin CLI), folder (Pricing), hexagon (Fraud check), cylinder (Database), pipe (Order queue), robot (Support agent), page with a folded corner (returns.md, Opening plan), box in perspective (Hosting), dashed external card (Payment provider, Email service, Courier), AI card (Reminder bot), backend card (Shop API, Order worker, Warehouse, Gift cards)",
+   "A card's own `shape` over its kind: Back office drawn as a window",
+   "A card with its name only, the sub-line kept for the panel (Admin CLI, `noSub`)",
+   "Logos and icons on cards (Storefront React, Shop API FastAPI, Database PostgreSQL, Reminder bot a robot)",
+   "Badges on cards, plain and in a tone (public, on call, backed up)",
+   "Change marks: a NEW card (Shop app), a PLANNED card dashed (Gift cards), a REMOVED card dashed and struck through (Reminder bot)",
+   "A main-step card with verb chips and an edit mark (Shop API: checkout, refund)",
+   "Cards that open a view of their own, marked in their top corner: every card but the Shop app, Back office, Admin CLI, Fraud check, Gift cards, Support agent, Reminder bot, Email service and Courier opens the diagram that tells its part",
+   "Line kinds in their colours: calls, feeds (charges cards, oldest first, parcels), triggers (checks, pick lists), state (reads, writes; paid order; reads) and guard (refund if within 14 days)",
+   "Line weights 1 to 3, shown as widths on hover, selection and keyboard focus (POST /orders 3, browses and orders 2)",
+   "Steps in circles on the lines, numbers and a pill (1 to 6, and 3a)",
+   "A line with a sub-label (POST /orders over JSON over HTTPS)",
+   "Line styles over the kind: dashed (runs jobs), security (charges cards), async (paid order)",
+   "Added lines green and flowing (on the go, redeems), a removed line rose and dashed (nudges), an edit mark on a line (reads, writes)",
+   "Boxes around cards, one nested in another (Data in Bookshop), with badges on their borders (EU, backed up nightly)",
+   "Tinted boxes, dashed with the title in their tone (Data in green, Support in violet)",
+   "A line ending on a box's border (Hosting runs the Bookshop)",
+   "Pins (`layout`): each card at its column and row, so the lines run left to right and cross nothing",
+   "Two lenses in the page's Lenses menu: Who owns what (rings each card in its owner's tone) and Where the money goes (lights the feeds lines)"
+  ]
+ },
+ "alts": {
+  "uml-class": "A UML class diagram of a bookshop's sales domain: the sales, payments, card and shared packages as boxes, Customer, Order, OrderLine and OrderStatus, catalog::Book, the abstract Payment with CardPayment and GiftCardPayment, the Payable and CardGateway interfaces, the Money data type, the Isbn primitive and a note, joined by every kind of class line",
+  "uml-object": "A UML object diagram of one bookshop order just placed: inside the sales package box, ada : Customer with a referral loop and two links to order1042 : Order, the web till's audit link, two anonymous order lines, the card payment and a note; beside them the two catalog books by qualified name and the Customer class",
+  "uml-package": "A UML package diagram of a bookshop, laid out down: fulfilment, the closed folder reporting and wholesale with a note above the subsystem sales, which holds Customer, Order, OrderLine and OrderStatus; below it payments with card nested inside, catalog, the profile BookshopConventions and shared with Money and Isbn, joined by dependencies, a merge, imports, an access and a profile application",
+  "uml-composite-structure": "A UML composite structure diagram of a bookshop's OrderService: its api and payments ports on opposite sides of its box, five parts with their multiplicities, the shared listeners part dashed, ports on checkout and pricing, connectors through them, the collaboration use orderEvents with its publisher and subscriber bindings, the open PublishSubscribe collaboration as a dashed ellipse, and a note on the payments port",
+  "uml-component": "A UML component diagram of a bookshop: the accounts package box with SessionStore realizing Accounts and sign-in, which provides the SignIn interface box that Shop API uses, Order worker's call and shop-api.jar's manifestation into Shop API, a box holding Basket and Checkout joined by delegations through ports on its border, an assembly to the Payment provider's typed port, and Orders as a ball and socket that Storefront requires",
+  "uml-deployment": "A UML deployment diagram of a bookshop in production, laid out down: the shopper's device holding a web browser and storefront.js, routes.conf deployed on a linux server edge proxy, the shop data centre holding the application server, its Java 21 runtime with two jars and a deployment spec, and a database host, the order queue, the Shop API and Order worker components the jars manifest, a note and labelled communication paths",
+  "uml-profile": "A UML profile diagram of a bookshop's modelling conventions: the profiles BookshopConventions and Audit as boxes holding the Class, Property and Package metaclasses and their stereotypes, the abstract record and the entity and aggregateRoot below it, owned extending Class as required, the ColumnKind enumeration and a note; the sales package applies both, its Order and OrderLine showing their stereotypes and tag compartments",
+  "uml-use-case": "A UML use case diagram of an online bookshop, laid out down: Shopper, Member and the system Payment provider as stick figures above the Online bookshop subject, which holds eight use cases as ellipses, Check out with its extension points, joined by associations, includes, extends with their conditions and generalizations, and a note on the closed Warehouse subject",
+  "uml-activity": "A UML activity diagram of a bookshop fulfilling an order, laid out down in nested lanes, Order desk and Warehouse inside Bookshop, beside Email service: an initial node, actions, an Order object node, a Stock levels data store, a decision with a note, a send signal and an accept event action, a merge, a fork into three lanes, the Take payment call with its rake, a join, a flow final and an activity final",
+  "uml-state-machine": "A UML state machine diagram of a bookshop order's life, laid out right: Placed with entry, do, exit and an internal transition, a choice with three guarded exits, a fork into Fulfilling's Parcel and Payment regions with a deep history and a self-transition, On hold with a note, a join, In delivery with a shallow history, Under enquiry closed, a junction, a final state, Cancelled cut to two rows and a terminate",
+  "uml-sequence": "A UML sequence diagram of a bookshop's checkout: a shopper actor, the storefront, the api, a stock hold created and later deleted with a cross, the stock, the card gateway and the warehouse, their calls, replies, asynchronous and stereotyped messages in time order with activation bars, break, loop, alt, par and opt frames and an interaction use",
+  "uml-communication": "A UML communication diagram of a bookshop checkout, laid out down: the shopper as an actor, the storefront, the API with a self loop, the payment provider and the card network, the basket deleted, the receipt created and a stock ledger linked with no message, each link carrying its numbered messages from 1 to 1.1.2.1.1",
+  "uml-interaction-overview": "A UML interaction overview diagram of buying a book, laid out down: a start, ref boxes for finding a book and checking out, a merge and the decision Payment accepted? looping back with try again [else] and a note, a fork into Email the receipt ending at a flow final, the inline sd frame Queue the order with its three lifelines, and Reserve the stock, then a join and the activity final",
+  "uml-timing": "A UML timing diagram of paying for one bookshop order: the worker, card gateway and mailer as step lines through their states, the order's status as a value band, a call and its reply, an async signal, two duration constraints and a time constraint over a ruler in milliseconds",
+  "uml-information-flow": "A UML information flow diagram of what travels with a bookshop order, laid out right: dashed <<flow>> lines between Shop API, StockLedger, the Notifications interface, the shopper, Storefront and the payment provider, each naming what it conveys, a retry loop on Shop API with a note, and the Order, Card details, Receipt and Stock level items and the Book class below",
+  "sysml-requirement": "A SysML requirement diagram of an online bookshop in a req frame: Online ordering containing Search, Checkout and Refunds by crosshair lines, requirements of all five kinds with ids, texts, risk and verify method, a Payments package box, a requirement copied from a regulation, blocks that satisfy and refine requirements, test cases that verify them, derive and trace lines, and a problem and a rationale note",
+  "sysml-block-definition": "A SysML block definition diagram of the bookshop's delivery cargo e-bike in its bdd frame: CargoBike, a kind of DeliveryVehicle, composed of Battery, Motor, Controller, two Lights and a CargoBox with its parcel lock, with parts, references, values, constraints, ports and flow properties compartments, a Dock at the dispatch bay with a conjugated port using the ChargeInterface interface block, two constraint blocks and four value types with units",
+  "sysml-internal-block": "A SysML internal block diagram of the bookshop's delivery cargo e-bike, laid out down: the frame ibd [Block] CargoBike with the proxy port chargeSocket on its top border, the battery, the dashed reference part dock with a conjugated port, the controller, the motor with a full port, two lights, the cargo box and two value properties, joined by connectors carrying DCPower, PhaseCurrent, WheelSpeed and UnlockCode",
+  "sysml-parametric": "A SysML parametric diagram of the bookshop's delivery cargo e-bike's range: the par frame for CargoBike, six value properties bound to the parameters of four constraint properties with rounded corners and their equations, usable feeding the energy of empty and laden, and load turning the payload and the empty consumption into the laden one",
+  "c4": "A C4 container diagram of a bookshop: the shopper and staff as people on the left, the Bookshop boundary holding Mobile app, Storefront, Stock import, Order worker, Cover images, Shop API, Database and Order queue in their card shapes, a dashed implied line from Shop API to the Email service, and the payment provider, email service and courier in grey on the right",
+  "er": "An entity-relationship diagram of a bookshop's database in crow's foot notation: customer, order, order_line, payment, book, author and book_author with PK, FK, UK and nullable marks, a self-referencing customer, identifying lines solid and the rest dashed, all four crow's foot ends, and a note on order_line",
+  "dfd": "A data flow diagram of a bookshop, level 1, laid out down in Yourdon notation: the Orders and Books stores, the processes Take payment, Ship order and Take order, the Payment provider, Courier and Customer, labelled flows between them and a note on the Orders store",
+  "flowchart": "A flowchart of a bookshop handling a returned book, laid out down: a start, an input, a decision looping back through a manual input, a decision with three labelled exits, a predefined process, a delay, an on-page connector pair B with a note, a database, a document, a junction connector A and an end",
+  "bpmn": "A BPMN diagram of a bookshop order from basket to shipment: the Shopper, black-box Payment provider and Bookshop pools, the bookshop's Sales lane and Warehouse lane with Dispatch and Picking nested, message, timer, terminate and none events, user and service tasks, exclusive and parallel gateways, a collapsed sub-process, a call activity with a non-interrupting boundary event, data, an annotation, a group and dashed message flows between the pools",
+  "mindmap": "A mindmap of opening a bookshop: the root in the middle, Catalogue, Website and Staff on the right and Launch, Warehouse, Legal and money and Hosting on the left, each branch in its own colour and joined by curves, a long topic cut with an ellipsis, a branch four levels deep and Launch marked as opening launch day's own mindmap",
+  "aws": "An AWS architecture diagram of the bookshop, laid out down: shoppers outside the AWS Cloud, DNS and a CDN inside it, a production account and an Ireland region holding the storefront files, a VPC with a load balancer and two availability zones with private and public subnets, a database security group, the order queue, a generic group of two order worker functions, emails, stock, logs, and a log archive account drawn as a card, every service with its glyph and full service name",
+  "gcp": "A Google Cloud diagram of a bookshop, laid out down: shoppers and shop staff, the bookshop-prod project holding DNS, a load balancer, a CDN, storefront files, an order queue, a reporting group and the europe-west1 region with the API and an order worker, a VPC, a subnetwork and two zones with the primary and standby database, and a path to the closed bookshop-accounts project",
+  "azure": "An Azure architecture diagram of a bookshop: the subscription Bookshop production and resource group rg-bookshop-prod holding CDN and routing, the West Europe region with storefront files, the order queue, the basket cache and secrets, the virtual network with the snet-apps subnet (Shop API, Order worker) and the snet-data subnet (Database), the Operations group with Application Insights and Logs and alerts, and the closed North Europe region the database replicates to",
+  "ea-archimate": "An ArchiMate 3.2 diagram showing motivation driver and goal, a Commerce Platform grouping holding Shopper, Place Order, Checkout API and Order Record, and a Kubernetes Cluster node realizing the API",
+  "ea-capability-map": "A capability heatmap with Commerce and Fulfilment groups holding Catalog Search, Checkout and Warehouse Picking with maturity and heat indicators",
+  "ea-it-state": "An IT current-state landscape showing Digital Sales holding Shop API and Orders DB, connected to Card Gateway and an eliminate-tier ERP Batch legacy system",
+  "ea-arch-delta": "An architecture delta diagram showing Monolith v1 decommissioned through an Edge Gateway into an introduced Order Service and retained Order Ledger",
+  "ea-control-stack": "A governance control stack with Identity & Access and Data & Audit layers containing OIDC + MFA, BYOK Envelope and Zero-Trust Policy",
+  "ea-rbac-matrix": "An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor against App Config and KMS Keys with allow and deny cells",
+  "sec-threat-model": "A STRIDE threat model with DMZ Boundary, Shopper, Shop API, Orders DB, a Token Replay spoofing threat and Short JWT TTL mitigation",
+  "infra-k8s": "A Kubernetes diagram for bookshop-prod showing shop-ingress, shop-api-svc, shop-api deployment, shop-hpa and catalog-pvc",
+  "infra-network": "A VPC network topology with prod-vpc (10.0.0.0/16), public-a and private-a subnets, IGW, Edge WAF and Shop API",
+  "infra-rack": "A 12U datacenter rack elevation for Rack A1 containing ToR Switch, Compute-01 and UPS-01 joined by a 25GbE fiber link",
+  "data-medallion": "A lakehouse medallion pipeline from Kafka Clickstream through raw_events (Bronze), clean_sessions (Silver) and daily_revenue (Gold) with a QualityPolicy",
+  "data-dp-integration": "A data product integration hub connecting Orders ERP, Debezium CDC, Orders Product, Unity Catalog and Executive BI",
+  "data-db-schema": "A physical database schema showing customers (id, email, btree index) and orders (id, customer_id, total) linked by a RESTRICT foreign key",
+  "data-event-modeling": "An event modeling timeline for Checkout showing Checkout Page triggering PlaceOrder, producing OrderPlaced and projecting into OrderSummary",
+  "data-event-storming": "An event storming workshop inside the Billing bounded context tracing RenewPlan through Subscription, PlanRenewed, a reactive Policy and IssueInvoice",
+  "chart-sankey": "A Sankey chart showing Web (65) and Mobile (35) flowing into Cart and Paid (82)",
+  "chart-bar": "A categorical bar chart showing Quarterly ARR growing from 42 in Q1 to 94 in Q4",
+  "chart-line": "A line chart tracking P95 latency falling from 120 ms in Jan to 48 ms in Apr",
+  "chart-scatter": "A scatter bubble plot positioning Auth, Search and Billing by risk, value and size",
+  "chart-heatmap": "A 2D intensity heatmap comparing US and EU latency across API and DB cells",
+  "chart-treemap": "A treemap partitioning Cloud Spend into Compute (55), Storage (25) and Egress (20)",
+  "chart-waterfall": "A cumulative waterfall chart bridging Base ARR (100), Expansion (+35), Churn (-15) and Ending ARR (120)",
+  "chart-unit-grid": "A proportional unit grid displaying Passing (82), Warning (12) and Failing (6) segments",
+  "ops-swimlane": "A cross-functional swimlane diagram across Sales and Legal lanes for Quote Requested, Draft Contract, Redline Review and Signed",
+  "ops-service-blueprint": "A five-tier service blueprint linking Order Receipt, Submit Order, Show Confirmation, Charge Card and Fraud Screening",
+  "ops-gantt": "A Gantt chart scheduling Design RFC, Core Engine, Docs Draft and GA Release milestone",
+  "ops-schedule-network": "A PERT/CPM schedule network branching from Kickoff through Schema Migration and UI Polish to Launch",
+  "ops-kanban": "A Kanban board with In Progress (WIP 3) and Done columns holding Build Packs, blocked Pen-Test Review and RFC Signoff",
+  "ops-procedure": "A procedure SOP with Pre-flight stage, automated Run Smoke Suite, Change Freeze Check gate, Canary Rollout and an abort rollback link",
+  "strat-wardley": "A Wardley map tracing Shopper need through Storefront, Shop API (with inertia) and Cloud Compute",
+  "strat-quadrant": "A 2x2 quadrant matrix plotting Platform Core, Legacy Batch and AI Search on Impact vs Urgency axes",
+  "strat-radar": "A radar chart comparing Current and Target series across Latency, Security, Reliability and Clarity axes",
+  "strat-polar": "A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)",
+  "strat-journey": "A user journey map across Discovery, Checkout and Delivery showing a negative pain point at 3DS Challenge",
+  "strat-story-map": "A user story map organizing Author Filter, Stripe Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
+  "strat-loop-venn-pyramid": "A causal flywheel loop connecting Traffic, Signups, Retention and Referrals",
+  "org-chart": "An org chart rooted at CEO Ada Lovelace with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
+  "org-tree": "A balanced N-ary tree rooted at Platform branching to Core (Model, Registry), Layout and Packs",
+  "org-nested": "Nested concentric scopes showing Global Cloud enclosing EU Cluster with Ingress and Worker members",
+  "tech-git-graph": "A git commit graph across main and feat/packs branches with v0.1 and v1.0 tags and a merge commit",
+  "tech-dependency": "A module dependency graph from app/cli through core/layout and core/render into core/model",
+  "tech-packet": "A 32-bit packet header diagram showing Version, IHL, DSCP, Total Length, Identification and Flags + Offset",
+  "tech-wavedrom": "A digital timing waveform showing clk, valid, ready and data bus segments HDR and PAY",
+  "tech-wireviz": "A WireViz harness connecting J1 Host through Shielded 24AWG cable to J2 Device",
+  "sci-sbgn": "An SBGN PD pathway inside Cytosol showing ATP consumption, Kinase catalysis and ADP production",
+  "sci-axonometric": "An axonometric isometric stack layering Edge Ingress, Service Mesh and Storage Tier",
+  "sci-exploded": "An exploded subsystem view separating Hub Housing, Seal Gasket, Copper Rotor and Endcap",
+  "ed-timeline": "An editorial timeline tracking Core Alpha, Enterprise Beta and v3 GA Release",
+  "ed-fishbone": "An Ishikawa fishbone diagram analyzing P95 Latency Spike across Machine, Method and Data causes",
+  "ed-freeform": "A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card",
+  "sysml-v2": "A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest"
+ },
+ "atlases": {
+  "about": "The Atlas section: whole businesses modelled as one multi-view model each, many diagram types joined by cards that open them, in this order. Each entry: file (examples/<file>.json), page (docs/atlas/<page>.md), name, text (HTML), alt (the root view's still), description (the docs page's), stories ([title, story id]) and views (a text per view of the model, in the model's order).",
+  "list": [
+   {
+    "page": "umlimator",
+    "file": "umlimator-atlas",
+    "name": "Umlimator",
+    "text": "Umlimator's own model, drawn with umlimator: its parts and who uses each (a map), its system context and containers (C4), the core module's packages in build order (a package diagram), the typed diagram families (a component diagram), the diff Action on a pull request (a sequence diagram) and umlimator's state machines (navigation, the story player, tours, the page's keys and the MCP page), joined by cards that open them.",
+    "alt": "The Umlimator atlas's overview: the author, an AI assistant, the map-repo skill, the model JSON, umlimator.py, the readers, the module, umlimator/all, the page, the MCP page, the host page, the element, the docs site and the diff Action, with GitHub and Chrome",
+    "stories": [
+     [
+      "A pull request, from push to comment",
+      "pull-request"
+     ],
+     [
+      "An assistant, then the reader",
+      "assistant"
+     ]
+    ],
+    "views": {
+     "overview": "The atlas's root: umlimator's parts and who uses each, the Python parts in a box, line kinds (feeds, state, triggers) and weights, two cards whose views a host may load when opened, and a story along a pull request.",
+     "context": "The system context: the author and the reader as people, umlimator as the system, the AI assistant, GitHub and Chrome as external systems.",
+     "containers": "The containers inside umlimator's dashed boundary, each with its technology, and the relationships the context implies.",
+     "layers": "The core module's packages in src/, in the order tools/build.mjs concatenates them into lib/umlimator.js.",
+     "registry": "The typed families as components, each depending on the core's registry, which the typed canvas looks up.",
+     "diff-run": "The diff Action on a pull request: an async start, calls and their replies, a self-call, and an <code>alt</code> frame on whether the token can write.",
+     "machines": "How umlimator's machines relate: the page and the MCP page drive render()'s handle, a box holding the story player, navigation and tours, which report every change to MapState.",
+     "navigation": "Navigation's states, a move at a time, with its loops back and run order numbered.",
+     "story": "The story player's states, from entering a step to ended or stopped.",
+     "tour": "A tour's or a replay's states: riding, held, at the end or cut short.",
+     "keys": "The order the page's keys close its layers in, as boxes of states.",
+     "mcp": "A page tool, step by step, from the assistant's call to the answer once a page has shown it."
+    },
+    "description": "Umlimator's own model, drawn with umlimator, in many views that open into each other."
+   },
+   {
+    "page": "bookshop",
+    "file": "bookshop-atlas",
+    "name": "Bookshop",
+    "text": "An online bookshop modelled end to end as one model: a map of its systems and the people around them, which shows everything a map draws, opens into its C4 views, the shopper's use cases, buying a book step by step, its components and sales domain, an order's life, the database, the data flows, fulfilling and paying, the order's way from basket to courier in BPMN, returns, the deployment in production and on three clouds, and the plan for opening the shop. The same names run through every view.",
+    "alt": "The Bookshop atlas's overview, a map of the bookshop's systems: the shopper and the shop staff, a removed reminder bot, the storefront, shop app, back office and admin CLI calling the Shop API in the Bookshop box with pricing, a fraud check hook, planned gift cards, the order worker and a nested green Data box holding the database and the order queue, a violet Support box with a support agent and returns.md, the payment provider, email service, warehouse and courier, the hosting and the opening plan, lines of every kind, weight, style and step",
+    "description": "An online bookshop modelled end to end in one model: many views of many diagram types that open into each other.",
+    "views": {
+     "overview": "The atlas's root and the map's example: the bookshop's systems and the people and partners around them, with every card kind, boxes nested and tinted, badges, change marks, line kinds, weights, styles and steps, and two lenses. Each card that stands for a part of the business opens the view that tells it.",
+     "overview-run": "The same map's checkout as a numbered view (<code>render: sequence</code>): the cards and lines a checkout touches, numbered in run order, with no boxes. The Pricing card opens it.",
+     "c4-context": "The system context: the shopper and the shop staff as people, the bookshop as the system, and the payment provider, the email service and the courier as external systems.",
+     "shopping": "What a shopper does with the shop: use cases inside the online bookshop's boundary, with include and extend relationships and a member who is a kind of shopper.",
+     "c4-containers": "The containers inside the bookshop's boundary, the storefront, the shop API, the order worker, the database and the order queue, each with its technology.",
+     "c4-components": "The shop API's components: the catalogue, checkout, accounts and sign-in, the payment client and the order store.",
+     "c4-placing-an-order": "Placing an order as a C4 dynamic view: numbered steps from the shopper through the storefront, the API, the payment provider and the queue to the courier.",
+     "buy-book": "Buying a book as an interaction overview: find a book, check out, a decision on whether payment was accepted, then the receipt and the queued order in parallel.",
+     "find-book": "Finding a book: the shopper searches through the storefront and the API answers.",
+     "buy-checkout": "Checking out: the storefront calls the API, which asks the payment provider to charge the card.",
+     "email-receipt": "Emailing the receipt: the API sends it through the email service to the shopper.",
+     "queue-order": "Queueing the order: the API puts it on the queue and the order worker takes it.",
+     "components": "The bookshop's components and their Orders and SignIn interfaces, the information that flows between them, and the image the shop API manifests in.",
+     "domain": "The sales domain as classes: Customer, Order, OrderLine, Book, the Payable interface, Payment and CardPayment, the OrderStatus enumeration and Money, with a note on the order's total.",
+     "payments-only": "The same domain filtered to payments: Order, Payable, Payment and CardPayment.",
+     "order-life": "An order's life as a state machine: placed, a choice on whether it was prepaid, fulfilling with picking and capturing payment between a fork and a join, in delivery with a shallow history state, cancelled with a terminate, and delivered.",
+     "snapshot": "Order 1042 just after it was placed: Ada's order, its two lines, the books Middlemarch and Frankenstein, and the card payment, as objects with their slots.",
+     "packages": "The bookshop's packages, shared, catalog, sales and payments, with their imports and a merge, a wholesale package with an Order of its own, and the conventions profile applied.",
+     "profile": "The modelling conventions as a profile: the entity and aggregateRoot stereotypes on Class, owned and column on Property, applied to the sales package's Order.",
+     "internals": "Inside OrderService: its ports, its parts checkout, pricing, orders and listeners, and a publish-subscribe collaboration for the order events.",
+     "order-flows": "What travels with an order: the order, the card details, the receipt and the stock level, conveyed between the shopper, the storefront, the API, the payment provider, the warehouse and the email service.",
+     "er-schema": "The bookshop's database: customer, order, order_line, book, author, book_author and payment, with their keys and cardinalities.",
+     "dfd-level-1": "The bookshop at level 1 of a data flow diagram: take order, take payment and ship order, the books and orders stores, and the shopper, the payment provider and the courier.",
+     "dfd-level-2-take-order": "Take order, one level down: check the basket, total the order and record it, with the same stores and the shopper.",
+     "fulfil": "Fulfilling an order as an activity in swimlanes for the order worker, the warehouse and the email service: a stock check with a restock loop, payment and packing in parallel, and the handover to the carrier.",
+     "take-payment": "Take payment, the action fulfilling calls: charge the card, then record the payment on the order.",
+     "one-charge": "One charge on a timeline: the order worker's and the payment provider's states while a card is charged.",
+     "checkout-sequence": "Checkout as a sequence: the shopper, the storefront, the API, the payment provider and the receipt, with the calls and replies of a paid order.",
+     "checkout-communication": "The same checkout as a communication diagram: the lifelines as objects with numbered messages, for the case where payment is accepted.",
+     "order-to-shipment": "From order to shipment in BPMN: pools for the shopper, the bookshop and the payment provider, a payment timeout on a boundary event, a gateway on whether the order was paid, invoicing and packing in parallel, the courier's pickup timer, data, a group and the message flows between pools.",
+     "pick-and-pack": "Pick and pack, the subprocess the order-to-shipment process calls: pick the books, then pack and label the parcel.",
+     "returns": "Handling a returned book as a flowchart: reading the slip, inspecting the book, a decision on whether it is fit for resale, the refund, the stock records and a connector.",
+     "c4-deployment": "The production deployment in C4: the user's device and browser, the web server, the Docker Compose host running the shop API and the order worker, and the database server.",
+     "production": "Production as a UML deployment diagram: devices, execution environments, the artifacts deployed on them and the components they manifest.",
+     "mm-plan": "The plan for opening the bookshop as a mindmap: the catalogue, the website, the launch, the warehouse, legal and money, and three ways to host it.",
+     "gcp-on-gcp": "The bookshop on Google Cloud: a project with DNS, a load balancer, a CDN, storage for the storefront, a queue, the API and the worker in a region, and the database across two zones.",
+     "az-on-azure": "The bookshop on Azure: a resource group with routing, monitoring, storage, a queue and secrets, and a virtual network with subnets for the apps and the database.",
+     "aws-on-aws": "The bookshop on AWS: DNS and a CDN, a region with storage, a queue, email and monitoring, and a VPC across two availability zones with public and private subnets."
+    }
+   }
+  ]
+ },
+ "packFamilies": [
+  {
+   "id": "ea",
+   "name": "Enterprise architecture",
+   "text": "ArchiMate 3.2, capability heatmaps, IT landscapes, modernization deltas, control stacks and RBAC matrices.",
+   "types": [
+    "ea-archimate",
+    "ea-capability-map",
+    "ea-it-state",
+    "ea-arch-delta",
+    "ea-control-stack",
+    "ea-rbac-matrix"
+   ]
+  },
+  {
+   "id": "sec",
+   "name": "Security and infrastructure",
+   "text": "STRIDE threat models, Kubernetes topologies, VPC networks and datacenter rack elevations.",
+   "types": [
+    "sec-threat-model",
+    "infra-k8s",
+    "infra-network",
+    "infra-rack"
+   ]
+  },
+  {
+   "id": "data",
+   "name": "Data and eventing",
+   "text": "Lakehouse medallion pipelines, data products, physical SQL schemas, event modeling and event storming.",
+   "types": [
+    "data-medallion",
+    "data-dp-integration",
+    "data-db-schema",
+    "data-event-modeling",
+    "data-event-storming"
+   ]
+  },
+  {
+   "id": "charts",
+   "name": "Quantitative and BI charts",
+   "text": "Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall and unit-grid charts.",
+   "types": [
+    "chart-sankey",
+    "chart-bar",
+    "chart-line",
+    "chart-scatter",
+    "chart-heatmap",
+    "chart-treemap",
+    "chart-waterfall",
+    "chart-unit-grid"
+   ]
+  },
+  {
+   "id": "ops",
+   "name": "Process and operations",
+   "text": "Cross-functional swimlanes, service blueprints, Gantt charts, PERT/CPM networks, Kanban boards and SOPs.",
+   "types": [
+    "ops-swimlane",
+    "ops-service-blueprint",
+    "ops-gantt",
+    "ops-schedule-network",
+    "ops-kanban",
+    "ops-procedure"
+   ]
+  },
+  {
+   "id": "strategy",
+   "name": "Strategy and product",
+   "text": "Wardley maps, 2x2 quadrants, radar and polar charts, user journeys, story maps and loop/venn/pyramid models.",
+   "types": [
+    "strat-wardley",
+    "strat-quadrant",
+    "strat-radar",
+    "strat-polar",
+    "strat-journey",
+    "strat-story-map",
+    "strat-loop-venn-pyramid"
+   ]
+  },
+  {
+   "id": "org",
+   "name": "Organization and hierarchy",
+   "text": "Org charts, N-ary balanced trees and nested concentric scopes.",
+   "types": [
+    "org-chart",
+    "org-tree",
+    "org-nested"
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "Protocol and hardware",
+   "text": "Git commit graphs, module dependency graphs, packet bitfields, WaveDrom timing and WireViz harnesses.",
+   "types": [
+    "tech-git-graph",
+    "tech-dependency",
+    "tech-packet",
+    "tech-wavedrom",
+    "tech-wireviz"
+   ]
+  },
+  {
+   "id": "sci",
+   "name": "Scientific and engineering",
+   "text": "SBGN biological pathways, axonometric isometric stacks and exploded subsystem views.",
+   "types": [
+    "sci-sbgn",
+    "sci-axonometric",
+    "sci-exploded"
+   ]
+  },
+  {
+   "id": "editorial-sysml2",
+   "name": "Editorial and SysML v2",
+   "text": "Editorial timelines, Ishikawa fishbone diagrams, freeform whiteboards and SysML v2 KerML traceability.",
+   "types": [
+    "ed-timeline",
+    "ed-fishbone",
+    "ed-freeform",
+    "sysml-v2"
+   ]
+  }
+ ],
+ "packTypes": {
+  "ea-archimate": {
+   "name": "ArchiMate 3.2",
+   "text": "Strategy, business, application and technology layers in ArchiMate 3.2.",
+   "title": "ArchiMate 3.2 diagram",
+   "intro": "A bookshop platform across ArchiMate layers: a driver and goal, a business actor and process, an application component and data object, and the technology node hosting them.",
+   "main": "archimate",
+   "alternatives": [],
+   "shows": [
+    "Motivation driver and goal linked by influence",
+    "A Grouping box holding business, application and data elements",
+    "Serving, access and assignment relationships across layers",
+    "A technology node realizing an application component"
+   ]
+  },
+  "ea-capability-map": {
+   "name": "Capability map",
+   "text": "Business capability heatmaps with maturity, heat and disposition.",
+   "title": "Capability heatmap",
+   "intro": "A bookshop capability map grouped by Commerce and Fulfilment domains, showing capability levels, maturity scores, heat tiers and investment status.",
+   "main": "capabilities",
+   "alternatives": [],
+   "shows": [
+    "Capability groups owning child capabilities by parent",
+    "Maturity ratings (1..5), heat tiers (medium, high, critical) and status tags",
+    "A cross-domain capability dependency"
+   ]
+  },
+  "ea-it-state": {
+   "name": "IT current-state",
+   "text": "Current-state IT landscape with TIME lifecycle tiers and flows.",
+   "title": "IT current-state landscape",
+   "intro": "A bookshop IT landscape showing applications, databases, external providers and legacy systems tagged by Gartner TIME lifecycle.",
+   "main": "it-state",
+   "alternatives": [],
+   "shows": [
+    "Domain box grouping core sales applications and databases",
+    "TIME lifecycle badges: invest, tolerate and eliminate",
+    "Integration flows and data feeds with protocol labels",
+    "External system and legacy system with required owner"
+   ]
+  },
+  "ea-arch-delta": {
+   "name": "Architecture delta",
+   "text": "As-is vs to-be modernization delta with retain, modernize, introduce and decommission states.",
+   "title": "Architecture modernization delta",
+   "intro": "A strangler-fig modernization plan showing a decommissioned monolith, a modernized API gateway, an introduced microservice and a retained database.",
+   "main": "arch-delta",
+   "alternatives": [],
+   "shows": [
+    "System, service and data nodes tagged by delta state (decommission, modernize, introduce, retain)",
+    "Transition phases (before, transition, after)",
+    "Delta flows showing retired, new and retained edges"
+   ]
+  },
+  "ea-control-stack": {
+   "name": "Control stack",
+   "text": "Layered security and compliance controls mapped to frameworks.",
+   "title": "Governance & security control stack",
+   "intro": "A layered security control stack mapping identity, network and audit controls to SOC 2 and ISO 27001 frameworks with coverage status.",
+   "main": "control-stack",
+   "alternatives": [],
+   "shows": [
+    "Ordered control layers stacked vertically",
+    "Controls with controlId, framework, coverage and automation indicators",
+    "Policies linked to controls via Enforces and Mitigates edges"
+   ]
+  },
+  "ea-rbac-matrix": {
+   "name": "RBAC matrix",
+   "text": "Role-to-resource permission matrix with allow and deny actions.",
+   "title": "RBAC access matrix",
+   "intro": "An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor roles to production resources with allow and deny permissions.",
+   "main": "rbac-matrix",
+   "alternatives": [],
+   "shows": [
+    "Subjects (roles) and classified resources arranged as matrix axes",
+    "Permission cells showing allow/deny effects and action badges",
+    "Resource classification badges (Internal, Restricted)"
+   ]
+  },
+  "sec-threat-model": {
+   "name": "Threat model",
+   "text": "STRIDE threat model with trust boundaries, threats and mitigations.",
+   "title": "STRIDE threat model",
+   "intro": "A bookshop API threat model showing a DMZ trust boundary, encrypted data flows, a STRIDE spoofing threat and its JWT mitigation.",
+   "main": "threat-model",
+   "alternatives": [],
+   "shows": [
+    "Trust boundary container separating internet actors from internal processes",
+    "Encrypted and authenticated data flows across boundaries",
+    "Threat card tagged with STRIDE category (S) and severity (high)",
+    "Attack path into the target process and linked Mitigation"
+   ]
+  },
+  "infra-k8s": {
+   "name": "Kubernetes",
+   "text": "Kubernetes cluster, namespaces, ingress, services, deployments, HPAs and PVCs.",
+   "title": "Kubernetes architecture",
+   "intro": "A bookshop production Kubernetes namespace with Ingress routing to a Service, Deployment, HPA autoscaler and persistent volume claim.",
+   "main": "k8s",
+   "alternatives": [],
+   "shows": [
+    "Namespace box enclosing all workload resources",
+    "Ingress routing to Service on port 443",
+    "Service selecting Deployment with replica and image metadata",
+    "HPA min/max replica bounds and PVC storage mount"
+   ]
+  },
+  "infra-network": {
+   "name": "Network & VPC",
+   "text": "Regions, VPCs, public/private subnets, gateways, firewalls and routes.",
+   "title": "Network & VPC topology",
+   "intro": "A multi-tier VPC topology with public and private subnets, an internet gateway, WAF firewall and private application endpoint.",
+   "main": "network",
+   "alternatives": [],
+   "shows": [
+    "VPC box with IPv4 CIDR block",
+    "Public and private subnets tagged with CIDR, tier and AZ",
+    "Gateway, Firewall and Endpoint nodes with Route and Allows lines"
+   ]
+  },
+  "infra-rack": {
+   "name": "Rack elevation",
+   "text": "Datacenter rack cabinets with U-slot hardware placement and cabling.",
+   "title": "Datacenter rack elevation",
+   "intro": "A 12U datacenter rack cabinet housing a top-of-rack switch, compute server and UPS unit with 25GbE fiber cabling.",
+   "main": "rack",
+   "alternatives": [],
+   "shows": [
+    "12U rack cabinet frame with location metadata",
+    "Devices positioned strictly by uStart and uHeight with power draw",
+    "Physical fiber link connecting Compute-01 to ToR Switch"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view rack: label \"25GbE 25G\" has no room on edge Compute-01→ToR Switch: not drawn)."
+  },
+  "data-medallion": {
+   "name": "Lakehouse medallion",
+   "text": "Bronze, silver and gold lakehouse stages with data quality policies.",
+   "title": "Lakehouse medallion architecture",
+   "intro": "A bookshop analytics lakehouse progressing from Kafka clickstream through bronze raw events, silver clean sessions with a quality policy, to gold daily revenue.",
+   "main": "medallion",
+   "alternatives": [],
+   "shows": [
+    "Source, Bronze, Silver and Gold tables progressing left to right",
+    "Table formats (Delta, Iceberg), owners and SLAs",
+    "Data QualityPolicy enforcing checks with quarantine behavior"
+   ]
+  },
+  "data-dp-integration": {
+   "name": "Data product hub",
+   "text": "Enterprise data products, ingestion pipelines, catalogs and consumers.",
+   "title": "Data product integration hub",
+   "intro": "A commerce data mesh hub ingesting ERP changes into an Orders Data Product governed by a Data Catalog contract and served to BI consumers.",
+   "main": "dp-hub",
+   "alternatives": [],
+   "shows": [
+    "SourceSystem feeding an IngestionPipeline into a DataProduct",
+    "DataProduct declaring domain, SLA and owner",
+    "Catalog schema contract and Consumer SQL API link"
+   ]
+  },
+  "data-db-schema": {
+   "name": "Physical DB schema",
+   "text": "Physical SQL tables, columns, indexes, constraints and foreign keys.",
+   "title": "Physical database schema",
+   "intro": "A physical PostgreSQL schema for customers and orders with primary keys, unique btree indexes and typed foreign-key references.",
+   "main": "db-schema",
+   "alternatives": [],
+   "shows": [
+    "Physical SQL tables holding typed Column and Index members",
+    "Primary key, unique and foreign key column flags",
+    "ForeignKey edge naming source/target columns and ON DELETE behavior"
+   ]
+  },
+  "data-event-modeling": {
+   "name": "Event modeling",
+   "text": "Time-sliced CQRS event modeling with UI views, commands, events and read models.",
+   "title": "Event modeling timeline",
+   "intro": "A checkout slice in Event Modeling: a shopper UI view triggering PlaceOrder, producing OrderPlaced, and projecting into OrderSummary.",
+   "main": "event-modeling",
+   "alternatives": [],
+   "shows": [
+    "Time-ordered steps across UIView, Command, Event and ReadModel lanes",
+    "Triggers, Produces and Projects causal arrows",
+    "Actor and slice metadata per timeline element"
+   ]
+  },
+  "data-event-storming": {
+   "name": "Event storming",
+   "text": "Domain-driven event storming sticky notes, policies, aggregates and hotspots.",
+   "title": "Event storming workshop",
+   "intro": "A billing bounded context modeled in Event Storming: subscriber commands, aggregate, domain event, reactive policy and downstream invoice command.",
+   "main": "event-storming",
+   "alternatives": [],
+   "shows": [
+    "BoundedContext box containing classic Event Storming sticky roles",
+    "Causal flow from Actor -> Command -> Aggregate -> DomainEvent -> Policy -> Command",
+    "Color-coded semantic stickies using var(--um-*) skin tokens"
+   ]
+  },
+  "chart-sankey": {
+   "name": "Sankey",
+   "text": "Proportional multi-stage flow diagrams.",
+   "title": "Sankey flow chart",
+   "intro": "A bookshop checkout funnel as a Sankey chart showing proportional traffic from Web and Mobile through Cart to Paid orders.",
+   "main": "sankey",
+   "alternatives": [],
+   "shows": [
+    "Stage columns ordered from source to sink",
+    "Proportional flow ribbons scaled by numeric value",
+    "Automatic drop-off accounting between Cart (100) and Paid (82)"
+   ]
+  },
+  "chart-bar": {
+   "name": "Bar chart",
+   "text": "Categorical and grouped bar charts.",
+   "title": "Categorical bar chart",
+   "intro": "Quarterly annual recurring revenue across Q1 through Q4 rendered as a categorical bar chart.",
+   "main": "bar",
+   "alternatives": [],
+   "shows": [
+    "Scaled bar columns for each category",
+    "Axis labels and numeric values per bar",
+    "Series grouping metadata across Q1..Q4"
+   ]
+  },
+  "chart-line": {
+   "name": "Line chart",
+   "text": "Line and slopegraph series trends.",
+   "title": "Line & slopegraph chart",
+   "intro": "Monthly p95 API latency trend across four months rendered as a line chart.",
+   "main": "line",
+   "alternatives": [],
+   "shows": [
+    "Connected data points ordered by x-coordinate",
+    "Series polyline and point markers",
+    "Automatic y-axis range scaling from 48 to 120"
+   ]
+  },
+  "chart-scatter": {
+   "name": "Scatter & bubble",
+   "text": "Two-dimensional scatter and sized bubble plots.",
+   "title": "Scatter & bubble plot",
+   "intro": "Service risk versus business value plotted as sized bubbles colored by architectural tier.",
+   "main": "scatter",
+   "alternatives": [],
+   "shows": [
+    "2D coordinate placement by x and y props",
+    "Bubble radius scaled by non-negative size prop",
+    "Category coloring across Core and Edge tiers"
+   ]
+  },
+  "chart-heatmap": {
+   "name": "Heatmap",
+   "text": "2D matrix intensity heatmaps.",
+   "title": "2D intensity heatmap",
+   "intro": "Regional service latency across US and EU clusters for API and DB tiers.",
+   "main": "heatmap",
+   "alternatives": [],
+   "shows": [
+    "Row and column grid axes derived from cell coordinates",
+    "Color intensity scaled across min..max cell values",
+    "Direct latency readouts inside each cell"
+   ]
+  },
+  "chart-treemap": {
+   "name": "Treemap",
+   "text": "Hierarchical area-proportional treemaps.",
+   "title": "Hierarchical treemap",
+   "intro": "Monthly cloud spend partitioned by Compute, Storage and Egress tiles inside Cloud Spend.",
+   "main": "treemap",
+   "alternatives": [],
+   "shows": [
+    "Group container partitioning leaf tiles proportionally by positive value",
+    "Nested tile labels and area allocation",
+    "Automatic squarified layout across Compute, Storage and Egress"
+   ]
+  },
+  "chart-waterfall": {
+   "name": "Waterfall",
+   "text": "Cumulative bridge and waterfall charts.",
+   "title": "Cumulative waterfall chart",
+   "intro": "Annual recurring revenue bridge from starting ARR through expansion and churn to ending total.",
+   "main": "waterfall",
+   "alternatives": [],
+   "shows": [
+    "Running cumulative baseline across start, increase, decrease and total steps",
+    "Positive and negative step bars anchored to previous cumulative total",
+    "Connector ticks linking sequential step levels"
+   ]
+  },
+  "chart-unit-grid": {
+   "name": "Unit grid",
+   "text": "Proportional waffle and unit-grid charts.",
+   "title": "Proportional unit / waffle grid",
+   "intro": "Service SLO health distribution across Passing (82%), Warning (12%) and Failing (6%) segments.",
+   "main": "unit-grid",
+   "alternatives": [],
+   "shows": [
+    "10x10 unit cells colored proportionally by segment values",
+    "Segment legend labels with counts",
+    "Deterministic cell fill order from Passing to Failing"
+   ]
+  },
+  "ops-swimlane": {
+   "name": "Swimlanes",
+   "text": "Cross-functional operational swimlanes with SLAs and handoffs.",
+   "title": "Cross-functional swimlanes",
+   "intro": "A deal-desk contract approval flow across Sales and Legal swimlanes with SLA targets and handoff artifacts.",
+   "main": "swimlanes",
+   "alternatives": [],
+   "shows": [
+    "Ordered horizontal or vertical swimlanes for Sales and Legal",
+    "Start, Step and End nodes assigned inside lanes",
+    "Cross-lane handoff edges naming artifacts and SLAs"
+   ]
+  },
+  "ops-service-blueprint": {
+   "name": "Service blueprint",
+   "text": "Five-tier customer service blueprints with fail points.",
+   "title": "Service blueprint",
+   "intro": "An online checkout service blueprint across Physical Evidence, Customer Action, Frontstage, Backstage (with a fail-point flag) and Support Process tiers.",
+   "main": "blueprint",
+   "alternatives": [],
+   "shows": [
+    "Five stacked service blueprint bands from Evidence down to Support Process",
+    "Frontstage touchpoint and Backstage failPoint marker",
+    "FailPoint recovery path edge"
+   ]
+  },
+  "ops-gantt": {
+   "name": "Gantt",
+   "text": "Project schedules, progress bars and finish-to-start dependencies.",
+   "title": "Gantt schedule & critical path",
+   "intro": "A release engineering Gantt chart with phased tasks, completion percentages, finish-to-start dependencies and a GA milestone.",
+   "main": "gantt",
+   "alternatives": [],
+   "shows": [
+    "Timeline bars positioned by start and duration with progress fill",
+    "Diamond milestone marker at day 8",
+    "Acyclic FS dependency links driving critical path"
+   ],
+   "issues": 2,
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view gantt: edges Design RFC→Core Engine and Design RFC→Docs Draft share a line)."
+  },
+  "ops-schedule-network": {
+   "name": "PERT / CPM",
+   "text": "PERT/CPM activity networks with three-point estimates and slack.",
+   "title": "PERT / CPM schedule network",
+   "intro": "A launch PERT/CPM network computing expected durations from optimistic, most-likely and pessimistic estimates across parallel paths.",
+   "main": "pert",
+   "alternatives": [],
+   "shows": [
+    "Start and End milestones bounding parallel activity paths",
+    "PERT three-point estimates (O/M/P) and critical path identification",
+    "Precedence edges forming an acyclic schedule DAG"
+   ]
+  },
+  "ops-kanban": {
+   "name": "Kanban",
+   "text": "Kanban boards with columns, WIP limits, priorities and blocked cards.",
+   "title": "Kanban WIP board",
+   "intro": "An engineering sprint Kanban board with WIP-limited columns, story points, priority badges and a blocked card explaining its blocker.",
+   "main": "kanban",
+   "alternatives": [],
+   "shows": [
+    "Ordered columns with WIP limit enforcement (2/3)",
+    "Cards showing priority, assignee, story points and blocked reason",
+    "Related link connecting sprint tasks"
+   ]
+  },
+  "ops-procedure": {
+   "name": "Procedure / SOP",
+   "text": "Ordered procedural stages, automated steps, gates and rollback paths.",
+   "title": "Procedure & stage framework",
+   "intro": "A production release SOP structured into Pre-flight stage with automated checks, an approval gate, Canary Rollout and a rollback edge.",
+   "main": "procedure",
+   "alternatives": [],
+   "shows": [
+    "Stage frame holding ordered steps and an approval gate",
+    "Step numbers, automation flags and gate approvers",
+    "Forward Next flows and dashed Rollback abort path"
+   ]
+  },
+  "strat-wardley": {
+   "name": "Wardley map",
+   "text": "Value-chain visibility vs evolution maps with inertia and evolution arrows.",
+   "title": "Wardley map",
+   "intro": "A Wardley map of the bookshop platform from Shopper need through Storefront, Shop API (with inertia) and Cloud Compute.",
+   "main": "wardley",
+   "alternatives": [],
+   "shows": [
+    "Genesis -> Custom -> Product -> Commodity horizontal evolution axis",
+    "Vertical visibility axis from UserNeed down to utility Compute",
+    "Inertia bar on Shop API and value-chain dependency lines"
+   ]
+  },
+  "strat-quadrant": {
+   "name": "Quadrant matrix",
+   "text": "2x2 strategic quadrant matrices with item sizing and movement arrows.",
+   "title": "2x2 quadrant matrix",
+   "intro": "An engineering prioritization 2x2 matrix plotting initiatives by Impact vs Urgency with a movement arrow.",
+   "main": "quadrant",
+   "alternatives": [],
+   "shows": [
+    "Four labeled quadrants with normalized [0..1] x/y coordinates",
+    "Sized items and strategic Move arrow",
+    "Custom Impact and Urgency axis labels"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view quadrant: edge Legacy Batch→Platform Core passes through card \"AI Search\")."
+  },
+  "strat-radar": {
+   "name": "Radar chart",
+   "text": "Multi-axis spider / radar comparison charts.",
+   "title": "Radar / spider chart",
+   "intro": "Comparing Current vs Target platform scores across four architecture quality axes.",
+   "main": "radar",
+   "alternatives": [],
+   "shows": [
+    "Concentric polygon grid across four named axes",
+    "Overlaid Current and Target series polygons",
+    "Compare edge linking baseline and target series"
+   ]
+  },
+  "strat-polar": {
+   "name": "Polar lollipop",
+   "text": "Radial polar and lollipop charts.",
+   "title": "Polar / radial lollipop chart",
+   "intro": "Quarterly capability readiness across four directional spokes on a radial scale.",
+   "main": "polar",
+   "alternatives": [],
+   "shows": [
+    "Radial spokes positioned around 360 degrees",
+    "Lollipop markers scaled by spoke value",
+    "Cross-spoke Relation chord"
+   ]
+  },
+  "strat-journey": {
+   "name": "User journey",
+   "text": "Staged customer journeys with emotion curve and pain points.",
+   "title": "User journey map",
+   "intro": "A bookshop buyer journey across Discovery, Checkout and Delivery stages with emotion scores (-5..5) and a payment pain point.",
+   "main": "journey",
+   "alternatives": [],
+   "shows": [
+    "Stage columns grouping journey steps",
+    "Emotion curve plotted from -5..5 scores with painPoint highlight",
+    "Shopper actor tags and sequential Flow links"
+   ]
+  },
+  "strat-story-map": {
+   "name": "Story map",
+   "text": "Agile user story maps organized by activities, tasks and release slices.",
+   "title": "User story map",
+   "intro": "A bookshop backlog story map organized under Browse and Checkout activities with MVP and v1.1 release slices.",
+   "main": "story-map",
+   "alternatives": [],
+   "shows": [
+    "Backbone of Activities and Tasks across the top",
+    "Stories grouped into horizontal Release swimlanes (MVP, v1.1)",
+    "Story point badges and cross-story Dependency edge"
+   ]
+  },
+  "strat-loop-venn-pyramid": {
+   "name": "Loop / Venn / Pyramid",
+   "text": "Causal flywheel loops, Venn overlaps and tiered pyramids.",
+   "title": "Loop / Venn / Pyramid diagram",
+   "intro": "A growth flywheel loop connecting Traffic, Signups, Retention and Referrals, with a pyramid alternative.",
+   "main": "lvp-loop",
+   "alternatives": [
+    {
+     "view": "lvp-pyramid",
+     "setting": "Alternative mode (Growth tiers (pyramid)) on the same elements and relationships."
+    }
+   ],
+   "shows": [
+    "Circular flywheel layout in loop mode",
+    "Reinforcing edges around the cycle",
+    "Pyramid mode alternative on the same nodes"
+   ],
+   "issues": 9,
+   "why": "Pack layout check reports 9 geometric note(s) on this multi-element example (view lvp-pyramid: edges Traffic→Signups and Referrals→Traffic share a line)."
+  },
+  "org-chart": {
+   "name": "Org chart",
+   "text": "Reporting hierarchies, assistant roles, dotted lines and unit boxes.",
+   "title": "Org chart",
+   "intro": "A bookshop engineering org chart showing CEO, VP Engineering, an executive assistant, Platform Unit and a dotted-line security advisor.",
+   "main": "org-chart",
+   "alternatives": [],
+   "shows": [
+    "Solid reporting hierarchy from CEO down to units",
+    "Assistant flag positioning Chief of Staff off the main spine",
+    "Dotted advisory line from Security Lead"
+   ]
+  },
+  "org-tree": {
+   "name": "Balanced tree",
+   "text": "N-ary balanced hierarchies for taxonomies and command trees.",
+   "title": "N-ary balanced tree",
+   "intro": "A balanced N-ary capability taxonomy tree branching from Platform to Core, Layout and Packs.",
+   "main": "org-tree",
+   "alternatives": [],
+   "shows": [
+    "Balanced multi-way branching from root Platform",
+    "Subtitles and parent-child branch connectors",
+    "Cycle-free hierarchical validation"
+   ],
+   "issues": 4,
+   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view org-tree: edges Core→Model and Core→Registry share a line)."
+  },
+  "org-nested": {
+   "name": "Nested scopes",
+   "text": "Concentric containment scopes for tenancy, regions and clusters.",
+   "title": "Nested concentric scopes",
+   "intro": "Concentric multi-region deployment scopes containing a Cluster and Worker/Ingress members with an internal link.",
+   "main": "org-nested",
+   "alternatives": [],
+   "shows": [
+    "Concentric nested scope rings/boxes colored by tone",
+    "Members placed inside the innermost scope and linked",
+    "Cycle-checked parent containment hierarchy"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view org-nested: label \"forwards\" has no room on edge Ingress→Worker: not drawn)."
+  },
+  "tech-git-graph": {
+   "name": "Git graph",
+   "text": "Branching commit DAGs with branch lanes, tags and merges.",
+   "title": "Git commit graph",
+   "intro": "A feature-branch workflow showing commits on main and feat/packs branches, a merge commit and release tags.",
+   "main": "git-graph",
+   "alternatives": [],
+   "shows": [
+    "Parallel branch lanes for main and feat/packs",
+    "Tagged commits (v0.1, v1.0) and multi-parent merge edge",
+    "Acyclic commit DAG validation"
+   ],
+   "issues": 3,
+   "why": "Pack layout check reports 3 geometric note(s) on this multi-element example (view git-graph: edges init core→feat: packs and init core→docs share a line)."
+  },
+  "tech-dependency": {
+   "name": "Dependency graph",
+   "text": "Layered module dependency graphs with cycle and hotspot detection.",
+   "title": "Module dependency graph",
+   "intro": "A layered package dependency graph from app/cli through core/layout down to core/model.",
+   "main": "dependency",
+   "alternatives": [],
+   "shows": [
+    "Package and Module nodes grouped by architectural layer",
+    "Directed Imports edges with acyclic and fan-in checks",
+    "Top-down layering from app through engine to core"
+   ]
+  },
+  "tech-packet": {
+   "name": "Packet bitfield",
+   "text": "Network protocol headers laid out by bit offset and width.",
+   "title": "Packet bitfield header",
+   "intro": "An IPv4-style 32-bit protocol header showing Version, IHL, DSCP, Total Length and Flags fields.",
+   "main": "packet",
+   "alternatives": [],
+   "shows": [
+    "32-bit-wide rows ruled with bit offset ticks",
+    "Non-overlapping fields sized proportionally to bit width",
+    "FieldRef link relating IHL to Total Length"
+   ],
+   "issues": 2,
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view packet: edge IHL→Total Length passes through card \"DSCP\")."
+  },
+  "tech-wavedrom": {
+   "name": "Digital waveform",
+   "text": "WaveDrom digital timing waveforms with clock, signals and trigger edges.",
+   "title": "Digital timing waveform",
+   "intro": "A hardware handshake waveform showing clk, valid, ready and labeled data bus transitions with a trigger edge.",
+   "main": "wavedrom",
+   "alternatives": [],
+   "shows": [
+    "Clock (p), binary (0/1), high-Z/unknown (x) and data (=) waveform tracks",
+    "Labeled data segments and cross-signal timing trigger edge",
+    "Validated WaveDrom token strings"
+   ]
+  },
+  "tech-wireviz": {
+   "name": "WireViz harness",
+   "text": "Electrical cable harnesses, connector pinouts and color-coded wires.",
+   "title": "WireViz harness & pinout",
+   "intro": "A 4-pin USB-style shielded harness linking J1 Host connector through a 24AWG cable to J2 Device connector.",
+   "main": "wireviz",
+   "alternatives": [],
+   "shows": [
+    "Pin-indexed connector blocks and multi-core cable",
+    "Validated pin-to-pin Wire links with color labels",
+    "24AWG gauge and connector gender metadata"
+   ]
+  },
+  "sci-sbgn": {
+   "name": "SBGN pathway",
+   "text": "Systems Biology Graphical Notation (PD/AF/ER) pathways.",
+   "title": "SBGN biological pathway",
+   "intro": "An enzymatic phosphorylation reaction in SBGN Process Description notation: ATP consumed, ADP produced, catalyzed by Kinase inside Cytosol.",
+   "main": "sbgn",
+   "alternatives": [],
+   "shows": [
+    "Compartment enclosing SBGN glyphs (SimpleChemical, Macromolecule, Process)",
+    "Consumption, Catalysis and Production arcs validated for PD mode",
+    "Distinct biochemical glyph shapes per SBGN role"
+   ]
+  },
+  "sci-axonometric": {
+   "name": "Axonometric stack",
+   "text": "Isometric / axonometric multi-tier architecture stacks.",
+   "title": "Axonometric isometric stack",
+   "intro": "A three-tier isometric platform stack from Edge Ingress down through Service Mesh to Storage Tier.",
+   "main": "axonometric",
+   "alternatives": [],
+   "shows": [
+    "Isometric slabs stacked by tier elevation",
+    "Vertical inter-tier links",
+    "Numeric tier validation across Layer and Block elements"
+   ],
+   "issues": 4,
+   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view axonometric: nodes \"Service Mesh\" and \"Storage Tier\" overlap)."
+  },
+  "sci-exploded": {
+   "name": "Exploded view",
+   "text": "Exploded mechanical or hardware subsystem assemblies.",
+   "title": "Exploded subsystem view",
+   "intro": "An exploded e-bike hub motor assembly separating Housing, Seal Gasket, Copper Rotor and Endcap along the explosion axis.",
+   "main": "exploded",
+   "alternatives": [],
+   "shows": [
+    "Assembly and Part slabs spaced by numeric explosion offset",
+    "ExplodeAxis alignment lines and Fastener callout",
+    "Ordered subsystem separation along the assembly axis"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view exploded: label \"4x M5\" has no room on edge Copper Rotor→Endcap: not drawn)."
+  },
+  "ed-timeline": {
+   "name": "Timeline",
+   "text": "Chronological editorial timelines with eras and milestones.",
+   "title": "Editorial timeline",
+   "intro": "Umlimator platform roadmap milestones arranged chronologically from Core Alpha through Enterprise Beta to GA Release.",
+   "main": "timeline",
+   "alternatives": [],
+   "shows": [
+    "Chronologically sorted Eras and Milestones with dates",
+    "Forward-validated causal Follows links",
+    "Parseable ISO-8601 date labels on each milestone"
+   ],
+   "issues": 2,
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view timeline: label \"packs\" has no room on edge Core Alpha→Enterprise Beta: not drawn)."
+  },
+  "ed-fishbone": {
+   "name": "Fishbone",
+   "text": "Ishikawa cause-and-effect root-cause analysis diagrams.",
+   "title": "Ishikawa fishbone diagram",
+   "intro": "A post-mortem Ishikawa diagram tracing a P95 Latency Spike back to Machine, Method and Data categories and specific root causes.",
+   "main": "fishbone",
+   "alternatives": [],
+   "shows": [
+    "Central spine leading into the Effect head",
+    "Angled Category ribs holding specific Causes",
+    "Cycle-free root-cause validation"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view fishbone: edge GC Stop-the-World→P95 Latency Spike passes through card \"Missing Index\")."
+  },
+  "ed-freeform": {
+   "name": "Freeform whiteboard",
+   "text": "Spatial whiteboards with frames, sticky notes and cards.",
+   "title": "Freeform whiteboard",
+   "intro": "An architecture brainstorming board with a Frame enclosing Sticky notes and a Decision Card joined by a connector.",
+   "main": "freeform",
+   "alternatives": [],
+   "shows": [
+    "Author-positioned Frame, Sticky and Card elements via x/y/w/h",
+    "Toned sticky note and freeform connector",
+    "Containment of Sticky and Card inside Checkout Workshop frame"
+   ],
+   "issues": 1,
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view freeform: label \"ratified\" has no room on edge Async Stock Hold→ADR-014 Adopted: not drawn)."
+  },
+  "sysml-v2": {
+   "name": "SysML v2",
+   "text": "SysML v2 KerML part definitions, requirements, specialization (:>) and verification.",
+   "title": "SysML v2 KerML & traceability",
+   "intro": "A SysML v2 model of an e-bike braking system with RequirementDef, PartDef, PartUsage, VerificationCase and KerML snippets.",
+   "main": "sysmlv2",
+   "alternatives": [],
+   "shows": [
+    "SysML v2 Package holding PartDef, PartUsage, RequirementDef and VerificationCase",
+    "KerML textual snippets validated for SysML v2 keywords",
+    "Specialize (:>), Satisfy and Verify traceability relationships"
+   ]
+  }
+ }
+}

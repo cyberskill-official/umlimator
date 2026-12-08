@@ -1,0 +1,82 @@
+{
+ "schemaVersion": 2,
+ "title": "Capability heatmap example",
+ "root": "capabilities",
+ "nodes": [
+  {
+   "id": "com",
+   "type": "ea.CapabilityGroup",
+   "label": "Commerce",
+   "props": {
+    "owner": "VP Product"
+   }
+  },
+  {
+   "id": "ops",
+   "type": "ea.CapabilityGroup",
+   "label": "Fulfilment",
+   "props": {
+    "owner": "VP Ops"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "ea.Capability",
+   "label": "Catalog Search",
+   "parent": "com",
+   "props": {
+    "level": "L2",
+    "maturity": 4,
+    "heat": "medium",
+    "status": "maintain"
+   }
+  },
+  {
+   "id": "c2",
+   "type": "ea.Capability",
+   "label": "Checkout",
+   "parent": "com",
+   "props": {
+    "level": "L2",
+    "maturity": 5,
+    "heat": "high",
+    "status": "invest"
+   }
+  },
+  {
+   "id": "c3",
+   "type": "ea.Capability",
+   "label": "Warehouse Picking",
+   "parent": "ops",
+   "props": {
+    "level": "L2",
+    "maturity": 2,
+    "heat": "critical",
+    "status": "target"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "type": "ea.Dependency",
+   "from": "c2",
+   "to": "c3",
+   "label": "triggers"
+  }
+ ],
+ "views": [
+  {
+   "id": "capabilities",
+   "title": "Capability heatmap",
+   "diagram": "ea.capability-map",
+   "nodeIds": [
+    "com",
+    "ops",
+    "c1",
+    "c2",
+    "c3"
+   ]
+  }
+ ]
+}

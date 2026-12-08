@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 2,
+ "title": "Event storming workshop",
+ "root": "event-storming",
+ "nodes": [
+  {
+   "id": "bc",
+   "type": "es.BoundedContext",
+   "label": "Billing"
+  },
+  {
+   "id": "act",
+   "type": "es.Actor",
+   "label": "Subscriber",
+   "parent": "bc"
+  },
+  {
+   "id": "cmd",
+   "type": "es.Command",
+   "label": "RenewPlan",
+   "parent": "bc"
+  },
+  {
+   "id": "agg",
+   "type": "es.Aggregate",
+   "label": "Subscription",
+   "parent": "bc"
+  },
+  {
+   "id": "evt",
+   "type": "es.DomainEvent",
+   "label": "PlanRenewed",
+   "parent": "bc"
+  },
+  {
+   "id": "pol",
+   "type": "es.Policy",
+   "label": "When renewed, invoice",
+   "parent": "bc"
+  },
+  {
+   "id": "cmd2",
+   "type": "es.Command",
+   "label": "IssueInvoice",
+   "parent": "bc"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "es.Flow",
+   "from": "act",
+   "to": "cmd"
+  },
+  {
+   "id": "e2",
+   "type": "es.Flow",
+   "from": "cmd",
+   "to": "agg"
+  },
+  {
+   "id": "e3",
+   "type": "es.Flow",
+   "from": "agg",
+   "to": "evt"
+  },
+  {
+   "id": "e4",
+   "type": "es.Flow",
+   "from": "evt",
+   "to": "pol"
+  },
+  {
+   "id": "e5",
+   "type": "es.Flow",
+   "from": "pol",
+   "to": "cmd2"
+  }
+ ],
+ "views": [
+  {
+   "id": "event-storming",
+   "title": "Billing event storming",
+   "diagram": "data.event-storming",
+   "nodeIds": [
+    "bc",
+    "act",
+    "cmd",
+    "agg",
+    "evt",
+    "pol",
+    "cmd2"
+   ]
+  }
+ ]
+}

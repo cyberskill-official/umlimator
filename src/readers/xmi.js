@@ -1,0 +1,352 @@
+const XMR_LIMIT = 4 << 20;
+
+function xmrDecodeXml(s) {
+  return String(s ?? '').replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (all, e) => {
+    if (e === 'amp') return '&';
+    if (e === 'lt') return '<';
+    if (e === 'gt') return '>';
+    if (e === 'quot') return '"';
+    if (e === 'apos') return "'";
+    const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
+  });
+}
+
+function xmrParseAttrs(str) {
+  const attrs = Object.create(null);
+  const re = /([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let m;
+  while ((m = re.exec(str))) attrs[m[1]] = xmrDecodeXml(m[2] ?? m[3] ?? '');
+  return attrs;
+}
+
+function xmrParseXml(xml) {
+  const root = { tag: '#root', attrs: Object.create(null), children: [], text: '' };
+  const stack = [root];
+  let i = 0;
+  const n = xml.length;
+  while (i < n) {
+    const lt = xml.indexOf('<', i);
+    if (lt < 0) { stack[stack.length - 1].text += xmrDecodeXml(xml.slice(i)); break; }
+    if (lt > i) stack[stack.length - 1].text += xmrDecodeXml(xml.slice(i, lt));
+    if (xml.startsWith('<!--', lt)) { const end = xml.indexOf('-->', lt + 4); i = end < 0 ? n : end + 3; continue; }
+    if (xml.startsWith('<![CDATA[', lt)) { const end = xml.indexOf(']]>', lt + 9); stack[stack.length - 1].text += end < 0 ? xml.slice(lt + 9) : xml.slice(lt + 9, end); i = end < 0 ? n : end + 3; continue; }
+    if (xml.startsWith('<?', lt) || xml.startsWith('<!', lt)) { const end = xml.indexOf('>', lt + 2); i = end < 0 ? n : end + 1; continue; }
+    if (xml.startsWith('</', lt)) {
+      const end = xml.indexOf('>', lt + 2);
+      if (end < 0) break;
+      const tag = xml.slice(lt + 2, end).trim();
+      for (let k = stack.length - 1; k >= 1; k--) if (stack[k].tag === tag) { stack.length = k; break; }
+      i = end + 1;
+      continue;
+    }
+    let end = lt + 1, q = '';
+    while (end < n) {
+      const c = xml[end];
+      if (q) { if (c === q) q = ''; }
+      else if (c === '"' || c === "'") q = c;
+      else if (c === '>') break;
+      end++;
+    }
+    if (end >= n) break;
+    const raw = xml.slice(lt + 1, end), selfClose = raw.endsWith('/'), body = selfClose ? raw.slice(0, -1).trim() : raw.trim();
+    const sp = body.search(/[\s/]/), tag = sp < 0 ? body : body.slice(0, sp), attrStr = sp < 0 ? '' : body.slice(sp);
+    const el = { tag, attrs: xmrParseAttrs(attrStr), children: [], text: '' };
+    stack[stack.length - 1].children.push(el);
+    if (!selfClose && tag) stack.push(el);
+    i = end + 1;
+  }
+  return root;
+}
+
+const xmrXmiType = el => el.attrs['xmi:type'] || el.attrs.type || '';
+const xmrXmiId = el => el.attrs['xmi:id'] || el.attrs.id || '';
+const xmrLocal = tag => { const idx = tag.indexOf(':'); return idx < 0 ? tag : tag.slice(idx + 1); };
+
+function xmrWalk(el, fn) {
+  const st = [el];
+  while (st.length) {
+    const cur = st.pop();
+    fn(cur);
+    for (let k = cur.children.length - 1; k >= 0; k--) st.push(cur.children[k]);
+  }
+}
+
+function readXmi(xml) {
+  const report = [];
+  const empty = () => ({ model: { schemaVersion: 2, root: 'xmi-class', nodes: [], edges: [], views: [{ id: 'xmi-class', diagram: 'uml.class', nodeIds: [] }] }, report });
+  if (typeof xml !== 'string' || !xml.trim()) {
+    report.push({ line: '', status: 'skipped', message: 'not XMI XML: nothing read' });
+    return empty();
+  }
+  if (xml.length > XMR_LIMIT) {
+    report.push({ line: '', status: 'skipped', message: `over ${XMR_LIMIT} characters: nothing read` });
+    return empty();
+  }
+  try {
+    const doc = xmrParseXml(xml);
+    let modelEl = null;
+    xmrWalk(doc, el => {
+      if (!modelEl && (el.tag === 'uml:Model' || xmrXmiType(el) === 'uml:Model' || xmrLocal(el.tag) === 'Model')) modelEl = el;
+    });
+    if (!modelEl) {
+      report.push({ line: '', status: 'skipped', message: 'no uml:Model found in XMI' });
+      return empty();
+    }
+
+    const title = modelEl.attrs.name || undefined;
+    const cleanId = raw => String(raw || '').replace(/->+/g, '-') || 'el';
+    const usedIds = new Set();
+    const uniq = base => {
+      const b = cleanId(base);
+      if (!usedIds.has(b)) { usedIds.add(b); return b; }
+      let k = 2;
+      while (usedIds.has(`${b}-${k}`)) k++;
+      const id = `${b}-${k}`;
+      usedIds.add(id);
+      return id;
+    };
+
+    // Collect SysML stereotypes applied outside uml:Model
+    const sysmlBlocks = new Set(), sysmlInterfaces = new Set(), sysmlConstraints = new Map(), sysmlValueTypes = new Map();
+    const sysmlReqs = new Map(), sysmlEdges = new Map(), sysmlMembers = new Map();
+    const sysmlPropTagMap = {
+      partproperty: 'sysml.PartProperty',
+      referenceproperty: 'sysml.ReferenceProperty',
+      valueproperty: 'sysml.ValueProperty',
+      constraintproperty: 'sysml.ConstraintProperty',
+      constraintparameter: 'sysml.ConstraintParameter',
+      flowproperty: 'sysml.FlowProperty',
+    };
+    const readMult = el => {
+      const loEl = el.children.find(c => xmrLocal(c.tag) === 'lowerValue');
+      const hiEl = el.children.find(c => xmrLocal(c.tag) === 'upperValue');
+      const lo = loEl && loEl.attrs.value != null ? String(loEl.attrs.value) : null;
+      const hi = hiEl && hiEl.attrs.value != null ? String(hiEl.attrs.value) : null;
+      if (lo == null && hi == null) return undefined;
+      if (lo != null && hi != null) return lo === hi ? lo : `${lo}..${hi}`;
+      return hi ?? lo;
+    };
+
+    xmrWalk(doc, el => {
+      const tag = el.tag;
+      if (/^sysml:Block$/i.test(tag) && el.attrs.base_Class) sysmlBlocks.add(el.attrs.base_Class);
+      else if (/^sysml:InterfaceBlock$/i.test(tag) && el.attrs.base_Class) sysmlInterfaces.add(el.attrs.base_Class);
+      else if (/^sysml:ConstraintBlock$/i.test(tag) && el.attrs.base_Class) {
+        sysmlConstraints.set(el.attrs.base_Class, { constraint: el.attrs.constraint || '' });
+      } else if (/^sysml:ValueType$/i.test(tag)) {
+        const ref = el.attrs.base_DataType || el.attrs.base_Class;
+        if (ref) sysmlValueTypes.set(ref, { unit: el.attrs.unit || '', quantityKind: el.attrs.quantityKind || '' });
+      } else if (/^sysml:Requirement$/i.test(tag) && el.attrs.base_Class) {
+        sysmlReqs.set(el.attrs.base_Class, { reqId: el.attrs.id || '', text: el.attrs.text || '' });
+      } else if (/^sysml:(ProxyPort|FullPort)$/i.test(tag)) {
+        const ref = el.attrs.base_Port || el.attrs.base_Property;
+        if (ref) sysmlMembers.set(ref, { mType: 'sysml.Port', kind: /^sysml:ProxyPort$/i.test(tag) ? 'proxy' : 'full' });
+      } else if (/^sysml:([^:]+)$/i.test(tag)) {
+        const shortLow = tag.split(':')[1].toLowerCase();
+        if (Object.hasOwn(sysmlPropTagMap, shortLow)) {
+          const ref = el.attrs.base_Property || el.attrs.base_Port || el.attrs.base_StructuralFeature;
+          if (ref) sysmlMembers.set(ref, { mType: sysmlPropTagMap[shortLow], ...(el.attrs.direction ? { direction: el.attrs.direction } : {}) });
+        } else if (/^sysml:(Satisfy|Verify|DeriveReqt|Refine|Copy|Trace)$/i.test(tag)) {
+          const ref = el.attrs.base_Abstraction || el.attrs.base_Dependency;
+          if (ref) sysmlEdges.set(ref, `sysml.${tag.split(':')[1]}`);
+        }
+      }
+    });
+
+    const UML_NODE_TYPES = {
+      'uml:Package': 'uml.Package',
+      'uml:Class': 'uml.Class',
+      'uml:Interface': 'uml.Interface',
+      'uml:Enumeration': 'uml.Enumeration',
+      'uml:DataType': 'uml.DataType',
+      'uml:PrimitiveType': 'uml.PrimitiveType',
+      'uml:Component': 'uml.Component',
+      'uml:Actor': 'uml.Actor',
+      'uml:UseCase': 'uml.UseCase',
+      'uml:State': 'uml.State',
+      'uml:FinalState': 'uml.FinalState',
+      'uml:Pseudostate': 'uml.Pseudostate',
+    };
+
+    const idMap = new Map(), typeNames = new Map(), nodes = [], rawEdges = [];
+
+    const visitPackaged = (el, parentId) => {
+      for (const ch of el.children) {
+        const loc = xmrLocal(ch.tag);
+        if (loc !== 'packagedElement' && loc !== 'ownedMember') continue;
+        const xt = xmrXmiType(ch), rawId = xmrXmiId(ch) || ch.attrs.name;
+        if (!rawId) continue;
+
+        if (UML_NODE_TYPES[xt]) {
+          const id = uniq(rawId);
+          idMap.set(rawId, id);
+          if (ch.attrs.name) typeNames.set(rawId, ch.attrs.name);
+          let uType = UML_NODE_TYPES[xt];
+          const props = {};
+          if (ch.attrs.isAbstract === 'true') props.isAbstract = true;
+          if (sysmlReqs.has(rawId)) {
+            uType = 'sysml.Requirement';
+            const r = sysmlReqs.get(rawId);
+            if (r.reqId) props.reqId = r.reqId;
+            if (r.text) props.text = r.text;
+          } else if (sysmlInterfaces.has(rawId)) {
+            uType = 'sysml.InterfaceBlock';
+          } else if (sysmlConstraints.has(rawId)) {
+            uType = 'sysml.ConstraintBlock';
+            const c = sysmlConstraints.get(rawId);
+            if (c.constraint) props.constraint = c.constraint;
+          } else if (sysmlValueTypes.has(rawId)) {
+            uType = 'sysml.ValueType';
+            const vtInfo = sysmlValueTypes.get(rawId);
+            if (vtInfo.unit) props.unit = vtInfo.unit;
+            if (vtInfo.quantityKind) props.quantityKind = vtInfo.quantityKind;
+          } else if (sysmlBlocks.has(rawId)) {
+            uType = 'sysml.Block';
+          }
+          const members = [];
+          for (const sub of ch.children) {
+            const sloc = xmrLocal(sub.tag), sxt = xmrXmiType(sub);
+            if (sloc === 'ownedAttribute' || sloc === 'ownedPort') {
+              const rawMid = xmrXmiId(sub);
+              const mid = uniq(`${id}.${sub.attrs.name || rawMid || 'attr'}`);
+              const sm = rawMid ? sysmlMembers.get(rawMid) : null;
+              let mType = 'uml.Property';
+              if (sm) mType = sm.mType;
+              else if (sxt === 'uml:Port' || sloc === 'ownedPort') mType = 'sysml.Port';
+              else if (sub.attrs.aggregation === 'composite' && uType === 'sysml.Block') mType = 'sysml.PartProperty';
+
+              const mp = {};
+              if (sub.attrs.visibility) mp.visibility = sub.attrs.visibility;
+              if (sm && sm.kind) mp.kind = sm.kind;
+              if (sm && sm.direction) mp.direction = sm.direction;
+              else if (mType === 'sysml.FlowProperty' && sub.attrs.direction) mp.direction = sub.attrs.direction;
+              const mult = readMult(sub);
+              if (mult != null) mp.multiplicity = mult;
+              const defEl = sub.children.find(c => xmrLocal(c.tag) === 'defaultValue');
+              if (defEl && defEl.attrs.value != null) mp.default = defEl.attrs.value;
+
+              const tRef = sub.attrs.type;
+              if (tRef) mp.valueType = typeNames.get(tRef) || tRef;
+              else {
+                const tEl = sub.children.find(c => xmrLocal(c.tag) === 'type');
+                if (tEl && (tEl.attrs.href || tEl.attrs['xmi:idref'])) {
+                  const href = tEl.attrs.href || tEl.attrs['xmi:idref'];
+                  mp.valueType = href.split('#').pop();
+                }
+              }
+              const isConj = sub.attrs.isConjugated === 'true';
+              members.push({ id: mid, type: mType, label: sub.attrs.name || mid, ...(isConj ? { _conjugated: true } : {}), ...(Object.keys(mp).length ? { props: mp } : {}) });
+            } else if (sloc === 'ownedOperation') {
+              const mid = uniq(`${id}.${sub.attrs.name || xmrXmiId(sub) || 'op'}`);
+              const mp = {};
+              if (sub.attrs.visibility) mp.visibility = sub.attrs.visibility;
+              const params = [];
+              for (const pEl of sub.children) {
+                if (xmrLocal(pEl.tag) !== 'ownedParameter') continue;
+                const pType = typeNames.get(pEl.attrs.type) || pEl.attrs.type;
+                if (pEl.attrs.direction === 'return') { if (pType) mp.returnType = pType; }
+                else params.push({ name: pEl.attrs.name || 'arg', ...(pType ? { valueType: pType } : {}), ...(pEl.attrs.direction ? { direction: pEl.attrs.direction } : {}) });
+              }
+              if (params.length) mp.parameters = params;
+              members.push({ id: mid, type: 'uml.Operation', label: sub.attrs.name || mid, ...(Object.keys(mp).length ? { props: mp } : {}) });
+            } else if (sloc === 'ownedLiteral' || sxt === 'uml:EnumerationLiteral') {
+              const mid = uniq(`${id}.${sub.attrs.name || 'lit'}`);
+              members.push({ id: mid, type: 'uml.EnumerationLiteral', label: sub.attrs.name || mid });
+            } else if (sloc === 'generalization') {
+              if (sub.attrs.general) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Generalization', from: rawId, to: sub.attrs.general });
+            } else if (sloc === 'interfaceRealization') {
+              const tgt = sub.attrs.supplier || sub.attrs.contract;
+              if (tgt) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.InterfaceRealization', from: rawId, to: tgt });
+            }
+          }
+          nodes.push({
+            id,
+            type: uType,
+            label: ch.attrs.name || id,
+            ...(parentId ? { parent: parentId } : {}),
+            ...(Object.keys(props).length ? { props } : {}),
+            ...(members.length ? { members } : {}),
+          });
+          if (xt === 'uml:Package') visitPackaged(ch, id);
+        } else if (xt === 'uml:Association') {
+          const ends = ch.children.filter(c => xmrLocal(c.tag) === 'ownedEnd' && c.attrs.type);
+          if (ends.length >= 2) {
+            const parseEnd = endEl => {
+              const o = {};
+              if (endEl.attrs.name) o.role = endEl.attrs.name;
+              if (endEl.attrs.aggregation) o.aggregation = endEl.attrs.aggregation;
+              if (endEl.attrs.isNavigable === 'true') o.navigable = true;
+              const mult = readMult(endEl);
+              if (mult != null) o.multiplicity = mult;
+              return o;
+            };
+            const fe = parseEnd(ends[0]), te = parseEnd(ends[1]);
+            const ep = Object.keys(fe).length || Object.keys(te).length ? { ends: { from: fe, to: te } } : undefined;
+            rawEdges.push({ rawId, type: 'uml.Association', from: ends[0].attrs.type, to: ends[1].attrs.type, label: ch.attrs.name, ...(ep ? { props: ep } : {}) });
+          }
+        } else if (xt === 'uml:Dependency' || xt === 'uml:Usage' || xt === 'uml:Abstraction') {
+          const from = ch.attrs.client, to = ch.attrs.supplier;
+          if (from && to) {
+            const type = sysmlEdges.get(rawId) || 'uml.Dependency';
+            const sts = ch.attrs.stereotypes ? ch.attrs.stereotypes.split(',').filter(Boolean) : (xt === 'uml:Usage' ? ['use'] : []);
+            const ep = sts.length ? { stereotypes: sts } : undefined;
+            rawEdges.push({ rawId, type, from, to, label: ch.attrs.name, ...(ep ? { props: ep } : {}) });
+          }
+        }
+      }
+    };
+
+    visitPackaged(modelEl, null);
+
+    // Resolve type names on attributes if referenced class was parsed later
+    for (const n of nodes) {
+      for (const m of n.members || []) {
+        if (m.props && m.props.valueType && idMap.has(m.props.valueType)) {
+          const target = nodes.find(x => x.id === idMap.get(m.props.valueType));
+          if (target) m.props.valueType = target.label;
+        }
+        if (m._conjugated) {
+          if (m.props && m.props.valueType && !String(m.props.valueType).startsWith('~')) {
+            m.props.valueType = `~${m.props.valueType}`;
+          }
+          delete m._conjugated;
+        }
+      }
+    }
+
+    const edges = [];
+    for (const re of rawEdges) {
+      const from = idMap.get(re.from), to = idMap.get(re.to);
+      if (!from || !to) continue;
+      edges.push({ id: uniq(re.rawId || `${from}-${to}`), type: re.type, from, to, ...(re.label ? { label: re.label } : {}), ...(re.props ? { props: re.props } : {}) });
+    }
+
+    const hasSysml = nodes.some(n => n.type.startsWith('sysml.')) || edges.some(e => e.type.startsWith('sysml.'));
+    const diagram = hasSysml && nodes.some(n => n.type === 'sysml.Requirement') ? 'sysml.requirement'
+      : hasSysml ? 'sysml.block-definition'
+      : nodes.some(n => n.type === 'uml.UseCase') ? 'uml.use-case'
+      : nodes.some(n => n.type === 'uml.Component') ? 'uml.component'
+      : 'uml.class';
+    const vid = uniq(diagram === 'uml.class' ? 'xmi-class' : 'xmi-diagram');
+    const rootPkgs = diagram === 'sysml.block-definition' ? nodes.filter(n => n.type === 'uml.Package' && !n.parent) : [];
+    const subjectPkg = rootPkgs.length === 1 && nodes.some(n => n.parent === rootPkgs[0].id) ? rootPkgs[0].id : undefined;
+    const shownNodeIds = subjectPkg ? nodes.filter(n => n.id !== subjectPkg).map(n => n.id) : nodes.map(n => n.id);
+    return {
+      model: {
+        schemaVersion: 2,
+        ...(title ? { title } : {}),
+        root: vid,
+        nodes,
+        edges,
+        views: [{ id: vid, diagram, ...(title ? { title } : {}), ...(subjectPkg ? { subject: subjectPkg } : {}), nodeIds: shownNodeIds }],
+      },
+      report,
+    };
+  } catch (e) {
+    report.push({ line: '', status: 'skipped', message: `XMI parse error (${e && e.message || e})` });
+    return empty();
+  }
+}
+
+export { readXmi };

@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 2,
+ "title": "Quarterly ARR bar chart",
+ "root": "bar",
+ "nodes": [
+  {
+   "id": "q1",
+   "type": "chart.Bar",
+   "label": "Q1",
+   "props": {
+    "value": 42,
+    "series": "ARR",
+    "category": "Q1"
+   }
+  },
+  {
+   "id": "q2",
+   "type": "chart.Bar",
+   "label": "Q2",
+   "props": {
+    "value": 58,
+    "series": "ARR",
+    "category": "Q2"
+   }
+  },
+  {
+   "id": "q3",
+   "type": "chart.Bar",
+   "label": "Q3",
+   "props": {
+    "value": 76,
+    "series": "ARR",
+    "category": "Q3"
+   }
+  },
+  {
+   "id": "q4",
+   "type": "chart.Bar",
+   "label": "Q4",
+   "props": {
+    "value": 94,
+    "series": "ARR",
+    "category": "Q4"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "bar",
+   "title": "Quarterly ARR",
+   "diagram": "chart.bar",
+   "nodeIds": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+   ]
+  }
+ ]
+}

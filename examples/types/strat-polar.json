@@ -1,0 +1,64 @@
+{
+ "schemaVersion": 2,
+ "title": "Capability readiness polar chart",
+ "root": "polar",
+ "nodes": [
+  {
+   "id": "p1",
+   "type": "strat.Spoke",
+   "label": "North (Speed)",
+   "props": {
+    "value": 85,
+    "max": 100
+   }
+  },
+  {
+   "id": "p2",
+   "type": "strat.Spoke",
+   "label": "East (Scale)",
+   "props": {
+    "value": 64,
+    "max": 100
+   }
+  },
+  {
+   "id": "p3",
+   "type": "strat.Spoke",
+   "label": "South (Security)",
+   "props": {
+    "value": 92,
+    "max": 100
+   }
+  },
+  {
+   "id": "p4",
+   "type": "strat.Spoke",
+   "label": "West (Cost)",
+   "props": {
+    "value": 52,
+    "max": 100
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "strat.Relation",
+   "from": "p1",
+   "to": "p3"
+  }
+ ],
+ "views": [
+  {
+   "id": "polar",
+   "title": "Readiness polar chart",
+   "diagram": "strat.polar",
+   "nodeIds": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ]
+  }
+ ]
+}

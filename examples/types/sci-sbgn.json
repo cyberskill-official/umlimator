@@ -1,0 +1,73 @@
+{
+ "schemaVersion": 2,
+ "title": "SBGN phosphorylation pathway",
+ "root": "sbgn",
+ "nodes": [
+  {
+   "id": "comp",
+   "type": "sci.Compartment",
+   "label": "Cytosol",
+   "props": {
+    "notation": "PD"
+   }
+  },
+  {
+   "id": "atp",
+   "type": "sci.SimpleChemical",
+   "label": "ATP",
+   "parent": "comp"
+  },
+  {
+   "id": "kin",
+   "type": "sci.Macromolecule",
+   "label": "Kinase",
+   "parent": "comp"
+  },
+  {
+   "id": "proc",
+   "type": "sci.Process",
+   "label": "Phosphorylation",
+   "parent": "comp"
+  },
+  {
+   "id": "adp",
+   "type": "sci.SimpleChemical",
+   "label": "ADP",
+   "parent": "comp"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sci.Consumption",
+   "from": "atp",
+   "to": "proc"
+  },
+  {
+   "id": "e2",
+   "type": "sci.Catalysis",
+   "from": "kin",
+   "to": "proc"
+  },
+  {
+   "id": "e3",
+   "type": "sci.Production",
+   "from": "proc",
+   "to": "adp"
+  }
+ ],
+ "views": [
+  {
+   "id": "sbgn",
+   "title": "SBGN PD pathway",
+   "diagram": "sci.sbgn",
+   "nodeIds": [
+    "comp",
+    "atp",
+    "kin",
+    "proc",
+    "adp"
+   ]
+  }
+ ]
+}

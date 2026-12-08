@@ -1,0 +1,103 @@
+{
+ "schemaVersion": 2,
+ "title": "Release Gantt chart",
+ "root": "gantt",
+ "nodes": [
+  {
+   "id": "t1",
+   "type": "ops.Task",
+   "label": "Design RFC",
+   "props": {
+    "start": 0,
+    "duration": 3,
+    "progress": 100,
+    "assignee": "Ada"
+   }
+  },
+  {
+   "id": "t2",
+   "type": "ops.Task",
+   "label": "Core Engine",
+   "props": {
+    "start": 3,
+    "duration": 5,
+    "progress": 60,
+    "assignee": "Lin"
+   }
+  },
+  {
+   "id": "t3",
+   "type": "ops.Task",
+   "label": "Docs Draft",
+   "props": {
+    "start": 3,
+    "duration": 2,
+    "progress": 40,
+    "assignee": "Sam"
+   }
+  },
+  {
+   "id": "m1",
+   "type": "ops.Milestone",
+   "label": "GA Release",
+   "props": {
+    "start": 8
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "type": "ops.Dependency",
+   "from": "t1",
+   "to": "t2",
+   "props": {
+    "kind": "FS",
+    "lag": 0
+   }
+  },
+  {
+   "id": "d2",
+   "type": "ops.Dependency",
+   "from": "t1",
+   "to": "t3",
+   "props": {
+    "kind": "FS",
+    "lag": 0
+   }
+  },
+  {
+   "id": "d3",
+   "type": "ops.Dependency",
+   "from": "t2",
+   "to": "m1",
+   "props": {
+    "kind": "FS",
+    "lag": 0
+   }
+  },
+  {
+   "id": "d4",
+   "type": "ops.Dependency",
+   "from": "t3",
+   "to": "m1",
+   "props": {
+    "kind": "FS",
+    "lag": 0
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "gantt",
+   "title": "Release Gantt",
+   "diagram": "ops.gantt",
+   "nodeIds": [
+    "t1",
+    "t2",
+    "t3",
+    "m1"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "schemaVersion": 2,
+ "title": "Checkout service blueprint",
+ "root": "blueprint",
+ "nodes": [
+  {
+   "id": "ev",
+   "type": "ops.Evidence",
+   "label": "Order Receipt"
+  },
+  {
+   "id": "ca",
+   "type": "ops.CustomerAction",
+   "label": "Submit Order"
+  },
+  {
+   "id": "fs",
+   "type": "ops.FrontstageAction",
+   "label": "Show Confirmation",
+   "props": {
+    "touchpoint": "Web UI"
+   }
+  },
+  {
+   "id": "bs",
+   "type": "ops.BackstageAction",
+   "label": "Charge Card",
+   "props": {
+    "system": "Card Gateway",
+    "failPoint": true
+   }
+  },
+  {
+   "id": "sp",
+   "type": "ops.SupportProcess",
+   "label": "Fraud Screening"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ops.Interaction",
+   "from": "ca",
+   "to": "ev"
+  },
+  {
+   "id": "e2",
+   "type": "ops.Interaction",
+   "from": "ca",
+   "to": "fs"
+  },
+  {
+   "id": "e3",
+   "type": "ops.Interaction",
+   "from": "fs",
+   "to": "bs"
+  },
+  {
+   "id": "e4",
+   "type": "ops.SupportFlow",
+   "from": "bs",
+   "to": "sp"
+  },
+  {
+   "id": "e5",
+   "type": "ops.FailPoint",
+   "from": "bs",
+   "to": "fs",
+   "label": "retry UI"
+  }
+ ],
+ "views": [
+  {
+   "id": "blueprint",
+   "title": "Checkout service blueprint",
+   "diagram": "ops.service-blueprint",
+   "nodeIds": [
+    "ev",
+    "ca",
+    "fs",
+    "bs",
+    "sp"
+   ]
+  }
+ ]
+}

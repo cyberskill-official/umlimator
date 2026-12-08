@@ -1,0 +1,89 @@
+{
+  "nodes": [
+    {
+      "id": "riders",
+      "label": "Riders",
+      "kind": "person",
+      "icon": "users",
+      "sublabel": "unlock, ride, pay",
+      "what": "People who hire a moped from a dock.",
+      "when": "Every ride.",
+      "how": "They use the rider app on a phone."
+    },
+    {
+      "id": "ops",
+      "label": "Operations team",
+      "kind": "person",
+      "icon": "usercheck",
+      "sublabel": "rebalance, repair",
+      "what": "Staff who keep mopeds where riders want them.",
+      "when": "All day, in shifts.",
+      "how": "They plan van routes in the ops console."
+    },
+    {
+      "id": "mopedshare",
+      "label": "Moped share",
+      "kind": "backend",
+      "icon": "layers",
+      "sublabel": "the whole system",
+      "opensView": "system",
+      "what": "Everything the city's moped share runs on.",
+      "when": "Always on.",
+      "how": "Apps, services and data on one platform. Double-click to go in."
+    },
+    {
+      "id": "payments",
+      "label": "Payment provider",
+      "kind": "external",
+      "icon": "building",
+      "sublabel": "cards and wallets",
+      "noSub": true,
+      "what": "Takes card and wallet payments.",
+      "when": "At the end of each ride.",
+      "how": "A REST API; the moped share never stores card numbers."
+    },
+    {
+      "id": "maps",
+      "label": "Map tiles",
+      "kind": "external",
+      "icon": "network",
+      "sublabel": "street maps",
+      "what": "Street maps for the app.",
+      "when": "Whenever a rider opens the map.",
+      "how": "Tiles over HTTPS, cached on the phone."
+    },
+    {
+      "id": "city",
+      "label": "City data portal",
+      "kind": "external",
+      "icon": "building",
+      "sublabel": "open data",
+      "what": "The city's open-data site.",
+      "when": "Weekly.",
+      "how": "Receives anonymised trips as CSV."
+    }
+  ],
+  "edges": [
+    { "id": "c1", "from": "riders", "to": "mopedshare", "label": "rides", "sublabel": "mobile app", "weight": 3 },
+    { "id": "c2", "from": "ops", "to": "mopedshare", "label": "manages the fleet", "sublabel": "web console" },
+    { "id": "c3", "from": "mopedshare", "to": "payments", "label": "charges rides", "sublabel": "REST", "weight": 2 },
+    { "id": "c4", "from": "mopedshare", "to": "maps", "label": "fetches tiles", "sublabel": "HTTPS" },
+    {
+      "id": "c5",
+      "from": "mopedshare",
+      "to": "city",
+      "label": "publishes trips",
+      "kind": "feeds",
+      "sublabel": "weekly CSV"
+    }
+  ],
+  "views": [
+    {
+      "id": "context",
+      "parent": null,
+      "title": "Moped share",
+      "caption": "Who uses it and what it talks to. Double-click Moped share to go in.",
+      "nodeIds": ["riders", "ops", "mopedshare", "payments", "maps", "city"]
+    }
+  ]
+}

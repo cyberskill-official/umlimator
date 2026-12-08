@@ -1,0 +1,86 @@
+{
+ "schemaVersion": 2,
+ "title": "Engineering org chart",
+ "root": "org-chart",
+ "nodes": [
+  {
+   "id": "ceo",
+   "type": "org.Person",
+   "label": "Ada Lovelace",
+   "props": {
+    "title": "CEO"
+   }
+  },
+  {
+   "id": "ea",
+   "type": "org.Person",
+   "label": "Samira Patel",
+   "props": {
+    "title": "Chief of Staff",
+    "assistant": true
+   }
+  },
+  {
+   "id": "vp",
+   "type": "org.Role",
+   "label": "VP Engineering",
+   "props": {
+    "title": "VP Eng"
+   }
+  },
+  {
+   "id": "sec",
+   "type": "org.Role",
+   "label": "Security Lead",
+   "props": {
+    "title": "Principal Sec"
+   }
+  },
+  {
+   "id": "plat",
+   "type": "org.Unit",
+   "label": "Platform Team"
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "org.ReportsTo",
+   "from": "ea",
+   "to": "ceo"
+  },
+  {
+   "id": "r2",
+   "type": "org.ReportsTo",
+   "from": "vp",
+   "to": "ceo"
+  },
+  {
+   "id": "r3",
+   "type": "org.ReportsTo",
+   "from": "plat",
+   "to": "vp"
+  },
+  {
+   "id": "d1",
+   "type": "org.DottedLine",
+   "from": "sec",
+   "to": "vp",
+   "label": "advises"
+  }
+ ],
+ "views": [
+  {
+   "id": "org-chart",
+   "title": "Engineering org chart",
+   "diagram": "org.chart",
+   "nodeIds": [
+    "ceo",
+    "ea",
+    "vp",
+    "sec",
+    "plat"
+   ]
+  }
+ ]
+}

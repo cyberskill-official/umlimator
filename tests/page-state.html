@@ -1,0 +1,1669 @@
+<!doctype html>
+<!-- The standalone page's state machines (0.14.0): its key router, the link it keeps, stories in the history, the details
+     panel, its menus and its one-shot modes. tests/embed.py opens this in headless Chrome, with reduced motion, and reads
+     <pre id="result">. Each check is a defect the page audit reproduced, and fails without the fix. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>umlimator page state test</title>
+<body style="margin:0">
+<div id="page" style="width:1200px;height:800px"></div>
+<script type="module">
+import { mountPage } from '../lib/umlimator.js';
+import { mountPage as mountAll } from '../lib/umlimator-all.js';
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 4000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await wait(20); return f(); };
+const FIX = await (await fetch('fixtures/integration.json')).json();
+// the integration fixture, with an example on Trip service (the Example tab, shown full size) and a story whose step selects by Ref
+const M = structuredClone(FIX), thumb = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="20"><rect width="32" height="20" fill="#38bdf8"/></svg>');
+M.nodes.find(n => n.id === 'trips').examples = [{ title: 'Trip screen', thumb }];
+M.stories.push({ id: 'refsel', title: 'A Ref', steps: [{ view: 'system', caption: 'Trip service, by a Ref', select: { type: 'node', id: 'trips', view: 'system' } }] });
+const $ = id => document.getElementById(id), box = $('page');
+let pg = null;
+const mount = async (hash = '', params = '') => { // a fresh page on the test's own document and link
+  if (pg) pg.destroy(); box.innerHTML = ''; history.replaceState(null, '', location.pathname + (hash || ''));
+  pg = mountPage(box, M, { instant: true, params: new URLSearchParams(params) });
+  await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30); return pg; };
+const sr = () => document.querySelector('#m-canvas .umlimator').shadowRoot, card = id => sr().querySelector(`.node[data-id="${id}"]`);
+const click = el => el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+const key = (k, at = document.activeElement || document.body, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true, ...o }); at.dispatchEvent(e); return e; };
+const link = () => Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+const hint = () => $('m-hint').textContent, panel = () => !$('m-panel').hidden, bar = () => (sr().querySelector('.um-story .um-st') || {}).textContent || null;
+const back = async (f, ms) => { history.back(); return until(f, ms); }, forward = async (f, ms) => { history.forward(); return until(f, ms); };
+for (let i = 0; i < 6; i++) history.pushState(null, '', location.pathname + '#before-' + i); // entries to come back to: Back never leaves this page
+try {
+  /* ---------- the key router ---------- */
+  await mount('#view=context');
+  pg.select({ type: 'node', id: 'mopedshare' }); await until(panel);
+  $('pt-what').focus(); let e = key('Enter');
+  check('Enter on a details tab is the tab\'s: the map does not open the selected card\'s view, nor take the key', !e.defaultPrevented && pg.view === 'context', [e.defaultPrevented, pg.view]);
+  e = key('Enter', document.querySelector('#m-panel [data-close]'));
+  check('…nor on the panel\'s close button', !e.defaultPrevented && pg.view === 'context');
+  e = key('Enter', $('m-export'));
+  check('…nor on the header\'s buttons (Export)', !e.defaultPrevented && pg.view === 'context');
+  const cam0 = JSON.stringify(pg.state.camera); e = key('ArrowDown', $('pt-what'));
+  check('arrows on a control outside the map are the control\'s: the map does not pan', !e.defaultPrevented && JSON.stringify(pg.state.camera) === cam0, [cam0, pg.state.camera]);
+  e = key('Enter', document.body);
+  check('…and Enter with no control focused still opens the selected card, as before', e.defaultPrevented && await until(() => pg.view === 'system'), pg.view);
+  await pg.setView('system'); pg.select({ type: 'node', id: 'trips' }); await until(panel);
+  e = key('Enter', document.querySelector('#m-tree [data-v="fleet"]'));
+  check('Enter on an item of the views list is the item\'s, not the selected card\'s (Trip service opens Trips)', !e.defaultPrevented && pg.view === 'system', pg.view);
+
+  key('/', document.body); await until(() => !$('m-pal').hidden);
+  $('m-q').blur(); e = key('Escape', document.body);
+  check('Esc with search open and focus out of its field closes search, and only search', $('m-pal').hidden && pg.view === 'system' && e.defaultPrevented, [$('m-pal').hidden, pg.view]);
+
+  $('m-stories').click(); document.querySelector('#m-stories-pop button').focus();
+  key('Escape');
+  check('Esc on an open menu closes it and gives focus back to its button', $('m-stories-pop').hidden && document.activeElement === $('m-stories'), document.activeElement && document.activeElement.id);
+  $('m-stories').click(); key('k', document.body, { metaKey: true });
+  check('⌘K closes an open menu as search opens: one layer at a time', !$('m-pal').hidden && $('m-stories-pop').hidden && $('m-stories').getAttribute('aria-expanded') === 'false');
+  key('Escape', $('m-q'));
+  $('m-lenses').click(); $('m-export').click();
+  check('opening a menu closes the one open', $('m-lenses-pop').hidden && !$('m-export-pop').hidden); $('m-export').click();
+  $('m-export').click(); document.querySelector('#m-export-pop [data-x="record"]').click(); await until(() => $('m-rec'));
+  key('Escape', document.body);
+  check('Esc closes the story recorder when it is on top, as its Close button does', !$('m-rec') && pg.view === 'system');
+  const roles = ['stories', 'lenses', 'export'].map(n => [$('m-' + n).getAttribute('aria-haspopup'), $('m-' + n).getAttribute('aria-controls')]);
+  $('m-help').focus(); $('m-help').click(); const inBox = document.activeElement === $('m-helpbox');
+  key('Escape', $('m-helpbox'));
+  check('audit 7: Export, Stories and Lenses are disclosure buttons, not menu buttons; ? is a dialog button, focus goes into the key list and back to ? on Esc',
+    JSON.stringify(roles) === '[[null,"m-stories-pop"],[null,"m-lenses-pop"],[null,"m-export-pop"]]' && $('m-help').getAttribute('aria-haspopup') === 'dialog'
+    && inBox && $('m-helpbox').hidden && document.activeElement === $('m-help'), [roles, inBox, document.activeElement && document.activeElement.id]);
+  const rows = [...document.querySelectorAll('#m-helpbox dt')].map(x => x.textContent);
+  check('the key list (?) is the router\'s table: Esc · Backspace closes what is on top, the recorder and a story too', rows.includes('Esc · Backspace') && rows.includes('?') && /the recorder, a story too/.test($('m-helpbox').textContent), rows);
+
+  /* ---------- stories and their keys ---------- */
+  pg.select(null); pg.play('ride', { step: 1, auto: false }); await until(() => bar() === 'A ride, from unlock to payment · 2 / 5' && pg.selection && pg.selection.id === 'trips');
+  check("a story's step selects its card as a pointer: no details", !panel());
+  key(']', document.body);
+  check('…] does not open them either (it moves between the tabs of an open panel)', !panel());
+  click(card('trips')); await until(panel);
+  check('…a click on that very card does: the reader picked it', panel());
+  key('Backspace', document.body);
+  check('Backspace closes a story, as Esc does; the map stays on its view', pg.state.story === null && pg.view === 'system' && !bar(), [pg.state.story, pg.view]);
+  pg.select(null); pg.play('refsel', { auto: false }); await until(() => bar() && pg.selection && pg.selection.id === 'trips');
+  check("a step that selects its card by Ref is a pointer too: no details", !panel());
+  key('Escape', document.body);
+
+  /* ---------- the details panel ---------- */
+  pg.select({ type: 'node', id: 'trips' }); await until(panel);
+  click($('pt-examples'));
+  pg.select({ type: 'node', id: 'rider-app' }); await until(() => panel() && $('m-panel').dataset.node === 'rider-app');
+  const shown = document.querySelector('#m-panel .ptab[aria-selected="true"]').dataset.tab;
+  pg.select({ type: 'node', id: 'trips' }); await until(() => $('m-panel').dataset.node === 'trips');
+  check('the tab the reader chose stays chosen across a card that has not got it', shown === 'when' && document.querySelector('#m-panel .ptab[aria-selected="true"]').dataset.tab === 'examples',
+    [shown, document.querySelector('#m-panel .ptab[aria-selected="true"]').dataset.tab]);
+  $('pt-how').focus(); click($('pt-how'));
+  check('a tab switched by keyboard keeps focus on the tab', document.activeElement && document.activeElement.dataset.tab === 'how', document.activeElement && document.activeElement.outerHTML.slice(0, 60));
+  click($('pt-examples')); const ex = document.querySelector('#m-panel [data-ex]'); ex.focus(); click(ex);
+  const lb = $('m-lightbox'); await until(() => lb && !lb.hidden);
+  e = key('Enter', lb.querySelector('[data-lbclose]'));
+  check('an example shown full size holds the keys: Enter on its close button is the button\'s, and the map stays', !e.defaultPrevented && pg.view === 'system' && !lb.hidden);
+  const tree0 = document.body.classList.contains('tree-open'); e = key('o', lb.querySelector('[data-lbclose]'));
+  check('…the page\'s keys wait (O leaves the views list), and Esc closes it, giving focus back to its thumbnail',
+    e.defaultPrevented && document.body.classList.contains('tree-open') === tree0 && (key('Escape', lb.querySelector('[data-lbclose]')), lb.hidden) && document.activeElement === document.querySelector('#m-panel [data-ex]'));
+  const lit = () => document.querySelector('#m-panel [data-lit="out"]');
+  click(lit());
+  check("what the panel lights is said on its button (aria-pressed), and drawn on the page's own layer, not the host's highlight",
+    lit().getAttribute('aria-pressed') === 'true' && pg.state.overlays.includes('lit') && !pg.state.overlays.includes('highlight'), pg.state.overlays);
+  pg.highlight([{ type: 'node', id: 'rider-app', view: 'system' }]); click(lit());
+  check("…so lighting it off leaves a host's highlight on the map", pg.state.overlays.includes('highlight') && !pg.state.overlays.includes('lit') && lit().getAttribute('aria-pressed') === 'false', pg.state.overlays);
+  pg.highlight(null);
+
+  /* ---------- the link ---------- */
+  await mount('#view=nope&node=riders');
+  check('a link to a view the map lacks: the link is corrected to what shows, and the hint line says so', await until(() => /Link corrected: no view “nope”/.test(hint())) && link().view === 'context', [hint(), location.hash]);
+  history.pushState(null, '', '#view=system&node=nope'); dispatchEvent(new PopStateEvent('popstate'));
+  check('an edited link naming a card the view lacks: corrected, and said', await until(() => pg.view === 'system' && /no card “nope”/.test(hint())) && !('node' in link()), [location.hash, hint()]);
+  history.pushState(null, '', '#view=system&story=nope&lens=nope'); dispatchEvent(new PopStateEvent('popstate'));
+  check('…a story or a lens the model lacks, the same', await until(() => /no story “nope”/.test(hint()) && /no lens “nope”/.test(hint())) && !('story' in link()) && !('lens' in link()), [location.hash, hint()]);
+  pg.lens('teams');
+  check('a lens put on through the handle is in the link and on the Lenses button', link().lens === 'teams' && $('m-lenses').textContent === '◎ By team', [location.hash, $('m-lenses').textContent]);
+  pg.lens(null);
+  await mount('#check=1', 'check=1');
+  check('a page opened with #check=1 leaves check out of the link it writes: Copy link shares a page to read (#136)', await until(() => link().view === 'context') && !('check' in link()), location.hash);
+  await mount('#shot=1', 'shot=1');
+  check('…shot the same', await until(() => link().view === 'context') && !('shot' in link()), location.hash);
+  await mount('#view=system&reader=1', 'reader=1');
+  check('a reader copy keeps reader=1 in its link', link().reader === '1' && link().view === 'system', location.hash);
+  const theme0 = document.documentElement.dataset.theme;
+  await mount('#view=context&theme=dark', 'theme=dark'); document.documentElement.dataset.theme = 'dark';
+  $('m-theme').click();
+  check('a link that names the theme names the one shown, after ◐ too', link().theme === 'light' && document.documentElement.dataset.theme === 'light', location.hash);
+  const pressed = () => $('m-theme').getAttribute('aria-pressed'), named = $('m-theme').getAttribute('aria-label');
+  check('◐ says which theme is on: "Dark theme", pressed in dark and not in light (#135)', named === 'Dark theme' && pressed() === 'false' && ($('m-theme').click(), pressed() === 'true'), [named, pressed()]);
+  document.documentElement.dataset.theme = 'light'; const outLight = await until(() => pressed() === 'false', 1000) && pressed();
+  document.documentElement.dataset.theme = 'dark'; const outDark = await until(() => pressed() === 'true', 1000) && pressed();
+  check('…and when a script outside the page sets the theme, as a docs frame following its site\'s switch does (audit 59)', outLight === 'false' && outDark === 'true', [outLight, outDark]);
+  const fb = $('m-find'), seen = fb.querySelector('.ft').textContent.replace('…', '').toLowerCase();
+  check('the Find button\'s name holds its visible label (WCAG 2.5.3, audit 1)', fb.getAttribute('aria-label').toLowerCase().includes(seen), [fb.getAttribute('aria-label'), seen]);
+  const words = t => t.replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').toLowerCase().trim(), seenAll = words(fb.textContent); // axe reads aria-hidden text too
+  check('…and all its visible text, the shortcut too, as axe reads it (label-content-name-mismatch, audit 2)', words(fb.getAttribute('aria-label')).includes(seenAll), [fb.getAttribute('aria-label'), seenAll]);
+  try { localStorage.removeItem('visual-theme'); } catch (_) {} if (theme0) document.documentElement.dataset.theme = theme0; else delete document.documentElement.dataset.theme;
+
+  // a move keeps the entry it leaves: a selection there stays in it (the select a move sends rewrote it)
+  await mount('#view=context');
+  pg.select({ type: 'node', id: 'mopedshare' }); await until(() => link().node === 'mopedshare');
+  await pg.setView('system');
+  check('Back after a move from a card comes back to that view and that card', await back(() => pg.view === 'context' && pg.selection && pg.selection.id === 'mopedshare') && link().node === 'mopedshare', [pg.view, location.hash]);
+
+  // stories in the history: each step's entry is its own view's, and Back and Forward show its step
+  await mount('#view=context');
+  const pl = pg.play('ride', { auto: false }); await until(() => bar() === 'A ride, from unlock to payment · 1 / 5');
+  for (let k = 2; k <= 3; k++) { pl.next(); await until(() => bar() === `A ride, from unlock to payment · ${k} / 5` && pg.navigating === null); await wait(30); }
+  check("a story's steps go into the history, each in its own view's entry", link().view === 'trips' && link().story === 'ride' && link().step === '3', location.hash);
+  check('…Back shows the step before, on its view: the story plays that step', await back(() => bar() === 'A ride, from unlock to payment · 2 / 5' && pg.view === 'system') && link().step === '2' && link().node === 'trips', [bar(), pg.view, location.hash]);
+  check('…and again', await back(() => bar() === 'A ride, from unlock to payment · 1 / 5' && pg.view === 'context') && link().step === '1', [bar(), pg.view, location.hash]);
+  key('Escape', document.body);
+  check('…Esc closes the story, and its entry no longer names it', !bar() && !('story' in link()), location.hash);
+  check('…Forward into a step\'s entry shows that step again', await forward(() => bar() === 'A ride, from unlock to payment · 2 / 5' && pg.view === 'system'), [bar(), pg.view]);
+  check('…and Back to an entry with no story closes it', await back(() => !bar() && pg.view === 'context') && pg.state.story === null, [bar(), pg.view]);
+
+  /* ---------- search after update() (#133) ---------- */
+  const M2 = structuredClone(M); M2.nodes.push({ id: 'pager', label: 'Pager duty', kind: 'backend' }); M2.views.push({ id: 'oncall', title: 'On call', parent: 'context', nodeIds: ['pager'] });
+  const search = async text => { key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = text; $('m-q').dispatchEvent(new Event('input')); const r = $('m-res').textContent + $('m-none').textContent, bad = [...$('m-res').children].filter(x => !/^(option|group)$/.test(x.getAttribute('role'))); key('Escape', $('m-q')); return bad.length ? 'not an option in the list: ' + bad.map(x => x.outerHTML).join(' ') : r; };
+  pg.update(M2); await until(() => pg.navigating === null);
+  let found = await search('pager');
+  check('search finds the card and view an update() brought, with no did-you-mean that contradicts it', /Pager duty/.test(found) && !/Nothing called/.test(found), found);
+  found = await search('on call');
+  check('…and its view', /On call/.test(found) && !/Nothing called/.test(found), found);
+  pg.update(M); await until(() => pg.navigating === null); found = await search('pager');
+  check('…and drops what an update() took away, saying so beside the list, which holds only options (audit 3)', /Nothing called/.test(found) && !/Pager duty/.test(found), found);
+  const M3 = structuredClone(M); M3.nodes.push({ id: 'amp', label: 'Sample & Mark <i>', kind: 'backend' }); M3.views[0].nodeIds.push('amp');
+  pg.update(M3); await until(() => pg.navigating === null); found = await search('amp ma rk');
+  check('a result reads its label, & and < as written, with each word marked on the label (audit 2)', /Sample & Mark <i>/.test(found), found);
+  const M4 = structuredClone(M); M4.nodes.push({ id: 'zeta-card', kind: 'backend' }); M4.views[0].nodeIds.push('zeta-card');
+  pg.update(M4); await until(() => pg.navigating === null);
+  key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = 'zeta'; $('m-q').dispatchEvent(new Event('input'));
+  const nameless = ($('m-res').querySelector('.fr b') || {}).textContent; key('Escape', $('m-q')); found = await search('zeta-cardx');
+  check('a card with no label is named by its id in a result, and in "Did you mean" (audit 15)', nameless === 'zeta-card' && /Did you mean zeta-card\?/.test(found), [nameless, found]);
+  check('the page\'s title is its level-one heading (audit 15)', ($('page').querySelector('h1') || {}).textContent === M.title, ($('page').querySelector('h1') || {}).outerHTML);
+  pg.update(M); await until(() => pg.navigating === null); pg.select({ type: 'node', id: 'mopedshare' }); await until(() => panel() && $('m-panel').dataset.node === 'mopedshare');
+  const lv = [...$('page').querySelectorAll('h1, h2, h3, h4, h5, h6')].map(h => +h.tagName[1]);
+  check('under the title the headings go down one level at a time: the details panel\'s title an h2, its sections h3, the views list\'s an h2 (axe heading-order, audit 16)',
+    lv[0] === 1 && lv.every((l, i) => !i || l <= lv[i - 1] + 1) && !!$('m-panel').querySelector('.pt h2') && !!$('m-panel').querySelector('.pbody h3'), lv);
+  pg.select(null);
+  pg.update(M); await until(() => pg.navigating === null);
+  key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = 'a'; $('m-q').dispatchEvent(new Event('input')); key('ArrowDown', $('m-q'));
+  const on = $('m-res').querySelector('.fr.on');
+  check('the search field is a combobox whose active result a reader hears, in a named list (audit 2)', $('m-q').getAttribute('role') === 'combobox' && !!on && $('m-q').getAttribute('aria-activedescendant') === on.id && !!$('m-res').getAttribute('aria-label'),
+    [$('m-q').getAttribute('aria-activedescendant'), on && on.id]);
+  { const dlg = $('m-pal').querySelector('[role="dialog"]');
+    const sendTab = shift => { const ev = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: !!shift, bubbles: true, cancelable: true }); (document.activeElement || $('m-q')).dispatchEvent(ev); return ev; };
+    $('m-q').focus();
+    const t0 = sendTab(false), s0 = sendTab(true);
+    const hitResOk = t0.defaultPrevented && s0.defaultPrevented && document.activeElement === $('m-q');
+    const cands = [...$('m-res').querySelectorAll('.fr b')].map(b => b.textContent).filter(t => t.length >= 4);
+    let fillBtn = null;
+    for (const c of cands) {
+      $('m-q').value = c[0] + (c[1] === 'q' ? 'z' : 'q') + c.slice(2);
+      $('m-q').dispatchEvent(new Event('input'));
+      fillBtn = $('m-none').querySelector('button[data-fill]');
+      if (fillBtn) break;
+    }
+    let typoOk = false;
+    if (fillBtn) {
+      $('m-q').focus();
+      const s1 = sendTab(true); const afterShift = document.activeElement;
+      const t1 = sendTab(false); const afterTab = document.activeElement;
+      typoOk = s1.defaultPrevented && afterShift === fillBtn && t1.defaultPrevented && afterTab === $('m-q');
+    }
+    $('m-q').value = 'qqqqqxxxx'; $('m-q').dispatchEvent(new Event('input')); $('m-q').focus();
+    const t2 = sendTab(false), s2 = sendTab(true);
+    const noneOk = t2.defaultPrevented && s2.defaultPrevented && document.activeElement === $('m-q');
+    check('audit 83 #33: #m-pal dialog has aria-modal="true" and traps Tab/Shift+Tab across results, Did-you-mean button, and empty states',
+      dlg && dlg.getAttribute('aria-modal') === 'true' && hitResOk && typoOk && noneOk,
+      { ariaModal: dlg && dlg.getAttribute('aria-modal'), hitResOk, hasFill: !!fillBtn, typoOk, noneOk });
+  }
+  key('Escape', $('m-q')); pg.update(M); await until(() => pg.navigating === null);
+
+  /* ---------- destroy() takes the page's listeners with it ---------- */
+  pg.destroy(); const help0 = $('m-helpbox').hidden;
+  key('?', document.body); key('/', document.body);
+  check('after destroy(), the page\'s keys act on nothing: no key list, no search', help0 && $('m-helpbox').hidden && $('m-pal').hidden);
+  pg = null; box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+
+  /* ---------- the page's own look: phones, and a window narrowed (the template's CSS, in a frame) ---------- */
+  const tpl = await (await fetch('../engine/assets/template.html')).text(), css = tpl.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const lib = new URL('../lib/umlimator.js', location.href).href, model = JSON.stringify(M).replace(/</g, '\\u003c');
+  const frame = async width => { const f = document.createElement('iframe'); f.style.cssText = `width:${width}px;height:700px;border:0`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${new URL('../lib/umlimator-theme.css', location.href).href}"><style>${css}</style><main id="app" class="wrap"></main>`
+      + `<script type="module">import { mountPage } from '${lib}'; window.h = mountPage(document.getElementById('app'), ${model}, { instant: true });`
+      + `document.adoptedStyleSheets = [document.querySelector('.umlimator').shadowRoot.adoptedStyleSheets[0]];<\/script>`; // the module's sheet on the page, as the template adopts it
+    document.body.appendChild(f); await until(() => f.contentWindow.h && f.contentWindow.h.view, 6000); await wait(60); return f; };
+  const phone = await frame(400), pd = phone.contentDocument, shownMenu = id => getComputedStyle(pd.getElementById(id).closest('.menu')).display !== 'none';
+  check("on a phone's width the Stories and Lenses menus stay, as their glyphs, and keep their names", shownMenu('m-stories') && shownMenu('m-lenses') && !shownMenu('m-export')
+    && pd.getElementById('m-stories').getBoundingClientRect().width <= 34 && pd.getElementById('m-lenses').textContent === '◎ Lenses', [shownMenu('m-stories'), shownMenu('m-lenses'), shownMenu('m-export')]);
+  const h1 = phone.contentWindow.getComputedStyle(pd.querySelector('h1.mbrand'));
+  check('the title heading keeps the bar\'s look: no margin, 14.5 px (audit 15)', h1.marginTop === '0px' && h1.fontSize === '14.5px', [h1.marginTop, h1.fontSize]);
+  const ph = pd.getElementById('m-hint'), phs = () => phone.contentWindow.getComputedStyle(ph);
+  check("on a phone's width the hint line's key hints stay hidden", phs().display === 'none', phs().display);
+  pd.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+  const pr = ph.getBoundingClientRect();
+  const phSr = pd.querySelector('#m-canvas .umlimator')?.shadowRoot;
+  const phCtl = phSr?.querySelector('.ctl'), phCr = phCtl?.getBoundingClientRect();
+  const phOv = !!(phCr && pr.left < phCr.right && phCr.left < pr.right && pr.top < phCr.bottom && phCr.top < pr.bottom);
+  const phTop = pd.elementFromPoint(pr.left + pr.width / 2, pr.top + pr.height / 2);
+  check("…and a message shows there, inside the window, clear of .ctl, and is said in a live region of its own, not with the key hints (#134, audit 92 [23])",
+    phs().display !== 'none' && pr.width > 0 && pr.left >= 0 && pr.right <= 400 && pr.bottom <= 700 && !phOv && phTop === ph
+    && ph.textContent === 'Already at the top' && !ph.hasAttribute('aria-live') && ph.nextElementSibling.getAttribute('aria-live') === 'polite' && ph.nextElementSibling.textContent === 'Already at the top',
+    [phs().display, ph.textContent, pr.left, pr.right, pr.bottom, phOv, phTop && phTop.id]);
+  phone.remove();
+  const wide = await frame(1300), open0 = wide.contentDocument.body.classList.contains('tree-open');
+  const wd = wide.contentDocument, ww = wide.contentWindow, low = []; wd.getElementById('m-pillbtn').click(); // the view pill's details line reads at 4.5:1 in both themes (audit 3)
+  const rgb = s => s.match(/[\d.]+/g).map(Number), lum = c => { const f = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const under = el => { for (let e = el; e; e = e.parentElement) { const c = rgb(ww.getComputedStyle(e).backgroundColor); if (c.length < 4 || c[3] > 0) return c; } return [255, 255, 255]; };
+  for (const theme of ['light', 'dark']) { wd.documentElement.dataset.theme = theme; wd.querySelectorAll('.vpop .vm').forEach(el => { const [a, b] = [lum(rgb(ww.getComputedStyle(el).color)), lum(under(el))].sort((x, y) => y - x), r = (a + 0.05) / (b + 0.05); if (r < 4.5) low.push(`${theme}: ${el.textContent} ${r.toFixed(2)}:1`); }); }
+  check('the view pill\'s details line reads at 4.5:1 in light and dark (audit 3)', wd.querySelector('.vpop .vm') && !low.length, low); delete wd.documentElement.dataset.theme;
+  wide.style.width = '700px'; wide.contentWindow.dispatchEvent(new Event('resize')); // as the window's own resize does (headless virtual time runs no rendering step)
+  check('the views list, open on a wide window, closes when the window narrows to a phone\'s (it would cover the map)', open0 && await until(() => !wide.contentDocument.body.classList.contains('tree-open')));
+  wide.remove();
+
+  /* ---------- the standalone page umlimator.py writes: #speed= in its link starts the map at that speed ---------- */
+  { try { localStorage.removeItem('visual-speed'); } catch (_) {}
+    const fs = document.createElement('iframe'); fs.style.cssText = 'width:900px;height:600px;border:0'; fs.src = 'fixtures/integration.html#view=overview&speed=1.5&shot=1';
+    await new Promise(r => { fs.addEventListener('load', r, { once: true }); document.body.appendChild(fs); });
+    const um = await until(() => fs.contentWindow && fs.contentWindow.umlimatorMap && fs.contentWindow.umlimatorMap.view && !new URLSearchParams(fs.contentWindow.location.hash.slice(1)).has('shot'), 12000) && fs.contentWindow.umlimatorMap;
+    const sb = um && fs.contentDocument.querySelector('#m-canvas .umlimator').shadowRoot.querySelector('.ctl [data-z="speed"]');
+    const got = [um && um.speed, sb && sb.textContent, new URLSearchParams(fs.contentWindow.location.hash.slice(1)).get('speed')];
+    check('the standalone page opened with #speed=1.5 plays at 1.5×: its speed button says so and the link keeps it', got.join() === '1.5,1.5×,1.5', got);
+    fs.remove(); }
+
+  /* ---------- one-shot modes: #still for a view the model lacks, and check's report ---------- */
+  const f1 = document.createElement('iframe'); f1.style.cssText = 'width:900px;height:600px;border:0'; f1.src = 'fixtures/integration.html#still=nope'; document.body.appendChild(f1);
+  const still = await until(() => f1.contentDocument && f1.contentDocument.documentElement.getAttribute('data-still'), 6000);
+  check('#still for a view the model lacks answers at once, with the reason (data-still), instead of waiting for ever', !!still && /no view "nope"/.test(JSON.parse(still).error), still);
+  f1.remove();
+  const page = await (await fetch('fixtures/integration.html')).text();
+  const late = URL.createObjectURL(new Blob([page.replace('</body>', '<script type="module">Promise.reject(new Error("a late failure"))<\/script></body>')], { type: 'text/html' }));
+  const f2 = document.createElement('iframe'); f2.style.cssText = 'width:900px;height:600px;border:0'; f2.src = late + '#check=1'; document.body.appendChild(f2);
+  const rep = await until(() => f2.contentDocument && f2.contentDocument.getElementById('visual-check'), 8000) && JSON.parse(f2.contentDocument.getElementById('visual-check').textContent);
+  check("check's report has a promise that failed with no one to catch it", rep && rep.errors.some(x => /a late failure/.test(x)), rep && rep.errors);
+  f2.remove(); URL.revokeObjectURL(late);
+  /* ---------- a typed element in the page (audit 4): its type's word in the panel and in search, none of a map card's fields ---------- */
+  if (pg) pg.destroy(); box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+  pg = mountAll(box, await (await fetch('../examples/sales-classes.json')).json(), { instant: true, params: new URLSearchParams() });
+  await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+  pg.select({ type: 'node', id: 'order' }); await until(panel);
+  const kindSaid = ($('m-panel').querySelector('.ph small span') || {}).textContent, tabsSaid = [...$('m-panel').querySelectorAll('[role="tab"]')].map(t => t.dataset.tab);
+  check('the details of a class say Class, with no map badge and no map tabs', kindSaid === 'Class' && !/INTERNAL/.test($('m-panel').textContent) && JSON.stringify(tabsSaid) === '["links"]', [kindSaid, tabsSaid]);
+  key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = 'orderline'; $('m-q').dispatchEvent(new Event('input'));
+  const hitSaid = ($('m-res').querySelector('.fr span') || {}).textContent || '';
+  check('search says a class is a Class, not a script', /^Class · /.test(hitSaid), hitSaid);
+  key('Escape', $('m-q')); pg.destroy(); pg = null;
+  /* ---------- audit 9: a double-click whose second click lands on the page's legend; focus after a Find pick ---------- */
+  await mount('#view=context');
+  const mouse = (t, at, detail) => at.dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, cancelable: true, detail }));
+  mouse('click', card('mopedshare'), 1); mouse('click', $('m-legend'), 2); mouse('dblclick', $('m-legend'), 2);
+  check('a double-click on an unselected card opens it though its second click lands on the legend the details panel moved there (audit 9)', await until(() => pg.view === 'system'), pg.view);
+  key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = 'Trip service'; $('m-q').dispatchEvent(new Event('input')); key('Enter', $('m-q'));
+  await until(() => pg.selection && pg.selection.id === 'trips'); await until(() => document.activeElement !== document.body, 1000);
+  const onCard = sr().activeElement && sr().activeElement.closest('.node');
+  check('a Find pick by Enter puts focus on the card it found, not on <body> (audit 9)', onCard && onCard.dataset.id === 'trips', [document.activeElement && document.activeElement.tagName, onCard && onCard.dataset.id]);
+  /* ---------- audit 8: Find reaches an element drawn as a box; a bare % in a source URL ---------- */
+  if (pg) pg.destroy(); box.innerHTML = ''; pg = mountAll(box, await (await fetch('fixtures/integration.json')).json(), { instant: true, params: new URLSearchParams() });
+  await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await pg.setView('production'); await wait(30);
+  key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = 'Java 21'; $('m-q').dispatchEvent(new Event('input'));
+  const boxHit = ($('m-res').querySelector('.fr span') || {}).textContent || ''; key('Enter', $('m-q'));
+  check('Find picks an element drawn as a box (the Java 21 runtime): it is selected, and its hit says this view (audit 8)',
+    await until(() => pg.selection && pg.selection.type === 'container' && pg.selection.id === 'jvm') && /this view/.test(boxHit), [pg.selection, boxHit]);
+  pg.destroy(); box.innerHTML = '';
+  const MS = structuredClone(M); MS.meta = { ...MS.meta, sourceBase: 'https://x.test/' }; MS.nodes.find(n => n.id === 'trips').source = ['https://x.test/src/100%off.ts#L4-L20', 42];
+  pg = mountPage(box, MS, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+  await pg.setView('system'); pg.select({ type: 'node', id: 'trips' }); await until(panel); $('pt-links') && $('pt-links').click();
+  check('a source with a bare % shows as written, and a source that is no text is left out: the panel shows the card (audit 8)',
+    /Trip service/.test($('m-panel').textContent) && /src\/100%off\.ts:4-20/.test($('m-panel').textContent) && !/42/.test($('m-panel').querySelector('.source-list')?.textContent || ''), $('m-panel').textContent.slice(0, 200));
+  pg.destroy(); pg = null;
+  /* ---------- audit 22: stories that is no list (text, a table with a length) draws the page with no Stories menu ---------- */
+  for (const stories of ['to do', { length: 1, 0: { id: 's', steps: [] } }, 7]) {
+    box.innerHTML = ''; let threw = null;
+    try { pg = mountPage(box, { ...structuredClone(FIX), stories }, { instant: true, params: new URLSearchParams() }); } catch (e) { threw = String(e); }
+    const drawn = !threw && await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+    check(`stories ${JSON.stringify(stories)}, no list: the page draws, with no Stories menu and the Lenses menu as ever (audit 22)`,
+      drawn && !$('m-stories') && !$('m-stories-pop') && !!$('m-lenses'), threw || [!!drawn, !!$('m-stories'), !!$('m-lenses')]);
+    if (pg) { pg.destroy(); pg = null; } }
+  /* ---------- audit 29: Export ▸ Map model (JSON) writes the model the page was given, not the map's working copy ---------- */
+  const exported = async model => { box.innerHTML = ''; pg = mountPage(box, structuredClone(model), { instant: true, params: new URLSearchParams() });
+    await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+    const blobs = [], own = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; URL.createObjectURL = b => { blobs.push(b); return own.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () {}; // no file: the blob is what it would be
+    try { document.querySelector('#m-export-pop [data-x="json"]').click(); await until(() => blobs.length, 2000); } finally { URL.createObjectURL = own; HTMLAnchorElement.prototype.click = click; }
+    pg.destroy(); pg = null; return blobs.length ? JSON.parse(await blobs[0].text()) : null; };
+  const less = m => structuredClone(m); // a model no render gave: as it is, its own meta too (audit 30)
+  const ODD = { title: 'Shop', meta: { owner: 'team-a' }, root: 'top', nodes: [{ id: 'web', label: 'Web' }, { id: 'api', label: 'API' }, { id: 'db', label: 'DB' }, 'no card'],
+    edges: [{ from: 'web', to: 'api' }, { from: 'api', to: 'db' }, { id: 'own', from: 'web', to: 'db' }],
+    views: [{ id: 'top', nodeIds: ['web', 'api'], containers: 'none' }, { id: 'inside-api', parent: 'api', nodeIds: ['db'], edges: [{ from: 'db', to: 'db' }] }, { id: 'x', diagram: 'nosuch.kind', nodeIds: ['db'] }] };
+  for (const [name, model] of [['the integration fixture', FIX], ['a model with id-less lines, a parent naming a card and fields that are no list', ODD]]) {
+    const got = await exported(model);
+    check(`Export ▸ Map model (JSON) of ${name} is the model given: no _id on a line, each view's parent as written, no list dropped (audit 29)`,
+      !!got && JSON.stringify(got) === JSON.stringify(less(model)), got && { edges: got.edges && got.edges.slice(0, 2), views: got.views && got.views.map(v => [v.id, v.parent, v.containers]) }); }
+  /* ---------- audit 30: the page render wrote exports the model file as written: none of render's icons, source, avatarsEmbedded,
+     kind or meta keys (meta.added names them), and the model's own meta kept; a page an older render wrote loses render's keys too ---------- */
+  { const page = await (await fetch('fixtures/integration.html')).text(), given = JSON.parse(new DOMParser().parseFromString(page, 'text/html').getElementById('visual-data').textContent);
+    const file = await (await fetch('fixtures/integration.json')).json(), got = await exported(given), keys = o => o && Object.keys(o).sort().join();
+    check('audit 30: Export ▸ Map model (JSON) of tests/fixtures/integration.html is tests/fixtures/integration.json: no icons, source, avatarsEmbedded or kind, and its meta {project} kept',
+      !!got && JSON.stringify(got) === JSON.stringify(file), got && { keys: keys(got), meta: got.meta, added: given.meta && given.meta.added });
+    const old = structuredClone(given); delete old.meta.added; delete old.meta['umlimator:written']; old.meta.owner = 'team-a'; const was = await exported(old);
+    check('audit 30: a page an older render wrote (no meta.added) exports without render\'s keys, the model\'s other meta kept',
+      !!was && keys(was) === keys({ ...file, source: 1 }) && JSON.stringify(was.meta) === JSON.stringify({ owner: 'team-a' }), was && { keys: keys(was), meta: was.meta });
+    // a hostile meta.added: paths through a prototype, a list, what is no object, or no text take nothing off but own keys, and change neither
+    // the model the page was given nor Object.prototype
+    const H = { kind: 'map', meta: { added: ['__proto__.polluted', 'constructor.prototype.polluted', 'nodes.__proto__', 'nodes.0.label.x', 'views.0', 'title.length', 'nope.x', 7, null, 'meta.added'], owner: 'o' },
+      title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] }, before = JSON.stringify(H), hx = await exported(H);
+    check('audit 30: a hostile meta.added takes off only own keys it names, and changes neither the page\'s model nor Object.prototype',
+      !!hx && JSON.stringify(hx) === JSON.stringify({ kind: 'map', meta: { owner: 'o' }, title: 'T', nodes: H.nodes, views: H.views }) && JSON.stringify(H) === before && !('polluted' in {}) && !('polluted' in Object.prototype), hx); }
+  /* ---------- audit 31: a hostile meta["umlimator:written"] (render's record since audit 31): a path through __proto__ or constructor,
+     one that is no list of keys, a value put back out of a list's range, take nothing off and put nothing back but own keys ---------- */
+  { const H = { kind: 'map', meta: { owner: 'o', 'umlimator:written': { added: [['__proto__', 'polluted'], ['constructor', 'prototype', 'polluted'], 'title', [], [1.5], ['nodes', 0, 'label', 'x'], ['views', 0], ['views', 0, 'nodeIds', 0]],
+      was: [[['__proto__'], { polluted: 1 }], [['constructor', 'prototype', 'polluted'], 1], [['nodes', 5], 'x'], [['nodes', -1], 'x'], [['title'], 'Back'], 'bad', [['meta', 'owner']], [[], 1], [['views', 0, '__proto__'], { polluted: 1 }]] } },
+      title: 'T', nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] }, before = JSON.stringify(H), hx = await exported(H);
+    check('audit 31: a hostile meta["umlimator:written"] takes off and puts back only own keys it names, and changes neither the page\'s model nor Object.prototype',
+      !!hx && JSON.stringify(hx) === JSON.stringify({ ...H, title: 'Back' }) && JSON.stringify(H) === before && !('polluted' in {}) && !('polluted' in Object.prototype) && !('polluted' in hx.views[0]), hx); }
+  /* ---------- audit 31: the JSON export is named by the model alone: it cut the name at the first "-<view id>" (a title holding the
+     view's id), and never found an id with capitals or "_" in the slug, which then stayed in the name ---------- */
+  { const named = async (title, vid) => { box.innerHTML = ''; pg = mountPage(box, { title, nodes: [{ id: 'a', label: 'A' }], views: [{ id: vid, nodeIds: ['a'] }] }, { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+      const names = [], own = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; URL.createObjectURL = b => own.call(URL, b);
+      HTMLAnchorElement.prototype.click = function () { names.push(this.download); };
+      try { for (const x of ['json', 'svg']) { document.querySelector(`#m-export-pop [data-x="${x}"]`).click(); await until(() => names.length, 2000); if (x === 'json') await wait(10); } }
+      finally { URL.createObjectURL = own; HTMLAnchorElement.prototype.click = click; }
+      pg.destroy(); pg = null; return names; };
+    const got = [await named('Bookshop: sales domain', 'domain'), await named('Shop', 'Main_View'), await named('a-x-b', 'x')];
+    check('audit 31: Export ▸ Map model (JSON) is named by the model alone, whatever its title holds and its view is called; SVG by the model and the view',
+      JSON.stringify(got) === JSON.stringify([['bookshop-sales-domain.json', 'bookshop-sales-domain-domain.svg'], ['shop.json', 'shop-Main-View.svg'], ['a-x-b.json', 'a-x-b-x.svg']]), got); }
+  /* ---------- audit 32: a view titled 0 (a number, drawn as written) was named by its id in the tab's title, the view pill, the
+     view's details and the breadcrumb, which read `v.title || v.id` ---------- */
+  { box.innerHTML = ''; const Z = { title: 'Zeros', nodes: [{ id: 'a', label: 'A' }], views: [{ id: 'top', title: 0, nodeIds: ['a'] }, { id: 'kid', parent: 'top', title: 0, nodeIds: ['a'] }] };
+    pg = mountPage(box, Z, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+    const said = () => [document.title, ($('m-pillbtn') && $('m-pillbtn').querySelector('b') || {}).textContent, (document.querySelector('#m-vpop h2') || {}).textContent];
+    const top = said(); await pg.setView('kid'); await wait(30);
+    const kid = said(), crumb = [...document.querySelectorAll('#m-crumbs .crumb')].map(c => c.textContent);
+    check('audit 32: a view titled 0 is named 0 in the tab\'s title, the view pill, its details and the breadcrumb, never by its id',
+      JSON.stringify([top, kid, crumb]) === JSON.stringify([['0 · Zeros', '0', '0'], ['0 · Zeros', '0', '0'], ['0', '0']]), [top, kid, crumb]);
+    pg.destroy(); pg = null; }
+  /* ---------- audit 32: export names keep a title's and a view's letters in any script, trimmed, 'map' when none is left; a numeric
+     title names the files and throws nothing; a hostile title (a path, a leading "-") names a plain file ---------- */
+  { const names = async (title, vids) => { box.innerHTML = ''; const errs = [], onErr = e => errs.push(String(e.message || e)); addEventListener('error', onErr);
+      pg = mountPage(box, { title, nodes: [{ id: 'a', label: 'A' }], views: vids.map(id => ({ id, nodeIds: ['a'] })) }, { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+      const got = [], own = URL.createObjectURL, click = HTMLAnchorElement.prototype.click; URL.createObjectURL = b => own.call(URL, b);
+      HTMLAnchorElement.prototype.click = function () { got.push(this.download); };
+      const ex = async x => { const n = got.length; try { document.querySelector(`#m-export-pop [data-x="${x}"]`).click(); } catch (e) { errs.push(String(e)); } await until(() => got.length > n, 1000); };
+      try { await ex('json'); for (const v of vids) { await pg.setView(v); await wait(20); await ex('svg'); } }
+      finally { URL.createObjectURL = own; HTMLAnchorElement.prototype.click = click; removeEventListener('error', onErr); }
+      pg.destroy(); pg = null; return errs.length ? { errs, got } : got; };
+    const cases = [['書店の地図', ['概要', '詳細'], ['書店の地図.json', '書店の地図-概要.svg', '書店の地図-詳細.svg']],
+      ['Hiệu sách Sài Gòn', ['tổng-quan'], ['hiệu-sách-sài-gòn.json', 'hiệu-sách-sài-gòn-tổng-quan.svg']],
+      ['(Draft) Bookshop!', ['api'], ['draft-bookshop.json', 'draft-bookshop-api.svg']],
+      [2024, ['v'], ['2024.json', '2024-v.svg']],
+      ['../../etc/passwd', ['--x'], ['etc-passwd.json', 'etc-passwd-x.svg']],
+      ['!!!', ['??', '##'], ['map.json', 'map-view-1.svg', 'map-view-2.svg']]];
+    const got = []; for (const [t, v] of cases) got.push(await names(t, v));
+    check('audit 32: export names keep the letters of a title and a view id in any script, trimmed, a numeric title included, \'map\' and the view\'s place when none is left',
+      JSON.stringify(got) === JSON.stringify(cases.map(c => c[2])), got); }
+  /* ---------- audit 29: a host's BigInt weight or latency on a line: the map draws (as 1), and update() takes it ---------- */
+  { box.innerHTML = ''; const H = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'ab', from: 'a', to: 'b', weight: 2n, latency: 5n }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
+    let threw = null; try { pg = mountPage(box, H, { instant: true, params: new URLSearchParams() }); } catch (e) { threw = String(e); }
+    const drawn = !threw && await until(() => pg.view && sr() && sr().querySelector('.node[data-id="b"]'));
+    try { if (pg) pg.update({ ...H, edges: [{ ...H.edges[0], weight: 3n, step: 1n }] }); await wait(50); } catch (e) { threw = String(e); }
+    check('a line whose weight and latency are BigInts: the page draws the map, and update() with one takes it (audit 29)', !threw && !!drawn, threw);
+    if (pg) { pg.destroy(); pg = null; } }
+  /* ---------- audit 33: a numeric title 0 (validate() takes it) on the map, the root view, a story, a lens and a rule: the page,
+     the canvas and the PDF read "0", where they put "Map", "map" or the id ---------- */
+  { box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+    const Z = structuredClone(FIX); Z.title = 0; Z.views.find(v => v.id === 'context').title = 0; Z.stories[0].title = 0; Z.lenses[0].title = 0; Z.rules[0].title = 0;
+    Z.lenses[1].title = '<img src="https://example.invalid/t.png">'; Z.stories.push({ id: 'hostile', title: '<img src="https://example.invalid/s.png">', steps: [{ view: 'context' }] }); // markup in a title stays text
+    Z.views.push({ id: 'empty', parent: 'context', title: 'Empty', nodeIds: [] });
+    pg = mountPage(box, Z, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+    const story = document.querySelector('#m-stories-pop [data-story="ride"]'), lens = document.querySelector('#m-lenses-pop [data-lens="teams"]');
+    check('audit 33: a map titled 0: the brand and the document title read 0', document.querySelector('h1.mbrand span').textContent === '0' && document.title === '0 · 0', [document.querySelector('h1.mbrand span').textContent, document.title]);
+    check('audit 33: a story and a lens titled 0: the Stories and Lenses menus read 0', story && story.textContent === '0' && lens && lens.textContent === '0', [story && story.textContent, lens && lens.textContent]);
+    check('audit 33: a lens or story title that is markup is shown as text in the menus, and fetches nothing', !document.querySelector('#m-stories-pop img, #m-lenses-pop img') && document.querySelector('#m-lenses-pop [data-lens="data"]').textContent.startsWith('<img'));
+    await pg.setView('system'); click(lens); await until(() => sr().querySelector('.um-lens b'));
+    const badge = $('m-lenses').textContent, legend = (sr().querySelector('.um-lens b') || {}).textContent;
+    check('audit 33: …the lens on: its badge, the status and the canvas\'s lens legend read 0', badge === '◎ 0' && hint() === 'Lens: 0' && legend === '0', [badge, hint(), legend]);
+    pg.lens(null); pg.select(null); pg.play('ride', { auto: false }); await until(() => bar());
+    const sb = sr().querySelector('.um-story');
+    check('audit 33: …the story played: its bar reads 0 and is named "Story: 0"', bar() === '0 · 1 / 5' && sb && sb.getAttribute('aria-label') === 'Story: 0', [bar(), sb && sb.getAttribute('aria-label')]);
+    key('Escape', document.body); await wait(30);
+    $('m-export').click(); document.querySelector('#m-export-pop [data-x="record"]').click(); await until(() => $('m-rec'));
+    check('audit 33: …the recorder\'s title starts from the map\'s title, 0', $('m-rec-title').value === '0: a walk-through', $('m-rec-title').value);
+    document.querySelector('#m-rec [data-r="close"]').click(); await wait(30);
+    await pg.setView('empty'); await until(() => sr().querySelector('.empty-view button'));
+    const backBtn = sr().querySelector('.empty-view button');
+    check('audit 33: an empty view under a view titled 0: its back button names the parent 0', backBtn && backBtn.textContent === '← Back to 0', backBtn && backBtn.textContent);
+    pg.destroy(); pg = null; box.innerHTML = '';
+    // the PDF document (#pdf=1), in a frame: its title and cover read 0, and the rule's row 0
+    Z.edges.push({ id: 'zbreak', from: Z.nodes.find(n => n.kind === 'frontend' || n.kind === 'web' || n.kind === 'mobile').id, to: Z.nodes.find(n => n.kind === 'database' || n.kind === 'db').id });
+    const lib0 = new URL('../lib/umlimator.js', location.href).href, f = document.createElement('iframe'); f.style.cssText = 'width:1200px;height:700px;border:0';
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${new URL('../lib/umlimator-theme.css', location.href).href}"><main id="app"></main>`
+      + `<script type="module">import { mountPage } from '${lib0}'; window.h = mountPage(document.getElementById('app'), ${JSON.stringify(Z).replace(/</g, '\\u003c')}, { instant: true, params: new URLSearchParams('pdf=1') });<\/script>`;
+    document.body.appendChild(f); await until(() => f.contentDocument && f.contentDocument.title && !f.contentDocument.getElementById('app'), 8000);
+    const fd = f.contentDocument, ruleRow = [...fd.querySelectorAll('tr')].find(r => r.querySelector('td b') && /broken|holds/.test(r.textContent) && r.querySelector('td b').textContent === '0');
+    check('audit 33: the PDF of a map titled 0: its title reads 0, and a rule titled 0 is listed as 0', fd.title === '0' && !!ruleRow, [fd.title, [...fd.querySelectorAll('tr td b')].map(b => b.textContent).slice(-4)]);
+    f.remove(); }
+  { const E0 = { title: 'Empty root PDF', nodes: [{ id: 'a', label: 'Service A', role: 'service', parent: null, line: 1 }], edges: [], views: [
+      { id: 'empty', title: 'Empty', parentId: null, nodeIds: [] },
+      { id: 'sub', title: 'Populated', parentId: 'empty', nodeIds: ['a'] },
+    ] };
+    const lib0 = new URL('../lib/umlimator.js', location.href).href, f = document.createElement('iframe'); f.style.cssText = 'width:1200px;height:700px;border:0';
+    let pdfErr = null;
+    const html0 = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${new URL('../lib/umlimator-theme.css', location.href).href}"><main id="app"></main>`
+      + `<script type="module">window.addEventListener('error', e => { window.__pdfErr = (e.error && e.error.message) || e.message; }); window.addEventListener('unhandledrejection', e => { window.__pdfErr = String(e.reason); });`
+      + `import { mountPage } from '${lib0}'; window.h = mountPage(document.getElementById('app'), ${JSON.stringify(E0).replace(/</g, '\\u003c')}, { instant: true, params: new URLSearchParams('pdf=1') });<\/script>`;
+    const blobUrl = URL.createObjectURL(new Blob([html0], { type: 'text/html' }));
+    f.src = blobUrl;
+    document.body.appendChild(f);
+    await until(() => (f.contentWindow && f.contentWindow.__pdfErr) || (f.contentDocument && f.contentDocument.getElementById('um-pdf')), 8000);
+    pdfErr = f.contentWindow && f.contentWindow.__pdfErr;
+    const fd = f.contentDocument, svgs = fd ? fd.querySelectorAll('svg.map-svg').length : 0;
+    check('audit 83 #0: #pdf=1 with an empty root view and populated child view does not throw and prints populated view',
+      !pdfErr && !!fd && !!fd.getElementById('um-pdf') && !fd.getElementById('app') && svgs >= 1,
+      { pdfErr, hasPdf: !!(fd && fd.getElementById('um-pdf')), hasApp: !!(fd && fd.getElementById('app')), svgs });
+    f.remove(); URL.revokeObjectURL(blobUrl); }
+  { /* ---------- audit 37: the view pill, its About box and the views list count what a typed view draws, one number ---------- */
+    box.innerHTML = ''; pg = mountAll(box, await (await fetch('fixtures/integration.json')).json(), { instant: true, params: new URLSearchParams() });
+    await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); const got = {};
+    for (const [view, n] of [['dock-latch', 2], ['unlock-sequence', 5], ['unlock-communication', 5], ['trip-internals', 9], ['overview', 13]]) {
+      await pg.setView(view); await until(() => pg.view === view && ($('m-vpill').querySelector('.n') || {}).textContent); await wait(30);
+      got[view] = [$('m-vpill').querySelector('.n').textContent, $('m-vpop').querySelector('.vm').textContent.split(' · ')[0], (document.querySelector(`#m-tree .mit[data-v="${view}"] em`) || {}).textContent]; }
+    check('a typed view\'s pill, About box and views list say one count, of what it draws (2 lifelines on a timing view, not 19 layout pieces; a map\'s cards as before) (audit 37)',
+      Object.entries(got).every(([v, [a, b, c]]) => a === b && parseInt(a) === { 'dock-latch': 2, 'unlock-sequence': 5, 'unlock-communication': 5, 'trip-internals': 9, overview: 13 }[v] && parseInt(c) === parseInt(a)), got);
+    pg.destroy(); pg = null; }
+  { /* ---------- audit 38: the views list and the search palette count a typed view as its pill will, before it is first drawn ---------- */
+    const row = id => (document.querySelector(`#m-tree .mit[data-v="${id}"] em`) || {}).textContent || '';
+    const palRow = async title => { key('/', document.body); await until(() => !$('m-pal').hidden); $('m-q').value = title; $('m-q').dispatchEvent(new Event('input'));
+      const r = [...$('m-res').querySelectorAll('.fr')].find(b => b.querySelector('b').textContent === title), t = r ? r.querySelector('span').textContent : null; key('Escape', $('m-q')); return t; };
+    for (const [file, ids] of [['fixtures/integration', ['trip-internals', 'ride-life', 'repair-process', 'domain', 'inside-emoped', 'range-analysis', 'blocks']]]) {
+      const A = await (await fetch(`${file}.json`)).json(), T = id => A.views.find(v => v.id === id).title, got = {};
+      box.innerHTML = ''; pg = mountAll(box, A, { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); const first = pg.view;
+      await until(() => ids.every(id => /\d/.test(row(id))), 8000); // counted while the page is idle, never shown as another number first
+      for (const id of ids) got[id] = { list: row(id), palette: await palRow(T(id)) };
+      check(`${file}: none of these views was drawn before its count was read`, !ids.includes(first) && pg.view === first, [first, pg.view]);
+      for (const id of ids) { await pg.setView(id); await until(() => pg.view === id && ($('m-vpill').querySelector('.n') || {}).textContent); await wait(30);
+        Object.assign(got[id], { pill: $('m-vpill').querySelector('.n').textContent, after: row(id), here: await palRow(T(id)) }); }
+      check(`${file}: a typed view's views-list row and search row say, before its first visit, the count its pill says after it (audit 38)`,
+        Object.values(got).every(g => parseInt(g.list) === parseInt(g.pill) && g.palette === g.pill && parseInt(g.after) === parseInt(g.pill) && g.here === g.pill + ' · here'), got);
+      check('the e-moped\'s internal block view is 13 nodes everywhere, its bdd 12 (no frame counted) (audit 38)', got['inside-emoped'].pill === '13 nodes' && got.blocks.pill === '12 nodes', got);
+      pg.destroy(); pg = null; }
+    // one element: "1 node", in the pill, its About box and the search palette
+    const one = { nodes: [{ id: 'a', label: 'Alone', kind: 'backend' }, { id: 'b', label: 'B', kind: 'backend' }], edges: [], views: [{ id: 'v', title: 'Just one', nodeIds: ['a'] }, { id: 'w', title: 'Two', nodeIds: ['a', 'b'] }] };
+    box.innerHTML = ''; pg = mountAll(box, one, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && $('m-vpill').querySelector('.n'));
+    check('a view of one card says "1 node", not "1 nodes" (audit 38)', $('m-vpill').querySelector('.n').textContent === '1 node' && /^1 node · /.test($('m-vpop').querySelector('.vm').textContent)
+      && await palRow('Just one') === '1 node · here' && await palRow('Two') === '2 nodes', [$('m-vpill').querySelector('.n').textContent, $('m-vpop').querySelector('.vm').textContent]);
+    pg.destroy(); pg = null;
+    /* ---------- audit 39: "1 step" and "1 wire"; a numbered view's views-list and search rows count its steps, as its pill;
+       the details panel's Open button counts the view it opens as that view's pill ---------- */
+    const steps = { nodes: [{ id: 'a', label: 'A', kind: 'backend' }, { id: 'b', label: 'B', kind: 'backend' }], edges: [],
+      views: [{ id: 'p', title: 'One step', render: 'process', nodeIds: ['a'] }, { id: 's', title: 'One line', render: 'sequence', nodeIds: ['a', 'b'], edges: [{ id: 'l', from: 'a', to: 'b', label: '<img src=x onerror=alert(1)>' }] }] };
+    box.innerHTML = ''; pg = mountAll(box, steps, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && $('m-vpill').querySelector('.n'));
+    const said = {};
+    for (const [id, title] of [['p', 'One step'], ['s', 'One line']]) { await pg.setView(id); await until(() => pg.view === id && ($('m-vpill').querySelector('.n') || {}).textContent); await wait(30);
+      said[id] = { pill: $('m-vpill').querySelector('.n').textContent, about: $('m-vpop').querySelector('.vm').textContent, list: row(id), here: await palRow(title) }; }
+    check('a view of one step says "1 step" in its pill, views list and search, and one of one line "1 wire" in its About box (audit 39)',
+      said.p.pill === '1 step' && said.s.pill === '1 step' && parseInt(said.p.list) === 1 && parseInt(said.s.list) === 1 && said.p.here === '1 step · here' && said.s.here === '1 step · here'
+      && /^2 nodes · 1 wire\b/.test(said.s.about) && !document.querySelector('#m-vpop img'), said);
+    pg.destroy(); pg = null;
+    const A = await (await fetch('fixtures/integration.json')).json(), api = A.views.find(v => v.id === 'api');
+    box.innerHTML = ''; pg = mountAll(box, A, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+    await pg.setView('api'); await until(() => pg.view === 'api' && ($('m-vpill').querySelector('.n') || {}).textContent); await wait(30);
+    const apiSaid = { pill: $('m-vpill').querySelector('.n').textContent, list: row('api'), here: await palRow(api.title) };
+    check('a sequence map view\'s views-list and search rows count its steps, as its pill does (audit 39: 6 and "6 nodes" against "5 steps")',
+      apiSaid.pill === '5 steps' && parseInt(apiSaid.list) === 5 && apiSaid.here === '5 steps · here', apiSaid);
+    pg.destroy(); pg = null;
+    const S = await (await fetch('../examples/order-service-structure.json')).json(), inner = S.views[0].id;
+    S.nodes.push({ id: 'svc', label: 'Service', opensView: inner }, { id: 'db', label: 'DB', kind: 'db' }); S.views.push({ id: 'top', title: 'Top', nodeIds: ['svc', 'db'], edges: [] }); S.root = 'top';
+    box.innerHTML = ''; pg = mountAll(box, S, { instant: true, params: new URLSearchParams() }); await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+    await pg.setView('top'); await until(() => pg.view === 'top'); pg.select({ type: 'node', id: 'svc' }); await until(() => document.querySelector('#m-panel .obtn[data-open] span'));
+    const button = document.querySelector('#m-panel .obtn[data-open] span').textContent;
+    await pg.setView(inner); await until(() => pg.view === inner && ($('m-vpill').querySelector('.n') || {}).textContent); await wait(30);
+    const pill = $('m-vpill').querySelector('.n').textContent;
+    check('the details panel\'s Open button says the count the opened view\'s pill says (audit 39: 3 nodes against 9; the card\'s stack count: tests/aids.test.mjs)',
+      parseInt(pill) > S.views[0].nodeIds.length && button === pill + ' · Enter', { button, pill });
+    pg.destroy(); pg = null; }
+  { /* ---------- audit 82 findings 0 & 30: options.docs rejects tab/newline/control-obfuscated script/data/vbscript URLs ---------- */
+    for (const bad of ['java\tscript:void(0)', 'java\nscript:void(0)', 'java\rscript:void(0)', '\x01javascript:void(0)', 'data\t:text/html,hi', 'vb\tscript:void(0)']) {
+      box.innerHTML = ''; pg = mountPage(box, M, { instant: true, docs: bad });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+      check(`audit 82: options.docs rejects ${JSON.stringify(bad)}`, !$('m-docs'), $('m-docs') && $('m-docs').getAttribute('href'));
+      pg.destroy(); pg = null;
+    }
+    for (const [given, want] of [['../types/uml-class.html', '../types/uml-class.html'], ['  https://example.com/docs  ', 'https://example.com/docs']]) {
+      box.innerHTML = ''; pg = mountPage(box, M, { instant: true, docs: given });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+      check(`audit 82: options.docs keeps ${given.trim()}`, $('m-docs')?.getAttribute('href') === want, $('m-docs')?.getAttribute('href'));
+      pg.destroy(); pg = null;
+    }
+  }
+  { /* ---------- audit 84 #38: #m-helpbox modal containment, Tab/Shift+Tab trapping, and focus restoration ---------- */
+    box.innerHTML = ''; history.replaceState(null, '', location.pathname); pg = mountAll(box, M, { instant: true, params: new URLSearchParams() });
+    await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+    const hbtn = $('m-help'), hbox = $('m-helpbox'), other = $('m-theme');
+    const fireTab = (shift = false) => {
+      const ev = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: shift, bubbles: true, cancelable: true });
+      (document.activeElement || document.body).dispatchEvent(ev);
+      return ev;
+    };
+    hbtn.focus(); click(hbtn);
+    await until(() => !hbox.hidden);
+    const modalAttr = hbox.getAttribute('aria-modal');
+    const openActive = document.activeElement;
+    const ev1 = fireTab(false), afterTab1 = document.activeElement;
+    const ev2 = fireTab(true), afterShiftTab = document.activeElement;
+    key('Escape', document.activeElement);
+    await until(() => hbox.hidden);
+    const afterEsc = document.activeElement;
+    other.focus(); click(hbtn);
+    await until(() => !hbox.hidden);
+    fireTab(false);
+    key('?', document.activeElement);
+    await until(() => hbox.hidden);
+    const afterQ = document.activeElement;
+    hbtn.focus(); click(hbtn);
+    await until(() => !hbox.hidden);
+    other.focus(); click(other);
+    await until(() => hbox.hidden);
+    const afterOut = document.activeElement;
+    check('audit 84 #38: #m-helpbox is aria-modal="true", traps Tab/Shift+Tab, restores focus on Escape/?, leaves outside clicks alone',
+      modalAttr === 'true' && openActive === hbox && ev1.defaultPrevented && ev2.defaultPrevented
+      && hbox.contains(afterTab1) && hbox.contains(afterShiftTab)
+      && afterEsc === hbtn && afterQ === other && afterOut === other,
+      { modalAttr, openActive: openActive?.id, d1: ev1.defaultPrevented, d2: ev2.defaultPrevented, t1: afterTab1?.id, t2: afterShiftTab?.id, afterEsc: afterEsc?.id, afterQ: afterQ?.id, afterOut: afterOut?.id });
+    pg.destroy(); pg = null;
+  }
+  { /* ---------- audit 85 [0, 31]: #m-helpbox modal blocks background shortcuts and canvas/story keys, lets scroll keys work ---------- */
+    box.innerHTML = ''; history.replaceState(null, '', location.pathname); pg = mountAll(box, M, { instant: true, params: new URLSearchParams() });
+    await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+    await pg.setView('system'); pg.select({ type: 'node', id: 'trips' }); await until(panel); await wait(30);
+    const hbtn = $('m-help'), hbox = $('m-helpbox');
+    const fire = (k, target = hbox, opts = {}) => key(k, target, opts);
+    hbtn.focus(); click(hbtn); await until(() => !hbox.hidden);
+    const tree0 = document.body.classList.contains('tree-open'), vpop0 = $('m-vpop').hidden, cam0 = JSON.stringify(pg.state.camera);
+    const flow0 = pg.state.flow, overlays0 = JSON.stringify(pg.state.overlays), tab0 = document.querySelector('#m-panel .ptab[aria-selected="true"]')?.dataset.tab;
+    const blocked = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', '0', '1', '+', '-', 'Enter', 'f', 'e', 'o', 'O', 'i', 'I', '[', ']', '>', '<', 'p', 'P', '/'];
+    const prevented = blocked.filter(k => fire(k, hbox).defaultPrevented);
+    const stayedOpen = !hbox.hidden && $('m-pal').hidden && $('m-vpop').hidden === vpop0 && document.body.classList.contains('tree-open') === tree0
+      && pg.view === 'system' && pg.state.flow === flow0 && JSON.stringify(pg.state.camera) === cam0
+      && JSON.stringify(pg.state.overlays) === overlays0 && document.querySelector('#m-panel .ptab[aria-selected="true"]')?.dataset.tab === tab0;
+    const cNode = card('trips');
+    if (cNode) { fire('ArrowDown', cNode); fire('1', cNode); }
+    const canvasQuiet = pg.view === 'system' && JSON.stringify(pg.state.camera) === cam0;
+    const bsEv = fire('Backspace', hbox); await until(() => hbox.hidden);
+    const backAfterBs = document.activeElement === hbtn;
+    pg.play('ride', { step: 1, auto: false }); await until(() => bar() && pg.state.story?.step === 1 && pg.navigating === null);
+    click(hbtn); await until(() => !hbox.hidden);
+    const storyPrev = ['PageDown', 'PageUp', 'ArrowRight', 'ArrowLeft'].filter(k => fire(k, hbox).defaultPrevented);
+    const storyStepOk = pg.state.story?.step === 1 && !hbox.hidden;
+    const cmdKEv = fire('k', hbox, { metaKey: true }); await until(() => !$('m-pal').hidden && hbox.hidden);
+    fire('Escape', $('m-q')); await until(() => $('m-pal').hidden);
+    check('audit 85 [0, 31]: #m-helpbox modal blocks background shortcuts and canvas/story keys without preventing scroll keys',
+      !prevented.length && stayedOpen && canvasQuiet && bsEv.defaultPrevented && backAfterBs && !storyPrev.length && storyStepOk && cmdKEv.defaultPrevented,
+      { prevented, stayedOpen, canvasQuiet, bsPrev: bsEv.defaultPrevented, backAfterBs: document.activeElement?.id, storyPrev, storyStep: pg.state.story?.step, cmdKPrev: cmdKEv.defaultPrevented });
+    pg.destroy(); pg = null;
+  }
+  { /* ---------- audit 85 [4]: #pdf=1 cover card count matches printed view tables on typed views with undrawn elements ---------- */
+    const libAll = new URL('../lib/umlimator-all.js', location.href).href;
+    const cssHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const runPdf = async (model, query) => {
+      const f = document.createElement('iframe'); f.style.cssText = 'width:1200px;height:700px;border:0';
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><main id="app"></main>`
+        + `<script type="module">import { mountPage } from '${libAll}'; window.__pg = mountPage(document.getElementById('app'), ${JSON.stringify(model).replace(/</g, '\\u003c')}, { instant: true, params: new URLSearchParams(${JSON.stringify(query)}) });<\/script>`;
+      document.body.appendChild(f);
+      await until(() => f.contentDocument && f.contentDocument.getElementById('um-pdf') && !f.contentDocument.getElementById('app'), 8000);
+      const pdf = f.contentDocument.getElementById('um-pdf');
+      const res = {
+        sum: pdf?.querySelector('.sum')?.textContent,
+        meta: pdf?.querySelector('.sheet[data-key="0"] .meta')?.textContent,
+        h3: pdf?.querySelector('.sheet[data-key="0"] .h3')?.textContent,
+      };
+      f.contentWindow.__pg?.destroy();
+      f.remove();
+      return res;
+    };
+    const mmModel = {
+      schemaVersion: 2,
+      title: 'Cover mismatch',
+      nodes: [
+        { id: 't1', type: 'mindmap.Topic', label: 'Root' },
+        { id: 't2', type: 'mindmap.Topic', parent: 't1', label: 'Leaf' },
+        { id: 'c1', type: 'uml.Class', label: 'ClassNotDrawnInMindmap' },
+      ],
+      edges: [],
+      views: [{ id: 'mm', diagram: 'mindmap', title: 'Mindmap', nodeIds: ['t1', 't2', 'c1'] }],
+    };
+    const r1 = await runPdf(mmModel, 'pdf=1');
+    const twoView = { ...mmModel, views: [...mmModel.views, { id: 'cls', diagram: 'uml.class', title: 'Classes', nodeIds: ['c1'] }] };
+    const r2 = await runPdf(twoView, 'pdf=1');
+    const r3 = await runPdf(twoView, 'pdf=1&views=mm');
+    check('audit 85 [4]: #pdf=1 cover card count matches printed view Elements tables across single, multi, and filtered views',
+      r1.sum === '1 view · 2 cards · 0 lines' && r1.meta === '2 cards · 0 lines' && r1.h3 === 'Elements 2'
+      && r2.sum === '2 views · 3 cards · 0 lines' && r3.sum === '1 view · 2 cards · 0 lines',
+      { r1, r2, r3 });
+  }
+  { /* ---------- audit 86 [23]: mountPage() capture keydown uses composedPath()[0] on Shadow DOM inputs & controls ---------- */
+    await mount('#view=system');
+    pg.play('ride', { step: 1, auto: false });
+    await until(() => bar() && sr().querySelector('.um-scrub'));
+    const sc = sr().querySelector('.um-scrub');
+    sc.focus();
+    const camSc0 = JSON.stringify(pg.state.camera), treeSc0 = document.body.classList.contains('tree-open');
+    const scrubBad = [];
+    for (const k of ['/', '?', 'i', 'I', 'o', 'O', '[', ']', '>', '<', 'p', 'P', 'e', '0', '+', 'f', 'ArrowRight']) {
+      const ev = key(k, sc);
+      if (ev.defaultPrevented || !$('m-pal').hidden || !$('m-helpbox').hidden || !($('m-vpop')?.hidden ?? true) || document.body.classList.contains('tree-open') !== treeSc0 || sr().activeElement !== sc) {
+        scrubBad.push({ k, prev: ev.defaultPrevented, pal: $('m-pal').hidden, help: $('m-helpbox').hidden, vpop: $('m-vpop')?.hidden, tree: document.body.classList.contains('tree-open'), active: sr().activeElement?.className });
+      }
+    }
+    const camScSame = JSON.stringify(pg.state.camera) === camSc0 && pg.view === 'system';
+    const escEv = key('Escape', sc);
+    await until(() => !bar() && pg.state.story === null);
+    const escStopped = escEv.defaultPrevented && !bar() && pg.state.story === null;
+
+    await mount('#view=context');
+    pg.select({ type: 'node', id: 'mopedshare' }); await until(panel);
+    const host = document.createElement('div');
+    host.id = 'ext-host';
+    const extSr = host.attachShadow({ mode: 'open' });
+    extSr.innerHTML = '<input id="ext-in" type="text"><textarea id="ext-ta"></textarea><select id="ext-sel"><option>A</option><option>B</option></select><div id="ext-ce" contenteditable="true"><span id="ext-ce-in">edit</span></div><button id="ext-btn" type="button">Act</button>';
+    const lightCe = document.createElement('div');
+    lightCe.id = 'light-ce';
+    lightCe.setAttribute('contenteditable', 'true');
+    lightCe.innerHTML = '<span id="light-ce-in">edit</span>';
+    document.body.append(host, lightCe);
+    const camHost0 = JSON.stringify(pg.state.camera);
+    const fieldBad = [];
+    for (const [name, el] of [
+      ['shadow-input', extSr.getElementById('ext-in')],
+      ['shadow-textarea', extSr.getElementById('ext-ta')],
+      ['shadow-select', extSr.getElementById('ext-sel')],
+      ['shadow-contenteditable', extSr.getElementById('ext-ce-in')],
+      ['light-contenteditable', lightCe.querySelector('#light-ce-in')],
+    ]) {
+      el.focus();
+      for (const k of ['/', '?', 'i', 'o', 'e', '0', '+', 'f', 'Enter', 'Escape', 'Backspace', 'ArrowDown']) {
+        const ev = key(k, el);
+        if (ev.defaultPrevented || !$('m-pal').hidden || !$('m-helpbox').hidden || !($('m-vpop')?.hidden ?? true)
+          || pg.view !== 'context' || pg.selection?.id !== 'mopedshare' || JSON.stringify(pg.state.camera) !== camHost0) {
+          fieldBad.push({ name, k, prev: ev.defaultPrevented, pal: $('m-pal').hidden, help: $('m-helpbox').hidden, view: pg.view, sel: pg.selection?.id });
+        }
+      }
+    }
+    const btnBad = [];
+    const extBtn = extSr.getElementById('ext-btn');
+    extBtn.focus();
+    for (const k of ['Enter', ' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'Home', 'End']) {
+      const ev = key(k, extBtn);
+      if (ev.defaultPrevented || pg.view !== 'context' || JSON.stringify(pg.state.camera) !== camHost0) {
+        btnBad.push({ k, prev: ev.defaultPrevented, view: pg.view });
+      }
+    }
+    host.remove(); lightCe.remove(); pg.destroy(); pg = null;
+    check('audit 86 [23]: mountPage() skips shortcuts on Shadow DOM .um-scrub and host Shadow DOM inputs/contenteditable/controls while keeping Esc on .um-scrub',
+      !scrubBad.length && camScSame && escStopped && !fieldBad.length && !btnBad.length,
+      { scrubBad, camScSame, escStopped, fieldBad, btnBad });
+  }
+  { /* ---------- audit 86 [24]: #pdf=1 printDoc() and #still= tear down mountPage()/render() without uncaught errors ---------- */
+    const libCore = new URL('../lib/umlimator.js', location.href).href;
+    const libAll = new URL('../lib/umlimator-all.js', location.href).href;
+    const cssHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const mountFrame = async (libUrl, model, optsExpr, readySel) => {
+      const htmlDoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><main id="app"></main>`
+        + `<script>window.__errs = []; window.addEventListener('error', e => window.__errs.push(String((e.error && e.error.message) || e.message)));`
+        + `window.addEventListener('unhandledrejection', e => window.__errs.push(String((e.reason && e.reason.message) || e.reason)));`
+        + `window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); window.cancelAnimationFrame = id => clearTimeout(id);<\/script>`
+        + `<script type="module">import { mountPage } from '${libUrl}'; window.__pg = mountPage(document.getElementById('app'), ${JSON.stringify(model).replace(/</g, '\\u003c')}, ${optsExpr});<\/script>`;
+      const blobUrl = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html' }));
+      const f = document.createElement('iframe');
+      f.style.cssText = 'width:1200px;height:700px;border:0';
+      f.src = blobUrl;
+      document.body.appendChild(f);
+      await until(() => (f.contentWindow?.__errs?.length) || (f.contentDocument && f.contentDocument.querySelector(readySel)), 8000);
+      await wait(80);
+      f._blob = blobUrl;
+      return f;
+    };
+    const dropFrame = f => { const u = f._blob; f.remove(); if (u) URL.revokeObjectURL(u); };
+    const poke = async f => {
+      const w = f.contentWindow, d = f.contentDocument;
+      f.style.width = '760px';
+      w.dispatchEvent(new w.Event('resize'));
+      for (const k of ['/', '?', 'i', 'Escape']) {
+        d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+      }
+      d.body.click();
+      d.documentElement.dataset.theme = 'dark';
+      await wait(80);
+      d.documentElement.dataset.theme = 'light';
+      await wait(80);
+    };
+
+    const fPdf = await mountFrame(libCore, M, `{ instant: true, params: new URLSearchParams('pdf=1&reader=1&theme=light&paper=a4') }`, '#um-pdf');
+    await poke(fPdf);
+    const pdfOk = !fPdf.contentWindow.__errs.length && !!fPdf.contentDocument.getElementById('um-pdf') && fPdf.contentWindow.__pg?.destroyed === true;
+    const pdfInfo = { errs: fPdf.contentWindow.__errs, hasPdf: !!fPdf.contentDocument.getElementById('um-pdf'), destroyed: fPdf.contentWindow.__pg?.destroyed };
+    dropFrame(fPdf);
+
+    const fDef = await mountFrame(libAll, M, `{ params: new URLSearchParams('pdf=1') }`, '#um-pdf');
+    await poke(fDef);
+    const defOk = !fDef.contentWindow.__errs.length && !!fDef.contentDocument.getElementById('um-pdf') && fDef.contentWindow.__pg?.destroyed === true;
+    const defInfo = { errs: fDef.contentWindow.__errs, hasPdf: !!fDef.contentDocument.getElementById('um-pdf'), destroyed: fDef.contentWindow.__pg?.destroyed };
+    dropFrame(fDef);
+
+    const fStill = await mountFrame(libCore, M, `{ instant: true, params: new URLSearchParams('still=overview') }`, '#still svg');
+    await poke(fStill);
+    const stillOk = !fStill.contentWindow.__errs.length && !!fStill.contentDocument.querySelector('#still svg') && !!fStill.contentDocument.documentElement.getAttribute('data-still') && fStill.contentWindow.__pg?.destroyed === true;
+    const stillInfo = { errs: fStill.contentWindow.__errs, hasStill: !!fStill.contentDocument.querySelector('#still svg'), destroyed: fStill.contentWindow.__pg?.destroyed };
+    dropFrame(fStill);
+
+    const emptyModel = { title: 'NoViews', nodes: [{ id: 'a', label: 'A' }], edges: [], views: [] };
+    const fEmpty = await mountFrame(libCore, emptyModel, `{ instant: true, params: new URLSearchParams('pdf=1') }`, '#um-pdf');
+    await poke(fEmpty);
+    const emptyOk = !fEmpty.contentWindow.__errs.length && fEmpty.contentDocument.querySelector('#um-pdf .sum')?.textContent === '0 views · 0 cards · 0 lines' && fEmpty.contentWindow.__pg?.destroyed === true;
+    const emptyInfo = { errs: fEmpty.contentWindow.__errs, sum: fEmpty.contentDocument.querySelector('#um-pdf .sum')?.textContent, destroyed: fEmpty.contentWindow.__pg?.destroyed };
+    dropFrame(fEmpty);
+
+    const earlyDoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><main id="app"></main>`
+      + `<script>window.__errs = []; window.addEventListener('error', e => window.__errs.push(String((e.error && e.error.message) || e.message)));`
+      + `window.addEventListener('unhandledrejection', e => window.__errs.push(String((e.reason && e.reason.message) || e.reason)));`
+      + `window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); window.cancelAnimationFrame = id => clearTimeout(id);<\/script>`
+      + `<script type="module">import { mountPage } from '${libCore}'; window.__pg = mountPage(document.getElementById('app'), ${JSON.stringify(M).replace(/</g, '\\u003c')}, { params: new URLSearchParams('pdf=1') }); window.__pg.destroy(); window.__done = true;<\/script>`;
+    const earlyBlob = URL.createObjectURL(new Blob([earlyDoc], { type: 'text/html' }));
+    const fEarly = document.createElement('iframe');
+    fEarly.style.cssText = 'width:1200px;height:700px;border:0';
+    fEarly.src = earlyBlob;
+    document.body.appendChild(fEarly);
+    await until(() => fEarly.contentWindow?.__done, 4000);
+    await wait(100);
+    const earlyOk = !fEarly.contentWindow.__errs.length && !fEarly.contentDocument.getElementById('um-pdf') && !!fEarly.contentDocument.getElementById('app') && fEarly.contentWindow.__pg?.destroyed === true;
+    const earlyInfo = { errs: fEarly.contentWindow.__errs, hasPdf: !!fEarly.contentDocument.getElementById('um-pdf'), hasApp: !!fEarly.contentDocument.getElementById('app') };
+    fEarly.remove(); URL.revokeObjectURL(earlyBlob);
+
+    check('audit 86 [24]: #pdf=1 (instant, non-instant, 0-view) and #still= tear down viewer cleanly with zero errors across rAF/keys/clicks/theme/resize',
+      pdfOk && defOk && stillOk && emptyOk && earlyOk,
+      { pdfInfo, defInfo, stillInfo, emptyInfo, earlyInfo });
+  }
+  { /* ---------- audit 87 [2]: mountPage().update() prunes removed ancestor views from breadcrumb stack ---------- */
+    const mkStack = (views, nodes) => ({ title: 'Stack', nodes, edges: [], views });
+    const nA = { id: 'a', label: 'Top', opensView: 'mid' }, nB = { id: 'b', label: 'Mid', opensView: 'leaf' }, nC = { id: 'c', label: 'Leaf' };
+    const vTop = { id: 'top', title: 'Top View', nodeIds: ['a'] }, vMid = { id: 'mid', title: 'Mid View', nodeIds: ['b'] }, vLeaf = { id: 'leaf', title: 'Leaf View', nodeIds: ['c'] };
+    const drill = async () => {
+      box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+      pg = mountPage(box, mkStack([vTop, vMid, vLeaf], [nA, nB, nC]), { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view === 'top' && card('a'));
+      card('a').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }));
+      await until(() => pg.view === 'mid' && card('b'));
+      card('b').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true }));
+      await until(() => pg.view === 'leaf' && document.querySelectorAll('#m-crumbs .crumb').length === 3);
+    };
+    const crumbsText = () => [...document.querySelectorAll('#m-crumbs .crumb')].map(c => c.textContent);
+    let errA = null;
+    await drill();
+    try { pg.update(mkStack([vLeaf], [nC])); await until(() => crumbsText().length === 1); } catch (e) { errA = String(e); }
+    const caseA = !errA && pg.view === 'leaf' && JSON.stringify(crumbsText()) === '["Leaf View"]' && !document.querySelector('#m-vpill .back');
+    pg.destroy(); pg = null;
+
+    let errB = null;
+    await drill();
+    try { pg.update(mkStack([{ ...vTop, nodeIds: ['a'] }, vLeaf], [nA, nC])); await until(() => crumbsText().length === 2); } catch (e) { errB = String(e); }
+    const crumbTop = document.querySelector('#m-crumbs [data-v="top"]');
+    if (crumbTop) click(crumbTop);
+    await until(() => pg.view === 'top');
+    const caseB = !errB && !!crumbTop && pg.view === 'top';
+    pg.destroy(); pg = null;
+
+    let errC = null;
+    await drill();
+    try { pg.update(mkStack([vTop, vMid], [nA, nB])); await until(() => pg.view === 'top'); } catch (e) { errC = String(e); }
+    const caseC = !errC && pg.view === 'top' && JSON.stringify(crumbsText()) === '["Top View"]';
+    pg.destroy(); pg = null;
+
+    let errD = null;
+    await drill();
+    const vNewRoot = { id: 'newRoot', title: 'New Root', nodeIds: ['c'] };
+    try { pg.update(mkStack([vNewRoot, { ...vLeaf, parent: 'newRoot' }], [nC])); await until(() => crumbsText().length === 2); } catch (e) { errD = String(e); }
+    const caseD = !errD && pg.view === 'leaf' && JSON.stringify(crumbsText()) === '["New Root","Leaf View"]';
+    pg.destroy(); pg = null;
+
+    check('audit 87 [2]: mountPage().update() prunes deleted ancestor/current views from breadcrumb stack without TypeError',
+      caseA && caseB && caseC && caseD,
+      { errA, caseA, errB, caseB, errC, caseC, errD, caseD, crumbs: crumbsText() });
+  }
+  { /* ---------- audit 87 [27]: options.docs rejects protocol-relative hosts and control-obfuscated/empty-host URLs ---------- */
+    const rejected = [];
+    for (const bad of ['//evil.example/phish', '///evil.example/phish', '/\\evil.example/phish', '\\\\evil.example/phish', '\\/evil.example/phish',
+      '/\t/evil.example/phish', '\x01//evil.example/phish', 'j\x01avascript:alert(1)', 'https:evil.example', 'https:///evil']) {
+      box.innerHTML = ''; pg = mountPage(box, M, { instant: true, docs: bad });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+      if ($('m-docs')) rejected.push([bad, $('m-docs').getAttribute('href')]);
+      pg.destroy(); pg = null;
+    }
+    const kept = [];
+    for (const [given, want] of [['/docs/guide.html', '/docs/guide.html'], ['../types/uml-class.html', '../types/uml-class.html'],
+      ['  https://example.com/docs  ', 'https://example.com/docs'], ['mailto:docs@example.com', 'mailto:docs@example.com']]) {
+      box.innerHTML = ''; pg = mountPage(box, M, { instant: true, docs: given });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator'));
+      const got = $('m-docs')?.getAttribute('href');
+      if (got !== want) kept.push([given, got, want]);
+      pg.destroy(); pg = null;
+    }
+    check('audit 87 [27]: options.docs drops protocol-relative hosts and malformed schemes while keeping valid relative and http(s)/mailto links',
+      !rejected.length && !kept.length, { rejected, kept });
+  }
+  { /* ---------- audit 87 [31]: #m-crumbs never creates a non-focusable horizontal scroll container when squeezed ---------- */
+    const libCore = new URL('../lib/umlimator.js', location.href).href;
+    const cssHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const mCrumb = {
+      title: 'Very Long Package Architecture Map Title: what changed across every service',
+      nodes: [{ id: 'a', label: 'A', opensView: 'sub' }, { id: 'b', label: 'B' }],
+      edges: [],
+      views: [
+        { id: 'root', title: 'Packages, a box per folder, across every subsystem in the repository', nodeIds: ['a'] },
+        { id: 'sub', parent: 'root', title: 'Sub View', nodeIds: ['b'] },
+      ],
+    };
+    const mkFrame = async width => {
+      const f = document.createElement('iframe');
+      f.style.cssText = `width:${width}px;height:700px;border:0`;
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><style>${css}</style><main id="app" class="wrap"></main>`
+        + `<script type="module">import { mountPage } from '${libCore}'; window.h = mountPage(document.getElementById('app'), ${JSON.stringify(mCrumb).replace(/</g, '\\u003c')}, { instant: true, docs: '../guide.html' });`
+        + `document.adoptedStyleSheets = [document.querySelector('.umlimator').shadowRoot.adoptedStyleSheets[0]];<\/script>`;
+      document.body.appendChild(f);
+      await until(() => f.contentWindow?.h && f.contentDocument?.getElementById('m-crumbs')?.firstChild, 6000);
+      await wait(60);
+      return f;
+    };
+    const inspect = f => {
+      const d = f.contentDocument, w = f.contentWindow, cr = d.getElementById('m-crumbs'), cs = w.getComputedStyle(cr);
+      const scrollable = (cs.overflowX === 'auto' || cs.overflowX === 'scroll') && cr.scrollWidth > cr.clientWidth + 1;
+      const focusable = cr.tabIndex >= 0 || !!cr.querySelector('button, a, [tabindex]');
+      return {
+        overflowX: cs.overflowX, sw: cr.scrollWidth, cw: cr.clientWidth,
+        tabIndex: cr.getAttribute('tabindex'), scrollable, focusable,
+        curText: cr.querySelector('.crumb.cur')?.textContent, curTitle: cr.querySelector('.crumb.cur')?.getAttribute('title'),
+        sepHidden: [...cr.querySelectorAll('.crumb-sep')].every(s => s.getAttribute('aria-hidden') === 'true'),
+      };
+    };
+    const f1280 = await mkFrame(1280);
+    const r1280 = inspect(f1280);
+    await f1280.contentWindow.h.setView('sub');
+    await until(() => f1280.contentDocument.querySelectorAll('#m-crumbs .crumb').length === 2);
+    const rSub = inspect(f1280);
+    f1280.contentWindow.h.destroy(); f1280.remove();
+
+    const f840 = await mkFrame(840);
+    const r840 = inspect(f840);
+    f840.contentWindow.h.destroy(); f840.remove();
+
+    check('audit 87 [31]: squeezed desktop #m-crumbs never exposes a non-focusable scroll region and clears tabindex once drilled down',
+      (!r1280.scrollable || r1280.focusable) && r1280.tabIndex === null && r1280.curText === 'Packages, a box per folder, across every subsystem in the repository' && r1280.curTitle === r1280.curText
+      && (!r840.scrollable || r840.focusable)
+      && rSub.tabIndex === null && rSub.focusable && rSub.sepHidden,
+      { r1280, r840, rSub });
+  }
+  { /* ---------- audit 87 [32]: #pdf=1 print footer meets WCAG AA 4.5:1 contrast in light and dark themes ---------- */
+    const libAll = new URL('../lib/umlimator-all.js', location.href).href;
+    const cssHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const parseRgb = s => s.match(/[\d.]+/g).map(Number);
+    const relLum = c => { const f = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const contrast = (a, b) => { const [hi, lo] = [relLum(a), relLum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    const pdfResults = {};
+    for (const theme of ['light', 'dark']) {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'width:1200px;height:700px;border:0';
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><main id="app"></main>`
+        + `<script type="module">import { mountPage } from '${libAll}'; window.__pg = mountPage(document.getElementById('app'), ${JSON.stringify(M).replace(/</g, '\\u003c')}, { instant: true, params: new URLSearchParams('pdf=1&theme=${theme}') });<\/script>`;
+      document.body.appendChild(f);
+      await until(() => f.contentDocument?.querySelector('#um-pdf footer span'), 8000);
+      const d = f.contentDocument, w = f.contentWindow;
+      d.documentElement.dataset.theme = theme;
+      const bg = parseRgb(w.getComputedStyle(d.body).backgroundColor);
+      const spans = [...d.querySelectorAll('#um-pdf footer, #um-pdf footer span')];
+      const ratios = spans.map(el => +contrast(parseRgb(w.getComputedStyle(el).color), bg).toFixed(2));
+      pdfResults[theme] = { count: spans.length, min: Math.min(...ratios), bg };
+      f.contentWindow.__pg?.destroy(); f.remove();
+    }
+    check('audit 87 [32]: #pdf=1 footer meets WCAG AA >= 4.5:1 contrast in both light and dark themes',
+      pdfResults.light.count >= 3 && pdfResults.light.min >= 4.5 && pdfResults.dark.count >= 3 && pdfResults.dark.min >= 4.5,
+      pdfResults);
+  }
+  { /* ---------- audit 90 [9]: container box selection in mountPage() (Find, unfold, ?shot=1, recorder) without altering #node= ---------- */
+    const C4P = {
+      schemaVersion: 2, title: 'C4 Page Boxes', root: 'ctx',
+      nodes: [
+        { id: 'u', type: 'c4.Person', label: 'Shopper' },
+        { id: 'sys', type: 'c4.SoftwareSystem', label: 'Bookshop', opensView: 'con' },
+        { id: 'web', type: 'c4.Container', label: 'Storefront', parent: 'sys' },
+        { id: 'pay', type: 'c4.SoftwareSystem', label: 'Payments', props: { external: true } },
+        { id: 'm1', label: 'Member One', kind: 'backend' },
+      ],
+      edges: [
+        { id: 'e1', type: 'c4.Relationship', from: 'u', to: 'web', label: 'uses' },
+        { id: 'e2', type: 'c4.Relationship', from: 'sys', to: 'pay', label: 'charges' },
+      ],
+      views: [
+        { id: 'ctx', diagram: 'c4.context', title: 'Context', nodeIds: ['u', 'sys', 'pay'] },
+        { id: 'con', diagram: 'c4.container', title: 'Containers', parent: 'ctx', subject: 'sys', nodeIds: ['sys', 'u', 'web', 'pay'] },
+        { id: 'mv', title: 'Map Boxes', parent: 'ctx', nodeIds: ['m1'], containers: [{ id: 'grp', label: 'Group Box', nodeIds: ['m1'] }] },
+      ],
+    };
+    const mountC4 = async (hash, params = '') => {
+      if (pg) pg.destroy(); box.innerHTML = ''; history.replaceState(null, '', location.pathname + (hash || ''));
+      pg = mountAll(box, C4P, { instant: true, params: new URLSearchParams(params) });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(40);
+      return pg;
+    };
+    await mountC4('#view=con', 'shot=1');
+    const shotOk = pg.selection?.type === 'container' && pg.selection?.id === 'sys' && panel()
+      && $('m-panel').querySelector('h2')?.textContent === 'Bookshop'
+      && !/Link corrected/.test(hint()) && !('node' in link());
+    await mountC4('#view=con&node=sys');
+    const badNodeOk = await until(() => /no card “sys” here/.test(hint())) && !('node' in link()) && pg.selection === null;
+    key('/', document.body); await until(() => !$('m-pal').hidden);
+    $('m-q').value = 'Bookshop'; $('m-q').dispatchEvent(new Event('input'));
+    const findHitOk = /this view/.test($('m-res').innerHTML);
+    key('Enter', $('m-q'));
+    const findOk = await until(() => pg.selection?.type === 'container' && pg.selection?.id === 'sys') && panel()
+      && $('m-panel').querySelector('h2')?.textContent === 'Bookshop' && !('node' in link()) && document.activeElement !== document.body;
+
+    const blobs = [], ownUrl = URL.createObjectURL, oldClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = b => { blobs.push(b); return ownUrl.call(URL, b); };
+    HTMLAnchorElement.prototype.click = function () {};
+    let recOk = false;
+    try {
+      $('m-export').click(); document.querySelector('#m-export-pop [data-x="record"]').click(); await until(() => $('m-rec'));
+      await pg.setView('mv'); await wait(40);
+      pg.select({ type: 'container', id: 'grp' }); await wait(40);
+      document.querySelector('#m-rec [data-r="add"]').click();
+      const recText = [...document.querySelectorAll('#m-rec-list li span')].map(s => s.textContent).join(' | ');
+      document.querySelector('#m-rec [data-r="save"]').click();
+      const savedStory = blobs.length ? JSON.parse(await blobs[blobs.length - 1].text()) : null;
+      recOk = !!savedStory && savedStory.steps.some(s => s.view === 'con' && s.select === 'sys')
+        && savedStory.steps.some(s => s.view === 'mv' && s.select === 'grp')
+        && /Bookshop/.test(recText) && /Group Box/.test(recText);
+      const oldConf = window.confirm; window.confirm = () => true;
+      document.querySelector('#m-rec [data-r="close"]').click();
+      window.confirm = oldConf;
+    } finally { URL.createObjectURL = ownUrl; HTMLAnchorElement.prototype.click = oldClick; }
+
+    await mount('#view=system');
+    pg.select({ type: 'node', id: 'trips' }); await until(panel);
+    document.querySelector('#m-panel [data-unfold]').click();
+    const unfoldPanelOk = JSON.stringify(pg.expanded) === '["trips"]' && pg.selection?.type === 'container' && pg.selection?.id === 'trips'
+      && panel() && $('m-panel').querySelector('h2')?.textContent === 'Trip service' && !('node' in link());
+    check('audit 90 [9]: mountPage() keeps box panel open (Find/unfold/?shot=1), preserves #node= card-only behavior, and records box steps',
+      shotOk && badNodeOk && findHitOk && findOk && recOk && unfoldPanelOk,
+      { shotOk, badNodeOk, findHitOk, findOk, recOk, unfoldPanelOk, hint: hint(), hash: location.hash });
+    pg.destroy(); pg = null;
+  }
+  { /* ---------- audit 90 [23]: #m-rec keyboard focus management and WCAG 2.2 SC 2.5.8 button size/spacing ---------- */
+    const rf = await frame(1200), rd = rf.contentDocument, rw = rf.contentWindow;
+    const rKey = (k, at) => { const e = new rw.KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }); at.dispatchEvent(e); return e; };
+    const rExp = rd.getElementById('m-export'), rItem = rd.querySelector('#m-export-pop [data-x="record"]');
+    rExp.focus(); rExp.click(); rItem.focus(); rItem.click();
+    await until(() => rd.getElementById('m-rec'));
+    const openFocusOk = rd.activeElement === rd.getElementById('m-rec-title');
+
+    const del0 = rd.querySelector('#m-rec [data-del="0"]'), inp0 = rd.querySelector('#m-rec [data-i="0"]');
+    const dR = del0.getBoundingClientRect(), iR = inp0.getBoundingClientRect();
+    const sizeSpaceOk = dR.width >= 24 && dR.height >= 24 && dR.left >= iR.right - 0.1;
+
+    inp0.focus(); inp0.value = 'Draft'; inp0.dispatchEvent(new rw.Event('input', { bubbles: true }));
+    rw.h.setView('system');
+    await until(() => rd.querySelectorAll('#m-rec-list li').length === 2, 2000);
+    const keepInputFocusOk = rd.activeElement === rd.querySelector('#m-rec [data-i="0"]');
+
+    const d0 = rd.querySelector('#m-rec [data-del="0"]'), d1 = rd.querySelector('#m-rec [data-del="1"]');
+    const d0R = d0.getBoundingClientRect(), d1R = d1.getBoundingClientRect();
+    const sibClearOk = d1R.top >= d0R.bottom;
+
+    d0.focus(); d0.click();
+    const delSurvivingOk = rd.querySelectorAll('#m-rec-list li').length === 1 && rd.activeElement === rd.querySelector('#m-rec [data-del="0"]');
+    rd.querySelector('#m-rec [data-del="0"]').focus(); rd.querySelector('#m-rec [data-del="0"]').click();
+    const delEmptyAddOk = rd.querySelectorAll('#m-rec-list li').length === 0 && rd.activeElement === rd.querySelector('#m-rec [data-r="add"]');
+
+    rd.querySelector('#m-rec [data-r="add"]').click();
+    rd.querySelector('#m-rec [data-r="add"]').click();
+    let asks = 0, allowClose = false;
+    rw.confirm = () => { asks++; return allowClose; };
+    rd.getElementById('m-rec-title').focus();
+    rKey('Escape', rd.getElementById('m-rec-title'));
+    const cancelKeepOk = asks === 1 && !!rd.getElementById('m-rec') && rd.activeElement === rd.getElementById('m-rec-title');
+    allowClose = true;
+    rKey('Escape', rd.getElementById('m-rec-title'));
+    const escTitleOk = asks === 2 && !rd.getElementById('m-rec') && rd.activeElement === rExp;
+
+    rExp.focus(); rExp.click(); rItem.focus(); rItem.click();
+    await until(() => rd.getElementById('m-rec'));
+    rd.querySelector('#m-rec [data-i="0"]').focus();
+    rKey('Escape', rd.querySelector('#m-rec [data-i="0"]'));
+    const escInpOk = !rd.getElementById('m-rec') && rd.activeElement === rExp;
+
+    rExp.focus(); rExp.click(); rItem.focus(); rItem.click();
+    await until(() => rd.getElementById('m-rec'));
+    const clsBtn = rd.querySelector('#m-rec [data-r="close"]');
+    clsBtn.focus(); clsBtn.click();
+    const closeBtnOk = !rd.getElementById('m-rec') && rd.activeElement === rExp;
+
+    check('audit 90 [23]: #m-rec preserves keyboard focus across open/delete/caption/Escape/Close and meets SC 2.5.8 target size/spacing',
+      openFocusOk && sizeSpaceOk && keepInputFocusOk && sibClearOk && delSurvivingOk && delEmptyAddOk && cancelKeepOk && escTitleOk && escInpOk && closeBtnOk,
+      { openFocusOk, sizeSpaceOk, dR: { w: dR.width, h: dR.height, gap: +(dR.left - iR.right).toFixed(1) }, keepInputFocusOk, sibClearOk, delSurvivingOk, delEmptyAddOk, cancelKeepOk, escTitleOk, escInpOk, closeBtnOk, active: rd.activeElement?.id || rd.activeElement?.tagName });
+    rf.contentWindow.h?.destroy(); rf.remove();
+  }
+  { /* ---------- audit 93 [22]: #m-vpop focus returns to #m-pillbtn on Escape/Backspace/i, plus sibling menu focus ---------- */
+    const MV = structuredClone(M), ctxV = MV.views.find(v => v.id === 'context');
+    delete ctxV.caption; ctxV.description = 'Overview with [Guide](https://example.com/guide)';
+    box.innerHTML = ''; history.replaceState(null, '', location.pathname + '#view=system');
+    pg = mountPage(box, MV, { instant: true, params: new URLSearchParams() });
+    await until(() => pg.view === 'system' && $('m-vpop')?.querySelector('.back'));
+    await wait(30);
+    const vpopCases = [];
+    const testVpopKey = async (label, sel) => {
+      for (const k of ['Escape', 'Backspace', 'i', 'I']) {
+        $('m-pillbtn').focus(); $('m-pillbtn').click();
+        const openOk = !$('m-vpop').hidden && $('m-pillbtn').getAttribute('aria-expanded') === 'true';
+        const inner = $('m-vpop').querySelector(sel);
+        inner.focus();
+        const focusedIn = document.activeElement === inner && $('m-vpop').contains(document.activeElement);
+        const ev = key(k, inner);
+        const closeOk = $('m-vpop').hidden && $('m-pillbtn').getAttribute('aria-expanded') === 'false';
+        const backOk = document.activeElement === $('m-pillbtn');
+        if (!openOk || !focusedIn || !ev.defaultPrevented || !closeOk || !backOk) {
+          vpopCases.push({ label, k, openOk, focusedIn, prevented: ev.defaultPrevented, closeOk, backOk, ae: document.activeElement?.id || document.activeElement?.tagName });
+        }
+      }
+    };
+    await testVpopKey('child-back', '.back');
+    await pg.setView('context');
+    await until(() => pg.view === 'context' && $('m-vpop')?.querySelector('a'));
+    await wait(20);
+    await testVpopKey('root-link', 'a');
+
+    // Peeking with i while focused on another control keeps focus on that control when dismissed
+    $('m-theme').focus();
+    key('i', $('m-theme'));
+    const peekOpenOk = !$('m-vpop').hidden && document.activeElement === $('m-theme');
+    key('Escape', $('m-theme'));
+    const peekCloseEscOk = $('m-vpop').hidden && document.activeElement === $('m-theme');
+    key('i', $('m-theme'));
+    key('i', $('m-theme'));
+    const peekCloseIOk = $('m-vpop').hidden && document.activeElement === $('m-theme');
+
+    // Sibling menus: keyboard-activating an item or opening ?/Search from inside a menu restores focus to the menu button
+    $('m-lenses').focus(); $('m-lenses').click();
+    const lensBtn = document.querySelector('#m-lenses-pop [data-lens="data"]');
+    lensBtn.focus(); click(lensBtn);
+    const lensFocusOk = $('m-lenses-pop').hidden && document.activeElement === $('m-lenses');
+    $('m-lenses').focus(); $('m-lenses').click();
+    document.querySelector('#m-lenses-pop [data-lens=""]').focus();
+    click(document.querySelector('#m-lenses-pop [data-lens=""]'));
+
+    $('m-export').focus(); $('m-export').click();
+    const linkBtn = document.querySelector('#m-export-pop [data-x="link"]');
+    linkBtn.focus(); click(linkBtn);
+    const exportFocusOk = $('m-export-pop').hidden && document.activeElement === $('m-export');
+
+    $('m-stories').focus(); $('m-stories').click();
+    document.querySelector('#m-stories-pop [data-story]').focus();
+    key('?', document.activeElement);
+    const helpFromMenuOk = !$('m-helpbox').hidden && $('m-stories-pop').hidden;
+    key('Escape', $('m-helpbox'));
+    const backToMenuOk = $('m-helpbox').hidden && document.activeElement === $('m-stories');
+
+    check('audit 93 [22]: #m-vpop restores focus to #m-pillbtn on Escape/Backspace/i, preserves outside focus, and sibling menus keep focus',
+      !vpopCases.length && peekOpenOk && peekCloseEscOk && peekCloseIOk && lensFocusOk && exportFocusOk && helpFromMenuOk && backToMenuOk,
+      { vpopCases, peekOpenOk, peekCloseEscOk, peekCloseIOk, lensFocusOk, exportFocusOk, helpFromMenuOk, backToMenuOk, ae: document.activeElement?.id || document.activeElement?.tagName });
+    pg.destroy(); pg = null;
+  }
+  { /* ---------- audit 93 [23]: #m-res role="listbox" wraps groups in role="group" with aria-labelledby ---------- */
+    const checkListbox = async (mountFn, modelData, queries) => {
+      box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+      pg = mountFn(box, modelData, { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+      const issues = [];
+      for (const [label, qtext, wantGroups] of queries) {
+        key('/', document.body); await until(() => !$('m-pal').hidden);
+        $('m-q').value = qtext; $('m-q').dispatchEvent(new Event('input'));
+        const kids = [...$('m-res').children];
+        if (!wantGroups.length) {
+          if (kids.length || !$('m-none').textContent.trim()) issues.push({ label, err: 'expected empty #m-res', kids: kids.length });
+        } else {
+          const gotGroups = [];
+          const badDirect = kids.filter(k => k.getAttribute('role') !== 'group');
+          if (badDirect.length) issues.push({ label, err: 'non-group direct child', roles: badDirect.map(x => [x.tagName, x.className, x.getAttribute('role')]) });
+          const gtIds = new Set();
+          for (const g of kids) {
+            const lid = g.getAttribute('aria-labelledby'), lbl = lid && document.getElementById(lid);
+            if (!lid || !lbl || !g.contains(lbl) || lbl.getAttribute('aria-hidden') !== 'true') {
+              issues.push({ label, err: 'bad group labelling', lid, hasLbl: !!lbl, hidden: lbl?.getAttribute('aria-hidden') });
+            }
+            if (lid) { if (gtIds.has(lid)) issues.push({ label, err: 'duplicate group label id', lid }); gtIds.add(lid); }
+            if (lbl) gotGroups.push(lbl.textContent);
+            const gKids = [...g.children];
+            if (gKids[0] !== lbl || !lbl?.classList.contains('gt')) issues.push({ label, err: 'missing .gt heading', first: gKids[0]?.outerHTML });
+            const opts = gKids.slice(1);
+            if (!opts.length || opts.some(o => o.getAttribute('role') !== 'option' || !o.classList.contains('fr'))) {
+              issues.push({ label, err: 'non-option inside group', opts: opts.map(o => [o.tagName, o.className, o.getAttribute('role')]) });
+            }
+          }
+          if (JSON.stringify(gotGroups) !== JSON.stringify(wantGroups)) issues.push({ label, err: 'group mismatch', gotGroups, wantGroups });
+        }
+        key('Escape', $('m-q'));
+      }
+      // ArrowDown/ArrowUp across Nodes -> Views groups updates aria-activedescendant and picks across groups
+      key('/', document.body); await until(() => !$('m-pal').hidden);
+      $('m-q').value = 'order'; $('m-q').dispatchEvent(new Event('input'));
+      const total = $('m-res').querySelectorAll('[role="option"]').length;
+      for (let i = 1; i < total; i++) key('ArrowDown', $('m-q'));
+      const lastOpt = $('m-res').querySelectorAll('[role="option"]')[total - 1];
+      const crossGroupNavOk = total >= 2 && $('m-q').getAttribute('aria-activedescendant') === lastOpt.id && lastOpt.classList.contains('on') && lastOpt.getAttribute('aria-selected') === 'true';
+      key('ArrowUp', $('m-q'));
+      const firstOrPrevOk = $('m-q').getAttribute('aria-activedescendant') === 'm-o' + Math.max(0, total - 2);
+      // pointermove inside grouped option updates active descendant
+      $('m-res').querySelector('.fr').dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      const hoverOk = $('m-q').getAttribute('aria-activedescendant') === 'm-o0';
+      key('Escape', $('m-q'));
+      if (!crossGroupNavOk || !firstOrPrevOk || !hoverOk) issues.push({ err: 'nav failed', total, crossGroupNavOk, firstOrPrevOk, hoverOk });
+      pg.destroy(); pg = null;
+      return issues;
+    };
+    const coreIssues = await checkListbox(mountPage, M, [
+      ['empty', '', ['Views']],
+      ['both', 'order', ['Nodes', 'Views']],
+      ['nodes-only', 'telemetry', ['Nodes']],
+      ['views-only', 'dock-latch', ['Views']],
+      ['none', 'zzzqqqnonexistent', []],
+    ]);
+    const typedM = {
+      schemaVersion: 2, title: 'Typed Order Search', root: 'cls',
+      nodes: [{ id: 'c1', type: 'uml.Class', label: 'OrderLine' }, { id: 'c2', type: 'uml.Class', label: 'OrderItem' }],
+      edges: [],
+      views: [
+        { id: 'cls', diagram: 'uml.class', title: 'Order Classes', nodeIds: ['c1', 'c2'] },
+        { id: 'pkg', diagram: 'uml.package', title: 'Packages', nodeIds: [] },
+      ],
+    };
+    const typedIssues = await checkListbox(mountAll, typedM, [
+      ['typed-empty', '', ['Views']],
+      ['typed-both', 'order', ['Nodes', 'Views']],
+    ]);
+    // Verify framed CSS keeps .gt styling inside role="group"
+    const sf = await frame(1200), sd = sf.contentDocument, sw = sf.contentWindow;
+    sd.getElementById('m-find').click();
+    sd.getElementById('m-q').value = 'order';
+    sd.getElementById('m-q').dispatchEvent(new sw.Event('input'));
+    const gtEl = sd.querySelector('#m-res .gt'), gtCss = gtEl && sw.getComputedStyle(gtEl);
+    const frameCssOk = !!gtEl && gtEl.parentElement.getAttribute('role') === 'group' && gtCss.textTransform === 'uppercase' && parseFloat(gtCss.fontWeight) >= 700;
+    sf.contentWindow.h?.destroy(); sf.remove();
+
+    check('audit 93 [23]: #m-res role="listbox" directly owns only role="group" containers with aria-labelledby and hidden .gt headings',
+      !coreIssues.length && !typedIssues.length && frameCssOk,
+      { coreIssues, typedIssues, frameCssOk });
+  }
+  { /* ---------- audit 95 [0] & [20]: mountPage() standalone viewer chrome & #pdf=1 font fallbacks without template.html CSS ---------- */
+    const libCore = new URL('../lib/umlimator.js', location.href).href;
+    const libAll = new URL('../lib/umlimator-all.js', location.href).href;
+    const cssHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const miniM = {
+      schemaVersion: 2,
+      title: 'Standalone Host Map',
+      nodes: [
+        { id: 'api', label: 'Orders API', kind: 'backend', sublabel: 'REST', verbs: ['GET'], opensView: 'sub' },
+        { id: 'db', label: 'Orders DB', kind: 'database', sublabel: 'Postgres' },
+      ],
+      edges: [{ id: 'e1', from: 'api', to: 'db', label: 'queries' }],
+      views: [
+        { id: 'top', title: 'Top View', nodeIds: ['api', 'db'] },
+        { id: 'sub', title: 'Sub View', parent: 'top', nodeIds: ['api'] },
+      ],
+    };
+
+    // 1. mountPage(document.body, model) with NO stylesheet at all (neither template.html <style> nor theme.css)
+    const fb = document.createElement('iframe');
+    fb.style.cssText = 'width:1280px;height:800px;border:0;position:absolute;left:-9999px';
+    fb.srcdoc = `<!doctype html><meta charset="utf-8"><body>`
+      + `<script type="module">import { mountPage } from '${libCore}';`
+      + `window.__pg = mountPage(document.body, ${JSON.stringify(miniM).replace(/</g, '\\u003c')}, { instant: true });<\/script>`;
+    document.body.appendChild(fb);
+    await until(() => fb.contentDocument?.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('svg'), 8000);
+    await wait(40);
+    const fdB = fb.contentDocument, fwB = fb.contentWindow;
+    const stageH_B = Math.round(fdB.getElementById('m-canvas').querySelector('.umlimator').shadowRoot.querySelector('.stage').getBoundingClientRect().height);
+    const mbarH_B = Math.round(fdB.querySelector('.mbar').getBoundingClientRect().height);
+    const olW1_B = Math.round(fdB.getElementById('m-tree').getBoundingClientRect().width);
+    const legendPos_B = fwB.getComputedStyle(fdB.getElementById('m-legend')).position;
+    const palDisplay_B = fwB.getComputedStyle(fdB.getElementById('m-pal')).display;
+    fdB.getElementById('m-help').click();
+    await wait(20);
+    const helpPos_B = fwB.getComputedStyle(fdB.getElementById('m-helpbox')).position;
+    fdB.getElementById('m-help').click();
+    fdB.getElementById('m-outline').click();
+    await wait(30);
+    const treeClosed = !fdB.body.classList.contains('tree-open') && fwB.getComputedStyle(fdB.getElementById('m-tree')).visibility === 'hidden';
+    const classesBeforeDestroy = { mapMode: fdB.body.classList.contains('map-mode'), mapapp: fdB.body.classList.contains('mapapp'), treeOpen: olW1_B >= 200 };
+    fwB.__pg.destroy();
+    const classesAfterDestroy = !fdB.body.classList.contains('map-mode') && !fdB.body.classList.contains('mapapp') && !fdB.body.classList.contains('tree-open');
+    fb.remove();
+    check('audit 95 [20]: mountPage(document.body, model) injects viewer chrome, keeps map-mode + tree-open, and renders non-zero stage height without template.html CSS',
+      classesBeforeDestroy.mapMode && classesBeforeDestroy.mapapp && classesBeforeDestroy.treeOpen
+      && stageH_B > 500 && mbarH_B > 0 && mbarH_B <= 60 && treeClosed
+      && legendPos_B === 'absolute' && helpPos_B === 'fixed' && palDisplay_B === 'none' && classesAfterDestroy,
+      { classesBeforeDestroy, stageH_B, mbarH_B, olW1_B, treeClosed, legendPos_B, helpPos_B, palDisplay_B, classesAfterDestroy });
+
+    // 2. mountPage(div#app, model) with only theme.css (no template.html <style>) at desktop + mobile, and no duplicate adoptedStyleSheets
+    for (const [vw, vh, libUrl, isMob] of [[1280, 800, libAll, false], [375, 812, libCore, true]]) {
+      const f = document.createElement('iframe');
+      f.style.cssText = `width:${vw}px;height:${vh}px;border:0;position:absolute;left:-9999px`;
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref}"><body><div id="app"></div>`
+        + `<script type="module">import { mountPage } from '${libUrl}';`
+        + `const M = ${JSON.stringify(miniM).replace(/</g, '\\u003c')};`
+        + `const p1 = mountPage(document.getElementById('app'), M, { instant: true }); p1.destroy(); document.getElementById('app').innerHTML = '';`
+        + `window.__sheets1 = document.adoptedStyleSheets.length;`
+        + `window.__pg = mountPage(document.getElementById('app'), M, { instant: true });`
+        + `window.__sheets2 = document.adoptedStyleSheets.length;<\/script>`;
+      document.body.appendChild(f);
+      await until(() => f.contentDocument?.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('svg'), 8000);
+      await wait(40);
+      const fd = f.contentDocument, fw = f.contentWindow;
+      const stageH = Math.round(fd.getElementById('m-canvas').querySelector('.umlimator').shadowRoot.querySelector('.stage').getBoundingClientRect().height);
+      const appH = Math.round(fd.getElementById('app').getBoundingClientRect().height);
+      fw.__pg.select({ type: 'node', id: 'api' });
+      await wait(30);
+      const panelPos = fw.getComputedStyle(fd.getElementById('m-panel')).position;
+      const noDupSheets = fw.__sheets1 > 0 && fw.__sheets1 === fw.__sheets2;
+      check(`audit 95 [20]: mountPage(div#app, model) at ${vw}x${vh} fills viewport without template.html CSS and avoids duplicating adoptedStyleSheets`,
+        appH >= vh - 2 && stageH > vh - 100 && noDupSheets && (!isMob || panelPos === 'fixed'),
+        { vw, vh, appH, stageH, s1: fw.__sheets1, s2: fw.__sheets2, panelPos });
+      fw.__pg.destroy();
+      f.remove();
+    }
+
+    // 3. #pdf=1 print typography keeps font sizes, weights and monospace fallbacks when --um-sans / --um-mono are unset
+    for (const [label, extraCss, wantHost] of [['neitherSet', '', false], ['onlyUmSans', ':root{--um-sans:Helvetica,Arial,sans-serif}', true]]) {
+      const fp = document.createElement('iframe');
+      fp.style.cssText = 'width:1200px;height:700px;border:0;position:absolute;left:-9999px';
+      fp.srcdoc = `<!doctype html><meta charset="utf-8"><style>${extraCss}</style><body><div id="app"></div>`
+        + `<script type="module">import { mountPage } from '${libCore}';`
+        + `window.__pg = mountPage(document.getElementById('app'), ${JSON.stringify(miniM).replace(/</g, '\\u003c')}, { instant: true, params: new URLSearchParams('pdf=1') });<\/script>`;
+      document.body.appendChild(fp);
+      await until(() => fp.contentDocument?.querySelector('#um-pdf footer'), 8000);
+      await wait(30);
+      const pd = fp.contentDocument, pw = fp.contentWindow;
+      const pick = sel => { const e = pd.querySelector(sel); if (!e) return null; const cs = pw.getComputedStyle(e); return { fs: +parseFloat(cs.fontSize).toFixed(2), fw: +cs.fontWeight, ff: cs.fontFamily }; };
+      const rRoot = pick('#um-pdf'), rH2 = pick('#um-pdf h2'), rSmall = pick('#um-pdf td small'), rFoot = pick('#um-pdf footer');
+      const isSans = s => wantHost ? /Helvetica/i.test(s) : /\bsans-serif\b/i.test(s) && !/\bTimes\b/i.test(s);
+      const isMono = s => /\bmonospace\b/i.test(s);
+      check(`audit 95 [0]: #pdf=1 (${label}) keeps print typography sizes, weights and fallbacks`,
+        rRoot && rRoot.fs <= 12 && isSans(rRoot.ff)
+        && rH2 && rH2.fs >= 18 && rH2.fw >= 600 && isSans(rH2.ff)
+        && rSmall && rSmall.fs <= 10 && isMono(rSmall.ff)
+        && rFoot && rFoot.fs <= 10 && isSans(rFoot.ff),
+        { label, rRoot, rH2, rSmall, rFoot });
+      fp.remove();
+    }
+  }
+
+  // audit 97 [0]: mountPage with views: [] (instant and deferred), empty nodeIds: [], and transitions [] -> view -> []
+  {
+    const e97 = [];
+    const onE = ev => e97.push(String(ev.error?.message || ev.message || ev));
+    const onR = ev => e97.push(String(ev.reason?.message || ev.reason || ev));
+    addEventListener('error', onE); addEventListener('unhandledrejection', onR);
+    const click0 = HTMLAnchorElement.prototype.click;
+    const dls = [];
+    HTMLAnchorElement.prototype.click = function () { dls.push(this.download); };
+    const emptyM = { title: 'Empty', nodes: [{ id: 'orphan', label: 'Orphan Node' }], views: [] };
+    const oneM = { title: 'Empty', nodes: [{ id: 'orphan', label: 'Orphan Node' }], views: [{ id: 'v1', title: 'Main', nodeIds: ['orphan'] }] };
+    try {
+      if (pg) pg.destroy();
+      box.innerHTML = '';
+      history.replaceState(null, '', location.pathname);
+      pg = mountPage(box, emptyM, { instant: true, params: new URLSearchParams() });
+      await until(() => !$('m-ghosts') && document.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view'));
+      await wait(30);
+      const btn = x => document.querySelector(`#m-export-pop [data-x="${x}"]`);
+      const noGhosts = !$('m-ghosts');
+      const hasEmptyView = !!document.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view');
+      const disabledInit = !!(btn('svg')?.disabled && btn('png')?.disabled && btn('record')?.disabled && $('m-pause')?.disabled && !btn('json')?.disabled && !btn('link')?.disabled);
+      const svgEmpty = pg.toSVG() === '';
+      btn('svg')?.click(); btn('png')?.click(); btn('record')?.click(); $('m-pause')?.click();
+      btn('json')?.click();
+      $('m-find')?.click();
+      await wait(20);
+      const emptyHitsText = $('m-none')?.textContent || '';
+      const qIn = $('m-q');
+      if (qIn) { qIn.value = 'Orphan'; qIn.dispatchEvent(new Event('input', { bubbles: true })); }
+      await wait(20);
+      const findHits = document.querySelectorAll('#m-res .fr').length;
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await wait(20);
+
+      const vcs = [];
+      pg.on('viewchange', ev => vcs.push(ev));
+      await pg.update(oneM);
+      await until(() => pg.view === 'v1' && document.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.node[data-id="orphan"]'));
+      await wait(30);
+      const enabledAfterUpdate = !!(!btn('svg')?.disabled && !btn('png')?.disabled && !btn('record')?.disabled && !$('m-pause')?.disabled);
+      const pillUp = ($('m-vpill')?.textContent || '').includes('Main');
+      const crumbsUp = ($('m-crumbs')?.textContent || '').includes('Main');
+
+      await pg.update(emptyM);
+      await until(() => pg.view === null && document.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view'));
+      await wait(30);
+      const clearedAfterEmpty = $('m-crumbs')?.textContent === '' && $('m-vpill')?.textContent === '' && !document.querySelector('#m-tree button')
+        && !!(btn('svg')?.disabled && btn('png')?.disabled && btn('record')?.disabled && $('m-pause')?.disabled);
+
+      pg.destroy(); box.innerHTML = '';
+      pg = mountPage(box, { title: 'Empty View', nodes: [{ id: 'n1', label: 'N1' }], views: [{ id: 'v0', title: 'Blank', nodeIds: [] }] }, { instant: true, params: new URLSearchParams() });
+      await until(() => !$('m-ghosts') && pg.view === 'v0');
+      await wait(30);
+      const emptyViewOk = !!document.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view')
+        && ($('m-vpill')?.textContent || '').includes('Blank')
+        && !!(btn('svg')?.disabled && btn('png')?.disabled && !btn('record')?.disabled && !$('m-pause')?.disabled);
+
+      const defHtml = `<!doctype html><meta charset="utf-8"><main id="app" style="width:900px;height:600px"></main>`
+        + `<script>window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.error?.message||e.message)));`
+        + `window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id);<\/script>`
+        + `<script type="module">import{mountPage}from'${new URL('../lib/umlimator-all.js', location.href).href}';`
+        + `window.__pg=mountPage(document.getElementById('app'),${JSON.stringify(emptyM)});<\/script>`;
+      const defUrl = URL.createObjectURL(new Blob([defHtml], { type: 'text/html' }));
+      const df = document.createElement('iframe'); df.style.cssText = 'width:900px;height:600px;border:0'; df.src = defUrl; document.body.appendChild(df);
+      await until(() => df.contentWindow?.__errs?.length || (df.contentDocument && df.contentWindow?.__pg && !df.contentDocument.getElementById('m-ghosts') && df.contentDocument.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view')), 6000);
+      await wait(30);
+      const defOk = !df.contentWindow.__errs.length && !df.contentDocument.getElementById('m-ghosts') && !!df.contentDocument.querySelector('#m-canvas .umlimator')?.shadowRoot?.querySelector('.empty-view');
+      df.remove(); URL.revokeObjectURL(defUrl);
+
+      check('audit 97 [0]: mountPage views:[] empty state, actions, Find, updates, and deferred draw',
+        noGhosts && hasEmptyView && disabledInit && svgEmpty && dls.includes('empty.json')
+        && emptyHitsText.includes('No views yet') && findHits >= 1
+        && vcs.some(x => x.view === 'v1' && x.from === null) && enabledAfterUpdate && pillUp && crumbsUp
+        && clearedAfterEmpty && emptyViewOk && defOk && e97.length === 0,
+        { noGhosts, hasEmptyView, disabledInit, svgEmpty, dls, emptyHitsText, findHits, vcs, enabledAfterUpdate, pillUp, crumbsUp, clearedAfterEmpty, emptyViewOk, defOk, e97 });
+    } finally {
+      HTMLAnchorElement.prototype.click = click0;
+      removeEventListener('error', onE); removeEventListener('unhandledrejection', onR);
+    }
+  }
+
+  // audit 97 [22] & [24]: options.params theme application/teardown and viewchange { view, from: null }
+  {
+    const cssHref97 = new URL('../lib/umlimator-theme.css', location.href).href;
+    const libCore97 = new URL('../lib/umlimator.js', location.href).href;
+    const libAll97 = new URL('../lib/umlimator-all.js', location.href).href;
+    const had0 = document.documentElement.hasAttribute('data-theme'), prev0 = document.documentElement.getAttribute('data-theme');
+    let stored0 = null; try { stored0 = localStorage.getItem('visual-theme'); } catch {}
+    const runThemeFrame = async (libUrl, paramsStr, readyFn, preTheme = null) => {
+      const htmlDoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${cssHref97}"><main id="app" style="width:900px;height:600px"></main>`
+        + `<script>window.__errs=[];window.__vcs=[];${preTheme ? `document.documentElement.dataset.theme=${JSON.stringify(preTheme)};` : ''}`
+        + `window.addEventListener('error',e=>window.__errs.push(String(e.error?.message||e.message)));`
+        + `window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id);<\/script>`
+        + `<script type="module">import{mountPage}from'${libUrl}';`
+        + `window.__pg=mountPage(document.getElementById('app'),${JSON.stringify(M).replace(/</g, '\\u003c')},{params:new URLSearchParams(${JSON.stringify(paramsStr)})});`
+        + `window.__pg.on('viewchange',e=>window.__vcs.push(e));<\/script>`;
+      const blobUrl = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html' }));
+      const f = document.createElement('iframe'); f.style.cssText = 'width:900px;height:600px;border:0'; f.src = blobUrl; document.body.appendChild(f);
+      await until(() => f.contentWindow?.__errs?.length || (f.contentDocument && f.contentWindow?.__pg && readyFn(f.contentDocument, f.contentWindow)), 8000);
+      await wait(60);
+      return { f, drop: () => { f.remove(); URL.revokeObjectURL(blobUrl); } };
+    };
+    try {
+      document.documentElement.removeAttribute('data-theme');
+      if (pg) pg.destroy();
+      box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+      pg = mountPage(box, M, { instant: true, params: new URLSearchParams('theme=dark') });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+      const topDark = document.documentElement.dataset.theme === 'dark';
+      const pressedDark = $('m-theme')?.getAttribute('aria-pressed') === 'true';
+      const svgDark = pg.toSVG();
+      pg.destroy();
+      const restoredUnset = !document.documentElement.hasAttribute('data-theme');
+
+      document.documentElement.dataset.theme = 'dark';
+      box.innerHTML = '';
+      pg = mountPage(box, M, { instant: true, params: new URLSearchParams('theme=light') });
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator')); await wait(30);
+      const topLight = document.documentElement.dataset.theme === 'light';
+      const pressedLight = $('m-theme')?.getAttribute('aria-pressed') === 'false';
+      const svgLight = pg.toSVG();
+      pg.destroy();
+      const restoredDark = document.documentElement.dataset.theme === 'dark';
+      document.documentElement.removeAttribute('data-theme');
+
+      const r1 = await runThemeFrame(libAll97, 'theme=dark', (d, w) => !d.getElementById('m-ghosts') && !!w.__pg.view);
+      const lum = s => { const m = s.match(/rgb\((\d+),\s*(\d+),\s*(\d+)/); return m ? (+m[1] + +m[2] + +m[3]) / 3 : 999; };
+      const viewDarkBg = lum(r1.f.contentWindow.getComputedStyle(r1.f.contentDocument.body).backgroundColor) < 80;
+      const viewDataDark = r1.f.contentDocument.documentElement.dataset.theme === 'dark';
+      r1.f.contentDocument.getElementById('m-theme')?.click();
+      await wait(20);
+      const toggledLight = r1.f.contentDocument.documentElement.dataset.theme === 'light';
+      r1.f.contentWindow.__pg.destroy();
+      const frameRestored = !r1.f.contentDocument.documentElement.hasAttribute('data-theme');
+      r1.drop();
+
+      const rStillDark = await runThemeFrame(libCore97, 'still=overview&theme=dark', d => !!d.querySelector('#still svg'));
+      const stillSvgDark = rStillDark.f.contentDocument.querySelector('#still svg')?.outerHTML || '';
+      const stillDark = rStillDark.f.contentDocument.documentElement.dataset.theme === 'dark'
+        && !!stillSvgDark && rStillDark.f.contentWindow.__pg.destroyed === true && !rStillDark.f.contentWindow.__errs.length;
+      rStillDark.drop();
+
+      const rStillLight = await runThemeFrame(libCore97, 'still=overview&theme=light', d => !!d.querySelector('#still svg'));
+      const stillSvgLight = rStillLight.f.contentDocument.querySelector('#still svg')?.outerHTML || '';
+      const stillLight = rStillLight.f.contentDocument.documentElement.dataset.theme === 'light'
+        && !!stillSvgLight && rStillLight.f.contentWindow.__pg.destroyed === true && !rStillLight.f.contentWindow.__errs.length;
+      rStillLight.drop();
+
+      const rLight = await runThemeFrame(libAll97, 'theme=light', (d, w) => !d.getElementById('m-ghosts') && !!w.__pg.view);
+      const viewLightBg = lum(rLight.f.contentWindow.getComputedStyle(rLight.f.contentDocument.body).backgroundColor) > 180;
+      const viewDataLight = rLight.f.contentDocument.documentElement.dataset.theme === 'light';
+      rLight.drop();
+
+      const rPdf = await runThemeFrame(libCore97, 'pdf=1&theme=dark', d => !!d.getElementById('um-pdf'));
+      const pdfDark = rPdf.f.contentDocument.documentElement.dataset.theme === 'dark'
+        && lum(rPdf.f.contentWindow.getComputedStyle(rPdf.f.contentDocument.body).backgroundColor) < 80
+        && rPdf.f.contentWindow.__pg.destroyed === true && !rPdf.f.contentWindow.__errs.length;
+      rPdf.drop();
+
+      check('audit 97 [22]: mountPage options.params applies theme, toggles cleanly, keeps on #still/#pdf, and restores on destroy',
+        topDark && pressedDark && restoredUnset && topLight && pressedLight && restoredDark && svgDark !== svgLight
+        && viewDarkBg && viewDataDark && viewLightBg && viewDataLight && toggledLight && frameRestored
+        && stillDark && stillLight && stillSvgDark !== stillSvgLight && pdfDark,
+        { topDark, pressedDark, restoredUnset, topLight, pressedLight, restoredDark, svgDiff: svgDark !== svgLight, viewDarkBg, viewDataDark, viewLightBg, viewDataLight, toggledLight, frameRestored, stillDark, stillLight, stillSvgDiff: stillSvgDark !== stillSvgLight, pdfDark });
+
+      const vcHtml = `<!doctype html><meta charset="utf-8"><main id="app" style="width:900px;height:600px"></main>`
+        + `<script>window.__errs=[];window.__vcs=[];window.addEventListener('error',e=>window.__errs.push(String(e.error?.message||e.message)));`
+        + `window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id);<\/script>`
+        + `<script type="module">import{mountPage}from'${libAll97}';`
+        + `const p=mountPage(document.getElementById('app'),${JSON.stringify(M).replace(/</g, '\\u003c')});window.__pg=p;`
+        + `p.on('viewchange',e=>window.__vcs.push(e));p.setView('system');<\/script>`;
+      const vcUrl = URL.createObjectURL(new Blob([vcHtml], { type: 'text/html' }));
+      const fVc = document.createElement('iframe'); fVc.style.cssText = 'width:900px;height:600px;border:0'; fVc.src = vcUrl; document.body.appendChild(fVc);
+      await until(() => fVc.contentWindow?.__errs?.length || (fVc.contentWindow?.__vcs?.length > 0 && !fVc.contentDocument?.getElementById('m-ghosts')), 6000);
+      await wait(40);
+      const vcs = fVc.contentWindow.__vcs || [], vcErrs = fVc.contentWindow.__errs || [];
+      fVc.remove(); URL.revokeObjectURL(vcUrl);
+      check('audit 97 [24]: deferred mountPage setView before first paint emits viewchange { view, from: null }',
+        vcErrs.length === 0 && vcs.some(e => e.view === 'system' && e.from === null),
+        { vcs, vcErrs });
+    } finally {
+      if (pg && !pg.destroyed) pg.destroy();
+      try { if (stored0 == null) localStorage.removeItem('visual-theme'); else localStorage.setItem('visual-theme', stored0); } catch {}
+      if (had0) document.documentElement.setAttribute('data-theme', prev0); else document.documentElement.removeAttribute('data-theme');
+    }
+  }
+
+  // audit 98 [23]: mountPage() reads, preserves, and follows #speed= in location.hash without options.params, plus handle.speed = null reset
+  {
+    let storedSpeed = null;
+    try { storedSpeed = localStorage.getItem('visual-speed'); localStorage.removeItem('visual-speed'); } catch {}
+    const hadTheme = document.documentElement.hasAttribute('data-theme'), prevTheme = document.documentElement.getAttribute('data-theme');
+    const MSpeed = {
+      title: 'Speed Page',
+      motion: { speed: 1.25 },
+      nodes: [{ id: 'a', label: 'Alpha', opensView: 'v2' }, { id: 'b', label: 'Beta' }],
+      edges: [{ id: 'e1', from: 'a', to: 'b', label: 'calls' }],
+      views: [{ id: 'v1', title: 'V1', nodeIds: ['a', 'b'] }, { id: 'v2', title: 'V2', parent: 'v1', nodeIds: ['b'] }],
+    };
+    const mountNoParams = async (fn, hash, opts) => {
+      if (pg && !pg.destroyed) pg.destroy();
+      box.innerHTML = '';
+      history.replaceState(null, '', location.pathname + (hash || ''));
+      pg = opts === undefined ? fn(box, MSpeed) : fn(box, MSpeed, opts);
+      await until(() => pg.view && document.querySelector('#m-canvas .umlimator') && !document.getElementById('m-ghosts'));
+      await wait(30);
+      return pg;
+    };
+    const speedText = () => sr()?.querySelector('.ctl [data-z="speed"]')?.textContent || null;
+    try {
+      // 1. mountPage(box, model) without options.params on #view=v1&speed=2 (both core and all bundles)
+      for (const [name, fn] of [['core', mountPage], ['all', mountAll]]) {
+        await mountNoParams(fn, '#view=v1&speed=2', { instant: true });
+        const initOk = pg.speed === 2 && speedText() === '2×' && link().view === 'v1' && link().speed === '2';
+        pg.speed = 3;
+        const set3Ok = pg.speed === 3 && speedText() === '3×';
+        await pg.setView('v2');
+        const navKeepOk = link().view === 'v2' && link().speed === '3';
+        pg.speed = null;
+        const resetNullOk = pg.speed === 1.25 && speedText() === '1.25×';
+        check(`audit 98 [23] (${name}): mountPage() without options.params honors and preserves #speed= and handle.speed = null resets to motion.speed`,
+          initOk && set3Ok && navKeepOk && resetNullOk,
+          { initOk, set3Ok, navKeepOk, resetNullOk, speed: pg.speed, btn: speedText(), hash: location.hash });
+      }
+
+      // 2. mountPage(box, model, { instant: true, params: new URLSearchParams('theme=dark') }) combines params theme with hash #speed=
+      await mountNoParams(mountPage, '#view=v1&speed=2', { instant: true, params: new URLSearchParams('theme=dark') });
+      const comboOk = pg.speed === 2 && document.documentElement.dataset.theme === 'dark' && link().theme === 'dark' && link().speed === '2';
+
+      // 3. popstate follows #speed= added/removed in location.hash when reader has no saved preference
+      await mountNoParams(mountPage, '#view=v1', { instant: true });
+      const baseOk = pg.speed === 1.25 && !('speed' in link());
+      history.pushState(null, '', location.pathname + '#view=v1&speed=2');
+      dispatchEvent(new PopStateEvent('popstate'));
+      await until(() => pg.speed === 2, 2000);
+      const popSetOk = pg.speed === 2 && speedText() === '2×' && link().speed === '2';
+      history.pushState(null, '', location.pathname + '#view=v2');
+      dispatchEvent(new PopStateEvent('popstate'));
+      await until(() => pg.view === 'v2' && pg.speed === 1.25, 2000);
+      const popClearOk = pg.view === 'v2' && pg.speed === 1.25 && !('speed' in link());
+
+      // 4. Speed button saves reader choice and outranks #speed= on load and popstate
+      await mountNoParams(mountPage, '#view=v1&speed=2', { instant: true });
+      sr().querySelector('.ctl [data-z="speed"]').click();
+      await until(() => pg.speed === 0.5 && link().speed === '0.5', 2000);
+      const btnClickOk = pg.speed === 0.5 && link().speed === '0.5' && localStorage.getItem('visual-speed') === '0.5';
+      await mountNoParams(mountPage, '#view=v1&speed=1.5', { instant: true });
+      const prefLoadOk = pg.speed === 0.5 && link().speed === '0.5';
+      history.pushState(null, '', location.pathname + '#view=v2&speed=2');
+      dispatchEvent(new PopStateEvent('popstate'));
+      await until(() => pg.view === 'v2', 2000);
+      const prefPopOk = pg.speed === 0.5 && link().speed === '0.5';
+
+      // 5. Out-of-range #speed=99 without options.params falls back to motion.speed and strips invalid param
+      try { localStorage.removeItem('visual-speed'); } catch {}
+      await mountNoParams(mountPage, '#view=v1&speed=99', { instant: true });
+      const badSpeedOk = pg.speed === 1.25 && link().view === 'v1' && !('speed' in link());
+
+      // 6. Deferred mountPage(el, model) with NO options object on #view=v1&speed=2 (as docs/api/render.md illustrates)
+      const defSpeedHtml = `<!doctype html><meta charset="utf-8"><main id="app" style="width:900px;height:600px"></main>`
+        + `<script>window.__errs=[];window.addEventListener('error',e=>window.__errs.push(String(e.error?.message||e.message)));`
+        + `window.requestAnimationFrame=cb=>setTimeout(()=>cb(performance.now()),16);window.cancelAnimationFrame=id=>clearTimeout(id);<\/script>`
+        + `<script type="module">import{mountPage}from'${new URL('../lib/umlimator.js', location.href).href}';`
+        + `window.__pg=mountPage(document.getElementById('app'),${JSON.stringify(MSpeed)});<\/script>`;
+      const defSpeedUrl = URL.createObjectURL(new Blob([defSpeedHtml], { type: 'text/html' }));
+      const fdS = document.createElement('iframe'); fdS.style.cssText = 'width:900px;height:600px;border:0'; fdS.src = defSpeedUrl + '#view=v1&speed=2'; document.body.appendChild(fdS);
+      await until(() => fdS.contentWindow?.__errs?.length || (fdS.contentWindow?.__pg?.view && !fdS.contentDocument?.getElementById('m-ghosts') && new URLSearchParams(fdS.contentWindow.location.hash.slice(1)).get('view') === 'v1'), 6000);
+      await wait(40);
+      const fdHash = fdS.contentWindow ? new URLSearchParams(fdS.contentWindow.location.hash.slice(1)) : new URLSearchParams();
+      const defNoOptsOk = fdS.contentWindow?.__errs?.length === 0 && fdS.contentWindow?.__pg?.speed === 2 && fdHash.get('speed') === '2' && fdHash.get('view') === 'v1';
+      fdS.contentWindow?.__pg?.destroy(); fdS.remove(); URL.revokeObjectURL(defSpeedUrl);
+
+      check('audit 98 [23]: mountPage() merges options.params with #speed=, follows popstate #speed=, honors reader choice, and drops invalid #speed=',
+        comboOk && baseOk && popSetOk && popClearOk && btnClickOk && prefLoadOk && prefPopOk && badSpeedOk && defNoOptsOk,
+        { comboOk, baseOk, popSetOk, popClearOk, btnClickOk, prefLoadOk, prefPopOk, badSpeedOk, defNoOptsOk, speed: pg.speed, hash: location.hash });
+    } finally {
+      if (pg && !pg.destroyed) pg.destroy();
+      pg = null;
+      try { if (storedSpeed == null) localStorage.removeItem('visual-speed'); else localStorage.setItem('visual-speed', storedSpeed); } catch {}
+      if (hadTheme) document.documentElement.setAttribute('data-theme', prevTheme); else document.documentElement.removeAttribute('data-theme');
+      history.replaceState(null, '', location.pathname);
+    }
+  }
+  { /* ---------- audit 100 [17]: picking a story or flow story from #m-stories-pop moves focus off #m-stories so story arrow/Page keys step ---------- */
+    try {
+      await mount('#view=system');
+      $('m-stories').focus();
+      click($('m-stories'));
+      const item = document.querySelector('#m-stories-pop button[data-story]');
+      item.focus();
+      click(item);
+      await until(() => bar() && pg.state.story?.step === 0);
+      const focusMoved = document.activeElement !== $('m-stories') && $('m-canvas').contains(document.activeElement)
+        && !!sr().activeElement && sr().querySelector('.stage').contains(sr().activeElement);
+      const keyTarget = () => sr().activeElement || document.activeElement;
+      key('ArrowRight', keyTarget());
+      await until(() => pg.state.story?.step === 1, 400);
+      const stepRight = pg.state.story?.step;
+      key('ArrowLeft', keyTarget());
+      await until(() => pg.state.story?.step === 0, 400);
+      const stepLeft = pg.state.story?.step;
+      key('PageDown', keyTarget());
+      await until(() => pg.state.story?.step === 1, 400);
+      const stepPgDn = pg.state.story?.step;
+      key('PageUp', keyTarget());
+      await until(() => pg.state.story?.step === 0, 400);
+      const stepPgUp = pg.state.story?.step;
+
+      // Intentionally focusing #m-stories or another toolbar button afterward still preserves the button's own Arrow/Page keys
+      $('m-stories').focus();
+      const btnEv = key('ArrowRight', $('m-stories'));
+      const btnKeptStep = !btnEv.defaultPrevented && pg.state.story?.step === 0;
+      key('Escape', document.body);
+      await until(() => !bar() && pg.state.story === null, 400);
+
+      // Flow story path ([data-flow-story]) on an arranged flow view
+      const MFlow = {
+        nodes: [
+          { id: 'a', label: 'First', flow: 'main' },
+          { id: 'b', label: 'Second', flow: 'main' },
+          { id: 'c', label: 'Third', flow: 'main' },
+        ],
+        edges: [
+          { id: 'e1', from: 'a', to: 'b', flow: 'main' },
+          { id: 'e2', from: 'b', to: 'c', flow: 'main' },
+        ],
+        views: [{ id: 'v', title: 'Flow', arrange: 'flow', nodeIds: ['a', 'b', 'c'] }],
+      };
+      if (pg) pg.destroy(); box.innerHTML = ''; history.replaceState(null, '', location.pathname);
+      pg = mountPage(box, MFlow, { instant: true, params: new URLSearchParams() });
+      await until(() => pg.view === 'v' && $('m-flow-story')); await wait(30);
+      $('m-stories').focus();
+      click($('m-stories'));
+      const flowBtn = $('m-flow-story');
+      flowBtn.focus();
+      click(flowBtn);
+      await until(() => bar() && pg.state.story?.step === 0, 1000);
+      const flowFocusMoved = document.activeElement !== $('m-stories') && $('m-canvas').contains(document.activeElement);
+      key('ArrowRight', keyTarget());
+      await until(() => pg.state.story?.step === 1, 400);
+      const flowStepRight = pg.state.story?.step;
+      key('PageUp', keyTarget());
+      await until(() => pg.state.story?.step === 0, 400);
+      const flowStepPgUp = pg.state.story?.step;
+      key('Escape', document.body);
+      await until(() => !bar() && pg.state.story === null, 400);
+
+      check('audit 100 [17]: picking a story or flow story from #m-stories-pop focuses the story player so ArrowLeft/ArrowRight/PageUp/PageDown step immediately',
+        focusMoved && stepRight === 1 && stepLeft === 0 && stepPgDn === 1 && stepPgUp === 0 && btnKeptStep
+        && flowFocusMoved && flowStepRight === 1 && flowStepPgUp === 0,
+        { focusMoved, activeId: document.activeElement?.id, stepRight, stepLeft, stepPgDn, stepPgUp, btnKeptStep, flowFocusMoved, flowStepRight, flowStepPgUp });
+    } finally {
+      if (pg && !pg.destroyed) pg.destroy();
+      pg = null;
+      history.replaceState(null, '', location.pathname);
+    }
+  }
+} catch (err) { out.fail.push('threw: ' + (err && err.stack || err)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>
+</body>

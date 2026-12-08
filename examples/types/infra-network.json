@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "Network & VPC topology",
+ "root": "network",
+ "nodes": [
+  {
+   "id": "vpc",
+   "type": "net.VPC",
+   "label": "prod-vpc",
+   "props": {
+    "cidr": "10.0.0.0/16"
+   }
+  },
+  {
+   "id": "pub",
+   "type": "net.Subnet",
+   "label": "public-a",
+   "parent": "vpc",
+   "props": {
+    "cidr": "10.0.1.0/24",
+    "tier": "public",
+    "az": "us-east-1a"
+   }
+  },
+  {
+   "id": "priv",
+   "type": "net.Subnet",
+   "label": "private-a",
+   "parent": "vpc",
+   "props": {
+    "cidr": "10.0.2.0/24",
+    "tier": "private",
+    "az": "us-east-1a"
+   }
+  },
+  {
+   "id": "igw",
+   "type": "net.Gateway",
+   "label": "IGW",
+   "parent": "pub"
+  },
+  {
+   "id": "fw",
+   "type": "net.Firewall",
+   "label": "Edge WAF",
+   "parent": "pub"
+  },
+  {
+   "id": "app",
+   "type": "net.Endpoint",
+   "label": "Shop API",
+   "parent": "priv"
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "net.Route",
+   "from": "igw",
+   "to": "fw",
+   "label": "0.0.0.0/0",
+   "props": {
+    "cidr": "0.0.0.0/0"
+   }
+  },
+  {
+   "id": "r2",
+   "type": "net.Allows",
+   "from": "fw",
+   "to": "app",
+   "label": "TLS 443"
+  }
+ ],
+ "views": [
+  {
+   "id": "network",
+   "title": "VPC topology",
+   "diagram": "infra.network",
+   "nodeIds": [
+    "vpc",
+    "pub",
+    "priv",
+    "igw",
+    "fw",
+    "app"
+   ]
+  }
+ ]
+}

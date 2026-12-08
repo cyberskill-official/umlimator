@@ -1,0 +1,77 @@
+{
+ "schemaVersion": 2,
+ "title": "Bookshop Wardley map",
+ "root": "wardley",
+ "nodes": [
+  {
+   "id": "u1",
+   "type": "strat.UserNeed",
+   "label": "Shopper",
+   "props": {
+    "evolution": 0.55,
+    "visibility": 0.92
+   }
+  },
+  {
+   "id": "c1",
+   "type": "strat.Component",
+   "label": "Storefront",
+   "props": {
+    "evolution": 0.45,
+    "visibility": 0.78
+   }
+  },
+  {
+   "id": "c2",
+   "type": "strat.Component",
+   "label": "Shop API",
+   "props": {
+    "evolution": 0.64,
+    "visibility": 0.55,
+    "inertia": true
+   }
+  },
+  {
+   "id": "c3",
+   "type": "strat.Component",
+   "label": "Cloud Compute",
+   "props": {
+    "evolution": 0.88,
+    "visibility": 0.22
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "type": "strat.Dependency",
+   "from": "u1",
+   "to": "c1"
+  },
+  {
+   "id": "d2",
+   "type": "strat.Dependency",
+   "from": "c1",
+   "to": "c2"
+  },
+  {
+   "id": "d3",
+   "type": "strat.Dependency",
+   "from": "c2",
+   "to": "c3"
+  }
+ ],
+ "views": [
+  {
+   "id": "wardley",
+   "title": "Bookshop Wardley map",
+   "diagram": "strat.wardley",
+   "nodeIds": [
+    "u1",
+    "c1",
+    "c2",
+    "c3"
+   ]
+  }
+ ]
+}

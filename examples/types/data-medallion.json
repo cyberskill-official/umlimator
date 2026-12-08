@@ -1,0 +1,91 @@
+{
+ "schemaVersion": 2,
+ "title": "Lakehouse medallion architecture",
+ "root": "medallion",
+ "nodes": [
+  {
+   "id": "src",
+   "type": "data.Source",
+   "label": "Kafka Clickstream"
+  },
+  {
+   "id": "brz",
+   "type": "data.BronzeTable",
+   "label": "raw_events",
+   "props": {
+    "format": "Delta",
+    "owner": "Data Eng"
+   }
+  },
+  {
+   "id": "slv",
+   "type": "data.SilverTable",
+   "label": "clean_sessions",
+   "props": {
+    "format": "Delta",
+    "sla": "15m"
+   }
+  },
+  {
+   "id": "gld",
+   "type": "data.GoldTable",
+   "label": "daily_revenue",
+   "props": {
+    "format": "Iceberg",
+    "sla": "1h"
+   }
+  },
+  {
+   "id": "qp",
+   "type": "data.QualityPolicy",
+   "label": "Non-null IDs",
+   "props": {
+    "onFail": "quarantine"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "data.Ingests",
+   "from": "src",
+   "to": "brz",
+   "label": "stream"
+  },
+  {
+   "id": "e2",
+   "type": "data.Transforms",
+   "from": "brz",
+   "to": "slv",
+   "label": "dedupe"
+  },
+  {
+   "id": "e3",
+   "type": "data.EnforcesQuality",
+   "from": "qp",
+   "to": "slv",
+   "label": "checks"
+  },
+  {
+   "id": "e4",
+   "type": "data.Publishes",
+   "from": "slv",
+   "to": "gld",
+   "label": "rollup"
+  }
+ ],
+ "views": [
+  {
+   "id": "medallion",
+   "title": "Lakehouse medallion",
+   "diagram": "data.medallion",
+   "nodeIds": [
+    "src",
+    "brz",
+    "slv",
+    "gld",
+    "qp"
+   ]
+  }
+ ]
+}

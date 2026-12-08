@@ -1,0 +1,77 @@
+/* umlimator's accent (lib/umlimator-theme.css: --um-accent) as the site's brand colour */
+:root {
+  --vp-c-brand-1: #0969da;
+  --vp-c-brand-2: #0550ae;
+  --vp-c-brand-3: #0969da;
+  --vp-c-brand-soft: rgba(9, 105, 218, .12);
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+  --vp-code-color: #0550ae; /* inline code: the accent is under 4.5:1 on a table row's tint (WCAG AA) */
+  --vp-code-link-color: #0550ae; /* inline code in a link too (audit 17) */
+  --vp-code-link-hover-color: #0a3069;
+  --vp-code-lang-color: var(--vp-c-text-2); /* a code block's language label: text-3 is under 4.5:1 on the block (audit 17) */
+}
+.dark {
+  --vp-c-brand-1: #4493f8;
+  --vp-c-brand-2: #6cb6ff;
+  --vp-c-brand-3: #1f6feb;
+  --vp-c-brand-soft: rgba(68, 147, 248, .16);
+  --vp-code-color: #6cb6ff;
+  --vp-code-link-color: #6cb6ff;
+  --vp-code-link-hover-color: #9cd1ff;
+  --vp-code-lang-color: var(--vp-c-text-2);
+}
+
+/* a live map in a page: framed like a code block */
+umlimator-map {
+  margin: 16px 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+/* the Diagrams and atlas pages (types/ and atlas/, written by tools/gallery.mjs): cards in the docs' colours, both themes */
+.gallery-page .VPDoc .container, .gallery-page .VPDoc .content, .gallery-page .VPDoc .content-container { max-width: 1152px !important; }
+.ex-jump ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.ex-jump li { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.ex-jump b { color: var(--vp-c-text-2); font-weight: 600; min-width: 15em; }
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 16px; }
+.ex-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 16px 18px; border: 1px solid var(--vp-c-bg-soft);
+  border-radius: 12px; background: var(--vp-c-bg-soft); scroll-margin-top: calc(var(--vp-nav-height) + 16px);
+}
+.ex-card.ex-wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 20px; align-items: start; }
+.ex-card h2, .ex-card h3, .ex-card h4 { margin: 0; padding: 0; border: 0; font-size: 16px; line-height: 24px; }
+.ex-card h2 a, .ex-card h3 a, .ex-card h4 a, .ex-variant h3 a { text-decoration: none; color: var(--vp-c-text-1); }
+.ex-card h2 a:hover, .ex-card h3 a:hover, .ex-card h4 a:hover, .ex-variant h3 a:hover { color: var(--vp-c-brand-1); }
+.ex-card p { margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
+.ex-card > p:first-of-type { flex: 1; }
+.ex-card p.ex-views { font-size: 13px; line-height: 20px; }
+.ex-card ul.ex-shows-short { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 20px; color: var(--vp-c-text-2); overflow-wrap: anywhere; }
+.ex-card ul.ex-shows-short li + li { margin-top: 2px; }
+.ex-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 14px; font-weight: 500; }
+.ex-links a { text-decoration: none; }
+.ex-links a:hover { text-decoration: underline; }
+.ex-still {
+  display: block; margin: -4px -6px 14px; height: 160px; border-radius: 8px; overflow: hidden;
+  background: #fbfcfd; border: 1px solid var(--vp-c-divider);
+}
+.ex-wide .ex-still { margin: 0; height: 220px; }
+.ex-still img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+.dark .ex-still { background: var(--vp-c-bg); }
+.dark .ex-still img { filter: invert(.88) hue-rotate(180deg); } /* the stills are drawn light */
+.ex-apps th { white-space: nowrap; font-weight: 500; }
+.ex-lead { color: var(--vp-c-text-2); }
+.ex-frame { margin: 16px 0 0; border: 1px solid var(--vp-c-divider); border-radius: 12px; overflow: hidden; background: var(--vp-c-bg-soft); }
+.ex-frame iframe { display: block; width: 100%; height: max(480px, 72vh); border: 0; }
+.ex-variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-top: 16px; }
+.ex-variant { padding: 14px 18px; border-radius: 12px; background: var(--vp-c-bg-soft); scroll-margin-top: calc(var(--vp-nav-height) + 16px); }
+.ex-variant h3 { margin: 0; padding: 0; border: 0; font-size: 16px; line-height: 24px; }
+.ex-variant p { margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--vp-c-text-2); }
+.ex-variant p.ex-sub { margin-top: 2px; font-size: 13px; color: var(--vp-c-text-2); font-style: italic; }
+.ex-shows { margin-top: 12px; }
+.ex-shows li { margin-top: 4px; line-height: 24px; }
+@media (max-width: 640px) {
+  .ex-card.ex-wide { display: flex; }
+  .ex-wide .ex-still { margin: -4px -6px 14px; height: 160px; }
+  .ex-jump b { min-width: 0; width: 100%; }
+  .ex-apps th { white-space: normal; }
+}

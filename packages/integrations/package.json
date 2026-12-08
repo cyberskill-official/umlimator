@@ -1,0 +1,30 @@
+{
+  "name": "@cyberskill/umlimator-integrations",
+  "version": "2026.12.1",
+  "description": "Zero-dependency collaboration & DevOps adapters for GitLab MR, Azure DevOps PR, Confluence/Jira, and Notion.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./gitlab": "./src/gitlab.js",
+    "./azure-devops": "./src/azure-devops.js",
+    "./confluence-jira": "./src/confluence-jira.js",
+    "./notion": "./src/notion.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "src/",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  }
+}

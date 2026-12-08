@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<!-- Card shapes: one model (shapes.json) in the one card-shape style maps draw (0.21.0; the box, c4 and uml notations it
+     replaced are gone), in the light and the dark theme. Each map is a <umlimator-map>. Serve the repository over HTTP to
+     open it (ES modules do not load from file://):  python3 -m http.server  then
+     http://localhost:8000/examples/notations.html (the site's shapes.html is the model's own page) -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>umlimator: card shapes</title>
+<link rel="stylesheet" href="../lib/umlimator-theme.css">
+<script type="module" src="../lib/umlimator-element.js"></script>
+<style>
+  body { margin: 0; background: var(--um-bg); color: var(--um-text); font: 15px/1.55 var(--um-sans); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 6px; } h2 { font-size: 17px; margin: 30px 0 4px; }
+  p { margin: 0 0 10px; color: var(--um-muted); max-width: 760px; }
+  code { font: 13px var(--um-mono); }
+  .pair { display: grid; gap: 10px; }
+  .pair figure { margin: 0; } .pair figcaption { font: 600 12px var(--um-mono); color: var(--um-muted); margin: 0 0 4px; }
+  umlimator-map { border: 1px solid var(--um-border); border-radius: 10px; }
+  #said { font: 13px var(--um-mono); min-height: 1.5em; margin-top: 10px; }
+</style>
+<main>
+  <h1>Card shapes</h1>
+  <p>A map draws each card as the shape its kind has: a person (<code>person</code>, <code>user</code>), a robot
+    (<code>agent</code>), a browser app (<code>frontend</code>), a phone (<code>mobile</code>), a terminal (<code>cli</code>),
+    a pipe (<code>queue</code>), a folder (<code>module</code>, <code>package</code>), a host (<code>cloud</code>), a cylinder
+    (<code>database</code>), a page (<code>file</code>) and a hexagon (a hook), and a rounded box where no shape says more. A
+    card's own <code>shape</code> wins: here, the back office is a window. Each shape keeps to its card's box, so the layout
+    is the same as a box's.</p>
+  <p id="said" aria-live="polite"></p>
+  <div class="pair">
+    <figure><figcaption>light</figcaption><umlimator-map src="shapes.json" theme="light" height="440"><p>The card shapes model.</p></umlimator-map></figure>
+    <figure><figcaption>dark</figcaption><umlimator-map src="shapes.json" theme="dark" height="440"><p>The card shapes model, dark.</p></umlimator-map></figure>
+  </div>
+</main>
+<script type="module">
+const maps = [...document.querySelectorAll('umlimator-map')], said = document.getElementById('said');
+let drawn = 0;
+maps.forEach(m => m.addEventListener('load', () => { drawn++; if (drawn === maps.length) said.textContent = `Drawn: ${drawn} maps.`; }, { once: true }));
+</script>

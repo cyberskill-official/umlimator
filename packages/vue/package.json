@@ -1,0 +1,29 @@
+{
+  "name": "@cyberskill/umlimator-vue",
+  "version": "2026.12.1",
+  "description": "Official zero-dependency, SSR-safe Vue 3 component and composable for Umlimator diagrams.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "vue": "^3.3.0",
+    "@cyberskill/umlimator": ">=2026.12.1"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  }
+}

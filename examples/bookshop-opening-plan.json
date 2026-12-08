@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "title": "Bookshop: opening plan",
+  "root": "mm-plan",
+  "nodes": [
+    { "id": "mm-opening", "type": "mindmap.Topic", "label": "Opening the bookshop" },
+    { "id": "mm-catalogue", "type": "mindmap.Topic", "label": "Catalogue", "parent": "mm-opening" },
+    { "id": "mm-first-titles", "type": "mindmap.Topic", "label": "Choose the first 500 titles", "parent": "mm-catalogue" },
+    { "id": "mm-wholesalers", "type": "mindmap.Topic", "label": "Agree terms with two wholesalers", "parent": "mm-catalogue" },
+    { "id": "mm-website", "type": "mindmap.Topic", "label": "Website", "parent": "mm-opening" },
+    { "id": "mm-storefront", "type": "mindmap.Topic", "label": "Storefront", "parent": "mm-website" },
+    { "id": "mm-checkout", "type": "mindmap.Topic", "label": "Checkout", "parent": "mm-website" },
+    { "id": "mm-card-payments", "type": "mindmap.Topic", "label": "Card payments", "parent": "mm-checkout" },
+    { "id": "mm-order-emails", "type": "mindmap.Topic", "label": "Order confirmation emails", "parent": "mm-checkout" },
+    { "id": "mm-launch", "type": "mindmap.Topic", "label": "Launch", "parent": "mm-opening" },
+    { "id": "mm-newsletter", "type": "mindmap.Topic", "label": "Newsletter to the waiting list", "parent": "mm-launch" },
+    { "id": "mm-opening-offer", "type": "mindmap.Topic", "label": "Free delivery in the first week", "parent": "mm-launch" },
+    { "id": "mm-warehouse", "type": "mindmap.Topic", "label": "Warehouse", "parent": "mm-opening" },
+    { "id": "mm-shelving", "type": "mindmap.Topic", "label": "Shelving and a packing table", "parent": "mm-warehouse" },
+    { "id": "mm-courier", "type": "mindmap.Topic", "label": "Courier contract", "parent": "mm-warehouse" },
+    { "id": "mm-legal", "type": "mindmap.Topic", "label": "Legal and money", "parent": "mm-opening" },
+    { "id": "mm-company", "type": "mindmap.Topic", "label": "Register the company", "parent": "mm-legal" },
+    { "id": "mm-bank", "type": "mindmap.Topic", "label": "Business bank account", "parent": "mm-legal" },
+    { "id": "mm-hosting", "type": "mindmap.Topic", "label": "Hosting", "parent": "mm-opening" },
+    { "id": "mm-on-gcp", "type": "mindmap.Topic", "label": "On Google Cloud", "parent": "mm-hosting" },
+    { "id": "mm-on-azure", "type": "mindmap.Topic", "label": "On Azure", "parent": "mm-hosting" },
+    { "id": "mm-on-aws", "type": "mindmap.Topic", "label": "On AWS", "parent": "mm-hosting" }
+  ],
+  "edges": [],
+  "views": [
+    { "id": "mm-plan", "diagram": "mindmap", "title": "Opening the bookshop", "parent": null,
+      "nodeIds": ["mm-opening",
+        "mm-catalogue", "mm-first-titles", "mm-wholesalers",
+        "mm-website", "mm-storefront", "mm-checkout", "mm-card-payments", "mm-order-emails",
+        "mm-launch", "mm-newsletter", "mm-opening-offer",
+        "mm-warehouse", "mm-shelving", "mm-courier",
+        "mm-legal", "mm-company", "mm-bank",
+        "mm-hosting", "mm-on-gcp", "mm-on-azure", "mm-on-aws"],
+      "present": { "mm-catalogue": { "side": "right" }, "mm-website": { "side": "right" }, "mm-launch": { "side": "right" },
+        "mm-warehouse": { "side": "left" }, "mm-legal": { "side": "left" }, "mm-hosting": { "side": "left" } } }
+  ]
+}

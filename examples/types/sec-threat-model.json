@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "title": "STRIDE threat model",
+ "root": "threat-model",
+ "nodes": [
+  {
+   "id": "dmz",
+   "type": "sec.TrustBoundary",
+   "label": "DMZ Boundary",
+   "props": {
+    "zone": "dmz"
+   }
+  },
+  {
+   "id": "user",
+   "type": "sec.Actor",
+   "label": "Shopper"
+  },
+  {
+   "id": "api",
+   "type": "sec.Process",
+   "label": "Shop API",
+   "parent": "dmz"
+  },
+  {
+   "id": "db",
+   "type": "sec.DataStore",
+   "label": "Orders DB"
+  },
+  {
+   "id": "thr",
+   "type": "sec.Threat",
+   "label": "Token Replay",
+   "props": {
+    "stride": "S",
+    "severity": "high",
+    "mitigated": true
+   }
+  },
+  {
+   "id": "mit",
+   "type": "sec.Mitigation",
+   "label": "Short JWT TTL"
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "sec.DataFlow",
+   "from": "user",
+   "to": "api",
+   "label": "HTTPS",
+   "props": {
+    "encrypted": true,
+    "authenticated": true
+   }
+  },
+  {
+   "id": "f2",
+   "type": "sec.DataFlow",
+   "from": "api",
+   "to": "db",
+   "label": "TLS SQL",
+   "props": {
+    "encrypted": true,
+    "authenticated": true
+   }
+  },
+  {
+   "id": "a1",
+   "type": "sec.AttackPath",
+   "from": "thr",
+   "to": "api",
+   "label": "replay"
+  },
+  {
+   "id": "m1",
+   "type": "sec.Mitigates",
+   "from": "mit",
+   "to": "thr",
+   "label": "mitigates"
+  }
+ ],
+ "views": [
+  {
+   "id": "threat-model",
+   "title": "STRIDE threat model",
+   "diagram": "sec.threat-model",
+   "nodeIds": [
+    "dmz",
+    "user",
+    "api",
+    "db",
+    "thr",
+    "mit"
+   ]
+  }
+ ]
+}

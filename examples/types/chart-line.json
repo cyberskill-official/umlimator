@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 2,
+ "title": "Latency trend line chart",
+ "root": "line",
+ "nodes": [
+  {
+   "id": "p1",
+   "type": "chart.Point",
+   "label": "Jan",
+   "props": {
+    "series": "P95 ms",
+    "x": 1,
+    "y": 120
+   }
+  },
+  {
+   "id": "p2",
+   "type": "chart.Point",
+   "label": "Feb",
+   "props": {
+    "series": "P95 ms",
+    "x": 2,
+    "y": 95
+   }
+  },
+  {
+   "id": "p3",
+   "type": "chart.Point",
+   "label": "Mar",
+   "props": {
+    "series": "P95 ms",
+    "x": 3,
+    "y": 62
+   }
+  },
+  {
+   "id": "p4",
+   "type": "chart.Point",
+   "label": "Apr",
+   "props": {
+    "series": "P95 ms",
+    "x": 4,
+    "y": 48
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "line",
+   "title": "P95 latency trend",
+   "diagram": "chart.line",
+   "nodeIds": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ]
+  }
+ ]
+}

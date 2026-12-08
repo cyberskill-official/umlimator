@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 2,
+ "title": "Growth flywheel loop",
+ "root": "lvp-loop",
+ "nodes": [
+  {
+   "id": "n1",
+   "type": "strat.Stage",
+   "label": "Traffic"
+  },
+  {
+   "id": "n2",
+   "type": "strat.Stage",
+   "label": "Signups"
+  },
+  {
+   "id": "n3",
+   "type": "strat.Stage",
+   "label": "Retention"
+  },
+  {
+   "id": "n4",
+   "type": "strat.Stage",
+   "label": "Referrals"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "strat.Reinforce",
+   "from": "n1",
+   "to": "n2",
+   "label": "converts"
+  },
+  {
+   "id": "e2",
+   "type": "strat.Reinforce",
+   "from": "n2",
+   "to": "n3",
+   "label": "activates"
+  },
+  {
+   "id": "e3",
+   "type": "strat.Reinforce",
+   "from": "n3",
+   "to": "n4",
+   "label": "delights"
+  },
+  {
+   "id": "e4",
+   "type": "strat.Reinforce",
+   "from": "n4",
+   "to": "n1",
+   "label": "amplifies"
+  }
+ ],
+ "views": [
+  {
+   "id": "lvp-loop",
+   "title": "Growth flywheel (loop)",
+   "diagram": "strat.loop-venn-pyramid",
+   "nodeIds": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "props": {
+    "mode": "loop"
+   }
+  },
+  {
+   "id": "lvp-pyramid",
+   "parent": "lvp-loop",
+   "title": "Growth tiers (pyramid)",
+   "diagram": "strat.loop-venn-pyramid",
+   "nodeIds": [
+    "n1",
+    "n2",
+    "n3",
+    "n4"
+   ],
+   "props": {
+    "mode": "pyramid"
+   }
+  }
+ ]
+}

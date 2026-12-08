@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "Architecture modernization delta",
+ "root": "arch-delta",
+ "nodes": [
+  {
+   "id": "old",
+   "type": "ea.SystemNode",
+   "label": "Monolith v1",
+   "props": {
+    "state": "decommission",
+    "phase": "before"
+   }
+  },
+  {
+   "id": "gw",
+   "type": "ea.ServiceNode",
+   "label": "Edge Gateway",
+   "props": {
+    "state": "modernize",
+    "phase": "transition",
+    "target": "Envoy"
+   }
+  },
+  {
+   "id": "svc",
+   "type": "ea.ServiceNode",
+   "label": "Order Service",
+   "props": {
+    "state": "introduce",
+    "phase": "after"
+   }
+  },
+  {
+   "id": "db",
+   "type": "ea.DataNode",
+   "label": "Order Ledger",
+   "props": {
+    "state": "retain",
+    "phase": "after"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "ea.DeltaFlow",
+   "from": "old",
+   "to": "gw",
+   "label": "strangle",
+   "props": {
+    "state": "retired"
+   }
+  },
+  {
+   "id": "f2",
+   "type": "ea.DeltaFlow",
+   "from": "gw",
+   "to": "svc",
+   "label": "routes",
+   "props": {
+    "state": "new"
+   }
+  },
+  {
+   "id": "f3",
+   "type": "ea.DeltaFlow",
+   "from": "svc",
+   "to": "db",
+   "label": "writes",
+   "props": {
+    "state": "retain"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "arch-delta",
+   "title": "Modernization delta",
+   "diagram": "ea.arch-delta",
+   "nodeIds": [
+    "old",
+    "gw",
+    "svc",
+    "db"
+   ]
+  }
+ ]
+}

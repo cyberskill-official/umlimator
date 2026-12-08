@@ -1,0 +1,59 @@
+{
+ "schemaVersion": 2,
+ "title": "Platform roadmap timeline",
+ "root": "timeline",
+ "nodes": [
+  {
+   "id": "t1",
+   "type": "ed.Era",
+   "label": "Core Alpha",
+   "props": {
+    "date": "2026-01-15"
+   }
+  },
+  {
+   "id": "t2",
+   "type": "ed.Milestone",
+   "label": "Enterprise Beta",
+   "props": {
+    "date": "2026-06-01"
+   }
+  },
+  {
+   "id": "t3",
+   "type": "ed.Milestone",
+   "label": "v3 GA Release",
+   "props": {
+    "date": "2026-12-08"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "ed.Follows",
+   "from": "t1",
+   "to": "t2",
+   "label": "packs"
+  },
+  {
+   "id": "f2",
+   "type": "ed.Follows",
+   "from": "t2",
+   "to": "t3",
+   "label": "hub"
+  }
+ ],
+ "views": [
+  {
+   "id": "timeline",
+   "title": "Platform roadmap",
+   "diagram": "ed.timeline",
+   "nodeIds": [
+    "t1",
+    "t2",
+    "t3"
+   ]
+  }
+ ]
+}

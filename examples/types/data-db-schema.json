@@ -1,0 +1,104 @@
+{
+ "schemaVersion": 2,
+ "title": "Physical database schema",
+ "root": "db-schema",
+ "nodes": [
+  {
+   "id": "customers",
+   "type": "data.Table",
+   "label": "customers",
+   "members": [
+    {
+     "id": "customers.id",
+     "type": "data.Column",
+     "label": "id",
+     "props": {
+      "dataType": "bigint",
+      "primaryKey": true,
+      "nullable": false
+     }
+    },
+    {
+     "id": "customers.email",
+     "type": "data.Column",
+     "label": "email",
+     "props": {
+      "dataType": "varchar(255)",
+      "unique": true,
+      "nullable": false
+     }
+    },
+    {
+     "id": "customers.idx",
+     "type": "data.Index",
+     "label": "idx_customers_email",
+     "props": {
+      "method": "btree",
+      "unique": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "orders",
+   "type": "data.Table",
+   "label": "orders",
+   "members": [
+    {
+     "id": "orders.id",
+     "type": "data.Column",
+     "label": "id",
+     "props": {
+      "dataType": "bigint",
+      "primaryKey": true,
+      "nullable": false
+     }
+    },
+    {
+     "id": "orders.cid",
+     "type": "data.Column",
+     "label": "customer_id",
+     "props": {
+      "dataType": "bigint",
+      "foreignKey": true,
+      "references": "customers.id",
+      "nullable": false
+     }
+    },
+    {
+     "id": "orders.total",
+     "type": "data.Column",
+     "label": "total",
+     "props": {
+      "dataType": "numeric(10,2)",
+      "nullable": false
+     }
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "fk1",
+   "type": "data.ForeignKey",
+   "from": "customers",
+   "to": "orders",
+   "props": {
+    "fromColumn": "id",
+    "toColumn": "customer_id",
+    "onDelete": "RESTRICT"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "db-schema",
+   "title": "Physical SQL schema",
+   "diagram": "data.db-schema",
+   "nodeIds": [
+    "customers",
+    "orders"
+   ]
+  }
+ ]
+}

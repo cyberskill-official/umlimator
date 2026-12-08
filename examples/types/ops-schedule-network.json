@@ -1,0 +1,74 @@
+{
+ "schemaVersion": 2,
+ "title": "Launch PERT/CPM network",
+ "root": "pert",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "ops.StartMilestone",
+   "label": "Kickoff"
+  },
+  {
+   "id": "a1",
+   "type": "ops.Activity",
+   "label": "Schema Migration",
+   "props": {
+    "optimistic": 2,
+    "mostLikely": 4,
+    "pessimistic": 6
+   }
+  },
+  {
+   "id": "a2",
+   "type": "ops.Activity",
+   "label": "UI Polish",
+   "props": {
+    "duration": 2
+   }
+  },
+  {
+   "id": "end",
+   "type": "ops.EndMilestone",
+   "label": "Launch"
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "type": "ops.Precedence",
+   "from": "start",
+   "to": "a1"
+  },
+  {
+   "id": "p2",
+   "type": "ops.Precedence",
+   "from": "start",
+   "to": "a2"
+  },
+  {
+   "id": "p3",
+   "type": "ops.Precedence",
+   "from": "a1",
+   "to": "end"
+  },
+  {
+   "id": "p4",
+   "type": "ops.Precedence",
+   "from": "a2",
+   "to": "end"
+  }
+ ],
+ "views": [
+  {
+   "id": "pert",
+   "title": "Launch PERT network",
+   "diagram": "ops.schedule-network",
+   "nodeIds": [
+    "start",
+    "a1",
+    "a2",
+    "end"
+   ]
+  }
+ ]
+}

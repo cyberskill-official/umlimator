@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "title": "Kubernetes & STRIDE Threat Model",
+  "skin": "blueprint-cad",
+  "grid": 4,
+  "root": "k8s-prod",
+  "nodes": [
+    { "id": "ns-prod", "type": "k8s.Namespace", "label": "prod-checkout" },
+    { "id": "ing-api", "type": "k8s.Ingress", "label": "checkout-ingress", "parent": "ns-prod" },
+    { "id": "svc-api", "type": "k8s.Service", "label": "checkout-svc", "parent": "ns-prod" },
+    { "id": "dep-api", "type": "k8s.Deployment", "label": "checkout-api", "parent": "ns-prod", "props": { "replicas": 3 } },
+    { "id": "sec-sec", "type": "k8s.Secret", "label": "jwt-signing-key", "parent": "ns-prod" },
+    { "id": "tb-edge", "type": "sec.TrustBoundary", "label": "DMZ / Edge Boundary" },
+    { "id": "act-user", "type": "sec.Actor", "label": "External Client" },
+    { "id": "proc-gw", "type": "sec.Process", "label": "API Gateway", "parent": "tb-edge" },
+    { "id": "ds-ledger", "type": "sec.DataStore", "label": "Ledger DB", "parent": "tb-edge" },
+    { "id": "mit-mtls", "type": "sec.Mitigation", "label": "mTLS + JWT Auth", "parent": "tb-edge" }
+  ],
+  "edges": [
+    { "id": "k1", "type": "k8s.RoutesTo", "from": "ing-api", "to": "svc-api", "label": "/v1/orders" },
+    { "id": "k2", "type": "k8s.Selects", "from": "svc-api", "to": "dep-api", "label": "app=checkout" },
+    { "id": "k3", "type": "k8s.Reads", "from": "dep-api", "to": "sec-sec", "label": "mounts key" },
+    { "id": "s1", "type": "sec.DataFlow", "from": "act-user", "to": "proc-gw", "label": "HTTPS POST" },
+    { "id": "s2", "type": "sec.DataFlow", "from": "proc-gw", "to": "ds-ledger", "label": "parameterized SQL" },
+    { "id": "s3", "type": "sec.Mitigates", "from": "mit-mtls", "to": "proc-gw", "label": "enforces" }
+  ],
+  "views": [
+    {
+      "id": "k8s-prod",
+      "title": "Production Cluster Topology",
+      "diagram": "infra.k8s",
+      "nodeIds": ["ns-prod", "ing-api", "svc-api", "dep-api", "sec-sec"],
+      "edges": ["k1", "k2", "k3"]
+    },
+    {
+      "id": "threat-stride",
+      "title": "STRIDE Threat Surface",
+      "diagram": "sec.threat-model",
+      "parent": "k8s-prod",
+      "nodeIds": ["tb-edge", "act-user", "proc-gw", "ds-ledger", "mit-mtls"],
+      "edges": ["s1", "s2", "s3"]
+    }
+  ]
+}

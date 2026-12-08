@@ -1,0 +1,325 @@
+<!doctype html>
+<!-- The standalone page at a phone's width (audit 61): the details panel's header keeps the selected card's name in view, and
+     its buttons (Open, the light buttons, What if, Close) inside the screen, with no sideways scroll in the panel, at 375 and
+     414 px (and 700, inside the phone rule), for a card that opens a view and one that does not; and at 1200 px the header stays one row. Each width is
+     tests/fixtures/integration.html (the integration fixture's page) in a frame of that width, so the page's own media
+     queries apply. tests/embed.py opens this in headless Chrome and reads <pre id="result">. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>umlimator phone width test</title>
+<body style="margin:0">
+<script type="module">
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function header(width, view, node) {
+  const f = document.createElement('iframe');
+  f.style.cssText = `width:${width}px;height:740px;border:0;display:block`;
+  f.src = `fixtures/integration.html#view=${view}&node=${node}`;
+  const loaded = new Promise(r => f.addEventListener('load', r, { once: true }));
+  document.body.appendChild(f);
+  await loaded;
+  let ph = null;
+  for (let i = 0; i < 600 && !ph; i++) { // up to 30 s: a loaded CI runner opens the integration page slowly
+    await wait(50);
+    const find = r => { for (const e of r.querySelectorAll('*')) { const p = e.matches('.panel:not([hidden]) .ph') ? e : e.shadowRoot && find(e.shadowRoot); if (p) return p; } return null; };
+    ph = f.contentDocument && f.contentDocument.body && find(f.contentDocument);
+  }
+  await wait(100);
+  if (!ph) { f.remove(); return null; }
+  const deep = (r, sel) => r.querySelector(sel) || [...r.querySelectorAll('*')].reduce((x, e) => x || (e.shadowRoot && deep(e.shadowRoot, sel)), null);
+  const vw = f.contentWindow.innerWidth, h2 = ph.querySelector('h2'), panel = ph.closest('.panel'), acts = [...ph.querySelectorAll('.acts button')];
+  const r = {
+    vw, title: h2.textContent, titleWidth: Math.round(h2.getBoundingClientRect().width), titleFits: h2.scrollWidth <= h2.clientWidth + 1,
+    out: acts.filter(b => { const x = b.getBoundingClientRect(); return x.left < -1 || x.right > vw + 1; }).map(b => b.getAttribute('aria-label') || b.textContent.trim()),
+    open: !!ph.querySelector('[data-open]'), close: !!ph.querySelector('[data-close]'),
+    scroll: [panel.scrollWidth, panel.clientWidth], ctlOut: ((c) => !c ? ['no controls'] : [...c.querySelectorAll('button')].filter(b => { const x = b.getBoundingClientRect(); return x.width && (x.left < -1 || x.right > vw + 1); }).map(b => b.dataset.z))(deep(f.contentDocument, '.ctl')),
+    speed: (deep(f.contentDocument, '.ctl [data-z="speed"]') || {}).textContent, oneRow: (({ top, bottom }, x) => x.top < bottom && x.bottom > top)(h2.getBoundingClientRect(), ph.querySelector('[data-close]').getBoundingClientRect()),
+  };
+  f.remove();
+  return r;
+}
+try {
+  const cases = [375, 414, 700].flatMap(w => [['overview', 'api', true], ['overview', 'db', false], ['system', 'trips', true]].map(c => [w, ...c]));
+  const got = await Promise.all(cases.map(([w, view, node]) => header(w, view, node))); // side by side: each frame is a whole page
+  for (const [[w, view, node, opens], r] of cases.map((c, i) => [c, got[i]])) {
+    check(`at ${w} px the details header of ${node} (${opens ? 'it opens a view' : 'no view to open'}) shows the card's name whole, every button inside the screen, and the panel does not scroll sideways (audit 61)`,
+      !!r && r.close && r.open === opens && r.titleWidth > 0 && r.titleFits && !r.out.length && r.scroll[0] <= r.scroll[1], r);
+    if (view === 'overview' && opens) check(`at ${w} px the map's controls, the speed button (1×) among them, are all inside the screen`, !!r && r.speed === '1×' && !r.ctlOut.length, r && [r.speed, r.ctlOut]);
+  }
+  const wide = await header(1200, 'overview', 'api');
+  check('at 1200 px the details header stays one row: the name and the buttons side by side', !!wide && wide.open && wide.titleFits && !wide.out.length && wide.oneRow, wide);
+
+  // audit 82 finding 33: #m-helpbox (?) constrains height to viewport and scrolls on 1280x800, 1366x768, 375x812, and 800x480
+  for (const [vw, vh] of [[1280, 800], [1366, 768], [375, 812], [800, 480]]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.src = 'fixtures/integration.html#view=overview';
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 600 && !(f.contentDocument?.getElementById('m-helpbox') && f.contentWindow?.umlimatorMap?.view); i++) await wait(50);
+    await wait(80);
+    const fd = f.contentDocument, box = fd.getElementById('m-helpbox');
+    fd.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, composed: true, cancelable: true }));
+    await wait(30);
+    const br = box.getBoundingClientRect(), oy = f.contentWindow.getComputedStyle(box).overflowY;
+    const rows = [...box.querySelectorAll('dt, dd')];
+    const reachable = rows.every(el => {
+      if (el.getBoundingClientRect().bottom <= vh + 1) return true;
+      box.scrollTop = Math.max(0, el.offsetTop - box.clientHeight + el.offsetHeight + 12);
+      const r = el.getBoundingClientRect();
+      return r.top >= br.top - 1 && r.bottom <= vh + 1;
+    });
+    check(`audit 82: #m-helpbox at ${vw}x${vh} stays within viewport height, scrolls (${oy}), and every key row is reachable`,
+      !box.hidden && br.bottom <= vh + 1 && (oy === 'auto' || oy === 'scroll') && reachable, { vw, vh, top: Math.round(br.top), bottom: Math.round(br.bottom), oy, reachable });
+    f.remove();
+  }
+
+  // audit 82 finding 32: padded <umlimator-map> embeds and typed editable maps on narrow/phone widths keep .ctl unclipped and .um-editor clear of .ctl
+  const themeHref = new URL('../lib/umlimator-theme.css', location.href).href;
+  const elemHref = new URL('../lib/umlimator-element.js', location.href).href;
+  const allHref = new URL('../lib/umlimator-all.js', location.href).href;
+  const padModel = JSON.stringify({
+    nodes: [{ id: 'a', label: 'API', opensView: 'sub' }, { id: 'b', label: 'DB' }, { id: 'c', label: 'Worker' }],
+    edges: [{ from: 'a', to: 'b' }],
+    views: [{ id: 'top', nodeIds: ['a', 'b'] }, { id: 'sub', parent: 'top', nodeIds: ['c'] }]
+  });
+  for (const [vw, vh] of [[375, 812], [360, 640], [320, 640]]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><script type="module" src="${elemHref}"><\/script>`
+      + `<body style="margin:0"><main style="padding:24px 16px"><umlimator-map id="u" view="sub" height="360" style="border:1px solid #999"><script type="application/json">${padModel}<\/script></umlimator-map></main></body>`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    const u = f.contentDocument.getElementById('u');
+    for (let i = 0; i < 400 && !u.shadowRoot?.querySelector('.umlimator')?.shadowRoot?.querySelector('.ctl'); i++) await wait(25);
+    await wait(50);
+    const sr = u.shadowRoot.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage'), sR = st.getBoundingClientRect();
+    const outBtns = [...sr.querySelectorAll('.ctl button')].filter(b => b.offsetWidth > 0).filter(b => { const r = b.getBoundingClientRect(); return r.left < sR.left - 1 || r.right > sR.right + 1; }).map(b => b.dataset.z);
+    check(`audit 82: padded <umlimator-map> at ${vw}x${vh} keeps every .ctl button (including up) inside stage`, !outBtns.length, { vw, stageW: Math.round(sR.width), outBtns });
+    f.remove();
+  }
+  const typedModel = JSON.stringify({
+    schemaVersion: 2,
+    nodes: [{ id: 'c1', type: 'uml.Class', label: 'Order', members: [{ id: 'm1', label: '+ total: Money' }] }, { id: 'c2', type: 'uml.Class', label: 'Item' }],
+    edges: [{ id: 'e1', type: 'uml.Association', from: 'c1', to: 'c2' }],
+    views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['c1', 'c2'] }]
+  });
+  for (const [vw, vh] of [[375, 487], [360, 384], [340, 487], [560, 800]]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="m" style="width:100%;height:100dvh"></div>`
+      + `<script type="module">import { render } from '${allHref}'; window.__h = render(document.getElementById('m'), ${typedModel}, { editable: true, minimap: true }); window.__h.select({ type: 'node', id: 'c1', view: 'v' });<\/script></body>`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !f.contentDocument.querySelector('.umlimator')?.shadowRoot?.querySelector('.um-editor'); i++) await wait(25);
+    await wait(60);
+    const sr = f.contentDocument.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage'), sR = st.getBoundingClientRect();
+    const btns = [...sr.querySelectorAll('.ctl button')].filter(b => b.offsetWidth > 0 && b.offsetHeight > 0);
+    const outBtns = btns.filter(b => { const r = b.getBoundingClientRect(); return r.left < sR.left - 1 || r.right > sR.right + 1 || r.top < sR.top - 1 || r.bottom > sR.bottom + 1; }).map(b => b.dataset.z);
+    const edR = sr.querySelector('.um-editor').getBoundingClientRect(), ctlBox = sr.querySelector('.ctl'), ctlR = ctlBox.getBoundingClientRect();
+    const miniR = sr.querySelector('.minimap')?.getBoundingClientRect();
+    const overlap = (a, b) => a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const hitBad = btns.filter(b => { const r = b.getBoundingClientRect(), h = sr.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !h || !ctlBox.contains(h); }).map(b => b.dataset.z);
+    check(`audit 82: typed editable map at ${vw}x${vh} keeps .ctl inside stage and .um-editor clear of .ctl and minimap`,
+      !outBtns.length && !overlap(edR, ctlR) && !overlap(edR, miniR) && !hitBad.length, { vw, vh, outBtns, edCtl: overlap(edR, ctlR), edMini: overlap(edR, miniR), hitBad });
+    f.remove();
+  }
+
+  const navModel = JSON.stringify({
+    title: 'Nav Test', root: 'v0',
+    nodes: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }],
+    edges: [{ from: 'a', to: 'b' }],
+    views: [
+      { id: 'v0', title: 'Top Overview', parent: null, nodeIds: ['a', 'b'] },
+      { id: 'v1', title: 'Billing Subsystem Very Long Title', parent: 'v0', nodeIds: ['a', 'b'] },
+      { id: 'v2', title: 'Invoice Validation Step', parent: 'v1', nodeIds: ['a'] },
+      { id: 'v3', title: 'Payment Step', parent: 'v1', nodeIds: ['b'] },
+    ],
+  });
+  const coreHref = new URL('../lib/umlimator.js', location.href).href;
+  for (const [vw, vh] of [[375, 812], [360, 640], [588, 812]]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="m" style="width:100%;height:100dvh"></div>`
+      + `<script type="module">import { render } from '${coreHref}'; window.__h = render(document.getElementById('m'), ${navModel}, { nav: true, view: 'v2', ease: false });<\/script></body>`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !f.contentDocument.querySelector('.umlimator')?.shadowRoot?.querySelector('.um-navbtn'); i++) await wait(25);
+    await wait(60);
+    const sr = f.contentDocument.querySelector('.umlimator').shadowRoot;
+    const frame = sr.querySelector('.um-frame'), btn = sr.querySelector('.um-navbtn'), ol = sr.querySelector('.outline');
+    const startClosed = !frame.classList.contains('tree-open') && btn.getAttribute('aria-expanded') === 'false';
+    btn.click();
+    await wait(300);
+    const opened = frame.classList.contains('tree-open') && btn.getAttribute('aria-expanded') === 'true';
+    const olR = ol.getBoundingClientRect(), btnR = btn.getBoundingClientRect();
+    const cols = [...sr.querySelectorAll('.mcol')], lastCol = cols[cols.length - 1], lcR = lastCol?.getBoundingClientRect();
+    const minColW = cols.length ? Math.min(...cols.map(c => Math.round(c.getBoundingClientRect().width))) : 0;
+    const activeFit = !!lcR && lcR.left >= olR.left - 1 && lcR.right <= olR.right + 1;
+    const topBtn = sr.elementFromPoint(btnR.left + btnR.width / 2, btnR.top + btnR.height / 2);
+    const targetItem = sr.querySelector('.outline .mit[data-v="v3"]');
+    const tiR = targetItem?.getBoundingClientRect();
+    const topItem = tiR ? sr.elementFromPoint(tiR.left + 16, tiR.top + tiR.height / 2) : null;
+    const btnOk = !!(topBtn && btn.contains(topBtn)), itemOk = !!(topItem && ol.contains(topItem));
+    targetItem?.click();
+    await wait(120);
+    const closedAfter = f.contentWindow.__h.view === 'v3' && !frame.classList.contains('tree-open');
+    check(`audit 85 #33: render(nav) at ${vw}x${vh} starts closed, opens unclipped drawer, keeps toggle clickable, closes on pick`,
+      startClosed && opened && olR.width >= 224 && minColW >= 224 && activeFit
+      && btnOk && itemOk && closedAfter,
+      { vw, vh, startClosed, opened, olW: Math.round(olR.width), minColW, activeFit, btnOk, itemOk, view: f.contentWindow.__h.view, closedAfter });
+    f.remove();
+  }
+
+  // audit 92 finding 23: phone-width and narrow-container .hint.msg toast stays clear of .ctl and visible on top of overlays
+  const clearOf = (a, b) => !b || !(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+  const textHit = (doc, sr, h) => {
+    const rng = doc.createRange();
+    if (h.firstChild) rng.selectNodeContents(h.firstChild);
+    const tr = h.firstChild ? rng.getBoundingClientRect() : h.getBoundingClientRect();
+    const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
+    const hitDoc = doc.elementFromPoint(cx, cy), hitSh = sr.elementFromPoint(cx, cy);
+    return { hitDoc, hitSh, cx: Math.round(cx), cy: Math.round(cy) };
+  };
+  for (const [vw, vh, hash] of [[375, 667, '#view=nope'], [320, 568, '#view=nope&lens=nope&story=nope'], [414, 896, '#view=nope']]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.src = `fixtures/integration.html${hash}&shot=1`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !f.contentDocument?.getElementById('m-hint')?.classList.contains('msg'); i++) await wait(25);
+    await wait(60);
+    const fd = f.contentDocument, h = fd.getElementById('m-hint'), sr = fd.querySelector('#m-canvas .umlimator')?.shadowRoot;
+    const ctl = sr?.querySelector('.ctl'), hr = h.getBoundingClientRect(), cr = ctl?.getBoundingClientRect();
+    const { hitDoc, hitSh } = textHit(fd, sr, h);
+    check(`audit 92 [23]: mountPage() ${hash} toast at ${vw}x${vh} stays clear of .ctl and unoccluded`,
+      h.classList.contains('msg') && hr.width > 0 && hr.top >= 0 && hr.left >= 0 && hr.right <= vw + 1 && hr.bottom <= vh + 1
+      && clearOf(hr, cr) && hitDoc === h && hitSh === h,
+      { vw, vh, hr: [hr.left, hr.top, hr.right, hr.bottom].map(Math.round), cr: cr && [cr.left, cr.top, cr.right, cr.bottom].map(Math.round), hitDoc: hitDoc?.id || hitDoc?.className, hitSh: hitSh?.className });
+    f.remove();
+  }
+  {
+    // Tapping a lens in mountPage() on 375x667 shows both .um-lens (above .ctl) and #m-hint.msg: toast stays clear of .ctl and above .um-lens
+    const f = document.createElement('iframe');
+    f.style.cssText = 'width:375px;height:667px;border:0;display:block';
+    f.src = 'fixtures/integration.html#view=system&shot=1';
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !(f.contentWindow?.umlimatorMap?.view && !f.contentDocument?.getElementById('m-ghosts')); i++) await wait(25);
+    await wait(20);
+    f.contentWindow?.umlimatorMap?.select(null);
+    await wait(20);
+    const fd = f.contentDocument;
+    fd.getElementById('m-lenses')?.click();
+    await wait(40);
+    fd.querySelector('#m-lenses-pop [data-lens]:not([data-lens=""])')?.click();
+    for (let i = 0; i < 100 && !fd.getElementById('m-hint')?.classList.contains('msg'); i++) await wait(20);
+    await wait(40);
+    const h = fd.getElementById('m-hint'), sr = fd.querySelector('#m-canvas .umlimator')?.shadowRoot;
+    const ctl = sr?.querySelector('.ctl'), hr = h.getBoundingClientRect(), cr = ctl?.getBoundingClientRect();
+    const { hitDoc, hitSh } = textHit(fd, sr, h);
+    const hasUmLens = !!sr?.querySelector('.um-lens');
+    check('audit 92 [23]: mountPage() lens toast with .um-lens at 375x667 stays clear of .ctl and on top of .um-lens',
+      h.classList.contains('msg') && hasUmLens && clearOf(hr, cr) && hitDoc === h && hitSh === h,
+      { hr: [hr.left, hr.top, hr.right, hr.bottom].map(Math.round), cr: cr && [cr.left, cr.top, cr.right, cr.bottom].map(Math.round), hitDoc: hitDoc?.id || hitDoc?.className, hitSh: hitSh?.className, cls: h?.className, txt: h?.textContent, opt: !!fd.querySelector('#m-lenses-pop [data-lens]:not([data-lens=""])'), lensBtn: fd.getElementById('m-lenses')?.textContent?.trim(), umLens: hasUmLens });
+    f.remove();
+  }
+  const hintModel = JSON.stringify({
+    nodes: [{ id: 'a', label: 'Alpha' }, { id: 'b', label: 'Beta' }],
+    edges: [{ from: 'a', to: 'b', label: 'calls' }],
+    views: [{ id: 'v', nodeIds: ['a', 'b'] }],
+  });
+  for (const [label, vw, vh, cw, ch, ed, ctrl] of [
+    ['phone 375x667', 375, 667, 375, 667, false, true],
+    ['phone 360x640', 360, 640, 360, 640, false, true],
+    ['phone 331x568 editable', 331, 568, 331, 568, true, true],
+    ['phone 320x568', 320, 568, 320, 568, false, true],
+    ['phone 375x667 controls:false', 375, 667, 375, 667, false, false],
+    ['desktop 1200x800 narrow 400x400', 1200, 800, 400, 400, false, true],
+  ]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="m" style="width:${cw}px;height:${ch}px;position:relative"></div>`
+      + `<script type="module">import { render } from '${coreHref}'; window.__h = render(document.getElementById('m'), ${hintModel}, { hints: true, legend: true, controls: ${ctrl}, editable: ${ed}, ease: false });<\/script></body>`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !f.contentDocument.querySelector('.umlimator')?.shadowRoot?.querySelector('.hint'); i++) await wait(25);
+    await wait(50);
+    const fd = f.contentDocument, sr = fd.querySelector('.umlimator').shadowRoot;
+    sr.querySelector('.stage').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    await wait(40);
+    const h = sr.querySelector('.hint'), ctl = sr.querySelector('.ctl');
+    const hr = h.getBoundingClientRect(), cr = ctl?.getBoundingClientRect(), srR = sr.querySelector('.stage').getBoundingClientRect();
+    const { hitSh } = textHit(fd, sr, h);
+    check(`audit 92 [23]: render({ hints:true }) ${label} toast stays inside stage, clear of .ctl, and unoccluded`,
+      h.classList.contains('msg') && h.textContent === 'Already at the top' && hr.width > 0
+      && hr.left >= srR.left - 1 && hr.right <= srR.right + 1 && hr.top >= srR.top - 1 && hr.bottom <= srR.bottom + 1
+      && (!ctrl || (!!cr && clearOf(hr, cr))) && hitSh === h,
+      { label, hr: [hr.left, hr.top, hr.right, hr.bottom].map(Math.round), cr: cr && [cr.left, cr.top, cr.right, cr.bottom].map(Math.round), hitSh: hitSh?.tagName + '.' + hitSh?.className });
+    f.remove();
+  }
+
+  // audit 97 [23]: .um-pick line-kind menu clamps within .stage, avoids label crush, flips above bottom edge, scrolls internally on short viewports, and keeps stage.scrollTop at 0
+  const pickClassModel = JSON.stringify({
+    schemaVersion: 2,
+    nodes: [
+      { id: 'c1', type: 'uml.Class', label: 'Order' },
+      { id: 'c2', type: 'uml.Class', label: 'Payment' },
+      { id: 'c3', type: 'uml.Class', label: 'Invoice' },
+      { id: 'c4', type: 'uml.Class', label: 'Customer' },
+    ],
+    edges: [{ id: 'e1', type: 'uml.Association', from: 'c1', to: 'c2' }, { id: 'e2', type: 'uml.Dependency', from: 'c2', to: 'c3' }],
+    views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['c1', 'c2', 'c3', 'c4'], layout: { c1: [0, 0], c2: [1, 0], c3: [2, 1], c4: [3, 2] } }],
+  });
+  const pickCompModel = JSON.stringify({
+    schemaVersion: 2,
+    nodes: [
+      { id: 'a', type: 'uml.Component', label: 'Gateway' },
+      { id: 'b', type: 'uml.Component', label: 'Ledger' },
+    ],
+    edges: [{ id: 'ab', type: 'uml.Dependency', from: 'a', to: 'b' }],
+    views: [{ id: 'v', diagram: 'uml.component', nodeIds: ['a', 'b'], layout: { a: [0, 0], b: [2, 2] } }],
+  });
+  for (const [label, vw, vh, modJson, panX, arrowSteps, expectInternalScroll] of [
+    ['phone 360x384 uml.class right-bottom card', 360, 384, pickClassModel, 0, 4, false],
+    ['phone 375x384 uml.class panned left edge', 375, 384, pickClassModel, 420, 4, false],
+    ['short 900x160 uml.component 8-item scroll', 900, 160, pickCompModel, 0, 7, true],
+  ]) {
+    const f = document.createElement('iframe');
+    f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="m" style="width:${vw}px;height:${vh}px;position:relative"></div>`
+      + `<script type="module">import { render } from '${allHref}'; window.__h = render(document.getElementById('m'), ${modJson}, { editable: true, ease: false });<\/script></body>`;
+    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+    for (let i = 0; i < 400 && !f.contentWindow?.__h; i++) await wait(25);
+    await wait(50);
+    const fw = f.contentWindow, fd = f.contentDocument, h = fw.__h;
+    const sr = fd.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage');
+    if (panX) { st.dispatchEvent(new WheelEvent('wheel', { deltaX: panX, bubbles: true, cancelable: true })); await wait(40); }
+    const nodes = [...sr.querySelectorAll('.node')];
+    const target = panX ? nodes.reduce((a, b) => a.getBoundingClientRect().left < b.getBoundingClientRect().left ? a : b)
+      : nodes[nodes.length - 1];
+    const src = nodes.find(n => n !== target);
+    const tLabel = JSON.parse(modJson).nodes.find(n => n.id === target.dataset.id).label.toLowerCase();
+    h.select({ type: 'node', id: src.dataset.id, view: 'v' }); h.focus();
+    st.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', bubbles: true, composed: true, cancelable: true }));
+    for (const ch of tLabel) st.dispatchEvent(new KeyboardEvent('keydown', { key: ch, bubbles: true, composed: true, cancelable: true }));
+    st.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+    await wait(40);
+    const pick = sr.querySelector('.um-pick'), stR = st.getBoundingClientRect(), pr0 = pick && pick.getBoundingClientRect();
+    const btns = pick ? [...pick.querySelectorAll('button')] : [];
+    const crushed = btns.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => `${b.textContent}:${b.clientWidth}/${b.scrollWidth}`);
+    const scrollDuringOpen = st.scrollTop;
+    for (let i = 0; i < arrowSteps; i++) pick?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, composed: true, cancelable: true }));
+    await wait(30);
+    const lastBtn = btns[btns.length - 1], lr = lastBtn?.getBoundingClientRect(), pr = pick?.getBoundingClientRect();
+    const pickScroll = pick ? pick.scrollTop : 0, scrollAfterKeys = st.scrollTop;
+    pick?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+    await wait(30);
+    check(`audit 97 [23]: .um-pick (${label}) fits inside .stage without label crush or stage scroll`,
+      !!pick && !crushed.length && scrollDuringOpen === 0 && scrollAfterKeys === 0 && st.scrollTop === 0
+      && pr0.left >= stR.left + 6 && pr0.right <= stR.right - 6 && pr0.top >= stR.top + 6 && pr0.bottom <= stR.bottom - 6
+      && (!expectInternalScroll || pickScroll > 0) && lr.top >= pr.top - 1 && lr.bottom <= pr.bottom + 1,
+      { label, stR: [stR.left, stR.top, stR.right, stR.bottom].map(Math.round), pr0: pr0 && [pr0.left, pr0.top, pr0.right, pr0.bottom].map(Math.round),
+        crushed, scrollDuringOpen, scrollAfterKeys, pickScroll, lr: lr && [lr.top, lr.bottom].map(Math.round) });
+    h.destroy();
+    f.remove();
+  }
+} catch (err) {
+  out.fail.push('threw: ' + (err && err.stack || err));
+}
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

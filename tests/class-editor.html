@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- The class diagram editor host page (examples/class-editor.html, 1.11) in headless Chrome (tests/embed.py), in a frame:
+     an edit made in the properties panel reaches the host, which applies it and draws it; Undo and Redo give back the
+     models before and after; a refused edit changes nothing. Then examples/edit.html, the editing demo: a typed label goes
+     into its log as text (audit 17). -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>umlimator class editor test</title>
+<body style="margin:0">
+<iframe id="f" src="../examples/class-editor.html" style="width:1300px;height:900px;border:0"></iframe>
+<script type="module">
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const tick = () => new Promise(r => setTimeout(r, 50));
+try {
+  const f = document.getElementById('f'); await new Promise(r => f.addEventListener('load', r, { once: true }));
+  const w = f.contentWindow, d = f.contentDocument;
+  for (let i = 0; i < 100 && !(w.map && d.querySelector('.umlimator')); i++) await tick();
+  const sr = d.querySelector('.umlimator').shadowRoot, pick = s => sr.querySelector(s), all = s => [...sr.querySelectorAll(s)];
+  const rows = () => all('.node[data-id="order"] .c-row').map(x => x.textContent), log = () => [...d.querySelectorAll('#log li')].map(x => x.textContent);
+  check('the editor draws the class example: 10 elements, the package sales as a box (2.2), 8 lines, a legend', all('.node').length === 10 && all('.family').length === 1 && all('.edge-g').length === 8 && !!pick('.m-legend'));
+  const before = rows();
+  w.map.select({ type: 'node', id: 'order', view: 'domain' });
+  const row = pick('.um-editor [data-m="order.total"]');
+  row.value = '+ /total: Money [1]'; row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+  await tick();
+  check('a member edited as text: the host applies the transaction and the class shows it', rows().includes('+ /total: Money [1]') && log().length === 1 && /"op":"set"/.test(log()[0]), [rows(), log()]);
+  check('Undo is enabled once there is something to undo', !d.getElementById('undo').disabled && d.getElementById('redo').disabled);
+  d.getElementById('undo').click(); await tick();
+  check('Undo gives back the model before: the row as it was', JSON.stringify(rows()) === JSON.stringify(before) && !d.getElementById('redo').disabled, rows());
+  d.getElementById('redo').click(); await tick();
+  check('Redo applies it again', rows().includes('+ /total: Money [1]'), rows());
+  d.getElementById('apply').checked = false;
+  w.map.select({ type: 'node', id: 'order', view: 'domain' });
+  const r2 = pick('.um-editor [data-m="order.total"]'); r2.value = '+ /total: Money [0..1]';
+  r2.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })); await tick();
+  check('a refused edit changes nothing, and the log says so', rows().includes('+ /total: Money [1]') && /^refused /.test(log()[0]), [rows(), log()[0]]);
+  // examples/edit.html logs each change event: a label with markup in it is shown as typed, and nothing in it runs (audit 17)
+  const g = document.createElement('iframe'); g.style.cssText = 'width:1300px;height:900px;border:0'; g.src = '../examples/edit.html';
+  document.body.append(g); await new Promise(r => g.addEventListener('load', r, { once: true }));
+  const ew = g.contentWindow, ed = g.contentDocument;
+  for (let i = 0; i < 100 && !(ew.map && ed.querySelector('.umlimator')); i++) await tick();
+  const er = ed.querySelector('.umlimator').shadowRoot, label = 'Orders <v2> <img src=x onerror=window.pwned=1> & "co"';
+  ew.map.select({ type: 'node', id: 'module', view: ew.map.view }); ew.map.focus({ type: 'node', id: 'module', view: ew.map.view }); await tick();
+  er.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', bubbles: true, composed: true })); await tick();
+  const inp = er.activeElement; inp.value = label; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })); await tick(); await tick();
+  const li = ed.querySelector('#log li');
+  check('examples/edit.html: a typed label is logged as text, its markup neither parsed nor run', !!li && li.textContent.includes(JSON.stringify(label).slice(1, -1))
+    && !li.querySelector('img, v2') && ew.pwned === undefined, [li && li.innerHTML, ew.pwned]);
+  // audit 82 findings 31 & 32: phone & narrow layouts on both host pages (keep .ctl inside .stage and .um-editor clear of .ctl)
+  const settle = () => new Promise(r => setTimeout(r, 80));
+  const ctlFit = (doc) => {
+    const sr = doc.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage'), sR = st.getBoundingClientRect();
+    const btns = [...sr.querySelectorAll('.ctl button')].filter(b => b.offsetWidth > 0 && b.offsetHeight > 0);
+    const outBtns = btns.filter(b => { const r = b.getBoundingClientRect(); return r.left < sR.left - 1 || r.right > sR.right + 1 || r.top < sR.top - 1 || r.bottom > sR.bottom + 1; }).map(b => b.dataset.z);
+    const edBox = sr.querySelector('.um-editor'), cBox = sr.querySelector('.ctl');
+    const overlap = (a, b) => a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const eR = edBox?.getBoundingClientRect(), cR = cBox?.getBoundingClientRect(), mR = sr.querySelector('.minimap')?.getBoundingClientRect();
+    const hitBad = btns.filter(b => { const r = b.getBoundingClientRect(), h = sr.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !h || !cBox.contains(h); }).map(b => b.dataset.z);
+    return { mapW: Math.round(doc.getElementById('map').getBoundingClientRect().width), mapH: Math.round(doc.getElementById('map').getBoundingClientRect().height),
+      outBtns, edCtlOverlap: overlap(eR, cR), edMiniOverlap: overlap(eR, mR), hitBad };
+  };
+  for (const [vw, vh] of [[375, 812], [360, 640]]) {
+    g.style.width = vw + 'px'; g.style.height = vh + 'px'; await settle();
+    const r = ctlFit(ed);
+    check(`audit 82: editing host page at ${vw}x${vh} keeps full map width and all controls inside stage`, r.mapW >= vw - 2 && r.mapH >= 300 && !r.outBtns.length, r);
+  }
+  for (const [vw, vh] of [[375, 812], [360, 640], [900, 800], [1100, 800]]) {
+    f.style.width = vw + 'px'; f.style.height = vh + 'px'; await settle();
+    const r = ctlFit(d);
+    check(`audit 82: class-editor host page at ${vw}x${vh} keeps controls inside stage and .um-editor clear of controls`, !r.outBtns.length && !r.edCtlOverlap && !r.edMiniOverlap && !r.hitBad.length, r);
+  }
+  for (const [vw, vh] of [[1024, 768], [1280, 800], [1440, 900]]) {
+    f.style.width = vw + 'px'; f.style.height = vh + 'px'; await settle();
+    const r = ctlFit(d);
+    const sr = d.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage'), sR = st.getBoundingClientRect();
+    const edR = sr.querySelector('.um-editor')?.getBoundingClientRect(), cR = sr.querySelector('.ctl')?.getBoundingClientRect();
+    const lg = sr.querySelector('.m-legend'), lgOn = !!(lg && !lg.hidden && lg.offsetWidth > 0 && lg.offsetHeight > 0), lR = lgOn ? lg.getBoundingClientRect() : null;
+    const hit = (a, b) => !!(a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+    const lgEd = hit(lR, edR), lgCtl = hit(lR, cR);
+    const lgOut = !!(lR && (lR.left < sR.left - 1 || lR.right > sR.right + 1 || lR.top < sR.top - 1 || lR.bottom > sR.bottom + 1));
+    const wideMustShow = vw >= 1440 ? lgOn : true;
+    check(`audit 83 #30: class-editor desktop ${vw}x${vh} keeps .m-legend clear of .um-editor and .ctl`,
+      !r.outBtns.length && !r.edCtlOverlap && !r.edMiniOverlap && !r.hitBad.length && !lgEd && !lgCtl && !lgOut && wideMustShow,
+      { mapW: r.mapW, lgOn, lR, edR, cR, lgEd, lgCtl, lgOut, wideMustShow });
+  }
+  // audit 89 [22]: edit host page handles `edit` events when drilling into typed views
+  g.style.width = '1300px'; g.style.height = '900px'; await settle();
+  er.querySelector('.node[data-id="module"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await settle(); await settle();
+  const layersV = ew.map.view, nTypedBefore = ed.querySelectorAll('#log li').length;
+  ew.map.select({ type: 'node', id: 'pk-core', view: layersV }); await tick();
+  const lf = er.querySelector('.um-editor input[data-f="label"]');
+  lf.value = 'core_typed_edit'; lf.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+  const nTypedAfter = ed.querySelectorAll('#log li').length, coreTxt = er.querySelector('.node[data-id="pk-core"] text')?.textContent;
+  ew.dispatchEvent(new ew.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); await settle();
+  const coreAfterUndo = er.querySelector('.node[data-id="pk-core"] text')?.textContent;
+  ed.getElementById('apply').checked = false;
+  ew.map.select({ type: 'node', id: 'pk-core', view: layersV }); await tick();
+  const lf2 = er.querySelector('.um-editor input[data-f="label"]');
+  lf2.value = 'core_refused'; lf2.dispatchEvent(new Event('change', { bubbles: true })); await settle();
+  const refusedTxt = ed.querySelector('#log li')?.textContent || '', coreAfterRefuse = er.querySelector('.node[data-id="pk-core"] text')?.textContent;
+  check('audit 89 [22]: edit host page applies, undoes, and refuses typed-view edit events',
+    layersV === 'layers' && nTypedAfter > nTypedBefore && coreTxt === 'core_typed_edit'
+    && coreAfterUndo === 'core' && /^refused /.test(refusedTxt) && coreAfterRefuse === 'core',
+    { layersV, nTypedBefore, nTypedAfter, coreTxt, coreAfterUndo, refusedTxt, coreAfterRefuse });
+} catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

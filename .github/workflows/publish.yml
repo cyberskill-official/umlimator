@@ -1,0 +1,218 @@
+name: Publish to npm (OIDC)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+jobs:
+  # Publishing is gated on the full CI suite for this exact SHA.
+  ci:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    # Give this environment required reviewers (Settings > Environments) and name it in the npm trusted publisher,
+    # so a tag push alone cannot publish.
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.release_meta.outputs.version }}
+      npm_tag: ${{ steps.release_meta.outputs.npm_tag }}
+      major: ${{ steps.release_meta.outputs.major }}
+      should_update_floating: ${{ steps.release_meta.outputs.should_update_floating }}
+      skip_reason: ${{ steps.release_meta.outputs.skip_reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Run release integrity checks
+        run: |
+          node tools/bump-version.mjs --check
+          node tools/generate-schema.mjs --check
+          node --test tests/release.test.mjs tests/bundles.test.mjs tests/smoke.test.mjs tests/readme.test.mjs
+
+      - name: Fetch git tags for release verification
+        run: git fetch --tags --force origin
+
+      - name: Verify tag matches package.json version & tarball excludes repo-only paths
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { execFileSync } = require("child_process");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const expectedTag = "v" + pkg.version;
+            const headSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+            if (process.env.GITHUB_REF_TYPE === "tag") {
+              if (process.env.GITHUB_REF_NAME !== expectedTag) {
+                console.error("Tag", process.env.GITHUB_REF_NAME, "does not match package.json", expectedTag);
+                process.exit(1);
+              }
+            } else {
+              const tagSha = execFileSync("git", ["rev-parse", "--verify", `refs/tags/${expectedTag}^{commit}`], { encoding: "utf8" }).trim();
+              if (tagSha !== headSha) {
+                console.error(`workflow_dispatch requires existing tag ${expectedTag} on HEAD (${headSha}), found ${tagSha}`);
+                process.exit(1);
+              }
+            }
+          '
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            const raw = execFileSync("npm", ["pack", "--dry-run", "--json"], { encoding: "utf8" });
+            const parsed = JSON.parse(raw);
+            const first = Array.isArray(parsed) ? parsed[0] : Object.values(parsed || {})[0];
+            const files = first && Array.isArray(first.files) ? first.files.map((f) => String(f.path || "")) : [];
+            if (files.length === 0) {
+              console.error("ERROR: npm pack --dry-run --json produced an empty file list.");
+              process.exit(1);
+            }
+            const forbiddenRe = /^(?:docs|fixtures|scripts|examples|bench|notes|reviews|tests|packages|plugins|src|deploy|tools|engine|icons|\.github)(?:\/|$)|^action\.yml$|^umlimator(?:\.py)?$|(^|\/)(?:\.?evolve(?:\/|$)|\.DS_Store$)/i;
+            const leaked = files.filter((p) => forbiddenRe.test(p));
+            if (leaked.length > 0) {
+              console.error("ERROR: non-publishable repo path(s) leaked into npm tarball:", leaked);
+              process.exit(1);
+            }
+            console.log(`Tarball check passed: ${files.length} files, 0 forbidden paths.`);
+          '
+
+      - name: Smoke-test packed tarball in an isolated folder (Node + Chrome CLI)
+        run: |
+          TGZ=$(npm pack --pack-destination "$RUNNER_TEMP" | tail -n1)
+          node tools/smoke.mjs "$RUNNER_TEMP/$TGZ" --repo .
+
+      - name: Determine npm dist-tag & floating major tag policy
+        id: release_meta
+        run: |
+          node --input-type=module -e '
+            import { readFileSync, appendFileSync } from "node:fs";
+            import { execSync } from "node:child_process";
+            import { determineReleasePolicy } from "./tools/semver.mjs";
+
+            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+            const allTags = execSync("git tag -l \"v*.*.*\"", { encoding: "utf8" })
+              .split(/\r?\n/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+
+            const policy = determineReleasePolicy({
+              version: pkg.version,
+              publishConfigTag: pkg.publishConfig?.tag || "",
+              allTags,
+              refType: process.env.GITHUB_REF_TYPE || "",
+              refName: process.env.GITHUB_REF_NAME || "",
+            });
+
+            const outFile = process.env.GITHUB_OUTPUT;
+            if (outFile) {
+              appendFileSync(
+                outFile,
+                `version=${pkg.version}\nnpm_tag=${policy.npmTag}\nmajor=${policy.major}\nshould_update_floating=${policy.shouldUpdateFloating ? "true" : "false"}\nskip_reason=${policy.skipReason}\n`,
+              );
+            }
+            console.log(`Release policy: version=v${pkg.version} npm_tag=${policy.npmTag} major=${policy.major} should_update_floating=${policy.shouldUpdateFloating}`);
+          '
+
+      - name: Verify bundled npm supports OIDC Trusted Publishing (>= 11.5.1)
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            import { parseSemver, compareSemver } from "./tools/semver.mjs";
+            const ver = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
+            if (!parseSemver(ver) || compareSemver(ver, "11.5.1") < 0) {
+              console.error(`ERROR: npm >= 11.5.1 required for OIDC Trusted Publishing (found ${ver}).`);
+              process.exit(1);
+            }
+            console.log(`Bundled npm v${ver} satisfies >= 11.5.1 OIDC Trusted Publishing requirement.`);
+          '
+
+      - name: Refuse a commit that is not on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq .status)
+          case "$status" in
+            ahead|identical) echo "Commit is on main ($status)." ;;
+            *) echo "ERROR: ${GITHUB_SHA} is not an ancestor of main (compare status: $status)." >&2; exit 1 ;;
+          esac
+
+      - name: Publish @cyberskill/umlimator with provenance
+        env:
+          NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
+        run: npm publish --provenance --access public --tag "$NPM_TAG"
+
+  github-release:
+    needs: publish
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create GitHub Release from RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.publish.outputs.version }}
+          NPM_TAG: ${{ needs.publish.outputs.npm_tag }}
+        run: |
+          python3 -I - "$V" "$NPM_TAG" <<'PY'
+          import re, sys
+          v, npm_tag = sys.argv[1], sys.argv[2]
+          txt = open("RELEASE_NOTES.md", encoding="utf-8").read()
+          m = re.search(rf"^## v{re.escape(v)}\b([^\n]*)\n(.*?)(?=^## |\Z)", txt, re.M | re.S)
+          if not m:
+              sys.exit(f"::error::RELEASE_NOTES.md has no '## v{v}' section")
+          suffix = m.group(1).strip()
+          body = m.group(2).strip()
+          open("title.txt", "w").write(f"v{v} {suffix}".strip() if suffix else f"v{v}")
+          install = f'Install: `npm install @cyberskill/umlimator@{v}`, or `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v{v}"`.'
+          open("notes.md", "w").write(f"{install}\n\n{body}\n")
+          PY
+          pre=""
+          if [ "$NPM_TAG" != "latest" ]; then pre="--prerelease"; fi
+          if ! gh release view "v$V" > /dev/null 2>&1; then
+            gh release create "v$V" --verify-tag $pre --title "$(cat title.txt)" --notes-file notes.md
+          fi
+
+  update-floating-tag:
+    needs: publish
+    if: github.ref_type == 'tag' && needs.publish.outputs.should_update_floating == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Update floating major tag (${{ needs.publish.outputs.major }})
+        env:
+          MAJOR: ${{ needs.publish.outputs.major }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$MAJOR" "$TARGET_SHA"
+          git push origin "refs/tags/$MAJOR" --force

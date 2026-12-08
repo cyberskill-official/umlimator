@@ -1,0 +1,33 @@
+{
+  "name": "@cyberskill/umlimator-react",
+  "version": "2026.12.1",
+  "description": "Official zero-dependency, SSR-safe React 18/19 wrapper and hook for Umlimator diagrams.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "@cyberskill/umlimator": ">=2026.12.1"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": false },
+    "@cyberskill/umlimator": { "optional": false }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  }
+}

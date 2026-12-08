@@ -1,0 +1,42 @@
+{
+  "$schema": "../lib/umlimator.schema.json",
+  "title": "Card shapes",
+  "meta": { "project": "umlimator" },
+  "nodes": [
+    { "id": "shoppers", "label": "Shoppers", "kind": "person", "sublabel": "browse and buy", "what": "The people who use the shop: a `person` card is drawn as a person." },
+    { "id": "staff", "label": "Support staff", "kind": "user", "sublabel": "answer tickets", "what": "People outside the system: a `user` card is external, and drawn as a person." },
+    { "id": "storefront", "label": "Storefront", "kind": "frontend", "sublabel": "React single-page app", "what": "A `frontend` card: a browser app, its title bar and address field over the card." },
+    { "id": "app", "label": "Shop app", "kind": "mobile", "sublabel": "iOS and Android", "what": "A `mobile` card: a phone on its side." },
+    { "id": "desk", "label": "Back office", "kind": "frontend", "shape": "window", "sublabel": "desktop, staff only", "what": "Its own `shape`, a window: a card's `shape` wins over its kind." },
+    { "id": "api", "label": "Shop API", "kind": "backend", "sublabel": "FastAPI", "what": "A `backend` card: no shape says more, so it is a rounded box with its kind's mark." },
+    { "id": "cli", "label": "Admin CLI", "kind": "cli", "sublabel": "python3", "what": "A `cli` card: a terminal." },
+    { "id": "agent", "label": "Support agent", "kind": "agent", "sublabel": "drafts replies", "what": "An `agent` card: a robot (UML's non-human actor)." },
+    { "id": "orders", "label": "Orders", "kind": "database", "sublabel": "PostgreSQL", "what": "A `database` card: a cylinder." },
+    { "id": "queue", "label": "Order queue", "kind": "queue", "sublabel": "RabbitMQ", "what": "A `queue` card: a pipe, open where the work leaves." },
+    { "id": "policies", "label": "policies.md", "kind": "file", "sublabel": "refunds, warranty", "what": "A `file` card: a page with its corner folded (UML's artifact)." },
+    { "id": "pricing", "label": "Pricing", "kind": "module", "sublabel": "rules, discounts", "what": "A `module` (or `package`) card: a folder (UML's package)." },
+    { "id": "hosts", "label": "Hosts", "kind": "cloud", "sublabel": "two servers", "what": "A `cloud` card: a box seen in perspective (UML's node)." },
+    { "id": "fraud", "label": "Fraud check", "kind": "hook", "sublabel": "fires on its own", "what": "A hook: a hexagon." },
+    { "id": "payments", "label": "Payments", "kind": "external", "sublabel": "cards, refunds", "what": "Outside the system: an `external` card is dashed." }
+  ],
+  "edges": [
+    { "id": "browse", "from": "shoppers", "to": "storefront", "label": "browse, buy" },
+    { "id": "go", "from": "shoppers", "to": "app", "label": "on the go" },
+    { "id": "answer", "from": "staff", "to": "desk", "label": "answer" },
+    { "id": "checkout", "from": "storefront", "to": "api", "label": "checkout" },
+    { "id": "order", "from": "app", "to": "api", "label": "order" },
+    { "id": "manage", "from": "desk", "to": "api", "label": "manage" },
+    { "id": "jobs", "from": "cli", "to": "api", "label": "runs jobs" },
+    { "id": "save", "from": "api", "to": "orders", "label": "saves" },
+    { "id": "paid", "from": "api", "to": "queue", "label": "paid order" },
+    { "id": "charge", "from": "api", "to": "payments", "label": "charges" },
+    { "id": "price", "from": "api", "to": "pricing", "label": "prices" },
+    { "id": "check", "from": "api", "to": "fraud", "label": "checks", "kind": "triggers" },
+    { "id": "reply", "from": "queue", "to": "agent", "label": "tickets" },
+    { "id": "read", "from": "agent", "to": "policies", "label": "reads", "kind": "state" }
+  ],
+  "views": [
+    { "id": "shapes", "title": "Card shapes", "caption": "The one card-shape style: a shape for each kind that has one, a rounded box for the rest.",
+      "nodeIds": ["shoppers", "staff", "storefront", "app", "desk", "cli", "api", "orders", "queue", "payments", "pricing", "fraud", "agent", "policies", "hosts"] }
+  ]
+}

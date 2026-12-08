@@ -1,0 +1,58 @@
+{
+ "schemaVersion": 2,
+ "title": "Nested deployment scopes",
+ "root": "org-nested",
+ "nodes": [
+  {
+   "id": "s1",
+   "type": "org.Scope",
+   "label": "Global Cloud",
+   "props": {
+    "tone": "accent"
+   }
+  },
+  {
+   "id": "s2",
+   "type": "org.Scope",
+   "label": "EU Cluster",
+   "parent": "s1",
+   "props": {
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "m1",
+   "type": "org.Member",
+   "label": "Ingress",
+   "parent": "s2"
+  },
+  {
+   "id": "m2",
+   "type": "org.Member",
+   "label": "Worker",
+   "parent": "s2"
+  }
+ ],
+ "edges": [
+  {
+   "id": "l1",
+   "type": "org.Link",
+   "from": "m1",
+   "to": "m2",
+   "label": "forwards"
+  }
+ ],
+ "views": [
+  {
+   "id": "org-nested",
+   "title": "Concentric scopes",
+   "diagram": "org.nested",
+   "nodeIds": [
+    "s1",
+    "s2",
+    "m1",
+    "m2"
+   ]
+  }
+ ]
+}

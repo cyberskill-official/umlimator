@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "title": "Enterprise Architecture Landscape",
+  "skin": "editorial-light",
+  "grid": 4,
+  "root": "archimate-overview",
+  "nodes": [
+    { "id": "cap-orders", "type": "ea.Capability", "label": "Order Management", "props": { "layer": "strategy", "maturity": 4 } },
+    { "id": "proc-checkout", "type": "ea.BusinessProcess", "label": "Checkout Flow", "props": { "layer": "business" } },
+    { "id": "app-orders", "type": "ea.ApplicationComponent", "label": "Orders Service", "props": { "layer": "application" } },
+    { "id": "app-payments", "type": "ea.ApplicationComponent", "label": "Payments Gateway", "props": { "layer": "application" } },
+    { "id": "tech-k8s", "type": "ea.Node", "label": "EKS Cluster", "props": { "layer": "technology" } },
+    { "id": "cap-grp-core", "type": "ea.CapabilityGroup", "label": "Core Commerce" },
+    { "id": "cap-billing", "type": "ea.Capability", "label": "Billing & Settlement", "parent": "cap-grp-core", "props": { "maturity": 3 } },
+    { "id": "cap-fulfill", "type": "ea.Capability", "label": "Fulfillment", "parent": "cap-grp-core", "props": { "maturity": 5 } }
+  ],
+  "edges": [
+    { "id": "e1", "type": "ea.Realization", "from": "proc-checkout", "to": "cap-orders", "label": "realizes" },
+    { "id": "e2", "type": "ea.Serving", "from": "app-orders", "to": "proc-checkout", "label": "serves" },
+    { "id": "e3", "type": "ea.Flow", "from": "app-orders", "to": "app-payments", "label": "authorizes" },
+    { "id": "e4", "type": "ea.Serving", "from": "tech-k8s", "to": "app-orders", "label": "hosts" },
+    { "id": "e5", "type": "ea.Dependency", "from": "cap-billing", "to": "cap-fulfill", "label": "triggers" }
+  ],
+  "views": [
+    {
+      "id": "archimate-overview",
+      "title": "ArchiMate Layered Landscape",
+      "diagram": "ea.archimate",
+      "nodeIds": ["cap-orders", "proc-checkout", "app-orders", "app-payments", "tech-k8s"],
+      "edges": ["e1", "e2", "e3", "e4"]
+    },
+    {
+      "id": "capabilities",
+      "title": "Business Capability Heatmap",
+      "diagram": "ea.capability-map",
+      "parent": "archimate-overview",
+      "nodeIds": ["cap-grp-core", "cap-billing", "cap-fulfill"],
+      "edges": ["e5"]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+ "schemaVersion": 2,
+ "title": "ARR bridge waterfall",
+ "root": "waterfall",
+ "nodes": [
+  {
+   "id": "w1",
+   "type": "chart.Step",
+   "label": "Base ARR",
+   "props": {
+    "kind": "start",
+    "value": 100
+   }
+  },
+  {
+   "id": "w2",
+   "type": "chart.Step",
+   "label": "Expansion",
+   "props": {
+    "kind": "increase",
+    "value": 35
+   }
+  },
+  {
+   "id": "w3",
+   "type": "chart.Step",
+   "label": "Churn",
+   "props": {
+    "kind": "decrease",
+    "value": -15
+   }
+  },
+  {
+   "id": "w4",
+   "type": "chart.Step",
+   "label": "Ending ARR",
+   "props": {
+    "kind": "total",
+    "value": 120
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "waterfall",
+   "title": "ARR bridge",
+   "diagram": "chart.waterfall",
+   "nodeIds": [
+    "w1",
+    "w2",
+    "w3",
+    "w4"
+   ]
+  }
+ ]
+}

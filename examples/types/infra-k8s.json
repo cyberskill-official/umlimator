@@ -1,0 +1,103 @@
+{
+ "schemaVersion": 2,
+ "title": "Kubernetes architecture",
+ "root": "k8s",
+ "nodes": [
+  {
+   "id": "ns",
+   "type": "k8s.Namespace",
+   "label": "bookshop-prod"
+  },
+  {
+   "id": "ing",
+   "type": "k8s.Ingress",
+   "label": "shop-ingress",
+   "parent": "ns"
+  },
+  {
+   "id": "svc",
+   "type": "k8s.Service",
+   "label": "shop-api-svc",
+   "parent": "ns",
+   "props": {
+    "serviceType": "ClusterIP"
+   }
+  },
+  {
+   "id": "dep",
+   "type": "k8s.Deployment",
+   "label": "shop-api",
+   "parent": "ns",
+   "props": {
+    "replicas": 3,
+    "image": "shop-api:2.4"
+   }
+  },
+  {
+   "id": "hpa",
+   "type": "k8s.HPA",
+   "label": "shop-hpa",
+   "parent": "ns",
+   "props": {
+    "minReplicas": 2,
+    "maxReplicas": 12
+   }
+  },
+  {
+   "id": "pvc",
+   "type": "k8s.PVC",
+   "label": "catalog-pvc",
+   "parent": "ns",
+   "props": {
+    "size": "50Gi"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "k8s.RoutesTo",
+   "from": "ing",
+   "to": "svc",
+   "props": {
+    "port": 443
+   }
+  },
+  {
+   "id": "e2",
+   "type": "k8s.Selects",
+   "from": "svc",
+   "to": "dep",
+   "label": "selects"
+  },
+  {
+   "id": "e3",
+   "type": "k8s.Scales",
+   "from": "hpa",
+   "to": "dep",
+   "label": "scales"
+  },
+  {
+   "id": "e4",
+   "type": "k8s.Mounts",
+   "from": "dep",
+   "to": "pvc",
+   "label": "mounts"
+  }
+ ],
+ "views": [
+  {
+   "id": "k8s",
+   "title": "Kubernetes production",
+   "diagram": "infra.k8s",
+   "nodeIds": [
+    "ns",
+    "ing",
+    "svc",
+    "dep",
+    "hpa",
+    "pvc"
+   ]
+  }
+ ]
+}

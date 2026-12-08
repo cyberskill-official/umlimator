@@ -1,0 +1,46 @@
+{
+  "name": "@cyberskill/umlimator-hub",
+  "version": "2026.12.1",
+  "description": "Enterprise Federated Multi-Repo Architecture Atlas, IAM (SAML/OIDC/SCIM/RBAC/ABAC), BYOK KMS, Immutable SIEM Audit, and Air-Gapped Hub Server for Umlimator.",
+  "license": "SEE LICENSE IN ../../docs/compliance/LTS_POLICY.md",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./federation": {
+      "types": "./index.d.ts",
+      "default": "./src/federation.js"
+    },
+    "./storage": {
+      "types": "./index.d.ts",
+      "default": "./src/storage.js"
+    },
+    "./auth": {
+      "types": "./index.d.ts",
+      "default": "./src/auth.js"
+    },
+    "./security": {
+      "types": "./index.d.ts",
+      "default": "./src/security.js"
+    },
+    "./server": {
+      "types": "./index.d.ts",
+      "default": "./src/server.js"
+    }
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,183 @@
+const PUW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
+const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r?\n/g, ' ');
+
+function puwId(id) {
+  const s = PUW_STR(id);
+  return /^[A-Za-z_][\w.-]*$/.test(s) ? s : `"${PUW_SAFE(s)}"`;
+}
+
+function writePlantUml(model, viewId) {
+  const m = model && typeof model === 'object' ? model : {};
+  const arr = x => (Array.isArray(x) ? x : []);
+  const views = arr(m.views).filter(v => v && typeof v === 'object');
+  const view = viewId != null ? views.find(v => v.id === viewId) : views[0];
+  const diagram = (view && view.diagram) || '';
+  const title = (view && view.title) || m.title;
+
+  const nodeById = new Map();
+  for (const n of arr(m.nodes)) if (n && n.id != null) nodeById.set(n.id, n);
+  if (view) for (const n of arr(view.nodes)) if (n && n.id != null) nodeById.set(n.id, n);
+  const shownIds = view && Array.isArray(view.nodeIds) ? view.nodeIds : [...nodeById.keys()];
+  const shownSet = new Set(shownIds);
+  const nodes = shownIds.map(id => nodeById.get(id)).filter(Boolean);
+  const edgeById = new Map();
+  for (const e of arr(m.edges)) if (e && e.id != null) edgeById.set(e.id, e);
+  const edges = view && Array.isArray(view.edges)
+    ? view.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)).filter(Boolean)
+    : arr(m.edges).filter(e => e && shownSet.has(e.from) && shownSet.has(e.to));
+
+  const out = [`@startuml${view && view.id ? ' ' + view.id : ''}`];
+  if (title) out.push(`title ${PUW_SAFE(title)}`);
+
+  if (diagram.startsWith('c4.')) {
+    out.push('!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml');
+    const c4Nodes = nodes.filter(n => n.type !== 'uml.Comment');
+    const c4ShownSet = new Set(c4Nodes.map(n => n.id));
+    const childrenOf = new Map();
+    for (const n of c4Nodes) {
+      if (n.parent && c4ShownSet.has(n.parent) && n.parent !== n.id) {
+        if (!childrenOf.has(n.parent)) childrenOf.set(n.parent, []);
+        childrenOf.get(n.parent).push(n);
+      }
+    }
+    const emitC4 = (n, pad) => {
+      const p = n.props || {}, ext = p.external ? '_Ext' : '';
+      const sub = p.shape === 'cylinder' ? 'Db' : p.shape === 'pipe' ? 'Queue' : '';
+      const kids = childrenOf.get(n.id) || [];
+      if (kids.length) {
+        const bMacro = n.type === 'c4.DeploymentNode' ? 'Deployment_Node' : n.type === 'c4.Container' ? 'Container_Boundary' : 'System_Boundary';
+        out.push(`${pad}${bMacro}(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}") {`);
+        for (const k of kids) emitC4(k, pad + '  ');
+        out.push(`${pad}}`);
+        return;
+      }
+      if (n.type === 'c4.Person') {
+        out.push(`${pad}Person${ext}(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}", "${PUW_SAFE(p.description || '')}")`);
+      } else if (n.type === 'c4.SoftwareSystem') {
+        out.push(`${pad}System${sub}${ext}(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}", "${PUW_SAFE(p.description || '')}")`);
+      } else if (n.type === 'c4.Container' || n.type === 'c4.ContainerInstance') {
+        out.push(`${pad}Container${sub}${ext}(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}", "${PUW_SAFE(p.technology || '')}", "${PUW_SAFE(p.description || '')}")`);
+      } else if (n.type === 'c4.DeploymentNode') {
+        out.push(`${pad}Deployment_Node(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}", "${PUW_SAFE(p.technology || '')}", "${PUW_SAFE(p.description || '')}")`);
+      } else {
+        out.push(`${pad}Component${sub}${ext}(${puwId(n.id)}, "${PUW_SAFE(n.label || n.id)}", "${PUW_SAFE(p.technology || '')}", "${PUW_SAFE(p.description || '')}")`);
+      }
+    };
+    const roots = c4Nodes.filter(n => !n.parent || !c4ShownSet.has(n.parent));
+    for (const r of roots) emitC4(r, '');
+    for (const n of nodes.filter(x => x.type === 'uml.Comment')) {
+      const link = edges.find(e => (e.from === n.id || e.to === n.id) && (e.from === n.id ? c4ShownSet.has(e.to) : c4ShownSet.has(e.from)));
+      const target = link ? (link.from === n.id ? link.to : link.from) : '';
+      if (target) out.push(`note right of ${puwId(target)} : ${PUW_SAFE(n.label || '')}`);
+    }
+    for (const e of edges) {
+      if (e.type && e.type !== 'c4.Relationship') continue;
+      if (!c4ShownSet.has(e.from) || !c4ShownSet.has(e.to)) continue;
+      const p = e.props || {};
+      out.push(`Rel(${puwId(e.from)}, ${puwId(e.to)}, "${PUW_SAFE(e.label || '')}"${p.technology ? `, "${PUW_SAFE(p.technology)}"` : ''})`);
+    }
+  } else if (diagram === 'uml.sequence') {
+    for (const n of nodes) {
+      const st = n.props && Array.isArray(n.props.stereotypes) && n.props.stereotypes[0];
+      const kw = ['actor', 'boundary', 'control', 'entity', 'database', 'collections', 'queue'].includes(st) ? st : 'participant';
+      out.push(`${kw} "${PUW_SAFE(PUW_STR(n.label) || n.id)}" as ${puwId(n.id)}`);
+    }
+    for (const e of edges) {
+      if (e.type !== 'uml.Message') continue;
+      const sort = e.props && e.props.sort;
+      const arrow = sort === 'reply' ? '-->>' : sort === 'async' ? '->>' : '->';
+      if (sort === 'create') out.push(`create ${puwId(e.to)}`);
+      out.push(`${puwId(e.from)} ${arrow} ${puwId(e.to)}${PUW_STR(e.label) ? ' : ' + PUW_SAFE(e.label) : ''}`);
+    }
+  } else if (diagram === 'uml.state-machine') {
+    const kidsOf = new Map();
+    for (const n of nodes) {
+      const p = n.parent || '';
+      if (!kidsOf.has(p)) kidsOf.set(p, []);
+      kidsOf.get(p).push(n);
+    }
+    const emitState = (n, pad) => {
+      if (n.type === 'uml.Pseudostate' && n.props && n.props.kind === 'initial') return;
+      if (n.type === 'uml.FinalState') return;
+      if (n.type === 'uml.Pseudostate') {
+        out.push(`${pad}state ${n.id} <<${n.props && n.props.kind || 'choice'}>>`);
+        return;
+      }
+      const sub = kidsOf.get(n.id) || [];
+      const regs = arr(n.members).filter(m => m.type === 'uml.Region');
+      if (sub.length || regs.length) {
+        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${n.id} {`);
+        for (const s of sub) emitState(s, pad + '  ');
+        for (const r of regs) for (const s of kidsOf.get(r.id) || []) emitState(s, pad + '  ');
+        out.push(`${pad}}`);
+      } else {
+        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
+      }
+      const p = n.props || {};
+      for (const k of ['entry', 'do', 'exit']) if (p[k]) out.push(`${pad}${n.id} : ${k} / ${PUW_SAFE(p[k])}`);
+    };
+    for (const n of kidsOf.get('') || []) emitState(n, '');
+    const starName = id => {
+      const n = nodeById.get(id);
+      if (!n) return id;
+      if (n.type === 'uml.FinalState' || (n.type === 'uml.Pseudostate' && n.props && n.props.kind === 'initial')) return '[*]';
+      return id;
+    };
+    for (const e of edges) {
+      out.push(`${starName(e.from)} --> ${starName(e.to)}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`);
+    }
+  } else if (diagram === 'uml.activity') {
+    for (const n of nodes) {
+      if (n.type === 'uml.InitialNode') out.push('start');
+      else if (n.type === 'uml.ActivityFinalNode') out.push('stop');
+      else if (n.type === 'uml.FlowFinalNode') out.push('end');
+      else if (n.type === 'uml.Action') out.push(`:${PUW_SAFE(n.label || n.id)};`);
+    }
+  } else if (diagram === 'uml.component') {
+    for (const n of nodes) {
+      if (n.type === 'uml.Interface') out.push(`interface "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
+      else if (n.type === 'uml.Package') out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${n.id} { }`);
+      else out.push(`component "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
+    }
+    for (const e of edges) {
+      out.push(`${e.from} ..> ${e.to}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`);
+    }
+  } else {
+    // uml.class or generic map
+    const visChar = { public: '+', private: '-', protected: '#', package: '~' };
+    for (const n of nodes) {
+      if (n.type === 'uml.Package') { out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${n.id}`); continue; }
+      const kw = n.type === 'uml.Interface' ? 'interface' : n.type === 'uml.Enumeration' ? 'enum' : n.props && n.props.isAbstract ? 'abstract class' : 'class';
+      const st = n.props && Array.isArray(n.props.stereotypes) && n.props.stereotypes[0] ? ` <<${n.props.stereotypes[0]}>>` : '';
+      const ms = arr(n.members);
+      if (!ms.length) {
+        out.push(`${kw} "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}${st}`);
+      } else {
+        out.push(`${kw} "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}${st} {`);
+        for (const mem of ms) {
+          const p = mem.props || {}, v = visChar[p.visibility] || '';
+          if (mem.type === 'uml.EnumerationLiteral') out.push(`  ${mem.label}`);
+          else if (mem.type === 'uml.Operation') {
+            const ps = arr(p.parameters).map(a => `${a.name}${a.valueType ? ': ' + a.valueType : ''}`).join(', ');
+            out.push(`  ${v}${mem.label}(${ps})${p.returnType ? ': ' + p.returnType : ''}`);
+          } else {
+            out.push(`  ${v}${mem.label}${p.valueType ? ': ' + p.valueType : ''}`);
+          }
+        }
+        out.push('}');
+      }
+    }
+    for (const e of edges) {
+      const arrow = e.type === 'uml.Generalization' ? '--|>' : e.type === 'uml.InterfaceRealization' ? '..|>' : e.type === 'uml.Dependency' ? '..>' : '-->';
+      const ends = (e.props && e.props.ends) || {};
+      const c1 = ends.from && ends.from.multiplicity ? ` "${ends.from.multiplicity}"` : '';
+      const c2 = ends.to && ends.to.multiplicity ? `"${ends.to.multiplicity}" ` : '';
+      out.push(`${puwId(e.from)}${c1} ${arrow} ${c2}${puwId(e.to)}${PUW_STR(e.label) ? ' : ' + PUW_SAFE(e.label) : ''}`);
+    }
+  }
+
+  out.push('@enduml', '');
+  return out.join('\n');
+}
+
+export { writePlantUml };

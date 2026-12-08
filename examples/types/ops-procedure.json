@@ -1,0 +1,80 @@
+{
+ "schemaVersion": 2,
+ "title": "Production release SOP",
+ "root": "procedure",
+ "nodes": [
+  {
+   "id": "st1",
+   "type": "ops.Stage",
+   "label": "Pre-flight",
+   "props": {
+    "order": 1,
+    "gate": "Lead Approval"
+   }
+  },
+  {
+   "id": "s1",
+   "type": "ops.Step",
+   "label": "Run Smoke Suite",
+   "parent": "st1",
+   "props": {
+    "stepNumber": "1.1",
+    "automated": true,
+    "owner": "CI"
+   }
+  },
+  {
+   "id": "g1",
+   "type": "ops.Gate",
+   "label": "Change Freeze Check",
+   "parent": "st1",
+   "props": {
+    "owner": "Release Mgr"
+   }
+  },
+  {
+   "id": "s2",
+   "type": "ops.Step",
+   "label": "Canary Rollout",
+   "props": {
+    "stepNumber": "2.1",
+    "owner": "SRE",
+    "rollback": "Revert Helm"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ops.Next",
+   "from": "s1",
+   "to": "g1"
+  },
+  {
+   "id": "e2",
+   "type": "ops.Next",
+   "from": "g1",
+   "to": "s2"
+  },
+  {
+   "id": "e3",
+   "type": "ops.Rollback",
+   "from": "s2",
+   "to": "s1",
+   "label": "abort"
+  }
+ ],
+ "views": [
+  {
+   "id": "procedure",
+   "title": "Production release SOP",
+   "diagram": "ops.procedure",
+   "nodeIds": [
+    "st1",
+    "s1",
+    "g1",
+    "s2"
+   ]
+  }
+ ]
+}

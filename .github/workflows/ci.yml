@@ -1,0 +1,508 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"  # weekly: a logo source that changed shows up here, not in someone's picture
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SB: https://raw.githubusercontent.com/EricTechPro/super-board/d0b7d5a/skills/visual  # pinned upstreams (THIRD_PARTY_NOTICES.md)
+  SD: https://raw.githubusercontent.com/caru-ini/stack-diagram/30cbbb7/skills/stack-diagram/scripts
+  MODDLE: bpmn-moddle@10.3.1 moddle@8.2.1 moddle-xml@12.3.2 min-dash@5.1.0 saxen@11.2.0  # the BPMN XML adapter's library, each of its five packages pinned (notes/milestone-4b.md decision 24)
+
+jobs:
+  # Always runs in full so PRs, pushes to main, weekly checks, and publish.yml tag builds verify this exact SHA.
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.g.outputs.full }}
+    steps:
+      - id: g
+        run: echo "full=yes" | tee -a "$GITHUB_OUTPUT"
+
+  # lib/ is what src/ builds, schema & CalVer parity hold, and each source imports what it uses (under 1 min)
+  build:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4  # npx's download of the pinned compiler: the same version's package, which npm checks against its integrity hash
+        with:
+          path: ~/.npm
+          key: npm-tsc-typescript@5.9.3
+
+      - name: Version parity, JSON Schema, lib/ bundles, and static source import check
+        run: |
+          node tools/bump-version.mjs --check
+          node tools/generate-schema.mjs --check
+          node tools/build.mjs
+          git diff --exit-code lib || { echo "::error::lib/ is not what src/ builds: run npm run build and commit it"; exit 1; }
+          s=0; npx --yes -p typescript@5.9.3 tsc --allowJs --checkJs --noEmit --skipLibCheck --noUnusedLocals --target es2022 --module es2022 \
+            --moduleResolution bundler --lib es2023,dom,dom.iterable $(find src -name '*.js') > /tmp/tsc.txt || s=$?
+          [ "$s" = 0 ] || [ "$s" = 2 ] || { cat /tmp/tsc.txt; echo "::error::tsc did not run (exit $s)"; exit 1; }
+          python3 -I - <<'PY'
+          import re, sys
+          bad = []  # a name no source declares or imports, an import from a file that does not export it, an assignment to an import, an import nothing uses
+          for l in open("/tmp/tsc.txt"):
+              m = re.match(r"(.+?)\((\d+),\d+\): error (TS\d+): ", l)
+              if m and (m[3] in ("TS2304", "TS2552", "TS2632", "TS2305", "TS2307", "TS2459") or m[3] in ("TS6133", "TS6192") and open(m[1]).read().split("\n")[int(m[2]) - 1].startswith("import ")):
+                  bad.append(l.strip())
+          print("\n".join(bad) or "every source imports what it uses")
+          sys.exit(1 if bad else 0)
+          PY
+
+  # layout() in Node: the whole node --test suite but the timed tests, its files split in two by Node's own --test-shard
+  node:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24  # --test-skip-pattern (22.1+) in the node --test steps
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-moddle-${{ env.MODDLE }}
+
+      - name: bpmn-moddle for the BPMN XML adapter's tests, in a scratch folder
+        run: npm install --no-save --prefix "$RUNNER_TEMP/moddle" $MODDLE
+
+      - name: A reporter that lists the test files a run loaded (the job shards compares the lists)
+        run: |
+          cat > "$RUNNER_TEMP/files.mjs" <<'JS'
+          import { relative } from "node:path";
+          export default async function* files(source) {
+            const seen = new Set();
+            for await (const e of source) if (e.data?.file) seen.add(relative(process.cwd(), e.data.file));
+            yield [...seen].sort().join("\n") + "\n";
+          }
+          JS
+
+      - name: layout() draws the benchmark views as recorded, with no DOM (Node; shard ${{ matrix.shard }} of 2 of the test files)
+        env:
+          UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
+        run: |
+          node --test --test-shard=${{ matrix.shard }}/2 --test-skip-pattern='\(timed\)' \
+            --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
+          mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/node-${{ matrix.shard }}.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: files-node-${{ matrix.shard }}
+          path: ${{ runner.temp }}/list
+          retention-days: 1
+          overwrite: true
+
+  # the tests whose titles end "(timed)" assert a CPU or wall time (P1, linear time): one file at a time
+  timed:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-moddle-${{ env.MODDLE }}
+
+      - name: bpmn-moddle for the BPMN XML adapter's tests, in a scratch folder
+        run: npm install --no-save --prefix "$RUNNER_TEMP/moddle" $MODDLE
+
+      - name: A reporter that lists the test files a run loaded
+        run: |
+          cat > "$RUNNER_TEMP/files.mjs" <<'JS'
+          import { relative } from "node:path";
+          export default async function* files(source) {
+            const seen = new Set();
+            for await (const e of source) if (e.data?.file) seen.add(relative(process.cwd(), e.data.file));
+            yield [...seen].sort().join("\n") + "\n";
+          }
+          JS
+
+      - name: The timed tests hold their budgets, run one file at a time (shard ${{ matrix.shard }} of 3 of the test files)
+        env:
+          UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
+        run: |
+          node --test --test-shard=${{ matrix.shard }}/3 --test-concurrency=1 --test-name-pattern='\(timed\)' \
+            --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
+          mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/timed-${{ matrix.shard }}.txt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: files-timed-${{ matrix.shard }}
+          path: ${{ runner.temp }}/list
+          retention-days: 1
+          overwrite: true
+
+  shards:
+    needs: [gate, node, timed]
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: files-*
+          merge-multiple: true
+          path: lists
+
+      - name: Each test file ran in exactly one node shard and in exactly one timed shard, and both splits hold every file
+        run: |
+          python3 -I - <<'PY'
+          import collections, pathlib, sys
+          split = collections.defaultdict(list)
+          for f in sorted(pathlib.Path("lists").glob("*.txt")):
+              split[f.stem.rsplit("-", 1)[0]].append(set(f.read_text().split()))
+          bad = []
+          for name, n in (("node", 2), ("timed", 3)):
+              got = split.get(name, [])
+              twice = collections.Counter(x for s in got for x in s)
+              if len(got) != n:
+                  bad.append(f"{name}: {len(got)} of its {n} shards reported their files")
+              bad += [f"{name}: {x} ran in {k} shards" for x, k in twice.items() if k > 1]
+          a, b = set().union(*split.get("node", [set()])), set().union(*split.get("timed", [set()]))
+          bad += [f"only the node shards ran {x}" for x in sorted(a - b)] + [f"only the timed shards ran {x}" for x in sorted(b - a)]
+          if not a:
+              bad.append("no test file reported")
+          print("\n".join(bad) or f"{len(a)} test files, each in one node shard and one timed shard")
+          sys.exit(1 if bad else 0)
+          PY
+
+  examples:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/umlimator/icons
+          key: icons-${{ github.job }}-${{ hashFiles('icons/manifest.json') }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The integration fixture renders and its layout check is clean
+        run: |
+          python3 umlimator.py render tests/fixtures/integration.json --out /tmp/integration.html --no-check
+          python3 umlimator.py check /tmp/integration.html --expand | tee /tmp/check.json
+          python3 -I -c "import json, re; s = open('/tmp/check.json').read(); d = json.loads(s[s.find('{'):]); p = d['problems']; maps = ('context', 'system', 'trips', 'fleet', 'ride-end', 'overview', 'api', 'checkout', 'dock-feed', 'demand', 'help'); assert not d['errors'] and all(q.endswith(' cross') and re.match(r'view ([^:\s]+)', q).group(1) not in maps for q in p) and len(p) <= 21, (p, d['errors'])"
+
+      - name: The other examples render and their layout checks are clean, in the browser and in Node
+        run: |
+          for m in examples/*.json; do
+            n=$(basename "$m" .json)
+            python3 umlimator.py render "$m" --out "/tmp/$n.html" --no-check
+            x=0; case "$n" in fulfil-activity) x=4;; order-states) x=2;; bookshop-c4) x=8;; bookshop-data-flow) x=2;; bookshop-gcp) x=1;; bookshop-azure) x=2;; bookshop-order-to-shipment) x=5;; bookshop-aws) x=2;; bookshop-atlas) x=26;; esac
+            python3 umlimator.py check "/tmp/$n.html" --expand > "/tmp/$n.json"
+            python3 -I -c "import json, sys; s = open(sys.argv[1]).read(); d = json.loads(s[s.find('{'):]); p = d['problems']; assert d['checked'] and not d['errors'] and all(q.endswith(' cross') for q in p) and len(p) <= int(sys.argv[2]), (sys.argv[1], p, d['errors'])" "/tmp/$n.json" "$x"
+          done
+          node examples/layout.mjs
+
+  cli:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The CLI's diff, drift, timelapse, mcp and pdf tests (shard ${{ matrix.shard }} of 5)
+        env:
+          UMLIMATOR_TEST_SHARD: ${{ matrix.shard }}/5
+        run: python3 tests/cli.py
+
+  embed:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: render() embedded in a plain page reports its events and follows update() and destroy() (shard ${{ matrix.shard }} of 3)
+        env:
+          UMLIMATOR_TEST_SHARD: ${{ matrix.shard }}/3
+        run: python3 tests/embed.py
+
+  browser:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The CLI parses on Python 3.9, the oldest the README and map-repo skill name
+        run: docker run --rm -v "$PWD:/w" -w /w python:3.9-slim sh -c 'python -m py_compile umlimator*.py plugins/umlimator/skills/map-repo/scripts/*.py'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm/_cacache
+          key: npm-cacache-ajv-cli@5
+
+      - name: The MCP server's page in headless Chrome says what it shows
+        run: python3 tests/mcp.py
+
+      - name: Every example model is valid under the model's JSON Schema
+        run: npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors -s lib/umlimator.schema.json -d "examples/*.json"
+
+      - name: The Claude Code plugin manifests parse, its skills describe themselves, and map-repo runs from its pinned commit
+        run: |
+          python3 -I - <<'PY'
+          import json, pathlib, re, sys
+          market = json.load(open(".claude-plugin/marketplace.json"))
+          for p in market["plugins"]:
+              json.load(open(pathlib.Path(p["source"]) / ".claude-plugin" / "plugin.json"))
+          for s in pathlib.Path("plugins").glob("*/skills/*/SKILL.md"):
+              m = re.match(r"---\n(.*?)\n---\n", s.read_text(encoding="utf-8"), re.S)
+              meta = dict(line.split(":", 1) for line in (m.group(1).splitlines() if m else []) if ":" in line)
+              if not (meta.get("name", "").strip() and meta.get("description", "").strip()):
+                  sys.exit(f"{s}: its frontmatter needs a name and a description")
+          print(f"{len(market['plugins'])} plugin(s), manifests and skills ok")
+          PY
+          python3 plugins/umlimator/skills/map-repo/scripts/cli.py --help > /tmp/cli-help
+          python3 -I - <<'PY'
+          import os, pathlib, re, sys
+          has = set(re.search(r"\{([\w,-]+)\}", open("/tmp/cli-help").read()).group(1).split(","))
+          said = set(re.findall(r"(?:\bcli|umlimator\.py) ([a-z][\w-]*)", open("plugins/umlimator/skills/map-repo/SKILL.md", encoding="utf-8").read()))
+          if said - has:
+              sys.exit(f"map-repo's SKILL.md names commands its pinned CLI lacks: {', '.join(sorted(said - has))}")
+          print(f"map-repo's commands ({', '.join(sorted(said))}) are all in its pinned CLI")
+          ref = re.search(r'REF, SHA = "([^"]+)"', open("plugins/umlimator/skills/map-repo/scripts/cli.py", encoding="utf-8").read()).group(1)
+          cache = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "umlimator" / "cli" / ref
+          if '[sys.executable, "-I", "-c", run' not in (cache / "umlimator.py").read_text(encoding="utf-8"):
+              sys.exit(f"map-repo's pinned CLI ({ref}) runs the engine without -I: re-pin it to a release that has it (2026.12.1 or later)")
+          print(f"map-repo's pinned CLI ({ref}) runs the engine with -I")
+          PY
+
+      - name: The imported fixture matches what import writes from its Structurizr source
+        run: |
+          python3 umlimator.py import tests/fixtures/integration.dsl --out /tmp/integration-c4.json
+          diff tests/fixtures/integration-c4.json /tmp/integration-c4.json \
+            || { echo "::error::tests/fixtures/integration-c4.json is not what import writes from tests/fixtures/integration.dsl: import it again and commit it"; exit 1; }
+
+      - name: umlimator.py pack fetches a synthetic icon pack cleanly and render never downloads icons
+        run: python3 tests/packs.py
+
+      - name: The diff Action's comment step, release workflows, and map-repo's CLI pass stand-in checks
+        run: python3 tests/steps.py
+
+      - name: The diff Action pictures what a pull request changes in the example models (a dry run)
+        if: github.event_name == 'pull_request'
+        uses: ./
+        with:
+          models: examples/*.json
+          comment: false
+
+  outcomes:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: When something goes wrong, the CLI says so and leaves the previous output
+        run: python3 tests/outcomes.py
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-moddle-${{ env.MODDLE }}
+
+      - name: bpmn-moddle for the BPMN XML adapter's tests, in a scratch folder
+        run: npm install --no-save --prefix "$RUNNER_TEMP/moddle" $MODDLE
+
+      - name: The CLI's import reads a sample of each format into a valid, clean model
+        env:
+          UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
+        run: python3 tests/import.py
+
+  bench:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/umlimator/icons
+          key: icons-${{ github.job }}-${{ hashFiles('icons/manifest.json') }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The copied files are upstream's, unmodified
+        if: matrix.shard == 1
+        run: |
+          curl -fsSL "$SB/scripts/visual.py" -o engine/scripts/visual.py
+          curl -fsSL "$SB/references/schema.md" -o engine/references/schema.md
+          curl -fsSL "$SB/references/sections.md" -o engine/references/sections.md
+          curl -fsSL "$SD/fetch_icons.py" -o tools/fetch_icons.py
+          git diff --exit-code engine/scripts engine/references tools
+
+      - name: Upstream changed a copied file since its pin (a warning, time to sync)
+        if: matrix.shard == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          moved() { gh api "repos/$1/compare/$2...HEAD" --jq '.files[].filename' | grep -xE "$3" || true; }
+          for f in $(moved EricTechPro/super-board d0b7d5a 'skills/visual/(assets/template.html|scripts/visual.py|references/.*)'; moved caru-ini/stack-diagram 30cbbb7 'skills/stack-diagram/scripts/fetch_icons.py'); do
+            echo "::warning::upstream changed $f since its pin"
+          done
+
+      - name: Every brand logo still downloads and matches its pinned sha256
+        if: matrix.shard == 1
+        run: |
+          export UMLIMATOR_ICON_CACHE="$RUNNER_TEMP/icons-fresh"
+          python3 -I - <<'PY'
+          import importlib.util, json, sys
+          spec = importlib.util.spec_from_file_location("u", "umlimator.py"); u = importlib.util.module_from_spec(spec); spec.loader.exec_module(u)
+          man = json.load(open("icons/manifest.json"))
+          bad = [k for k, e in man.items() if e["source"] != "lucide" and not e.get("pack") and e.get("render") != "cache" and u.icon_bytes(e) is None]
+          print(f"{sum(1 for e in man.values() if e['source'] != 'lucide') - len(bad)} logos ok; failed: {bad}")
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: The benchmark models lay out as recorded, the same on every run, and in time (shard ${{ matrix.shard }} of 2)
+        run: |
+          models=$(python3 -I - ${{ matrix.shard }} 2 <<'PY'
+          import importlib.util, json, pathlib, sys
+          k, n = map(int, sys.argv[1:])
+          s = importlib.util.spec_from_file_location("bench", "bench/bench.py"); b = importlib.util.module_from_spec(s); s.loader.exec_module(b)
+          paths = sorted(pathlib.Path("bench/models").glob("*.json"))
+          views = {p.stem: len(b.bench_views(json.loads(p.read_text()))) for p in paths}
+          load, shard = [0] * n, {}
+          for x in sorted(views, key=lambda x: (-views[x], x)):
+              i = load.index(min(load)); load[i] += views[x]; shard[x] = i + 1
+          assert len(views) == len(paths) and sorted(shard) == sorted(views), "a model in no shard"
+          print(",".join(x for x in views if shard[x] == k))
+          PY
+          )
+          [ -n "$models" ] || { echo "::error::shard ${{ matrix.shard }} of the bench has no model"; exit 1; }
+          echo "models: $models"
+          python3 bench/bench.py --models "$models" --runs 2 --timeout 300 --check-determinism --expect bench/expected.json --max-ms m50=8000,b26=3000
+
+  docs:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: The documentation site builds, with no dead links
+        run: |
+          npm ci --prefix docs
+          npm --prefix docs run build
+          node --test tests/site.test.mjs
+
+  check:
+    needs: [gate, build, node, timed, shards, examples, cli, embed, browser, outcomes, bench, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check job succeeded
+        run: |
+          [ "${{ needs.gate.result }}" = success ] || { echo "::error::the gate job ended: ${{ needs.gate.result }}"; exit 1; }
+          for r in ${{ join(needs.*.result, ' ') }}; do [ "$r" = success ] || { echo "::error::a check job ended: $r"; exit 1; }; done

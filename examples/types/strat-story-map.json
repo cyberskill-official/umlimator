@@ -1,0 +1,101 @@
+{
+ "schemaVersion": 2,
+ "title": "Backlog story map",
+ "root": "story-map",
+ "nodes": [
+  {
+   "id": "act1",
+   "type": "strat.Activity",
+   "label": "Browse Catalog"
+  },
+  {
+   "id": "act2",
+   "type": "strat.Activity",
+   "label": "Checkout"
+  },
+  {
+   "id": "tsk1",
+   "type": "strat.Task",
+   "label": "Filter Books",
+   "parent": "act1"
+  },
+  {
+   "id": "tsk2",
+   "type": "strat.Task",
+   "label": "Pay by Card",
+   "parent": "act2"
+  },
+  {
+   "id": "rel1",
+   "type": "strat.Release",
+   "label": "MVP",
+   "props": {
+    "order": 0
+   }
+  },
+  {
+   "id": "rel2",
+   "type": "strat.Release",
+   "label": "v1.1",
+   "props": {
+    "order": 1
+   }
+  },
+  {
+   "id": "s1",
+   "type": "strat.Story",
+   "label": "Author Filter",
+   "parent": "tsk1",
+   "props": {
+    "release": "MVP",
+    "points": 3
+   }
+  },
+  {
+   "id": "s2",
+   "type": "strat.Story",
+   "label": "Stripe Checkout",
+   "parent": "tsk2",
+   "props": {
+    "release": "MVP",
+    "points": 5
+   }
+  },
+  {
+   "id": "s3",
+   "type": "strat.Story",
+   "label": "Saved Cards",
+   "parent": "tsk2",
+   "props": {
+    "release": "v1.1",
+    "points": 3
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "type": "strat.Dependency",
+   "from": "s1",
+   "to": "s2"
+  }
+ ],
+ "views": [
+  {
+   "id": "story-map",
+   "title": "Backlog story map",
+   "diagram": "strat.story-map",
+   "nodeIds": [
+    "act1",
+    "act2",
+    "tsk1",
+    "tsk2",
+    "rel1",
+    "rel2",
+    "s1",
+    "s2",
+    "s3"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "umlimator",
+  "version": "2026.12.1",
+  "description": "Maps a codebase as a layered, clickable architecture map: reads the repository, writes a C4-style model, renders it to one HTML page with stills, and fixes what the layout check reports.",
+  "author": {
+    "name": "CyberSkill",
+    "url": "https://github.com/cyberskill-official"
+  },
+  "homepage": "https://github.com/cyberskill-official/umlimator",
+  "repository": "https://github.com/cyberskill-official/umlimator",
+  "license": "MIT",
+  "keywords": ["architecture", "diagram", "c4", "map"]
+}

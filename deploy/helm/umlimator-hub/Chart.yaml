@@ -1,0 +1,13 @@
+apiVersion: v2
+name: umlimator-hub
+description: Air-Gapped Enterprise Architecture Hub for Umlimator (Federated Atlas, IAM/SCIM, BYOK KMS, SIEM Audit)
+type: application
+version: 2026.12.1
+appVersion: "2026.12.1"
+keywords:
+  - umlimator
+  - enterprise-architecture
+  - airgap
+  - zero-trust
+maintainers:
+  - name: CyberSkill

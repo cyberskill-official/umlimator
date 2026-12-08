@@ -1,0 +1,67 @@
+name: supply-chain
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+concurrency:
+  group: supply-chain-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sbom-and-wcag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run @cyberskill/umlimator-hub offline test suite
+        run: node --test packages/hub/test/*.test.mjs
+
+      - name: Generate CycloneDX 1.5 & SPDX 2.3 SBOMs
+        run: |
+          mkdir -p dist/sbom
+          node tools/sbom.mjs --format cyclonedx --out dist/sbom/umlimator.cdx.json
+          node tools/sbom.mjs --format spdx --out dist/sbom/umlimator.spdx.json
+
+      - name: Run WCAG 2.2 AA/AAA conformance audit
+        run: node tools/wcag-audit.mjs
+
+      - name: Package release bundle & compute SHA-256 checksums
+        run: |
+          mkdir -p dist/release
+          tar -czf dist/release/umlimator-core-and-hub.tar.gz lib/ packages/hub/ deploy/ docs/compliance/ package.json LICENSE
+          (cd dist/release && sha256sum umlimator-core-and-hub.tar.gz > SHA256SUMS.txt)
+          cat dist/release/SHA256SUMS.txt
+
+      - name: Upload SBOM & release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: umlimator-supply-chain-artifacts
+          path: |
+            dist/sbom/
+            dist/release/
+          retention-days: 30
+
+      - name: Attest SLSA Level 3 build provenance for release archive
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/release/umlimator-core-and-hub.tar.gz
+            dist/sbom/umlimator.cdx.json
+            dist/sbom/umlimator.spdx.json

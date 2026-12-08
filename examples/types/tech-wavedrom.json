@@ -1,0 +1,68 @@
+{
+ "schemaVersion": 2,
+ "title": "AXI-style timing waveform",
+ "root": "wavedrom",
+ "nodes": [
+  {
+   "id": "s1",
+   "type": "tech.Signal",
+   "label": "clk",
+   "props": {
+    "wave": "p...."
+   }
+  },
+  {
+   "id": "s2",
+   "type": "tech.Signal",
+   "label": "valid",
+   "props": {
+    "wave": "01..0"
+   }
+  },
+  {
+   "id": "s3",
+   "type": "tech.Signal",
+   "label": "ready",
+   "props": {
+    "wave": "0.1.0"
+   }
+  },
+  {
+   "id": "s4",
+   "type": "tech.Signal",
+   "label": "data",
+   "props": {
+    "wave": "x==.x",
+    "data": [
+     "HDR",
+     "PAY"
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "t1",
+   "type": "tech.Trigger",
+   "from": "s2",
+   "to": "s3",
+   "props": {
+    "fromTick": 1,
+    "toTick": 2
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "wavedrom",
+   "title": "Handshake waveform",
+   "diagram": "tech.wavedrom",
+   "nodeIds": [
+    "s1",
+    "s2",
+    "s3",
+    "s4"
+   ]
+  }
+ ]
+}

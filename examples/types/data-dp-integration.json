@@ -1,0 +1,87 @@
+{
+ "schemaVersion": 2,
+ "title": "Data product integration hub",
+ "root": "dp-hub",
+ "nodes": [
+  {
+   "id": "erp",
+   "type": "data.SourceSystem",
+   "label": "Orders ERP",
+   "props": {
+    "owner": "Finance IT"
+   }
+  },
+  {
+   "id": "ing",
+   "type": "data.IngestionPipeline",
+   "label": "Debezium CDC"
+  },
+  {
+   "id": "dp",
+   "type": "data.DataProduct",
+   "label": "Orders Product",
+   "props": {
+    "domain": "Commerce",
+    "sla": "99.9%",
+    "owner": "Data Mesh"
+   }
+  },
+  {
+   "id": "cat",
+   "type": "data.Catalog",
+   "label": "Unity Catalog"
+  },
+  {
+   "id": "bi",
+   "type": "data.Consumer",
+   "label": "Executive BI",
+   "props": {
+    "owner": "Analytics"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "data.Batch",
+   "from": "erp",
+   "to": "ing",
+   "label": "CDC"
+  },
+  {
+   "id": "e2",
+   "type": "data.Stream",
+   "from": "ing",
+   "to": "dp",
+   "label": "Avro"
+  },
+  {
+   "id": "e3",
+   "type": "data.Contract",
+   "from": "cat",
+   "to": "dp",
+   "label": "v2 schema"
+  },
+  {
+   "id": "e4",
+   "type": "data.API",
+   "from": "dp",
+   "to": "bi",
+   "label": "SQL"
+  }
+ ],
+ "views": [
+  {
+   "id": "dp-hub",
+   "title": "Data product hub",
+   "diagram": "data.dp-integration",
+   "nodeIds": [
+    "erp",
+    "ing",
+    "dp",
+    "cat",
+    "bi"
+   ]
+  }
+ ]
+}

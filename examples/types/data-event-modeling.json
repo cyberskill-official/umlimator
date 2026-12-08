@@ -1,0 +1,76 @@
+{
+ "schemaVersion": 2,
+ "title": "Event modeling timeline",
+ "root": "event-modeling",
+ "nodes": [
+  {
+   "id": "ui",
+   "type": "em.UIView",
+   "label": "Checkout Page",
+   "props": {
+    "step": 0,
+    "actor": "Shopper"
+   }
+  },
+  {
+   "id": "cmd",
+   "type": "em.Command",
+   "label": "PlaceOrder",
+   "props": {
+    "step": 1,
+    "slice": "Checkout"
+   }
+  },
+  {
+   "id": "evt",
+   "type": "em.Event",
+   "label": "OrderPlaced",
+   "props": {
+    "step": 2,
+    "slice": "Checkout"
+   }
+  },
+  {
+   "id": "rm",
+   "type": "em.ReadModel",
+   "label": "OrderSummary",
+   "props": {
+    "step": 3,
+    "slice": "Checkout"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "em.Triggers",
+   "from": "ui",
+   "to": "cmd"
+  },
+  {
+   "id": "e2",
+   "type": "em.Produces",
+   "from": "cmd",
+   "to": "evt"
+  },
+  {
+   "id": "e3",
+   "type": "em.Projects",
+   "from": "evt",
+   "to": "rm"
+  }
+ ],
+ "views": [
+  {
+   "id": "event-modeling",
+   "title": "Checkout event model",
+   "diagram": "data.event-modeling",
+   "nodeIds": [
+    "ui",
+    "cmd",
+    "evt",
+    "rm"
+   ]
+  }
+ ]
+}

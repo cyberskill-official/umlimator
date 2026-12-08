@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 2,
+ "title": "Architecture radar chart",
+ "root": "radar",
+ "nodes": [
+  {
+   "id": "a1",
+   "type": "strat.Axis",
+   "label": "Latency",
+   "props": {
+    "max": 100
+   }
+  },
+  {
+   "id": "a2",
+   "type": "strat.Axis",
+   "label": "Security",
+   "props": {
+    "max": 100
+   }
+  },
+  {
+   "id": "a3",
+   "type": "strat.Axis",
+   "label": "Reliability",
+   "props": {
+    "max": 100
+   }
+  },
+  {
+   "id": "a4",
+   "type": "strat.Axis",
+   "label": "Clarity",
+   "props": {
+    "max": 100
+   }
+  },
+  {
+   "id": "s1",
+   "type": "strat.Series",
+   "label": "Current",
+   "props": {
+    "values": {
+     "a1": 72,
+     "a2": 88,
+     "a3": 80,
+     "a4": 75
+    }
+   }
+  },
+  {
+   "id": "s2",
+   "type": "strat.Series",
+   "label": "Target",
+   "props": {
+    "values": {
+     "a1": 92,
+     "a2": 96,
+     "a3": 95,
+     "a4": 90
+    }
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "strat.Compare",
+   "from": "s1",
+   "to": "s2"
+  }
+ ],
+ "views": [
+  {
+   "id": "radar",
+   "title": "Platform quality radar",
+   "diagram": "strat.radar",
+   "nodeIds": [
+    "a1",
+    "a2",
+    "a3",
+    "a4",
+    "s1",
+    "s2"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,92 @@
+{
+ "schemaVersion": 2,
+ "title": "N-ary taxonomy tree",
+ "root": "org-tree",
+ "nodes": [
+  {
+   "id": "r",
+   "type": "org.Node",
+   "label": "Platform",
+   "props": {
+    "subtitle": "Root"
+   }
+  },
+  {
+   "id": "a",
+   "type": "org.Node",
+   "label": "Core",
+   "parent": "r"
+  },
+  {
+   "id": "b",
+   "type": "org.Node",
+   "label": "Layout",
+   "parent": "r"
+  },
+  {
+   "id": "c",
+   "type": "org.Node",
+   "label": "Packs",
+   "parent": "r"
+  },
+  {
+   "id": "a1",
+   "type": "org.Node",
+   "label": "Model",
+   "parent": "a"
+  },
+  {
+   "id": "a2",
+   "type": "org.Node",
+   "label": "Registry",
+   "parent": "a"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "org.Branch",
+   "from": "r",
+   "to": "a"
+  },
+  {
+   "id": "e2",
+   "type": "org.Branch",
+   "from": "r",
+   "to": "b"
+  },
+  {
+   "id": "e3",
+   "type": "org.Branch",
+   "from": "r",
+   "to": "c"
+  },
+  {
+   "id": "e4",
+   "type": "org.Branch",
+   "from": "a",
+   "to": "a1"
+  },
+  {
+   "id": "e5",
+   "type": "org.Branch",
+   "from": "a",
+   "to": "a2"
+  }
+ ],
+ "views": [
+  {
+   "id": "org-tree",
+   "title": "Platform taxonomy tree",
+   "diagram": "org.tree",
+   "nodeIds": [
+    "r",
+    "a",
+    "b",
+    "c",
+    "a1",
+    "a2"
+   ]
+  }
+ ]
+}

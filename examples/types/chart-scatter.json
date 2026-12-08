@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 2,
+ "title": "Risk vs value bubble plot",
+ "root": "scatter",
+ "nodes": [
+  {
+   "id": "b1",
+   "type": "chart.Bubble",
+   "label": "Auth",
+   "props": {
+    "x": 20,
+    "y": 80,
+    "size": 14,
+    "category": "Core"
+   }
+  },
+  {
+   "id": "b2",
+   "type": "chart.Bubble",
+   "label": "Search",
+   "props": {
+    "x": 65,
+    "y": 55,
+    "size": 28,
+    "category": "Edge"
+   }
+  },
+  {
+   "id": "b3",
+   "type": "chart.Bubble",
+   "label": "Billing",
+   "props": {
+    "x": 85,
+    "y": 90,
+    "size": 22,
+    "category": "Core"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "scatter",
+   "title": "Risk vs value",
+   "diagram": "chart.scatter",
+   "nodeIds": [
+    "b1",
+    "b2",
+    "b3"
+   ]
+  }
+ ]
+}

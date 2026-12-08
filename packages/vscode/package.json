@@ -1,0 +1,130 @@
+{
+  "name": "umlimator-vscode",
+  "displayName": "Umlimator Architecture & Diagrams",
+  "description": "Interactive offline Umlimator diagram editor, diagnostics, click-to-source navigation, and MCP bridge for VS Code.",
+  "version": "2026.12.1",
+  "publisher": "cyberskill",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=18"
+  },
+  "categories": [
+    "Visualization",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "umlimator",
+    "architecture",
+    "diagram",
+    "c4",
+    "uml",
+    "sysml",
+    "bpmn",
+    "mcp"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onCustomEditor:umlimator.diagramEditor",
+    "onLanguage:umlimator",
+    "onCommand:umlimator.openPreview",
+    "onCommand:umlimator.runDiagnosis"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "umlimator",
+        "aliases": [
+          "Umlimator Model",
+          "umlimator"
+        ],
+        "extensions": [
+          ".umlimator",
+          ".umlimator.json"
+        ],
+        "filenames": [
+          "umlimator.json"
+        ]
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "umlimator.diagramEditor",
+        "displayName": "Umlimator Diagram Preview",
+        "selector": [
+          {
+            "filenamePattern": "*.umlimator.json"
+          },
+          {
+            "filenamePattern": "*.umlimator"
+          },
+          {
+            "filenamePattern": "umlimator.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "umlimator.openPreview",
+        "title": "Umlimator: Open Diagram Preview"
+      },
+      {
+        "command": "umlimator.openSource",
+        "title": "Umlimator: Show Model Source"
+      },
+      {
+        "command": "umlimator.exportSvg",
+        "title": "Umlimator: Export Current View as SVG"
+      },
+      {
+        "command": "umlimator.runDiagnosis",
+        "title": "Umlimator: Run Architecture Diagnosis"
+      },
+      {
+        "command": "umlimator.startMcpBridge",
+        "title": "Umlimator: Start Local MCP Bridge"
+      }
+    ],
+    "configuration": {
+      "title": "Umlimator",
+      "properties": {
+        "umlimator.skin": {
+          "type": "string",
+          "default": "editorial-light",
+          "enum": [
+            "editorial-light",
+            "editorial-dark",
+            "executive-slide",
+            "sketchy-handdrawn",
+            "terminal-cli",
+            "blueprint-cad"
+          ],
+          "description": "Default editorial skin for diagram previews."
+        },
+        "umlimator.grid": {
+          "type": "number",
+          "default": 4,
+          "description": "Coordinate snap grid size in pixels."
+        },
+        "umlimator.mcp.transport": {
+          "type": "string",
+          "default": "stdio",
+          "enum": [
+            "stdio",
+            "http"
+          ],
+          "description": "Transport mode for local Umlimator MCP bridge."
+        },
+        "umlimator.mcp.port": {
+          "type": "number",
+          "default": 8765,
+          "description": "Port when MCP HTTP/SSE transport is enabled."
+        }
+      }
+    }
+  }
+}

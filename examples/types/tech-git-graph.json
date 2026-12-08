@@ -1,0 +1,84 @@
+{
+ "schemaVersion": 2,
+ "title": "Git commit graph",
+ "root": "git-graph",
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "tech.Commit",
+   "label": "init core",
+   "props": {
+    "branch": "main",
+    "tag": "v0.1",
+    "type": "normal"
+   }
+  },
+  {
+   "id": "c2",
+   "type": "tech.Commit",
+   "label": "feat: packs",
+   "props": {
+    "branch": "feat/packs",
+    "type": "normal"
+   }
+  },
+  {
+   "id": "c3",
+   "type": "tech.Commit",
+   "label": "docs",
+   "props": {
+    "branch": "main",
+    "type": "normal"
+   }
+  },
+  {
+   "id": "c4",
+   "type": "tech.Commit",
+   "label": "merge packs",
+   "props": {
+    "branch": "main",
+    "tag": "v1.0",
+    "type": "merge"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "type": "tech.Parent",
+   "from": "c1",
+   "to": "c2"
+  },
+  {
+   "id": "p2",
+   "type": "tech.Parent",
+   "from": "c1",
+   "to": "c3"
+  },
+  {
+   "id": "p3",
+   "type": "tech.Parent",
+   "from": "c3",
+   "to": "c4"
+  },
+  {
+   "id": "m1",
+   "type": "tech.Merge",
+   "from": "c2",
+   "to": "c4"
+  }
+ ],
+ "views": [
+  {
+   "id": "git-graph",
+   "title": "Release git graph",
+   "diagram": "tech.git-graph",
+   "nodeIds": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+   ]
+  }
+ ]
+}

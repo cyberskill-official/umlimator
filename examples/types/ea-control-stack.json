@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "Governance control stack",
+ "root": "control-stack",
+ "nodes": [
+  {
+   "id": "l1",
+   "type": "ea.ControlLayer",
+   "label": "Identity & Access",
+   "props": {
+    "order": 1,
+    "domain": "IAM"
+   }
+  },
+  {
+   "id": "l2",
+   "type": "ea.ControlLayer",
+   "label": "Data & Audit",
+   "props": {
+    "order": 2,
+    "domain": "Security"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "ea.Control",
+   "label": "OIDC + MFA",
+   "parent": "l1",
+   "props": {
+    "controlId": "AC-2",
+    "framework": "SOC2",
+    "coverage": "full",
+    "automated": true
+   }
+  },
+  {
+   "id": "c2",
+   "type": "ea.Control",
+   "label": "BYOK Envelope",
+   "parent": "l2",
+   "props": {
+    "controlId": "A.8.24",
+    "framework": "ISO27001",
+    "coverage": "full",
+    "automated": true
+   }
+  },
+  {
+   "id": "p1",
+   "type": "ea.Policy",
+   "label": "Zero-Trust Policy",
+   "parent": "l1",
+   "props": {
+    "framework": "SOC2",
+    "coverage": "partial"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ea.Enforces",
+   "from": "p1",
+   "to": "c1",
+   "label": "enforces"
+  },
+  {
+   "id": "e2",
+   "type": "ea.Mitigates",
+   "from": "c2",
+   "to": "p1",
+   "label": "supports"
+  }
+ ],
+ "views": [
+  {
+   "id": "control-stack",
+   "title": "Governance control stack",
+   "diagram": "ea.control-stack",
+   "nodeIds": [
+    "l1",
+    "l2",
+    "c1",
+    "c2",
+    "p1"
+   ]
+  }
+ ]
+}

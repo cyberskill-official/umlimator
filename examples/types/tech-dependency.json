@@ -1,0 +1,78 @@
+{
+ "schemaVersion": 2,
+ "title": "Module dependency graph",
+ "root": "dependency",
+ "nodes": [
+  {
+   "id": "cli",
+   "type": "tech.Package",
+   "label": "app/cli",
+   "props": {
+    "layer": "app"
+   }
+  },
+  {
+   "id": "lay",
+   "type": "tech.Module",
+   "label": "core/layout",
+   "props": {
+    "layer": "engine"
+   }
+  },
+  {
+   "id": "ren",
+   "type": "tech.Module",
+   "label": "core/render",
+   "props": {
+    "layer": "engine"
+   }
+  },
+  {
+   "id": "mod",
+   "type": "tech.Module",
+   "label": "core/model",
+   "props": {
+    "layer": "core"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "i1",
+   "type": "tech.Imports",
+   "from": "cli",
+   "to": "lay"
+  },
+  {
+   "id": "i2",
+   "type": "tech.Imports",
+   "from": "cli",
+   "to": "ren"
+  },
+  {
+   "id": "i3",
+   "type": "tech.Imports",
+   "from": "lay",
+   "to": "mod"
+  },
+  {
+   "id": "i4",
+   "type": "tech.Imports",
+   "from": "ren",
+   "to": "mod"
+  }
+ ],
+ "views": [
+  {
+   "id": "dependency",
+   "title": "Module dependencies",
+   "diagram": "tech.dependency",
+   "nodeIds": [
+    "cli",
+    "lay",
+    "ren",
+    "mod"
+   ]
+  }
+ ]
+}

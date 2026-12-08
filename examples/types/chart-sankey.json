@@ -1,0 +1,81 @@
+{
+ "schemaVersion": 2,
+ "title": "Sankey flow chart",
+ "root": "sankey",
+ "nodes": [
+  {
+   "id": "web",
+   "type": "chart.Stage",
+   "label": "Web",
+   "props": {
+    "column": 0
+   }
+  },
+  {
+   "id": "mob",
+   "type": "chart.Stage",
+   "label": "Mobile",
+   "props": {
+    "column": 0
+   }
+  },
+  {
+   "id": "cart",
+   "type": "chart.Stage",
+   "label": "Cart",
+   "props": {
+    "column": 1
+   }
+  },
+  {
+   "id": "paid",
+   "type": "chart.Stage",
+   "label": "Paid",
+   "props": {
+    "column": 2
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "chart.Flow",
+   "from": "web",
+   "to": "cart",
+   "props": {
+    "value": 65
+   }
+  },
+  {
+   "id": "f2",
+   "type": "chart.Flow",
+   "from": "mob",
+   "to": "cart",
+   "props": {
+    "value": 35
+   }
+  },
+  {
+   "id": "f3",
+   "type": "chart.Flow",
+   "from": "cart",
+   "to": "paid",
+   "props": {
+    "value": 82
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "sankey",
+   "title": "Checkout funnel Sankey",
+   "diagram": "chart.sankey",
+   "nodeIds": [
+    "web",
+    "mob",
+    "cart",
+    "paid"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  NODE_ENV: "production"
+  UMLIMATOR_OFFLINE: {{ ternary "1" "0" .Values.airgap.offline | quote }}
+  UMLIMATOR_REQUIRE_AUTH: {{ .Values.config.requireAuth | quote }}
+  PORT: {{ .Values.service.targetPort | quote }}
+  HOST: "0.0.0.0"
+  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  POSTGRES_HOST: {{ .Values.config.postgresHost | quote }}
+  POSTGRES_PORT: {{ .Values.config.postgresPort | quote }}
+  S3_ENDPOINT: {{ .Values.config.s3Endpoint | quote }}
+  S3_BUCKET: {{ .Values.config.s3Bucket | quote }}
+  KMS_PROVIDER: {{ .Values.config.kmsProvider | quote }}

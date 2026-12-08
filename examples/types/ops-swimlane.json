@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "title": "Deal desk swimlanes",
+ "root": "swimlanes",
+ "nodes": [
+  {
+   "id": "l1",
+   "type": "ops.Lane",
+   "label": "Sales",
+   "props": {
+    "order": 0,
+    "role": "Account Exec"
+   }
+  },
+  {
+   "id": "l2",
+   "type": "ops.Lane",
+   "label": "Legal",
+   "props": {
+    "order": 1,
+    "role": "Counsel"
+   }
+  },
+  {
+   "id": "s0",
+   "type": "ops.Start",
+   "label": "Quote Requested",
+   "parent": "l1"
+  },
+  {
+   "id": "s1",
+   "type": "ops.Step",
+   "label": "Draft Contract",
+   "parent": "l1",
+   "props": {
+    "sla": "2h"
+   }
+  },
+  {
+   "id": "s2",
+   "type": "ops.Step",
+   "label": "Redline Review",
+   "parent": "l2",
+   "props": {
+    "sla": "1d"
+   }
+  },
+  {
+   "id": "s3",
+   "type": "ops.End",
+   "label": "Signed",
+   "parent": "l1"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ops.Handoff",
+   "from": "s0",
+   "to": "s1"
+  },
+  {
+   "id": "e2",
+   "type": "ops.Handoff",
+   "from": "s1",
+   "to": "s2",
+   "label": "MSA",
+   "props": {
+    "artifact": "MSA.pdf",
+    "sla": "4h"
+   }
+  },
+  {
+   "id": "e3",
+   "type": "ops.Handoff",
+   "from": "s2",
+   "to": "s3",
+   "label": "Approved",
+   "props": {
+    "artifact": "Signed PDF"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "swimlanes",
+   "title": "Deal desk swimlanes",
+   "diagram": "ops.swimlane",
+   "nodeIds": [
+    "l1",
+    "l2",
+    "s0",
+    "s1",
+    "s2",
+    "s3"
+   ]
+  }
+ ]
+}

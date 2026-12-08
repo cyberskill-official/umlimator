@@ -1,0 +1,108 @@
+{
+ "schemaVersion": 2,
+ "title": "ArchiMate 3.2 example",
+ "root": "archimate",
+ "nodes": [
+  {
+   "id": "drv",
+   "type": "ea.Driver",
+   "label": "Faster Checkout",
+   "props": {
+    "stereotype": "driver"
+   }
+  },
+  {
+   "id": "goal",
+   "type": "ea.Goal",
+   "label": "Sub-2s Order"
+  },
+  {
+   "id": "grp",
+   "type": "ea.Grouping",
+   "label": "Commerce Platform"
+  },
+  {
+   "id": "act",
+   "type": "ea.BusinessActor",
+   "label": "Shopper",
+   "parent": "grp"
+  },
+  {
+   "id": "proc",
+   "type": "ea.BusinessProcess",
+   "label": "Place Order",
+   "parent": "grp"
+  },
+  {
+   "id": "app",
+   "type": "ea.ApplicationComponent",
+   "label": "Checkout API",
+   "parent": "grp"
+  },
+  {
+   "id": "dat",
+   "type": "ea.DataObject",
+   "label": "Order Record",
+   "parent": "grp"
+  },
+  {
+   "id": "node",
+   "type": "ea.Node",
+   "label": "Kubernetes Cluster"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ea.Influence",
+   "from": "drv",
+   "to": "goal",
+   "label": "motivates"
+  },
+  {
+   "id": "e2",
+   "type": "ea.Assignment",
+   "from": "act",
+   "to": "proc",
+   "label": "performs"
+  },
+  {
+   "id": "e3",
+   "type": "ea.Serving",
+   "from": "app",
+   "to": "proc",
+   "label": "serves"
+  },
+  {
+   "id": "e4",
+   "type": "ea.Access",
+   "from": "app",
+   "to": "dat",
+   "label": "writes"
+  },
+  {
+   "id": "e5",
+   "type": "ea.Realization",
+   "from": "node",
+   "to": "app",
+   "label": "hosts"
+  }
+ ],
+ "views": [
+  {
+   "id": "archimate",
+   "title": "ArchiMate 3.2 view",
+   "diagram": "ea.archimate",
+   "nodeIds": [
+    "drv",
+    "goal",
+    "grp",
+    "act",
+    "proc",
+    "app",
+    "dat",
+    "node"
+   ]
+  }
+ ]
+}

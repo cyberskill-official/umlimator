@@ -1,0 +1,73 @@
+{
+ "schemaVersion": 2,
+ "title": "Exploded hub motor",
+ "root": "exploded",
+ "nodes": [
+  {
+   "id": "a1",
+   "type": "sci.Assembly",
+   "label": "Hub Housing",
+   "props": {
+    "offset": 0
+   }
+  },
+  {
+   "id": "p1",
+   "type": "sci.Part",
+   "label": "Seal Gasket",
+   "props": {
+    "offset": 1
+   }
+  },
+  {
+   "id": "p2",
+   "type": "sci.Part",
+   "label": "Copper Rotor",
+   "props": {
+    "offset": 2
+   }
+  },
+  {
+   "id": "p3",
+   "type": "sci.Part",
+   "label": "Endcap",
+   "props": {
+    "offset": 3
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "x1",
+   "type": "sci.ExplodeAxis",
+   "from": "a1",
+   "to": "p1"
+  },
+  {
+   "id": "x2",
+   "type": "sci.ExplodeAxis",
+   "from": "p1",
+   "to": "p2"
+  },
+  {
+   "id": "x3",
+   "type": "sci.Fastener",
+   "from": "p2",
+   "to": "p3",
+   "label": "4x M5"
+  }
+ ],
+ "views": [
+  {
+   "id": "exploded",
+   "title": "Exploded motor assembly",
+   "diagram": "sci.exploded",
+   "nodeIds": [
+    "a1",
+    "p1",
+    "p2",
+    "p3"
+   ]
+  }
+ ]
+}

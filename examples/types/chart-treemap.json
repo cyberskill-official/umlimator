@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 2,
+ "title": "Cloud spend treemap",
+ "root": "treemap",
+ "nodes": [
+  {
+   "id": "root",
+   "type": "chart.Group",
+   "label": "Cloud Spend"
+  },
+  {
+   "id": "comp",
+   "type": "chart.Tile",
+   "label": "Compute",
+   "parent": "root",
+   "props": {
+    "value": 55
+   }
+  },
+  {
+   "id": "stor",
+   "type": "chart.Tile",
+   "label": "Storage",
+   "parent": "root",
+   "props": {
+    "value": 25
+   }
+  },
+  {
+   "id": "net",
+   "type": "chart.Tile",
+   "label": "Egress",
+   "parent": "root",
+   "props": {
+    "value": 20
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "treemap",
+   "title": "Cloud spend treemap",
+   "diagram": "chart.treemap",
+   "nodeIds": [
+    "root",
+    "comp",
+    "stor",
+    "net"
+   ]
+  }
+ ]
+}

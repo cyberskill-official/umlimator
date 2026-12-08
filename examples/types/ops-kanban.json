@@ -1,0 +1,78 @@
+{
+ "schemaVersion": 2,
+ "title": "Sprint Kanban board",
+ "root": "kanban",
+ "nodes": [
+  {
+   "id": "c1",
+   "type": "ops.Column",
+   "label": "In Progress",
+   "props": {
+    "order": 0,
+    "wipLimit": 3
+   }
+  },
+  {
+   "id": "c2",
+   "type": "ops.Column",
+   "label": "Done",
+   "props": {
+    "order": 1
+   }
+  },
+  {
+   "id": "k1",
+   "type": "ops.Card",
+   "label": "Build Packs",
+   "parent": "c1",
+   "props": {
+    "priority": "high",
+    "assignee": "Alex",
+    "points": 5
+   }
+  },
+  {
+   "id": "k2",
+   "type": "ops.Card",
+   "label": "Pen-Test Review",
+   "parent": "c1",
+   "props": {
+    "priority": "urgent",
+    "blocked": true,
+    "blockedReason": "Awaiting report"
+   }
+  },
+  {
+   "id": "k3",
+   "type": "ops.Card",
+   "label": "RFC Signoff",
+   "parent": "c2",
+   "props": {
+    "priority": "low",
+    "points": 2
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "b1",
+   "type": "ops.Related",
+   "from": "k1",
+   "to": "k2"
+  }
+ ],
+ "views": [
+  {
+   "id": "kanban",
+   "title": "Sprint board",
+   "diagram": "ops.kanban",
+   "nodeIds": [
+    "c1",
+    "c2",
+    "k1",
+    "k2",
+    "k3"
+   ]
+  }
+ ]
+}

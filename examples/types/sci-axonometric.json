@@ -1,0 +1,59 @@
+{
+ "schemaVersion": 2,
+ "title": "Axonometric isometric stack",
+ "root": "axonometric",
+ "nodes": [
+  {
+   "id": "l1",
+   "type": "sci.Layer",
+   "label": "Edge Ingress",
+   "props": {
+    "tier": 0
+   }
+  },
+  {
+   "id": "l2",
+   "type": "sci.Block",
+   "label": "Service Mesh",
+   "props": {
+    "tier": 1
+   }
+  },
+  {
+   "id": "l3",
+   "type": "sci.Layer",
+   "label": "Storage Tier",
+   "props": {
+    "tier": 2
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "v1",
+   "type": "sci.VerticalLink",
+   "from": "l1",
+   "to": "l2",
+   "label": "routes"
+  },
+  {
+   "id": "v2",
+   "type": "sci.VerticalLink",
+   "from": "l2",
+   "to": "l3",
+   "label": "persists"
+  }
+ ],
+ "views": [
+  {
+   "id": "axonometric",
+   "title": "Isometric platform stack",
+   "diagram": "sci.axonometric",
+   "nodeIds": [
+    "l1",
+    "l2",
+    "l3"
+   ]
+  }
+ ]
+}

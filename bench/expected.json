@@ -1,0 +1,300 @@
+{
+ "commit": "47ed2653",
+ "results": {
+  "a8/checkout-flowchart": {
+   "hashes": [
+    "a769dc6"
+   ]
+  },
+  "a8/compose-services": {
+   "hashes": [
+    "dddfcaaa"
+   ]
+  },
+  "a8/dsl-api-components": {
+   "hashes": [
+    "adaa680"
+   ]
+  },
+  "a8/dsl-containers": {
+   "hashes": [
+    "addaf377"
+   ]
+  },
+  "a8/dsl-context": {
+   "hashes": [
+    "6d9de3b8"
+   ]
+  },
+  "a8/k8s-cluster": {
+   "hashes": [
+    "d28975ad"
+   ]
+  },
+  "a8/meals-context": {
+   "hashes": [
+    "4d9783c7"
+   ]
+  },
+  "a8/puml-components": {
+   "hashes": [
+    "255ef07a"
+   ]
+  },
+  "b10/norepair": {
+   "hashes": [
+    "161ed154"
+   ]
+  },
+  "b10/overview": {
+   "hashes": [
+    "7301482b"
+   ]
+  },
+  "b26/n01": {
+   "hashes": [
+    "ca57428f"
+   ]
+  },
+  "b26/overview": {
+   "hashes": [
+    "306599c2"
+   ]
+  },
+  "b69/back": {
+   "hashes": [
+    "50dbe459"
+   ]
+  },
+  "b69/front": {
+   "hashes": [
+    "13a3501d"
+   ]
+  },
+  "b69/overview": {
+   "hashes": [
+    "8a6109c9"
+   ]
+  },
+  "d24/boxed": {
+   "hashes": [
+    "cb098c71"
+   ]
+  },
+  "d24/plain": {
+   "hashes": [
+    "22a8212e"
+   ]
+  },
+  "f12/onboard": {
+   "hashes": [
+    "8ff6f0e9"
+   ]
+  },
+  "f12/onboard-boxed": {
+   "hashes": [
+    "88631c03"
+   ]
+  },
+  "f12/order": {
+   "hashes": [
+    "fb667c73"
+   ]
+  },
+  "f12/order-boxed": {
+   "hashes": [
+    "887a8a1f"
+   ]
+  },
+  "f12/pipeline": {
+   "hashes": [
+    "f51ab290"
+   ]
+  },
+  "f12/pipeline-boxed": {
+   "hashes": [
+    "faae87d"
+   ]
+  },
+  "f12/signup": {
+   "hashes": [
+    "c0690750"
+   ]
+  },
+  "f12/signup-boxed": {
+   "hashes": [
+    "ef669"
+   ]
+  },
+  "f12/ticket": {
+   "hashes": [
+    "ac351ae1"
+   ]
+  },
+  "f12/ticket-boxed": {
+   "hashes": [
+    "8c841b0a"
+   ]
+  },
+  "i59/api": {
+   "hashes": [
+    "3bab4983"
+   ]
+  },
+  "i59/checkout": {
+   "hashes": [
+    "c5d79a3e"
+   ]
+  },
+  "i59/context": {
+   "hashes": [
+    "743dc1ee"
+   ]
+  },
+  "i59/demand": {
+   "hashes": [
+    "879e7b78"
+   ]
+  },
+  "i59/dock-feed": {
+   "hashes": [
+    "4f8c9ea3"
+   ]
+  },
+  "i59/fleet": {
+   "hashes": [
+    "65f2b083"
+   ]
+  },
+  "i59/help": {
+   "hashes": [
+    "2938e673"
+   ]
+  },
+  "i59/overview": {
+   "hashes": [
+    "6fa8e762"
+   ]
+  },
+  "i59/ride-end": {
+   "hashes": [
+    "8deb0c"
+   ]
+  },
+  "i59/system": {
+   "hashes": [
+    "11e81578"
+   ]
+  },
+  "i59/trips": {
+   "hashes": [
+    "da7eaa14"
+   ]
+  },
+  "m50/overview": {
+   "hashes": [
+    "9d01da16"
+   ]
+  },
+  "r15/boxed": {
+   "hashes": [
+    "e785c729"
+   ]
+  },
+  "r15/plain": {
+   "hashes": [
+    "6106931f"
+   ]
+  },
+  "r19/boxed": {
+   "hashes": [
+    "306acaf3"
+   ]
+  },
+  "r19/plain": {
+   "hashes": [
+    "b4df90bd"
+   ]
+  },
+  "s16/job": {
+   "hashes": [
+    "d7b8c6d9"
+   ]
+  },
+  "s16/pay": {
+   "hashes": [
+    "ae675a45"
+   ]
+  },
+  "s16/site": {
+   "hashes": [
+    "5059ba88"
+   ]
+  },
+  "s16/site+job": {
+   "hashes": [
+    "5d152acd"
+   ]
+  },
+  "s16/site+job+pay": {
+   "hashes": [
+    "9371c963"
+   ]
+  },
+  "s16/site+pay": {
+   "hashes": [
+    "b3c763c1"
+   ]
+  },
+  "u21/catalog": {
+   "hashes": [
+    "40badf54"
+   ]
+  },
+  "u21/checkout": {
+   "hashes": [
+    "b8026e1b"
+   ]
+  },
+  "u21/orders": {
+   "hashes": [
+    "d53ab7f4"
+   ]
+  },
+  "u21/shop": {
+   "hashes": [
+    "2e426fb2"
+   ]
+  },
+  "u21/shop+orders": {
+   "hashes": [
+    "ae6724cd"
+   ]
+  },
+  "u21/shop+orders+o-checkout": {
+   "hashes": [
+    "e22e4da5"
+   ]
+  },
+  "u21/shop+warehouse": {
+   "hashes": [
+    "c14e3ce1"
+   ]
+  },
+  "u21/teams": {
+   "hashes": [
+    "d53b4804"
+   ]
+  },
+  "u21/teams+orders": {
+   "hashes": [
+    "22cceab9"
+   ]
+  },
+  "u21/warehouse": {
+   "hashes": [
+    "84e9552c"
+   ]
+  }
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 2,
+ "title": "Regional latency heatmap",
+ "root": "heatmap",
+ "nodes": [
+  {
+   "id": "c11",
+   "type": "chart.Cell",
+   "label": "12 ms",
+   "props": {
+    "row": "US",
+    "col": "API",
+    "value": 12
+   }
+  },
+  {
+   "id": "c12",
+   "type": "chart.Cell",
+   "label": "84 ms",
+   "props": {
+    "row": "US",
+    "col": "DB",
+    "value": 84
+   }
+  },
+  {
+   "id": "c21",
+   "type": "chart.Cell",
+   "label": "45 ms",
+   "props": {
+    "row": "EU",
+    "col": "API",
+    "value": 45
+   }
+  },
+  {
+   "id": "c22",
+   "type": "chart.Cell",
+   "label": "68 ms",
+   "props": {
+    "row": "EU",
+    "col": "DB",
+    "value": 68
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "heatmap",
+   "title": "Latency heatmap",
+   "diagram": "chart.heatmap",
+   "nodeIds": [
+    "c11",
+    "c12",
+    "c21",
+    "c22"
+   ]
+  }
+ ]
+}

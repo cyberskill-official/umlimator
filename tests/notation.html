@@ -1,0 +1,397 @@
+<!doctype html>
+<!-- Notation (1.5): a classifier, every line end and end labels, drawn by svgOf from hand-built geometry (no diagram type
+     registers a class view until 1.9), in both themes and three fonts. Text stays inside its face and its compartment,
+     line ends meet the outlines, end labels keep to their boxes clear of the nodes and the line, hollow ends are the
+     stage's background and filled ends the line's colour. And stage 4's open arrowheads (4.10, D1): every flow of the
+     activity and interaction overview examples, every transition of the state machine example, and the use case example's
+     includes and extends end in an open arrowhead whose tip is the line's end, on the outline of the shape it points to (a
+     circle, a diamond, a bar, a rounded box, an ellipse, a state's frame), with its generalizations' triangles. And stage 5's
+     line ends (5.8, notes/stage-5.md §9.4): on the component, deployment and composite structure examples and the stress
+     fixtures' edge cases, each line kind ends as the table says (the socket, the delegation's open arrow, the
+     manifestation's and the «deploy» line's, a realization's triangle or a ball's plain stem, the role binding's none),
+     dashed where it says, an arrowhead's tip on the outline or the port it points to. And stage 6's (6.6, notes/stage-6.md
+     §4.1, §11): on the profile example and the stress fixture's edge cases, an extension ends in a filled triangle the
+     line's colour, solid; a profile application in an open arrowhead, dashed, labelled «apply»; a generalization's hollow
+     triangle and a dependency's open arrow as the class type's; each tip on the outline it points to. And milestone 2's
+     (M2.14, notes/milestone-2.md §4, §7.4, §5.2): on the ER example and fixture in both notations, each end as its
+     multiplicity says (crow's foot's four, IDEF1X's dot and an optional parent's diamond), identifying solid and
+     non-identifying dashed; an information flow a dashed open arrow labelled «flow»; a C4 relationship a solid open arrow
+     and an implied one dashed; each end, plain or under its marker, on the outline it meets (an actor's on its
+     figure's column). And milestone 3's
+     base (M3.1, notes/milestone-3.md §5, §6.2, §7.1): a classifier's titled compartments (each name first, centred, muted,
+     in its band), ariaOwn as its accessible name, the containment line's crosshair (hollow, its tip on the owner's
+     outline), and SysML's frame (its tag in the corner, its text inside it, cut on a narrow frame). And milestone 4a's
+     (4a.7, notes/milestone-4a.md §5.3, §5.4, §7.1): Google Cloud's, Azure's and AWS's lines solid with an open arrow at their
+     to end, each end on the outline or group border it meets; groups dashed by kind (region, zone, availability zone);
+     a mindmap's branches curves with no end, 2.5 px from the root and 1.5 px below. And milestone 4b's
+     (4b.5, notes/milestone-4b.md §7.1, §10): on the BPMN example and the stress fixture's edge cases, a sequence flow
+     solid with a filled arrow; a message flow dashed (6 4), an open circle at its source and a hollow triangle at its
+     target; an association dotted (2 3) with open arrows by its direction; a data association dotted with an open arrow
+     at its target; each end, plain or under its marker, on the outline it meets (a boundary event's circle within 1 px, a
+     pool's border for a message flow to a pool). tests/embed.py
+     opens this in headless Chrome and reads <pre id="result">. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lib/umlimator-theme.css">
+<title>umlimator notation test</title>
+<body style="margin:0">
+<div id="a" style="width:1100px;height:700px;background:var(--um-stage-bg)"></div>
+<script type="module">
+import { SHAPE } from '../src/draw/shapes.js';
+import { endLabels } from '../src/typed/draw.js';
+import { svgOf } from '../src/draw/svg.js';
+import { hostMeasure, measured } from '../src/core/text.js';
+import { STYLES } from '../src/canvas/styles.js';
+import '../src/map/typed.js';
+import '../src/uml/usecase.js';
+import '../src/uml/activity.js';
+import '../src/uml/state.js';
+import '../src/uml/overview.js';
+import '../src/uml/component.js';
+import '../src/uml/deployment.js';
+import '../src/uml/composite.js';
+import '../src/uml/profile.js';
+import '../src/er/er.js';
+import '../src/uml/information.js';
+import '../src/c4/c4.js';
+import '../src/bpmn/process.js';
+import { layout } from '../src/map/api.js';
+import { mapContext } from '../src/map/context.js';
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+document.head.insertAdjacentHTML('beforeend', `<style>${STYLES}</style>`);
+const el = document.getElementById('a');
+const P = (label, props = {}) => ({ type: 'uml.Property', label, props: { visibility: 'private', ...props } });
+const O = (label, props = {}) => ({ type: 'uml.Operation', label, props: { visibility: 'public', ...props } });
+const NODES = [
+  { id: 'order', type: 'uml.Class', label: 'Order', abstract: true, stereotypes: ['entity'], compartments: [
+    { name: 'attributes', members: [P('total', { valueType: 'Money', multiplicity: '1' }), P('count', { valueType: 'Integer', isDerived: true }), P('next', { valueType: 'Integer', isStatic: true, default: '1' })] },
+    { name: 'operations', members: [O('place', { parameters: [{ name: 'at', valueType: 'Date' }, { name: 'by', valueType: 'Customer', direction: 'inout' }], returnType: 'Order' }), O('price', { isAbstract: true, returnType: 'Money' })] }] },
+  { id: 'line', type: 'uml.Class', label: 'OrderLineWithAVeryLongNameThatMustBeCutToFitTheBoxWidthCap', compartments: [
+    { name: 'attributes', members: [P('a' + 'veryLongAttributeName'.repeat(5), { valueType: 'Map<String, List<Money>>', multiplicity: '0..*' }), P('qty', { valueType: 'Integer' })] },
+    { name: 'operations', members: [] }] },
+  { id: 'status', type: 'uml.Enumeration', label: 'Status', stereotypes: ['enumeration'], compartments: [{ name: 'literals', members: ['OPEN', 'PAID', 'SHIPPED'].map(label => ({ type: 'uml.EnumerationLiteral', label })) }] },
+  { id: 'customer', type: 'uml.Class', label: 'Customer', rows: 2, collapsed: ['operations'], compartments: [
+    { name: 'attributes', members: ['name', 'email', 'phone', 'since', 'tier'].map(l => P(l, { valueType: 'String' })) }, { name: 'operations', members: [O('rename')] }] },
+];
+function draw(theme) { // the geometry svgOf takes: each classifier at its size(), a person and a data store in their own shapes,
+  // six lines between them with every end kind, each line's ends where its nodes' ports() put them
+  const size = Object.fromEntries(NODES.map(n => [n.id, SHAPE.classifier.size(n)])), top = Math.max(size.order.h, size.line.h) + 140;
+  const at = { order: [40, 40], line: [500, 40], status: [40, 40 + top], customer: [500, 40 + top] };
+  const nodes = [...NODES.map(n => ({ ...n, shape: 'classifier', k: 'backend', x: at[n.id][0], y: at[n.id][1], ...size[n.id] })),
+    { id: 'clerk', label: 'Clerk', shape: 'person', k: 'frontend', x: 920, y: 40, w: 120, h: 90 }, { id: 'store', label: 'Store', shape: 'cylinder', k: 'database', x: 920, y: 40 + top, w: 120, h: 80 }];
+  const by = Object.fromEntries(nodes.map(n => [n.id, n])), { order: A, line: B, status: C, customer: D, clerk: P, store: Y } = by;
+  const port = (n, side, k = 1, i = 0) => SHAPE[n.shape].ports(n, side, k)[i];
+  // a line from port a to port b: straight when they line up, else with an elbow halfway (across, or up and down)
+  const L = (s, a, t, b, end) => { const flat = a[1] === b[1] || a[0] === b[0], mx = (a[0] + b[0]) / 2;
+    return { from: s.id, to: t.id, s, t, pts: flat ? [a, b] : [a, [mx, a[1]], [mx, b[1]], b], end }; };
+  const edges = [
+    L(A, port(A, 'R', 4), B, [B.x, port(A, 'R', 4)[1]], { from: 'filled-diamond', to: 'open', labels: { from: { role: 'order', mult: '1' }, to: { role: 'lines', mult: '1..*' } } }),
+    L(B, port(B, 'B', 8), D, [port(B, 'B', 8)[0], D.y], { from: 'none', to: 'triangle', labels: { to: { role: 'parent', mult: '0..1' } } }),
+    L(C, port(C, 'T', 3), A, [port(C, 'T', 3)[0], A.y + A.h], { from: 'diamond', to: 'arrow', labels: { from: { role: 'whole' }, to: { mult: '*' } } }),
+    L(D, port(D, 'L', 4), C, [C.x + C.w, port(D, 'L', 4)[1]], { from: 'none', to: 'triangle', dashed: true }),
+    L(B, port(B, 'R'), P, port(P, 'L'), { from: 'none', to: 'open' }), // into the person's body, below its shoulder
+    L(Y, port(Y, 'T', 3), P, port(P, 'B', 3), { from: 'diamond', to: 'filled-diamond', labels: { from: { role: 'store', mult: '1' } } }), // from the data store's lid, off its middle
+  ];
+  const B0 = { x: 0, y: 0, w: 1100, h: 700 };
+  return { nodes, edges, svg: svgOf({ nodes, edges, groups: [], bounds: B0, byId: by }, { title: 'Notation ' + theme }) };
+}
+const pt = (svg, x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p; };
+const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const FONTS = { serif: 'serif', sans: 'sans-serif', wide: 'monospace' }; // generic families: three different fonts on any machine
+const seen = {}, widths = {};
+try {
+  for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+    document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+    const tag = `${theme}, ${fname}`, M = hostMeasure(el), G = measured(M, () => draw(theme)); widths[fname] = M('+ place(at: Date): Order', 11);
+    el.innerHTML = G.svg; const svg = el.querySelector('svg');
+    // ---- text inside its face: the box's sides, and its compartment's band
+    const spill = [];
+    svg.querySelectorAll('.node.classifier').forEach(g => { const n = G.nodes.find(x => x.id === g.dataset.id);
+      g.querySelectorAll('[data-band]').forEach(band => { const [t, b] = band.dataset.band.split(' ').map(Number);
+        band.querySelectorAll('text').forEach(x => { const r = x.getBBox();
+          if (r.x < n.x + 1 || r.x + r.width > n.x + n.w - 1 || r.y < t - .5 || r.y + r.height > b + .5 || x.getComputedTextLength() > n.w - 16 + .5) spill.push(`${n.id}: ${x.textContent} ${[r.x, r.y, r.width, r.height].map(Math.round)}`); }); }); });
+    check(`${tag}: every text of a classifier stays inside its box and its compartment`, svg.querySelectorAll('.classifier text').length === 19 && !spill.length, spill);
+    check(`${tag}: a name too long for the widest box is cut, not let out`, G.nodes.find(n => n.id === 'line').w === 320 && /…$/.test(svg.querySelector('.node[data-id="line"] .c-name').textContent));
+    // ---- line ends: each line ends on the outline it meets, under the tip of its marker
+    const off = [];
+    G.edges.forEach((e, i) => { const path = svg.querySelector(`.edge-g[data-i="${i}"] .edge`);
+      [['from', e.pts[0], e.s, 'marker-start'], ['to', e.pts[e.pts.length - 1], e.t, 'marker-end']].forEach(([w, p, n, attr]) => {
+        const body = svg.querySelector(`.node[data-id="${n.id}"] .n-body`); body.style.strokeWidth = '3px';
+        if (!body.isPointInStroke(pt(svg, p[0], p[1]))) off.push(`${e.from}>${e.to} ${w}: off the outline`); body.style.strokeWidth = '';
+        const kind = e.end[w], ref = path.getAttribute(attr), mk = ref && svg.querySelector(ref.slice(4, -1));
+        if (kind === 'none') { if (ref) off.push(`${e.from}>${e.to} ${w}: a marker on no end`); return; }
+        if (!mk) { off.push(`${e.from}>${e.to} ${w}: no ${kind} marker`); return; }
+        const r = mk.querySelector('path').getBBox(); // the marker's tip, in its own space, is its reference point: where the line ends
+        if (Math.abs(r.x + r.width - +mk.getAttribute('refX')) > .01 || Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) > .01) off.push(`${e.from}>${e.to} ${w}: ${kind}'s tip is not its end`); }); });
+    check(`${tag}: every line end meets its node's outline, under its marker's tip`, !off.length, off);
+    check(`${tag}: a node that names a shape is drawn in it, and its lines end on that outline (a person, a data store)`, svg.querySelector('.node[data-id="clerk"]').dataset.shape === 'person' && svg.querySelector('.node[data-id="store"]').dataset.shape === 'cylinder'
+      && G.edges[5].pts[0][1] > G.nodes.find(n => n.id === 'store').y + .5);
+    const kinds = new Set(G.edges.flatMap(e => [e.end.from, e.end.to]));
+    check(`${tag}: the lines use every end: none, arrow, open, triangle, diamond, filled diamond`, ['none', 'arrow', 'open', 'triangle', 'diamond', 'filled-diamond'].every(k => kinds.has(k)), [...kinds]);
+    check(`${tag}: a dashed line is dashed`, svg.querySelector('.edge-g[data-i="3"] .edge').getAttribute('stroke-dasharray') === '6 4' && !svg.querySelector('.edge-g[data-i="0"] .edge').getAttribute('stroke-dasharray'));
+    // ---- end labels: in their boxes, by their ends, clear of the nodes and of the line
+    const bad = [], labs = [...svg.querySelectorAll('text.end-lab')];
+    labs.forEach(x => { const [bx, by, bw, bh] = x.dataset.box.split(' ').map(Number), r = x.getBBox(), box = { x: bx, y: by, w: bw, h: bh }, e = G.edges[+x.dataset.i];
+      if (r.x < bx - .5 || r.x + r.width > bx + bw + .5 || r.y < by - .5 || r.y + r.height > by + bh + .5) bad.push(`${x.textContent}: outside its box`);
+      G.nodes.forEach(n => { if (meets(box, { x: n.x, y: n.y, w: n.w, h: n.h })) bad.push(`${x.textContent}: on ${n.id}`); });
+      const p = x.dataset.end === 'from' ? e.pts[0] : e.pts[e.pts.length - 1];
+      if (e.pts.slice(1).some((q, k) => { const o = e.pts[k]; return meets(box, { x: Math.min(o[0], q[0]) - 1, y: Math.min(o[1], q[1]) - 1, w: Math.abs(q[0] - o[0]) + 2, h: Math.abs(q[1] - o[1]) + 2 }); })) bad.push(`${x.textContent}: on its line`);
+      const d = Math.max(box.x - p[0], p[0] - box.x - box.w, box.y - p[1], p[1] - box.y - box.h, 0); if (d > 60) bad.push(`${x.textContent}: ${Math.round(d)} px from its end`); });
+    check(`${tag}: each end label is drawn in its box, by its end, clear of the nodes and its line`, labs.length === G.edges.reduce((a, e) => a + endLabels(e).length, 0) && labs.length === 10 && !bad.length, bad);
+    // ---- colours (T2): hollow is the stage's background, filled the line's colour, in this theme
+    const fillOf = k => getComputedStyle([...svg.querySelectorAll('marker')].find(m => m.id.replace(/^g\d+-/, '') === k + '-d').querySelector('path')).fill, stage = getComputedStyle(el).backgroundColor, line = getComputedStyle(svg.querySelector('.edge-g .edge')).stroke;
+    check(`${tag}: hollow ends are the stage's background, filled ends and the arrow the line's colour, open ends unfilled`,
+      fillOf('triangle') === stage && fillOf('diamond') === stage && fillOf('filled-diamond') === line && fillOf('arrow') === line && fillOf('open') === 'none' && stage !== line, [fillOf('triangle'), stage, fillOf('filled-diamond'), line, fillOf('arrow'), fillOf('open')]);
+    seen[theme] = [stage, line];
+    check(`${tag}: a classifier is named by its kind, its name and what it holds`,
+      svg.querySelector('.node[data-id="order"]').getAttribute('aria-label') === 'Class Order (entity, abstract), 3 attributes, 2 operations'
+      && svg.querySelector('.node[data-id="status"]').getAttribute('aria-label') === 'Enumeration Status (enumeration), 3 literals'
+      && svg.querySelector('.node[data-id="customer"]').getAttribute('aria-label') === 'Class Customer, 5 attributes, 1 operation');
+  }
+  check('the three fonts measure differently: one row, three widths', new Set(Object.values(widths)).size === 3, widths);
+  check('the two themes draw the ends in their own colours', seen.light && seen.dark && seen.light[0] !== seen.dark[0] && seen.light[1] !== seen.dark[1], seen);
+  // ---- what the classifier shows, the same in every font
+  const svg = el.querySelector('svg'), cust = svg.querySelector('.node[data-id="customer"]');
+  check('rows: 2 shows two rows, then "+3 more"; a collapsed compartment has no rows and no divider',
+    [...cust.querySelectorAll('.c-row')].map(x => x.textContent).join('|') === '- name: String|- email: String' && cust.querySelector('.c-more').textContent === '+3 more'
+    && cust.querySelectorAll('.c-comp').length === 1 && !cust.querySelector('[data-comp="operations"]'));
+  const ord = svg.querySelector('.node[data-id="order"]'), rows = [...ord.querySelectorAll('.c-row')];
+  check('rows in UML form: visibility, "/" for derived, type, multiplicity, default, parameters and return type',
+    rows.map(x => x.textContent).join('|') === '- total: Money [1]|- /count: Integer|- next: Integer = 1|+ place(at: Date, inout by: Customer): Order|+ price(): Money', rows.map(x => x.textContent));
+  check('a static member is underlined; an abstract class and operation are in italics; stereotypes sit over the name',
+    rows[2].getAttribute('text-decoration') === 'underline' && !rows[0].getAttribute('text-decoration') && getComputedStyle(rows[4]).fontStyle === 'italic' && getComputedStyle(rows[3]).fontStyle === 'normal'
+    && getComputedStyle(ord.querySelector('.c-name')).fontStyle === 'italic' && ord.querySelector('.c-st').textContent === '«entity»' && ord.querySelector('.c-st').getBBox().y < ord.querySelector('.c-name').getBBox().y);
+  // ---- stage 4's open arrowheads (4.10, D1): each example's lines, and the state and activity fixtures' edge cases (§16:
+  // junction, choice, history, fork, join, exception handlers), in both themes and three fonts
+  const EX = [['../examples/shopping-use-cases.json', 'shopping'], ['../examples/fulfil-activity.json', 'fulfil'], ['../examples/order-states.json', 'order-life'], ['../examples/buy-book-overview.json', 'buy-book'],
+    ['state-stress.json', 'edge-cases'], ['activity-stress.json', 'edge-cases']];
+  const END = { 'uml.ControlFlow': 'open', 'uml.ObjectFlow': 'open', 'uml.Transition': 'open', 'uml.Include': 'open', 'uml.Extend': 'open', 'uml.Generalization': 'triangle', 'uml.Association': null, 'uml.CommentLink': null };
+  for (const [path, vid] of EX) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), types = layout(model, vid).edges.map(e => (model.edges.find(x => x.id === e.id) || {}).type), opens = new Set();
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      svg.querySelectorAll('.edge-g').forEach(g => { const i = +g.dataset.i, path = g.querySelector('path.edge'), want = END[types[i]], ref = path.getAttribute('marker-end'), mk = ref && svg.querySelector(ref.slice(4, -1));
+        const kind = mk && mk.id.replace(/^g\d+-/, '').replace(/-d$/, ''), name = `${types[i]} ${g.dataset.from}>${g.dataset.to}`;
+        if (path.getAttribute('marker-start')) off.push(`${name}: a marker at its start`);
+        if (want === undefined) off.push(`${name}: a line of no stage 4 kind`);
+        if ((kind || null) !== (want || null)) { off.push(`${name}: ends in ${kind || 'nothing'}, not ${want || 'nothing'}`); return; }
+        if (!mk) return;
+        const r = mk.querySelector('path').getBBox(); // the marker's tip, in its own space, is its reference point: where the line ends
+        if (Math.abs(r.x + r.width - +mk.getAttribute('refX')) > .01 || Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) > .01) off.push(`${name}: its ${kind}'s tip is not its end`);
+        if (kind === 'open') { opens.add(types[i]); if (getComputedStyle(mk.querySelector('path')).fill !== 'none') off.push(`${name}: its open arrowhead is filled`); }
+        const n = svg.querySelector(`.node[data-id="${g.dataset.to}"]`), b = n ? [n.querySelector(':scope > .n-body'), n.querySelector(':scope > .n-mask')] : [svg.querySelector(`.family[data-family="${g.dataset.to}"] .family-box`)];
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number), q = pt(svg, d.at(-2), d.at(-1));
+        if (!b.some(x => { if (!x || !x.isPointInStroke) return false; x.style.strokeWidth = '3px'; const on = x.isPointInStroke(q); x.style.strokeWidth = ''; return on; })) off.push(`${name}: its tip is off ${g.dataset.to}'s outline`); });
+      check(`${f}, ${theme}, ${fname}: each flow, transition, include and extend ends in an open arrowhead, each generalization in a triangle, the tip on the outline it points to`, svg.querySelectorAll('.edge-g').length === types.length && !off.length, off.slice(0, 8));
+    }
+    check(`${f}: its open arrowheads end ${[...opens].sort().join(', ')}`, opens.size > 0, [...opens]);
+  }
+  // ---- stage 5's line ends (5.8, §9.4): each kind's end and dash, by what it points to (a ball or a rectangle)
+  const EX5 = [['../examples/bookshop-components.json', 'components'], ['../examples/bookshop-deployment.json', 'production'], ['../examples/order-service-structure.json', 'internals'],
+    ['component-stress.json', 'edge-cases'], ['deployment-stress.json', 'edge-cases'], ['composite-stress.json', 'edge-cases']];
+  // [end at `to`, dashed]; a function: by the shape it points to
+  const WANT = { 'uml.InterfaceRealization': s => (s === 'ball' ? ['none', false] : ['triangle', true]), 'uml.ComponentRealization': () => ['triangle', true],
+    'uml.Usage': s => (s === 'ball' ? ['socket', false] : ['open', true]), 'uml.Connector': (s, e) => [(e.props || {}).kind === 'delegation' ? 'open' : 'none', false],
+    'uml.RoleBinding': () => ['none', true], 'uml.Deployment': () => ['open', true], 'uml.Manifestation': () => ['open', true], 'uml.CommunicationPath': () => ['none', false],
+    'uml.Dependency': () => ['open', true], 'uml.CommentLink': () => ['none', true] };
+  const seen5 = new Set();
+  for (const [path, vid] of EX5) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), g = layout(model, vid);
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      const squares = [...svg.querySelectorAll('.node.port .n-body')].map(x => x.getBBox());
+      svg.querySelectorAll('.edge-g').forEach(gr => { const ge = g.edges[+gr.dataset.i], e = model.edges.find(x => x.id === ge.id) || {}, path = gr.querySelector('path.edge');
+        const to = g.byId[ge.toPort || ge.to], rule = WANT[e.type], name = `${e.type} ${ge.id}`;
+        if (!rule) { off.push(`${name}: a line of no stage 5 kind`); return; }
+        const [want, dashed] = rule(to && to.shape, e), ref = path.getAttribute('marker-end'), mk = ref && svg.querySelector(ref.slice(4, -1));
+        const kind = mk ? mk.id.replace(/^g\d+-/, '').replace(/-d$/, '') : 'none'; seen5.add(`${e.type} ${kind}`);
+        if (path.getAttribute('marker-start')) off.push(`${name}: a marker at its start`);
+        if (kind !== want) { off.push(`${name}: ends in ${kind}, not ${want}`); return; }
+        if (!!path.getAttribute('stroke-dasharray') !== dashed) off.push(`${name}: ${dashed ? 'not dashed' : 'dashed'}`);
+        if (want !== 'open' && want !== 'triangle') return;
+        const r = mk.querySelector('path').getBBox();
+        if (Math.abs(r.x + r.width - +mk.getAttribute('refX')) > .01 || Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) > .01) off.push(`${name}: its ${kind}'s tip is not its end`);
+        if (kind === 'open' && getComputedStyle(mk.querySelector('path')).fill !== 'none') off.push(`${name}: its open arrowhead is filled`);
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number), q = pt(svg, d.at(-2), d.at(-1));
+        if (squares.some(b => Math.max(b.x - q.x, q.x - b.x - b.width, b.y - q.y, q.y - b.y - b.height, 0) <= 1)) return; // on the port it points to
+        const n = svg.querySelector(`.node[data-id="${CSS.escape(gr.dataset.to)}"]`), fam = svg.querySelector(`.family[data-family="${CSS.escape(gr.dataset.to)}"]`);
+        const b = n ? [n.querySelector(':scope > .n-body'), n.querySelector(':scope > .n-mask')] : fam ? [...fam.querySelectorAll('.family-box, .dp-face')] : [];
+        if (!b.some(x => { if (!x || !x.isPointInStroke) return false; x.style.strokeWidth = '3px'; const on = x.isPointInStroke(q); x.style.strokeWidth = ''; return on; })) off.push(`${name}: its tip is off ${gr.dataset.to}'s outline`); });
+      check(`${f}, ${theme}, ${fname}: each line ends as §9.4 says, dashed where it says, an arrowhead's tip on what it points to`, svg.querySelectorAll('.edge-g').length === g.edges.length && !off.length, off.slice(0, 8));
+    }
+  }
+  const ends5 = [...seen5].sort();
+  check('stage 5: the socket, the delegation\'s open arrow, the manifestation\'s and the «deploy» line\'s, a realization\'s triangle and a ball\'s stem, the role binding\'s none, each drawn',
+    ['uml.Usage socket', 'uml.Connector open', 'uml.Manifestation open', 'uml.Deployment open', 'uml.InterfaceRealization triangle', 'uml.InterfaceRealization none', 'uml.RoleBinding none'].every(k => ends5.includes(k)), ends5);
+  // ---- stage 6's line ends (6.6, §4.1): the extension's filled triangle, «apply»'s dashed open arrow
+  const WANT6 = { 'uml.Extension': ['filled-triangle', false], 'uml.ProfileApplication': ['open', true], 'uml.Generalization': ['triangle', false], 'uml.Dependency': ['open', true] }, seen6 = new Set();
+  for (const [path, vid] of [['../examples/bookshop-profile.json', 'profile'], ['profile-stress.json', 'edge-cases']]) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), g = layout(model, vid);
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      svg.querySelectorAll('.edge-g').forEach(gr => { const ge = g.edges[+gr.dataset.i], e = model.edges.find(x => x.id === ge.id) || {}, path = gr.querySelector('path.edge'), name = `${e.type} ${ge.id}`;
+        if (!WANT6[e.type]) { off.push(`${name}: a line of no kind checked here`); return; }
+        const [want, dashed] = WANT6[e.type], ref = path.getAttribute('marker-end'), mk = ref && svg.querySelector(ref.slice(4, -1));
+        const kind = mk ? mk.id.replace(/^g\d+-/, '').replace(/-d$/, '') : 'none'; seen6.add(`${e.type} ${kind}`);
+        if (kind !== want) { off.push(`${name}: ends in ${kind}, not ${want}`); return; }
+        if (!!path.getAttribute('stroke-dasharray') !== dashed) off.push(`${name}: ${dashed ? 'not dashed' : 'dashed'}`);
+        const head = mk.querySelector('path'), r = head.getBBox();
+        if (Math.abs(r.x + r.width - +mk.getAttribute('refX')) > .01 || Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) > .01) off.push(`${name}: its ${kind}'s tip is not its end`);
+        if (kind === 'filled-triangle' && getComputedStyle(head).fill !== getComputedStyle(path).stroke) off.push(`${name}: its triangle is not filled with the line's colour`);
+        if (e.type === 'uml.ProfileApplication' && !gr.textContent.includes('«apply»')) off.push(`${name}: no «apply»`);
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number), q = pt(svg, d.at(-2), d.at(-1));
+        const n = svg.querySelector(`.node[data-id="${CSS.escape(gr.dataset.to)}"]`), fam = svg.querySelector(`.family[data-family="${CSS.escape(gr.dataset.to)}"]`);
+        const b = n ? [n.querySelector(':scope > .n-body'), n.querySelector(':scope > .n-mask')] : fam ? [...fam.querySelectorAll('.family-box')] : [];
+        if (!b.some(x => { if (!x || !x.isPointInStroke) return false; x.style.strokeWidth = '3px'; const on = x.isPointInStroke(q); x.style.strokeWidth = ''; return on; })) off.push(`${name}: its tip is off ${gr.dataset.to}'s outline`); });
+      check(`${f}, ${theme}, ${fname}: each line ends as §4.1 says, dashed where it says, its tip on what it points to`, svg.querySelectorAll('.edge-g').length === g.edges.length && !off.length, off.slice(0, 8));
+    }
+  }
+  const ends6 = [...seen6].sort();
+  check('stage 6: the extension\'s filled triangle, the profile application\'s open arrow, each drawn', ['uml.Extension filled-triangle', 'uml.ProfileApplication open'].every(k => ends6.includes(k)), ends6);
+  // ---- milestone 2's line ends (M2.14, §4.1, §7.4, §5.2): each end by what the model says, independently of the type's code
+  const b = t => { const m = /^(\d+)(?:\.\.(\d+|\*))?$/.exec(String(t)); if (!m) return null; const lo = +m[1], hi = m[2] === undefined ? lo : m[2] === '*' ? Infinity : +m[2]; return hi >= 1 && lo <= hi ? [lo, hi] : null; };
+  const cf = t => { const x = b(t); return x ? `cf-${x[0] ? 'one' : 'zero'}-${x[1] > 1 ? 'many' : 'one'}`.replace('cf-one-one', 'cf-one') : 'none'; };
+  const idef = (t, w) => { const x = b(t); return !x ? 'none' : w === 'from' && x[1] === 1 ? (x[0] ? 'none' : 'idef-diamond') : 'idef-dot'; };
+  const WANT2 = {
+    'er.Relationship': (e, v) => { const n = v.notation === 'idef1x', m = w => e.props.ends[w].multiplicity; return [n ? idef(m('from'), 'from') : cf(m('from')), n ? idef(m('to'), 'to') : cf(m('to')), !e.props.identifying]; },
+    'uml.InformationFlow': () => ['none', 'open', true], 'c4.Relationship': (e, v, ge) => ['none', 'open', !!ge.implied] }, seen2 = new Set();
+  for (const [path, vid] of [['../examples/bookshop-schema.json', 'er-schema'], ['er-stress.json', 'edge-cases'], ['er-stress.json', 'edge-cases-idef1x'],
+    ['../examples/order-information-flow.json', 'order-flows'], ['information-flow-stress.json', 'edge-cases'], ['c4-stress.json', 'ec-context'], ['../examples/bookshop-c4.json', 'c4-containers']]) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), g = layout(model, vid), v = model.views.find(x => x.id === vid);
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      svg.querySelectorAll('.edge-g').forEach(gr => { const ge = g.edges[+gr.dataset.i], e = model.edges.find(x => x.id === ge.id) || { type: ge.type }, path = gr.querySelector('path.edge'), name = `${e.type} ${ge.id}`;
+        if (!WANT2[e.type]) { off.push(`${name}: a line of no kind checked here`); return; }
+        const [wf, wt, dashed] = WANT2[e.type](e, v, ge), kind = a => { const r = path.getAttribute(a), mk = r && svg.querySelector(r.slice(4, -1)); return mk ? mk.id.replace(/^g\d+-/, '').replace(/-d$/, '') : 'none'; };
+        const [kf, kt] = [kind('marker-start'), kind('marker-end')]; seen2.add(`${e.type}${ge.implied ? ' implied' : ''} ${kf} ${kt}`);
+        if (kf !== wf || kt !== wt) off.push(`${name}: ends ${kf} and ${kt}, not ${wf} and ${wt}`);
+        if (!!path.getAttribute('stroke-dasharray') !== dashed) off.push(`${name}: ${dashed ? 'not dashed' : 'dashed'}`);
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+        // every end, plain or under a marker (whose reference point is where the line ends), on the outline it meets
+        [[d[0], d[1], gr.dataset.from, kf], [d.at(-2), d.at(-1), gr.dataset.to, kt]].forEach(([x, y, id]) => { const q = pt(svg, x, y), n = svg.querySelector(`.node[data-id="${CSS.escape(id)}"]`);
+          if (!n) return off.push(`${name}: no node ${id}`); const bx = [n.querySelector(':scope > .n-body'), n.querySelector(':scope > .n-mask')];
+          // an actor is a stick figure with no outline: its end on its box narrowed to the figure's 24 px column (src/uml/usecase.js)
+          const isActor = (model.nodes.find(z => z.id === id) || {}).type === 'uml.Actor';
+          if (isActor) { const r = n.querySelector(':scope > .n-mask').getBBox(), L = r.x + r.width / 2 - 12, R = L + 24, B = r.y + r.height;
+            const on = (Math.min(Math.abs(x - L), Math.abs(x - R)) <= 1 && y >= r.y - 1 && y <= B + 1) || (Math.min(Math.abs(y - r.y), Math.abs(y - B)) <= 1 && x >= L - 1 && x <= R + 1);
+            if (!on) off.push(`${name}: its end at ${id} (${x}, ${y}) is off the figure's column`); return; }
+          if (!bx.some(x2 => { if (!x2 || !x2.isPointInStroke) return false; x2.style.strokeWidth = '3px'; const on = x2.isPointInStroke(q); x2.style.strokeWidth = ''; return on; })) off.push(`${name}: its end at ${id} (${x}, ${y}) is off the outline`); }); });
+      // each placed label (the fixture's flow to a gone id has none: its label finds no room, pinned in tests/m2-fixtures.test.mjs)
+      const flows = g.edges.filter(x => x.lbl && (model.edges.find(y => y.id === x.id) || {}).type === 'uml.InformationFlow').length, said = (svg.textContent.match(/«flow»/g) || []).length;
+      if (said !== flows) off.push(`«flow» drawn ${said} times for ${flows} information flows`);
+      check(`${f}, ${theme}, ${fname}: each line ends as its model says, dashed where it says, «flow» by each information flow, every end on the outline it meets`, svg.querySelectorAll('.edge-g').length === g.edges.length && !off.length, off.slice(0, 8));
+    }
+  }
+  const ends2 = [...seen2].join(' ');
+  check('milestone 2: crow\'s foot\'s four ends, IDEF1X\'s dot and diamond, «flow»\'s open arrow, C4\'s relationship and implied line, each drawn',
+    ['cf-one', 'cf-zero-one', 'cf-one-many', 'cf-zero-many', 'idef-dot', 'idef-diamond', 'uml.InformationFlow none open', 'c4.Relationship none open', 'c4.Relationship implied none open'].every(k => ends2.includes(k)), [...seen2]);
+  // ---- milestone 3 (M3.1, notes/milestone-3.md §5, §6.2, §7.1): the crosshair end, a titled compartment, ariaOwn, the frame
+  await import('../src/sysml/sysml.js');
+  const PP = (label, valueType) => ({ type: 'sysml.PartProperty', label, props: { valueType } });
+  const N3 = [{ id: 'ebike', type: 'sysml.Block', label: 'CargoBike', stereotypes: ['block'], ariaOwn: 'Block CargoBike, 2 parts, 1 value', compartments: [
+      { name: 'parts', title: true, members: [PP('battery', 'Battery'), PP('motor', 'Motor')] }, { name: 'values', title: true, members: [{ type: 'sysml.ValueProperty', label: 'mass', props: { valueType: 'Mass' } }] }] },
+    { id: 'spec', type: 'sysml.Requirement', label: 'Specification', stereotypes: ['requirement'], compartments: [] },
+    { id: 'assist', type: 'sysml.Requirement', label: 'Pedal assistance', stereotypes: ['requirement'], compartments: [] }];
+  for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+    document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+    const tag = `M3.1 ${theme}, ${fname}`, G = measured(hostMeasure(el), () => {
+      const size = Object.fromEntries(N3.map(n => [n.id, SHAPE.classifier.size(n)])), at = { ebike: [40, 60], spec: [400, 60], assist: [400, 260] };
+      const nodes = N3.map(n => ({ ...n, shape: 'classifier', k: 'file', x: at[n.id][0], y: at[n.id][1], ...size[n.id] })), by = Object.fromEntries(nodes.map(n => [n.id, n])), S = by.spec, A = by.assist, cx = S.x + S.w / 2;
+      const edges = [{ id: 'c', from: 'assist', to: 'spec', s: A, t: S, aria: 'Containment', pts: [[cx, A.y], [cx, S.y + S.h]], end: { from: 'none', to: 'crosshair' } }];
+      const families = [{ id: 'v->frame', x: 10, y: 10, w: 640, h: 380, title: 'bdd [Model] Cargo e-bike: blocks [Cargo bike blocks]', shape: 'sysml-frame', aria: 'Block definition diagram of model Cargo e-bike: blocks: Cargo bike blocks' },
+        { id: 'narrow', x: 700, y: 10, w: 90, h: 80, title: 'ibd [Block] CargoBike [Inside the cargo bike]', shape: 'sysml-frame', aria: 'Internal block diagram of block CargoBike: Inside the cargo bike' }];
+      return { nodes, edges, svg: svgOf({ nodes, edges, families, groups: [], bounds: { x: 0, y: 0, w: 800, h: 400 }, byId: by }, { title: tag }) }; });
+    el.innerHTML = G.svg; const svg = el.querySelector('svg'), blk = svg.querySelector('.node[data-id="ebike"]'), n = G.nodes[0], off = [];
+    const titles = [...blk.querySelectorAll('.c-title')], st = getComputedStyle(blk.querySelector('.c-st')).fill;
+    titles.forEach(t => { const r = t.getBBox(), [top, bot] = t.closest('[data-band]').dataset.band.split(' ').map(Number);
+      if (r.x < n.x + 1 || r.x + r.width > n.x + n.w - 1 || r.y < top - .5 || r.y + r.height > bot + .5) off.push(`${t.textContent}: outside its band`);
+      if (Math.abs(r.x + r.width / 2 - (n.x + n.w / 2)) > 1) off.push(`${t.textContent}: not centred`);
+      if (getComputedStyle(t).fill !== st) off.push(`${t.textContent}: not muted`);
+      if (t.nextElementSibling && t.nextElementSibling.getBBox().y < r.y + r.height - .5) off.push(`${t.textContent}: over its first row`); });
+    check(`${tag}: a titled compartment draws its name first, centred, muted, inside its band, over its rows`, titles.map(t => t.textContent).join('|') === 'parts|values' && !off.length, off);
+    check(`${tag}: ariaOwn is the classifier's accessible name`, blk.getAttribute('aria-label') === 'Block CargoBike, 2 parts, 1 value' && svg.querySelector('.node[data-id="spec"]').getAttribute('aria-label') === 'Requirement Specification (requirement)');
+    const path = svg.querySelector('.edge-g[data-i="0"] .edge'), ref = path.getAttribute('marker-end'), mk = ref && svg.querySelector(ref.slice(4, -1)), head = mk && mk.querySelector('path'), r = head && head.getBBox();
+    const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number), body = svg.querySelector('.node[data-id="spec"] .n-body'); body.style.strokeWidth = '3px';
+    const tip = G.edges[0].pts[1], onIt = body.isPointInStroke(pt(svg, tip[0], tip[1])); body.style.strokeWidth = '';
+    check(`${tag}: the crosshair: a hollow circle with a cross at the owner, its tip and the line's end on the owner's outline`,
+      !!mk && /crosshair/.test(mk.id) && Math.abs(r.x + r.width - +mk.getAttribute('refX')) < .01 && Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) < .01 && r.width === 14
+      && getComputedStyle(head).fill === getComputedStyle(el).backgroundColor && onIt && Math.abs(d.at(-1) - tip[1]) < .01, { id: mk && mk.id, r: r && [r.x, r.y, r.width, r.height], d, onIt });
+    const fr = [...svg.querySelectorAll('.family')].map(g => ({ g, f: g.dataset.family, box: g.querySelector('.family-box').getBBox(), tag: g.querySelector('.f-tag').getBBox(), t: g.querySelector('.family-title') }));
+    const bad = fr.filter(({ box, tag: tg, t }) => { const tr = t.getBBox(); return tg.x < box.x - .01 || tg.x + tg.width > box.x + box.width + .01 || tr.x < tg.x || tr.x + tr.width > tg.x + tg.width + .5 || tr.y < tg.y - .5 || tr.y + tr.height > tg.y + tg.height + .5; }).map(x => x.f);
+    check(`${tag}: a frame's tag sits in its top left corner, its text inside it; a narrow frame cuts it`, fr.length === 2 && !bad.length && fr[0].t.textContent === 'bdd [Model] Cargo e-bike: blocks [Cargo bike blocks]' && /…$/.test(fr[1].t.textContent)
+      && fr[0].g.getAttribute('aria-label') === 'Block definition diagram of model Cargo e-bike: blocks: Cargo bike blocks' && getComputedStyle(fr[0].g.querySelector('.family-box')).stroke === getComputedStyle(head).stroke, { bad, t: fr.map(x => x.t.textContent) });
+  }
+  // ---- milestone 4a (4a.7, notes/milestone-4a.md §5.3, §5.4, §7.1): a cloud line solid with an open arrow at its to end and
+  // none at its from, each end on the outline or the group border it meets; a group dashed by its kind (region, zone,
+  // availability zone) and solid otherwise; a mindmap's branches curves with no end, 2.5 px from the root and 1.5 px below
+  await import('../src/mindmap/mindmap.js');
+  await import('../src/cloud/cloud.js'); // registers gcp, azure and aws (CLOUD_AWS on since 4a.8)
+  const DASHED = new Set(['region', 'zone', 'availability-zone']), seen4 = new Set();
+  for (const [path, vid] of [['../examples/bookshop-gcp.json', 'gcp-on-gcp'], ['../examples/bookshop-azure.json', 'az-on-azure'], ['cloud-stress.json', 'edge-cases'], ['cloud-stress.json', 'aws-edge-cases']]) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), g = layout(model, vid);
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      svg.querySelectorAll('.edge-g').forEach(gr => { const ge = g.edges[+gr.dataset.i], path = gr.querySelector('path.edge'), name = `${ge.type} ${ge.id}`;
+        const kind = a => { const r = path.getAttribute(a), mk = r && svg.querySelector(r.slice(4, -1)); return mk ? mk.id.replace(/^g\d+-/, '').replace(/-d$/, '') : 'none'; };
+        const [kf, kt] = [kind('marker-start'), kind('marker-end')]; seen4.add(`${ge.type} ${kf} ${kt}`);
+        if (kf !== 'none' || kt !== 'open') off.push(`${name}: ends ${kf} and ${kt}, not none and open`);
+        if (path.getAttribute('stroke-dasharray')) off.push(`${name}: dashed`);
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+        [[d[0], d[1], gr.dataset.from], [d.at(-2), d.at(-1), gr.dataset.to]].forEach(([x, y, id]) => { const q = pt(svg, x, y), e = CSS.escape(id);
+          const bx = [svg.querySelector(`.node[data-id="${e}"] > .n-body`), svg.querySelector(`.node[data-id="${e}"] > .n-mask`), svg.querySelector(`.family[data-family="${e}"] .family-box`)];
+          if ((model.nodes.find(z => z.id === id) || {}).type === 'gcp.User') return; // a person: its end on its box, as the map's
+          if (!bx.some(x2 => { if (!x2 || !x2.isPointInStroke) return false; x2.style.strokeWidth = '3px'; const on = x2.isPointInStroke(q); x2.style.strokeWidth = ''; return on; })) off.push(`${name}: its end at ${id} (${x}, ${y}) is off the outline`); }); });
+      svg.querySelectorAll('.family').forEach(fg => { const n = model.nodes.find(z => z.id === fg.dataset.family), k = n && n.props && (n.props.zoneType || n.props.groupType), dash = !!fg.querySelector('.family-box').getAttribute('stroke-dasharray');
+        seen4.add(`group ${k} ${dash ? 'dashed' : 'solid'}`); if (dash !== DASHED.has(k)) off.push(`${fg.dataset.family} (${k}): ${dash ? 'dashed' : 'solid'}`); });
+      check(`${f}, ${theme}, ${fname}: each line solid with an open arrow at its to end, every end on the outline or border it meets; each group dashed by its kind`, svg.querySelectorAll('.edge-g').length === g.edges.length && !off.length, off.slice(0, 8));
+    }
+  }
+  const mm = await (await fetch('../examples/bookshop-opening-plan.json')).json(), mg = layout(mm, 'mm-plan');
+  for (const theme of ['light', 'dark']) {
+    document.documentElement.dataset.theme = theme;
+    el.innerHTML = measured(hostMeasure(el), () => mapContext(mm).buildView('mm-plan').markup); const svg = el.querySelector('svg'), br = [...svg.querySelectorAll('.mm-branch')];
+    const widths = br.map(p => +getComputedStyle(p).strokeWidth.replace('px', '')), first = mg.mm.links.map(l => mg.byId[l.from].root);
+    check(`mindmap, ${theme}: ${br.length} branch curves (cubic, no end marker), 2.5 px from the root and 1.5 px below`, br.length === mg.mm.links.length && br.every(p => /C/.test(p.getAttribute('d')) && !p.getAttribute('marker-end') && !p.getAttribute('marker-start'))
+      && widths.every((w, i) => w === (first[i] ? 2.5 : 1.5)), widths);
+  }
+  const ends4 = [...seen4].join(' | ');
+  check('milestone 4a: the three families\' lines with an open arrow, region and zone groups dashed, the rest solid, each drawn',
+    ['gcp.Path none open', 'azure.Connector none open', 'aws.Connection none open', 'group region dashed', 'group zone dashed', 'group availability-zone dashed', 'group project solid', 'group subnet solid', 'group security-group solid'].every(k => ends4.includes(k)), [...seen4]);
+  // ---- milestone 4b's line ends (4b.5, §7.1, §10): each kind's ends and dashes by what the model says
+  const WANT4 = { 'bpmn.SequenceFlow': () => ['none', 'arrow', null], 'bpmn.MessageFlow': () => ['circle', 'triangle', '6 4'],
+    'bpmn.Association': e => { const d = (e.props || {}).direction || 'none'; return [d === 'both' ? 'open' : 'none', d === 'none' ? 'none' : 'open', '2 3']; },
+    'bpmn.DataAssociation': () => ['none', 'open', '2 3'] }, seen4b = new Set();
+  for (const [path, vid] of [['../examples/bookshop-order-to-shipment.json', 'order-to-shipment'], ['bpmn-stress.json', 'edge-cases']]) {
+    const f = `${path.split('/').pop().slice(0, -5)} ${vid}`, model = await (await fetch(path)).json(), g = layout(model, vid);
+    for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) {
+      document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
+      el.innerHTML = measured(hostMeasure(el), () => mapContext(model).buildView(vid).markup); const svg = el.querySelector('svg'), off = [];
+      svg.querySelectorAll('.edge-g').forEach(gr => { const ge = g.edges[+gr.dataset.i], e = model.edges.find(x => x.id === ge.id) || { type: ge.type }, path = gr.querySelector('path.edge'), name = `${e.type} ${ge.id}`;
+        if (!WANT4[e.type]) { off.push(`${name}: a line of no kind checked here`); return; }
+        const [wf, wt, dash] = WANT4[e.type](e), kind = a => { const r = path.getAttribute(a), mk = r && svg.querySelector(r.slice(4, -1)); return mk ? mk.id.replace(/^g\d+-/, '').replace(/-d$/, '') : 'none'; };
+        const [kf, kt] = [kind('marker-start'), kind('marker-end')]; seen4b.add(`${e.type} ${kf} ${kt} ${path.getAttribute('stroke-dasharray')}`);
+        if (kf !== wf || kt !== wt) off.push(`${name}: ends ${kf} and ${kt}, not ${wf} and ${wt}`);
+        if (path.getAttribute('stroke-dasharray') !== dash) off.push(`${name}: dashed ${path.getAttribute('stroke-dasharray')}, not ${dash}`);
+        const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+        [[d[0], d[1], gr.dataset.from], [d.at(-2), d.at(-1), gr.dataset.to]].forEach(([x, y, id]) => { const q = pt(svg, x, y), e2 = CSS.escape(id), n = svg.querySelector(`.node[data-id="${e2}"]`);
+          const body = (n && (n.querySelector(':scope > .bp-hit') || n.querySelector(':scope > .n-body'))) || svg.querySelector(`.bz-pools rect[data-o="${e2}"]`) || svg.querySelector(`.family[data-family="${e2}"] .family-box`);
+          if (!body) return off.push(`${name}: no outline for ${id}`);
+          const gn = g.byId[id]; if (gn && gn.type === 'bpmn.BoundaryEvent' && gn.owner) { const c = body.getBBox(), r = Math.hypot(x - c.x - c.width / 2, y - c.y - c.height / 2) - c.width / 2;
+            if (Math.abs(r) > 1) off.push(`${name}: its end at ${id} ${r.toFixed(2)} px off the circle`); return; }
+          body.style.strokeWidth = '3px'; const on = body.isPointInStroke(q); body.style.strokeWidth = ''; if (!on) off.push(`${name}: its end at ${id} (${x}, ${y}) is off the outline`); }); });
+      check(`${f}, ${theme}, ${fname}: each BPMN line ends and dashes as its kind says, every end on the outline it meets`, svg.querySelectorAll('.edge-g').length === g.edges.length && !off.length, off.slice(0, 8));
+    }
+  }
+  const ends4b = [...seen4b].join(' | ');
+  check('milestone 4b: a sequence flow\'s arrow, a message flow\'s circle and triangle dashed, an association and a data association dotted, each drawn',
+    ['bpmn.SequenceFlow none arrow null', 'bpmn.MessageFlow circle triangle 6 4', 'bpmn.Association none open 2 3', 'bpmn.DataAssociation none open 2 3'].every(k => ends4b.includes(k)), [...seen4b]);
+  document.documentElement.dataset.theme = 'light'; el.style.removeProperty('--um-sans');
+} catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

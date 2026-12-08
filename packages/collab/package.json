@@ -1,0 +1,42 @@
+{
+  "name": "@cyberskill/umlimator-collab",
+  "version": "2026.12.1",
+  "description": "Enterprise multiplayer collaboration for Umlimator: CRDT transactions over apply(), live presence & cursors, Ref-anchored comments, and baseline approval workflow.",
+  "license": "SEE LICENSE IN LICENSE-ENTERPRISE.md",
+  "umlimatorTier": "enterprise-l3",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./crdt": {
+      "types": "./index.d.ts",
+      "default": "./src/crdt.js"
+    },
+    "./presence": {
+      "types": "./index.d.ts",
+      "default": "./src/presence.js"
+    },
+    "./comments": {
+      "types": "./index.d.ts",
+      "default": "./src/comments.js"
+    },
+    "./workflow": {
+      "types": "./index.d.ts",
+      "default": "./src/workflow.js"
+    }
+  },
+  "peerDependencies": {
+    "yjs": "^13.6.0"
+  },
+  "peerDependenciesMeta": {
+    "yjs": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

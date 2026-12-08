@@ -1,0 +1,126 @@
+{
+ "schemaVersion": 2,
+ "title": "RBAC access matrix",
+ "root": "rbac-matrix",
+ "nodes": [
+  {
+   "id": "admin",
+   "type": "ea.Subject",
+   "label": "Platform Admin",
+   "props": {
+    "scope": "org"
+   }
+  },
+  {
+   "id": "eng",
+   "type": "ea.Subject",
+   "label": "Service Engineer",
+   "props": {
+    "scope": "team"
+   }
+  },
+  {
+   "id": "aud",
+   "type": "ea.Subject",
+   "label": "External Auditor",
+   "props": {
+    "scope": "read-only"
+   }
+  },
+  {
+   "id": "cfg",
+   "type": "ea.Resource",
+   "label": "App Config",
+   "props": {
+    "classification": "Internal"
+   }
+  },
+  {
+   "id": "kms",
+   "type": "ea.Resource",
+   "label": "KMS Keys",
+   "props": {
+    "classification": "Restricted"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "type": "ea.Permission",
+   "from": "admin",
+   "to": "cfg",
+   "props": {
+    "effect": "allow",
+    "actions": [
+     "R",
+     "W"
+    ]
+   }
+  },
+  {
+   "id": "p2",
+   "type": "ea.Permission",
+   "from": "admin",
+   "to": "kms",
+   "props": {
+    "effect": "allow",
+    "actions": [
+     "R",
+     "W"
+    ]
+   }
+  },
+  {
+   "id": "p3",
+   "type": "ea.Permission",
+   "from": "eng",
+   "to": "cfg",
+   "props": {
+    "effect": "allow",
+    "actions": [
+     "R",
+     "W"
+    ]
+   }
+  },
+  {
+   "id": "p4",
+   "type": "ea.Permission",
+   "from": "aud",
+   "to": "cfg",
+   "props": {
+    "effect": "allow",
+    "actions": [
+     "R"
+    ]
+   }
+  },
+  {
+   "id": "p5",
+   "type": "ea.Permission",
+   "from": "aud",
+   "to": "kms",
+   "props": {
+    "effect": "deny",
+    "actions": [
+     "DENY"
+    ]
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "rbac-matrix",
+   "title": "RBAC access matrix",
+   "diagram": "ea.rbac-matrix",
+   "nodeIds": [
+    "admin",
+    "eng",
+    "aud",
+    "cfg",
+    "kms"
+   ]
+  }
+ ]
+}

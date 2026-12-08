@@ -1,0 +1,287 @@
+{
+ "core": {
+  "01-class.json": {
+   "layout domain": "4d5b4a428667ca5f",
+   "describe domain": "4c005fc83694fe1c",
+   "layout payments-only": "381011e96916ea09",
+   "describe payments-only": "a178ff45a4dcdc2a",
+   "validate": "4878f0dc5df1125a",
+   "edit": "b44ba8a9f8e15e68",
+   "edited layout domain": "88422b80904ec796",
+   "edited validate": "4878f0dc5df1125a"
+  },
+  "02-object.json": {
+   "layout snapshot": "e3d531f9f0e55c71",
+   "describe snapshot": "c56c3c84340b34f2",
+   "validate": "cab32711b2db1840",
+   "edit": "4c8c291a580dcf7d",
+   "edited layout snapshot": "622491cd4b9da37f",
+   "edited validate": "cab32711b2db1840"
+  },
+  "03-package.json": {
+   "layout packages": "1e9d4bc313516597",
+   "describe packages": "7a74eae2e844bfb4",
+   "validate": "120c89b39ffa15db",
+   "edit": "e943079bc415efc0",
+   "edited layout packages": "f35ee9f4d11129af",
+   "edited validate": "120c89b39ffa15db"
+  },
+  "04-composite-structure.json": {
+   "layout internals": "597c77c174c4483a",
+   "describe internals": "73562a4cba22a31d",
+   "validate": "ef0d9527a1cff1d1",
+   "edit": "c16d3e9388ab2639",
+   "edited layout internals": "cec4e48ef45cca04",
+   "edited validate": "ef0d9527a1cff1d1"
+  },
+  "05-component.json": {
+   "layout components": "e009bd213c541819",
+   "describe components": "ded335757f6e411b",
+   "validate": "67ddb7c01be29dae",
+   "edit": "e695b1384cb427bd",
+   "edited layout components": "f731d7fce601e537",
+   "edited validate": "67ddb7c01be29dae"
+  },
+  "06-deployment.json": {
+   "layout production": "1c1f462f990af864",
+   "describe production": "97de455e61920fba",
+   "validate": "188677cf11fda0f2",
+   "edit": "8300a83271a1a373",
+   "edited layout production": "3692d51e34010ee5",
+   "edited validate": "188677cf11fda0f2"
+  },
+  "07-profile.json": {
+   "layout profile": "b4659c82776fbf4a",
+   "describe profile": "cb5112596dd8f61d",
+   "validate": "404406d891846b91",
+   "edit": "fd1121d2d2c7eae6",
+   "edited layout profile": "4bb9cad640eca47f",
+   "edited validate": "404406d891846b91"
+  },
+  "08-use-case.json": {
+   "layout shopping": "857351fe3d939192",
+   "describe shopping": "5259358ce4b20952",
+   "validate": "3e26030a38d3c0fd",
+   "edit": "80701d69123d3bf6",
+   "edited layout shopping": "6111e9994a6e0e71",
+   "edited validate": "3e26030a38d3c0fd"
+  },
+  "09-activity.json": {
+   "layout fulfil": "a3fc0b06f70df1d3",
+   "describe fulfil": "8b911ab000160c24",
+   "layout take-payment": "67fd75967408bf98",
+   "describe take-payment": "9a41a849b1bc507d",
+   "validate": "f39e7fc55d1bfb14",
+   "edit": "a27fa8b14c2d35e2",
+   "edited layout fulfil": "d58c7456760df626",
+   "edited validate": "f39e7fc55d1bfb14"
+  },
+  "10-state-machine.json": {
+   "layout order-life": "532561673f5e9b97",
+   "describe order-life": "7d01fd526a5c0028",
+   "validate": "b40ef156fb4f53d9",
+   "edit": "ed2e6f42c4f61c81",
+   "edited layout order-life": "f41e1949cb85ceed",
+   "edited validate": "b40ef156fb4f53d9"
+  },
+  "11-sequence.json": {
+   "layout checkout-sequence": "2ec8fb34facd6168",
+   "describe checkout-sequence": "50e5368f367f6f2c",
+   "validate": "341df7b05404ef6b",
+   "edit": "5f5e632c6f37b73b",
+   "edited layout checkout-sequence": "0ce245e19ec13f8c",
+   "edited validate": "341df7b05404ef6b"
+  },
+  "12-communication.json": {
+   "layout checkout-communication": "abf134900f29ff87",
+   "describe checkout-communication": "58cfaf8289517fad",
+   "validate": "5fafafbd2641045a",
+   "edit": "0026f41b3b5671d7",
+   "edited layout checkout-communication": "160e8fcdc6ec9bb7",
+   "edited validate": "5fafafbd2641045a"
+  },
+  "13-interaction-overview.json": {
+   "layout buy-book": "141115846a4033c6",
+   "describe buy-book": "94ec53d32332c7c0",
+   "layout find-book": "e89bd716af899616",
+   "describe find-book": "94f07a377d1a77fb",
+   "layout buy-checkout": "eaaab1c1008c15db",
+   "describe buy-checkout": "97fbf6b862fffb23",
+   "layout email-receipt": "ab60c303482706fd",
+   "describe email-receipt": "03786a8cc81775fc",
+   "layout queue-order": "de8d3fa67369eccf",
+   "describe queue-order": "7449099c00fc275a",
+   "validate": "7c46e575833c33ea",
+   "edit": "c0aa8cf3f914bf8a",
+   "edited layout buy-book": "db868267950cf7c0",
+   "edited validate": "7c46e575833c33ea"
+  },
+  "14-timing.json": {
+   "layout one-charge": "4f3a8b8df2ae8846",
+   "describe one-charge": "f18206f18ec03efe",
+   "validate": "15fb5a7287101490",
+   "edit": "ce6b1d0ccb68ba2a",
+   "edited layout one-charge": "1145138c49244ba3",
+   "edited validate": "15fb5a7287101490"
+  },
+  "15-information-flow.json": {
+   "layout order-flows": "ef2493b3c21a420e",
+   "describe order-flows": "493a293223bb0a60",
+   "validate": "7ec9149d7f7cb39d",
+   "edit": "c36ec70e200ba45a",
+   "edited layout order-flows": "2cb77c860125b237",
+   "edited validate": "7ec9149d7f7cb39d"
+  },
+  "16-requirement.json": {
+   "layout requirements": "f689589ca8acf4c0",
+   "describe requirements": "d0932f927afa5169",
+   "validate": "506d251fdef33c37",
+   "edit": "618aba4fb9a13efc",
+   "edited layout requirements": "e8426ed7c35fef15",
+   "edited validate": "506d251fdef33c37"
+  },
+  "17-block-definition.json": {
+   "layout blocks": "b47bd1c3477bfeb4",
+   "describe blocks": "3e44830db2790379",
+   "validate": "b5a4060a9e0361bb",
+   "edit": "5674c5f74e3145ee",
+   "edited layout blocks": "6ca6884918277834",
+   "edited validate": "b5a4060a9e0361bb"
+  },
+  "18-internal-block.json": {
+   "layout inside-ebike": "f0d1fdaca203b657",
+   "describe inside-ebike": "5a35fe5d9dbf7412",
+   "validate": "17c2e3928a271090",
+   "edit": "5b33544fab6ebe21",
+   "edited layout inside-ebike": "3f7b1983b29eacdc",
+   "edited validate": "17c2e3928a271090"
+  },
+  "19-parametric.json": {
+   "layout range-analysis": "c0e59ae8aac99e8c",
+   "describe range-analysis": "b34e27722d218c06",
+   "validate": "309c92e80082904a",
+   "edit": "94d12165576b4cef",
+   "edited layout range-analysis": "3f7b1983b29eacdc",
+   "edited validate": "309c92e80082904a"
+  },
+  "20-entity-relationship.json": {
+   "layout er-schema": "8060fd7260168ef2",
+   "describe er-schema": "4afe147d0a8f7446",
+   "validate": "81188d47e20523d9",
+   "edit": "ecf57a3e7f2a7491",
+   "edited layout er-schema": "789ec3e7fada86d8",
+   "edited validate": "81188d47e20523d9"
+  },
+  "21-flowchart.json": {
+   "layout returns": "7b0353498008f2ac",
+   "describe returns": "7ebf4e711b8dc893",
+   "validate": "70a87dcf3efcd0ef",
+   "edit": "1a7417513be653b5",
+   "edited layout returns": "8724d02a4a4bb399",
+   "edited validate": "70a87dcf3efcd0ef"
+  },
+  "22-data-flow.json": {
+   "layout dfd-level-1": "4fd87950e6a7e5bd",
+   "describe dfd-level-1": "4fce93ad02093599",
+   "layout dfd-level-2-take-order": "b13ea6cb65fdc9fe",
+   "describe dfd-level-2-take-order": "026fccfcbe925914",
+   "validate": "7a0c0bcafd1a3203",
+   "edit": "58d48e253bb7e7bb",
+   "edited layout dfd-level-1": "a38f10aa33ad8241",
+   "edited validate": "7a0c0bcafd1a3203"
+  },
+  "23-c4.json": {
+   "layout c4-context": "5450d5378da9348d",
+   "describe c4-context": "cb60e44caae1b2c1",
+   "layout c4-containers": "91a27bf9238e233b",
+   "describe c4-containers": "be6f2a2a8aa72c35",
+   "layout c4-components": "ea4053e3b4630ba5",
+   "describe c4-components": "98798fb85080c87c",
+   "layout c4-placing-an-order": "fe5a5c4b0d30bd4c",
+   "describe c4-placing-an-order": "653acc42899383a6",
+   "layout c4-deployment": "81143e7465061b50",
+   "describe c4-deployment": "edb33982e909c61d",
+   "validate": "a2acbd3da44354fe",
+   "edit": "be4fe3b2d0998ed6",
+   "edited layout c4-context": "34292d42ef804073",
+   "edited validate": "a2acbd3da44354fe"
+  },
+  "24-bpmn.json": {
+   "layout order-to-shipment": "3faaecf497b13573",
+   "describe order-to-shipment": "7951799a84d3b060",
+   "layout pick-and-pack": "fe46fe979ff47f79",
+   "describe pick-and-pack": "eca3a5543186357d",
+   "validate": "ab94089ef574e55a",
+   "edit": "e48e3fd15f4c1b4e",
+   "edited layout order-to-shipment": "f1f8f9f6017b18e3",
+   "edited validate": "ab94089ef574e55a"
+  },
+  "25-mindmap.json": {
+   "layout mm-plan": "c60187de63624eeb",
+   "describe mm-plan": "5009bfdcd561134a",
+   "validate": "daec15d409755e13",
+   "edit": "aa825e983e7cb363",
+   "edited layout mm-plan": "8c4f6213e6deca79",
+   "edited validate": "daec15d409755e13"
+  },
+  "26-aws.json": {
+   "layout aws-on-aws": "957b81db2c1ab554",
+   "describe aws-on-aws": "7e9817993976ea18",
+   "validate": "65524f88f886c00e",
+   "edit": "2f124e8fc95cb2cf",
+   "edited layout aws-on-aws": "511a63596c5cd45d",
+   "edited validate": "65524f88f886c00e"
+  },
+  "27-gcp.json": {
+   "layout gcp-on-gcp": "536c01efdc529358",
+   "describe gcp-on-gcp": "1c900fcefcced3d6",
+   "validate": "d8a750f6d7f41721",
+   "edit": "633afe0a52683599",
+   "edited layout gcp-on-gcp": "4fd78a1e3eabf8f0",
+   "edited validate": "d8a750f6d7f41721"
+  },
+  "28-azure.json": {
+   "layout az-on-azure": "617652d1a4215929",
+   "describe az-on-azure": "cff3f0a67beedd92",
+   "validate": "404236670800e847",
+   "edit": "a6bd1bddb86df1a3",
+   "edited layout az-on-azure": "1b47135d0741b255",
+   "edited validate": "404236670800e847"
+  },
+  "examples/sales-classes.json": {
+   "layout domain": "2c7fd792800b7da9",
+   "describe domain": "4c005fc83694fe1c",
+   "layout payments-only": "381011e96916ea09",
+   "describe payments-only": "a178ff45a4dcdc2a",
+   "validate": "4878f0dc5df1125a",
+   "edit": "b44ba8a9f8e15e68",
+   "edited layout domain": "88422b80904ec796",
+   "edited validate": "4878f0dc5df1125a"
+  }
+ },
+ "all": {
+  "examples/sales-classes.json": {
+   "layout domain": "933bcba8a9dbe400",
+   "describe domain": "6895f2f5bfbdd8d8",
+   "layout payments-only": "7e228d016e736177",
+   "describe payments-only": "18a817b76e2956a0",
+   "validate": "643d5437104296e2",
+   "edit": "b44ba8a9f8e15e68",
+   "edited layout domain": "84b73c8f40179ca5",
+   "edited validate": "643d5437104296e2"
+  }
+ },
+ "markup": {
+  "umlimator.js examples/sales-classes.json domain": "696d921a36f1dec5",
+  "umlimator.js examples/sales-classes.json payments-only": "20b80251a9bb6baa",
+  "umlimator.js examples/bookshop-c4.json c4-context": "577d0d357a51085c",
+  "umlimator.js examples/bookshop-c4.json c4-containers": "3840dd1707933eeb",
+  "umlimator.js examples/bookshop-c4.json c4-components": "7a9b6cdecefbe889",
+  "umlimator.js examples/bookshop-c4.json c4-placing-an-order": "03e468429c46bec9",
+  "umlimator.js examples/bookshop-c4.json c4-deployment": "92b1d24e4db870eb",
+  "umlimator.js examples/fulfil-activity.json fulfil": "3ca51385c11c6ec7",
+  "umlimator.js examples/fulfil-activity.json take-payment": "6df0b751ed3e43e1",
+  "umlimator-all.js examples/sales-classes.json domain": "d57f1cf7fc59ef9f",
+  "umlimator-all.js examples/sales-classes.json payments-only": "b3e2706184eaf729"
+ }
+}

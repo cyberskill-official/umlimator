@@ -1,0 +1,840 @@
+<!doctype html>
+<!-- The standalone page's pieces in render() (#99): the views list, the legend, the hint line and the details panel, each
+     alone and all together, their keys, focus and events, update(), destroy(), the theme, and an accessibility check as axe
+     makes it, written out; and axe's tab list and contrast rules (#112) on render() and on the page, light and dark.
+     tests/embed.py opens this in headless Chrome and reads the result from <pre id="result">. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lib/umlimator-theme.css">
+<title>umlimator pieces test</title>
+<body style="margin:0">
+<div id="a" style="width:1200px;height:760px"></div>
+<script type="module">
+import { render } from '../lib/umlimator.js';
+const FIX = await (await fetch('fixtures/integration.json')).json();
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (f, ms = 4000) => { const t = performance.now(); while (!f() && performance.now() - t < ms) await wait(20); return f(); };
+const el = document.getElementById('a'), box = e => e.getBoundingClientRect();
+const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+const key = (k, at) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }); at.dispatchEvent(e); return e; };
+const click = at => at.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, detail: 1 }));
+const make = (o, model = FIX) => { const h = render(el, model, { view: 'system', ...o }), sr = el.querySelector('.umlimator').shadowRoot; return [h, sr, s => sr.querySelector(s)]; };
+// what axe checks of the pieces, written out (no network here): names, nesting, ids and the references to them, landmarks, tabs
+function a11y(sr) {
+  const bad = [], pieces = [...sr.querySelectorAll('.um-frame *')].filter(e => !e.closest('.stage'));
+  const name = e => (e.getAttribute('aria-label') || e.textContent || '').trim();
+  pieces.filter(e => e.matches('button, a[href], [role="tab"]')).forEach(e => { if (!name(e)) bad.push('no name: ' + e.outerHTML.slice(0, 60));
+    if (e.parentElement.closest('button, a[href]')) bad.push('inside another control: ' + e.outerHTML.slice(0, 60)); });
+  const ids = [...sr.querySelectorAll('[id]')].map(e => e.id); ids.filter((x, i) => ids.indexOf(x) !== i).forEach(x => bad.push('id twice: ' + x));
+  sr.querySelectorAll('[aria-controls], [aria-labelledby]').forEach(e => ['aria-controls', 'aria-labelledby'].forEach(a => { const v = e.getAttribute(a); if (v && !sr.getElementById(v)) bad.push(a + ' names nothing: ' + v); }));
+  sr.querySelectorAll('aside, [role="tablist"], [role="dialog"]').forEach(e => { if (!e.getAttribute('aria-label')) bad.push('a landmark with no name: ' + e.tagName); });
+  sr.querySelectorAll('[aria-expanded]').forEach(e => { if (!['true', 'false'].includes(e.getAttribute('aria-expanded'))) bad.push('aria-expanded: ' + e.outerHTML.slice(0, 60)); });
+  if (sr.querySelector('[role="tab"]') && sr.querySelectorAll('[role="tab"][aria-selected="true"]').length !== 1) bad.push('not one selected tab');
+  sr.querySelectorAll('[role="status"]').forEach(e => { if (e.getAttribute('aria-live') !== 'polite') bad.push('a status that is not polite'); });
+  return bad;
+}
+// axe's rules that the pieces broke (#112), written out: a tab list holds only tabs, and every text of a piece is 4.5:1 on
+// what is drawn under it (3:1 when large): its piece's backgrounds blended down to it, over the map's stage under the hint line
+const rgba = s => { let m = /rgba?\(([^)]+)\)/.exec(s);
+  if (m) { const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0] / 255, p[1] / 255, p[2] / 255, p.length > 3 ? p[3] : 1]; }
+  m = /color\(srgb ([^)]+)\)/.exec(s); if (m) { const p = m[1].split(/[ /]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
+  return null; };
+const over = (top, bot) => { const a = top[3]; return [0, 1, 2].map(i => top[i] * a + bot[i] * (1 - a)).concat(1); };
+const lum = c => { const f = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function axeRules(root, win, stage) { // root: the map's shadow root, or the page's document; stage: the map's .stage
+  const bad = [], cs = e => win.getComputedStyle(e), under = rgba(cs(stage).backgroundColor);
+  root.querySelectorAll('[role="tablist"]').forEach(t => t.querySelectorAll('*').forEach(e => {
+    if (e.matches('button, a[href], [tabindex], [role]') && e.getAttribute('role') !== 'tab' && !e.parentElement.closest('[role="tab"]')) bad.push('in a tab list: ' + e.outerHTML.slice(0, 50)); }));
+  root.querySelectorAll('.outline, .m-legend, .hint, .panel').forEach(piece => [piece, ...piece.querySelectorAll('*')].forEach(e => {
+    if (![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) || !e.getClientRects().length || cs(e).visibility === 'hidden') return;
+    const down = []; for (let a = e; a; a = a.parentElement) { down.unshift(a); if (a === piece) break; }
+    let bg = piece.matches('.hint') ? under : [1, 1, 1, 1], o = 1;
+    down.forEach(a => { const c = rgba(cs(a).backgroundColor); if (c && c[3] > 0) bg = over(c, bg); o *= +cs(a).opacity; });
+    const fg = rgba(cs(e).color), px = parseFloat(cs(e).fontSize), large = px >= 24 || (px >= 18.66 && +cs(e).fontWeight >= 700);
+    fg[3] *= o; const c = ratio(over(fg, bg), bg);
+    if (c < (large ? 3 : 4.5)) bad.push(`${e.textContent.trim().slice(0, 24)} (${e.className || e.tagName}): ${c.toFixed(2)}`); }));
+  return bad;
+}
+try {
+  { const [h, sr] = make({});
+    check('with none of the options, render() draws what it always drew: the live region and the canvas, and no piece', [...sr.children].map(c => c.className).join() === 'um-live,stage'
+      && !sr.querySelector('.um-frame, .outline, .m-legend, .hint, .panel, .um-navbtn'), [...sr.children].map(c => c.className));
+    h.destroy(); }
+
+  { const seen = [], [h, sr, q] = make({ nav: true, on: { viewchange: e => seen.push(e.view) } });
+    check('nav alone: the views list and its ☰ button, and no other piece', !!q('.outline .miller .mit') && !!q('.um-navbtn') && !q('.m-legend, .hint, .panel'));
+    check('…open at the start (the model has several views), ☰ says so, and the view shown is marked', q('.um-frame').classList.contains('tree-open') && q('.um-navbtn').getAttribute('aria-expanded') === 'true'
+      && q('.mit.on').dataset.v === 'system' && q('.mit.on').getAttribute('aria-current') === 'page');
+    await wait(400); // the list opens as the page's does, with a short transition
+    check('…left of the map', box(q('.outline')).width > 150 && box(q('.outline')).right <= box(q('.stage')).left + 1, [box(q('.outline')).right, box(q('.stage')).left]);
+    click(q('.mit[data-v="trips"]')); await until(() => h.view === 'trips');
+    check('a view picked in the list is shown, with a viewchange event, and the list follows', h.view === 'trips' && seen.includes('trips') && q('.mit.on').dataset.v === 'trips', seen);
+    key('o', q('.stage'));
+    check('O on the map shuts the list, and ☰ says so', !q('.um-frame').classList.contains('tree-open') && q('.um-navbtn').getAttribute('aria-expanded') === 'false');
+    q('.um-navbtn').click();
+    check('☰ opens it again', q('.um-frame').classList.contains('tree-open') && q('.um-navbtn').getAttribute('aria-expanded') === 'true');
+    el.querySelector('.umlimator').focus();
+    check('focus given to the map element still lands on the map, not in the list (#36)', !!sr.activeElement && !!sr.activeElement.closest('.stage'), sr.activeElement && sr.activeElement.className);
+    h.destroy(); }
+
+  { const [h, sr, q] = make({ legend: true }), names = [...sr.querySelectorAll('.lgi b')].map(b => b.textContent);
+    check('legend alone: the legend over the map, and no other piece', !!q('.m-legend .lgi') && !q('.outline, .hint, .panel, .um-navbtn') && inside(box(q('.m-legend')), box(q('.stage'))));
+    check('…it names the kinds of cards and lines the view draws', names.includes('Service / API') && names.includes('Data store') && names.includes('feeds') && names.includes('state'), names);
+    check('…the fit keeps every card off it', [...sr.querySelectorAll('.node')].every(n => !meet(box(n), box(q('.m-legend')))));
+    click(q('#m-lfold'));
+    check('…its button folds it and says so', q('.m-legend').classList.contains('folded') && q('#m-lfold').getAttribute('aria-expanded') === 'false' && q('#m-lfold').getAttribute('aria-label') === 'Show legend');
+    h.destroy(); }
+
+  { const [h, sr, q] = make({ hints: true, view: 'context' }), hint = q('.hint');
+    check("hints alone: the hint line, saying what the pointer does (not the page's search keys), and no other piece", !!hint && !q('.outline, .m-legend, .panel')
+      && /drag = move/.test(hint.textContent) && !/search/.test(hint.textContent), hint && hint.textContent);
+    check('…at the foot of the map', inside(box(hint), box(q('.stage'))) && Math.abs(box(hint).bottom - box(q('.stage')).bottom) < 1);
+    key('Escape', q('.stage'));
+    check('…it says what just happened: Esc on the top view', hint.textContent === 'Already at the top', hint.textContent);
+    check("…in a polite live region of its own: the key hints are not a live region, so they are not read after each message (#134)", !hint.hasAttribute('aria-live') && !hint.hasAttribute('role')
+      && hint.nextElementSibling.getAttribute('aria-live') === 'polite' && hint.nextElementSibling.textContent === 'Already at the top', hint.nextElementSibling && hint.nextElementSibling.outerHTML);
+    h.destroy(); }
+
+  { const ev = [], [h, sr, q] = make({ details: true, on: { open: e => ev.push(['open', e.view]), expand: e => ev.push(['expand', e.target.id, e.expanded]) } }), panel = q('.panel');
+    check('details alone: the panel, hidden until a card is selected, and no other piece', panel.hidden && !q('.outline, .m-legend, .hint, .um-navbtn'));
+    h.select({ type: 'node', id: 'trips' });
+    check("a card selected: its details under the map, as the page shows them", !panel.hidden && q('.ph h2').textContent === 'Trip service' && /Unlock, pause, end/.test(q('.pbody').textContent)
+      && box(panel).top >= box(q('.stage')).bottom - 1);
+    const tabs = [...sr.querySelectorAll('[role="tab"]')], body = q('[role="tabpanel"]');
+    check('…its tabs: one selected, each controlling the tab panel, which the selected one names', tabs.length === 4 && tabs.filter(t => t.getAttribute('aria-selected') === 'true').length === 1
+      && tabs.every(t => sr.getElementById(t.getAttribute('aria-controls')) === body) && sr.getElementById(body.getAttribute('aria-labelledby')).getAttribute('aria-selected') === 'true');
+    key(']', q('.stage'));
+    check('] on the map shows the next tab', q('[role="tab"][aria-selected="true"]').dataset.tab === 'what');
+    q('[data-tab="links"]').click();
+    check('Behind the scenes: what it comes from and leads to', /Comes from/.test(q('.pbody').textContent) && !!q('.rel[data-n]'));
+    q('[data-tab="how"]').focus(); q('[data-tab="how"]').click();
+    check('a tab pressed keeps the focus, on that tab', sr.activeElement === q('[data-tab="how"]') && q('[data-tab="how"]').getAttribute('aria-selected') === 'true', sr.activeElement && sr.activeElement.outerHTML.slice(0, 60));
+    const enter = key('Enter', q('[data-tab="how"]'));
+    check("Enter on a button in the panel is the button's: the map leaves it alone", !enter.defaultPrevented && h.view === 'system' && !ev.length, ev);
+    q('[data-open]').click(); await until(() => h.view === 'trips');
+    check('Open emits open, as a double-click on the card does, then shows its view', JSON.stringify(ev[0]) === '["open","trips"]' && h.view === 'trips', ev);
+    await h.setView('system'); h.select({ type: 'node', id: 'trips' }); q('[data-unfold]').click();
+    check('Unfold here emits expand, as E does, and unfolds the card in place', ev.some(x => x.join() === 'expand,trips,true') && JSON.stringify(h.expanded) === '["trips"]', ev);
+    h.collapse('trips'); h.select({ type: 'node', id: 'trips' }); q('[data-lit="out"]').click();
+    check('→ lights what the card leads to, and says so in the live region (there is no hint line)', !!sr.querySelector('.node[opacity]') && /^Trip service leads to/.test(q('.um-live').textContent), q('.um-live').textContent);
+    q('[data-tab="links"]').click(); const to = q('.rel[data-n]').dataset.n; q('.rel[data-n]').click();
+    check('a card named in Behind the scenes is selected on the map', h.selection && h.selection.id === to && q('.ph h2').textContent !== 'Trip service', [to, h.selection]);
+    q('[data-close]').focus(); key('Escape', q('[data-close]')); await wait(0);
+    check('Esc in the panel closes it and gives the focus back to the map', panel.hidden && h.selection === null && !!sr.activeElement && !!sr.activeElement.closest('.stage'), sr.activeElement && sr.activeElement.className);
+    click(sr.querySelector('.edge-g'));
+    check('a line selected shows no card details', h.selection && h.selection.type === 'edge' && panel.hidden);
+    h.destroy(); }
+
+  { const ev = [], [h, sr, q] = make({ details: true, on: { open: e => { ev.push(e.view); e.preventDefault(); } } });
+    h.select({ type: 'node', id: 'trips' }); q('[data-open]').click(); await wait(100);
+    check("the host may take Open (preventDefault): the map stays where it is", JSON.stringify(ev) === '["trips"]' && h.view === 'system', [ev, h.view]);
+    h.destroy(); }
+
+  { const js = 'java\tscript:window.hit=1', M = { authors: { eve: { url: js } }, nodes: [{ id: 'a', label: 'A', author: 'eve', source: ['javascript:window.hit=1', 'src/a.js'],
+      examples: [{ title: 'x', href: ' javascript:window.hit=1' }, { title: 'y', href: 'https://example.org/y' }] }], views: [{ id: 'system', title: 'S', nodeIds: ['a'] }] }; // audit 7
+    const [h, sr, q] = make({ details: true }, M); h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click();
+    const src = [...sr.querySelectorAll('.source-list li')].map(li => li.querySelector('a') ? li.querySelector('a').getAttribute('href') : '-'); q('[data-tab="examples"]').click();
+    const hrefs = [q('a.author').getAttribute('href'), ...[...sr.querySelectorAll('.exs a')].map(a => a.getAttribute('href'))];
+    check('audit 7: a model\'s javascript: link is written nowhere in the details panel: the source shows as text, the author falls back to GitHub, the example has no link',
+      JSON.stringify(src) === '["-","src/a.js"]' && JSON.stringify(hrefs) === '["https://github.com/eve","https://example.org/y"]', [src, hrefs]);
+    h.destroy(); }
+
+  { const M = { authors: { alice: { name: 'Alice Author' }, bob: { name: 'Bob Credited' }, carol: { name: 'Carol Override' } },
+      nodes: [{ id: 'a', label: 'Service A', author: 'alice', credits: ['bob'] }],
+      views: [{ id: 'system', title: 'S', nodeIds: ['a'], nodeOverrides: { a: { credits: ['carol'] } } }] };
+    const [h, sr, q] = make({ details: true }, M);
+    h.select({ type: 'node', id: 'a' });
+    const authors = [...sr.querySelectorAll('.panel .author')].map(a => a.textContent.trim());
+    const text = q('.panel').textContent;
+    check('audit 91 [25]: details panel renders node.author and omits node.credits and nodeOverride.credits',
+      authors.length === 1 && authors[0].includes('Alice Author') && !/Bob|bob|Carol|carol/.test(text), { authors, text });
+    h.destroy(); }
+
+  { const ev = [], [h, sr, q] = make({ details: true, on: { open: e => { ev.push(e.view); e.preventDefault(); } } }); // audit 5
+    click(q('.node[data-id="trips"]')); await wait(100); // the panel opens, the stage shrinks and the view is refitted: the card moves away
+    ['click', 'dblclick'].forEach(t => q('.stage').dispatchEvent(new MouseEvent(t, { bubbles: true, composed: true, detail: 2 }))); // the second click, and the dblclick, land on the stage
+    check('audit 5: a double-click opens the card its first click hit, though the panel moved it from under the second', JSON.stringify(ev) === '["trips"]', ev);
+    h.destroy(); }
+
+  { const [h, sr, q] = make({ nav: true, legend: true, hints: true, details: true });
+    await wait(400); h.select({ type: 'node', id: 'trips' });
+    const S = box(q('.stage'));
+    check('all four: the views list left of the map, the details under it, the legend and the hint line over it', box(q('.outline')).right <= S.left + 1 && box(q('.panel')).top >= S.bottom - 1
+      && inside(box(q('.m-legend')), S) && inside(box(q('.hint')), S) && !meet(box(q('.m-legend')), box(q('.hint'))));
+    q('[data-lit="in"]').click();
+    check('…the panel says what it lit in the hint line', /lead to Trip service: lit on the map$/.test(q('.hint').textContent), q('.hint').textContent);
+    const bad = a11y(sr);
+    check('accessibility: every control named, none inside another, ids unique and found where named, landmarks named, one selected tab, polite live regions', !bad.length, bad);
+    const m2 = structuredClone(FIX); m2.views.push({ id: 'ops-only', title: 'Operations', parent: 'system', nodeIds: ['ops', 'ops-console'] });
+    h.update(m2);
+    check('update(): the views list shows a view the model gained, and the details stay open', !!q('.mit[data-v="ops-only"]') && !q('.panel').hidden && q('.ph h2').textContent === 'Trip service');
+    const m3 = structuredClone(m2); m3.nodes.find(n => n.id === 'trips').when = 'Whenever a ride starts.'; h.update(m3);
+    check('…and the card as the model now has it', /Whenever a ride starts/.test(q('.pbody').textContent) && q('.ph h2').textContent === 'Trip service', q('.pbody').textContent);
+    el.style.setProperty('--um-panel', 'rgb(10, 20, 30)');
+    check("the pieces take the --um-* colours set on the map's element", getComputedStyle(q('.panel')).backgroundColor === 'rgb(10, 20, 30)' && getComputedStyle(q('.m-legend')).backgroundColor === 'rgb(10, 20, 30)');
+    el.style.removeProperty('--um-panel');
+    h.destroy();
+    check('destroy() takes the map and its pieces away', !el.children.length); }
+
+  { const [h, sr, q] = make({ details: true, hints: true, view: 'trips' }), lit = k => q(`.panel [data-lit="${k}"]`), tab = s => [...sr.querySelectorAll('.um-marks text')].some(t => t.textContent === s);
+    h.select({ type: 'node', id: 'rider-app' });
+    check("the panel's slowest and costliest path and what-if (#95), as in the page: ⏱ ¤ ⊘ where the view's lines have budgets", !!lit('latency') && !!lit('cost') && !!lit('down'));
+    lit('latency').click();
+    check('…⏱ lights the slowest path, with its total in the hint line and on its last card', /^The slowest path: Rider app → .*, 585 ms$/.test(q('.hint').textContent) && tab('585 ms'), q('.hint').textContent);
+    h.select({ type: 'node', id: 'pricing' }); lit('down').click();
+    check('…⊘ lights what loses its way to the card, and marks it down', q('.hint').textContent === 'If Pricing goes down: 4 cards lose their way to it' && tab('down'), q('.hint').textContent);
+    h.destroy(); }
+
+  { // #112: render() with all four pieces, light and dark, in a view the list marks, with a card's every tab (a missing text,
+    // a highlight and code, an origin, a public card's tag, a card with no lines in or out)
+    const RICH = structuredClone(FIX), bad = [];
+    const riders = RICH.nodes.find(n => n.id === 'riders'); delete riders.when; riders.what = 'Rides with ==one highlight== and `code`.';
+    RICH.nodes.find(n => n.id === 'payments').origin = 'vendor SDK';
+    for (const theme of ['light', 'dark']) {
+      document.documentElement.dataset.theme = theme;
+      for (const [model, view, cards] of [[RICH, 'system', ['riders', 'payments', 'trips']], [FIX, 'help', ['station-docs', 'rider-app', 'retriever']], [FIX, 'dock-feed', ['dock-gateway', 'dock-quarantine']]]) {
+        const [h, sr, q] = make({ nav: true, legend: true, hints: true, details: true, view }, model); await wait(200);
+        for (const id of cards) { h.select({ type: 'node', id }); if (q('.panel').hidden) { bad.push(`${id} shows no panel`); continue; }
+          for (const t of [...sr.querySelectorAll('[role="tab"]')].map(b => b.dataset.tab)) { q(`[data-tab="${t}"]`).click(); bad.push(...axeRules(sr, window, q('.stage')).map(x => `${theme} ${view} ${id} ${t}: ${x}`)); } }
+        h.destroy(); }
+    }
+    delete document.documentElement.dataset.theme;
+    check("render() with all four pieces keeps axe's tab list and contrast rules, light and dark: a tab list holds only tabs, every text 4.5:1 (#112)", !bad.length, [...new Set(bad)].slice(0, 8)); }
+
+  { // #112: the page umlimator.py writes (tests/fixtures/integration.html), in a frame over this one, drawn at once (#shot=1, as the CLI's
+    // pictures are), light and dark
+    const f = Object.assign(document.createElement('iframe'), { src: 'fixtures/integration.html#view=api&shot=1' }); f.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:800px;border:0';
+    document.body.appendChild(f); const win = f.contentWindow, bad = [];
+    await until(() => win.umlimatorMap && win.umlimatorMap.view && win.document.querySelector('#m-legend .lgi'), 20000);
+    const doc = win.document, map = win.umlimatorMap, stage = doc.querySelector('#m-canvas .umlimator').shadowRoot.querySelector('.stage');
+    for (const theme of ['light', 'dark']) {
+      doc.documentElement.dataset.theme = theme;
+      for (const g of [...stage.querySelectorAll('.node')].slice(0, 4)) { map.select({ type: 'node', id: g.dataset.id });
+        for (const t of [...doc.querySelectorAll('#m-panel [role="tab"]')].map(b => b.dataset.tab)) { doc.querySelector(`#m-panel [data-tab="${t}"]`).click(); bad.push(...axeRules(doc, win, stage).map(x => `${theme} ${g.dataset.id} ${t}: ${x}`)); } }
+    }
+    check("the standalone page keeps them too, light and dark, its views list marking the view shown (#112)", map.view === 'api' && !!doc.querySelector('#m-tree .mit.on') && !bad.length, [map.view, ...new Set(bad)].slice(0, 8));
+    f.remove(); }
+  { const M = structuredClone(FIX); M.nodes.find(n => n.id === 'trips').author = 'a\u{1F680}';
+    const [h, sr, q] = make({ details: true }, M); h.select({ type: 'node', id: 'trips' }); const ini = (q('.panel .author i') || {}).textContent;
+    check('the panel\'s author chip ends on whole characters: never half an emoji (audit 2)', ini === 'A\u{1F680}', ini); h.destroy(); }
+  { const M = structuredClone(FIX); M.nodes.find(n => n.id === 'trips').author = 1042; M.meta = { ...M.meta, root: 5 };
+    const [h, sr, q] = make({ details: true }, M); h.select({ type: 'node', id: 'trips' }); const by = (q('.panel .author b') || {}).textContent;
+    check('a numeric author and meta.root are drawn as written in the details panel (audit 10)', by === '@1042', by); h.destroy(); }
+  { const M = structuredClone(FIX), src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><circle r="1"/></svg>';
+    M.icons = { ...M.icons, quoted: { src } }; M.nodes.find(n => n.id === 'trips').icon = 'quoted';
+    const [h, sr, q] = make({ details: true }, M); h.select({ type: 'node', id: 'trips' }); const img = q('.panel .logo img');
+    check('the panel\'s logo holds an icon\'s whole src, quotes and all (audit 4)', !!img && img.getAttribute('src') === src && !q('.panel circle'), img && img.getAttribute('src')); h.destroy(); }
+  { const M = structuredClone(FIX); M.icons = { ...M.icons, evil: { g: '<path d="M2 2h20"/><image href="x" onerror="window.__hit=(window.__hit||0)+1"/><circle r="2" onclick="window.__hit=9"/>' } };
+    M.nodes.find(n => n.id === 'trips').icon = 'evil';
+    const [h, sr, q] = make({ details: true }, M); h.select({ type: 'node', id: 'trips' }); await wait(300);
+    const marks = [...sr.querySelectorAll('.n-sigil, .panel .big svg')].map(e => e.innerHTML).join(''), circle = q('.panel .big circle');
+    check('a model\'s icon glyph draws as inert shapes on the card and in the panel: its image and event attributes are dropped, no handler runs (audit 18)',
+      window.__hit === undefined && !sr.querySelector('.stage image:not([href^="data:"]), .panel .big image') && !/\son\w+=/.test(marks) && marks.includes('<path d="M2 2h20"></path>') && !!circle,
+      [window.__hit, marks.slice(0, 200)]); h.destroy(); }
+  { const { render: renderAll, mountPage: mountAll } = await import('../lib/umlimator-all.js');
+    const ov = (a, b) => !!(a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+    const LONG_KINDS = {
+      title: 'Desktop legend overlap check',
+      kinds: {
+        gw: { label: 'Microservice API Gateway Edge' }, db: { label: 'Primary PostgreSQL Cluster' },
+        idp: { label: 'External Identity Provider' }, q: { label: 'Background Worker Message Queue' },
+        cache: { label: 'Distributed Session Cache' }, cdn: { label: 'Global Content Delivery Network' },
+      },
+      nodes: [
+        { id: 'n1', label: 'Gateway', kind: 'gw', line: 1 }, { id: 'n2', label: 'Users DB', kind: 'db', line: 2 },
+        { id: 'n3', label: 'SSO', kind: 'idp', line: 3 }, { id: 'n4', label: 'Jobs', kind: 'q', line: 4 },
+        { id: 'n5', label: 'Redis', kind: 'cache', line: 5 }, { id: 'n6', label: 'Edge', kind: 'cdn', line: 6 },
+      ],
+      edges: [{ from: 'n1', to: 'n2', label: 'queries' }, { from: 'n1', to: 'n3', label: 'auth' }, { from: 'n4', to: 'n2', kind: 'async', label: 'writes' }],
+      views: [{ id: 'v', title: 'Overview', nodeIds: ['n1', 'n2', 'n3', 'n4', 'n5', 'n6'] }],
+    };
+    const host = document.createElement('div'); host.style.cssText = 'width:760px;height:640px'; document.body.appendChild(host);
+    const h = render(host, LONG_KINDS, { editable: true, legend: true, minimap: true, instant: true });
+    await until(() => { const lg = host.querySelector('.umlimator')?.shadowRoot.querySelector('.m-legend'); return lg && lg.offsetWidth > 0; });
+    const sr = host.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage').getBoundingClientRect();
+    const lgR = sr.querySelector('.m-legend').getBoundingClientRect(), cR = sr.querySelector('.ctl').getBoundingClientRect();
+    check('audit 83 #30: editable map at 760x640 keeps .m-legend inside .stage and clear of .ctl (even with +)',
+      !ov(lgR, cR) && lgR.left >= st.left - 1 && lgR.right <= st.right + 1, { lgR, cR, st });
+    h.destroy(); host.remove();
+
+    const COMP = {
+      schemaVersion: 2,
+      title: 'Component legend check',
+      nodes: [
+        { id: 'c1', label: 'Order Entry Gateway Service', type: 'uml.Component', members: [{ id: 'p1', label: 'orders-out', type: 'uml.Port' }], line: 1 },
+        { id: 'c2', label: 'Billing Ledger Microservice', type: 'uml.Component', members: [{ id: 'p2', label: 'orders-in', type: 'uml.Port' }, { id: 'p3', label: 'events', type: 'uml.Port' }], line: 2 },
+        { id: 'c3', label: 'Payment Adapter Subcomponent', type: 'uml.Component', parent: 'c2', members: [{ id: 'p4', label: 'pay-out', type: 'uml.Port' }], line: 3 },
+        { id: 'i1', label: 'OrderPlacementContract', type: 'uml.Interface', line: 4 },
+        { id: 'i2', label: 'AuditEventContract', type: 'uml.Interface', line: 5 },
+        { id: 'a1', label: 'LedgerArtifact.jar', type: 'uml.Artifact', line: 6 },
+      ],
+      edges: [
+        { id: 'e1', type: 'uml.Connector', from: 'p1', to: 'p2', props: { kind: 'assembly' }, label: 'placeOrder' },
+        { id: 'e2', type: 'uml.Connector', from: 'p4', to: 'p3', props: { kind: 'delegation' }, label: 'delegate' },
+        { id: 'e3', type: 'uml.InterfaceRealization', from: 'c1', to: 'i1', label: 'provides' },
+        { id: 'e4', type: 'uml.Usage', from: 'c2', to: 'i1', label: 'requires' },
+        { id: 'e5', type: 'uml.Dependency', from: 'c1', to: 'i2', label: 'depends' },
+        { id: 'e6', type: 'uml.Manifestation', from: 'a1', to: 'c2', label: 'manifests' },
+        { id: 'e7', type: 'uml.ComponentRealization', from: 'c3', to: 'c2', label: 'realizes' },
+      ],
+      views: [
+        { id: 'comp', title: 'Components', diagram: 'uml.component', nodeIds: ['c1', 'c2', 'c3', 'i1', 'i2', 'a1'], present: { i1: { as: 'ball' } } },
+        { id: 'comp2', title: 'Summary', diagram: 'uml.component', nodeIds: ['c1', 'c2'] },
+      ],
+    };
+    const tplCss = (await (await fetch('../engine/assets/template.html')).text()).match(/<style>([\s\S]*?)<\/style>/)[1];
+    const themeHref = new URL('../lib/umlimator-theme.css', location.href).href, allHref = new URL('../lib/umlimator-all.js', location.href).href;
+    for (const [vw, vh, withOutline] of [[1024, 768, false], [1024, 768, true], [1280, 800, true]]) {
+      const f = document.createElement('iframe'); f.style.cssText = `width:${vw}px;height:${vh}px;border:0`;
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><style>${tplCss}</style><main id="app"></main>`
+        + `<script type="module">import { mountPage } from '${allHref}'; window.pg = mountPage(document.getElementById('app'), ${JSON.stringify(COMP).replace(/</g, '\\u003c')}, { instant: true });`
+        + `const um = document.querySelector('.umlimator'); if (um) document.adoptedStyleSheets = [um.shadowRoot.adoptedStyleSheets[0]];<\/script>`;
+      document.body.appendChild(f);
+      await until(() => f.contentDocument && f.contentDocument.querySelector('#m-legend') && f.contentDocument.querySelector('.umlimator')?.shadowRoot.querySelector('.ctl'), 6000);
+      const fd = f.contentDocument;
+      if (withOutline !== fd.body.classList.contains('tree-open')) fd.getElementById('m-outline').click();
+      await wait(300);
+      const st = fd.getElementById('m-stage').getBoundingClientRect();
+      const lg = fd.getElementById('m-legend'), lgOn = !!(lg && !lg.hidden && lg.offsetWidth > 0 && lg.offsetHeight > 0);
+      const lgR = lgOn ? lg.getBoundingClientRect() : null, cR = fd.querySelector('.umlimator').shadowRoot.querySelector('.ctl').getBoundingClientRect();
+      check(`audit 83 #30: standalone typed uml.component at ${vw}x${vh} (outline=${withOutline}) keeps .m-legend visible and clear of .ctl`,
+        lgOn && !ov(lgR, cR) && lgR.left >= st.left - 1 && lgR.right <= st.right + 1, { lgOn, lgR, cR, st });
+      f.remove();
+    }
+  }
+  { const M = { nodes: [{ id: 'a', label: 'A', author: 'constructor' }, { id: 'b', label: 'B', author: 'toString' }], edges: [], views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
+    const [h, sr, q] = make({ details: true }, M);
+    const titleA = (q('.node[data-id="a"] .ntag title') || {}).textContent || '';
+    const ariaA = q('.node[data-id="a"]')?.getAttribute('aria-label') || '';
+    h.select({ type: 'node', id: 'a' });
+    const panelA = (q('.panel .author') || {}).textContent || '';
+    h.select({ type: 'node', id: 'b' });
+    const panelB = (q('.panel .author') || {}).textContent || '';
+    check('author named constructor or toString without an authors map does not read Object.prototype in SVG or details panel',
+      titleA === '@constructor' && !/by Object/.test(ariaA) && panelA === 'COconstructor @constructor' && panelB === 'TOtoString @toString',
+      [titleA, ariaA, panelA, panelB]);
+    h.destroy(); }
+  { // audit 84 #1 & #37: editable + nav/details/legend/hints/minimap mounts .um-editor in .um-stage without overlapping UI pieces
+    const themeHref = new URL('../lib/umlimator-theme.css', location.href).href, allHref = new URL('../lib/umlimator-all.js', location.href).href;
+    const ED_M = {
+      schemaVersion: 2, title: 'Classes', root: 'v1',
+      nodes: [{ id: 'c1', type: 'uml.Class', label: 'OrderService' }, { id: 'c2', type: 'uml.Class', label: 'InventoryService' }],
+      edges: [{ id: 'e1', type: 'uml.Association', from: 'c1', to: 'c2', label: 'checks' }],
+      views: [
+        { id: 'v1', diagram: 'uml.class', title: 'Main View', parent: null, nodeIds: ['c1', 'c2'] },
+        { id: 'v2', diagram: 'uml.class', title: 'Child View', parent: 'v1', nodeIds: ['c1', 'c2'] },
+      ],
+    };
+    const SINGLE_M = { ...ED_M, views: [ED_M.views[0]] };
+    const ov = (a, b) => !!(a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+    const visRect = (sr, sel) => {
+      const el = sr.querySelector(sel);
+      if (!el || el.hidden) return null;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none') return null;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 ? r : null;
+    };
+    for (const [label, vw, vh, modData, opts, closeTree, appW = vw, appH = vh] of [
+      ['desktop-all-open 1280x800', 1280, 800, ED_M, { view: 'v1', nav: true, editable: true, details: true, legend: true, hints: true, minimap: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, false],
+      ['desktop-all-closed 1280x800', 1280, 800, ED_M, { view: 'v1', nav: true, editable: true, details: true, legend: true, hints: true, minimap: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, true],
+      ['desktop-nav-editable 1100x680', 1100, 680, ED_M, { view: 'v1', nav: true, editable: true, ease: false }, false],
+      ['desktop-single-view 1100x680', 1100, 680, SINGLE_M, { view: 'v1', nav: true, editable: true, details: true, legend: true, hints: true, ease: false }, false],
+      ['desktop-stage-550x340', 960, 500, ED_M, { view: 'v1', editable: true, legend: true, hints: true, minimap: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, false, 550, 340],
+      ['desktop-framed-824x400', 824, 400, ED_M, { view: 'v1', nav: true, editable: true, legend: true, hints: true, minimap: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, false, 824, 400],
+      ['phone-all-open 375x680', 375, 680, ED_M, { view: 'v1', nav: true, editable: true, details: true, legend: true, hints: true, minimap: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, false],
+      ['phone-closed 375x812', 375, 812, ED_M, { view: 'v1', nav: true, editable: true, details: true, legend: true, hints: true, ease: false, select: { type: 'node', id: 'c1', view: 'v1' } }, true],
+    ]) {
+      const f = document.createElement('iframe');
+      f.style.cssText = `position:fixed;left:0;top:0;width:${vw}px;height:${vh}px;border:0`;
+      f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"></head>`
+        + `<body style="margin:0"><div id="app" style="width:${appW}px;height:${appH}px"></div>`
+        + `<script type="module">import { render } from '${allHref}';`
+        + `window.__h = render(document.getElementById('app'), ${JSON.stringify(modData).replace(/</g, '\\u003c')}, ${JSON.stringify(opts).replace(/</g, '\\u003c')}); window.__ready = true;</scr` + `ipt></body></html>`;
+      document.body.appendChild(f);
+      await new Promise(r => { const tick = () => f.contentDocument?.querySelector('#app .umlimator')?.shadowRoot?.querySelector('.um-editor') && f.contentWindow?.__ready ? r() : setTimeout(tick, 15); tick(); });
+      const sr = f.contentDocument.querySelector('#app .umlimator').shadowRoot;
+      if (closeTree) { sr.querySelector('.um-frame')?.classList.remove('tree-open'); await wait(40); }
+      await wait(40);
+      const ed = sr.querySelector('.um-editor'), ol = sr.querySelector('.outline'), nb = sr.querySelector('.um-navbtn'), mini = sr.querySelector('.minimap');
+      const edR = visRect(sr, '.um-editor'), olR = visRect(sr, '.outline'), nbR = visRect(sr, '.um-navbtn'), panR = visRect(sr, '.panel');
+      const hintR = visRect(sr, '.hint'), legR = visRect(sr, '.m-legend'), mctlR = visRect(sr, '.mctl'), miniR = visRect(sr, '.minimap'), itR = visRect(sr, '.outline [data-v]');
+      const topNav = nbR ? sr.elementFromPoint(nbR.left + nbR.width / 2, nbR.top + nbR.height / 2) : null;
+      const topItem = !closeTree && itR ? sr.elementFromPoint(itR.left + 20, itR.top + itR.height / 2) : null;
+      const topMini = miniR ? sr.elementFromPoint(miniR.left + miniR.width / 2, miniR.top + 4) : null;
+      const problems = [];
+      if (!ed || !ed.parentElement?.classList.contains('um-stage')) problems.push('editor-not-in-um-stage');
+      if (ov(edR, olR)) problems.push('overlap-outline');
+      if (ov(edR, nbR)) problems.push('overlap-navbtn');
+      if (ov(edR, panR)) problems.push('overlap-panel');
+      if (ov(edR, hintR)) problems.push('overlap-hint');
+      if (ov(edR, legR)) problems.push('overlap-legend');
+      if (ov(edR, mctlR)) problems.push('overlap-mctl');
+      if (ov(edR, miniR)) problems.push('overlap-minimap');
+      if (miniR && (!topMini || !mini.contains(topMini))) problems.push('minimap-covered');
+      if (nbR && (!topNav || !nb.contains(topNav))) problems.push('navbtn-covered');
+      if (topItem && !ol.contains(topItem)) problems.push('outline-item-covered');
+      const a = a11y(sr);
+      if (a.length) problems.push('a11y:' + a.join(','));
+      check(`audit 84 #1/#37 (${label}): .um-editor stays in .um-stage clear of framed chrome`, problems.length === 0, { problems, edR, olR, nbR, panR, hintR, legR, mctlR, miniR });
+      f.contentWindow.__h?.destroy(); f.remove();
+    }
+    const bareHost = document.createElement('div'); bareHost.style.cssText = 'width:760px;height:640px'; document.body.appendChild(bareHost);
+    const { render: renderAll } = await import('../lib/umlimator-all.js');
+    const bareH = renderAll(bareHost, ED_M, { view: 'v1', editable: true, ease: false });
+    const bareEd = bareHost.firstElementChild.shadowRoot.querySelector('.um-editor');
+    check('audit 84 #1/#37 (bare editable): .um-editor still mounts when no framed pieces requested', !!bareEd && !bareEd.parentElement?.classList.contains('um-stage'));
+    bareH.destroy(); bareHost.remove();
+  }
+
+  { // audit 85 #30: state events fire on [data-z="speed"] click and handle.speed
+    const evs = [];
+    const [h, sr, q] = make({ nav: true, details: true, on: { state: e => evs.push(e) } });
+    q('[data-z="speed"]').click();
+    await until(() => evs.length > 0, 500);
+    const c1 = evs.shift();
+    h.speed = 2;
+    await until(() => evs.length > 0, 500);
+    const c2 = evs.shift();
+    check('audit 85 #30: [data-z="speed"] click and handle.speed emit state events naming speed',
+      !!c1 && c1.changed.includes('speed') && c1.state.speed !== 1 && !!c2 && c2.changed.includes('speed') && c2.state.speed === 2,
+      { c1: c1 && { changed: c1.changed, speed: c1.state.speed }, c2: c2 && { changed: c2.changed, speed: c2.state.speed } });
+    h.destroy();
+  }
+
+  { // audit 85 #32: framed render() leaves arrow/Page/Home/End keys on focused chrome controls (outline, tabs, navbtn, legend)
+    const [h, sr, q] = make({ view: 'system', nav: true, details: true, legend: true, hints: true, ease: false });
+    await wait(100);
+    const st = h.play('ride', { auto: false });
+    await wait(50);
+    const pickId = (q('.node[data-id="trips"]') || q('.node[data-id="api"]') || q('.node')).dataset.id;
+    h.select({ type: 'node', id: pickId });
+    const navEl = q('.outline .mit[data-v]'), tabEl = q('.panel [role="tab"]'), navBtn = q('.um-navbtn'), foldBtn = q('#m-lfold');
+    const bad = [];
+    const controls = [
+      ['nav', () => navEl],
+      ['tab', () => q('.panel [role="tab"][aria-selected="true"]')],
+      ['navBtn', () => navBtn],
+      ['foldBtn', () => foldBtn]
+    ];
+    for (const [name, getEl] of controls) {
+      getEl()?.focus();
+      for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'PageDown', 'PageUp', 'Home', 'End']) {
+        const elNow = getEl();
+        if (!elNow) { bad.push(`${name}:${k}:missing`); continue; }
+        const camBefore = JSON.stringify(h.state.camera), stepBefore = h.state.story.step;
+        const ev = key(k, elNow);
+        if (JSON.stringify(h.state.camera) !== camBefore) bad.push(`${name}:${k}:cam`);
+        if (h.state.story.step !== stepBefore) bad.push(`${name}:${k}:step`);
+        if ((name !== 'tab' || /^(ArrowUp|ArrowDown|Page)/.test(k)) && ev.defaultPrevented) bad.push(`${name}:${k}:prevented`);
+      }
+    }
+    st.stop();
+    navBtn.focus(); key('o', navBtn);
+    const treeToggled = !q('.um-frame').classList.contains('tree-open');
+    if (treeToggled) key('o', navBtn);
+    const tabBeforeStep = q('[role="tab"][aria-selected="true"]')?.dataset.tab;
+    navEl.focus(); key(']', navEl);
+    const tabStepped = !!tabBeforeStep && q('[role="tab"][aria-selected="true"]')?.dataset.tab !== tabBeforeStep;
+    key('Escape', q('[data-close]')); await wait(0);
+    const escClosed = q('.panel').hidden && h.selection === null;
+    q('.stage').focus();
+    const camBeforeStage = JSON.stringify(h.state.camera);
+    key('ArrowRight', q('.stage'));
+    const stagePanned = JSON.stringify(h.state.camera) !== camBeforeStage;
+    check('audit 85 #32: Arrow/Page/Home/End on framed UI controls do not pan camera or step story, while o, ], Esc, and stage keys still work',
+      !!navEl && !!tabEl && !!navBtn && !!foldBtn
+      && bad.length === 0
+      && treeToggled && tabStepped && escClosed && stagePanned,
+      { bad, treeToggled, tabStepped, escClosed, stagePanned });
+    h.destroy();
+  }
+
+  { // audit 85 #33: framed render(nav) starts closed on phone widths, opens as an unclipped drawer overlay, closes on item pick, and closes on desktop->narrow resize
+    const themeHref = new URL('../lib/umlimator-theme.css', location.href).href, coreHref = new URL('../lib/umlimator.js', location.href).href;
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed;left:0;top:0;width:375px;height:812px;border:0';
+    f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="app" style="width:375px;height:812px"></div>`
+      + `<script type="module">import { render } from '${coreHref}';`
+      + `window.__h = render(document.getElementById('app'), ${JSON.stringify(FIX).replace(/</g, '\\u003c')}, { view: 'trips', nav: true, details: true, ease: false }); window.__ready = true;</scr` + `ipt></body>`;
+    document.body.appendChild(f);
+    await until(() => f.contentDocument?.querySelector('#app .umlimator')?.shadowRoot?.querySelector('.um-navbtn') && f.contentWindow?.__ready, 6000);
+    await wait(60);
+    const sr = f.contentDocument.querySelector('#app .umlimator').shadowRoot;
+    const frame = sr.querySelector('.um-frame'), btn = sr.querySelector('.um-navbtn'), ol = sr.querySelector('.outline');
+    const startClosed = !frame.classList.contains('tree-open') && btn.getAttribute('aria-expanded') === 'false' && sr.querySelectorAll('.node').length > 0;
+    btn.click();
+    await wait(280);
+    const opened = frame.classList.contains('tree-open') && btn.getAttribute('aria-expanded') === 'true';
+    const olR = ol.getBoundingClientRect(), btnR = btn.getBoundingClientRect();
+    const cols = [...sr.querySelectorAll('.mcol')], lastCol = cols[cols.length - 1], lcR = lastCol?.getBoundingClientRect();
+    const minColW = cols.length ? Math.min(...cols.map(c => Math.round(c.getBoundingClientRect().width))) : 0;
+    const activeFit = !!lcR && lcR.left >= olR.left - 1 && lcR.right <= olR.right + 1;
+    const topBtn = sr.elementFromPoint(btnR.left + btnR.width / 2, btnR.top + btnR.height / 2);
+    const pickIt = [...sr.querySelectorAll('.outline .mit[data-v]')].find(el => {
+      const r = el.getBoundingClientRect();
+      return !el.classList.contains('on') && r.left >= olR.left && r.right <= olR.right;
+    });
+    const itR = pickIt?.getBoundingClientRect();
+    const topIt = itR ? sr.elementFromPoint(itR.left + 16, itR.top + itR.height / 2) : null;
+    const btnOk = !!(topBtn && btn.contains(topBtn)), itOk = !!(topIt && ol.contains(topIt));
+    const wantView = pickIt?.dataset.v;
+    pickIt?.click();
+    await wait(120);
+    const pickedAndClosed = !!wantView && f.contentWindow.__h.view === wantView && !frame.classList.contains('tree-open');
+    const a = a11y(sr);
+    check('audit 85 #33: framed render(nav) at 375x812 starts closed, opens unclipped drawer overlay, closes on pick',
+      startClosed && opened && olR.width >= 224 && minColW >= 224 && activeFit && btnOk && itOk && pickedAndClosed && !a.length,
+      { startClosed, opened, olW: Math.round(olR.width), minColW, activeFit, btnOk, itOk, wantView, view: f.contentWindow.__h.view, pickedAndClosed, a });
+    f.contentWindow.__h?.destroy(); f.remove();
+
+    const rzf = document.createElement('iframe');
+    rzf.style.cssText = 'position:fixed;left:0;top:0;width:1000px;height:700px;border:0';
+    rzf.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="app" style="width:100%;height:100dvh"></div>`
+      + `<script type="module">import { render } from '${coreHref}';`
+      + `window.__h = render(document.getElementById('app'), ${JSON.stringify(FIX).replace(/</g, '\\u003c')}, { view: 'overview', nav: true, ease: false }); window.__ready = true;</scr` + `ipt></body>`;
+    document.body.appendChild(rzf);
+    await until(() => rzf.contentDocument?.querySelector('#app .umlimator')?.shadowRoot?.querySelector('.um-frame') && rzf.contentWindow?.__ready, 6000);
+    await wait(60);
+    const rFrame = rzf.contentDocument.querySelector('#app .umlimator').shadowRoot.querySelector('.um-frame');
+    const openWide = rFrame.classList.contains('tree-open');
+    rzf.style.width = '760px';
+    rzf.contentWindow.dispatchEvent(new rzf.contentWindow.Event('resize'));
+    const closedNarrow = await until(() => !rFrame.classList.contains('tree-open'), 1500);
+    check('audit 85 #33: resizing framed render(nav) across 820px auto-closes open outline', openWide && closedNarrow, { openWide, closedNarrow });
+    rzf.contentWindow.__h?.destroy(); rzf.remove();
+  }
+
+  { // audit 85 #34: arrow/Home/End keys navigate [role="tablist"] tabs and focus, while ArrowDown is left alone (render & page)
+    const [h, sr, q] = make({ view: 'system', details: true, nav: true, ease: false });
+    h.select({ type: 'node', id: 'trips' });
+    const cam0 = JSON.stringify(h.state.camera);
+    const tabs = [...sr.querySelectorAll('[role="tab"]')].map(b => b.dataset.tab);
+    q(`[data-tab="${tabs[0]}"]`).focus();
+    const eRight = key('ArrowRight', sr.activeElement);
+    const afterRight = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab, eRight.defaultPrevented];
+    const eEnd = key('End', sr.activeElement);
+    const afterEnd = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab, eEnd.defaultPrevented];
+    const eWrapFwd = key('ArrowRight', sr.activeElement);
+    const afterWrapFwd = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab];
+    const eWrapBack = key('ArrowLeft', sr.activeElement);
+    const afterWrapBack = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab];
+    const eHome = key('Home', sr.activeElement);
+    const afterHome = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab, eHome.defaultPrevented];
+    const eDown = key('ArrowDown', sr.activeElement);
+    const afterDown = [sr.activeElement?.dataset.tab, q('[role="tab"][aria-selected="true"]')?.dataset.tab, eDown.defaultPrevented];
+    check('audit 85 #34: [role="tablist"] handles ArrowRight/ArrowLeft/Home/End with focus & wrap, leaves ArrowDown & camera untouched (render)',
+      tabs.length >= 3
+      && afterRight[0] === tabs[1] && afterRight[1] === tabs[1] && afterRight[2]
+      && afterEnd[0] === tabs[tabs.length - 1] && afterEnd[1] === tabs[tabs.length - 1] && afterEnd[2]
+      && afterWrapFwd[0] === tabs[0] && afterWrapFwd[1] === tabs[0]
+      && afterWrapBack[0] === tabs[tabs.length - 1] && afterWrapBack[1] === tabs[tabs.length - 1]
+      && afterHome[0] === tabs[0] && afterHome[1] === tabs[0] && afterHome[2]
+      && afterDown[0] === tabs[0] && afterDown[1] === tabs[0] && !afterDown[2]
+      && JSON.stringify(h.state.camera) === cam0,
+      { tabs, afterRight, afterEnd, afterWrapFwd, afterWrapBack, afterHome, afterDown });
+    h.destroy();
+
+    const pf = Object.assign(document.createElement('iframe'), { src: 'fixtures/integration.html#view=system&node=trips&shot=1' });
+    pf.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:800px;border:0';
+    const pfLoaded = new Promise(r => pf.addEventListener('load', r, { once: true }));
+    document.body.appendChild(pf);
+    await pfLoaded;
+    const win = pf.contentWindow;
+    await until(() => win.umlimatorMap?.view && win.document.querySelector('#m-panel [role="tab"]'), 20000);
+    const doc = win.document, pTabs = [...doc.querySelectorAll('#m-panel [role="tab"]')].map(b => b.dataset.tab);
+    if (pTabs.length < 3) {
+      check('audit 85 #34: [role="tablist"] keyboard navigation works on standalone page without trapping ArrowDown',
+        false, { pTabs, ready: !!win.umlimatorMap?.view });
+    } else {
+      const pKey = (k, at) => { const e = new win.KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }); at.dispatchEvent(e); return e; };
+      pf.focus();
+      doc.querySelector(`#m-panel [data-tab="${pTabs[0]}"]`).click();
+      doc.querySelector(`#m-panel [data-tab="${pTabs[0]}"]`).focus();
+      pKey('ArrowRight', doc.activeElement);
+      const pr = [doc.activeElement?.dataset.tab, doc.querySelector('#m-panel [role="tab"][aria-selected="true"]')?.dataset.tab];
+      pKey('ArrowLeft', doc.activeElement); pKey('ArrowLeft', doc.activeElement);
+      const pl = [doc.activeElement?.dataset.tab, doc.querySelector('#m-panel [role="tab"][aria-selected="true"]')?.dataset.tab];
+      const pDown = pKey('ArrowDown', doc.activeElement);
+      check('audit 85 #34: [role="tablist"] keyboard navigation works on standalone page without trapping ArrowDown',
+        pr[0] === pTabs[1] && pr[1] === pTabs[1] && pl[0] === pTabs[pTabs.length - 1] && pl[1] === pTabs[pTabs.length - 1] && !pDown.defaultPrevented,
+        { pTabs, pr, pl, downPrevented: pDown.defaultPrevented });
+    }
+    pf.remove();
+  }
+  {
+    const M = {
+      nodes: [{ id: 'a', label: 'Alpha' }, { id: 'x', label: 'Inner' }, { id: 'b', label: 'Beta' }, { id: 'z', label: 'Side' }],
+      edges: [{ id: 'e1', from: 'a', to: 'grp', latency: 100 }],
+      views: [{ id: 'v', title: 'Containers', nodeIds: ['a', 'x', 'b', 'z'], containers: [{ id: 'grp', label: 'Grp', nodeIds: ['x', 'b'] }] }],
+    };
+    const [h, sr, q] = make({ details: true, hints: true, view: 'v' }, M), lit = k => q(`.panel [data-lit="${k}"]`), tab = s => [...sr.querySelectorAll('.um-marks text')].some(t => t.textContent === s);
+    h.select({ type: 'node', id: 'a' });
+    lit('out').click();
+    const outOk = sr.querySelector('.stage').classList.contains('um-lit')
+      && sr.querySelector('.node[data-id="x"]').getAttribute('opacity') === '0.85'
+      && sr.querySelector('.family[data-family="grp"]').getAttribute('opacity') === '0.85'
+      && sr.querySelector('.node[data-id="z"]').getAttribute('opacity') === '0.2'
+      && /Alpha leads to 1 card/.test(q('.hint').textContent);
+    lit('latency').click();
+    const slowOk = sr.querySelector('.stage').classList.contains('um-lit')
+      && !sr.querySelector('.node[data-id="x"]').hasAttribute('opacity')
+      && !sr.querySelector('.family[data-family="grp"]').hasAttribute('opacity')
+      && q('.hint').textContent === 'The slowest path: Alpha → Grp, 100 ms'
+      && tab('100 ms');
+    check('audit 89 [10]: insight buttons light container boxes, interior cards, and box labels', outOk && slowOk, { outOk, slowOk, hint: q('.hint').textContent });
+    h.destroy();
+  }
+  { // audit 90 [9]: container box selection keeps panel open, shows container details/relRows, treats container story Refs as pointers, and reveals boxes
+    const { render: renderAll } = await import('../lib/umlimator-all.js');
+    const M = {
+      nodes: [{ id: 'a', label: 'Alpha' }, { id: 'x', label: 'Inner' }, { id: 'z', label: 'Side' }],
+      edges: [{ id: 'e1', from: 'a', to: 'grp', label: 'calls' }, { id: 'e2', from: 'grp', to: 'z', label: 'feeds' }],
+      views: [{ id: 'v', title: 'Containers', nodeIds: ['a', 'x', 'z'], containers: [{ id: 'grp', label: 'Group Box', badges: ['BUILT'], nodeIds: ['x'] }] }],
+      stories: [{ id: 's', title: 'Box ptr', steps: [
+        { view: 'v', caption: 'Container Ref', select: { type: 'container', id: 'grp' } },
+        { view: 'v', caption: 'Badge container Ref', select: { type: 'badge', container: 'grp', index: 0 } },
+      ] }],
+    };
+    const [h, sr, q] = make({ details: true, hints: true, view: 'v' }, M), panel = q('.panel');
+    h.select({ type: 'node', id: 'a' });
+    q('[data-tab="links"]').click();
+    const linkBtn = q('.rel[data-n="grp"]');
+    const linkOk = !!linkBtn && linkBtn.querySelector('.rel-l')?.textContent === 'Group Box' && !/↗/.test(linkBtn.textContent);
+    linkBtn?.click();
+    const boxSelOk = h.selection?.type === 'container' && h.selection?.id === 'grp' && !panel.hidden
+      && q('.ph h2')?.textContent === 'Group Box' && q('.ph small span')?.textContent === 'Box' && /BUILT/.test(q('.ph small .vis')?.textContent || '');
+    const reachHandled = key('>', q('.um-frame')).defaultPrevented && /^Group Box leads to 1 card/.test(q('.hint').textContent);
+    q('[data-lit="down"]')?.click();
+    const downOk = /^If Group Box goes down: 1 card loses its way to it$/.test(q('.hint').textContent);
+    const st = h.play('s', { auto: false });
+    await until(() => sr.querySelector('.um-live')?.textContent.startsWith('Step 1'));
+    const ptr1Ok = h.selection?.type === 'container' && h.selection?.id === 'grp' && panel.hidden;
+    st.next();
+    await until(() => sr.querySelector('.um-live')?.textContent.startsWith('Step 2'));
+    const ptr2Ok = h.selection?.type === 'container' && h.selection?.id === 'grp' && panel.hidden;
+    st.stop();
+    click(q('.family[data-family="grp"]'));
+    const clickAfterStoryOk = !panel.hidden && q('.ph h2')?.textContent === 'Group Box';
+    check('audit 90 [9]: map container box selection keeps panel open, resolves box label in relRows/header, enables insights, and obeys story pointerOf',
+      linkOk && boxSelOk && reachHandled && downOk && ptr1Ok && ptr2Ok && clickAfterStoryOk,
+      { linkOk, boxSelOk, reachHandled, downOk, ptr1Ok, ptr2Ok, clickAfterStoryOk, hint: q('.hint').textContent, h2: q('.ph h2')?.textContent });
+    h.destroy();
+
+    const [uh, usr, uq] = make({ details: true, hints: true, view: 'system' }, FIX);
+    uh.select({ type: 'node', id: 'trips' });
+    uq('[data-unfold]').click();
+    const unfoldOk = JSON.stringify(uh.expanded) === '["trips"]' && uh.selection?.type === 'container' && uh.selection?.id === 'trips'
+      && !uq('.panel').hidden && uq('.ph h2')?.textContent === 'Trip service'
+      && key('>', uq('.um-frame')).defaultPrevented;
+    check('audit 90 [9]: unfolding a card via [data-unfold] keeps .panel open on the container box and keeps > shortcut active',
+      unfoldOk, { exp: uh.expanded, sel: uh.selection, hidden: uq('.panel').hidden, h2: uq('.ph h2')?.textContent });
+    uh.destroy();
+
+    const C4M = {
+      schemaVersion: 2, title: 'C4 Box Test', root: 'ctx',
+      nodes: [
+        { id: 'u', type: 'c4.Person', label: 'Shopper' },
+        { id: 'sys', type: 'c4.SoftwareSystem', label: 'Bookshop', opensView: 'con' },
+        { id: 'web', type: 'c4.Container', label: 'Storefront', parent: 'sys' },
+        { id: 'api', type: 'c4.Container', label: 'API', parent: 'sys' },
+        { id: 'pay', type: 'c4.SoftwareSystem', label: 'Payments', props: { external: true } },
+      ],
+      edges: [
+        { id: 'e1', type: 'c4.Relationship', from: 'u', to: 'web', label: 'uses' },
+        { id: 'e2', type: 'c4.Relationship', from: 'web', to: 'api', label: 'calls' },
+        { id: 'e3', type: 'c4.Relationship', from: 'api', to: 'pay', label: 'pays' },
+        { id: 'e4', type: 'c4.Relationship', from: 'sys', to: 'pay', label: 'charges' },
+      ],
+      views: [
+        { id: 'ctx', diagram: 'c4.context', title: 'Context', nodeIds: ['u', 'sys', 'pay'] },
+        { id: 'con', diagram: 'c4.container', title: 'Containers', parent: 'ctx', subject: 'sys', nodeIds: ['sys', 'u', 'web', 'api', 'pay'] },
+      ],
+    };
+    const ch = renderAll(el, C4M, { view: 'con', details: true, hints: true, instant: true });
+    const csr = el.querySelector('.umlimator').shadowRoot, cq = s => csr.querySelector(s);
+    click(cq('.family[data-family="sys"]'));
+    const c4PanelOk = ch.selection?.type === 'container' && ch.selection?.id === 'sys' && !cq('.panel').hidden
+      && cq('.ph h2')?.textContent === 'Bookshop' && /Software system/.test(cq('.ph small')?.textContent || '');
+    for (let i = 0; i < 4; i++) cq('[data-z="in"]').click();
+    ch.select({ type: 'node', id: 'pay' });
+    await wait(60);
+    const cam0 = JSON.stringify(ch.state.camera);
+    ch.select({ type: 'container', id: 'sys' });
+    const panned = await until(() => JSON.stringify(ch.state.camera) !== cam0, 1000);
+    check('audit 90 [9]: C4 container box click opens panel and zoomed select({ type: "container" }) reveals the box with cam.reveal',
+      c4PanelOk && panned, { c4PanelOk, panned, cam0, cam1: JSON.stringify(ch.state.camera) });
+    ch.destroy();
+  }
+  { // audit 96 [0]: selecting or clicking a map container box with non-array verbs opens the details panel cleanly without TypeError
+    const { mountPage, validate } = await import('../lib/umlimator.js');
+    const errs = [];
+    const onErr = e => errs.push(String(e.error?.message || e.message));
+    const savedHash = location.hash, savedTitle = document.title;
+    window.addEventListener('error', onErr);
+    try {
+      for (const [label, verbs] of [
+        ['string', 'not-array'],
+        ['array-like', { length: 1, 0: 'x' }],
+        ['array', ['a', 'b']],
+      ]) {
+        const M = {
+          schemaVersion: 2,
+          nodes: [{ id: 'c1', label: 'C1' }, { id: 'c2', label: 'C2' }],
+          views: [{ id: 'v1', title: 'V1', nodeIds: ['c1', 'c2'], containers: [{ id: 'pkg', label: 'Pkg', nodeIds: ['c1', 'c2'], verbs }] }],
+        };
+        const vp = validate(M);
+        const before = errs.length;
+        const [h, sr, q] = make({ details: true, view: 'v1', instant: true }, M);
+        h.select({ type: 'node', id: 'c1' });
+        click(q('.family[data-family="pkg"]'));
+        const clickOk = h.selection?.type === 'container' && h.selection?.id === 'pkg' && !q('.panel').hidden && q('.ph h2')?.textContent === 'Pkg';
+        h.select({ type: 'container', id: 'pkg' });
+        const selOk = !q('.panel').hidden && q('.ph h2')?.textContent === 'Pkg';
+        h.destroy();
+
+        const host = document.createElement('div');
+        host.style.cssText = 'width:900px;height:600px';
+        document.body.appendChild(host);
+        const pg = mountPage(host, M, { instant: true });
+        pg.select({ type: 'node', id: 'c1' });
+        click(document.querySelector('#m-canvas .umlimator').shadowRoot.querySelector('.family[data-family="pkg"]'));
+        const pageClickOk = pg.selection?.type === 'container' && pg.selection?.id === 'pkg'
+          && !document.getElementById('m-panel').hidden && document.querySelector('#m-panel .ph h2')?.textContent === 'Pkg';
+        pg.select({ type: 'node', id: 'c2' });
+        pg.select({ type: 'container', id: 'pkg' });
+        const pageSelOk = !document.getElementById('m-panel').hidden && document.querySelector('#m-panel .ph h2')?.textContent === 'Pkg';
+        pg.destroy();
+        host.remove();
+        check(`audit 96 [0]: container box with ${label} verbs opens details cleanly in render() and mountPage()`,
+          vp.length === 0 && errs.length === before && clickOk && selOk && pageClickOk && pageSelOk,
+          { vp, errs: errs.slice(before), clickOk, selOk, pageClickOk, pageSelOk });
+      }
+      // Also verify a card with non-array verbs renders cleanly in details panel
+      const cardM = {
+        nodes: [{ id: 'c1', label: 'C1', verbs: 'not-array' }],
+        views: [{ id: 'v1', nodeIds: ['c1'] }],
+      };
+      const beforeCard = errs.length;
+      const [ch, csr, cq] = make({ details: true, view: 'v1', instant: true }, cardM);
+      ch.select({ type: 'node', id: 'c1' });
+      const cardOk = errs.length === beforeCard && !cq('.panel').hidden && cq('.ph h2')?.textContent === 'C1';
+      ch.destroy();
+      check('audit 96 [0]: card with non-array verbs opens details panel cleanly', cardOk, errs.slice(beforeCard));
+    } finally {
+      window.removeEventListener('error', onErr);
+      history.replaceState(null, '', location.pathname + location.search + savedHash);
+      document.title = savedTitle;
+    }
+  }
+  { // audit 99 [16]: outline view selection preserves keyboard focus across desktop and phone/narrow viewports
+    const themeHref = new URL('../lib/umlimator-theme.css', location.href).href;
+    const coreHref = new URL('../lib/umlimator.js', location.href).href;
+    const fixJson = JSON.stringify(FIX).replace(/</g, '\\u003c');
+    const mkFrame = async (vw, vh, cw, ch, mod, body) => {
+      const f = document.createElement('iframe');
+      f.style.cssText = `position:fixed;left:0;top:0;width:${vw}px;height:${vh}px;border:0`;
+      const wCss = typeof cw === 'number' ? cw + 'px' : cw, hCss = typeof ch === 'number' ? ch + 'px' : ch;
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="app" style="width:${wCss};height:${hCss}"></div>`
+        + `<script type="module">import { ${mod} } from '${coreHref}'; ${body}</scr` + `ipt></body>`;
+      document.body.appendChild(f);
+      await until(() => f.contentWindow?.__ready && f.contentDocument?.querySelector('.umlimator')?.shadowRoot?.querySelector('svg'), 6000);
+      await wait(40);
+      return f;
+    };
+
+    // 1. render({ nav: true }) desktop 900x700: stays on [data-v], keeps focus across update(), O returns to toggle, resize<=820 returns to toggle
+    const rfDesk = await mkFrame(900, 700, '100%', '100dvh', 'render',
+      `window.__h = render(document.getElementById('app'), ${fixJson}, { view: 'context', nav: true, ease: false }); window.__ready = true;`);
+    const rw = rfDesk.contentWindow, rd = rfDesk.contentDocument;
+    const rsr = rd.querySelector('.umlimator').shadowRoot;
+    const rSys = rsr.querySelector('.outline .mit[data-v="system"]');
+    rSys.focus(); rSys.click();
+    await until(() => rw.__h.view === 'system', 2000);
+    const rDeskPickOk = rsr.querySelector('.um-frame').classList.contains('tree-open')
+      && rsr.activeElement?.dataset?.v === 'system' && rsr.activeElement?.classList?.contains('mit');
+    const fix2 = structuredClone(FIX);
+    fix2.views.push({ id: 'extra', title: 'Extra', parent: 'system', nodeIds: ['trips'] });
+    rw.__h.update(fix2);
+    const rDeskUpOk = rsr.activeElement?.dataset?.v === 'system' && rsr.activeElement?.classList?.contains('mit');
+    rsr.activeElement?.dispatchEvent(new rw.KeyboardEvent('keydown', { key: 'o', bubbles: true, composed: true, cancelable: true }));
+    const rKeyCloseOk = !rsr.querySelector('.um-frame').classList.contains('tree-open')
+      && rsr.activeElement === rsr.querySelector('.um-navbtn');
+    rsr.querySelector('.um-navbtn').click();
+    rsr.querySelector('.outline .mit[data-v="system"]')?.focus();
+    rfDesk.style.width = '760px';
+    rw.dispatchEvent(new rw.Event('resize'));
+    await until(() => !rsr.querySelector('.um-frame').classList.contains('tree-open'), 1500);
+    const rResizeOk = rsr.activeElement === rsr.querySelector('.um-navbtn');
+    rw.__h.destroy(); rfDesk.remove();
+    check('audit 99 [16]: render({ nav: true }) desktop keeps outline focus on activated view, update(), O, and narrow resize',
+      rDeskPickOk && rDeskUpOk && rKeyCloseOk && rResizeOk, { rDeskPickOk, rDeskUpOk, rKeyCloseOk, rResizeOk });
+
+    // 2. render({ nav: true }) narrow (500px viewport & 1280px viewport with 480px container): closes drawer and moves focus into stage on new & already-active views
+    for (const [label, vw, cw] of [['500px viewport', 500, 500], ['1280px viewport / 480px frame', 1280, 480]]) {
+      const rfNar = await mkFrame(vw, 700, cw, 500, 'render',
+        `window.__h = render(document.getElementById('app'), ${fixJson}, { view: 'context', nav: true, ease: false }); window.__ready = true;`);
+      const nw = rfNar.contentWindow, nd = rfNar.contentDocument, nsr = nd.querySelector('.umlimator').shadowRoot;
+      nsr.querySelector('.um-navbtn').click();
+      const nb1 = nsr.querySelector('.outline .mit[data-v="system"]');
+      nb1.focus(); nb1.click();
+      await until(() => nw.__h.view === 'system', 2000);
+      const newViewOk = !nsr.querySelector('.um-frame').classList.contains('tree-open')
+        && !!nsr.activeElement && nsr.activeElement.closest('.stage') === nsr.querySelector('.stage')
+        && nd.activeElement === nd.querySelector('.umlimator');
+      nsr.querySelector('.um-navbtn').click();
+      const nb2 = nsr.querySelector('.outline .mit[data-v="system"]');
+      nb2.focus(); nb2.click();
+      const sameViewOk = !nsr.querySelector('.um-frame').classList.contains('tree-open')
+        && !!nsr.activeElement && nsr.activeElement.closest('.stage') === nsr.querySelector('.stage')
+        && nd.activeElement === nd.querySelector('.umlimator');
+      nw.__h.destroy(); rfNar.remove();
+      check(`audit 99 [16]: render({ nav: true }) narrow (${label}) closes drawer and focuses map canvas on view and active-view pick`,
+        newViewOk && sameViewOk, { newViewOk, sameViewOk });
+    }
+
+    // 3. mountPage() desktop 1280x800: keeps focus on activated #m-tree button and O returns to #m-outline
+    const pfDesk = await mkFrame(1280, 800, 1280, 800, 'mountPage',
+      `window.__h = mountPage(document.getElementById('app'), ${fixJson}, { instant: true }); window.__ready = true;`);
+    const pw = pfDesk.contentWindow, pd = pfDesk.contentDocument;
+    const pSys = pd.querySelector('#m-tree .mit[data-v="system"]');
+    pSys.focus(); pSys.click();
+    await until(() => pw.__h.view === 'system', 2000);
+    const pDeskPickOk = pd.body.classList.contains('tree-open')
+      && pd.activeElement?.dataset?.v === 'system' && pd.activeElement?.closest('#m-tree') === pd.getElementById('m-tree');
+    pd.activeElement?.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'o', bubbles: true, composed: true, cancelable: true }));
+    const pKeyCloseOk = !pd.body.classList.contains('tree-open') && pd.activeElement === pd.getElementById('m-outline');
+    pw.__h.destroy(); pfDesk.remove();
+    check('audit 99 [16]: mountPage() desktop keeps focus on activated #m-tree view button and O returns focus to #m-outline',
+      pDeskPickOk && pKeyCloseOk, { pDeskPickOk, pKeyCloseOk });
+
+    // 4. mountPage() phone 375x812: closes drawer and focuses map canvas on new and already-active view pick
+    const pfMob = await mkFrame(375, 812, 375, 812, 'mountPage',
+      `window.__h = mountPage(document.getElementById('app'), ${fixJson}, { instant: true }); window.__ready = true;`);
+    const mw = pfMob.contentWindow, md = pfMob.contentDocument, msr = md.querySelector('.umlimator').shadowRoot;
+    md.getElementById('m-outline').click();
+    const mb1 = md.querySelector('#m-tree .mit[data-v="system"]');
+    mb1.focus(); mb1.click();
+    await until(() => mw.__h.view === 'system', 2000);
+    const mNewOk = !md.body.classList.contains('tree-open')
+      && md.activeElement === md.querySelector('.umlimator')
+      && !!msr.activeElement && msr.activeElement.closest('.stage') === msr.querySelector('.stage');
+    md.getElementById('m-outline').click();
+    const mb2 = md.querySelector('#m-tree .mit[data-v="system"]');
+    mb2.focus(); mb2.click();
+    const mSameOk = !md.body.classList.contains('tree-open')
+      && md.activeElement === md.querySelector('.umlimator')
+      && !!msr.activeElement && msr.activeElement.closest('.stage') === msr.querySelector('.stage');
+    mw.__h.destroy(); pfMob.remove();
+    check('audit 99 [16]: mountPage() phone closes drawer and focuses map canvas on view and active-view pick',
+      mNewOk && mSameOk, { mNewOk, mSameOk });
+  }
+} catch (err) {
+  out.fail.push('threw: ' + (err && err.stack || err));
+}
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

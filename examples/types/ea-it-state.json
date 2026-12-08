@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "title": "IT current-state landscape",
+ "root": "it-state",
+ "nodes": [
+  {
+   "id": "dom",
+   "type": "ea.Domain",
+   "label": "Digital Sales",
+   "props": {
+    "owner": "Commerce Eng"
+   }
+  },
+  {
+   "id": "app",
+   "type": "ea.Application",
+   "label": "Shop API",
+   "parent": "dom",
+   "props": {
+    "lifecycle": "invest",
+    "tech": "Node.js",
+    "owner": "API Team"
+   }
+  },
+  {
+   "id": "db",
+   "type": "ea.Database",
+   "label": "Orders DB",
+   "parent": "dom",
+   "props": {
+    "lifecycle": "tolerate",
+    "tech": "PostgreSQL"
+   }
+  },
+  {
+   "id": "leg",
+   "type": "ea.LegacySystem",
+   "label": "ERP Batch",
+   "props": {
+    "lifecycle": "eliminate",
+    "owner": "Finance IT"
+   }
+  },
+  {
+   "id": "ext",
+   "type": "ea.ExternalSystem",
+   "label": "Card Gateway",
+   "props": {
+    "owner": "Stripe"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "ea.IntegrationFlow",
+   "from": "app",
+   "to": "ext",
+   "label": "charges",
+   "props": {
+    "protocol": "HTTPS"
+   }
+  },
+  {
+   "id": "f2",
+   "type": "ea.DataFeed",
+   "from": "app",
+   "to": "db",
+   "label": "persists",
+   "props": {
+    "protocol": "SQL"
+   }
+  },
+  {
+   "id": "f3",
+   "type": "ea.DataFeed",
+   "from": "leg",
+   "to": "db",
+   "label": "nightly sync",
+   "props": {
+    "protocol": "CSV"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "it-state",
+   "title": "IT current-state landscape",
+   "diagram": "ea.it-state",
+   "nodeIds": [
+    "dom",
+    "app",
+    "db",
+    "leg",
+    "ext"
+   ]
+  }
+ ]
+}

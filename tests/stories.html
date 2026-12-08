@@ -1,0 +1,538 @@
+<!doctype html>
+<!-- stories (#69): handle.play() on a map, and the standalone page's Stories menu, story links and recording.
+     tests/embed.py opens this in headless Chrome (reduced motion: a tour ends at once) and reads <pre id="result">. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>umlimator stories test</title>
+<body style="margin:0">
+<div id="a" style="width:1000px;height:700px"></div>
+<div id="b" style="width:600px;height:400px"></div>
+<div id="page" style="width:1100px;height:700px"></div>
+<script type="module">
+import { render, mountPage, validate } from '../lib/umlimator.js';
+const FX = await (await fetch('fixtures/integration.json')).json();
+const out = { ok: [], fail: [], debug: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+const until = async (f, ms = 5000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise(r => setTimeout(r, 20)); return f(); };
+try {
+  // render(): a story told step by step
+  const el = document.getElementById('a'), events = [], h = render(el, FX, { view: 'context', on: { story: e => events.push(e) } });
+  const sr = el.querySelector('.umlimator').shadowRoot, stage = sr.querySelector('.stage');
+  const card = id => sr.querySelector(`.node[data-id="${id}"]`), line = (a, b) => sr.querySelector(`.edge-g[data-from="${a}"][data-to="${b}"]`);
+  const bar = () => sr.querySelector('.um-story'), cap = () => bar() ? bar().querySelector('p').textContent : '', live = () => sr.querySelector('.um-live').textContent;
+  const btn = s => bar().querySelector(`[data-s="${s}"]`), key = k => stage.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }));
+  const dimmed = () => [...sr.querySelectorAll('.node[opacity]')].map(n => n.dataset.id).sort();
+
+  check('play() with no such story: null', h.play('nope') === null);
+  const p = h.play('ride', { auto: false });
+  await until(() => live().startsWith('Step 1'));
+  check('play() shows the first step: its caption in a bar on the map with the title and count, said to screen readers', p && p.steps === 5 && p.step === 0 && !p.playing
+    && /A ride, from unlock to payment · 1 \/ 5/.test(bar().textContent) && cap().startsWith('Riders hire mopeds') && live().startsWith('Step 1 of 5: Riders hire mopeds'), [live(), bar() && bar().textContent]);
+  check('…a story event names the story and the step', events.length === 1 && events[0].story === 'ride' && events[0].step === 0 && events[0].steps === 5, events);
+  check('…its highlight: the cards it names and the lines between them lit, the rest dimmed', !card('riders').hasAttribute('opacity') && !line('riders', 'mopedshare').hasAttribute('opacity')
+    && !line('mopedshare', 'payments').hasAttribute('opacity') && card('ops').getAttribute('opacity') === '0.2' && line('ops', 'mopedshare').getAttribute('opacity') === '0.2', dimmed());
+  check('…on the first step, ‹ is off', btn('prev').getAttribute('aria-disabled') === 'true' && btn('play').getAttribute('aria-label') === 'Play');
+
+  p.next(); await until(() => h.view === 'system' && live().startsWith('Step 2'));
+  out.debug.push({ step2dimmed: dimmed(), lit: [...sr.querySelectorAll('.um-rings, .um-marks')].length, umlit: stage.classList.contains('um-lit'), pct: sr.querySelector('.pct').textContent });
+  check("next(): the next step's view, its selection and its camera, framing a card at 75%", p.step === 1 && h.selection && h.selection.id === 'trips' && sr.querySelector('.pct').textContent === '75%',
+    [p.step, h.selection, sr.querySelector('.pct').textContent]);
+  check('…and its highlight', !card('rider-app').hasAttribute('opacity') && !line('rider-app', 'trips').hasAttribute('opacity') && card('accounts').getAttribute('opacity') === '0.2', dimmed());
+
+  key('ArrowRight'); await until(() => h.view === 'trips' && live().startsWith('Step 3'));
+  check('→ steps on: a view further in, the tour played, nothing selected', p.step === 2 && h.selection === null && cap().startsWith('To unlock a moped') && card('fare').getAttribute('opacity') === '0.2', [p.step, h.selection]);
+  key('ArrowLeft'); await until(() => h.view === 'system' && live().startsWith('Step 2'));
+  check('← steps back', p.step === 1 && h.selection && h.selection.id === 'trips');
+  key('PageDown'); key('PageDown'); key('PageDown'); await until(() => live().startsWith('Step 5'));
+  check('PageDown steps on; on the last step › finishes the story', p.step === 4 && btn('next').getAttribute('aria-label') === 'Finish the story' && h.selection.id === 'payments', [p.step, live()]);
+  btn('next').click(); const told = await p.done;
+  check('› on the last step ends it: done is true, the bar goes, the highlight clears, and the story event says so', told === true && !bar() && !sr.querySelector('.node[opacity]')
+    && events[events.length - 1].step === null && live() === 'End of the story', [told, events[events.length - 1], live()]);
+
+  // pause, resume, Esc and the bar's own buttons
+  const q = h.play('ride', { step: 2 });
+  await until(() => live().startsWith('Step 3'));
+  check('play(id, { step }) starts there, playing', q.step === 2 && q.playing && btn('play').getAttribute('aria-label') === 'Pause');
+  q.pause(); check('pause() stops it going on; the bar offers Play', !q.playing && btn('play').getAttribute('aria-label') === 'Play' && btn('play').textContent === '▶');
+  btn('play').click(); check("the bar's ▶ plays again", q.playing && btn('play').getAttribute('aria-label') === 'Pause');
+  btn('prev').click(); await until(() => live().startsWith('Step 2'));
+  check("the bar's ‹ steps back", q.step === 1);
+  btn('play').focus(); const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }); btn('play').dispatchEvent(enter);
+  check("Enter on the bar's own button is the button's (not the map's: it does not open the selected card)", !enter.defaultPrevented && h.view === 'system');
+  key('Escape'); const stopped = await q.done;
+  check('Esc stops it: done is false, the bar goes', stopped === false && !bar() && live() === 'Story closed');
+
+  // playing goes on by itself, a step's tour first, then its duration
+  const TINY = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }], edges: [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }],
+    views: [{ id: 'v', nodeIds: ['a', 'b', 'c'] }],
+    stories: [{ id: 's', title: 'Tiny', steps: [{ view: 'v', caption: 'one', duration: 600 }, { view: 'v', caption: 'two', highlight: ['a', 'bc'], tour: ['a', 'b', 'c'], camera: { x: 0, y: 0, zoom: 1 }, duration: 600 }] }] };
+  const el2 = document.getElementById('b'), seen = [], h2 = render(el2, TINY, { on: { story: e => seen.push(e.step) } }), sr2 = el2.querySelector('.umlimator').shadowRoot;
+  const t = h2.play('s'), all = await t.done;
+  check('playing: each step after its duration, the story told to its end (done true)', all === true && seen.join() === '0,1,' && !sr2.querySelector('.um-story'), seen);
+  h2.play('s', { step: 1, auto: false }); await until(() => sr2.querySelector('.um-live').textContent.startsWith('Step 2'));
+  const n2 = id => sr2.querySelector(`.node[data-id="${id}"]`);
+  check('a highlight names a line by its id; a card named alone lights no line', !n2('a').hasAttribute('opacity') && n2('b').getAttribute('opacity') === '0.2'
+    && !sr2.querySelector('.edge-g[data-from="b"][data-to="c"]').hasAttribute('opacity') && sr2.querySelector('.edge-g[data-from="a"][data-to="b"]').getAttribute('opacity') === '0.2');
+  h2.destroy();
+
+  // 0.14.0: the story player on the map's state contract (the playback audit's story-player, tour and flow defects)
+  const wait = ms => new Promise(r => setTimeout(r, ms)), soon = (p, ms = 500) => Promise.race([p, wait(ms).then(() => 'pending')]);
+  const el3 = document.getElementById('b'), se = [], h3 = render(el3, FX, { view: 'context', on: { story: e => se.push({ ...e }) } });
+  const sr3 = el3.querySelector('.umlimator').shadowRoot, stage3 = sr3.querySelector('.stage'), live3 = () => sr3.querySelector('.um-live').textContent;
+  const bar3 = () => sr3.querySelector('.um-story'), b3 = s => bar3().querySelector(`[data-s="${s}"]`), op3 = id => sr3.querySelector(`.node[data-id="${id}"]`).getAttribute('opacity') || '1';
+  const p3 = h3.play('ride', { auto: false }), entering = p3 && p3.state;
+  check('a story enters its first step; handle.story is its player', entering === 'entering' && h3.story === p3, entering);
+  await until(() => live3().startsWith('Step 1'));
+  check('…then shows it, paused (auto: false), and its story event says playing: false', p3.state === 'paused' && se.length === 1 && se[0].step === 0 && se[0].playing === false, [p3.state, se]);
+  check('play() with an id the model lacks returns null and leaves the story shown', h3.play('nope') === null && h3.story === p3 && !!bar3() && p3.state === 'paused', h3.story && h3.story.state);
+  p3.resume(); const r1 = [p3.state, se.length, se[se.length - 1]]; p3.pause(); const r2 = [p3.state, se.length, se[se.length - 1]];
+  check('resume() and pause() each send a story event for the step shown, saying whether it plays', r1[0] === 'playing' && r1[1] === 2 && r1[2].step === 0 && r1[2].playing === true
+    && r2[0] === 'paused' && r2[1] === 3 && r2[2].step === 0 && r2[2].playing === false, [r1, r2]);
+  const lit3 = [h3.state.overlays.slice(), op3('ops')]; h3.highlight(null);
+  check("a step's highlight is the story's own layer: highlight(null) leaves it", lit3[0].includes('story') && !lit3[0].includes('highlight') && lit3[1] === '0.2' && op3('ops') === '0.2' && op3('riders') === '1', lit3);
+  b3('next').click(); await until(() => live3().startsWith('Step 2'));
+  b3('prev').focus(); b3('prev').click(); await until(() => live3().startsWith('Step 1'));
+  check('‹ on step 2 brings step 1, where ‹ is off and keeps the focus', b3('prev').getAttribute('aria-disabled') === 'true' && sr3.activeElement === b3('prev'), sr3.activeElement && sr3.activeElement.outerHTML.slice(0, 60));
+  b3('stop').focus(); b3('stop').click();
+  check('✕ with the focus on it: the bar goes and the focus goes back to the map, not to <body>', !bar3() && sr3.activeElement === stage3 && p3.state === 'stopped', [sr3.activeElement && String(sr3.activeElement.className), document.activeElement.tagName, p3.state]);
+  check('…handle.story is null, and the last story event says it ended, not playing', h3.story === null && h3.state.story === null && se[se.length - 1].step === null && se[se.length - 1].playing === false, se[se.length - 1]);
+  check('play(null) with no story shown returns null', h3.play(null) === null && h3.story === null);
+  const p4 = h3.play('ride', { auto: false }); await until(() => live3().startsWith('Step 1'));
+  check('play(null) stops the story shown: done false, no bar', h3.play(null) === null && await soon(p4.done) === false && !bar3() && p4.state === 'stopped' && h3.story === null);
+  // a step dims alone: what was lit before it (a host's highlight, a lens) keeps its marks but doesn't dim; what is lit after it dims instead
+  h3.highlight([{ type: 'node', id: 'maps', view: 'context' }]);
+  const p5 = h3.play('ride', { auto: false }); await until(() => live3().startsWith('Step 1'));
+  const before5 = ['riders', 'maps', 'ops'].map(op3);
+  h3.highlight([{ type: 'node', id: 'ops', view: 'context' }]); const after5 = ['riders', 'maps', 'ops'].map(op3);
+  p5.stop();
+  check("a step's dimming stands alone over a highlight set before it; one set while it shows dims instead; the story's stop leaves the host's highlight", before5.join() === '1,0.2,0.2'
+    && after5.join() === '0.2,0.2,1' && h3.state.overlays.includes('highlight') && !h3.state.overlays.includes('story') && op3('ops') === '1' && op3('riders') === '0.2', [before5, after5, h3.state.overlays]);
+  h3.highlight(null); h3.lens('data');
+  const p6 = h3.play('ride', { auto: false }); await until(() => live3().startsWith('Step 1'));
+  check('a lens put on before the story keeps what a step lights lit', ['riders', 'mopedshare', 'payments'].map(op3).join() === '1,1,1' && op3('ops') === '0.2', ['riders', 'mopedshare', 'payments', 'ops'].map(op3));
+  p6.stop(); h3.lens(null);
+  // a step folds back what the reader unfolded on its view before it lights anything (the rest of G)
+  await h3.setView('system'); h3.expand('trips'); const unf = h3.expanded.slice(); await h3.setView('context');
+  const litLine = (a, b) => { const e = sr3.querySelector(`.edge-g[data-from="${a}"][data-to="${b}"]`); return !!e && !e.hasAttribute('opacity'); };
+  const pf = h3.play('ride', { step: 1, auto: false }); await until(() => live3().startsWith('Step 2'));
+  check('a step folds back what the reader unfolded on its view, then selects and lights what it names', unf.join() === 'trips' && h3.view === 'system' && h3.expanded.length === 0
+    && h3.selection && h3.selection.id === 'trips' && litLine('rider-app', 'trips'), [unf, h3.view, h3.expanded, h3.selection]);
+  pf.stop();
+  // update() reconciles the story shown with the model, by its id
+  const p7 = h3.play('ride', { step: 1, auto: false }); await until(() => live3().startsWith('Step 2'));
+  const B7 = structuredClone(FX); B7.stories[0].steps[1].caption = 'A new caption'; h3.update(B7);
+  await until(() => bar3() && bar3().querySelector('p').textContent === 'A new caption', 2000);
+  check("update() with a story's new steps: the story shown takes them, at the same step", p7.step === 1 && h3.story === p7 && bar3().querySelector('p').textContent === 'A new caption', bar3() && bar3().textContent);
+  const B8 = structuredClone(FX); delete B8.stories; h3.update(B8);
+  check('update() to a model without the story stops it: done false, no bar, no story in the state', await soon(p7.done) === false && !bar3() && h3.story === null && h3.state.story === null && p7.state === 'stopped', [p7.state, h3.state.story]);
+  h3.update(FX);
+  const p8 = h3.play('ride', { auto: false }); await until(() => live3().startsWith('Step 1')); const n8 = se.length; h3.destroy();
+  check('destroy() ends the story shown with a last story event (step null)', await soon(p8.done) === false && se.length === n8 + 1 && se[se.length - 1].step === null && se[se.length - 1].playing === false, se.slice(n8));
+
+  // auto-play waits once the reader takes the map: a press, a key, a view or a selection the story didn't make
+  const T2 = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }, { id: 'x', label: 'X' }, { id: 'y', label: 'Y' }],
+    edges: [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }, { id: 'xy', from: 'x', to: 'y' }],
+    views: [{ id: 'v', nodeIds: ['a', 'b', 'c'] }, { id: 'w', parent: 'v', nodeIds: ['x', 'y'] }],
+    stories: [{ id: 's', title: 'Two', steps: [{ view: 'v', caption: 'one', duration: 600 }, { view: 'v', caption: 'two', select: 'b', duration: 600 }] }] };
+  const h4 = render(el3, T2), sr4 = el3.querySelector('.umlimator').shadowRoot, stage4 = sr4.querySelector('.stage'), live4 = () => sr4.querySelector('.um-live').textContent;
+  const key4 = k => stage4.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+  const press4 = () => ['pointerdown', 'pointerup'].forEach(t => stage4.dispatchEvent(new PointerEvent(t, { bubbles: true, composed: true, button: 0, pointerType: 'mouse', pointerId: 3, clientX: 20, clientY: 20 })));
+  const taken = [];
+  for (const [what, act] of [['a press on the map', press4], ['a key the map acts on (+)', () => key4('+')], ['a view the host opens', () => h4.setView('w')], ['a selection the host makes', () => h4.select({ type: 'node', id: 'c' })]]) {
+    if (h4.view !== 'v') await h4.setView('v');
+    const pl = h4.play('s'); await until(() => live4().startsWith('Step 1')); act(); await wait(1500);
+    taken.push([what, pl.state, pl.step, h4.state.story && h4.state.story.playing]); pl.stop();
+  }
+  check('auto-play waits once the reader takes the map: a press, a key, a view or a selection the story did not make pauses it on its step', taken.every(([, s, k, pl]) => s === 'paused' && k === 0 && pl === false), taken);
+  const pw = h4.play('s'); await until(() => live4().startsWith('Step 1')); press4(); pw.resume(); await until(() => pw.step === 1, 3000);
+  check('…and resume() plays on', pw.step === 1, pw.step);
+  pw.stop(); h4.destroy();
+  const h4b = render(el3, T2, { wheel: 'ctrl' }), stage4b = el3.querySelector('.umlimator').shadowRoot.querySelector('.stage'), wheel4b = ctrlKey => stage4b.dispatchEvent(new WheelEvent('wheel', { bubbles: true, composed: true, cancelable: true, deltaY: 40, ctrlKey }));
+  const pc = h4b.play('s'); await until(() => pc.state === 'playing'); wheel4b(false); const scrolled = pc.state; wheel4b(true);
+  check("with wheel: 'ctrl', a wheel that scrolls the page past the map leaves the story playing; one that zooms pauses it", scrolled === 'playing' && pc.state === 'paused', [scrolled, pc.state]);
+  pc.stop(); h4b.destroy();
+
+  // under reduced motion a tour lights its path at rest and says it; Esc takes it off. ≋ is not offered, as nothing would move
+  const h5 = render(el3, FX, { view: 'trips' }), sr5 = el3.querySelector('.umlimator').shadowRoot, stage5 = sr5.querySelector('.stage');
+  const key5 = k => stage5.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true }));
+  const t5 = await h5.tour(['rider-app', 'trip-api', 'unlock', 'stations']), tabs5 = [...sr5.querySelectorAll('.um-marks .um-tab text')].map(t => t.textContent);
+  check('under reduced motion a tour lights its path at rest: its cards ringed and numbered in turn, its lines glowing; the live region says it',
+    t5 === true && h5.state.overlays.includes('tour') && sr5.querySelectorAll('.um-rings .um-ring').length === 4 && tabs5.join() === '1,2,3,4' && sr5.querySelectorAll('.um-glow').length === 3
+    && sr5.querySelector('.um-live').textContent === 'Tour: Rider app → Trip API → Unlock coordinator → Docking stations', [t5, h5.state.overlays, tabs5, sr5.querySelector('.um-live').textContent]);
+  key5('Escape');
+  check('…Esc takes the path off, and the map stays where it is', !h5.state.overlays.includes('tour') && !sr5.querySelector('.um-rings') && h5.view === 'trips', [h5.state.overlays, h5.view]);
+  key5('f');
+  check('under reduced motion ≋ is not offered and F does nothing', getComputedStyle(sr5.querySelector('[data-z="flow"]')).display === 'none' && h5.flow === false && h5.state.flow === false);
+  h5.flow = true;
+  check("…and a host's flow: true draws no flow lines", getComputedStyle(sr5.querySelector('.flowline')).opacity === '0', getComputedStyle(sr5.querySelector('.flowline')).opacity);
+  h5.destroy();
+
+  // the standalone page: a link to a story's step, the Stories menu, recording
+  history.replaceState(null, '', '#story=ride&step=2');
+  const pg = mountPage(document.getElementById('page'), FX, { instant: true });
+  await until(() => document.querySelector('#m-canvas .umlimator') && pg.view === 'system');
+  const psr = document.querySelector('#m-canvas .umlimator').shadowRoot, pbar = () => psr.querySelector('.um-story');
+  await until(() => pbar() && /2 \/ 5/.test(pbar().textContent));
+  check("a page's link to a story's step (#story=ride&step=2) shows that step, not playing on", pbar() && /2 \/ 5/.test(pbar().textContent) && pbar().querySelector('[data-s="play"]').getAttribute('aria-label') === 'Play',
+    pbar() && pbar().textContent);
+  check('…the link names the story and step; the legend gives way to the bar; no details panel for the step\'s own selection', /story=ride/.test(location.hash) && /step=2/.test(location.hash)
+    && document.querySelector('.mapapp').classList.contains('story') && pg.selection && pg.selection.id === 'trips' && document.getElementById('m-panel').hidden, [location.hash, pg.selection]);
+  pg.select({ type: 'node', id: 'accounts' }); await until(() => !document.getElementById('m-panel').hidden);
+  check('…a card the reader picks still opens its details', !document.getElementById('m-panel').hidden);
+  document.getElementById('m-stories').click();
+  check('the Stories menu lists the model\'s stories', !document.getElementById('m-stories-pop').hidden && document.querySelector('#m-stories-pop [data-story="ride"]').textContent === 'A ride, from unlock to payment');
+  document.querySelector('#m-stories-pop [data-story="ride"]').click(); await until(() => pbar() && /1 \/ 5/.test(pbar().textContent));
+  check('…picking one plays it from the start', document.getElementById('m-stories-pop').hidden && /1 \/ 5/.test(pbar().textContent) && pbar().querySelector('[data-s="play"]').getAttribute('aria-label') === 'Pause'
+    && /step=1/.test(location.hash));
+  pbar().querySelector('[data-s="stop"]').click(); await until(() => !pbar());
+  check('✕ closes it: the link and the legend are back as they were', !pbar() && !/story=/.test(location.hash) && !document.querySelector('.mapapp').classList.contains('story'), location.hash);
+
+  const blobs = [], own = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
+  const rows = () => document.querySelectorAll('#m-rec-list li').length;
+  URL.createObjectURL = b => { blobs.push(b); return own.call(URL, b); };
+  HTMLAnchorElement.prototype.click = function () {}; // no file: the blob is what it would be
+  try {
+    document.querySelector('#m-export-pop [data-x="record"]').click();
+    check('Export ▸ Record a story… opens the recorder, with where the map is as its first step', !!document.getElementById('m-rec') && rows() === 1, rows());
+    pg.setView('trips'); await until(() => rows() === 2, 3000);
+    pg.select({ type: 'node', id: 'fare' }); await until(() => rows() === 3, 3000);
+    check('…each view and card the reader comes to is a step', rows() === 3 && /Fare calculator/.test(document.querySelectorAll('#m-rec-list li')[2].textContent), rows());
+    document.querySelector('#m-rec [data-r="add"]').click();
+    check('…Add step takes one as the map is now', rows() === 4);
+    document.querySelector('#m-rec-list [data-del="3"]').click();
+    const c0 = document.querySelector('#m-rec-list input[data-i="0"]'); c0.value = 'Where it starts'; c0.dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('m-rec-title').value = 'My walk';
+    document.querySelector('#m-rec [data-r="save"]').click();
+    const saved = JSON.parse(await blobs[blobs.length - 1].text());
+    check('…Save writes the story: an id from its title, each step with its caption, view and selection', saved.id === 'my-walk' && saved.title === 'My walk' && saved.steps.length === 3
+      && saved.steps[0].caption === 'Where it starts' && saved.steps[0].view === 'context' && saved.steps[1].view === 'trips' && saved.steps[2].select === 'fare' && !('caption' in saved.steps[1]), saved);
+    document.getElementById('m-rec-title').value = '書店の旅 (Hiệu sách)!'; document.querySelector('#m-rec [data-r="save"]').click();
+    const cjk = JSON.parse(await blobs[blobs.length - 1].text());
+    check('…a title in any script keeps its letters in the id, as the page\'s export names do (audit 32: it was "story")', cjk.id === '書店の旅-hiệu-sách', cjk.id);
+    document.querySelector('#m-rec [data-r="close"]').click();
+    check('…Close puts it away', !document.getElementById('m-rec'));
+  } finally { URL.createObjectURL = own; HTMLAnchorElement.prototype.click = click; }
+
+  // 0.14.0: the recorder and Esc, a story shown, Save and Close; flow's default
+  check("the page doesn't save flow's default as the reader's choice: only ≋ and F do", localStorage.getItem('visual-flow') === null, localStorage.getItem('visual-flow'));
+  const rec = () => document.getElementById('m-rec'), escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  document.querySelector('#m-export-pop [data-x="record"]').click();
+  const at0 = [pg.view, pg.selection && pg.selection.id]; escape();
+  check('Esc closes the recorder when it is on top, and the map keeps its view and selection', !rec() && pg.view === at0[0] && (pg.selection && pg.selection.id) === at0[1], [!!rec(), pg.view, pg.selection, at0]);
+  document.querySelector('#m-export-pop [data-x="record"]').click();
+  pg.play('ride', { auto: false }); await until(() => pbar() && /1 \/ 5/.test(pbar().textContent)); await new Promise(r => setTimeout(r, 900));
+  check('no step is taken while a story is shown: its steps are not the reader\'s', rows() === 1, rows());
+  pbar().querySelector('[data-s="stop"]').click(); await until(() => !pbar());
+  document.querySelector('#m-rec-list [data-del="0"]').click();
+  check('Save is off with no steps', document.querySelector('#m-rec [data-r="save"]').disabled === true);
+  document.querySelector('#m-rec [data-r="add"]').click(); document.querySelector('#m-rec [data-r="add"]').click();
+  const c1 = document.querySelector('#m-rec-list input[data-i="0"]'); c1.value = 'Unsaved'; c1.dispatchEvent(new Event('input', { bubbles: true }));
+  let asked = 0; const conf = window.confirm; window.confirm = () => { asked++; return false; };
+  document.querySelector('#m-rec [data-r="close"]').click();
+  check('Close with steps not saved asks first, and No keeps them', asked === 1 && !!rec() && rows() === 2, [asked, rows()]);
+  window.confirm = () => { asked++; return true; }; escape();
+  check('…Esc asks too, and Yes closes it', asked === 2 && !rec(), asked);
+  window.confirm = conf;
+
+  // audit 20: a story whose title, caption, duration or camera zoom is an object with a toString key ({"toString": 1}, valid
+  // JSON) plays with those left out, as validate() says; it stayed entering, with an unhandled rejection. So does the PDF's
+  // list of rules print a rule whose title is one
+  {
+  const rejected = [], onRej = e => rejected.push(String(e.reason && e.reason.message || e.reason)); window.addEventListener('unhandledrejection', onRej);
+  const T = () => JSON.parse('{"toString":1}'), HOST = { ...TINY, rules: [{ id: 'r', title: T(), from: 'a', to: 'c' }],
+    stories: [{ id: 's', title: T(), steps: [{ view: 'v', caption: T(), duration: T(), camera: { card: 'b', zoom: T() } }, { view: 'v', caption: 'two', camera: { x: 0, y: 0, zoom: T() } }] }] };
+  const el4 = document.getElementById('b'), h4 = render(el4, HOST), sr4 = el4.querySelector('.umlimator').shadowRoot;
+  const p4 = h4.play('s', { auto: false }); await until(() => p4 && p4.state === 'paused');
+  const st4 = p4 && p4.state, bar4 = (sr4.querySelector('.um-story .um-st') || {}).textContent; p4 && p4.next(); await until(() => p4.step === 1 && p4.state === 'paused');
+  check('audit 20: a story whose title, caption, duration and camera zoom are objects with a toString key plays, those left out; no unhandled rejection',
+    st4 === 'paused' && p4.step === 1 && p4.state === 'paused' && /^s · 1 \/ 2/.test(bar4) && !rejected.length, [st4, bar4, p4 && p4.step, p4 && p4.state, rejected]);
+  h4.destroy();
+  const fr = document.createElement('iframe'); fr.style.cssText = 'width:900px;height:600px'; document.body.appendChild(fr);
+  fr.contentDocument.open(); fr.contentDocument.write('<!doctype html><meta charset="utf-8"><body><div id="p" style="width:900px;height:600px"></div>'); fr.contentDocument.close();
+  const fw = fr.contentWindow, fRej = []; fw.addEventListener('unhandledrejection', e => fRej.push(String(e.reason && e.reason.message || e.reason)));
+  fw.eval(`import(${JSON.stringify(new URL('../lib/umlimator.js', location.href).href)}).then(U => U.mountPage(document.getElementById('p'), ${JSON.stringify(HOST)}, { instant: true, params: new URLSearchParams('pdf=1') }))`);
+  await until(() => (fw.document.getElementById('um-pdf') && /<b>r<\/b>/.test(fw.document.getElementById('um-pdf').innerHTML)) || fRej.length, 10000);
+  const pdf = fw.document.getElementById('um-pdf');
+  check('audit 20: the PDF lists a rule whose title is an object with a toString key, by its id', !!pdf && /<b>r<\/b>/.test(pdf.innerHTML) && !fRej.length, [!!pdf, fRej]);
+  fr.remove(); window.removeEventListener('unhandledrejection', onRej);
+  }
+
+  // motion speed: the speed button on the controls, the model's motion.speed, a host's option and handle.speed, a story
+  // step's time and a line mark's flow scaled by it; the standalone page's #speed=, the reader's saved choice, and storage that throws
+  {
+  const el5 = document.getElementById('b'); el5.innerHTML = '';
+  let h5 = render(el5, TINY), sr5 = el5.querySelector('.umlimator').shadowRoot;
+  const sb = () => sr5.querySelector('.ctl [data-z="speed"]'), live5 = () => sr5.querySelector('.um-live').textContent, st5 = () => sr5.querySelector('.stage');
+  const s0 = [sb() && sb().textContent, sb() && sb().getAttribute('aria-label'), h5.speed, h5.state.speed, st5().style.getPropertyValue('--um-speed')];
+  sb().click(); const s1 = [sb().textContent, sb().getAttribute('aria-label'), live5(), h5.speed, h5.state.speed, st5().style.getPropertyValue('--um-speed')];
+  sb().click(); const s2 = sb().textContent; sb().click(); const s3 = sb().textContent; sb().click(); const s4 = sb().textContent;
+  check("the speed button on the controls: 1× at first, each press the next of 1.5×, 2×, then 0.5× and 1× again, said to screen readers; handle.speed, state.speed and the stage's --um-speed follow",
+    s0.join() === '1×,Motion speed 1×,1,1,' && s1.join() === '1.5×,Motion speed 1.5×,Motion speed 1.5×,1.5,1.5,1.5' && s2 === '2×' && s3 === '0.5×' && s4 === '1×', [s0, s1, s2, s3, s4]);
+  const slow = h5.play('s', { auto: true }); await until(() => slow.state === 'playing');
+  sb().click(); const kept = slow.state; slow.stop(); sb().click(); sb().click(); sb().click();
+  check('…a press on it leaves a playing story playing (it is no reader taking the map)', kept === 'playing' && h5.speed === 1, [kept, h5.speed]);
+  h5.speed = 2; const t0 = performance.now(), told5 = await h5.play('s').done, took = performance.now() - t0;
+  check("a story step's time is its duration divided by the speed: two steps of 600 ms told in about 600 ms at 2×, not 1200", told5 === true && took >= 550 && took < 1150, took);
+  h5.overlay('m', { edges: { ab: { speed: 3 } } });
+  const fl = () => sr5.querySelector('.edge-g[data-from="a"][data-to="b"] .flowline').style.animationDuration, f2 = fl(); h5.speed = 1; const f1 = fl();
+  check("a line mark's flow speed is scaled by the map's: speed 3 at 2× runs 0.4 s a pass, at 1× 0.8 s", f2 === '0.4s' && f1 === '0.8s', [f2, f1]);
+  // reduced motion (this page's setting) still wins at any speed: no flow is drawn, and a tour lights its path at rest at once
+  h5.speed = 2; h5.flow = true; const rmFlow = getComputedStyle(sr5.querySelector('svg .flowline')).animationName;
+  const rt0 = performance.now(), rmTour = await h5.tour(['a', 'b', 'c']), rmTook = performance.now() - rt0, rmDot = !!sr5.querySelector('.tour-dot'); h5.tour(null);
+  check('reduced motion still wins at 2×: no flow along lines, and a tour lights its path at rest at once, with no dot riding',
+    h5.speed === 2 && rmFlow === 'none' && rmTour === true && rmTook < 300 && !rmDot, [h5.speed, rmFlow, rmTour, Math.round(rmTook), rmDot]);
+  h5.destroy(); el5.innerHTML = '';
+  const SPED = { ...TINY, motion: { speed: 2 } };
+  h5 = render(el5, SPED); sr5 = el5.querySelector('.umlimator').shadowRoot;
+  const m0 = [h5.speed, sb().textContent]; h5.speed = 0.5; const m1 = h5.speed; h5.speed = 9; const m2 = h5.speed; h5.speed = null; const m3 = h5.speed;
+  h5.update({ ...TINY, motion: { speed: 1.5 } }); const m4 = [h5.speed, sb().textContent]; h5.update({ ...TINY, motion: { speed: 'fast' } }); const m5 = h5.speed;
+  h5.destroy(); el5.innerHTML = '';
+  h5 = render(el5, SPED, { speed: 0.5 }); const m6 = h5.speed; h5.destroy(); el5.innerHTML = '';
+  check("the model's motion.speed is the map's speed until a host or a reader chooses one; one outside 0.25 to 4 is ignored, null goes back to the model's, and update() brings a new model's",
+    m0.join() === '2,2×' && m1 === 0.5 && m2 === 0.5 && m3 === 2 && m4.join() === '1.5,1.5×' && m5 === 1 && m6 === 0.5, [m0, m1, m2, m3, m4, m5, m6]);
+  // the standalone page, in a frame: the link's #speed=, kept in the link it writes; the reader's press saved, and outranking a link
+  const pageIn = async (params, model = TINY, bad = false) => {
+    const f = document.createElement('iframe'); f.style.cssText = 'width:900px;height:600px'; document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write('<!doctype html><meta charset="utf-8"><body><div id="p" style="width:900px;height:600px"></div>'); f.contentDocument.close();
+    const w = f.contentWindow; if (bad) Object.defineProperty(w, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } });
+    w.eval(`import(${JSON.stringify(new URL('../lib/umlimator.js', location.href).href)}).then(U => { try { window.pg = U.mountPage(document.getElementById('p'), ${JSON.stringify(model)}, { instant: true, params: new URLSearchParams(${JSON.stringify(params)}) }); } catch (e) { window.pgErr = String(e); } })`);
+    await until(() => w.pg || w.pgErr, 8000); await until(() => w.pg && w.location.hash.includes('view='), 3000);
+    return { f, w, btn: () => w.document.querySelector('#p .umlimator').shadowRoot.querySelector('.ctl [data-z="speed"]') }; };
+  try { localStorage.removeItem('visual-speed'); } catch (_) {}
+  const A = await pageIn('speed=2');
+  const a0 = [A.w.pg && A.w.pg.speed, A.btn() && A.btn().textContent, new URLSearchParams(A.w.location.hash.slice(1)).get('speed'), localStorage.getItem('visual-speed')];
+  A.btn().click(); await until(() => /speed=0.5/.test(A.w.location.hash));
+  const a1 = [A.w.pg.speed, localStorage.getItem('visual-speed'), new URLSearchParams(A.w.location.hash.slice(1)).get('speed')]; A.w.pg.destroy(); A.f.remove();
+  check("the page's #speed=2 starts the map at 2×, the link it writes keeps a speed, and it is not saved as the reader's choice", a0.join() === '2,2×,2,', a0);
+  check("…the reader's press is saved (visual-speed) and written into the link", a1.join() === '0.5,0.5,0.5', a1);
+  const B = await pageIn('speed=1.5', SPED), b0 = B.w.pg && B.w.pg.speed; B.w.pg.destroy(); B.f.remove();
+  try { localStorage.removeItem('visual-speed'); } catch (_) {}
+  const C = await pageIn('', SPED), c0 = [C.w.pg && C.w.pg.speed, new URLSearchParams(C.w.location.hash.slice(1)).get('speed')]; C.w.pg.destroy(); C.f.remove();
+  check("…a reader's saved speed outranks a link's; with neither, the model's motion.speed, and no speed in the link", b0 === 0.5 && c0.join() === '2,', [b0, c0]);
+  const D5 = await pageIn('speed=2', TINY, true); let d0 = [D5.w.pgErr || null, D5.w.pg && D5.w.pg.speed];
+  if (D5.w.pg) { D5.btn().click(); d0.push(D5.w.pg.speed); D5.w.pg.destroy(); } D5.f.remove();
+  check('…with storage that throws (a private window, blocked site data), the page opens at the link\'s speed and the button still steps it', d0.join() === ',2,0.5', d0);
+  // the page's Stories menu on an arranged view (layout-flow note, section 10): "From the main flow" plays a story told from the
+  // view's main flow, as given: not saved in the model and not named in the link; on a view that is not arranged it is not offered
+  const F12 = await (await fetch('../bench/models/f12.json')).json();
+  const FLOWED = { ...F12, views: [...F12.views.filter(v => !v.diagram), { id: 'plain', title: 'Plain', nodeIds: ['o-web', 'o-api'] }] };
+  const G = await pageIn('view=order', FLOWED), gd = G.w.document, gbar = () => gd.querySelector('#p .umlimator').shadowRoot.querySelector('.um-story');
+  const item = gd.getElementById('m-flow-story');
+  const g0 = [!!gd.getElementById('m-stories'), item && item.tagName, item && item.hidden, item && item.tabIndex, gd.getElementById('m-flow-hr') && gd.getElementById('m-flow-hr').hidden];
+  gd.getElementById('m-stories').click(); const g1 = !gd.getElementById('m-stories-pop').hidden;
+  item.focus(); const g2 = gd.activeElement === item; item.click();
+  await until(() => gbar() && /1 \/ 6/.test(gbar().textContent));
+  const g3 = [G.w.pg.story && G.w.pg.story.story, G.w.pg.story && G.w.pg.story.steps, gd.getElementById('m-stories-pop').hidden, /story=/.test(G.w.location.hash), gd.querySelectorAll('#m-stories-pop [data-story]').length];
+  check('an arranged view: the Stories menu offers "From the main flow", a button in Tab order, with no model story above it', g0.join() === 'true,BUTTON,false,0,true' && g1 && g2, [g0, g1, g2]);
+  check('…pressing it plays the main flow\'s story, a step per main card, not saved in the model and not in the link', g3[0] === 'flow-order' && g3[1] === 6 && g3[2] && !g3[3] && g3[4] === 0, g3);
+  G.w.pg.story.next(); await until(() => gbar() && /2 \/ 6/.test(gbar().textContent));
+  const g4 = gbar() && gbar().querySelector('p').textContent;
+  G.w.pg.play(null); await G.w.pg.setView('plain'); await until(() => gd.getElementById('m-stories-menu').hidden, 3000);
+  const g5 = [gd.getElementById('m-stories-menu').hidden, item.hidden];
+  await G.w.pg.setView('order'); await until(() => !gd.getElementById('m-stories-menu').hidden, 3000);
+  const g6 = [gd.getElementById('m-stories-menu').hidden, item.hidden];
+  check('…its steps say the main line: "2. Places: Storefront places Order API; writes Orders."', g4 === '2. Places: Storefront places Order API; writes Orders.', g4);
+  check('…on a view that is not arranged it is not offered (the menu, with no story of its own, is hidden), and back on one it is', g5.join() === 'true,true' && g6.join() === 'false,false', [g5, g6]);
+  G.w.pg.destroy(); G.f.remove();
+
+  // the caption bar's scrubber (product item 4): it names the step it is on, a pointer or its own keys move it, the map's keys
+  // leave it alone, and playing at any speed moves it on
+  const CH = { nodes: ['a', 'b', 'c', 'd', 'x', 'y'].map(id => ({ id, label: id.toUpperCase() })),
+    edges: [{ id: 'ab', from: 'a', to: 'b' }, { id: 'bc', from: 'b', to: 'c' }, { id: 'cd', from: 'c', to: 'd' }, { id: 'bx', from: 'b', to: 'x' }, { id: 'xy', from: 'x', to: 'y' }],
+    views: [{ id: 'v', nodeIds: ['a', 'b', 'c', 'd', 'x', 'y'] }],
+    stories: [{ id: 'm', title: 'Main', steps: ['a', 'b', 'c', 'd'].map(c => ({ view: 'v', select: c, caption: 'At ' + c.toUpperCase(), duration: 600 })),
+      chapters: [{ id: 'side', title: 'Side road', at: 1, steps: [{ view: 'v', select: 'x', caption: 'At X', tour: ['b', 'x'], duration: 600 }, { view: 'v', select: 'y', caption: 'At Y', duration: 600 }] },
+        { id: 'stray', at: 9, steps: [{ view: 'v', caption: 'never offered' }] }] },
+      { id: 'one', title: 'One step', steps: [{ view: 'v', caption: 'only' }] }] };
+  const el6 = document.getElementById('b'), ev6 = [], h6 = render(el6, CH, { on: { story: e => ev6.push({ ...e }) } }), sr6 = el6.querySelector('.umlimator').shadowRoot;
+  const bar6 = () => sr6.querySelector('.um-story'), sc6 = () => bar6().querySelector('.um-scrub'), live6 = () => sr6.querySelector('.um-live').textContent, cap6 = () => bar6().querySelector('p').textContent;
+  const p6m = h6.play('m', { auto: false }); await until(() => live6().startsWith('Step 1'));
+  const sb0 = [sc6().type, sc6().hidden, sc6().min, sc6().max, sc6().value, sc6().getAttribute('aria-label'), sc6().getAttribute('aria-valuetext'), sc6().tabIndex];
+  check('the caption bar has a scrubber: a range of the steps, on the step shown, named for screen readers, in Tab order', sb0.join() === 'range,false,1,4,1,Story step,Step 1 of 4,0', sb0);
+  sc6().value = '3'; sc6().dispatchEvent(new Event('input', { bubbles: true, composed: true })); await until(() => live6().startsWith('Step 3'));
+  check('…moved by pointer or by its own keys (an input event), it shows that step, and playing stays as it was', p6m.step === 2 && cap6() === 'At C' && !p6m.playing && sc6().getAttribute('aria-valuetext') === 'Step 3 of 4', [p6m.step, cap6()]);
+  sc6().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true, cancelable: true })); await new Promise(r => setTimeout(r, 200));
+  check("…the map's own → leaves the scrubber's keys to it (no step twice)", p6m.step === 2, p6m.step);
+  p6m.go(0); await until(() => live6().startsWith('Step 1'));
+  check('go(k) shows step k, and the scrubber follows', p6m.step === 0 && sc6().value === '1', [p6m.step, sc6().value]);
+  p6m.stop();
+  const p6o = h6.play('one'); await until(() => live6().startsWith('Step 1'));
+  check('a story of one step has no scrubber', sc6().hidden === true); p6o.stop();
+  h6.speed = 2; const t6 = performance.now(), ev6at = ev6.length, p6f = h6.play('m'), told6 = await p6f.done, took6 = performance.now() - t6;
+  const steps6 = ev6.slice(ev6at).map(e => e.step).filter(x => x != null);
+  check('playing at 2× moves through the steps (and the scrubber with them) in half the time: 4 steps of 600 ms in about 1.2 s', told6 === true && steps6.join() === '0,1,2,3' && took6 >= 1100 && took6 < 2300, [steps6, Math.round(took6)]);
+  h6.speed = null;
+
+  // chapters: offered in the bar at their step, ticked on the scrubber; entered, told, and back to the main story at that step
+  const p6 = h6.play('m', { auto: false }); await until(() => live6().startsWith('Step 1'));
+  const chb = () => [...bar6().querySelectorAll('.um-ch button')].map(b => b.textContent), ticks = () => [...bar6().querySelectorAll('datalist option')].map(o => o.value);
+  const ch0 = [chb().length, bar6().querySelector('.um-ch').hidden, ticks().join(), sc6().getAttribute('list') === bar6().querySelector('datalist').id, p6.chapters.map(c => c.id + '@' + c.at).join()];
+  p6.next(); await until(() => live6().startsWith('Step 2'));
+  const ch1 = [chb().join(), bar6().querySelector('.um-ch button').getAttribute('aria-label')];
+  check("a story's chapters: none offered off their step; the scrubber ticks the step they are offered at; one whose step the story lacks is never offered", ch0.join() === '0,true,2,true,side@1' , ch0);
+  check('…at its step the bar offers it, a button named for screen readers', ch1.join() === '⤷ Side road,Chapter: Side road', ch1);
+  bar6().querySelector('.um-ch button').focus(); bar6().querySelector('.um-ch button').click(); await until(() => live6().startsWith('Step 1 of 2'));
+  const ce1 = ev6[ev6.length - 1], chf = sr6.activeElement;
+  check('…pressed by key, the focus stays in the bar: on the back button that takes its place (audit 66)', !!chf && chf.dataset.s === 'back' && chf.parentElement === bar6().querySelector('.um-ch'), chf && chf.outerHTML);
+  const ch2 = [p6.chapter, p6.step, p6.steps, /Main › Side road · 1 \/ 2/.test(bar6().textContent), cap6(), h6.state.story.chapter, h6.state.story.at, ce1.chapter, ce1.at, h6.selection && h6.selection.id, chb().join()];
+  check('…pressed, it tells the chapter: its steps in the bar and the scrubber, the story event and the state name it and its step', ch2.join() === 'side,0,2,true,At X,side,1,side,1,x,↩ Main', ch2);
+  p6.next(); await until(() => live6().startsWith('Step 2 of 2')); p6.next(); await until(() => p6.chapter === null && live6().startsWith('Step 2 of 4'));
+  check("…its end returns to the main story at the chapter's step, with no chapter in the state", p6.step === 1 && p6.steps === 4 && !('chapter' in h6.state.story) && cap6() === 'At B', [p6.step, h6.state.story]);
+  const cen = p6.enter('side'); await until(() => p6.chapter === 'side'); p6.prev(); await until(() => p6.chapter === null);
+  const cbk = [cen, p6.step, p6.enter('nope')]; p6.enter('side'); await until(() => p6.chapter === 'side'); bar6().querySelector('[data-s="back"]').focus(); bar6().querySelector('[data-s="back"]').click(); await until(() => p6.chapter === null);
+  const bkf = sr6.activeElement;
+  check('enter(id) tells a chapter, ‹ on its first step or ↩ returns, and enter() of no such chapter is false', cbk.join() === 'true,1,false' && p6.step === 1, [cbk, p6.step]);
+  check('…↩ pressed by key leaves the focus in the bar, on the chapter button offered again (audit 66)', !!bkf && bkf.dataset.ch === 'side' && bar6().contains(bkf), bkf && bkf.outerHTML);
+  h6.update({ ...CH, stories: [{ ...CH.stories[0], chapters: [] }] }); p6.enter('side'); await new Promise(r => setTimeout(r, 200));
+  check('…a model whose story no longer has the chapter offers it no more', p6.chapter === null && p6.chapters.length === 0, [p6.chapter, p6.chapters]);
+  p6.stop(); h6.destroy();
+  check('validate() accepts the chapters and an audience, and says a chapter whose step the story lacks', JSON.stringify(validate({ ...CH, stories: [{ ...CH.stories[0], audience: 'business' }] }).map(p => p.path)) === '["stories[0].chapters[1].at"]', validate(CH));
+
+  // the page: the Stories menu groups the stories by audience; a chapter's step is in no link
+  const AUD = { ...CH, stories: [{ ...CH.stories[0], audience: 'engineering' }, { id: 'plain', title: 'Plain', steps: [{ view: 'v' }] }, { id: 'biz', title: 'Biz', audience: 'business', steps: [{ view: 'v' }] }, { id: 'eng2', title: 'Eng two', audience: 'engineering', steps: [{ view: 'v' }] }] };
+  const K = await pageIn('', AUD), kd = K.w.document, kbar = () => kd.querySelector('#p .umlimator').shadowRoot.querySelector('.um-story');
+  const cpop = kd.getElementById('m-stories-pop'), cgroups = [...cpop.querySelectorAll('.m-aud')].map(g => [g.getAttribute('role'), kd.getElementById(g.getAttribute('aria-labelledby')).textContent, [...g.querySelectorAll('[data-story]')].map(b => b.dataset.story).join('+')].join(':'));
+  const corder = [...cpop.querySelectorAll('[data-story]')].map(b => b.dataset.story).join();
+  check('the Stories menu lists the stories that name no audience first, then each audience in a group named for it', corder === 'plain,m,eng2,biz' && cgroups.join('|') === 'group:For engineering:m+eng2|group:For business:biz', [corder, cgroups]);
+  K.w.pg.play('m', { step: 1, auto: false }); await until(() => /story=m/.test(K.w.location.hash) && kbar());
+  kbar().querySelector('.um-ch button').click(); await until(() => K.w.pg.story && K.w.pg.story.chapter === 'side'); await new Promise(r => setTimeout(r, 300));
+  const ckh = K.w.location.hash; K.w.pg.story.back(); await until(() => /story=m&step=2/.test(K.w.location.hash), 3000);
+  check("…a chapter's step is in no link; back on the main story, its step is again", !/story=/.test(ckh) && /story=m&step=2/.test(K.w.location.hash), [ckh, K.w.location.hash]);
+  kbar().querySelector('.um-scrub').focus(); kbar().querySelector('.um-scrub').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true, cancelable: true }));
+  await until(() => !kbar(), 3000);
+  check('…Esc with the focus on the scrubber closes the story', !kbar() && K.w.pg.story === null, [!!kbar()]);
+  K.w.pg.destroy(); K.f.remove();
+  // "From the main flow" with its chapters: the flow corpus's order view has two branches at its fourth step
+  const G2 = await pageIn('view=order', FLOWED), g2d = G2.w.document, g2bar = () => g2d.querySelector('#p .umlimator').shadowRoot.querySelector('.um-story');
+  g2d.getElementById('m-stories').click(); g2d.getElementById('m-flow-story').click(); await until(() => g2bar() && /1 \/ 6/.test(g2bar().textContent));
+  G2.w.pg.story.pause(); G2.w.pg.story.go(3); await until(() => g2bar() && /4 \/ 6/.test(g2bar().textContent));
+  const g2c = [...g2bar().querySelectorAll('.um-ch button')].map(b => b.textContent);
+  check('…the main flow\'s story offers its branches as chapters at the step they leave from', g2c.length === 2 && g2c.every(t => t.startsWith('⤷ Branch from Payments')), g2c);
+  G2.w.pg.destroy(); G2.f.remove();
+  }
+  { const ov = (a, b) => !!(a && b && a.width > 0 && b.width > 0 && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+    const LONG_CAP = 'Step 1: ' + 'request validation flows through gateway, ledger, audit trail, and notification queue '.repeat(2);
+    const SM = {
+      title: 'Long caption story',
+      nodes: [{ id: 'a', label: 'A', role: 'service', line: 1 }, { id: 'b', label: 'B', role: 'service', line: 2 }],
+      edges: [{ id: 'e', from: 'a', to: 'b', label: 'calls' }],
+      views: [{ id: 'v0', title: 'Root', parent: null, nodeIds: ['a', 'b'] }, { id: 'v1', title: 'Child', parent: 'v0', nodeIds: ['a'] }, { id: 'v2', title: 'Sibling', parent: 'v0', nodeIds: ['b'] }, { id: 'v3', title: 'Other', parent: 'v0', nodeIds: ['a', 'b'] }],
+      stories: [{ id: 's', title: 'Long story', steps: [{ view: 'v1', caption: LONG_CAP, duration: 2000 }, { view: 'v0', caption: LONG_CAP, duration: 2000 }] }],
+    };
+    for (const vw of [600, 760]) {
+      const box = document.createElement('div'); box.style.cssText = `width:${vw}px;height:440px`; document.body.appendChild(box);
+      const h = render(box, SM, { view: 'v1', minimap: true, editable: true, instant: true });
+      h.play('s', { auto: false });
+      await until(() => { const sr = box.querySelector('.umlimator')?.shadowRoot; return sr && sr.querySelector('.um-story') && sr.querySelector('[data-z="up"]'); });
+      const sr = box.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage').getBoundingClientRect();
+      const sR = sr.querySelector('.um-story').getBoundingClientRect(), cR = sr.querySelector('.ctl').getBoundingClientRect(), mR = sr.querySelector('.minimap')?.getBoundingClientRect();
+      const up = sr.querySelector('[data-z="up"]'), uR = up.getBoundingClientRect(), hitUp = sr.elementFromPoint(uR.left + uR.width / 2, uR.top + uR.height / 2);
+      check(`audit 83 #31: embedded story at ${vw}px keeps .um-story clear of .ctl and .minimap with [data-z="up"] clickable`,
+        !ov(sR, cR) && !ov(sR, mR) && sR.left >= st.left - 1 && sR.right <= st.right + 1 && !!hitUp && up.contains(hitUp),
+        { vw, sR, cR, mR, hitTag: hitUp && hitUp.outerHTML?.slice(0, 60) });
+      h.destroy(); box.remove();
+    }
+    const tplCss = (await (await fetch('../engine/assets/template.html')).text()).match(/<style>([\s\S]*?)<\/style>/)[1];
+    const themeHref = new URL('../lib/umlimator-theme.css', location.href).href, libHref = new URL('../lib/umlimator.js', location.href).href;
+    for (const [vw, vh, outlineCss] of [[1280, 800, ':root{--browser-width:520px}'], [1024, 768, ':root{--browser-width:340px}'], [900, 700, '']]) {
+      const f = document.createElement('iframe'); f.style.cssText = `width:${vw}px;height:${vh}px;border:0`;
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><style>${tplCss}\n${outlineCss}</style><main id="app"></main>`
+        + `<script type="module">location.hash = '#story=s'; import { mountPage } from '${libHref}'; window.pg = mountPage(document.getElementById('app'), ${JSON.stringify(SM).replace(/</g, '\\u003c')}, { instant: true });`
+        + `const um = document.querySelector('.umlimator'); if (um) document.adoptedStyleSheets = [um.shadowRoot.adoptedStyleSheets[0]];<\/script>`;
+      document.body.appendChild(f);
+      await until(() => { const um = f.contentDocument?.querySelector('.umlimator'); return um && um.shadowRoot.querySelector('.um-story') && um.shadowRoot.querySelector('[data-z="up"]'); }, 6000);
+      const fd = f.contentDocument, wantTree = !!outlineCss;
+      if (wantTree !== fd.body.classList.contains('tree-open')) fd.getElementById('m-outline').click();
+      await wait(300);
+      const sr = fd.querySelector('.umlimator').shadowRoot, st = sr.querySelector('.stage').getBoundingClientRect();
+      const sR = sr.querySelector('.um-story').getBoundingClientRect(), cR = sr.querySelector('.ctl').getBoundingClientRect(), mR = sr.querySelector('.minimap')?.getBoundingClientRect();
+      const up = sr.querySelector('[data-z="up"]'), uR = up.getBoundingClientRect(), hitUp = sr.elementFromPoint(uR.left + uR.width / 2, uR.top + uR.height / 2);
+      check(`audit 83 #31: standalone page ${vw}x${vh} keeps .um-story clear of .ctl and .minimap with [data-z="up"] clickable`,
+        !ov(sR, cR) && !ov(sR, mR) && sR.left >= st.left - 1 && sR.right <= st.right + 1 && !!hitUp && up.contains(hitUp),
+        { vw, stageW: Math.round(st.width), sR, cR, mR, hitTag: hitUp && hitUp.outerHTML?.slice(0, 60) });
+      f.remove();
+    }
+  }
+  {
+    const boxModel = {
+      title: 'Container story',
+      nodes: [{ id: 'n1', label: 'N1' }, { id: 'n2', label: 'N2' }, { id: 'n3', label: 'N3' }],
+      edges: [{ id: 'e1', from: 'n1', to: 'bx' }, { id: 'e2', from: 'bx', to: 'n3' }],
+      views: [{ id: 'v', nodeIds: ['n1', 'n2', 'n3'], containers: [{ id: 'bx', label: 'Box', nodeIds: ['n2'] }] }],
+      stories: [{
+        id: 'bx-s',
+        steps: [
+          { view: 'v', caption: 'Select box', select: 'bx', highlight: ['n1', 'bx'], tour: ['n1', 'bx', 'n3'], camera: { card: 'bx', zoom: 1.4 } },
+          { view: 'v', caption: 'Missing container Ref', select: { type: 'container', id: 'NOPE' }, highlight: [{ type: 'container', id: 'NOPE' }] },
+        ],
+      }],
+    };
+    const bxHost = document.createElement('div'); bxHost.style.cssText = 'width:800px;height:500px'; document.body.appendChild(bxHost);
+    const bh = render(bxHost, boxModel, { view: 'v', instant: true });
+    const bsr = bxHost.querySelector('.umlimator').shadowRoot, bstage = bsr.querySelector('.stage'), blive = () => bsr.querySelector('.um-live').textContent;
+    const bp = bh.play('bx-s', { auto: false });
+    await until(() => blive().startsWith('Step 1'));
+    await wait(50);
+    const s1Sel = bh.selection && bh.selection.type === 'container' && bh.selection.id === 'bx';
+    const s1FamSel = !!bsr.querySelector('.family.sel[data-family="bx"]');
+    const s1Dim = bstage.classList.contains('um-lit') && bsr.querySelector('.node[data-id="n3"]').getAttribute('opacity') === '0.2' && !bsr.querySelector('.family[data-family="bx"]').hasAttribute('opacity');
+    check('audit 87 [28]: play() selects, highlights, and tours a container box step cleanly', s1Sel && s1FamSel && s1Dim, { sel: bh.selection, s1FamSel, s1Dim });
+    bp.next();
+    await until(() => blive().startsWith('Step 2'));
+    await wait(50);
+    const s2Cleared = bh.selection === null && !bsr.querySelector('.family.sel') && !bstage.classList.contains('um-lit');
+    check('audit 87 [28]: nonexistent object container Ref clears prior selection without dimming the diagram', s2Cleared, { sel: bh.selection, lit: bstage.classList.contains('um-lit') });
+    bp.stop(); bh.destroy(); bxHost.remove();
+  }
+  {
+    const badModel = {
+      title: 'Malformed edge Refs',
+      nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }],
+      edges: [{ id: 'e', from: 'a', to: 'b', label: 'e' }, { id: 'e1', from: 'b', to: 'c', label: 'e1' }],
+      views: [{ id: 'v', nodeIds: ['a', 'b', 'c'] }, { id: 'other', nodeIds: ['a', 'b'] }],
+    };
+    const badRefs = [{ type: 'edge' }, { type: 'edge', id: 'e1' }, { type: 'edge', ids: null }, { type: 'edge', ids: 'e1' }, { type: 'edge', ids: 'e' }, { type: 'edge', ids: 123 }, { type: 'edge', ids: {} }];
+    const errs = [], onRej = ev => errs.push(String(ev.reason));
+    window.addEventListener('unhandledrejection', onRej);
+    let threw = null;
+    try {
+      const hOpt = document.createElement('div'); hOpt.style.cssText = 'width:600px;height:400px'; document.body.appendChild(hOpt);
+      const cOpt = render(hOpt, badModel, { view: 'v', instant: true, select: { type: 'edge', ids: 'e1' } });
+      const optNull = cOpt.selection === null;
+      cOpt.destroy(); hOpt.remove();
+
+      const hBad = document.createElement('div'); hBad.style.cssText = 'width:600px;height:400px'; document.body.appendChild(hBad);
+      const cBad = render(hBad, badModel, { view: 'v', instant: true });
+      const bsr = hBad.querySelector('.umlimator').shadowRoot, bstage = bsr.querySelector('.stage');
+      for (const bad of badRefs) {
+        cBad.select(bad);
+        cBad.focus(bad);
+        cBad.highlight(bad);
+      }
+      const cleanAfterBad = cBad.selection === null && !bstage.classList.contains('um-lit');
+      cBad.select({ type: 'edge', ids: ['e1'] });
+      const validSel = cBad.selection && cBad.selection.ids[0] === 'e1';
+      const bpBad = cBad.play({
+        id: 'bad-edge-story',
+        steps: [
+          { view: 'v', caption: 'bad edge select', select: { type: 'edge', id: 'e1' }, highlight: [{ type: 'edge', ids: 'e1', view: 'other' }] },
+          { view: 'v', caption: 'string ids e', select: { type: 'edge', ids: 'e' }, highlight: [{ type: 'edge', ids: null }] },
+        ],
+      }, { auto: false });
+      await until(() => bsr.querySelector('.um-live').textContent.startsWith('Step 1'));
+      bpBad.next();
+      await until(() => bsr.querySelector('.um-live').textContent.startsWith('Step 2'));
+      const stepCleared = cBad.selection === null && !bstage.classList.contains('um-lit');
+      bpBad.stop(); cBad.destroy(); hBad.remove();
+      check('audit 94 [0]: malformed edge Refs in options.select, select(), focus(), highlight(), and play() do not throw or leave stale selection/dimming',
+        optNull && cleanAfterBad && validSel && stepCleared && errs.length === 0, { optNull, cleanAfterBad, validSel, stepCleared, errs });
+    } catch (e) {
+      threw = String(e && e.stack || e);
+      check('audit 94 [0]: malformed edge Refs in options.select, select(), focus(), highlight(), and play() do not throw or leave stale selection/dimming', false, { threw, errs });
+    } finally {
+      window.removeEventListener('unhandledrejection', onRej);
+    }
+  }
+} catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

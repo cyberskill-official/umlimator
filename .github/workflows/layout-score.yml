@@ -1,0 +1,53 @@
+name: layout-score
+
+# The layout quality score (docs/diagrams/notes/layout-flow.md sections 4.2 and 9.2) on the code that changes it: the
+# fixed corpus against its expect file and the base commit's lib/ in the same job (time is a gate there, never a term), and
+# the edit corpus against its expect file. No secret.
+on:
+  pull_request:
+    paths: ["src/layout/**", "src/map/**", "lib/**", "bench/**", ".github/workflows/layout-score.yml"]
+  push:
+    branches: [audit-loop]
+    paths: ["src/layout/**", "src/map/**", "lib/**", "bench/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: layout-score-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: The edit corpus is what its generator writes
+        run: node bench/gen-edits.mjs --check
+
+      - name: The fixed corpus scores no worse than bench/score-expected.json and the base commit
+        run: |
+          BASE="${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'HEAD^1' }}"
+          if git rev-parse --verify "${BASE}^{commit}" >/dev/null 2>&1; then
+            python3 bench/bench.py --score --expect bench/score-expected.json --base "$BASE"
+          else
+            python3 bench/bench.py --score --expect bench/score-expected.json
+          fi
+
+      - name: The edit corpus scores no worse than bench/score-expected-edits.json (section 8.4's targets reported; one run a pair, so no time gate)
+        run: python3 bench/bench.py --score --corpus edits --runs 1 --expect bench/score-expected-edits.json
+

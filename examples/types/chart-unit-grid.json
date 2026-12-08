@@ -1,0 +1,47 @@
+{
+ "schemaVersion": 2,
+ "title": "SLO waffle grid",
+ "root": "unit-grid",
+ "nodes": [
+  {
+   "id": "pass",
+   "type": "chart.Segment",
+   "label": "Passing",
+   "props": {
+    "value": 82,
+    "category": "Health"
+   }
+  },
+  {
+   "id": "warn",
+   "type": "chart.Segment",
+   "label": "Warning",
+   "props": {
+    "value": 12,
+    "category": "Health"
+   }
+  },
+  {
+   "id": "fail",
+   "type": "chart.Segment",
+   "label": "Failing",
+   "props": {
+    "value": 6,
+    "category": "Health"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "unit-grid",
+   "title": "SLO waffle grid",
+   "diagram": "chart.unit-grid",
+   "nodeIds": [
+    "pass",
+    "warn",
+    "fail"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 braking model",
+ "root": "sysmlv2",
+ "nodes": [
+  {
+   "id": "pkg",
+   "type": "sysml2.Package",
+   "label": "BrakingSys"
+  },
+  {
+   "id": "rq1",
+   "type": "sysml2.RequirementDef",
+   "label": "StoppingDistance",
+   "parent": "pkg",
+   "props": {
+    "reqId": "REQ-101",
+    "kerml": "requirement def StoppingDistance"
+   }
+  },
+  {
+   "id": "pt1",
+   "type": "sysml2.PartDef",
+   "label": "BrakeController",
+   "parent": "pkg",
+   "props": {
+    "kerml": "part def BrakeController"
+   }
+  },
+  {
+   "id": "pt2",
+   "type": "sysml2.PartUsage",
+   "label": "frontBrake",
+   "parent": "pkg",
+   "props": {
+    "kerml": "part frontBrake : BrakeController"
+   }
+  },
+  {
+   "id": "vc1",
+   "type": "sysml2.VerificationCase",
+   "label": "WetTrackTest",
+   "parent": "pkg",
+   "props": {
+    "kerml": "verification def WetTrackTest"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "s1",
+   "type": "sysml2.Specialize",
+   "from": "pt2",
+   "to": "pt1",
+   "label": ":>"
+  },
+  {
+   "id": "e1",
+   "type": "sysml2.Satisfy",
+   "from": "pt1",
+   "to": "rq1",
+   "label": "satisfy"
+  },
+  {
+   "id": "e2",
+   "type": "sysml2.Verify",
+   "from": "vc1",
+   "to": "rq1",
+   "label": "verify"
+  }
+ ],
+ "views": [
+  {
+   "id": "sysmlv2",
+   "title": "SysML v2 traceability",
+   "diagram": "sysml.v2",
+   "nodeIds": [
+    "pkg",
+    "rq1",
+    "pt1",
+    "pt2",
+    "vc1"
+   ]
+  }
+ ]
+}

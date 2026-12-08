@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 2,
+ "title": "Protocol packet header",
+ "root": "packet",
+ "nodes": [
+  {
+   "id": "f1",
+   "type": "tech.Field",
+   "label": "Version",
+   "props": {
+    "bits": 4,
+    "offset": 0
+   }
+  },
+  {
+   "id": "f2",
+   "type": "tech.Field",
+   "label": "IHL",
+   "props": {
+    "bits": 4,
+    "offset": 4
+   }
+  },
+  {
+   "id": "f3",
+   "type": "tech.Field",
+   "label": "DSCP",
+   "props": {
+    "bits": 8,
+    "offset": 8
+   }
+  },
+  {
+   "id": "f4",
+   "type": "tech.Field",
+   "label": "Total Length",
+   "props": {
+    "bits": 16,
+    "offset": 16
+   }
+  },
+  {
+   "id": "f5",
+   "type": "tech.Field",
+   "label": "Identification",
+   "props": {
+    "bits": 16,
+    "offset": 32
+   }
+  },
+  {
+   "id": "f6",
+   "type": "tech.Field",
+   "label": "Flags + Offset",
+   "props": {
+    "bits": 16,
+    "offset": 48
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "tech.FieldRef",
+   "from": "f2",
+   "to": "f4",
+   "label": "header words"
+  }
+ ],
+ "views": [
+  {
+   "id": "packet",
+   "title": "32-bit packet header",
+   "diagram": "tech.packet",
+   "nodeIds": [
+    "f1",
+    "f2",
+    "f3",
+    "f4",
+    "f5",
+    "f6"
+   ],
+   "props": {
+    "bitsPerRow": 32
+   }
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@cyberskill/umlimator-policy",
+  "version": "2026.12.1",
+  "description": "Enterprise L5 Policy-as-Code Architecture Governance for Umlimator: OPA/Rego bridge, deterministic JS/TS fitness functions, fact exporter, and CI/CD SARIF/Markdown/JSON gates.",
+  "license": "SEE LICENSE IN LICENSE-ENTERPRISE.md",
+  "umlimatorTier": "enterprise-l5",
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "umlimator-policy": "./bin/umlimator-policy.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./engine": {
+      "types": "./index.d.ts",
+      "default": "./src/engine.js"
+    },
+    "./opa": {
+      "types": "./index.d.ts",
+      "default": "./src/opa.js"
+    },
+    "./formatters": {
+      "types": "./index.d.ts",
+      "default": "./src/formatters.js"
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
