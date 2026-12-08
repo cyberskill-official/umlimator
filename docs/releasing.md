@@ -34,13 +34,14 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 
 1. **`.github/workflows/ci.yml`**: Runs on pull requests, pushes to `main`, weekly (`0 6 * * 1`), and as the mandatory `ci` job of `publish.yml` (`workflow_call`). Covers `gate`, `build` (`bump-version --check`, `generate-schema --check`, `tools/build.mjs`, `tsc` import check), `node` (2 shards), `timed` (3 shards), `shards`, `examples`, `cli` (5 shards), `embed` (3 shards), `browser`, `outcomes`, `bench` (2 shards), `docs`, and `check`.
 2. **`.github/workflows/pages.yml`**: Deploys the VitePress site and rendered examples (including accepted cloud icon packs) to `https://cyberskill-official.github.io/umlimator/` and checks every internal link with `tools/linkcheck.mjs`.
-3. **`.github/workflows/publish.yml`**: Triggered by pushing a tag matching `v*.*.*` (or `workflow_dispatch` on an existing tagged `HEAD`):
+3. **`.github/workflows/publish.yml`**: Triggered by pushing a tag matching `v*.*.*`, or by hand (`workflow_dispatch` on a tagged `HEAD`, with optional `promote_latest` input):
    - Runs full `ci.yml` on the tagged commit SHA.
    - Waits for reviewer approval in GitHub environment `npm-release` (configured to match the npm Trusted Publisher).
    - Verifies `node tools/bump-version.mjs --check`, `generate-schema.mjs --check`, and release unit tests.
    - Verifies the tag matches `v` + `package.json` version, runs `npm pack --dry-run --json` leak guard, and smoke-tests the packed tarball in isolation (`node tools/smoke.mjs`).
    - Checks npm >= `11.5.1` (OIDC Trusted Publishing) and verifies the tagged commit is an ancestor of `main`.
-   - Runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC (zero stored npm secrets).
+   - Idempotently runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC (skips publishing if that exact version is already on npm, zero stored npm secrets required).
+   - Runs **Ensure npm dist-tag `latest` points to GA release**: polls `npm view @cyberskill/umlimator dist-tags.latest` and, when `latest` still points to a bootstrap stub (`0.0.0-stage`) or older release (never downgrading a newer `latest`), runs `npm dist-tag add @cyberskill/umlimator@<version> latest` (using OIDC `dist-tag` support with npm >= `11.21.0` when `Allow npm dist-tag` is enabled on the Trusted Publisher, or `NPM_TOKEN` if provided).
    - Creates the GitHub Release from `RELEASE_NOTES.md` (`github-release`) and force-moves `v<major>` (`update-floating-tag`) when publishing to `latest`.
 
 ## Releasing a new version
@@ -61,13 +62,14 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 
 Because npmjs.com configures Trusted Publishers per existing package:
 
-1. Bootstrap the package name once under the `@cyberskill` npm scope (e.g., publish `0.0.0-stage` once via CLI or an existing maintainer token with `@cyberskill` publish rights).
+1. Bootstrap the package name once under the `@cyberskill` npm scope (e.g., `npm stage publish` creating stub `0.0.0-stage`).
 2. On npmjs.com → `@cyberskill/umlimator` → **Settings → Trusted Publisher → GitHub Actions**:
    - **Organization or user**: `cyberskill-official`
    - **Repository**: `umlimator`
    - **Workflow filename**: `publish.yml`
    - **Environment name**: `npm-release`
-3. Push `git tag v2026.12.1 && git push origin v2026.12.1` and approve `npm-release` in GitHub Actions to publish `2026.12.1` with OIDC provenance.
+   - Enable **Allow npm publish** (and optionally **Allow npm dist-tag** if promoting an existing pre-release via `workflow_dispatch` `promote_latest` without an `NPM_TOKEN` secret).
+3. Push `git tag v2026.12.1 && git push origin v2026.12.1` and approve `npm-release` in GitHub Actions to publish `2026.12.1` with OIDC provenance (automatically setting/verifying `latest`).
 
 ## Rollback
 

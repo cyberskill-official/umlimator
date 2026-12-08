@@ -9,6 +9,8 @@ test('parseSemver and compareSemver handle stable, pre-release, and CalVer tripl
   assert.equal(parseSemver('v2026.1'), null);
   assert.ok(compareSemver('2026.12.2', '2026.12.1') > 0);
   assert.ok(compareSemver('2026.12.1-next.1', '2026.12.1') < 0);
+  assert.equal(compareSemver('2026.12.1', '0.0.0-stage'), 1);
+  assert.equal(compareSemver('2026.12.1', '2026.12.2'), -1);
 });
 
 test('parseCalver accepts YYYY.M.INT and rejects leading-zero months, zero counters, and pre-2026', () => {
