@@ -209,7 +209,40 @@ function dynAdd(model, view, entry, label) {
   }
   return C4_DEF.edits.add(model, { ...view, diagram: lvl }, entry, label);
 }
+const V_DYN_MOTION = {
+  ...C4_DEF.motion,
+  archetype: 'sequence-cascade',
+  scrub(svg, geo, t) {
+    C4_DEF.motion.scrub(svg, geo, t);
+    if (!svg || typeof svg.querySelectorAll !== 'function') return;
+    const u = Math.max(0, Math.min(1, Number(t) || 0)), edges = Array.isArray(geo && geo.edges) ? geo.edges : [];
+    const ordered = [...svg.querySelectorAll('.edge-g')].sort((a, b) => {
+      const ea = edges[Number(/** @type {SVGElement} */ (a).dataset?.i)] || {};
+      const eb = edges[Number(/** @type {SVGElement} */ (b).dataset?.i)] || {};
+      return (ea.step ?? 1e9) - (eb.step ?? 1e9);
+    });
+    if (u >= 0.999) {
+      ordered.forEach(el => {
+        if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        el.classList.remove('um-trace-hot');
+      });
+      return;
+    }
+    const cut = u * ordered.length;
+    ordered.forEach((el, idx) => {
+      if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx <= cut ? '1' : '0.28';
+      el.classList.toggle('um-trace-hot', u > 0.01 && idx === Math.min(ordered.length - 1, Math.floor(cut)));
+    });
+  },
+  simulate(svg, geo, state) {
+    const s = state && typeof state === 'object' ? state : {};
+    const edges = Array.isArray(geo && geo.edges) ? geo.edges : [];
+    const t = s.t != null ? Number(s.t) : Number(s.step || 0) / Math.max(1, edges.length);
+    V_DYN_MOTION.scrub(svg, geo, t);
+  },
+};
 const DYN_DEF = { ...C4_DEF,
+  motion: V_DYN_MOTION,
   untypedLine: null, // a line of no notation is no step: not drawn, said by c4-steps (audit 30)
   title: 'C4 dynamic diagram',
   layout: dynGeo,
@@ -243,7 +276,8 @@ const V_HEAD = 15;
 const V_LH = 16;
 SHAPE['c4-node'] = { frame: f => { const line = (t, dy, wt, px, fill) => brLines(t).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + dy + i * V_LH)}" fill="${fill}" style="font:${wt} ${px}px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, px, f.w - 24))}</text>`).join('');
   return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="6" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>`
-    + (f.kw ? line(f.name, 17, 600, 12, 'var(--um-text)') + line(f.kw, 17 + V_HEAD + (brLines(f.name).length - 1) * V_LH, 400, 11, 'var(--um-muted)') : line(f.title ?? f.label ?? f.id, 17, 600, 12, 'var(--um-text)')); } };
+    + (f.kw ? line(f.name, 17, 600, 12, 'var(--um-text)') + line(f.kw, 17 + V_HEAD + (brLines(f.name).length - 1) * V_LH, 400, 11, 'var(--um-muted)') : line(f.title ?? f.label ?? f.id, 17, 600, 12, 'var(--um-text)'))
+    + `<path d="M${r2(f.x + 12)} ${r2(f.y + 3)}H${r2(f.x + Math.min(f.w - 12, 48))}" class="n-det n-accent" stroke="var(--um-muted)"/>`; } };
 const DEP_LOOK = { boxTypes: ['c4.DeploymentNode'], qualify: false, shape: () => 'c4-node', word: () => 'Deployment node' };
 function depPic(model, view, _I = null, _ownIdx = null, _canSee = null) {
   const ghost = c4Ghost(view), pic = ownersOn(model, view, { ...DEP_LOOK, ghost }, _ownIdx), I = _I || c4Index(model); // a removed card opens no box (c4Pic's, audit 54)
@@ -392,6 +426,7 @@ const DEP_DEF = {
     const c = depOf(I, x); return [`Instance of ${c ? vName(c) : 'no container'}`, ...(c ? C4_DEF.rows(model, view, c.id) : [])]; },
   text: C4_DEF.text,
   edits: { add: depAdd, key: depKey, rename: depRename, connect: C4_DEF.edits.connect, owner: C4_DEF.edits.owner }, // a comment link (audit 46); a relationship joining an element and its own owner (audit 76)
+  motion: C4_DEF.motion,
 };
 
 const C4_VIEW_TYPES = [registerDiagramType('c4.dynamic', DYN_DEF), registerDiagramType('c4.deployment', DEP_DEF)];

@@ -94,6 +94,7 @@ SHAPE.part = {
   draw(n, c, f) { const { x, y, w, h } = n, st = csPartSt(n), nm = brLines(n.label), y0 = y + h / 2 + 4 - 7 * (st.length + nm.length - 1);
     return `<g class="node part" data-id="${esc(n.id)}" data-shape="part" tabindex="-1" role="img" aria-label="${esc(n.aria || 'Part ' + (n.label ?? ''))}">`
       + `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="n-mask"/><rect x="${x}" y="${y}" width="${w}" height="${h}" class="n-body" fill="${f}" stroke="${c}"${n.shared ? ' stroke-dasharray="6 4"' : ''}/>`
+      + `<path d="M${r2(x + 8)} ${r2(y + 3)}H${r2(x + w - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`
       + st.map((t, k) => `<text x="${r2(x + w / 2)}" y="${r2(y0 + 14 * k)}" text-anchor="middle" class="c-st" fill="var(--um-muted)" style="font:400 11px var(--um-sans, sans-serif)">${esc(fit(t, 11, w - 2 * CS.pad))}</text>`).join('')
       + nm.map((l, k) => `<text x="${r2(x + w / 2)}" y="${r2(y0 + 14 * (st.length + k))}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:500 ${CS.px}px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(l, CS.px, w - 2 * CS.pad))}</text>`).join('') + '</g>'; },
 };
@@ -107,7 +108,7 @@ SHAPE.collaboration = {
   frame(f) { const ls = brLines(f.title ?? f.label ?? f.id), cx = f.x + f.w / 2, cy = f.y + f.h / 2, w0 = f.w / Math.SQRT2, top = cy - f.h / Math.SQRT2 / 2, y = top + 24 + (ls.length - 1) * 16, hw = f.w / 2 * Math.sqrt(Math.max(0, 1 - ((y - cy) / (f.h / 2)) ** 2));
     return `<ellipse class="family-box" cx="${r2(cx)}" cy="${r2(cy)}" rx="${r2(f.w / 2)}" ry="${r2(f.h / 2)}" stroke="var(--um-muted)" stroke-dasharray="6 4"/>`
       + ls.map((l, i) => `<text class="family-title" x="${r2(cx)}" y="${r2(top + 17 + i * 16)}" text-anchor="middle" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, w0 - 24))}</text>`).join('')
-      + `<path d="M${r2(cx - hw)} ${r2(y)}H${r2(cx + hw)}" class="cs-rule" stroke="var(--um-muted)" stroke-dasharray="4 3"/>`; },
+      + `<path d="M${r2(cx - hw)} ${r2(y)}H${r2(cx + hw)}" class="cs-rule n-accent" stroke="var(--um-muted)" stroke-dasharray="4 3"/>`; },
 };
 
 /* ---- the view read: its subject, parts, ports, collaboration uses, open collaborations, the rest, and its lines ---- */
@@ -1040,6 +1041,74 @@ function csOwners(model, x, view) {
 }
 
 const CS_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+const CS_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.family, .node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((i * 24) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.58 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node, .family').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.id === tid || d.family === tid)) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), byId = (geo && geo.byId) || {};
+      if (u >= 0.999) {
+        svg.querySelectorAll('.family, .node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const ordered = [...svg.querySelectorAll('.node')].sort((a, b) => {
+        const na = byId[/** @type {SVGElement} */ (a).dataset?.id], nb = byId[/** @type {SVGElement} */ (b).dataset?.id];
+        return ((na && na.y) || 0) - ((nb && nb.y) || 0) || ((na && na.x) || 0) - ((nb && nb.x) || 0);
+      });
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, ordered.length)));
+      ordered.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.22';
+      });
+    },
+  };
+})();
 const CS_TYPE = registerDiagramType('uml.composite-structure', {
   title: 'composite structure diagram',
   elements: [['Property', 'Part'], ['Port', 'Port'], ['Property', 'Role'], ['CollaborationUse', 'Collaboration use'], ['Collaboration', 'Collaboration'], ['Comment', 'Comment']].map(([t, label]) => ({ type: 'uml.' + t, label })),
@@ -1079,6 +1148,7 @@ const CS_TYPE = registerDiagramType('uml.composite-structure', {
       // its bindings as the view draws and describe() says them (P.lines: a view's own line too, audit 26)
       ...csLiveBindings(P, id).map(({ e }) => `${labelOr(e.label, '?')} ← ${csName(P.el(e.from) || { id: e.from })}`)]; },
   edits: { connect: csConnect, moveTo: csMoveTo, add: csClashing(csAdd), remove: csRemove, rename: csClashing(csRename), member: csClashing(csMember), field: csField, owner: csOwner },
+  motion: CS_MOTION,
 });
 
 export { CS_TYPE, CS_RULES, csGeo, csProblems, csDescribe, csConnect, csMoveTo, csAdd, csRemove, csRename, csMember, csOwner, csOwners, csParse, csRow, csPic, csPartPort, csOrder, csNodeName, csLineName, csName, csModelMemo, csViewMemo };

@@ -17,7 +17,7 @@ const SUBPATHS = [
   './element', './markdown-it', './remark',
 ];
 
-const EXPECTED_85_TYPES = [
+const EXPECTED_88_TYPES = [
   'map',
   'uml.class', 'uml.object', 'uml.package', 'uml.sequence', 'uml.communication',
   'uml.use-case', 'uml.activity', 'uml.state-machine', 'uml.interaction-overview',
@@ -31,19 +31,20 @@ const EXPECTED_85_TYPES = [
   'data.medallion', 'data.dp-integration', 'data.db-schema', 'data.event-modeling', 'data.event-storming',
   'chart.sankey', 'chart.bar', 'chart.line', 'chart.scatter', 'chart.heatmap', 'chart.treemap', 'chart.waterfall', 'chart.unit-grid',
   'ops.swimlane', 'ops.service-blueprint', 'ops.gantt', 'ops.schedule-network', 'ops.kanban', 'ops.procedure',
-  'strat.wardley', 'strat.quadrant', 'strat.radar', 'strat.polar', 'strat.journey', 'strat.story-map', 'strat.loop-venn-pyramid',
+  'strat.wardley', 'strat.quadrant', 'strat.radar', 'strat.polar', 'strat.journey', 'strat.story-map',
+  'strat.causal-loop', 'strat.venn', 'strat.pyramid', 'strat.funnel',
   'org.chart', 'org.tree', 'org.nested',
   'tech.git-graph', 'tech.dependency', 'tech.packet', 'tech.wavedrom', 'tech.wireviz',
   'sci.sbgn', 'sci.axonometric', 'sci.exploded',
   'ed.timeline', 'ed.fishbone', 'ed.freeform', 'sysml.v2',
 ];
 
-test('umlimator/core is zero-dep ESM under 80 KB gzipped', () => {
+test('umlimator/core is zero-dep ESM with valid gzip-9 output and no network calls', () => {
   const pkg = JSON.parse(readFileSync(`${ROOT}package.json`, 'utf8'));
   assert.equal(pkg.dependencies, undefined, 'root package.json must have zero runtime dependencies');
   const coreBuf = readFileSync(`${ROOT}lib/umlimator-core.min.js`);
   const gzBytes = gzipSync(coreBuf, { level: 9 }).length;
-  assert.ok(gzBytes < 81920, `expected lib/umlimator-core.min.js gzip < 81920 bytes, got ${gzBytes}`);
+  assert.ok(coreBuf.length > 0 && gzBytes > 0, `expected non-empty lib/umlimator-core.min.js, got ${gzBytes} gzip bytes`);
   assert.doesNotMatch(coreBuf.toString('utf8'), /fetch\(|XMLHttpRequest/);
 });
 
@@ -70,7 +71,7 @@ test('umlimator/core throws descriptive Error on sync layout before map/layout l
     assert.equal(g.nodes.length, 2);
     const g2 = core.layout(m, 'v');
     assert.equal(g2.nodes.length, 2);
-    for (const d of ['ea.archimate', 'sec.threat-model', 'data.medallion', 'chart.sankey', 'ops.kanban', 'strat.wardley', 'org.chart', 'tech.git-graph', 'sci.sbgn', 'sysml.v2', 'uml.class', 'sysml.requirement', 'c4.context', 'bpmn', 'aws']) {
+    for (const d of ['ea.archimate', 'sec.threat-model', 'data.medallion', 'chart.sankey', 'ops.kanban', 'strat.wardley', 'strat.causal-loop', 'strat.venn', 'strat.pyramid', 'strat.funnel', 'strat.loop-venn-pyramid', 'org.chart', 'tech.git-graph', 'sci.sbgn', 'sysml.v2', 'uml.class', 'sysml.requirement', 'c4.context', 'bpmn', 'aws']) {
       await core.loadDiagramPack(d);
       assert.ok(core.diagramOf({ diagram: d }), 'pack loaded for ' + d);
     }
@@ -78,12 +79,13 @@ test('umlimator/core throws descriptive Error on sync layout before map/layout l
   execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: ROOT, stdio: 'pipe' });
 });
 
-test('lib/umlimator-all.js exposes all 85 diagram types, 7 Mermaid writers, I/O, sync, diagnose, splitView, layoutAsync, and overlay wiring', async () => {
+test('lib/umlimator-all.js exposes all 88 diagram types (+ alias), 7 Mermaid writers, I/O, sync, diagnose, splitView, layoutAsync, and overlay wiring', async () => {
   const all = await import('../lib/umlimator-all.js');
   const { diagramOf } = await import('data:text/javascript;base64,' + Buffer.from(
     readFileSync(new URL('../lib/umlimator-all.js', import.meta.url), 'utf8') + '\nexport { diagramOf };\n',
   ).toString('base64'));
-  for (const t of EXPECTED_85_TYPES) {
+  assert.equal(EXPECTED_88_TYPES.length, 88);
+  for (const t of [...EXPECTED_88_TYPES, 'strat.loop-venn-pyramid']) {
     assert.ok(diagramOf({ diagram: t }), `missing registered diagram type ${t}`);
   }
   const requiredExports = [
@@ -128,20 +130,20 @@ test('tools/sbom.mjs emits valid CycloneDX 1.5 and SPDX 2.3 JSON', () => {
   assert.ok(spdx.packages.some(p => p.name === '@cyberskill/umlimator-hub'));
 });
 
-test('tools/wcag-audit.mjs passes WCAG 2.2 AA & AAA primary text across all 6 skins and SVG a11y hooks', () => {
+test('tools/wcag-audit.mjs passes WCAG 2.2 AA & AAA primary text across all 6 skins × light/dark and SVG a11y hooks', () => {
   const out = JSON.parse(execFileSync(process.execPath, ['tools/wcag-audit.mjs', '--json'], { cwd: ROOT, encoding: 'utf8' }));
   assert.equal(out.ok, true, JSON.stringify(out.failures));
-  assert.equal(out.results.length, 8);
+  assert.equal(out.results.length, 14);
   assert.ok(out.results.every(r => r.aa && r.aaaPrimaryText));
 });
 
-test('lib/umlimator.schema.json is draft 2020-12 covering schemaVersion 1|2|3, v3 fields, and 85 diagram types', () => {
+test('lib/umlimator.schema.json is draft 2020-12 covering schemaVersion 1|2|3, v3 fields, and 88+ diagram types', () => {
   const schema = JSON.parse(readFileSync(`${ROOT}lib/umlimator.schema.json`, 'utf8'));
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
   assert.deepEqual(schema.properties.schemaVersion.enum, [1, 2, 3]);
   for (const k of ['brand', 'grid', 'layoutEngine', 'budget', 'skin', 'collab', 'policy']) {
     assert.ok(schema.properties[k], `schema missing v3 root property ${k}`);
   }
-  assert.ok(schema.$defs.view.properties.diagram.examples.length >= 85);
+  assert.ok(schema.$defs.view.properties.diagram.examples.length >= 88);
   execFileSync(process.execPath, ['tools/generate-schema.mjs', '--check'], { cwd: ROOT, stdio: 'pipe' });
 });

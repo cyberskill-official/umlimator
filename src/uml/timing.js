@@ -203,14 +203,14 @@ function tmDraw(g) {
 /* the shapes, each a node the canvas selects, names and focuses (§6.7) */
 const tmNode = (n, shape, inner) => `<g class="node ${shape}" data-id="${esc(n.id)}" data-shape="${shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || n.label || n.id)}">${inner}</g>`;
 const tmText = (x, y, t, px, w = 500, a = 'start', cls = '') => `<text x="${r2(x)}" y="${r2(y)}" text-anchor="${a}"${cls ? ` class="${cls}"` : ''} fill="var(--um-text)" style="font:${w} ${px}px var(--um-sans, sans-serif)">${esc(t)}</text>`;
-SHAPE['tm-lane'] = { draw: n => tmNode(n, 'tm-lane', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/>${n.st ? tmText(n.nx, n.ny + 12, fit(n.st, TM.text, TR.cut), TM.text) : ''}${brLines(n.label).map((l, i) => tmText(n.nx, n.ny + 12 + (n.st ? TM.lbl : 0) + i * TM.lbl, fit(l, TM.name, TR.cut), TM.name, 600, 'start', 'c-name')).join('')}`) };
-SHAPE['tm-row'] = { draw: n => tmNode(n, 'tm-row', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/>${brLines(n.label).map((l, i) => tmText(n.x + n.w, n.y + 12 + i * TR.rl, l, TM.text, 500, 'end')).join('')}`) };
-SHAPE['tm-change'] = { draw: n => tmNode(n, 'tm-change', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/>`) };
+SHAPE['tm-lane'] = { draw: n => tmNode(n, 'tm-lane', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/><path d="M${r2(n.x + 2)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.45"/>${n.st ? tmText(n.nx, n.ny + 12, fit(n.st, TM.text, TR.cut), TM.text) : ''}${brLines(n.label).map((l, i) => tmText(n.nx, n.ny + 12 + (n.st ? TM.lbl : 0) + i * TM.lbl, fit(l, TM.name, TR.cut), TM.name, 600, 'start', 'c-name')).join('')}`) };
+SHAPE['tm-row'] = { draw: n => tmNode(n, 'tm-row', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="M${r2(n.x + n.w - 4)} ${r2(n.y + 2)}V${r2(n.y + n.h - 2)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.4"/>${brLines(n.label).map((l, i) => tmText(n.x + n.w, n.y + 12 + i * TR.rl, l, TM.text, 500, 'end')).join('')}`) };
+SHAPE['tm-change'] = { draw: n => tmNode(n, 'tm-change', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/><path d="M${r2(n.x + n.w / 2)} ${r2(n.y + 2)}V${r2(n.y + n.h - 2)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.45"/>`) };
 SHAPE['tm-mark'] = {
   draw(n) { const P = n.pts, d = n.kind === 'time' ? `M${P[0][0]} ${P[0][1]}V${P[1][1]}` : `M${P[0][0]} ${P[0][1]}V${P[1][1]}M${P[2][0]} ${P[2][1]}V${P[3][1]}`;
     const arrows = n.kind === 'time' ? '' : (() => { const [b, c] = [P[1], P[2]], k = Math.sign(c[0] - b[0]) || 1, y = b[1], tip = (x, s) => `M${r2(x + 7 * s)} ${r2(y - 3.5)}L${x} ${y}L${r2(x + 7 * s)} ${r2(y + 3.5)}`;
       return `<path d="M${b[0]} ${y}H${c[0]}${tip(b[0], k)}${tip(c[0], -k)}" fill="none" stroke="var(--um-muted)" stroke-width="1.2"/>`; })();
-    return tmNode(n, 'tm-mark', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="${d}" stroke="var(--um-muted)" stroke-width="${n.kind === 'time' ? 1.5 : 0.8}"/>${arrows}`
+    return tmNode(n, 'tm-mark', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="${d}" class="n-accent" stroke="var(--um-muted)" stroke-width="${n.kind === 'time' ? 1.5 : 0.8}"/>${arrows}`
       + (n.label ? brLines(n.label).map((l, i) => tmText(n.lbl.x + (n.kind === 'time' ? 0 : n.lbl.w / 2), n.lbl.y + 11 + i * TR.rl, l, TM.text, 500, n.kind === 'time' ? 'start' : 'middle')).join('') : '')); },
 };
 SHAPE['tm-ruler'] = {
@@ -218,7 +218,7 @@ SHAPE['tm-ruler'] = {
     const d = `M${n.x} ${y}H${r2(n.x + n.w)}` + ticks.map(t => `M${t.x} ${y}v${t.major ? TR.mark : 3}`).join('');
     const labels = ticks.filter(t => t.major).map(t => tmText(t.x, y + 18, t.label, TR.font, 500, 'middle')).join('');
     const unit = n.unit && last ? brLines(n.unit).map((l, i) => tmText(last.x + textW(last.label, TR.font) / 2 + 4, y + 18 + i * (TR.font + 2), l, TR.font, 500)).join('') : ''; // a line each (audit 26)
-    return tmNode(n, 'tm-ruler', `<rect x="${n.x}" y="${y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="${d}" stroke="var(--um-muted)" stroke-width="1"/>${labels}${unit}`); },
+    return tmNode(n, 'tm-ruler', `<rect x="${n.x}" y="${y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="${d}" class="n-accent" stroke="var(--um-muted)" stroke-width="1"/>${labels}${unit}`); },
 };
 
 /* the legend (pieces.js shows it): each sort of message, each kind of constraint and each lane form the view draws */
@@ -669,6 +669,144 @@ function tmOwner(model, view, id, parent) {
 
 /* ---- the type ---- */
 const TM_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+const TM_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const segLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
+  const ptAt = (pts, d) => {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], s = Math.hypot(dx, dy);
+      if (acc + s >= d && s > 0) { const k = (d - acc) / s; return [pts[i - 1][0] + dx * k, pts[i - 1][1] + dy * k]; }
+      acc += s;
+    }
+    return pts[pts.length - 1];
+  };
+  const placePlayhead = (svg, x0, x1, y0, y1, u) => {
+    let layer = typeof svg.querySelector === 'function' ? svg.querySelector('.um-trip.um-playhead-layer') : null;
+    if (!layer && typeof svg.insertAdjacentHTML === 'function') {
+      const cards = typeof svg.querySelector === 'function' ? svg.querySelector(':scope > .nodes') : null;
+      (cards || svg).insertAdjacentHTML(cards ? 'afterend' : 'beforeend', '<g class="um-trip um-playhead-layer" aria-hidden="true"><line class="um-playhead"/><circle r="4.5" class="um-playhead-cap"/></g>');
+      layer = svg.querySelector('.um-trip.um-playhead-layer');
+    }
+    if (!layer) return x0 + u * Math.max(1, x1 - x0);
+    const px = x0 + u * Math.max(1, x1 - x0);
+    const line = layer.querySelector('.um-playhead'), cap = layer.querySelector('.um-playhead-cap');
+    if (line) { line.setAttribute('x1', String(px)); line.setAttribute('x2', String(px)); line.setAttribute('y1', String(y0)); line.setAttribute('y2', String(y1)); }
+    if (cap) { cap.setAttribute('cx', String(px)); cap.setAttribute('cy', String(y0 + 2)); }
+    return px;
+  };
+  return {
+    archetype: 'timeline-sweep',
+    controls: ['playhead'],
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'translateX(0)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((i * 24) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.tm-change .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0.45 }, { opacity: 0.95 }, { opacity: 0.45 }],
+            { duration: Math.max(600, Math.round(2200 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), g = geo || {}, edges = Array.isArray(g.edges) ? g.edges : [];
+      const b = g.bounds || { x: 0, y: 0, w: 600, h: 300 }, ruler = g.tr && g.tr.ruler ? g.tr.ruler : null;
+      const x0 = ruler ? ruler.x0 : b.x + Math.min(24, b.w * 0.08);
+      const x1 = ruler ? ruler.x1 : b.x + b.w - Math.min(24, b.w * 0.08);
+      const px = u >= 0.999 ? x1 : placePlayhead(svg, x0, x1, b.y + 8, b.y + b.h - 8, u);
+      svg.querySelectorAll('.flow-packets .tour-packet').forEach((dot, idx) => {
+        const ei = Number(/** @type {SVGElement} */ (dot).dataset?.i), ge = edges[ei];
+        if (!ge || !Array.isArray(ge.pts) || ge.pts.length < 2) return;
+        const l = segLen(ge.pts), phase = (u * 2 + (idx % 6) * 0.17) % 1;
+        const [qx, qy] = ptAt(ge.pts, l * phase);
+        dot.setAttribute('cx', String(qx));
+        dot.setAttribute('cy', String(qy));
+      });
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .tm-change, .tm-step, .tm-band, .edge-g, .e-lab').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      let bestChange = /** @type {Element|null} */ (null), bestDist = Infinity;
+      svg.querySelectorAll('.tm-change').forEach(el => {
+        const gn = g.byId && g.byId[/** @type {SVGElement} */ (el).dataset?.id];
+        const cx = gn ? gn.x + gn.w / 2 : x0;
+        const passed = cx <= px + 6;
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = passed ? '1' : '0.28';
+        const d = Math.abs(cx - px);
+        if (d < bestDist) { bestDist = d; bestChange = el; }
+        el.classList.remove('um-wave');
+      });
+      if (bestChange && u > 0.01) bestChange.classList.add('um-wave');
+      svg.querySelectorAll('.tm-step, .tm-band').forEach(el => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = String(0.45 + 0.55 * u);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const ge = edges[Number(/** @type {SVGElement} */ (el).dataset?.i)];
+        const mx = ge && ge.pts && ge.pts[0] ? ge.pts[0][0] : x0;
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = mx <= px + 6 ? '1' : '0.24';
+      });
+    },
+    simulate(svg, geo, state) {
+      const s = state && typeof state === 'object' ? state : {};
+      TM_MOTION.scrub(svg, geo, s.t != null ? Number(s.t) : 0);
+    },
+    story(model, viewId) {
+      const V = tmView(model, viewId);
+      if (!V) return null;
+      const X = tmIndex(model, V);
+      const cs = [...X.changes].sort((a, b) => tmBy(a.at) - tmBy(b.at)).slice(0, 8);
+      if (!cs.length) return null;
+      const title = labelOr(V.title, V.id);
+      return {
+        id: `auto-${V.id}`,
+        title: `${title}: timing trace`,
+        steps: cs.map((c, i) => ({
+          view: V.id,
+          select: c.id,
+          highlight: [c.lifeline, c.id],
+          caption: `${i + 1}. ${X.name(c.lifeline)} -> ${tmPrint(c.state, c.at)}.`,
+          duration: 3000,
+        })),
+      };
+    },
+  };
+})();
 const TM_TYPE = registerDiagramType('uml.timing', {
   untyped: null, // an element of no type is no lifeline: not drawn (audit 30)
   title: 'timing diagram',
@@ -690,6 +828,7 @@ const TM_TYPE = registerDiagramType('uml.timing', {
   describe: tmDescribe,
   rows: tmRows,
   edits: { connect: tmConnect, moveTo: tmMoveTo, add: tmAdd, remove: tmRemove, rename: Object.assign(tmRename, { empty: (model, view, id) => id === TM_RULER }), key: tmKeyHook, owner: tmOwner }, // F2 emptied on the ruler: no unit (audit 18)
+  motion: TM_MOTION,
 });
 
 export { TM_TYPE, TM_RULES, TM_RULER, tmRowId, tmInput, tmRun, tmDraw, tmProblems, tmDescribe, tmRows, tmParse, tmPrint, tmAdd, tmConnect, tmMoveTo, tmRename, tmRemove, tmKeyHook };

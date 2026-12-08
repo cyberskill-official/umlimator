@@ -1,18 +1,18 @@
 ---
-title: "Entity-relationship diagram"
-description: "Entities, their attributes and relationships, with cardinality: one example that shows all it draws, live, how to write it, and what is drawn and left out."
+title: "Conceptual & logical ER diagram"
+description: "Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables): one example that shows all it draws, live, how to write it, and what is drawn and left out."
 aside: false
 pageClass: gallery-page
 ---
 
 <!-- Written by tools/gallery.mjs from the models, tools/gallery.json, tools/types.json, tools/types.md and docs/diagrams/conformance/: edit those, not this file. -->
 
-# Entity-relationship diagram
+# Conceptual &amp; logical ER diagram
 
-<p class="ex-lead">Entities, their attributes and relationships, with cardinality. A bookshop's database: customers, their orders and order lines, the books and their authors, and payments, as seven tables related by their foreign keys, in crow's foot notation. The page below opens on it, <a href="/umlimator/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables). A bookshop's conceptual and logical data model: customers, their orders and order lines, the books and their authors, and payments, as seven entities related by their foreign keys, in crow's foot notation (for physical SQL DDL tables with column datatypes and indexes, see <code>data.db-schema</code>). The page below opens on it, <a href="/umlimator/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/er.html" title="Entity-relationship diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/er.html" target="_self">Open full screen<span class="visually-hidden"> (Entity-relationship)</span></a><a href="/umlimator/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Entity-relationship)</span></a><a href="/umlimator/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Entity-relationship)</span></a></div>
+<div class="ex-frame"><iframe src="/umlimator/examples/types/er.html" title="Conceptual &amp; logical ER diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/umlimator/examples/types/er.html" target="_self">Open full screen<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -69,10 +69,7 @@ Release 0.24.0 (milestone 2, `docs/diagrams/notes/milestone-2.md`). Support is c
 and **edit** on the subset below, **read** from Mermaid's `erDiagram` and from DBML through `@dbml/core`, and **write**
 to Mermaid's `erDiagram`.
 
-A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"er"` is an entity-relationship diagram. It is
-drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host
-loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/model.md` §2, row 20; the example is
-[`examples/bookshop-schema.json`](../../examples/bookshop-schema.json).
+A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"er"` is a **conceptual & logical entity-relationship diagram** (Crow's Foot / IDEF1X). For physical SQL DDL schemas with column datatypes, `NOT NULL` / `UNIQUE` / `INDEX` markers, and row-level foreign-key ports, see [`data.db-schema`](./data-db-schema.md#conformance). It is drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/model.md` §2, row 20; the example is [`examples/bookshop-schema.json`](../../examples/bookshop-schema.json).
 
 ### The subset
 

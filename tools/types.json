@@ -705,10 +705,10 @@
    ]
   },
   "er": {
-   "name": "Entity-relationship",
-   "text": "Entities, their attributes and relationships, with cardinality.",
-   "title": "Entity-relationship diagram",
-   "intro": "A bookshop's database: customers, their orders and order lines, the books and their authors, and payments, as seven tables related by their foreign keys, in crow's foot notation.",
+   "name": "Conceptual & logical ER",
+   "text": "Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables).",
+   "title": "Conceptual & logical ER diagram",
+   "intro": "A bookshop's conceptual and logical data model: customers, their orders and order lines, the books and their authors, and payments, as seven entities related by their foreign keys, in crow's foot notation (for physical SQL DDL tables with column datatypes and indexes, see `data.db-schema`).",
    "main": "schema",
    "alternatives": [
     {

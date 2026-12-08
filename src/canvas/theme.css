@@ -85,7 +85,17 @@
   --um-add-bg: rgba(63,185,80,.13); --um-add-tx: #56d364; --um-del-bg: rgba(248,81,73,.12); --um-del-tx: #ff7b72; --um-mark: rgba(250,204,21,.32);
   --um-layer-1: #d29922; --um-layer-2: #4493f8; --um-layer-3: #3fb950; --um-layer-4: #ab7df8; --um-layer-5: #2dd4bf; --um-layer-6: #f85149;
   --um-layer-business: #d29922; --um-layer-app: #4493f8; --um-layer-tech: #3fb950; --um-layer-data: #ab7df8; --um-layer-infra: #2dd4bf; --um-layer-sec: #f85149;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel));
+  --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel));
+  --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel));
+  --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel));
+  --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel));
+  --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
   --um-medallion-bronze: #db8948; --um-medallion-silver: #9198a1; --um-medallion-gold: #e3b341; --um-medallion-platinum: #56d4dd;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel));
+  --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel));
+  --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel));
+  --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
   --um-zone-1: #4493f8; --um-zone-2: #3fb950; --um-zone-3: #ab7df8; --um-zone-4: #d29922;
   --um-zone-genesis: #ab7df8; --um-zone-custom: #4493f8; --um-zone-product: #3fb950; --um-zone-commodity: #9198a1;
   --um-zone-public: #4493f8; --um-zone-private: #2dd4bf; --um-zone-dmz: #db6d28; --um-zone-vpc: #ab7df8;
@@ -110,7 +120,17 @@
   --um-add-bg: rgba(63,185,80,.13); --um-add-tx: #56d364; --um-del-bg: rgba(248,81,73,.12); --um-del-tx: #ff7b72; --um-mark: rgba(250,204,21,.32);
   --um-layer-1: #d29922; --um-layer-2: #4493f8; --um-layer-3: #3fb950; --um-layer-4: #ab7df8; --um-layer-5: #2dd4bf; --um-layer-6: #f85149;
   --um-layer-business: #d29922; --um-layer-app: #4493f8; --um-layer-tech: #3fb950; --um-layer-data: #ab7df8; --um-layer-infra: #2dd4bf; --um-layer-sec: #f85149;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel));
+  --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel));
+  --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel));
+  --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel));
+  --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel));
+  --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
   --um-medallion-bronze: #db8948; --um-medallion-silver: #9198a1; --um-medallion-gold: #e3b341; --um-medallion-platinum: #56d4dd;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel));
+  --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel));
+  --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel));
+  --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
   --um-zone-1: #4493f8; --um-zone-2: #3fb950; --um-zone-3: #ab7df8; --um-zone-4: #d29922;
   --um-zone-genesis: #ab7df8; --um-zone-custom: #4493f8; --um-zone-product: #3fb950; --um-zone-commodity: #9198a1;
   --um-zone-public: #4493f8; --um-zone-private: #2dd4bf; --um-zone-dmz: #db6d28; --um-zone-vpc: #ab7df8;
@@ -122,83 +142,337 @@
   color-scheme: dark;
 }
 
-/* ================= Six Editorial Skins ================= */
+/* ================= Six Editorial Skins (each supporting light & dark modes) ================= */
 /* 1. editorial-light: warm paper, crisp ink, 0 drop-shadows, focal accent */
-[data-skin="editorial-light"], :host([data-skin="editorial-light"]) {
+[data-skin="editorial-light"], :host([data-skin="editorial-light"]),
+[data-skin="editorial-light"][data-theme="light"], :root[data-theme="light"] [data-skin="editorial-light"],
+umlimator-map[theme="light"][data-skin="editorial-light"], :host([data-skin="editorial-light"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="editorial-light"]) {
   --um-stage-bg: #faf8f4; --um-bg: #fffdf9; --um-bg-2: #f4efe6; --um-panel: #fffdf9; --um-panel-2: #f2ece1;
   --um-border: #dfd7c8; --um-border-2: #c9bfae; --um-mask: #fffdf9; --um-chrome: rgba(255,253,249,.95);
-  --um-text: #1c1917; --um-muted: #57534e; --um-dim: #6b655e; --um-arrow: #78716c;
+  --um-text: #1c1917; --um-muted: #57534e; --um-dim: #6b655e; --um-arrow: #78716c; --um-edited: #bf8700;
   --um-shadow: none; --um-dot: #e5dfd3; --um-gridline: transparent; --um-grid: rgba(28,25,23,.05);
   --um-accent: #1d4ed8; --um-accent-fg: #ffffff; --um-lane: rgba(28,25,23,.025);
   --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #6d28d9; --um-amber: #a16207; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #57534e; --um-fuchsia: #a21caf;
   --um-k-public: #1d4ed8; --um-k-lane: #0f766e; --um-k-ext: #6d28d9; --um-k-verb: #a21caf; --um-k-script: #57534e; --um-k-hook: #b91c1c; --um-k-board: #a16207;
   --um-w-calls: #44403c; --um-w-feeds: #1d4ed8; --um-w-triggers: #6d28d9; --um-w-state: #78716c; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.10); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.08); --um-del-tx: #b91c1c; --um-mark: #fff1a6;
+  --um-layer-1: #a16207; --um-layer-2: #1d4ed8; --um-layer-3: #15803d; --um-layer-4: #6d28d9; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #a16207; --um-layer-app: #1d4ed8; --um-layer-tech: #15803d; --um-layer-data: #6d28d9; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 10%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 10%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 10%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 10%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 10%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 10%, var(--um-panel));
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #57534e; --um-medallion-gold: #a16207; --um-medallion-platinum: #0f766e;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 12%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 12%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 14%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 12%, var(--um-panel));
+  --um-zone-1: #1d4ed8; --um-zone-2: #15803d; --um-zone-3: #6d28d9; --um-zone-4: #a16207;
+  --um-zone-genesis: #6d28d9; --um-zone-custom: #1d4ed8; --um-zone-product: #15803d; --um-zone-commodity: #57534e;
+  --um-zone-public: #1d4ed8; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #6d28d9;
+  --um-chart-1: #1d4ed8; --um-chart-2: #15803d; --um-chart-3: #6d28d9; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #a21caf; --um-chart-8: #a16207;
+  --um-sticky-1: #b45309; --um-sticky-2: #1d4ed8; --um-sticky-3: #15803d; --um-sticky-4: #a21caf; --um-sticky-5: #6d28d9; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
   color-scheme: light;
 }
-
-/* 2. editorial-dark: warm charcoal paper, cream ink, 0 drop-shadows */
-[data-skin="editorial-dark"], :host([data-skin="editorial-dark"]) {
+[data-skin="editorial-light"][data-theme="dark"], :root[data-theme="dark"] [data-skin="editorial-light"], html.dark [data-skin="editorial-light"],
+umlimator-map[theme="dark"][data-skin="editorial-light"], :host([data-skin="editorial-light"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="editorial-light"]), :host-context(html.dark):host([data-skin="editorial-light"]) {
   --um-stage-bg: #141210; --um-bg: #1a1714; --um-bg-2: #12100d; --um-panel: #1f1b17; --um-panel-2: #28231e;
   --um-border: #383129; --um-border-2: #4c4338; --um-mask: #1f1b17; --um-chrome: rgba(26,23,20,.94);
-  --um-text: #f5f1e8; --um-muted: #bdb4a5; --um-dim: #968d7f; --um-arrow: #968d7f;
+  --um-text: #f5f1e8; --um-muted: #bdb4a5; --um-dim: #968d7f; --um-arrow: #968d7f; --um-edited: #fbbf24;
   --um-shadow: none; --um-dot: #26211c; --um-gridline: transparent; --um-grid: rgba(245,241,232,.05);
   --um-accent: #60a5fa; --um-accent-fg: #12100d; --um-lane: rgba(245,241,232,.03);
   --um-cyan: #38bdf8; --um-green: #4ade80; --um-violet: #c084fc; --um-amber: #fbbf24; --um-rose: #fb7185; --um-orange: #fb923c; --um-slate: #bdb4a5; --um-fuchsia: #f472b6;
   --um-k-public: #60a5fa; --um-k-lane: #2dd4bf; --um-k-ext: #c084fc; --um-k-verb: #f472b6; --um-k-script: #bdb4a5; --um-k-hook: #fb7185; --um-k-board: #fbbf24;
   --um-w-calls: #d6cfc2; --um-w-feeds: #60a5fa; --um-w-triggers: #c084fc; --um-w-state: #968d7f; --um-w-guard: #fb7185;
+  --um-add-bg: rgba(74,222,128,.13); --um-add-tx: #4ade80; --um-del-bg: rgba(251,113,133,.12); --um-del-tx: #fb7185; --um-mark: rgba(251,191,36,.28);
+  --um-layer-1: #fbbf24; --um-layer-2: #60a5fa; --um-layer-3: #4ade80; --um-layer-4: #c084fc; --um-layer-5: #2dd4bf; --um-layer-6: #fb7185;
+  --um-layer-business: #fbbf24; --um-layer-app: #60a5fa; --um-layer-tech: #4ade80; --um-layer-data: #c084fc; --um-layer-infra: #2dd4bf; --um-layer-sec: #fb7185;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
+  --um-medallion-bronze: #f59e0b; --um-medallion-silver: #bdb4a5; --um-medallion-gold: #fbbf24; --um-medallion-platinum: #5eead4;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
+  --um-zone-1: #60a5fa; --um-zone-2: #4ade80; --um-zone-3: #c084fc; --um-zone-4: #fbbf24;
+  --um-zone-genesis: #c084fc; --um-zone-custom: #60a5fa; --um-zone-product: #4ade80; --um-zone-commodity: #bdb4a5;
+  --um-zone-public: #60a5fa; --um-zone-private: #2dd4bf; --um-zone-dmz: #fb923c; --um-zone-vpc: #c084fc;
+  --um-chart-1: #60a5fa; --um-chart-2: #4ade80; --um-chart-3: #c084fc; --um-chart-4: #fb923c;
+  --um-chart-5: #fb7185; --um-chart-6: #2dd4bf; --um-chart-7: #f472b6; --um-chart-8: #fbbf24;
+  --um-sticky-1: #fbbf24; --um-sticky-2: #60a5fa; --um-sticky-3: #4ade80; --um-sticky-4: #f472b6; --um-sticky-5: #c084fc; --um-sticky-6: #fb923c;
+  --um-sticky-yellow: #3b2f13; --um-sticky-blue: #182b45; --um-sticky-green: #163322;
+  --um-sticky-pink: #3d1a2e; --um-sticky-purple: #2d1f45; --um-sticky-orange: #3d2213;
   color-scheme: dark;
 }
 
+/* 2. editorial-dark: warm charcoal paper, cream ink, 0 drop-shadows */
+[data-skin="editorial-dark"], :host([data-skin="editorial-dark"]),
+[data-skin="editorial-dark"][data-theme="dark"], :root[data-theme="dark"] [data-skin="editorial-dark"], html.dark [data-skin="editorial-dark"],
+umlimator-map[theme="dark"][data-skin="editorial-dark"], :host([data-skin="editorial-dark"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="editorial-dark"]), :host-context(html.dark):host([data-skin="editorial-dark"]) {
+  --um-stage-bg: #141210; --um-bg: #1a1714; --um-bg-2: #12100d; --um-panel: #1f1b17; --um-panel-2: #28231e;
+  --um-border: #383129; --um-border-2: #4c4338; --um-mask: #1f1b17; --um-chrome: rgba(26,23,20,.94);
+  --um-text: #f5f1e8; --um-muted: #bdb4a5; --um-dim: #968d7f; --um-arrow: #968d7f; --um-edited: #fbbf24;
+  --um-shadow: none; --um-dot: #26211c; --um-gridline: transparent; --um-grid: rgba(245,241,232,.05);
+  --um-accent: #60a5fa; --um-accent-fg: #12100d; --um-lane: rgba(245,241,232,.03);
+  --um-cyan: #38bdf8; --um-green: #4ade80; --um-violet: #c084fc; --um-amber: #fbbf24; --um-rose: #fb7185; --um-orange: #fb923c; --um-slate: #bdb4a5; --um-fuchsia: #f472b6;
+  --um-k-public: #60a5fa; --um-k-lane: #2dd4bf; --um-k-ext: #c084fc; --um-k-verb: #f472b6; --um-k-script: #bdb4a5; --um-k-hook: #fb7185; --um-k-board: #fbbf24;
+  --um-w-calls: #d6cfc2; --um-w-feeds: #60a5fa; --um-w-triggers: #c084fc; --um-w-state: #968d7f; --um-w-guard: #fb7185;
+  --um-add-bg: rgba(74,222,128,.13); --um-add-tx: #4ade80; --um-del-bg: rgba(251,113,133,.12); --um-del-tx: #fb7185; --um-mark: rgba(251,191,36,.28);
+  --um-layer-1: #fbbf24; --um-layer-2: #60a5fa; --um-layer-3: #4ade80; --um-layer-4: #c084fc; --um-layer-5: #2dd4bf; --um-layer-6: #fb7185;
+  --um-layer-business: #fbbf24; --um-layer-app: #60a5fa; --um-layer-tech: #4ade80; --um-layer-data: #c084fc; --um-layer-infra: #2dd4bf; --um-layer-sec: #fb7185;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
+  --um-medallion-bronze: #f59e0b; --um-medallion-silver: #bdb4a5; --um-medallion-gold: #fbbf24; --um-medallion-platinum: #5eead4;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
+  --um-zone-1: #60a5fa; --um-zone-2: #4ade80; --um-zone-3: #c084fc; --um-zone-4: #fbbf24;
+  --um-zone-genesis: #c084fc; --um-zone-custom: #60a5fa; --um-zone-product: #4ade80; --um-zone-commodity: #bdb4a5;
+  --um-zone-public: #60a5fa; --um-zone-private: #2dd4bf; --um-zone-dmz: #fb923c; --um-zone-vpc: #c084fc;
+  --um-chart-1: #60a5fa; --um-chart-2: #4ade80; --um-chart-3: #c084fc; --um-chart-4: #fb923c;
+  --um-chart-5: #fb7185; --um-chart-6: #2dd4bf; --um-chart-7: #f472b6; --um-chart-8: #fbbf24;
+  --um-sticky-1: #fbbf24; --um-sticky-2: #60a5fa; --um-sticky-3: #4ade80; --um-sticky-4: #f472b6; --um-sticky-5: #c084fc; --um-sticky-6: #fb923c;
+  --um-sticky-yellow: #3b2f13; --um-sticky-blue: #182b45; --um-sticky-green: #163322;
+  --um-sticky-pink: #3d1a2e; --um-sticky-purple: #2d1f45; --um-sticky-orange: #3d2213;
+  color-scheme: dark;
+}
+[data-skin="editorial-dark"][data-theme="light"], :root[data-theme="light"] [data-skin="editorial-dark"],
+umlimator-map[theme="light"][data-skin="editorial-dark"], :host([data-skin="editorial-dark"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="editorial-dark"]) {
+  --um-stage-bg: #faf8f4; --um-bg: #fffdf9; --um-bg-2: #f4efe6; --um-panel: #fffdf9; --um-panel-2: #f2ece1;
+  --um-border: #dfd7c8; --um-border-2: #c9bfae; --um-mask: #fffdf9; --um-chrome: rgba(255,253,249,.95);
+  --um-text: #1c1917; --um-muted: #57534e; --um-dim: #6b655e; --um-arrow: #78716c; --um-edited: #bf8700;
+  --um-shadow: none; --um-dot: #e5dfd3; --um-gridline: transparent; --um-grid: rgba(28,25,23,.05);
+  --um-accent: #1d4ed8; --um-accent-fg: #ffffff; --um-lane: rgba(28,25,23,.025);
+  --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #6d28d9; --um-amber: #a16207; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #57534e; --um-fuchsia: #a21caf;
+  --um-k-public: #1d4ed8; --um-k-lane: #0f766e; --um-k-ext: #6d28d9; --um-k-verb: #a21caf; --um-k-script: #57534e; --um-k-hook: #b91c1c; --um-k-board: #a16207;
+  --um-w-calls: #44403c; --um-w-feeds: #1d4ed8; --um-w-triggers: #6d28d9; --um-w-state: #78716c; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.10); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.08); --um-del-tx: #b91c1c; --um-mark: #fff1a6;
+  --um-layer-1: #a16207; --um-layer-2: #1d4ed8; --um-layer-3: #15803d; --um-layer-4: #6d28d9; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #a16207; --um-layer-app: #1d4ed8; --um-layer-tech: #15803d; --um-layer-data: #6d28d9; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 10%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 10%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 10%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 10%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 10%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 10%, var(--um-panel));
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #57534e; --um-medallion-gold: #a16207; --um-medallion-platinum: #0f766e;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 12%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 12%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 14%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 12%, var(--um-panel));
+  --um-zone-1: #1d4ed8; --um-zone-2: #15803d; --um-zone-3: #6d28d9; --um-zone-4: #a16207;
+  --um-zone-genesis: #6d28d9; --um-zone-custom: #1d4ed8; --um-zone-product: #15803d; --um-zone-commodity: #57534e;
+  --um-zone-public: #1d4ed8; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #6d28d9;
+  --um-chart-1: #1d4ed8; --um-chart-2: #15803d; --um-chart-3: #6d28d9; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #a21caf; --um-chart-8: #a16207;
+  --um-sticky-1: #b45309; --um-sticky-2: #1d4ed8; --um-sticky-3: #15803d; --um-sticky-4: #a21caf; --um-sticky-5: #6d28d9; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
+  color-scheme: light;
+}
+
 /* 3. executive-slide: 16:9 presentation contrast, larger typography, no grid noise */
-[data-skin="executive-slide"], :host([data-skin="executive-slide"]) {
+[data-skin="executive-slide"], :host([data-skin="executive-slide"]),
+[data-skin="executive-slide"][data-theme="light"], :root[data-theme="light"] [data-skin="executive-slide"],
+umlimator-map[theme="light"][data-skin="executive-slide"], :host([data-skin="executive-slide"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="executive-slide"]) {
   --um-stage-bg: #ffffff; --um-bg: #ffffff; --um-bg-2: #f8fafc; --um-panel: #ffffff; --um-panel-2: #f1f5f9;
   --um-border: #cbd5e1; --um-border-2: #94a3b8; --um-mask: #ffffff; --um-chrome: rgba(255,255,255,.96);
-  --um-text: #0f172a; --um-muted: #334155; --um-dim: #475569; --um-arrow: #475569;
+  --um-text: #0f172a; --um-muted: #334155; --um-dim: #475569; --um-arrow: #475569; --um-edited: #b45309;
   --um-shadow: 0 2px 8px rgba(15,23,42,.06); --um-dot: transparent; --um-gridline: transparent; --um-grid: transparent;
   --um-accent: #0f4c81; --um-accent-fg: #ffffff; --um-lane: rgba(15,23,42,.025);
   --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #6d28d9; --um-amber: #b45309; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #334155; --um-fuchsia: #a21caf;
   --um-k-public: #0f4c81; --um-k-lane: #0f766e; --um-k-ext: #6d28d9; --um-k-verb: #a21caf; --um-k-script: #475569; --um-k-hook: #b91c1c; --um-k-board: #b45309;
   --um-w-calls: #1e293b; --um-w-feeds: #0f4c81; --um-w-triggers: #6d28d9; --um-w-state: #64748b; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.10); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.08); --um-del-tx: #b91c1c; --um-mark: #fef08a;
+  --um-layer-1: #b45309; --um-layer-2: #0f4c81; --um-layer-3: #15803d; --um-layer-4: #6d28d9; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #b45309; --um-layer-app: #0f4c81; --um-layer-tech: #15803d; --um-layer-data: #6d28d9; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #334155; --um-medallion-gold: #b45309; --um-medallion-platinum: #0f766e;
+  --um-zone-1: #0f4c81; --um-zone-2: #15803d; --um-zone-3: #6d28d9; --um-zone-4: #b45309;
+  --um-zone-genesis: #6d28d9; --um-zone-custom: #0f4c81; --um-zone-product: #15803d; --um-zone-commodity: #334155;
+  --um-zone-public: #0f4c81; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #6d28d9;
+  --um-chart-1: #0f4c81; --um-chart-2: #15803d; --um-chart-3: #6d28d9; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #a21caf; --um-chart-8: #b45309;
+  --um-sticky-1: #b45309; --um-sticky-2: #0f4c81; --um-sticky-3: #15803d; --um-sticky-4: #a21caf; --um-sticky-5: #6d28d9; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
   color-scheme: light;
+}
+[data-skin="executive-slide"][data-theme="dark"], :root[data-theme="dark"] [data-skin="executive-slide"], html.dark [data-skin="executive-slide"],
+umlimator-map[theme="dark"][data-skin="executive-slide"], :host([data-skin="executive-slide"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="executive-slide"]), :host-context(html.dark):host([data-skin="executive-slide"]) {
+  --um-stage-bg: #070b14; --um-bg: #0b1120; --um-bg-2: #070b14; --um-panel: #0f172a; --um-panel-2: #1e293b;
+  --um-border: #334155; --um-border-2: #475569; --um-mask: #0f172a; --um-chrome: rgba(15,23,42,.95);
+  --um-text: #f8fafc; --um-muted: #cbd5e1; --um-dim: #94a3b8; --um-arrow: #94a3b8; --um-edited: #fbbf24;
+  --um-shadow: 0 4px 16px rgba(2,6,23,.45); --um-dot: transparent; --um-gridline: transparent; --um-grid: transparent;
+  --um-accent: #60a5fa; --um-accent-fg: #070b14; --um-lane: rgba(248,250,252,.03);
+  --um-cyan: #38bdf8; --um-green: #4ade80; --um-violet: #c084fc; --um-amber: #fbbf24; --um-rose: #fb7185; --um-orange: #fb923c; --um-slate: #cbd5e1; --um-fuchsia: #f472b6;
+  --um-k-public: #60a5fa; --um-k-lane: #2dd4bf; --um-k-ext: #c084fc; --um-k-verb: #f472b6; --um-k-script: #cbd5e1; --um-k-hook: #fb7185; --um-k-board: #fbbf24;
+  --um-w-calls: #e2e8f0; --um-w-feeds: #60a5fa; --um-w-triggers: #c084fc; --um-w-state: #94a3b8; --um-w-guard: #fb7185;
+  --um-add-bg: rgba(74,222,128,.13); --um-add-tx: #4ade80; --um-del-bg: rgba(251,113,133,.12); --um-del-tx: #fb7185; --um-mark: rgba(251,191,36,.30);
+  --um-layer-1: #fbbf24; --um-layer-2: #60a5fa; --um-layer-3: #4ade80; --um-layer-4: #c084fc; --um-layer-5: #2dd4bf; --um-layer-6: #fb7185;
+  --um-layer-business: #fbbf24; --um-layer-app: #60a5fa; --um-layer-tech: #4ade80; --um-layer-data: #c084fc; --um-layer-infra: #2dd4bf; --um-layer-sec: #fb7185;
+  --um-medallion-bronze: #f59e0b; --um-medallion-silver: #cbd5e1; --um-medallion-gold: #fbbf24; --um-medallion-platinum: #5eead4;
+  --um-zone-1: #60a5fa; --um-zone-2: #4ade80; --um-zone-3: #c084fc; --um-zone-4: #fbbf24;
+  --um-zone-genesis: #c084fc; --um-zone-custom: #60a5fa; --um-zone-product: #4ade80; --um-zone-commodity: #cbd5e1;
+  --um-zone-public: #60a5fa; --um-zone-private: #2dd4bf; --um-zone-dmz: #fb923c; --um-zone-vpc: #c084fc;
+  --um-chart-1: #60a5fa; --um-chart-2: #4ade80; --um-chart-3: #c084fc; --um-chart-4: #fb923c;
+  --um-chart-5: #fb7185; --um-chart-6: #2dd4bf; --um-chart-7: #f472b6; --um-chart-8: #fbbf24;
+  --um-sticky-1: #fbbf24; --um-sticky-2: #60a5fa; --um-sticky-3: #4ade80; --um-sticky-4: #f472b6; --um-sticky-5: #c084fc; --um-sticky-6: #fb923c;
+  --um-sticky-yellow: #3b2f13; --um-sticky-blue: #152b47; --um-sticky-green: #143320;
+  --um-sticky-pink: #3d182d; --um-sticky-purple: #2c1d45; --um-sticky-orange: #3d2111;
+  color-scheme: dark;
 }
 
 /* 4. sketchy-handdrawn: warm sketchbook paper, hand-drawn ink strokes & deterministic wobble filter */
-[data-skin="sketchy-handdrawn"], :host([data-skin="sketchy-handdrawn"]) {
+[data-skin="sketchy-handdrawn"], :host([data-skin="sketchy-handdrawn"]),
+[data-skin="sketchy-handdrawn"][data-theme="light"], :root[data-theme="light"] [data-skin="sketchy-handdrawn"],
+umlimator-map[theme="light"][data-skin="sketchy-handdrawn"], :host([data-skin="sketchy-handdrawn"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="sketchy-handdrawn"]) {
   --um-stage-bg: #fdfaf3; --um-bg: #fffdf7; --um-bg-2: #f6f0e2; --um-panel: #fffdf7; --um-panel-2: #efe7d6;
   --um-border: #6b6154; --um-border-2: #403930; --um-mask: #fffdf7; --um-chrome: rgba(255,253,247,.95);
-  --um-text: #231f1a; --um-muted: #524a40; --um-dim: #6e6457; --um-arrow: #403930;
+  --um-text: #231f1a; --um-muted: #524a40; --um-dim: #6e6457; --um-arrow: #403930; --um-edited: #b45309;
   --um-shadow: none; --um-dot: #e2dac9; --um-gridline: transparent; --um-grid: rgba(64,57,48,.06);
   --um-accent: #b45309; --um-accent-fg: #ffffff; --um-lane: rgba(64,57,48,.03);
   --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #6d28d9; --um-amber: #b45309; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #524a40; --um-fuchsia: #9d174d;
   --um-k-public: #0369a1; --um-k-lane: #0f766e; --um-k-ext: #6d28d9; --um-k-verb: #9d174d; --um-k-script: #524a40; --um-k-hook: #b91c1c; --um-k-board: #b45309;
   --um-w-calls: #403930; --um-w-feeds: #0369a1; --um-w-triggers: #6d28d9; --um-w-state: #6e6457; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.10); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.08); --um-del-tx: #b91c1c; --um-mark: #fff1a6;
+  --um-layer-1: #b45309; --um-layer-2: #0369a1; --um-layer-3: #15803d; --um-layer-4: #6d28d9; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #b45309; --um-layer-app: #0369a1; --um-layer-tech: #15803d; --um-layer-data: #6d28d9; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #524a40; --um-medallion-gold: #b45309; --um-medallion-platinum: #0f766e;
+  --um-zone-1: #0369a1; --um-zone-2: #15803d; --um-zone-3: #6d28d9; --um-zone-4: #b45309;
+  --um-zone-genesis: #6d28d9; --um-zone-custom: #0369a1; --um-zone-product: #15803d; --um-zone-commodity: #524a40;
+  --um-zone-public: #0369a1; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #6d28d9;
+  --um-chart-1: #0369a1; --um-chart-2: #15803d; --um-chart-3: #6d28d9; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #9d174d; --um-chart-8: #b45309;
+  --um-sticky-1: #b45309; --um-sticky-2: #0369a1; --um-sticky-3: #15803d; --um-sticky-4: #9d174d; --um-sticky-5: #6d28d9; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
   color-scheme: light;
+}
+[data-skin="sketchy-handdrawn"][data-theme="dark"], :root[data-theme="dark"] [data-skin="sketchy-handdrawn"], html.dark [data-skin="sketchy-handdrawn"],
+umlimator-map[theme="dark"][data-skin="sketchy-handdrawn"], :host([data-skin="sketchy-handdrawn"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="sketchy-handdrawn"]), :host-context(html.dark):host([data-skin="sketchy-handdrawn"]) {
+  --um-stage-bg: #12100e; --um-bg: #181613; --um-bg-2: #12100e; --um-panel: #1e1b17; --um-panel-2: #292520;
+  --um-border: #7a6f61; --um-border-2: #a89b89; --um-mask: #1e1b17; --um-chrome: rgba(24,22,19,.95);
+  --um-text: #f4efe6; --um-muted: #c2b8a8; --um-dim: #968d7f; --um-arrow: #c2b8a8; --um-edited: #fbbf24;
+  --um-shadow: none; --um-dot: #2b2620; --um-gridline: transparent; --um-grid: rgba(244,239,230,.05);
+  --um-accent: #f59e0b; --um-accent-fg: #12100e; --um-lane: rgba(244,239,230,.03);
+  --um-cyan: #38bdf8; --um-green: #4ade80; --um-violet: #c084fc; --um-amber: #fbbf24; --um-rose: #fb7185; --um-orange: #fb923c; --um-slate: #c2b8a8; --um-fuchsia: #f472b6;
+  --um-k-public: #38bdf8; --um-k-lane: #2dd4bf; --um-k-ext: #c084fc; --um-k-verb: #f472b6; --um-k-script: #c2b8a8; --um-k-hook: #fb7185; --um-k-board: #fbbf24;
+  --um-w-calls: #d6cfc2; --um-w-feeds: #38bdf8; --um-w-triggers: #c084fc; --um-w-state: #968d7f; --um-w-guard: #fb7185;
+  --um-add-bg: rgba(74,222,128,.13); --um-add-tx: #4ade80; --um-del-bg: rgba(251,113,133,.12); --um-del-tx: #fb7185; --um-mark: rgba(245,158,11,.28);
+  --um-layer-1: #fbbf24; --um-layer-2: #38bdf8; --um-layer-3: #4ade80; --um-layer-4: #c084fc; --um-layer-5: #2dd4bf; --um-layer-6: #fb7185;
+  --um-layer-business: #fbbf24; --um-layer-app: #38bdf8; --um-layer-tech: #4ade80; --um-layer-data: #c084fc; --um-layer-infra: #2dd4bf; --um-layer-sec: #fb7185;
+  --um-medallion-bronze: #f59e0b; --um-medallion-silver: #c2b8a8; --um-medallion-gold: #fbbf24; --um-medallion-platinum: #5eead4;
+  --um-zone-1: #38bdf8; --um-zone-2: #4ade80; --um-zone-3: #c084fc; --um-zone-4: #fbbf24;
+  --um-zone-genesis: #c084fc; --um-zone-custom: #38bdf8; --um-zone-product: #4ade80; --um-zone-commodity: #c2b8a8;
+  --um-zone-public: #38bdf8; --um-zone-private: #2dd4bf; --um-zone-dmz: #fb923c; --um-zone-vpc: #c084fc;
+  --um-chart-1: #38bdf8; --um-chart-2: #4ade80; --um-chart-3: #c084fc; --um-chart-4: #fb923c;
+  --um-chart-5: #fb7185; --um-chart-6: #2dd4bf; --um-chart-7: #f472b6; --um-chart-8: #fbbf24;
+  --um-sticky-1: #fbbf24; --um-sticky-2: #38bdf8; --um-sticky-3: #4ade80; --um-sticky-4: #f472b6; --um-sticky-5: #c084fc; --um-sticky-6: #fb923c;
+  --um-sticky-yellow: #3b2f13; --um-sticky-blue: #162b42; --um-sticky-green: #163322;
+  --um-sticky-pink: #3d1a2e; --um-sticky-purple: #2d1f45; --um-sticky-orange: #3d2213;
+  color-scheme: dark;
 }
 
 /* 5. terminal-cli: monospace, sharp 0px corners, phosphor palette */
-[data-skin="terminal-cli"], :host([data-skin="terminal-cli"]) {
+[data-skin="terminal-cli"], :host([data-skin="terminal-cli"]),
+[data-skin="terminal-cli"][data-theme="dark"], :root[data-theme="dark"] [data-skin="terminal-cli"], html.dark [data-skin="terminal-cli"],
+umlimator-map[theme="dark"][data-skin="terminal-cli"], :host([data-skin="terminal-cli"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="terminal-cli"]), :host-context(html.dark):host([data-skin="terminal-cli"]) {
   --um-stage-bg: #070b08; --um-bg: #09100b; --um-bg-2: #050806; --um-panel: #0b140d; --um-panel-2: #111f15;
   --um-border: #1e4d2b; --um-border-2: #2d7340; --um-mask: #0b140d; --um-chrome: rgba(9,16,11,.95);
-  --um-text: #a7f3b8; --um-muted: #65d67e; --um-dim: #4aa860; --um-arrow: #65d67e;
+  --um-text: #a7f3b8; --um-muted: #65d67e; --um-dim: #4aa860; --um-arrow: #65d67e; --um-edited: #fbbf24;
   --um-shadow: none; --um-dot: rgba(34,255,102,.14); --um-gridline: rgba(34,255,102,.06); --um-grid: rgba(34,255,102,.07);
   --um-accent: #22ff66; --um-accent-fg: #050806; --um-lane: rgba(34,255,102,.03);
   --um-cyan: #22d3ee; --um-green: #22ff66; --um-violet: #c084fc; --um-amber: #fbbf24; --um-rose: #fb7185; --um-orange: #fb923c; --um-slate: #65d67e; --um-fuchsia: #f472b6;
   --um-k-public: #22ff66; --um-k-lane: #22d3ee; --um-k-ext: #c084fc; --um-k-verb: #f472b6; --um-k-script: #65d67e; --um-k-hook: #fb7185; --um-k-board: #fbbf24;
   --um-w-calls: #65d67e; --um-w-feeds: #22ff66; --um-w-triggers: #22d3ee; --um-w-state: #4aa860; --um-w-guard: #fb7185;
+  --um-add-bg: rgba(34,255,102,.13); --um-add-tx: #22ff66; --um-del-bg: rgba(251,113,133,.13); --um-del-tx: #fb7185; --um-mark: rgba(34,255,102,.22);
+  --um-layer-1: #fbbf24; --um-layer-2: #22d3ee; --um-layer-3: #22ff66; --um-layer-4: #c084fc; --um-layer-5: #2dd4bf; --um-layer-6: #fb7185;
+  --um-layer-business: #fbbf24; --um-layer-app: #22d3ee; --um-layer-tech: #22ff66; --um-layer-data: #c084fc; --um-layer-infra: #2dd4bf; --um-layer-sec: #fb7185;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
+  --um-medallion-bronze: #fb923c; --um-medallion-silver: #a7f3b8; --um-medallion-gold: #fbbf24; --um-medallion-platinum: #22d3ee;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
+  --um-zone-1: #22ff66; --um-zone-2: #22d3ee; --um-zone-3: #c084fc; --um-zone-4: #fbbf24;
+  --um-zone-genesis: #c084fc; --um-zone-custom: #22d3ee; --um-zone-product: #22ff66; --um-zone-commodity: #65d67e;
+  --um-zone-public: #22ff66; --um-zone-private: #22d3ee; --um-zone-dmz: #fb923c; --um-zone-vpc: #c084fc;
+  --um-chart-1: #22ff66; --um-chart-2: #22d3ee; --um-chart-3: #c084fc; --um-chart-4: #fb923c;
+  --um-chart-5: #fb7185; --um-chart-6: #2dd4bf; --um-chart-7: #f472b6; --um-chart-8: #fbbf24;
+  --um-sticky-1: #fbbf24; --um-sticky-2: #22d3ee; --um-sticky-3: #22ff66; --um-sticky-4: #f472b6; --um-sticky-5: #c084fc; --um-sticky-6: #fb923c;
+  --um-sticky-yellow: #2e260c; --um-sticky-blue: #0e2936; --um-sticky-green: #0c2e16;
+  --um-sticky-pink: #361326; --um-sticky-purple: #25173d; --um-sticky-orange: #361c0c;
   --um-sans: var(--um-mono);
   color-scheme: dark;
 }
+[data-skin="terminal-cli"][data-theme="light"], :root[data-theme="light"] [data-skin="terminal-cli"],
+umlimator-map[theme="light"][data-skin="terminal-cli"], :host([data-skin="terminal-cli"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="terminal-cli"]) {
+  --um-stage-bg: #eef7f0; --um-bg: #f4faf5; --um-bg-2: #e7f3ea; --um-panel: #f9fcf9; --um-panel-2: #e3f0e6;
+  --um-border: #9ec9aa; --um-border-2: #5b9e6d; --um-mask: #f9fcf9; --um-chrome: rgba(244,250,245,.95);
+  --um-text: #0a2912; --um-muted: #166534; --um-dim: #2f7d4b; --um-arrow: #166534; --um-edited: #b45309;
+  --um-shadow: none; --um-dot: rgba(21,128,61,.18); --um-gridline: rgba(21,128,61,.08); --um-grid: rgba(21,128,61,.08);
+  --um-accent: #15803d; --um-accent-fg: #ffffff; --um-lane: rgba(21,128,61,.04);
+  --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #6d28d9; --um-amber: #a16207; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #166534; --um-fuchsia: #a21caf;
+  --um-k-public: #15803d; --um-k-lane: #0f766e; --um-k-ext: #6d28d9; --um-k-verb: #a21caf; --um-k-script: #166534; --um-k-hook: #b91c1c; --um-k-board: #a16207;
+  --um-w-calls: #14532d; --um-w-feeds: #15803d; --um-w-triggers: #6d28d9; --um-w-state: #2f7d4b; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.12); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.10); --um-del-tx: #b91c1c; --um-mark: #bbf7d0;
+  --um-layer-1: #a16207; --um-layer-2: #0369a1; --um-layer-3: #15803d; --um-layer-4: #6d28d9; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #a16207; --um-layer-app: #0369a1; --um-layer-tech: #15803d; --um-layer-data: #6d28d9; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #166534; --um-medallion-gold: #a16207; --um-medallion-platinum: #0f766e;
+  --um-zone-1: #15803d; --um-zone-2: #0369a1; --um-zone-3: #6d28d9; --um-zone-4: #a16207;
+  --um-zone-genesis: #6d28d9; --um-zone-custom: #0369a1; --um-zone-product: #15803d; --um-zone-commodity: #166534;
+  --um-zone-public: #15803d; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #6d28d9;
+  --um-chart-1: #15803d; --um-chart-2: #0369a1; --um-chart-3: #6d28d9; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #a21caf; --um-chart-8: #a16207;
+  --um-sticky-1: #b45309; --um-sticky-2: #0369a1; --um-sticky-3: #15803d; --um-sticky-4: #a21caf; --um-sticky-5: #6d28d9; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
+  --um-sans: var(--um-mono);
+  color-scheme: light;
+}
 
 /* 6. blueprint-cad: engineering blueprint ground, crosshair/4px/16px ticks */
-[data-skin="blueprint-cad"], :host([data-skin="blueprint-cad"]) {
+[data-skin="blueprint-cad"], :host([data-skin="blueprint-cad"]),
+[data-skin="blueprint-cad"][data-theme="dark"], :root[data-theme="dark"] [data-skin="blueprint-cad"], html.dark [data-skin="blueprint-cad"],
+umlimator-map[theme="dark"][data-skin="blueprint-cad"], :host([data-skin="blueprint-cad"][theme="dark"]),
+:host-context(html[data-theme="dark"]):host([data-skin="blueprint-cad"]), :host-context(html.dark):host([data-skin="blueprint-cad"]) {
   --um-stage-bg: #0b2545; --um-bg: #0d2c52; --um-bg-2: #081c36; --um-panel: #10335e; --um-panel-2: #164075;
   --um-border: #2c629e; --um-border-2: #528bc9; --um-mask: #10335e; --um-chrome: rgba(13,44,82,.95);
-  --um-text: #eef5fc; --um-muted: #b0d0f0; --um-dim: #8bb4de; --um-arrow: #7dd3fc;
+  --um-text: #eef5fc; --um-muted: #b0d0f0; --um-dim: #8bb4de; --um-arrow: #7dd3fc; --um-edited: #fcd34d;
   --um-shadow: none; --um-dot: rgba(125,211,252,.22); --um-gridline: rgba(125,211,252,.14); --um-grid: rgba(125,211,252,.12);
   --um-accent: #7dd3fc; --um-accent-fg: #081c36; --um-lane: rgba(125,211,252,.04);
   --um-cyan: #7dd3fc; --um-green: #6ee7b7; --um-violet: #c4b5fd; --um-amber: #fcd34d; --um-rose: #fda4af; --um-orange: #fdba74; --um-slate: #b0d0f0; --um-fuchsia: #f9a8d4;
   --um-k-public: #7dd3fc; --um-k-lane: #5eead4; --um-k-ext: #c4b5fd; --um-k-verb: #f9a8d4; --um-k-script: #b0d0f0; --um-k-hook: #fda4af; --um-k-board: #fcd34d;
   --um-w-calls: #b0d0f0; --um-w-feeds: #7dd3fc; --um-w-triggers: #c4b5fd; --um-w-state: #8bb4de; --um-w-guard: #fda4af;
+  --um-add-bg: rgba(110,231,183,.14); --um-add-tx: #6ee7b7; --um-del-bg: rgba(253,164,175,.14); --um-del-tx: #fda4af; --um-mark: rgba(125,211,252,.26);
+  --um-layer-1: #fcd34d; --um-layer-2: #7dd3fc; --um-layer-3: #6ee7b7; --um-layer-4: #c4b5fd; --um-layer-5: #5eead4; --um-layer-6: #fda4af;
+  --um-layer-business: #fcd34d; --um-layer-app: #7dd3fc; --um-layer-tech: #6ee7b7; --um-layer-data: #c4b5fd; --um-layer-infra: #5eead4; --um-layer-sec: #fda4af;
+  --um-layer-1-f: color-mix(in srgb, var(--um-layer-1) 12%, var(--um-panel)); --um-layer-2-f: color-mix(in srgb, var(--um-layer-2) 12%, var(--um-panel)); --um-layer-3-f: color-mix(in srgb, var(--um-layer-3) 12%, var(--um-panel)); --um-layer-4-f: color-mix(in srgb, var(--um-layer-4) 12%, var(--um-panel)); --um-layer-5-f: color-mix(in srgb, var(--um-layer-5) 12%, var(--um-panel)); --um-layer-6-f: color-mix(in srgb, var(--um-layer-6) 12%, var(--um-panel));
+  --um-medallion-bronze: #fdba74; --um-medallion-silver: #b0d0f0; --um-medallion-gold: #fcd34d; --um-medallion-platinum: #7dd3fc;
+  --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 14%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 14%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 16%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 14%, var(--um-panel));
+  --um-zone-1: #7dd3fc; --um-zone-2: #6ee7b7; --um-zone-3: #c4b5fd; --um-zone-4: #fcd34d;
+  --um-zone-genesis: #c4b5fd; --um-zone-custom: #7dd3fc; --um-zone-product: #6ee7b7; --um-zone-commodity: #b0d0f0;
+  --um-zone-public: #7dd3fc; --um-zone-private: #5eead4; --um-zone-dmz: #fdba74; --um-zone-vpc: #c4b5fd;
+  --um-chart-1: #7dd3fc; --um-chart-2: #6ee7b7; --um-chart-3: #c4b5fd; --um-chart-4: #fdba74;
+  --um-chart-5: #fda4af; --um-chart-6: #5eead4; --um-chart-7: #f9a8d4; --um-chart-8: #fcd34d;
+  --um-sticky-1: #fcd34d; --um-sticky-2: #7dd3fc; --um-sticky-3: #6ee7b7; --um-sticky-4: #f9a8d4; --um-sticky-5: #c4b5fd; --um-sticky-6: #fdba74;
+  --um-sticky-yellow: #332c14; --um-sticky-blue: #143661; --um-sticky-green: #123638;
+  --um-sticky-pink: #361e3e; --um-sticky-purple: #262559; --um-sticky-orange: #38251c;
   --um-sans: var(--um-mono);
   color-scheme: dark;
+}
+[data-skin="blueprint-cad"][data-theme="light"], :root[data-theme="light"] [data-skin="blueprint-cad"],
+umlimator-map[theme="light"][data-skin="blueprint-cad"], :host([data-skin="blueprint-cad"][theme="light"]),
+:host-context(html[data-theme="light"]):host([data-skin="blueprint-cad"]) {
+  --um-stage-bg: #ebf3fc; --um-bg: #f4f8fd; --um-bg-2: #e3eefb; --um-panel: #ffffff; --um-panel-2: #e6f0fb;
+  --um-border: #9bc0e6; --um-border-2: #4e84bd; --um-mask: #ffffff; --um-chrome: rgba(244,248,253,.95);
+  --um-text: #091e3a; --um-muted: #1e4976; --um-dim: #336599; --um-arrow: #1e4976; --um-edited: #b45309;
+  --um-shadow: none; --um-dot: rgba(3,105,161,.20); --um-gridline: rgba(3,105,161,.10); --um-grid: rgba(3,105,161,.09);
+  --um-accent: #0369a1; --um-accent-fg: #ffffff; --um-lane: rgba(3,105,161,.04);
+  --um-cyan: #0369a1; --um-green: #15803d; --um-violet: #5b21b6; --um-amber: #a16207; --um-rose: #b91c1c; --um-orange: #c2410c; --um-slate: #1e4976; --um-fuchsia: #a21caf;
+  --um-k-public: #0369a1; --um-k-lane: #0f766e; --um-k-ext: #5b21b6; --um-k-verb: #a21caf; --um-k-script: #1e4976; --um-k-hook: #b91c1c; --um-k-board: #a16207;
+  --um-w-calls: #0f2f57; --um-w-feeds: #0369a1; --um-w-triggers: #5b21b6; --um-w-state: #336599; --um-w-guard: #b91c1c;
+  --um-add-bg: rgba(21,128,61,.10); --um-add-tx: #15803d; --um-del-bg: rgba(185,28,28,.08); --um-del-tx: #b91c1c; --um-mark: #bae6fd;
+  --um-layer-1: #a16207; --um-layer-2: #0369a1; --um-layer-3: #15803d; --um-layer-4: #5b21b6; --um-layer-5: #0f766e; --um-layer-6: #b91c1c;
+  --um-layer-business: #a16207; --um-layer-app: #0369a1; --um-layer-tech: #15803d; --um-layer-data: #5b21b6; --um-layer-infra: #0f766e; --um-layer-sec: #b91c1c;
+  --um-medallion-bronze: #9c5a25; --um-medallion-silver: #1e4976; --um-medallion-gold: #a16207; --um-medallion-platinum: #0f766e;
+  --um-zone-1: #0369a1; --um-zone-2: #15803d; --um-zone-3: #5b21b6; --um-zone-4: #a16207;
+  --um-zone-genesis: #5b21b6; --um-zone-custom: #0369a1; --um-zone-product: #15803d; --um-zone-commodity: #1e4976;
+  --um-zone-public: #0369a1; --um-zone-private: #0f766e; --um-zone-dmz: #c2410c; --um-zone-vpc: #5b21b6;
+  --um-chart-1: #0369a1; --um-chart-2: #15803d; --um-chart-3: #5b21b6; --um-chart-4: #c2410c;
+  --um-chart-5: #b91c1c; --um-chart-6: #0f766e; --um-chart-7: #a21caf; --um-chart-8: #a16207;
+  --um-sticky-1: #b45309; --um-sticky-2: #0369a1; --um-sticky-3: #15803d; --um-sticky-4: #a21caf; --um-sticky-5: #5b21b6; --um-sticky-6: #c2410c;
+  --um-sticky-yellow: #fef3c7; --um-sticky-blue: #dbeafe; --um-sticky-green: #dcfce7;
+  --um-sticky-pink: #fce7f3; --um-sticky-purple: #ede9fe; --um-sticky-orange: #ffedd5;
+  --um-sans: var(--um-mono);
+  color-scheme: light;
 }

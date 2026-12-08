@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "Growth & capacity causal loop",
+ "root": "causal-loop",
+ "nodes": [
+  {
+   "id": "v1",
+   "type": "strat.Variable",
+   "label": "Traffic",
+   "props": { "tone": "cyan", "weight": 3 }
+  },
+  {
+   "id": "v2",
+   "type": "strat.Variable",
+   "label": "Signups",
+   "props": { "tone": "green", "weight": 2 }
+  },
+  {
+   "id": "v3",
+   "type": "strat.Variable",
+   "label": "Retention",
+   "props": { "tone": "violet", "weight": 4 }
+  },
+  {
+   "id": "v4",
+   "type": "strat.Variable",
+   "label": "Referrals",
+   "props": { "tone": "amber", "weight": 3 }
+  },
+  {
+   "id": "v5",
+   "type": "strat.Variable",
+   "label": "Support Load",
+   "props": { "tone": "rose", "weight": 2 }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "strat.Reinforce",
+   "from": "v1",
+   "to": "v2",
+   "props": { "polarity": "+" }
+  },
+  {
+   "id": "e2",
+   "type": "strat.Reinforce",
+   "from": "v2",
+   "to": "v3",
+   "props": { "polarity": "+", "delay": true }
+  },
+  {
+   "id": "e3",
+   "type": "strat.Reinforce",
+   "from": "v3",
+   "to": "v4",
+   "props": { "polarity": "+" }
+  },
+  {
+   "id": "e4",
+   "type": "strat.Reinforce",
+   "from": "v4",
+   "to": "v1",
+   "props": { "polarity": "+" }
+  },
+  {
+   "id": "e5",
+   "type": "strat.Balance",
+   "from": "v2",
+   "to": "v5",
+   "props": { "polarity": "+" }
+  },
+  {
+   "id": "e6",
+   "type": "strat.Balance",
+   "from": "v5",
+   "to": "v3",
+   "props": { "polarity": "-" }
+  }
+ ],
+ "views": [
+  {
+   "id": "causal-loop",
+   "title": "Growth & capacity causal loop",
+   "diagram": "strat.causal-loop",
+   "nodeIds": ["v1", "v2", "v5", "v3", "v4"]
+  }
+ ]
+}

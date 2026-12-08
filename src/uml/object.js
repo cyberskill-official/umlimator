@@ -597,6 +597,70 @@ const obEdgeIdx = umlViewMemo((model, view) => {
   for (const e of OB_ARR(view && view.edges)) if (OB_OBJ(e) && !Number.isNaN(e.id) && !byId.has(e.id)) byId.set(e.id, e);
   return byId;
 });
+const OB_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'topology-pulse',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, _geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t);
+      const nodes = [...svg.querySelectorAll('.node')];
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, nodes.length)));
+      nodes.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.52';
+      });
+    },
+  };
+})();
 const OBJECT_TYPE = registerDiagramType('uml.object', {
   untyped: 'Instance specification', // an element of no type (or ""): an instance, as named (audit 30)
   untypedAs: x => (isInstance(x) ? 'uml.InstanceSpecification' : null), // and of no UML kind: edited as an instance, its Classifier field (audit 30)
@@ -622,6 +686,7 @@ const OBJECT_TYPE = registerDiagramType('uml.object', {
   // a link's text as drawn, for the PDF's Lines table: its «stereotypes» and its name, else its association's (audit 21)
   text: (model, view, id) => { const e = obEdgeIdx(model, view).get(id); return e && e.type === 'uml.Link' ? linkText(e) || null : null; },
   edits: { rename: obRename, connect: obConnect, field: obField, owner: classOwner },
+  motion: OB_MOTION,
 });
 
 export { OBJECT_TYPE, OBJECT_RULES, obRename, obConnect, obField, parseSlot, printSlot, slotEdit, objectProblems, objectDescribe };

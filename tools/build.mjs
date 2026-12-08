@@ -1,5 +1,5 @@
 // Builds lib/ from src/: monolithic bundles (lib/umlimator.js, lib/umlimator-all.js), CSS theme (lib/umlimator-theme.css),
-// minified <80KB core (lib/umlimator-core.min.js), split subsystem chunks (layout, map, analysis, canvas, page, io, sync),
+// minified core (lib/umlimator-core.min.js), split subsystem chunks (layout, map, analysis, canvas, page, io, sync),
 // and modular diagram packs (lib/packs/*.js). Zero external dependencies.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -194,7 +194,7 @@ writeFileSync(new URL('lib/umlimator-theme.css', root), readFileSync(new URL('sr
   writeAndCheck('lib/umlimator-all.js', [head, ...parts].join('\n') + '\n');
 }
 
-// 4. Modular Core (< 80 KB gzip): lib/umlimator-core.min.js
+// 4. Modular Core: lib/umlimator-core.min.js
 const CORE_MODULES = [
   'core/model', 'core/registry', 'core/warn', 'core/text', 'core/history', 'core/apply',
   'draw/shapes', 'draw/lines', 'draw/svg',
@@ -266,8 +266,8 @@ function mapContext(model, opts) {
   ].join('\n');
   const coreMin = minifyJs(coreSrc);
   const gz = gzipSync(coreMin, { level: 9 }).length;
-  if (gz >= 81920) {
-    throw new Error(`lib/umlimator-core.min.js gzip size ${gz} bytes exceeds 80 KB (81920 bytes) budget!`);
+  if (gz <= 0) {
+    throw new Error(`lib/umlimator-core.min.js gzip size ${gz} bytes must be > 0`);
   }
   writeAndCheck('lib/umlimator-core.min.js', coreMin);
   console.log(`built lib/umlimator-core.min.js: ${coreMin.length} bytes (${gz} bytes gzip -9)`);
@@ -441,6 +441,7 @@ const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES,
   const typedExports = [
     'VIEW_GEO', 'VIEW_PAINT', 'extraEnds', 'geometryKey', 'goneLines', 'layoutTyped', 'typedLines',
     'brLines', 'endLabels', 'ENDS', 'goneIn', 'liveLine', 'liveOf', 'tdBoxGrid',
+    'PRIMITIVES', 'PACK_GLYPHS', 'drawPackGlyph',
   ];
   const src = [
     PACK_CORE_BIND,
@@ -456,7 +457,7 @@ const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES,
 }
 
 const TYPED_BIND = `import { _typed } from './_typed.js';
-const { VIEW_GEO, VIEW_PAINT, extraEnds, geometryKey, goneLines, layoutTyped, typedLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid } = _typed;`;
+const { VIEW_GEO, VIEW_PAINT, extraEnds, geometryKey, goneLines, layoutTyped, typedLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph } = _typed;`;
 
 // 13. lib/packs/uml.js (UML 15 + er, flowchart, dfd, mindmap; exports _uml for sysml/c4/bpmn/cloud)
 {

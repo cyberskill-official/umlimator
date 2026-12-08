@@ -1,0 +1,40 @@
+{
+ "schemaVersion": 2,
+ "title": "Reliability engineering pyramid",
+ "root": "pyramid",
+ "nodes": [
+  {
+   "id": "t1",
+   "type": "strat.Tier",
+   "label": "Product Innovation",
+   "props": { "level": 0, "pct": 10, "tone": "violet" }
+  },
+  {
+   "id": "t2",
+   "type": "strat.Tier",
+   "label": "Capacity & Chaos Testing",
+   "props": { "level": 1, "pct": 20, "tone": "cyan" }
+  },
+  {
+   "id": "t3",
+   "type": "strat.Tier",
+   "label": "Incident Response & Postmortems",
+   "props": { "level": 2, "pct": 30, "tone": "green" }
+  },
+  {
+   "id": "t4",
+   "type": "strat.Tier",
+   "label": "Monitoring, SLOs & Telemetry",
+   "props": { "level": 3, "pct": 40, "tone": "amber" }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "pyramid",
+   "title": "Reliability engineering hierarchy",
+   "diagram": "strat.pyramid",
+   "nodeIds": ["t1", "t2", "t3", "t4"]
+  }
+ ]
+}

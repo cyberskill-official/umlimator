@@ -147,7 +147,7 @@ pageClass: gallery-page
 </article>
 <article class="ex-variant" id="view-er-schema">
 <h3><a href="/umlimator/examples/bookshop-atlas.html#view=er-schema" target="_self">Bookshop schema</a></h3>
-<p class="ex-sub"><a href="../types/er.html">Entity-relationship</a></p>
+<p class="ex-sub"><a href="../types/er.html">Conceptual &amp; logical ER</a></p>
 <p>The bookshop's database: customer, order, order_line, book, author, book_author and payment, with their keys and cardinalities.</p>
 </article>
 <article class="ex-variant" id="view-dfd-level-1">

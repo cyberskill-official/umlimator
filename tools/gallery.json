@@ -220,6 +220,10 @@
   "strat-polar": "A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)",
   "strat-journey": "A user journey map across Discovery, Checkout and Delivery showing a negative pain point at 3DS Challenge",
   "strat-story-map": "A user story map organizing Author Filter, Stripe Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
+  "strat-causal-loop": "A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing and balancing feedback arcs",
+  "strat-venn": "A three-set Venn diagram intersecting Developer Experience, Reliability & Security and Cost Governance",
+  "strat-pyramid": "A four-tier reliability engineering pyramid from Monitoring, SLOs & Telemetry up to Product Innovation",
+  "strat-funnel": "A five-stage checkout conversion funnel from Storefront Visits (100%) down to Paid Orders (11%) with drop-off rates",
   "strat-loop-venn-pyramid": "A causal flywheel loop connecting Traffic, Signups, Retention and Referrals",
   "org-chart": "An org chart rooted at CEO Ada Lovelace with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
   "org-tree": "A balanced N-ary tree rooted at Platform branching to Core (Model, Registry), Layout and Packs",
@@ -322,47 +326,136 @@
    }
   ]
  },
- "packFamilies": [
+ "domains": [
   {
-   "id": "ea",
-   "name": "Enterprise architecture",
-   "text": "ArchiMate 3.2, capability heatmaps, IT landscapes, modernization deltas, control stacks and RBAC matrices.",
+   "id": "software-enterprise-architecture",
+   "name": "Software & Enterprise Architecture",
+   "text": "Layered [maps](../atlas/bookshop.md#view-overview) (atlas/docs), C4 architecture views, ArchiMate 3.2, capability heatmaps, IT landscapes and modernization deltas.",
    "types": [
+    "c4",
     "ea-archimate",
     "ea-capability-map",
     "ea-it-state",
-    "ea-arch-delta",
-    "ea-control-stack",
-    "ea-rbac-matrix"
+    "ea-arch-delta"
    ]
   },
   {
-   "id": "sec",
-   "name": "Security and infrastructure",
-   "text": "STRIDE threat models, Kubernetes topologies, VPC networks and datacenter rack elevations.",
+   "id": "uml",
+   "name": "UML (Unified Modeling Language)",
+   "text": "All 15 UML 2.5.1 diagrams across Structure (class, object, package, composite structure, component, deployment, profile) and Behaviour (use case, activity, state machine, sequence, communication, interaction overview, timing, information flow).",
+   "groups": [
+    {
+     "name": "Structure",
+     "types": [
+      "uml-class",
+      "uml-object",
+      "uml-package",
+      "uml-composite-structure",
+      "uml-component",
+      "uml-deployment",
+      "uml-profile"
+     ]
+    },
+    {
+     "name": "Behaviour",
+     "types": [
+      "uml-use-case",
+      "uml-activity",
+      "uml-state-machine",
+      "uml-sequence",
+      "uml-communication",
+      "uml-interaction-overview",
+      "uml-timing",
+      "uml-information-flow"
+     ]
+    }
+   ],
    "types": [
-    "sec-threat-model",
+    "uml-class",
+    "uml-object",
+    "uml-package",
+    "uml-composite-structure",
+    "uml-component",
+    "uml-deployment",
+    "uml-profile",
+    "uml-use-case",
+    "uml-activity",
+    "uml-state-machine",
+    "uml-sequence",
+    "uml-communication",
+    "uml-interaction-overview",
+    "uml-timing",
+    "uml-information-flow"
+   ]
+  },
+  {
+   "id": "sysml",
+   "name": "Systems Engineering (SysML)",
+   "text": "SysML v1.7 requirements, block definition, internal block and parametric diagrams alongside SysML v2 KerML models.",
+   "types": [
+    "sysml-requirement",
+    "sysml-block-definition",
+    "sysml-internal-block",
+    "sysml-parametric",
+    "sysml-v2"
+   ]
+  },
+  {
+   "id": "cloud-infra-network",
+   "name": "Cloud, Infrastructure & Network",
+   "text": "AWS, Google Cloud and Azure architectures (with vendor service icons when fetched via [Icons and icon packs](../use/icon-packs.md)), Kubernetes topologies, VPC networks and datacenter rack elevations.",
+   "types": [
+    "aws",
+    "gcp",
+    "azure",
     "infra-k8s",
     "infra-network",
     "infra-rack"
    ]
   },
   {
-   "id": "data",
-   "name": "Data and eventing",
-   "text": "Lakehouse medallion pipelines, data products, physical SQL schemas, event modeling and event storming.",
+   "id": "security-risk-governance",
+   "name": "Security, Risk & Governance",
+   "text": "STRIDE threat models, layered compliance control stacks and role-based access matrices.",
    "types": [
+    "sec-threat-model",
+    "ea-control-stack",
+    "ea-rbac-matrix"
+   ]
+  },
+  {
+   "id": "data-modeling-eventing",
+   "name": "Data, Modeling & Eventing",
+   "text": "Conceptual & logical Crow's Foot ER models (`er`), physical SQL DDL schemas (`data.db-schema`), data flow diagrams, lakehouse medallion pipelines, data product hubs, event modeling and event storming.",
+   "types": [
+    "er",
+    "data-db-schema",
+    "dfd",
     "data-medallion",
     "data-dp-integration",
-    "data-db-schema",
     "data-event-modeling",
     "data-event-storming"
    ]
   },
   {
-   "id": "charts",
-   "name": "Quantitative and BI charts",
-   "text": "Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall and unit-grid charts.",
+   "id": "process-operations-delivery",
+   "name": "Process, Operations & Delivery",
+   "text": "BPMN 2.0.2 processes, flowcharts, cross-functional swimlanes, service blueprints, SOPs, Gantt schedules, PERT/CPM networks and Kanban WIP boards.",
+   "types": [
+    "bpmn",
+    "flowchart",
+    "ops-swimlane",
+    "ops-service-blueprint",
+    "ops-procedure",
+    "ops-gantt",
+    "ops-schedule-network",
+    "ops-kanban"
+   ]
+  },
+  {
+   "id": "quantitative-bi-charts",
+   "name": "Quantitative & BI Charts",
+   "text": "Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall, unit-grid, radar/spider and polar lollipop charts.",
    "types": [
     "chart-sankey",
     "chart-bar",
@@ -371,50 +464,61 @@
     "chart-heatmap",
     "chart-treemap",
     "chart-waterfall",
-    "chart-unit-grid"
+    "chart-unit-grid",
+    "strat-radar",
+    "strat-polar"
    ]
   },
   {
-   "id": "ops",
-   "name": "Process and operations",
-   "text": "Cross-functional swimlanes, service blueprints, Gantt charts, PERT/CPM networks, Kanban boards and SOPs.",
-   "types": [
-    "ops-swimlane",
-    "ops-service-blueprint",
-    "ops-gantt",
-    "ops-schedule-network",
-    "ops-kanban",
-    "ops-procedure"
-   ]
-  },
-  {
-   "id": "strategy",
-   "name": "Strategy and product",
-   "text": "Wardley maps, 2x2 quadrants, radar and polar charts, user journeys, story maps and loop/venn/pyramid models.",
+   "id": "strategy-product-frameworks",
+   "name": "Strategy, Product & Frameworks",
+   "text": "Wardley maps, 2x2 quadrants, user journeys, user story maps, causal loops, Venn diagrams, pyramids and conversion funnels (plus the backward-compatible [Loop / Venn / Pyramid alias](./strat-loop-venn-pyramid.md)).",
    "types": [
     "strat-wardley",
     "strat-quadrant",
-    "strat-radar",
-    "strat-polar",
     "strat-journey",
     "strat-story-map",
-    "strat-loop-venn-pyramid"
+    "strat-causal-loop",
+    "strat-venn",
+    "strat-pyramid",
+    "strat-funnel"
    ]
   },
   {
-   "id": "org",
-   "name": "Organization and hierarchy",
-   "text": "Org charts, N-ary balanced trees and nested concentric scopes.",
+   "id": "organization-thinking-editorial",
+   "name": "Organization, Thinking & Editorial",
+   "text": "Org charts, N-ary balanced trees, nested concentric scopes, mindmaps, editorial timelines, Ishikawa fishbone diagrams and freeform whiteboards.",
    "types": [
     "org-chart",
     "org-tree",
-    "org-nested"
+    "org-nested",
+    "mindmap",
+    "ed-timeline",
+    "ed-fishbone",
+    "ed-freeform"
    ]
   },
   {
-   "id": "tech",
-   "name": "Protocol and hardware",
-   "text": "Git commit graphs, module dependency graphs, packet bitfields, WaveDrom timing and WireViz harnesses.",
+   "id": "code-protocols-hardware",
+   "name": "Code, Protocols & Hardware",
+   "text": "Software Code (git commit graphs, module dependency graphs) and Hardware & Protocols (packet bitfields, WaveDrom timing waveforms, WireViz cable harnesses).",
+   "groups": [
+    {
+     "name": "Software Code",
+     "types": [
+      "tech-git-graph",
+      "tech-dependency"
+     ]
+    },
+    {
+     "name": "Hardware & Protocols",
+     "types": [
+      "tech-packet",
+      "tech-wavedrom",
+      "tech-wireviz"
+     ]
+    }
+   ],
    "types": [
     "tech-git-graph",
     "tech-dependency",
@@ -424,24 +528,13 @@
    ]
   },
   {
-   "id": "sci",
-   "name": "Scientific and engineering",
+   "id": "science-bio-3d",
+   "name": "Science, Bio & 3D Technical",
    "text": "SBGN biological pathways, axonometric isometric stacks and exploded subsystem views.",
    "types": [
     "sci-sbgn",
     "sci-axonometric",
     "sci-exploded"
-   ]
-  },
-  {
-   "id": "editorial-sysml2",
-   "name": "Editorial and SysML v2",
-   "text": "Editorial timelines, Ishikawa fishbone diagrams, freeform whiteboards and SysML v2 KerML traceability.",
-   "types": [
-    "ed-timeline",
-    "ed-fishbone",
-    "ed-freeform",
-    "sysml-v2"
    ]
   }
  ],
@@ -609,10 +702,10 @@
    ]
   },
   "data-db-schema": {
-   "name": "Physical DB schema",
-   "text": "Physical SQL tables, columns, indexes, constraints and foreign keys.",
-   "title": "Physical database schema",
-   "intro": "A physical PostgreSQL schema for customers and orders with primary keys, unique btree indexes and typed foreign-key references.",
+   "name": "Physical SQL schema",
+   "text": "Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual & logical ER for Crow's Foot modeling).",
+   "title": "Physical SQL database schema",
+   "intro": "A physical PostgreSQL DDL schema for customers and orders with primary keys, unique btree indexes and row-level typed foreign-key references (distinct from conceptual & logical `er` modeling).",
    "main": "db-schema",
    "alternatives": [],
    "shows": [
@@ -911,25 +1004,57 @@
     "Story point badges and cross-story Dependency edge"
    ]
   },
-  "strat-loop-venn-pyramid": {
-   "name": "Loop / Venn / Pyramid",
-   "text": "Causal flywheel loops, Venn overlaps and tiered pyramids.",
-   "title": "Loop / Venn / Pyramid diagram",
-   "intro": "A growth flywheel loop connecting Traffic, Signups, Retention and Referrals, with a pyramid alternative.",
-   "main": "lvp-loop",
-   "alternatives": [
-    {
-     "view": "lvp-pyramid",
-     "setting": "Alternative mode (Growth tiers (pyramid)) on the same elements and relationships."
-    }
-   ],
+  "strat-causal-loop": {
+   "name": "Causal loop",
+   "text": "System-dynamics causal loops and growth flywheels with polarity and delays.",
+   "title": "Causal loop / flywheel diagram",
+   "intro": "A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing (+) and balancing (-) arcs and a delay mark.",
+   "main": "causal-loop",
+   "alternatives": [],
    "shows": [
-    "Circular flywheel layout in loop mode",
-    "Reinforcing edges around the cycle",
-    "Pyramid mode alternative on the same nodes"
-   ],
-   "issues": 9,
-   "why": "Pack layout check reports 9 geometric note(s) on this multi-element example (view lvp-pyramid: edges Traffic→Signups and Referrals→Traffic share a line)."
+    "Orbital causal loop layout with unboxed variable labels",
+    "Reinforcing (+) and balancing (-) curved feedback arcs with polarity badges",
+    "Delay (||) marker on delayed signup-to-retention feedback and center loop badge"
+   ]
+  },
+  "strat-venn": {
+   "name": "Venn diagram",
+   "text": "Overlapping translucent set circles for domain intersections.",
+   "title": "Venn diagram",
+   "intro": "A three-set Venn diagram intersecting Developer Experience, Reliability & Security and Cost Governance.",
+   "main": "venn",
+   "alternatives": [],
+   "shows": [
+    "Overlapping translucent set circles colored with var(--um-*) tokens",
+    "Unboxed centered set labels without outer boxes",
+    "Three-way overlap geometry across Developer Experience, Reliability and Cost"
+   ]
+  },
+  "strat-pyramid": {
+   "name": "Pyramid diagram",
+   "text": "Stacked hierarchy and maturity pyramids with percentage tiers.",
+   "title": "Pyramid diagram",
+   "intro": "A four-tier reliability engineering hierarchy from foundational Monitoring, SLOs & Telemetry up to Product Innovation.",
+   "main": "pyramid",
+   "alternatives": [],
+   "shows": [
+    "Stacked trapezoid pyramid tiers expanding from apex to base",
+    "Inline tier labels and percentages with side leader callout on narrow apex",
+    "Ordered hierarchy from Monitoring & Telemetry to Product Innovation"
+   ]
+  },
+  "strat-funnel": {
+   "name": "Conversion funnel",
+   "text": "Inverted conversion funnels with stage values and drop-off percentages.",
+   "title": "Conversion funnel diagram",
+   "intro": "A five-stage bookshop checkout funnel tracking Storefront Visits through Product Views, Add to Cart and Checkout Started to Paid Orders.",
+   "main": "funnel",
+   "alternatives": [],
+   "shows": [
+    "Inverted trapezoid funnel stages narrowing from Visits to Paid Orders",
+    "Stage conversion percentage labels inside each tier",
+    "Automatic stage-to-stage drop-off conversion pills between funnel necks"
+   ]
   },
   "org-chart": {
    "name": "Org chart",

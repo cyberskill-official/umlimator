@@ -633,6 +633,74 @@ function rqViewMemo(make) {
 const rqWordIdx = rqModelMemo(m => rqIndex(m)), rqViewIdx = rqViewMemo((m, v) => rqIndex(m, v));
 
 const RQ_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+const RQ_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.family, .node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((i * 24) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.58 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node, .family').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.id === tid || d.family === tid)) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), byId = (geo && geo.byId) || {};
+      if (u >= 0.999) {
+        svg.querySelectorAll('.family, .node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const ordered = [...svg.querySelectorAll('.node')].sort((a, b) => {
+        const na = byId[/** @type {SVGElement} */ (a).dataset?.id], nb = byId[/** @type {SVGElement} */ (b).dataset?.id];
+        return ((na && na.y) || 0) - ((nb && nb.y) || 0) || ((na && na.x) || 0) - ((nb && nb.x) || 0);
+      });
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, ordered.length)));
+      ordered.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.22';
+      });
+    },
+  };
+})();
 const RQ_TYPE = registerDiagramType('sysml.requirement', {
   title: 'requirement diagram',
   // the kinds of line it draws: any other a view lists is not drawn, which validate() says (src/core/model.js, audit 28)
@@ -656,6 +724,7 @@ const RQ_TYPE = registerDiagramType('sysml.requirement', {
   rows: (model, view, id) => { const I = rqViewIdx(model, view), x = I.at.get(id); if (!x || ![RQ, RQ_TC, 'sysml.Block'].includes(x.type)) return null; const p = RQ_PROPS(x);
     return [...[['id', p.reqId], ['text', p.text], ['risk', p.risk], ['verify method', p.verifyMethod]].filter(([, v]) => RQ_HAS(v)).map(([k, v]) => `${k}: ${v}`), ...rqSays(I, id)]; },
   text: (model, view, id) => { const e = rqViewIdx(model, view).at.get(id); return e && Object.hasOwn(RQ_REL, e.type) ? rqLabel(e) : null; },
+  motion: RQ_MOTION,
 });
 
 export { RQ_TYPE, RQ_RULES, rqGeo, rqProblems, rqDescribe, rqAdd, rqConnect, rqRename, rqRemove, rqOwner, rqOwners, rqWrap, rqRank };

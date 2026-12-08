@@ -2,6 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
+import { PRIMITIVES } from '../typed/draw.js';
 
 /* ---------- Quantitative & BI Charts Pack (umlimator/charts) ----------
    Registers 8 chart diagram types:
@@ -109,16 +110,138 @@ function chEdits(defaultNode, defaultProps, defaultLine = null) {
   };
 }
 
+const chClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+function chRrect(x, y, w, h, r) {
+  const [a, b, c, d] = Array.isArray(r) ? r : [r, r, r, r];
+  const mx = Math.min(w / 2, h / 2);
+  const ra = chClamp(a, 0, mx), rb = chClamp(b, 0, mx), rc = chClamp(c, 0, mx), rd = chClamp(d, 0, mx);
+  const A = (q, X, Y) => (q > 0 ? `A${r2(q)} ${r2(q)} 0 0 1 ${r2(X)} ${r2(Y)}` : '');
+  return `M${r2(x + ra)} ${r2(y)}H${r2(x + w - rb)}${A(rb, x + w, y + rb)}V${r2(y + h - rc)}${A(rc, x + w - rc, y + h)}H${r2(x + rd)}${A(rd, x, y + h - rd)}V${r2(y + ra)}${A(ra, x + ra, y)}Z`;
+}
+function chScatterPath(kind, cx, cy, r) {
+  if (kind === 'square') {
+    const s = r2(r * 0.86);
+    return `M${r2(cx - s)} ${r2(cy - s)}H${r2(cx + s)}V${r2(cy + s)}H${r2(cx - s)}Z`;
+  }
+  if (kind === 'diamond') {
+    const d = r2(r * 1.12);
+    return `M${r2(cx)} ${r2(cy - d)}L${r2(cx + d)} ${r2(cy)}L${r2(cx)} ${r2(cy + d)}L${r2(cx - d)} ${r2(cy)}Z`;
+  }
+  if (kind === 'triangle') {
+    const h = r2(r * 1.18), s = r2(r * 1.05);
+    return `M${r2(cx)} ${r2(cy - h)}L${r2(cx + s)} ${r2(cy + h * 0.78)}H${r2(cx - s)}Z`;
+  }
+  return `M${r2(cx - r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx + r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx - r)} ${r2(cy)}Z`;
+}
+
+const chM_clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const chM_sty = (el, k, v) => { if (el && 'style' in el) /** @type {any} */ (el).style[k] = v; };
+const chM_waapi = (el, frames, opts) => (el && typeof el.animate === 'function' ? el.animate(frames, opts) : null);
+function chM_enter(svg, opts, duration = 420) {
+  if (!svg || (opts && (opts.still || opts.seekMode))) return [];
+  const anims = [];
+  svg.querySelectorAll('.node,.family').forEach((el, i) => {
+    const a = chM_waapi(el, [{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration, delay: Math.min(i * 22, 320), easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  return anims;
+}
+function chM_syncParticles(svg, paths, ribbons, u, show) {
+  if (!svg || !svg.ownerDocument || typeof svg.ownerDocument.createElementNS !== 'function') return;
+  let layer = svg.querySelector('.chart-sankey-particles');
+  if (!show) { if (layer && layer.parentNode) layer.parentNode.removeChild(layer); return; }
+  const ns = 'http://www.w3.org/2000/svg';
+  if (!layer) {
+    layer = svg.ownerDocument.createElementNS(ns, 'g');
+    layer.setAttribute('class', 'um-trip chart-sankey-particles');
+    layer.setAttribute('aria-hidden', 'true');
+    svg.appendChild(layer);
+  }
+  const want = paths.length * 2;
+  while (layer.children.length < want) {
+    const c = svg.ownerDocument.createElementNS(ns, 'circle');
+    c.setAttribute('r', '2.8');
+    c.setAttribute('fill', 'var(--um-accent)');
+    layer.appendChild(c);
+  }
+  while (layer.children.length > want && layer.lastChild) layer.removeChild(layer.lastChild);
+  for (let pi = 0; pi < paths.length; pi++) {
+    const p = paths[pi], rib = ribbons[pi];
+    for (let k = 0; k < 2; k++) {
+      const c = layer.children[pi * 2 + k];
+      const raw = u * 1.4 - k * 0.25 - (pi % 3) * 0.06;
+      const phase = ((raw % 1) + 1) % 1;
+      if (p && typeof /** @type {any} */ (p).getTotalLength === 'function') {
+        const len = /** @type {any} */ (p).getTotalLength();
+        const pt = len > 0 ? /** @type {any} */ (p).getPointAtLength(phase * len * 0.48) : null;
+        if (pt) { c.setAttribute('cx', String(r2(pt.x))); c.setAttribute('cy', String(r2(pt.y))); }
+      } else if (rib && rib.p1 && rib.p2) {
+        const [x0, y0] = rib.p1, [x3, y3] = rib.p2;
+        const m = 1 - phase;
+        const c1 = rib.down ? [x0, (y0 + y3) / 2] : [(x0 + x3) / 2, y0];
+        const c2 = rib.down ? [x3, (y0 + y3) / 2] : [(x0 + x3) / 2, y3];
+        const cx = m * m * m * x0 + 3 * m * m * phase * c1[0] + 3 * m * phase * phase * c2[0] + phase * phase * phase * x3;
+        const cy = m * m * m * y0 + 3 * m * m * phase * c1[1] + 3 * m * phase * phase * c2[1] + phase * phase * phase * y3;
+        c.setAttribute('cx', String(r2(cx)));
+        c.setAttribute('cy', String(r2(cy)));
+      } else if (rib) {
+        c.setAttribute('cx', String(r2(rib.lx)));
+        c.setAttribute('cy', String(r2(rib.ly)));
+      }
+      chM_sty(c, 'opacity', String(r2(Math.sin(phase * Math.PI) * 0.9 + 0.1)));
+    }
+  }
+}
+function chM_focusInteract(svg, _geo, targetId, active) {
+  if (!svg) return;
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    el.classList.toggle('um-wave', Boolean(active && targetId && id === targetId));
+    chM_sty(el, 'opacity', !active || !targetId ? '' : (id === targetId ? '1' : '0.35'));
+  });
+}
+
 SHAPE['chart-rect'] = {
   draw(n) {
     const { x, y, w, h } = n;
     const col = n.colorVar || 'var(--um-accent)';
     const fill = n.fillVar || `color-mix(in srgb, ${col} 22%, var(--um-panel))`;
-    return `<g class="node chart-rect" data-id="${esc(n.id)}" data-shape="chart-rect" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
-      + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${n.rx ?? 3}" class="n-mask"/>`
-      + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${n.rx ?? 3}" class="n-body" fill="${fill}" stroke="${col}"/>`
+    const rSpec = n.barDir === 'up' ? [6, 6, 0, 0] : n.barDir === 'right' ? [0, 6, 6, 0] : (n.rx ?? 3);
+    const bodyPath = Array.isArray(rSpec) ? chRrect(x, y, w, h, rSpec) : null;
+    const maskEl = bodyPath
+      ? `<path d="${bodyPath}" class="n-mask"/>`
+      : `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rSpec}" class="n-mask"/>`;
+    const bodyEl = bodyPath
+      ? `<path d="${bodyPath}" class="n-body" fill="${fill}" stroke="${col}"/>`
+      : `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${rSpec}" class="n-body" fill="${fill}" stroke="${col}"/>`;
+    let accentEl = '';
+    if (n.sankeyRail) {
+      accentEl = n.sankeyRail === 'horiz'
+        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`
+        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+    } else if (n.barDir === 'up') {
+      accentEl = `<path d="M${r2(x + 2)} ${r2(y + 1.5)}H${r2(x + w - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
+    } else if (n.barDir === 'right') {
+      accentEl = `<path d="M${r2(x + w - 1.5)} ${r2(y + 2)}V${r2(y + h - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
+    } else if (n.tileDepth != null) {
+      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(5, h * 0.22))}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none" opacity="0.7"/>`;
+    } else if (n.wfKind) {
+      const capY = n.wfKind === 'decrease' ? y + h - 1.5 : y + 1.5;
+      accentEl = `<path d="M${r2(x + 1.5)} ${r2(capY)}H${r2(x + w - 1.5)}" class="n-det n-accent" stroke="${col}" stroke-width="2.4"/>`;
+    } else if (n.unitCard) {
+      accentEl = `<rect x="${r2(x + 2)}" y="${r2(y + 4)}" width="4" height="${r2(Math.max(4, h - 8))}" rx="2" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+    } else {
+      accentEl = `<path d="M${r2(x + 4)} ${r2(y + 2)}H${r2(x + w - 4)}" class="n-det n-accent" stroke="${col}" stroke-width="1.6"/>`;
+    }
+    const dataAttrs = (n.rowKey != null ? ` data-row="${esc(n.rowKey)}"` : '') + (n.colKey != null ? ` data-col="${esc(n.colKey)}"` : '');
+    const subEl = n.subLabel && w >= 42 && h >= 32
+      ? `<text x="${r2(n.tx ?? x + w / 2)}" y="${r2((n.ty ?? y + h / 2) + 12)}" text-anchor="${n.anchor || 'middle'}" class="n-sub" fill="var(--um-muted)" style="font:500 9px var(--um-mono, monospace)">${esc(fit(n.subLabel, 9, Math.max(12, w - 10)))}</text>`
+      : '';
+    const textY = n.subLabel && w >= 42 && h >= 32 ? (n.ty ?? y + h / 2) - 2 : (n.ty ?? y + h / 2 + 4);
+    return `<g class="node chart-rect" data-id="${esc(n.id)}" data-shape="chart-rect"${dataAttrs} tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
+      + maskEl + bodyEl + accentEl
       + (n.innerSvg || '')
-      + (n.showText !== false && w >= 28 && h >= 14 ? `<text x="${r2(n.tx ?? x + w / 2)}" y="${r2(n.ty ?? y + h / 2 + 4)}" text-anchor="${n.anchor || 'middle'}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 ${n.px || 10.5}px var(--um-sans, sans-serif)">${esc(fit(labelOr(n.display, elName(n)), n.px || 10.5, Math.max(12, w - 8)))}</text>` : '')
+      + (n.showText !== false && w >= 28 && h >= 14 ? `<text x="${r2(n.tx ?? x + w / 2)}" y="${r2(textY)}" text-anchor="${n.anchor || 'middle'}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 ${n.px || 10.5}px var(--um-sans, sans-serif)">${esc(fit(labelOr(n.display, elName(n)), n.px || 10.5, Math.max(12, w - 8)))}</text>${subEl}` : '')
       + `</g>`;
   },
 };
@@ -127,18 +250,39 @@ SHAPE['chart-dot'] = {
   draw(n) {
     const cx = n.x + n.w / 2, cy = n.y + n.h / 2, r = Math.min(n.w, n.h) / 2;
     const col = n.colorVar || 'var(--um-accent)';
+    const mk = n.markerKind || 'circle';
+    const outer = chScatterPath(n.bubble ? 'circle' : mk, cx, cy, r);
+    const fill = n.bubble ? `color-mix(in srgb, ${col} 20%, transparent)` : `color-mix(in srgb, ${col} 28%, var(--um-panel))`;
+    let accent = '';
+    if (n.bubble) {
+      const innerR = Math.max(3.5, Math.min(6, r * 0.45));
+      accent = `<path d="${chScatterPath(mk, cx, cy, innerR)}" class="n-det n-accent" fill="${col}" stroke="var(--um-stage-bg)" stroke-width="1"/>`;
+    } else if (n.innerCut) {
+      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(2, r * 0.44))}" class="n-det n-accent" fill="var(--um-stage-bg)" stroke="${col}" stroke-width="1.6"/>`;
+    } else {
+      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.8, r * 0.36))}" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+    }
     return `<g class="node chart-dot" data-id="${esc(n.id)}" data-shape="chart-dot" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
-      + `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" class="n-mask"/>`
-      + `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(r)}" class="n-body" fill="color-mix(in srgb, ${col} 28%, var(--um-panel))" stroke="${col}" stroke-width="1.6"/>`
-      + (n.showLabel ? `<text x="${r2(cx)}" y="${r2(cy + 3.5)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 9.5px var(--um-sans, sans-serif)">${esc(fit(elName(n), 9.5, Math.max(16, n.w - 4)))}</text>` : '')
+      + `<path d="${outer}" class="n-mask"/>`
+      + `<path d="${outer}" class="n-body" fill="${fill}" stroke="${col}" stroke-width="1.8"/>`
+      + accent
+      + (n.showLabel ? `<text x="${r2(cx)}" y="${r2(cy - r - 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 9.5px var(--um-sans, sans-serif)">${esc(fit(elName(n), 9.5, Math.max(48, n.w + 28)))}</text>` : '')
       + `</g>`;
   },
 };
 
 SHAPE['chart-group'] = {
-  titleLh: 16,
-  frame: f => `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="4" fill="${f.fillVar || 'none'}" fill-opacity="0.18" stroke="${f.strokeVar || 'var(--um-border-2)'}"/>`
-    + `<text class="family-title" x="${r2(f.x + 8)}" y="${r2(f.y + 15)}" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(labelOr(f.title, elName(f)), 10.5, Math.max(16, f.w - 16)))}</text>`,
+  titleLh: 18,
+  frame: f => {
+    const col = f.strokeVar || 'var(--um-border-2)';
+    const depth = f.depth || 0;
+    const fillPct = Math.min(20, 8 + depth * 4);
+    const hdrH = Math.min(20, Math.max(14, f.h * 0.25));
+    return `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="4" fill="color-mix(in srgb, ${col} ${fillPct}%, var(--um-panel))" stroke="${col}"/>`
+      + `<path d="${chRrect(f.x + 0.5, f.y + 0.5, Math.max(2, f.w - 1), hdrH, [3.5, 3.5, 0, 0])}" fill="color-mix(in srgb, ${col} 18%, var(--um-panel))"/>`
+      + `<path d="M${r2(f.x)} ${r2(f.y + hdrH)}H${r2(f.x + f.w)}" class="n-det n-accent" stroke="${col}"/>`
+      + `<text class="family-title" x="${r2(f.x + 8)}" y="${r2(f.y + hdrH - 5)}" fill="var(--um-text)" style="font:700 10px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(labelOr(f.title, elName(f)), 10, Math.max(16, f.w - 16)))}</text>`;
+  },
 };
 
 /* ============================================================================
@@ -186,6 +330,7 @@ function chSankeyGeo({ model, view, pos }) {
       nodes.push({
         id, label: elName(n), type: n.type || 'chart.Stage', k: 'backend', shape: 'chart-rect',
         colorVar: chColor(ci * 3 + ri), display: `${elName(n)} (${r2(v)})`, showText: false,
+        sankeyRail: down ? 'horiz' : 'vert',
         x, y, w, h, col: down ? ri : ci, row: down ? ci : ri, value: v,
         aria: `${chWord('Stage', n)} ${elName(n)}, flow total ${r2(v)}`,
       });
@@ -195,21 +340,25 @@ function chSankeyGeo({ model, view, pos }) {
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const outOff = new Map(nodes.map(n => [n.id, 0])), inOff = new Map(nodes.map(n => [n.id, 0]));
-  const ribbons = flows.map((e, i) => {
+  const ribbons = flows.map((e, _i) => {
     const s = byId[e.from], t = byId[e.to], v = Math.max(0.1, Number(CH_P(e).value) || 1);
-    const thick = Math.max(3, v * scale);
+    const thick = Math.max(4, v * scale);
     const so = outOff.get(e.from) || 0, ti = inOff.get(e.to) || 0;
     outOff.set(e.from, so + thick); inOff.set(e.to, ti + thick);
     if (down) {
-      const x1 = r2(s.x + Math.min(s.w - 2, so + thick / 2)), y1 = r2(s.y + s.h);
-      const x2 = r2(t.x + Math.min(t.w - 2, ti + thick / 2)), y2 = r2(t.y);
+      const x1 = r2(s.x + Math.min(s.w - 2, so)), y1 = r2(s.y + s.h);
+      const x2 = r2(t.x + Math.min(t.w - 2, ti)), y2 = r2(t.y);
+      const t1 = r2(Math.min(s.w, thick)), t2 = r2(Math.min(t.w, thick));
       const my = r2((y1 + y2) / 2);
-      return { d: `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}`, w: thick, col: s.colorVar, label: `${elName(s)} → ${elName(t)}: ${r2(v)}`, lx: r2((x1 + x2) / 2), ly: my };
+      const d = `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}H${r2(x2 + t2)}C${r2(x2 + t2)} ${my} ${r2(x1 + t1)} ${my} ${r2(x1 + t1)} ${y1}Z`;
+      return { d, w: thick, col: s.colorVar, targetCol: t.colorVar, label: `${elName(s)} → ${elName(t)}: ${r2(v)}`, valText: String(r2(v)), lx: r2((x1 + x2 + t1) / 2), ly: my, p1: [r2(x1 + t1 / 2), y1], p2: [r2(x2 + t2 / 2), y2], down: true };
     }
-    const x1 = r2(s.x + s.w), y1 = r2(s.y + Math.min(s.h - 2, so + thick / 2));
-    const x2 = r2(t.x), y2 = r2(t.y + Math.min(t.h - 2, ti + thick / 2));
+    const x1 = r2(s.x + s.w), y1 = r2(s.y + Math.min(s.h - 2, so));
+    const x2 = r2(t.x), y2 = r2(t.y + Math.min(t.h - 2, ti));
+    const t1 = r2(Math.min(s.h, thick)), t2 = r2(Math.min(t.h, thick));
     const mx = r2((x1 + x2) / 2);
-    return { d: `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, w: thick, col: s.colorVar, label: `${elName(s)} → ${elName(t)}: ${r2(v)}`, lx: mx, ly: r2((y1 + y2) / 2) };
+    const d = `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}V${r2(y2 + t2)}C${mx} ${r2(y2 + t2)} ${mx} ${r2(y1 + t1)} ${x1} ${r2(y1 + t1)}Z`;
+    return { d, w: thick, col: s.colorVar, targetCol: t.colorVar, label: `${elName(s)} → ${elName(t)}: ${r2(v)}`, valText: String(r2(v)), lx: mx, ly: r2((y1 + y2 + (t1 + t2) / 2) / 2), p1: [x1, r2(y1 + t1 / 2)], p2: [x2, r2(y2 + t2 / 2)], down: false };
   });
   const maxX = Math.max(360, ...nodes.map(n => n.x + n.w)) + 110;
   const maxY = Math.max(240, ...nodes.map(n => n.y + n.h)) + 40;
@@ -233,8 +382,11 @@ registerDiagramType('chart.sankey', {
   layout: chSankeyGeo,
   draw(g) {
     if (!g.sankey) return { under: '', over: '' };
-    const rSvg = g.sankey.ribbons.map(r => `<path d="${r.d}" fill="none" stroke="${r.col}" stroke-width="${r2(r.w)}" opacity="0.35"><title>${esc(r.label)}</title></path>`).join('');
-    const labels = g.nodes.map(n => `<text x="${r2(n.x + n.w + 6)}" y="${r2(n.y + n.h / 2 + 3.5)}" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(labelOr(n.display, elName(n)))}</text>`).join('');
+    const rSvg = g.sankey.ribbons.map(r => `<path d="${r.d}" fill="color-mix(in srgb, ${r.col} 28%, transparent)" stroke="color-mix(in srgb, ${r.col} 55%, transparent)" stroke-width="0.9"><title>${esc(r.label)}</title></path>`
+      + (r.w >= 14 ? `<text x="${r.lx}" y="${r2(r.ly + 3.5)}" text-anchor="middle" fill="var(--um-text)" style="font:600 9px var(--um-mono, monospace)" opacity="0.8">${esc(r.valText)}</text>` : '')).join('');
+    const labels = g.nodes.map(n => g.sankey.down
+      ? `<text x="${r2(n.x + n.w / 2)}" y="${r2(n.y - 6)}" text-anchor="middle" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(labelOr(n.display, elName(n)))}</text>`
+      : `<text x="${r2(n.x + n.w + 8)}" y="${r2(n.y + n.h / 2 + 3.5)}" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(labelOr(n.display, elName(n)))}</text>`).join('');
     return { under: `<g class="chart-sankey-ribbons">${rSvg}</g>`, over: `<g class="chart-sankey-labels">${labels}</g>` };
   },
   validate(model, view) {
@@ -258,6 +410,31 @@ registerDiagramType('chart.sankey', {
     return [`${labelOr(v.title, v.id)}: a Sankey diagram of ${chPlural(ids.length, 'stage')} and ${chPlural(fs.length, 'flow')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${chWord('Stage', n)} ${elName(n)}.`; }),
       ...fs.map(e => `${elName(I.at.get(e.from))} → ${elName(I.at.get(e.to))}: ${CH_P(e).value ?? 1}.`)].join('\n');
+  },
+  motion: {
+    archetype: 'packet-flow',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 460); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], sk = geo && geo.sankey;
+      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        const p = n ? (n.col || 0) / maxCol : 0;
+        const f = reset ? 1 : chM_clamp01((u - p * 0.55) / 0.35);
+        chM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+      });
+      const ribPaths = [...svg.querySelectorAll('.chart-sankey-ribbons path')];
+      ribPaths.forEach((p, i) => {
+        const f = reset ? 1 : chM_clamp01((u - (i / Math.max(1, ribPaths.length)) * 0.3) / 0.5);
+        chM_sty(p, 'opacity', reset ? '' : String(r2(0.15 + 0.85 * f)));
+      });
+      svg.querySelectorAll('.chart-sankey-labels text').forEach(el => chM_sty(el, 'opacity', reset ? '' : String(r2(chM_clamp01((u - 0.35) / 0.4)))));
+      chM_syncParticles(svg, ribPaths, (sk && sk.ribbons) || [], u, !reset && u > 0.001);
+    },
   },
   edits: chEdits('chart.Stage', { value: 10 }, 'chart.Flow'),
 });
@@ -288,17 +465,17 @@ function chBarGeo({ model, view, pos }) {
     const w = horiz ? len : slotLen, h = horiz ? slotLen : len;
     nodes.push({
       id, label: elName(n), type: n.type || 'chart.Bar', k: 'backend', shape: 'chart-rect',
-      colorVar: col, display: `${r2(val)}`, showText: false,
+      colorVar: col, display: `${r2(val)}`, showText: false, barDir: horiz ? 'right' : 'up',
       x, y, w, h, col: horiz ? 0 : i, row: horiz ? i : 0, value: val,
       aria: `${chWord('Bar', n)} ${elName(n)}: ${val}`,
     });
-    ticks.push({ label: elName(n), val: r2(val), x: horiz ? padL - 8 : x + w / 2, y: horiz ? y + h / 2 + 4 : padT + plotH + 16, vx: horiz ? x + w + 6 : x + w / 2, vy: horiz ? y + h / 2 + 4 : y - 5 });
+    ticks.push({ label: elName(n), val: r2(val), tx: horiz ? padL : x + w / 2, ty: horiz ? y + h / 2 : padT + plotH, x: horiz ? padL - 8 : x + w / 2, y: horiz ? y + h / 2 + 4 : padT + plotH + 16, vx: horiz ? x + w + 6 : x + w / 2, vy: horiz ? y + h / 2 + 4 : y - 6 });
     order.push(id);
   });
   const totalW = horiz ? padL + plotW + 64 : Math.max(padL + count * (slotLen + stepGap) + 32, padL + plotW + 32);
   const totalH = horiz ? Math.max(padT + count * (slotLen + stepGap) + 32, padT + plotH + 36) : padT + plotH + 44;
   const bounds = { x: 0, y: 0, w: r2(totalW), h: r2(totalH) };
-  const legend = [chLeg('<rect x="3" y="2" width="22" height="12" rx="2" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Category bar', `Max value ${r2(maxVal)}`)];
+  const legend = [chLeg('<path d="M4 14V5A2 2 0 0 1 6 3H12A2 2 0 0 1 14 5V14ZM16 14V8A2 2 0 0 1 18 6H22A2 2 0 0 1 24 8V14Z" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.3"/>', 'Category bar', `Max value ${r2(maxVal)}`)];
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order, bar: { horiz, padL, padT, plotW, plotH, maxVal, ticks } }, chGridVal(model, view));
 }
@@ -319,11 +496,14 @@ registerDiagramType('chart.bar', {
     const { horiz, padL, padT, plotW, plotH, ticks } = g.bar;
     const ax = `<path d="M${padL} ${padT}V${padT + plotH}H${padL + plotW}" fill="none" stroke="var(--um-border-2)" stroke-width="1.2"/>`;
     const grid = [0.25, 0.5, 0.75, 1].map(f => horiz
-      ? `<path d="M${r2(padL + f * plotW)} ${padT}V${padT + plotH}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="2 3"/>`
-      : `<path d="M${padL} ${r2(padT + (1 - f) * plotH)}H${padL + plotW}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="2 3"/>`).join('');
+      ? `<path d="M${r2(padL + f * plotW)} ${padT}V${padT + plotH}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="3 3"/>`
+      : `<path d="M${padL} ${r2(padT + (1 - f) * plotH)}H${padL + plotW}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="3 3"/>`).join('');
+    const baseTicks = ticks.map(t => horiz
+      ? `<line x1="${r2(t.tx - 4)}" y1="${r2(t.ty)}" x2="${r2(t.tx)}" y2="${r2(t.ty)}" stroke="var(--um-border-2)" stroke-width="1.1"/>`
+      : `<line x1="${r2(t.tx)}" y1="${r2(t.ty)}" x2="${r2(t.tx)}" y2="${r2(t.ty + 4)}" stroke="var(--um-border-2)" stroke-width="1.1"/>`).join('');
     const tx = ticks.map(t => `<text x="${r2(t.x)}" y="${r2(t.y)}" text-anchor="${horiz ? 'end' : 'middle'}" fill="var(--um-muted)" style="font:500 10px var(--um-sans, sans-serif)">${esc(fit(t.label, 10, 96))}</text>`
       + `<text x="${r2(t.vx)}" y="${r2(t.vy)}" text-anchor="${horiz ? 'start' : 'middle'}" fill="var(--um-text)" style="font:600 9.5px var(--um-mono, monospace)">${esc(String(t.val))}</text>`).join('');
-    return { under: `<g class="chart-axes">${grid}${ax}</g>`, over: `<g class="chart-bar-labels">${tx}</g>` };
+    return { under: `<g class="chart-axes">${grid}${ax}${baseTicks}</g>`, over: `<g class="chart-bar-labels">${tx}</g>` };
   },
   validate(model, view) {
     const out = [], shown = new Set(CH_ARR(view && view.nodeIds));
@@ -344,6 +524,37 @@ registerDiagramType('chart.bar', {
     const I = chIdx(model), ids = CH_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a bar chart of ${chPlural(ids.length, 'bar')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${chWord('Bar', n)} ${elName(n)}: ${CH_P(n).value ?? 0}.`; })].join('\n');
+  },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 420); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], horiz = Boolean(geo && geo.bar && geo.bar.horiz);
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const idxMap = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = byId.get(id);
+        if (reset || !n) {
+          chM_sty(el, 'opacity', '1');
+          chM_sty(el, 'transform', '');
+          chM_sty(el, 'transformOrigin', '');
+          return;
+        }
+        const f = chM_clamp01((u - (idxMap.get(id) || 0) * 0.45) / 0.5);
+        chM_sty(el, 'opacity', String(r2(0.25 + 0.75 * f)));
+        if (horiz) {
+          chM_sty(el, 'transformOrigin', `${r2(n.x)}px ${r2(n.y + n.h / 2)}px`);
+          chM_sty(el, 'transform', `scaleX(${r2(0.05 + 0.95 * f)})`);
+        } else {
+          chM_sty(el, 'transformOrigin', `${r2(n.x + n.w / 2)}px ${r2(n.y + n.h)}px`);
+          chM_sty(el, 'transform', `scaleY(${r2(0.05 + 0.95 * f)})`);
+        }
+      });
+      svg.querySelectorAll('.chart-bar-labels text').forEach(el => chM_sty(el, 'opacity', reset ? '' : String(r2(chM_clamp01((u - 0.35) / 0.45)))));
+    },
   },
   edits: chEdits('chart.Bar', { value: 25 }),
 });
@@ -375,20 +586,24 @@ function chLineGeo({ model, view, pos }) {
     const r = 7;
     nodes.push({
       id: pt.id, label: elName(pt.n), type: pt.n.type || 'chart.Point', k: 'frontend', shape: 'chart-dot',
-      colorVar: col, x: r2(cx - r), y: r2(cy - r), w: r * 2, h: r * 2, col: i, row: 0,
+      colorVar: col, innerCut: true, x: r2(cx - r), y: r2(cy - r), w: r * 2, h: r * 2, col: i, row: 0,
       aria: `${chWord('Point', pt.n)} ${elName(pt.n)} (${pt.series}: ${pt.xv}, ${pt.yv})`,
     });
     sList.push([cx, cy]);
     order.push(pt.id);
   });
+  const baseLineY = padT + plotH;
   const seriesPaths = [...bySeries.entries()].map(([name, sPts], si) => {
     const col = chColor(si);
     sPts.sort((a, b) => a[0] - b[0]);
     const d = sPts.map((p, i) => `${i ? 'L' : 'M'}${r2(p[0])} ${r2(p[1])}`).join('');
-    return { name, col, d };
+    const areaD = sPts.length >= 2
+      ? `${d}L${r2(sPts[sPts.length - 1][0])} ${r2(baseLineY)}H${r2(sPts[0][0])}Z`
+      : '';
+    return { name, col, d, areaD };
   });
   const bounds = { x: 0, y: 0, w: r2(padL + plotW + 48), h: r2(padT + plotH + 44) };
-  const legend = seriesPaths.map(s => chLeg(`<path d="M2 8H26" stroke="${s.col}" stroke-width="2"/>`, s.name, 'Line series'));
+  const legend = seriesPaths.map(s => chLeg(`<path d="M2 8H26" stroke="${s.col}" stroke-width="2"/><circle cx="14" cy="8" r="3" fill="var(--um-stage-bg)" stroke="${s.col}" stroke-width="1.6"/>`, s.name, 'Line series'));
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order, lineChart: { padL, padT, plotW, plotH, yMin, yMax, seriesPaths } }, chGridVal(model, view));
 }
@@ -409,8 +624,15 @@ registerDiagramType('chart.line', {
     const { padL, padT, plotW, plotH, seriesPaths } = g.lineChart;
     const ax = `<path d="M${padL} ${padT}V${padT + plotH}H${padL + plotW}" fill="none" stroke="var(--um-border-2)" stroke-width="1.2"/>`;
     const grid = [0.25, 0.5, 0.75, 1].map(f => `<path d="M${padL} ${r2(padT + (1 - f) * plotH)}H${padL + plotW}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="2 3"/>`).join('');
+    const areas = seriesPaths.map(s => s.areaD ? `<path d="${s.areaD}" fill="color-mix(in srgb, ${s.col} 14%, transparent)" stroke="none"/>` : '').join('');
     const paths = seriesPaths.map(s => `<path d="${s.d}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
-    return { under: `<g class="chart-line-axes">${grid}${ax}${paths}</g>`, over: '' };
+    const chips = seriesPaths.map((s, i) => {
+      const cx = r2(padL + 10 + i * 108), cy = r2(padT - 12);
+      return `<rect x="${cx - 6}" y="${cy - 6}" width="12" height="12" rx="3" fill="color-mix(in srgb, ${s.col} 16%, var(--um-panel))" stroke="${s.col}" stroke-width="1.2"/>`
+        + `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${s.col}"/>`
+        + `<text x="${cx + 10}" y="${cy + 3.5}" fill="var(--um-muted)" style="font:600 9.5px var(--um-sans, sans-serif)">${esc(fit(s.name, 9.5, 82))}</text>`;
+    }).join('');
+    return { under: `<g class="chart-line-axes">${grid}${areas}${ax}${paths}${chips}</g>`, over: '' };
   },
   validate(model, view) {
     const out = [], shown = new Set(CH_ARR(view && view.nodeIds));
@@ -431,6 +653,40 @@ registerDiagramType('chart.line', {
     const I = chIdx(model), ids = CH_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a line chart of ${chPlural(ids.length, 'point')}.`,
       ...ids.map(id => { const n = I.at.get(id), p = CH_P(n); return `${chWord('Point', n)} ${elName(n)}: (${p.x ?? 0}, ${p.y ?? p.value ?? 0}).`; })].join('\n');
+  },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 420); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], lc = geo && geo.lineChart;
+      const minX = lc ? lc.padL : Math.min(0, ...nodes.map(n => n.x || 0));
+      const spanX = lc ? Math.max(1, lc.plotW) : Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      svg.querySelectorAll('.chart-line-axes path[stroke-width="2"]').forEach(p => {
+        if (reset) {
+          chM_sty(p, 'strokeDasharray', '');
+          chM_sty(p, 'strokeDashoffset', '');
+          chM_sty(p, 'opacity', '');
+          return;
+        }
+        if (typeof /** @type {any} */ (p).getTotalLength === 'function') {
+          const len = /** @type {any} */ (p).getTotalLength() || 1;
+          chM_sty(p, 'strokeDasharray', String(r2(len)));
+          chM_sty(p, 'strokeDashoffset', String(r2(len * (1 - u))));
+        } else {
+          chM_sty(p, 'opacity', String(r2(0.15 + 0.85 * u)));
+        }
+      });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        const px = n ? ((n.x || 0) - minX) / spanX : 0;
+        const f = reset ? 1 : chM_clamp01((u - px * 0.72) / 0.25);
+        chM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
   },
   edits: chEdits('chart.Point', { series: 'default', x: 1, y: 10 }),
 });
@@ -456,9 +712,11 @@ function chScatterGeo({ model, view, pos }) {
   const xMin = xs.length ? Math.min(0, ...xs) : 0, xMax = xs.length ? Math.max(1, ...xs) : 100;
   const yMin = ys.length ? Math.min(0, ...ys) : 0, yMax = ys.length ? Math.max(1, ...ys) : 100;
   const maxSz = Math.max(1, ...pts.map(p => p.sz)), cats = [...new Set(pts.map(p => p.cat))];
+  const SCATTER_SHAPES = ['circle', 'square', 'diamond', 'triangle'];
+  const hasBubbles = pts.some(q => q.sz !== 8);
   const nodes = [], placed = [];
   pts.forEach((pt, i) => {
-    const r = pts.some(q => q.sz !== 8) ? Math.max(7, Math.min(22, 6 + 16 * Math.sqrt(pt.sz / maxSz))) : 9;
+    const r = hasBubbles ? Math.max(7, Math.min(22, 6 + 16 * Math.sqrt(pt.sz / maxSz))) : 9;
     let cx = padL + ((pt.xv - xMin) / (xMax - xMin || 1)) * plotW;
     let cy = padT + plotH - ((pt.yv - yMin) / (yMax - yMin || 1)) * plotH;
     // deterministic micro-jitter if two points share identical coordinates so overlapIssues === 0
@@ -468,19 +726,26 @@ function chScatterGeo({ model, view, pos }) {
       cy += (guard % 3 ? -1 : 1) * (r + 2);
     }
     placed.push({ cx, cy, r });
+    const ci = cats.indexOf(pt.cat);
+    const markerKind = SCATTER_SHAPES[ci % SCATTER_SHAPES.length];
     nodes.push({
       id: pt.id, label: elName(pt.n), type: pt.n.type || 'chart.Bubble', k: 'frontend', shape: 'chart-dot',
-      colorVar: chColor(cats.indexOf(pt.cat)), showLabel: r >= 12,
+      colorVar: chColor(ci), markerKind, bubble: hasBubbles, showLabel: r >= 9,
       x: r2(cx - r), y: r2(cy - r), w: r2(r * 2), h: r2(r * 2), col: i, row: 0,
       aria: `${chWord('Bubble', pt.n)} ${elName(pt.n)} at (${pt.xv}, ${pt.yv})${pt.sz !== 8 ? `, size ${pt.sz}` : ''}`,
     });
   });
+  const meanCx = placed.length ? placed.reduce((s, p) => s + p.cx, 0) / placed.length : padL + plotW / 2;
+  const meanCy = placed.length ? placed.reduce((s, p) => s + p.cy, 0) / placed.length : padT + plotH / 2;
   const maxX = Math.max(padL + plotW + 40, ...nodes.map(n => n.x + n.w + 20));
   const maxY = Math.max(padT + plotH + 40, ...nodes.map(n => n.y + n.h + 20));
   const bounds = { x: 0, y: 0, w: r2(maxX), h: r2(maxY) };
-  const legend = cats.map((c, i) => chLeg(`<circle cx="14" cy="8" r="5" fill="color-mix(in srgb, ${chColor(i)} 30%, var(--um-panel))" stroke="${chColor(i)}" stroke-width="1.4"/>`, c, 'Scatter category'));
+  const legend = cats.map((c, i) => {
+    const mk = SCATTER_SHAPES[i % SCATTER_SHAPES.length];
+    return chLeg(`<path d="${chScatterPath(mk, 14, 8, 5)}" fill="color-mix(in srgb, ${chColor(i)} 30%, var(--um-panel))" stroke="${chColor(i)}" stroke-width="1.4"/>`, c, `Scatter category (${mk})`);
+  });
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
-  return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, scatter: { padL, padT, plotW, plotH } }, chGridVal(model, view));
+  return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, scatter: { padL, padT, plotW, plotH, meanCx: r2(meanCx), meanCy: r2(meanCy) } }, chGridVal(model, view));
 }
 
 registerDiagramType('chart.scatter', {
@@ -496,9 +761,10 @@ registerDiagramType('chart.scatter', {
   layout: chScatterGeo,
   draw(g) {
     if (!g.scatter) return { under: '', over: '' };
-    const { padL, padT, plotW, plotH } = g.scatter;
+    const { padL, padT, plotW, plotH, meanCx, meanCy } = g.scatter;
     const ax = `<path d="M${padL} ${padT}V${padT + plotH}H${padL + plotW}" fill="none" stroke="var(--um-border-2)" stroke-width="1.2"/>`;
-    const cross = `<path d="M${r2(padL + plotW / 2)} ${padT}V${padT + plotH}M${padL} ${r2(padT + plotH / 2)}H${padL + plotW}" stroke="var(--um-border)" stroke-width="0.8" stroke-dasharray="4 3"/>`;
+    const cross = `<path d="M${meanCx} ${padT}V${padT + plotH}M${padL} ${meanCy}H${padL + plotW}" stroke="var(--um-muted)" stroke-width="0.9" stroke-dasharray="4 3" opacity="0.65"/>`
+      + `<circle cx="${meanCx}" cy="${meanCy}" r="3" fill="var(--um-stage-bg)" stroke="var(--um-muted)" stroke-width="1.2"/>`;
     return { under: `<g class="chart-scatter-axes">${cross}${ax}</g>`, over: '' };
   },
   validate(model, view) {
@@ -521,6 +787,31 @@ registerDiagramType('chart.scatter', {
     return [`${labelOr(v.title, v.id)}: a scatter plot of ${chPlural(ids.length, 'point')}.`,
       ...ids.map(id => { const n = I.at.get(id), p = CH_P(n); return `${chWord('Bubble', n)} ${elName(n)}: (${p.x ?? 0}, ${p.y ?? 0}).`; })].join('\n');
   },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 420); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const idxMap = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = byId.get(id);
+        if (reset || !n) {
+          chM_sty(el, 'opacity', '1');
+          chM_sty(el, 'transform', '');
+          chM_sty(el, 'transformOrigin', '');
+          return;
+        }
+        const f = chM_clamp01((u - (idxMap.get(id) || 0) * 0.5) / 0.45);
+        chM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+        chM_sty(el, 'transformOrigin', `${r2(n.x + n.w / 2)}px ${r2(n.y + n.h / 2)}px`);
+        chM_sty(el, 'transform', `scale(${r2(0.15 + 0.85 * f)})`);
+      });
+    },
+  },
   edits: chEdits('chart.Bubble', { x: 20, y: 30, size: 10 }),
 });
 
@@ -541,18 +832,18 @@ function chHeatmapGeo({ model, view, pos }) {
   });
   const rows = [...new Set(cells.map(c => c.row))], cols = [...new Set(cells.map(c => c.col))];
   const vals = cells.map(c => c.val), minV = vals.length ? Math.min(...vals) : 0, maxV = vals.length ? Math.max(...vals) : 1;
-  const cellW = 76, cellH = 42, padL = 96, padT = 38, gap = 4;
+  const cellW = 76, cellH = 42, padL = 96, padT = 38, gap = 2;
   const nodes = [];
-  cells.forEach((c, idx) => {
+  cells.forEach((c, _idx) => {
     const ri = rows.indexOf(c.row), ci = cols.indexOf(c.col);
     const ratio = maxV === minV ? 0.5 : (c.val - minV) / (maxV - minV);
-    const pct = Math.round(10 + ratio * 55);
-    const tok = ratio >= 0.7 ? 'var(--um-rose)' : ratio >= 0.4 ? 'var(--um-amber)' : 'var(--um-cyan)';
+    const pct = Math.round(8 + ratio * 40);
+    const tok = ratio >= 0.7 ? 'var(--um-rose)' : ratio >= 0.4 ? 'var(--um-amber)' : 'var(--um-accent)';
     const x = padL + ci * (cellW + gap), y = padT + ri * (cellH + gap);
     nodes.push({
       id: c.id, label: elName(c.n), type: c.n.type || 'chart.Cell', k: 'backend', shape: 'chart-rect',
-      colorVar: tok, fillVar: `color-mix(in srgb, ${tok} ${pct}%, var(--um-panel))`,
-      display: String(r2(c.val)), rx: 4,
+      colorVar: tok, fillVar: `color-mix(in srgb, var(--um-accent) ${pct}%, var(--um-stage-bg))`,
+      display: String(r2(c.val)), rx: 3, rowKey: c.row, colKey: c.col,
       x, y, w: cellW, h: cellH, col: ci, row: ri,
       aria: `${chWord('Cell', c.n)} ${elName(c.n)} (${c.row}, ${c.col}): ${c.val}`,
     });
@@ -609,6 +900,44 @@ registerDiagramType('chart.heatmap', {
     return [`${labelOr(v.title, v.id)}: a 2D heatmap of ${chPlural(ids.length, 'cell')}.`,
       ...ids.map(id => { const n = I.at.get(id), p = CH_P(n); return `${chWord('Cell', n)} ${elName(n)} (${p.row ?? '?'}, ${p.col ?? '?'}): ${p.value ?? 0}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'data-morph',
+    controls: ['crosshair'],
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 400); },
+    interact(svg, geo, targetId, active) {
+      if (!svg) return;
+      svg.classList.toggle('um-has-crosshair', Boolean(active && targetId));
+      const nodes = (geo && geo.nodes) || [];
+      const hit = targetId ? nodes.find(n => n.id === targetId) : null;
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = nodes.find(x => x.id === id);
+        if (!active || !hit || !n) {
+          el.classList.remove('um-rc-hot', 'um-cell-hot');
+          return;
+        }
+        el.classList.toggle('um-cell-hot', id === targetId);
+        el.classList.toggle('um-rc-hot', n.row === hit.row || n.col === hit.col);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const maxDiag = Math.max(1, ...nodes.map(n => (n.row || 0) + (n.col || 0)));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset || !n) {
+          chM_sty(el, 'opacity', '1');
+          chM_sty(el, 'transform', '');
+          return;
+        }
+        const d = ((n.row || 0) + (n.col || 0)) / maxDiag;
+        const f = chM_clamp01((u - d * 0.55) / 0.4);
+        chM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: chEdits('chart.Cell', { row: 'R1', col: 'C1', value: 50 }),
 });
 
@@ -653,19 +982,23 @@ function chTreemapGeo({ model, view, pos }) {
   };
   const nodes = [], families = [], order = [];
   const totalW = 480, totalH = 280, pad = 20;
-  function layoutLevel(ids, x, y, w, h, horiz, colorSeed) {
+  const rootTotal = Math.max(1, roots.reduce((s, id) => s + valOf(id), 0));
+  function layoutLevel(ids, x, y, w, h, horiz, colorSeed, depth) {
     const items = ids.slice().sort(ord).map((id, i) => ({ id, val: valOf(id), ci: colorSeed + i }));
     const rects = chTreemapSlice(items, x, y, w, h, horiz);
     rects.forEach(rc => {
       const n = I.at.get(rc.id), ks = children.get(rc.id) || [];
       if (ks.length) {
-        families.push({ id: rc.id, label: elName(n), title: elName(n), nodeIds: ks, shape: 'chart-group', strokeVar: chColor(rc.ci), fillVar: chColor(rc.ci), x: rc.x + 2, y: rc.y + 2, w: Math.max(24, rc.w - 4), h: Math.max(28, rc.h - 4), aria: `${chWord('Tile', n)} ${elName(n)}` });
+        families.push({ id: rc.id, label: elName(n), title: elName(n), nodeIds: ks, shape: 'chart-group', depth, strokeVar: chColor(rc.ci), fillVar: chColor(rc.ci), x: rc.x + 2, y: rc.y + 2, w: Math.max(24, rc.w - 4), h: Math.max(28, rc.h - 4), aria: `${chWord('Tile', n)} ${elName(n)}` });
         order.push(rc.id);
-        layoutLevel(ks, rc.x + 6, rc.y + 22, Math.max(16, rc.w - 12), Math.max(16, rc.h - 28), !horiz, rc.ci * 2);
+        layoutLevel(ks, rc.x + 6, rc.y + 22, Math.max(16, rc.w - 12), Math.max(16, rc.h - 28), !horiz, rc.ci * 2, depth + 1);
       } else {
+        const pct = Math.round((rc.val / rootTotal) * 100);
+        const col = chColor(rc.ci);
         nodes.push({
           id: rc.id, label: elName(n), type: n.type || 'chart.Tile', k: 'backend', shape: 'chart-rect',
-          colorVar: chColor(rc.ci), display: `${elName(n)} (${r2(rc.val)})`, rx: 3,
+          colorVar: col, fillVar: `color-mix(in srgb, ${col} ${Math.min(28, 12 + depth * 6)}%, var(--um-panel))`,
+          display: elName(n), subLabel: `${pct}% · ${r2(rc.val)}`, tileDepth: depth, rx: 3,
           x: r2(rc.x + 2), y: r2(rc.y + 2), w: r2(Math.max(14, rc.w - 4)), h: r2(Math.max(14, rc.h - 4)),
           col: 0, row: nodes.length, aria: `${chWord('Tile', n)} ${elName(n)}, value ${r2(rc.val)}`,
         });
@@ -673,7 +1006,7 @@ function chTreemapGeo({ model, view, pos }) {
       }
     });
   }
-  if (roots.length) layoutLevel(roots, pad, pad, totalW, totalH, view.direction !== 'down', 0);
+  if (roots.length) layoutLevel(roots, pad, pad, totalW, totalH, view.direction !== 'down', 0, 0);
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const bounds = { x: 0, y: 0, w: totalW + 2 * pad, h: totalH + 2 * pad };
   const legend = roots.slice(0, 5).map((id, i) => chLeg(`<rect x="3" y="2" width="22" height="12" rx="2" fill="color-mix(in srgb, ${chColor(i)} 20%, var(--um-panel))" stroke="${chColor(i)}" stroke-width="1.4"/>`, elName(I.at.get(id)), 'Proportional area'));
@@ -710,6 +1043,35 @@ registerDiagramType('chart.treemap', {
     return [`${labelOr(v.title, v.id)}: a treemap of ${chPlural(ids.length, 'tile')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${chWord('Tile', n)} ${elName(n)}: ${CH_P(n).value ?? 'group'}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 440); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const idxMap = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.family').forEach((el, i) => {
+        const f = reset ? 1 : chM_clamp01((u - i * 0.08) / 0.45);
+        chM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+      });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = byId.get(id);
+        if (reset || !n) {
+          chM_sty(el, 'opacity', '1');
+          chM_sty(el, 'transform', '');
+          chM_sty(el, 'transformOrigin', '');
+          return;
+        }
+        const f = chM_clamp01((u - (idxMap.get(id) || 0) * 0.5) / 0.45);
+        chM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+        chM_sty(el, 'transformOrigin', `${r2(n.x + n.w / 2)}px ${r2(n.y + n.h / 2)}px`);
+        chM_sty(el, 'transform', `scale(${r2(0.84 + 0.16 * f)})`);
+      });
+    },
+  },
   edits: chEdits('chart.Tile', { value: 25 }),
 });
 
@@ -737,17 +1099,18 @@ function chWaterfallGeo({ model, view, pos }) {
   const nodes = [], bridges = [], labels = [];
   steps.forEach((s, i) => {
     const x = padL + i * (barW + gap), yTop = yOf(s.hi), yBot = yOf(s.lo), h = Math.max(14, yBot - yTop);
-    const col = s.kind === 'increase' ? 'var(--um-green)' : s.kind === 'decrease' ? 'var(--um-rose)' : 'var(--um-accent)';
+    const col = s.kind === 'increase' ? 'var(--um-green)' : s.kind === 'decrease' ? 'var(--um-rose)' : 'var(--um-text)';
     nodes.push({
       id: s.id, label: elName(s.n), type: s.n.type || 'chart.Step', k: 'backend', shape: 'chart-rect',
-      colorVar: col, showText: false, x: r2(x), y: r2(yTop), w: barW, h: r2(h), col: i, row: 0,
+      colorVar: col, fillVar: s.kind === 'total' || s.kind === 'start' || s.kind === 'subtotal' ? 'color-mix(in srgb, var(--um-text) 16%, var(--um-panel))' : undefined,
+      wfKind: s.kind, showText: false, x: r2(x), y: r2(yTop), w: barW, h: r2(h), col: i, row: 0,
       aria: `${chWord('Step', s.n)} ${elName(s.n)} (${s.kind}): ${r2(s.val)}`,
     });
     labels.push({ x: r2(x + barW / 2), y: r2(padT + plotH + 16), vx: r2(x + barW / 2), vy: r2(yTop - 5), name: elName(s.n), val: (s.kind === 'increase' && s.val > 0 ? '+' : '') + r2(s.val) });
     if (i > 0) {
       const prev = steps[i - 1];
       const by = yOf(prev.kind === 'decrease' ? prev.lo : prev.hi);
-      bridges.push(`<path d="M${r2(x - gap)} ${r2(by)}H${r2(x)}" stroke="var(--um-muted)" stroke-width="1" stroke-dasharray="3 2"/>`);
+      bridges.push(`<path d="M${r2(x - gap)} ${r2(by)}H${r2(x)}" stroke="var(--um-muted)" stroke-width="1" stroke-dasharray="3 3"/>`);
     }
   });
   const plotW = Math.max(240, shown.length * (barW + gap));
@@ -805,6 +1168,49 @@ registerDiagramType('chart.waterfall', {
     return [`${labelOr(v.title, v.id)}: a waterfall bridge of ${chPlural(ids.length, 'step')}.`,
       ...ids.map(id => { const n = I.at.get(id), p = CH_P(n); return `${chWord('Step', n)} ${elName(n)} [${p.kind || 'increase'}]: ${p.value ?? 0}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 440); },
+    interact: chM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const idxMap = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = byId.get(id);
+        if (reset || !n) {
+          chM_sty(el, 'opacity', '1');
+          chM_sty(el, 'transform', '');
+          chM_sty(el, 'transformOrigin', '');
+          return;
+        }
+        const f = chM_clamp01((u - (idxMap.get(id) || 0) * 0.6) / 0.35);
+        chM_sty(el, 'opacity', String(r2(0.22 + 0.78 * f)));
+        chM_sty(el, 'transformOrigin', `${r2(n.x + n.w / 2)}px ${r2(n.y + n.h)}px`);
+        chM_sty(el, 'transform', `scaleY(${r2(0.1 + 0.9 * f)})`);
+      });
+      svg.querySelectorAll('.chart-wf-axes path[stroke-dasharray],.chart-wf-labels text').forEach(el => {
+        chM_sty(el, 'opacity', reset ? '' : String(r2(chM_clamp01((u - 0.25) / 0.55))));
+      });
+    },
+    story(model, viewId) {
+      const I = chIdx(model);
+      const v = CH_ARR(model && model.views).find(x => x && x.id === viewId) || CH_ARR(model && model.views)[0];
+      const ids = CH_ARR(v && v.nodeIds).filter(id => I.at.has(id));
+      const starts = ids.filter(id => String(CH_P(I.at.get(id)).kind || '').toLowerCase() === 'start');
+      const deltas = ids.filter(id => ['increase', 'decrease', ''].includes(String(CH_P(I.at.get(id)).kind || '').toLowerCase()));
+      const totals = ids.filter(id => ['subtotal', 'total'].includes(String(CH_P(I.at.get(id)).kind || '').toLowerCase()));
+      const steps = [
+        starts.length ? { focus: starts, title: 'Opening Baseline', caption: `Starting baseline across ${chPlural(starts.length, 'anchor')}.` } : null,
+        deltas.length ? { focus: deltas, title: 'Cumulative Variance Steps', caption: `${chPlural(deltas.length, 'positive & negative delta')} shifting running balance.` } : null,
+        totals.length ? { focus: totals, title: 'Net Bridge Totals', caption: `Reconciled ${chPlural(totals.length, 'subtotal/total')}.` } : null,
+      ].filter(Boolean);
+      if (!steps.length) return null;
+      return { id: `${(v && v.id) || 'waterfall'}-bridge`, title: `${labelOr(v && v.title, 'Waterfall')} — Step Bridge`, steps };
+    },
+  },
   edits: chEdits('chart.Step', { kind: 'increase', value: 15 }),
 });
 
@@ -836,12 +1242,13 @@ function chUnitGridGeo({ model, view, pos }) {
   }
   const waffleW = gridCols * (cellSz + cellGap) - cellGap;
   const waffleH = gridRows * (cellSz + cellGap) - cellGap;
-  const lx = gx + waffleW + 28, cardW = 176, cardH = 34, cardGap = 8;
+  const lx = gx + waffleW + 28, cardW = 186, cardH = 38, cardGap = 8;
+  const unitShape = String(CH_P(view).unitShape || view?.unitShape || 'waffle').toLowerCase();
   const nodes = shown.map((id, i) => {
     const n = I.at.get(id), col = chColor(i), pct = Math.round((rawVals[i] / sum) * 100);
     return {
       id, label: elName(n), type: n.type || 'chart.Segment', k: 'backend', shape: 'chart-rect',
-      colorVar: col, display: `${elName(n)} · ${pct}%`, rx: 5,
+      colorVar: col, unitCard: true, display: `${elName(n)} · ${pct}% (${counts[i]}/100)`, rx: 5,
       x: lx, y: gy + i * (cardH + cardGap), w: cardW, h: cardH, col: 0, row: i,
       aria: `${chWord('Segment', n)} ${elName(n)}: ${r2(rawVals[i])} (${pct}%)`,
     };
@@ -849,7 +1256,7 @@ function chUnitGridGeo({ model, view, pos }) {
   const bounds = { x: 0, y: 0, w: r2(lx + cardW + 24), h: r2(Math.max(gy + waffleH + 24, gy + shown.length * (cardH + cardGap) + 24)) };
   const legend = shown.map((id, i) => chLeg(`<rect x="4" y="2" width="12" height="12" rx="2" fill="color-mix(in srgb, ${chColor(i)} 35%, var(--um-panel))" stroke="${chColor(i)}" stroke-width="1.4"/>`, elName(I.at.get(id)), `${Math.round((rawVals[i] / sum) * 100)}% of total`));
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
-  return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, unitGrid: { cells } }, chGridVal(model, view));
+  return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, unitGrid: { cells, unitShape } }, chGridVal(model, view));
 }
 
 registerDiagramType('chart.unit-grid', {
@@ -863,7 +1270,18 @@ registerDiagramType('chart.unit-grid', {
   layout: chUnitGridGeo,
   draw(g) {
     if (!g.unitGrid) return { under: '', over: '' };
-    const rects = g.unitGrid.cells.map(c => `<rect x="${r2(c.x)}" y="${r2(c.y)}" width="${c.w}" height="${c.h}" rx="3" fill="color-mix(in srgb, ${c.col} 35%, var(--um-panel))" stroke="${c.col}" stroke-width="1.1"/>`).join('');
+    const mode = g.unitGrid.unitShape;
+    const actorPrim = mode === 'actor' || mode === 'person' ? PRIMITIVES.actorSilh() : null;
+    const rects = g.unitGrid.cells.map(c => {
+      const fill = `color-mix(in srgb, ${c.col} 35%, var(--um-panel))`;
+      if (actorPrim) {
+        return `<path d="${actorPrim.out({ x: c.x + 1, y: c.y + 1, w: c.w - 2, h: c.h - 2 })}" fill="${fill}" stroke="${c.col}" stroke-width="1"/>`;
+      }
+      if (mode === 'circle') {
+        return `<circle cx="${r2(c.x + c.w / 2)}" cy="${r2(c.y + c.h / 2)}" r="${r2(c.w / 2 - 1)}" fill="${fill}" stroke="${c.col}" stroke-width="1.1"/>`;
+      }
+      return `<rect x="${r2(c.x)}" y="${r2(c.y)}" width="${c.w}" height="${c.h}" rx="${mode === 'square' ? 0 : 2}" fill="${fill}" stroke="${c.col}" stroke-width="1.1"/>`;
+    }).join('');
     return { under: `<g class="chart-unit-waffle">${rects}</g>`, over: '' };
   },
   validate(model, view) {
@@ -885,6 +1303,26 @@ registerDiagramType('chart.unit-grid', {
     const I = chIdx(model), ids = CH_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a unit waffle grid of ${chPlural(ids.length, 'segment')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${chWord('Segment', n)} ${elName(n)}: ${CH_P(n).count ?? CH_P(n).value ?? 0}.`; })].join('\n');
+  },
+  motion: {
+    archetype: 'data-morph',
+    enter(svg, _geo, opts) { return chM_enter(svg, opts, 420); },
+    interact: chM_focusInteract,
+    scrub(svg, _geo, t) {
+      if (!svg) return;
+      const u = chM_clamp01(t), reset = u >= 0.999;
+      const cells = [...svg.querySelectorAll('.chart-unit-waffle > *')];
+      cells.forEach((c, i) => {
+        const p = i / Math.max(1, cells.length);
+        const f = reset ? 1 : chM_clamp01((u - p * 0.72) / 0.25);
+        chM_sty(c, 'opacity', reset ? '' : String(r2(0.15 + 0.85 * f)));
+      });
+      svg.querySelectorAll('.node[data-id]').forEach((el, i, arr) => {
+        const p = i / Math.max(1, arr.length);
+        const f = reset ? 1 : chM_clamp01((u - p * 0.55) / 0.4);
+        chM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+      });
+    },
   },
   edits: chEdits('chart.Segment', { value: 25 }),
 });

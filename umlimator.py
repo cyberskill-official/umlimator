@@ -67,6 +67,9 @@ PACK_FOR_TYPE = {
     "bpmn": "bpmn", "gcp": "cloud", "azure": "cloud", "aws": "cloud",
     "ed.timeline": "sysml2", "ed.fishbone": "sysml2", "ed.freeform": "sysml2",
     "sysml.v2": "sysml2", "editorial": "sysml2",
+    "strat.causal-loop": "strategy", "strat.venn": "strategy",
+    "strat.pyramid": "strategy", "strat.funnel": "strategy",
+    "strat.loop-venn-pyramid": "strategy",
 }
 PACK_BY_PREFIX = {
     "uml": "uml", "sysml": "sysml", "c4": "c4", "ea": "ea", "sec": "sec", "infra": "sec",
@@ -2627,7 +2630,8 @@ def main():
     rc.add_argument("--theme", default="light", choices=["light", "dark"])
     rc.add_argument("--views", help="for pptx: view selector a,b,pic-*")
     rc.add_argument("--view", help="for og: view id to preview")
-    rc.add_argument("--fps", type=at_least_1, default=30, help="for mp4/webm: output frame rate (default 30)")
+    rc.add_argument("--fps", type=at_least_1, default=30, help="for mp4/webm/smooth: output frame rate (default 30)")
+    rc.add_argument("--smooth", action="store_true", help="render interpolated smooth motion frames via virtual clock")
     rc.set_defaults(f=cmd_record)
     i = sub.add_parser("pin-icons", help="record each new brand mark's sha256 and move it out of icons/ into the cache"); i.set_defaults(f=cmd_pin_icons)
     pk = sub.add_parser("pack", help="the cloud vendors' icon packs, fetched only on request and after their terms (icons/packs.json)")

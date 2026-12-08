@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 2,
+ "title": "Checkout conversion funnel",
+ "root": "funnel",
+ "nodes": [
+  {
+   "id": "f1",
+   "type": "strat.Stage",
+   "label": "Storefront Visits",
+   "props": { "value": 10000, "pct": 100, "tone": "cyan" }
+  },
+  {
+   "id": "f2",
+   "type": "strat.Stage",
+   "label": "Product Views",
+   "props": { "value": 6200, "pct": 62, "tone": "green" }
+  },
+  {
+   "id": "f3",
+   "type": "strat.Stage",
+   "label": "Add to Cart",
+   "props": { "value": 2800, "pct": 28, "tone": "violet" }
+  },
+  {
+   "id": "f4",
+   "type": "strat.Stage",
+   "label": "Checkout Started",
+   "props": { "value": 1500, "pct": 15, "tone": "amber" }
+  },
+  {
+   "id": "f5",
+   "type": "strat.Stage",
+   "label": "Paid Orders",
+   "props": { "value": 1120, "pct": 11, "tone": "orange" }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "funnel",
+   "title": "Bookshop checkout funnel",
+   "diagram": "strat.funnel",
+   "nodeIds": ["f1", "f2", "f3", "f4", "f5"]
+  }
+ ]
+}

@@ -52,7 +52,9 @@ async function pngOf(file) {
 
 export function render(container, model, options = {}) {
   const P = options._page || {}; // the standalone page's hooks: status line, overlay insets, still and reader drawing
-  const instant = !!P.instant, still = () => instant || reducedMotion(); // this map's motion: an instant page stills only itself
+  const instant = !!P.instant, seekMode = P.tourAt != null || P.smooth === true;
+  const isStatic = () => (instant && !seekMode) || reducedMotion();
+  const still = () => instant || seekMode || reducedMotion(); // camera/easing snap; seekMode still mounts seekable motion!
   const ctrlWheel = options.wheel === 'ctrl'; // the wheel zooms only with Ctrl or ⌘ (a trackpad's pinch too), and else scrolls the page: a map in a document
   const OPS = ['add', 'rename', 'move', 'delete', 'reorder'], ed = options.editable;
   const E = ed === true ? Object.fromEntries(OPS.map(o => [o, true])) : ed && typeof ed === 'object' ? Object.fromEntries(OPS.map(o => [o, !!ed[o]])) : null;
@@ -150,7 +152,26 @@ export function render(container, model, options = {}) {
     if (lod) lod.refreshPalette();
   };
   applySkin(null);
-  const pic = vid => ctx.geoCache[vid] ||= ctx.buildView(vid, { tour: P.tour !== false, openHint: P.openHint !== false }); // a view's picture: laid out once
+  const resolveMotion = vid => {
+    const v = vid ? ctx.V[vid] : null;
+    const dId = v && v.diagram != null ? v.diagram : 'map';
+    const T = v && isTypedModel(current) && dId !== 'map' ? diagramOf(v) : null;
+    const def = typeof diagramOf.defaultMotionFor === 'function' ? diagramOf.defaultMotionFor(dId) : { archetype: 'packet-flow', controls: [] };
+    const tm = T && T.motion ? T.motion : null;
+    return {
+      dId,
+      T,
+      archetype: (tm && tm.archetype) || def.archetype,
+      controls: (tm && tm.controls) || def.controls,
+      tm,
+    };
+  };
+  const viewFlowPackets = vid => {
+    if (isStatic() || options.flowPackets === false) return false;
+    const spec = resolveMotion(vid);
+    return !!spec.T && (spec.archetype === 'packet-flow' || spec.archetype === 'state-transition' || spec.archetype === 'sequence-cascade');
+  };
+  const pic = vid => ctx.geoCache[vid] ||= ctx.buildView(vid, { tour: P.tour !== false, openHint: P.openHint !== false, flowPackets: viewFlowPackets(vid) }); // a view's picture: laid out once
   // each card's look, for what is drawn over the picture: rings, the minimap, a tour's or replay's dot
   const lookIn = g => { const m = new Map(), ports = sidePorts(g); return n => { if (!m.has(n)) m.set(n, g.map ? cardLook(n, true, !!(n.kids || n.opens) && P.openHint !== false, ports.get(n)) : cardLook(n, false, false, null)); return m.get(n); }; };
   const looker = () => lookIn(geo);
@@ -190,8 +211,471 @@ export function render(container, model, options = {}) {
     const lk = a.closest('.line-key'), k = a.closest('[data-node]'), g = a.closest('.node');
     return lk && geo.edges[+lk.dataset.i] ? edgeRef(geo.edges[+lk.dataset.i]) : k ? nodeRef(k.dataset.node) : g ? nodeRef(g.dataset.id) : {}; };
   const refocus = ref => { if (!ref) return; if ((ref.type === 'node' || ref.type === 'edge') && exists(ref)) focusMap(ref, false); else stage.focus({ preventScroll: true }); };
+  let activeAnims = [], customStops = [], motionRaf = 0, motionTimer = 0, curSpec = null;
+  function clearMotion() {
+    activeAnims.forEach(a => {
+      const anim = a && (a.anim || a);
+      try { anim && typeof anim.cancel === 'function' && anim.cancel(); } catch {}
+    });
+    activeAnims = [];
+    customStops.forEach(fn => { try { typeof fn === 'function' && fn(); } catch {} });
+    customStops = [];
+    if (motionRaf) { cancelAnimationFrame(motionRaf); motionRaf = 0; }
+    if (motionTimer) { clearTimeout(motionTimer); motionTimer = 0; }
+    const mc = q('.um-motion-ctl'); if (mc) mc.remove();
+  }
+  function trackAnim(el, keyframes, opts) {
+    if (!el || typeof el.animate !== 'function') return null;
+    try {
+      const spd = seekMode ? 1 : speedNow();
+      const dur = Math.max(1, (opts.duration || 360) / spd);
+      const del = Math.max(0, (opts.delay || 0) / spd);
+      const a = el.animate(keyframes, { fill: seekMode ? 'both' : 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)', ...opts, duration: dur, delay: del });
+      if (seekMode) a.pause();
+      const end = a && a.effect && typeof a.effect.getComputedTiming === 'function' ? a.effect.getComputedTiming().endTime : NaN;
+      activeAnims.push({ anim: a, total: Number.isFinite(end) && end > 0 ? end : dur + del });
+      return a;
+    } catch { return null; }
+  }
+  function ensurePlayhead(s, g, t) {
+    if (!s || !g || !g.bounds) return;
+    let layer = s.querySelector('.um-trip.um-playhead-layer');
+    if (!layer) {
+      const cards = s.querySelector(':scope > .nodes');
+      (cards || s).insertAdjacentHTML(cards ? 'afterend' : 'beforeend', '<g class="um-trip um-playhead-layer" aria-hidden="true"><line class="um-playhead"/><circle r="4.5" class="um-playhead-cap"/></g>');
+      layer = s.querySelector('.um-trip.um-playhead-layer');
+    }
+    if (!layer) return;
+    const b = g.bounds, pad = Math.min(24, b.w * 0.08);
+    const x = b.x + pad + clamp01(t) * Math.max(1, b.w - pad * 2);
+    const line = layer.querySelector('.um-playhead'), cap = layer.querySelector('.um-playhead-cap');
+    if (line) { line.setAttribute('x1', x); line.setAttribute('x2', x); line.setAttribute('y1', b.y + 8); line.setAttribute('y2', b.y + b.h - 8); }
+    if (cap) { cap.setAttribute('cx', x); cap.setAttribute('cy', b.y + 10); }
+  }
+  function archetypeScrub(spec, s, g, rawT) {
+    if (!s || !g) return;
+    const t = clamp01(rawT), dId = spec.dId, arch = spec.archetype;
+    const nodes = [...s.querySelectorAll('.node')];
+    const edges = [...s.querySelectorAll('.edge-g')];
+    const pkts = [...s.querySelectorAll('.flow-packets .tour-packet')];
+    pkts.forEach((dot, idx) => {
+      const ei = +dot.dataset.i, ge = g.edges && g.edges[ei];
+      if (!ge || !ge.pts || ge.pts.length < 2) return;
+      const l = lenOf(ge.pts), phase = (t * 2 + (idx % 6) * 0.17) % 1;
+      const [px, py] = along(ge.pts, l * phase);
+      dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+    });
+    if (dId === 'ea.arch-delta') {
+      nodes.forEach(el => {
+        const nid = el.dataset.id, mn = ctx.nodeIn(nid, cur), gn = g.byId && g.byId[nid];
+        const st = String((mn && (mn.props?.deltaState ?? mn.props?.state ?? mn.deltaState)) ?? (gn && (gn.deltaState ?? gn.state)) ?? '').toLowerCase();
+        if (/decommission|retire|remove/.test(st)) el.style.opacity = String(Math.max(0.18, 1 - t * 0.82));
+        else if (/introduce|add/.test(st)) el.style.opacity = String(Math.min(1, 0.25 + t * 0.75));
+        else el.style.opacity = '1';
+      });
+      return;
+    }
+    if (dId === 'strat.wardley') {
+      const comps = [...s.querySelectorAll('.strat-wardley-comp, .node')];
+      const b = g.bounds || { x: 0, y: 0, w: 600, h: 400 };
+      const inertia = comps.some(el => { const mn = ctx.nodeIn(el.dataset.id, cur); return mn && (mn.inertia || mn.props?.inertia); });
+      const effT = inertia && t > 0.42 && t < 0.62 ? 0.42 + (t - 0.42) * 0.35 : t;
+      comps.forEach(el => {
+        const nid = el.dataset.id, mn = ctx.nodeIn(nid, cur), gn = g.byId && g.byId[nid];
+        const evEdge = (g.edges || []).find(e => e.from === nid && (String(e.id || '').includes('evolve') || String(e.to || '').includes('evolve')));
+        const targetN = evEdge && g.byId && g.byId[evEdge.to];
+        const dx = targetN && gn ? (targetN.x - gn.x) * effT : (mn && (mn.evolveTo != null || mn.props?.evolveTo != null) ? Math.max(24, b.w * 0.16) * effT : 0);
+        const dy = targetN && gn ? (targetN.y - gn.y) * effT : 0;
+        if (dx || dy) el.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        else el.style.removeProperty('transform');
+      });
+      return;
+    }
+    if (dId === 'sci.exploded') {
+      const parts = [...s.querySelectorAll('.sci-part, .node')];
+      const b = g.bounds || { x: 0, y: 0, w: 600, h: 400 }, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      parts.forEach((el, idx) => {
+        const gn = g.byId && g.byId[el.dataset.id];
+        const nx = gn ? gn.x + gn.w / 2 - cx : (idx - parts.length / 2) * 28;
+        const ny = gn ? gn.y + gn.h / 2 - cy : (idx - parts.length / 2) * 18;
+        el.style.transform = `translate(${(nx * 0.36 * t).toFixed(1)}px, ${(ny * 0.36 * t).toFixed(1)}px)`;
+      });
+      return;
+    }
+    if (arch === 'timeline-sweep') {
+      ensurePlayhead(s, g, t);
+      const b = g.bounds || { x: 0, y: 0, w: 600, h: 400 }, pad = Math.min(24, b.w * 0.08);
+      const px = b.x + pad + t * Math.max(1, b.w - pad * 2);
+      nodes.forEach((el, idx) => {
+        const gn = g.byId && g.byId[el.dataset.id];
+        const nx = gn ? gn.x : b.x + (idx / Math.max(1, nodes.length - 1)) * b.w;
+        el.style.opacity = nx <= px + 18 ? '1' : '0.3';
+      });
+      return;
+    }
+    if (arch === 'sequence-cascade') {
+      const ordered = [...edges].sort((a, b) => {
+        const ea = g.edges[+a.dataset.i], eb = g.edges[+b.dataset.i];
+        const ya = ea && ea.pts && ea.pts[0] ? ea.pts[0][1] : 0;
+        const yb = eb && eb.pts && eb.pts[0] ? eb.pts[0][1] : 0;
+        return ya - yb;
+      });
+      const cut = t * ordered.length;
+      ordered.forEach((el, idx) => {
+        el.style.opacity = idx <= cut ? '1' : '0.2';
+      });
+      return;
+    }
+    if (arch === 'state-transition') {
+      const count = Math.max(1, nodes.length), active = Math.min(count - 1, Math.floor(t * count));
+      nodes.forEach((el, idx) => { el.style.opacity = idx === active ? '1' : idx < active ? '0.78' : '0.42'; });
+      return;
+    }
+    if (arch === 'loop-circulation') {
+      const count = Math.max(1, nodes.length), active = Math.floor(t * count) % count;
+      nodes.forEach((el, idx) => { el.style.opacity = idx === active ? '1' : '0.72'; });
+      edges.forEach(el => {
+        const fl = el.querySelector('.flowline');
+        if (fl) fl.style.strokeDashoffset = String(-(t * 96).toFixed(1));
+      });
+      return;
+    }
+    if (arch === 'data-morph') {
+      const factor = 0.25 + 0.75 * Math.min(1, t * 1.15);
+      nodes.forEach((el, idx) => {
+        const threshold = idx / Math.max(1, nodes.length) * 0.55;
+        const local = Math.min(1, Math.max(0.2, (t - threshold) / 0.45));
+        el.style.opacity = String(t <= 0.01 ? 0.35 : local);
+        if (dId === 'chart.bar' || dId === 'chart.waterfall' || dId === 'strat.polar') {
+          el.style.transformOrigin = 'bottom center';
+          el.style.transformBox = 'fill-box';
+          el.style.transform = `scaleY(${factor.toFixed(3)})`;
+        }
+      });
+      return;
+    }
+    if (arch === 'hierarchy-unfold') {
+      const ordered = [...nodes].sort((a, b) => {
+        const na = g.byId && g.byId[a.dataset.id], nb = g.byId && g.byId[b.dataset.id];
+        return ((na && na.y) || 0) - ((nb && nb.y) || 0) || ((na && na.x) || 0) - ((nb && nb.x) || 0);
+      });
+      const cut = Math.max(1, Math.ceil(t * ordered.length));
+      ordered.forEach((el, idx) => { el.style.opacity = idx < cut ? '1' : '0.22'; });
+      return;
+    }
+    // packet-flow & topology-pulse
+    const cut = Math.max(1, Math.ceil(t * Math.max(1, nodes.length)));
+    nodes.forEach((el, idx) => { el.style.opacity = idx < cut ? '1' : '0.55'; });
+  }
+  function positionTourDot(dot, legs, t) {
+    if (!dot || !Array.isArray(legs) || !legs.length) return;
+    const seen = l => l.len - l.skip;
+    let leg = 0, d = clamp01(t) * legs.reduce((s, l) => s + seen(l), 0);
+    while (leg < legs.length - 1 && d > seen(legs[leg])) d -= seen(legs[leg++]);
+    const [x, y] = along(legs[leg].pts, legs[leg].skip + d);
+    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+  }
+  function seek(rawT) {
+    if (dead || !svg || !geo) return;
+    const t = clamp01(rawT);
+    stage.classList.add('um-seeking');
+    svg.dataset.at = String(t);
+    if (typeof svg.pauseAnimations === 'function') svg.pauseAnimations();
+    if (typeof svg.setCurrentTime === 'function') { try { svg.setCurrentTime(t * 8); } catch {} }
+    const spec = curSpec || resolveMotion(cur);
+    if (spec.tm && typeof spec.tm.scrub === 'function') {
+      activeAnims.forEach(a => {
+        const anim = a && (a.anim || a);
+        try { anim && typeof anim.cancel === 'function' && anim.cancel(); } catch {}
+      });
+      activeAnims = [];
+      try { spec.tm.scrub(svg, geo, t); } catch { archetypeScrub(spec, svg, geo, t); }
+    } else {
+      activeAnims.forEach(a => {
+        const anim = a && (a.anim || a), total = (a && a.total) || 600;
+        if (!anim) return;
+        try { anim.pause(); anim.currentTime = t * total; } catch {}
+      });
+      archetypeScrub(spec, svg, geo, t);
+    }
+    if (trip && trip.kind === 'tour' && trip.dot && Array.isArray(trip.legs)) {
+      positionTourDot(trip.dot.querySelector('.tour-dot'), trip.legs, t);
+    }
+    // Position explicit SMIL tour-dot if present (map or story tour)
+    const td = svg.querySelector('.tour .tour-dot'), am = td && td.querySelector('animateMotion');
+    if (td && am && geo.tour && geo.tour.length > 1) {
+      const pts = [];
+      for (let i = 0; i + 1 < geo.tour.length; i++) {
+        const r = lineBetween(geo.tour[i], geo.tour[i + 1]);
+        if (r) pts.push(...r.pts);
+      }
+      if (pts.length > 1) {
+        const [x, y] = along(pts, lenOf(pts) * t);
+        td.setAttribute('cx', x); td.setAttribute('cy', y);
+      }
+    }
+  }
+  if (win && options._page) win.__umSeek = seek;
+  function mountCrosshairAndHover(s, g, spec) {
+    if (!s || !g) return;
+    const dId = spec.dId;
+    if (dId === 'ea.rbac-matrix' || dId === 'chart.heatmap') {
+      const clearX = () => {
+        s.classList.remove('um-has-crosshair');
+        s.querySelectorAll('.um-rc-hot, .um-cell-hot').forEach(x => x.classList.remove('um-rc-hot', 'um-cell-hot'));
+      };
+      const applyX = cell => {
+        clearX();
+        if (!cell) return;
+        const row = cell.dataset.row, col = cell.dataset.col;
+        if (row == null && col == null) return;
+        s.classList.add('um-has-crosshair');
+        cell.classList.add('um-cell-hot');
+        s.querySelectorAll('[data-row], [data-col]').forEach(el => {
+          if ((row != null && el.dataset.row === row) || (col != null && el.dataset.col === col)) el.classList.add('um-rc-hot');
+        });
+      };
+      const onOver = e => { const c = e.target && e.target.closest && e.target.closest('[data-row], [data-col]'); if (c) applyX(c); };
+      const onOut = e => { if (!e.relatedTarget || !s.contains(e.relatedTarget)) clearX(); };
+      s.addEventListener('pointerover', onOver);
+      s.addEventListener('focusin', onOver);
+      s.addEventListener('pointerout', onOut);
+      s.addEventListener('focusout', onOut);
+      customStops.push(() => { clearX(); s.removeEventListener('pointerover', onOver); s.removeEventListener('focusin', onOver); s.removeEventListener('pointerout', onOut); s.removeEventListener('focusout', onOut); });
+    }
+    if (dId === 'sci.axonometric' && !isStatic()) {
+      const tiers = [...s.querySelectorAll('.sci-iso, .node')];
+      const clearLift = () => tiers.forEach(el => el.style.removeProperty('transform'));
+      const liftAround = target => {
+        const gTarget = g.byId && g.byId[target.dataset.id];
+        if (!gTarget) return;
+        tiers.forEach(el => {
+          const gn = g.byId && g.byId[el.dataset.id];
+          if (!gn || el === target) { el.style.removeProperty('transform'); return; }
+          const dy = gn.y < gTarget.y ? -10 : gn.y > gTarget.y ? 8 : 0;
+          el.style.transform = dy ? `translateY(${dy}px)` : '';
+        });
+      };
+      const onOver = e => { const n = e.target && e.target.closest && e.target.closest('.sci-iso, .node'); if (n) liftAround(n); };
+      const onOut = e => { if (!e.relatedTarget || !s.contains(e.relatedTarget)) clearLift(); };
+      s.addEventListener('pointerover', onOver);
+      s.addEventListener('focusin', onOver);
+      s.addEventListener('pointerout', onOut);
+      s.addEventListener('focusout', onOut);
+      customStops.push(() => { clearLift(); s.removeEventListener('pointerover', onOver); s.removeEventListener('focusin', onOver); s.removeEventListener('pointerout', onOut); s.removeEventListener('focusout', onOut); });
+    }
+    if (dId === 'tech.wireviz' && !isStatic()) {
+      let traced = null;
+      const clearTrace = () => {
+        traced = null;
+        s.querySelectorAll('.um-trace-hot').forEach(el => el.classList.remove('um-trace-hot'));
+      };
+      const onClick = e => {
+        const node = e.target && e.target.closest && e.target.closest('.node');
+        if (!node) { clearTrace(); return; }
+        const nid = node.dataset.id;
+        if (traced === nid) { clearTrace(); return; }
+        clearTrace(); traced = nid; node.classList.add('um-trace-hot');
+        s.querySelectorAll('.edge-g').forEach(eg => {
+          if (eg.dataset.from === nid || eg.dataset.to === nid) {
+            eg.classList.add('um-trace-hot');
+            const otherId = eg.dataset.from === nid ? eg.dataset.to : eg.dataset.from;
+            const other = nodeG(otherId, s); if (other) other.classList.add('um-trace-hot');
+          }
+        });
+      };
+      s.addEventListener('click', onClick);
+      customStops.push(() => { clearTrace(); s.removeEventListener('click', onClick); });
+    }
+    if (spec.tm && typeof spec.tm.interact === 'function') {
+      let lastHot = null;
+      const fire = (id, on) => { if (!id) return; try { spec.tm.interact(s, g, id, on); } catch {} };
+      const onOver = e => {
+        const n = e.target && e.target.closest && e.target.closest('.node[data-id]');
+        const nid = n ? n.dataset.id : null;
+        if (nid === lastHot) return;
+        if (lastHot) fire(lastHot, false);
+        lastHot = nid;
+        if (nid) fire(nid, true);
+      };
+      const onOut = e => {
+        if (!e.relatedTarget || !s.contains(e.relatedTarget)) {
+          if (lastHot) { fire(lastHot, false); lastHot = null; }
+        }
+      };
+      s.addEventListener('pointerover', onOver);
+      s.addEventListener('focusin', onOver);
+      s.addEventListener('pointerout', onOut);
+      s.addEventListener('focusout', onOut);
+      customStops.push(() => {
+        if (lastHot) { fire(lastHot, false); lastHot = null; }
+        s.removeEventListener('pointerover', onOver);
+        s.removeEventListener('focusin', onOver);
+        s.removeEventListener('pointerout', onOut);
+        s.removeEventListener('focusout', onOut);
+      });
+    }
+  }
+  function mountMotionControls(s, g, spec) {
+    if (isStatic() || P.noMotionCtl || P.tourAt != null || P.smooth === true || P.tour === false || P.openHint === false || options.controls === false) return;
+    const mctl = q('.mctl'); if (!mctl) return;
+    const dId = spec.dId;
+    const mkBar = html => {
+      const el = h(`<div class="um-motion-ctl" role="group" aria-label="Diagram controls">${html}</div>`);
+      mctl.insertBefore(el, mctl.firstChild);
+      return el;
+    };
+    if (dId === 'ea.arch-delta') {
+      const bar = mkBar(`<span class="um-mc-lbl">Delta</span><button type="button" data-ad="before" aria-pressed="false">Before</button><button type="button" data-ad="transition" aria-pressed="true">Transition</button><button type="button" data-ad="after" aria-pressed="false">After</button>`);
+      const apply = mode => {
+        bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ad === mode)));
+        const t = mode === 'before' ? 0 : mode === 'after' ? 1 : 0.5;
+        seek(t);
+        if (spec.tm && typeof spec.tm.simulate === 'function') { try { spec.tm.simulate(s, g, { mode }); } catch {} }
+      };
+      bar.addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (b) apply(b.dataset.ad); });
+    } else if (dId === 'strat.wardley') {
+      const bar = mkBar(`<span class="um-mc-lbl">Evolve</span><input type="range" min="0" max="100" value="0" aria-label="Evolve components"><span class="um-mc-val">0%</span><span class="um-mc-note" hidden>Inertia!</span>`);
+      const sl = bar.querySelector('input'), val = bar.querySelector('.um-mc-val'), note = bar.querySelector('.um-mc-note');
+      sl.addEventListener('input', () => {
+        const p = +sl.value, hasInertia = (g.nodes || []).some(n => { const mn = ctx.nodeIn(n.id, cur); return mn && (mn.inertia || mn.props?.inertia); });
+        val.textContent = p + '%';
+        if (note) note.hidden = !(hasInertia && p >= 40 && p <= 65);
+        seek(p / 100);
+      });
+    } else if (dId === 'sci.exploded') {
+      const bar = mkBar(`<span class="um-mc-lbl">Explode</span><input type="range" min="0" max="100" value="0" aria-label="Assemble to explode"><span class="um-mc-val">0%</span>`);
+      const sl = bar.querySelector('input'), val = bar.querySelector('.um-mc-val');
+      sl.addEventListener('input', () => { const p = +sl.value; val.textContent = p + '%'; seek(p / 100); });
+    } else if (['ops.gantt', 'ed.timeline', 'tech.wavedrom', 'uml.timing'].includes(dId)) {
+      const bar = mkBar(`<button type="button" data-ph="toggle" aria-label="Play timeline">▶</button><input type="range" min="0" max="100" value="0" aria-label="Timeline playhead"><span class="um-mc-val">0%</span>`);
+      const btn = bar.querySelector('[data-ph="toggle"]'), sl = bar.querySelector('input'), val = bar.querySelector('.um-mc-val');
+      let playing = false, tVal = 0, lastTs = 0;
+      const setT = v => { tVal = clamp01(v); sl.value = String(Math.round(tVal * 100)); val.textContent = Math.round(tVal * 100) + '%'; seek(tVal); };
+      const tick = ts => {
+        if (!playing || dead) return;
+        const dt = lastTs ? (ts - lastTs) / 1000 : 0; lastTs = ts;
+        const next = tVal + dt * 0.25 * speedNow();
+        setT(next >= 1 ? 0 : next);
+        motionRaf = requestAnimationFrame(tick);
+      };
+      btn.addEventListener('click', () => {
+        playing = !playing; btn.textContent = playing ? '❚❚' : '▶'; btn.setAttribute('aria-pressed', String(playing));
+        if (playing) { lastTs = performance.now(); motionRaf = requestAnimationFrame(tick); } else { cancelAnimationFrame(motionRaf); motionRaf = 0; }
+      });
+      sl.addEventListener('input', () => { playing = false; btn.textContent = '▶'; cancelAnimationFrame(motionRaf); motionRaf = 0; setT(+sl.value / 100); });
+    } else if (dId === 'ops.schedule-network') {
+      const bar = mkBar(`<button type="button" data-cp="1" aria-pressed="false">Critical Path</button>`);
+      const btn = bar.querySelector('button');
+      btn.addEventListener('click', () => {
+        const on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(on));
+        const critIds = new Set((g.nodes || []).filter(n => n.critical || ctx.nodeIn(n.id, cur)?.critical || ctx.nodeIn(n.id, cur)?.props?.critical).map(n => n.id));
+        s.querySelectorAll('.node').forEach(el => {
+          const hit = !on || !critIds.size || critIds.has(el.dataset.id);
+          el.style.opacity = hit ? '1' : '0.28';
+        });
+        s.querySelectorAll('.edge-g').forEach(eg => {
+          const hit = !on || !critIds.size || (critIds.has(eg.dataset.from) && critIds.has(eg.dataset.to));
+          eg.style.opacity = hit ? '1' : '0.24';
+        });
+      });
+    } else if (dId === 'uml.state-machine' || dId === 'tech.git-graph') {
+      const isGit = dId === 'tech.git-graph', lbl = isGit ? 'Replay History' : 'Simulate';
+      const bar = mkBar(`<span class="um-mc-lbl">${lbl}</span><button type="button" data-st="step">Step</button><button type="button" data-st="play" aria-pressed="false">▶</button><span class="um-mc-val">0/${Math.max(1, (g.nodes || []).length)}</span>`);
+      const nodes = [...s.querySelectorAll('.node')], val = bar.querySelector('.um-mc-val'), playBtn = bar.querySelector('[data-st="play"]');
+      let idx = 0, playing = false;
+      const showIdx = k => {
+        idx = k % Math.max(1, nodes.length);
+        val.textContent = `${idx + 1}/${Math.max(1, nodes.length)}`;
+        const t = nodes.length > 1 ? idx / (nodes.length - 1) : 1;
+        if (spec.tm && typeof spec.tm.simulate === 'function') {
+          try { spec.tm.simulate(s, g, { step: idx, index: idx, t }); } catch { seek(t); }
+        } else {
+          seek(t);
+        }
+        if (nodes[idx]) flash(nodes[idx].dataset.id);
+      };
+      bar.querySelector('[data-st="step"]').addEventListener('click', () => { playing = false; playBtn.setAttribute('aria-pressed', 'false'); clearTimeout(motionTimer); showIdx(idx + 1); });
+      const loop = () => { if (!playing || dead) return; showIdx(idx + 1); motionTimer = setTimeout(loop, Math.max(350, 900 / speedNow())); };
+      playBtn.addEventListener('click', () => {
+        playing = !playing; playBtn.setAttribute('aria-pressed', String(playing)); playBtn.textContent = playing ? '❚❚' : '▶';
+        clearTimeout(motionTimer); if (playing) loop();
+      });
+    } else if (dId === 'sec.threat-model') {
+      const bar = mkBar(`<button type="button" data-atk="1" aria-pressed="false">Attack Sim</button>`);
+      const btn = bar.querySelector('button');
+      btn.addEventListener('click', () => {
+        const on = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(on));
+        const threatIds = new Set((g.nodes || []).filter(n => /threat|actor|adversary/i.test(String(ctx.nodeIn(n.id, cur)?.type || n.kind || ''))).map(n => n.id));
+        const shieldIds = new Set((g.nodes || []).filter(n => /mitig|shield|control/i.test(String(ctx.nodeIn(n.id, cur)?.type || n.kind || ''))).map(n => n.id));
+        s.querySelectorAll('.edge-g').forEach(eg => {
+          const ge = g.edges[+eg.dataset.i] || {};
+          const isAtk = threatIds.has(eg.dataset.from) || /attack/i.test(String(ge.type || ge.kind || ''));
+          eg.classList.toggle('um-attack-edge', on && (isAtk || !threatIds.size));
+        });
+        s.querySelectorAll('.node').forEach(el => {
+          if (shieldIds.has(el.dataset.id)) el.classList.toggle('um-wave', on);
+        });
+      });
+    } else if (dId === 'tech.wireviz') {
+      mkBar(`<span class="um-mc-lbl">Continuity</span><span class="um-mc-val" style="width:auto">Click pin</span>`);
+    }
+  }
+  function mountMotion(vid) {
+    clearMotion();
+    if (options._page) stage.classList.toggle('um-still', !!(instant && !seekMode));
+    stage.classList.toggle('um-seeking', seekMode);
+    curSpec = resolveMotion(vid);
+    if (!svg || !geo) return;
+    mountCrosshairAndHover(svg, geo, curSpec);
+    mountMotionControls(svg, geo, curSpec);
+    if (isStatic()) return;
+    const spec = curSpec;
+    if (spec.tm && typeof spec.tm.enter === 'function') {
+      if (!(seekMode && typeof spec.tm.scrub === 'function')) {
+        try {
+          const res = spec.tm.enter(svg, geo, { still: isStatic(), seekMode, speed: speedNow() });
+          if (Array.isArray(res)) {
+            res.forEach(a => {
+              if (!a) return;
+              if (seekMode && typeof a.pause === 'function') a.pause();
+              const end = a.effect && typeof a.effect.getComputedTiming === 'function' ? a.effect.getComputedTiming().endTime : NaN;
+              activeAnims.push({ anim: a, total: Number.isFinite(end) && end > 0 ? end : 600 });
+            });
+          } else if (res && typeof res.stop === 'function') {
+            customStops.push(() => res.stop());
+          }
+        } catch {}
+      }
+    } else if (seekMode || spec.T) {
+      // Lightweight WAAPI compositor entrance (zero SVG DOM attribute mutations at rest)
+      const nodes = [...svg.querySelectorAll('.node')];
+      const maxStagger = Math.min(nodes.length, 32);
+      if (spec.archetype === 'timeline-sweep') {
+        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 320, delay: i * 28 }));
+      } else if (spec.archetype === 'hierarchy-unfold' || spec.archetype === 'data-morph') {
+        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, delay: i * 24 }));
+      } else {
+        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 280, delay: i * 22 }));
+      }
+    }
+    if (spec.tm && typeof spec.tm.ambient === 'function' && !seekMode && !isStatic()) {
+      try {
+        const st = spec.tm.ambient(svg, geo, { still: isStatic(), speed: speedNow() });
+        if (Array.isArray(st)) {
+          customStops.push(() => st.forEach(a => { try { a && typeof a.cancel === 'function' && a.cancel(); } catch {} }));
+        } else if (st && typeof st.stop === 'function') {
+          customStops.push(() => st.stop());
+        }
+      } catch {}
+    }
+    if (P.tourAt != null) seek(P.tourAt);
+  }
   function mount(vid, keepSel) { // vid: a view of the model, checked first (one it lacks changes nothing: false), or null for a model with no views
     const v = vid == null ? null : ctx.V[vid]; if (vid != null && !v) return false;
+    clearMotion();
     const back = focusOf();
     cancelGesture(!!v && vid === cur); // a new picture: a drag or a line under way stops; a name field stays over its card if the view draws it still
     cur = v ? vid : null; if (v) ctx.planOf(vid);
@@ -221,7 +705,7 @@ export function render(container, model, options = {}) {
       if (lodActive) lod.setGeo(geo);
       else if (lod && lod.canvas) lod.canvas.style.display = 'none';
     }
-    svg = stage.querySelector('svg'); svg.classList.add('map-svg'); if (paused) svg.pauseAnimations();
+    svg = stage.querySelector('svg'); svg.classList.add('map-svg'); if (paused && typeof svg.pauseAnimations === 'function') svg.pauseAnimations();
     applySkin(vid);
     if (!cam) cam = new Camera(stage, svg, { wheel: ctrlWheel ? 'ctrl' : 'zoom', maxFit: 1.15, max: 4, mapDepth: 0.3, onChange: onCam, still, skip: e => !!((can('move') || can('reorder') || can('add')) && e.target.closest && e.target.closest('.node, .um-handle')), inset: () => clearOf([].concat(P.inset ? P.inset() : fitIn())) });
     cam.setSvg(svg, geo.bounds);
@@ -233,6 +717,7 @@ export function render(container, model, options = {}) {
     sub = null; tabKeys(); paint(); // no select event here: the caller reports, once, what became of the selection
     refreshProviders();
     endTrip(); relens(); drawMarks(); // a new picture: a tour or replay on the old one ends; the host's marks and the lens go on again (#63, #94)
+    mountMotion(vid);
     if (naming) { if (naming.ref && !exists(naming.ref)) naming.close(false); else naming.place(); }
     refocus(back);
     if (pc) pc.chrome();
@@ -379,11 +864,20 @@ export function render(container, model, options = {}) {
   function select(ref, o = {}) {
     if (ref && (ref.type === 'chip' || ref.type === 'badge')) ref = ref.container != null ? { type: 'container', id: ref.container } : nodeRef(ref.node); // a chip or badge: its card (box)
     if (ref && (!geo || !exists(ref))) return false;
+    const prevSel = sel;
     if (!o.story) readerMoved(); // a selection the story didn't make: a story playing waits (0.14.0)
     more = []; selectNew = false; // the reader moved on: an add the host has not answered selects nothing later
     sel = ref ? { ...copyRef(ref), view: cur } : null;
     if (!ofSel(sub)) sub = null; // a chip or badge acts for Delete and Alt + arrows only while its card or box is the one selected
     paint();
+    if (curSpec && curSpec.tm && typeof curSpec.tm.interact === 'function') {
+      if (prevSel && prevSel.type === 'node' && (!sel || sel.type !== 'node' || sel.id !== prevSel.id)) {
+        try { curSpec.tm.interact(svg, geo, prevSel.id, false); } catch {}
+      }
+      if (sel && sel.type === 'node') {
+        try { curSpec.tm.interact(svg, geo, sel.id, true); } catch {}
+      }
+    }
     emitSel(!!o.again);
     const box = sel && (sel.type === 'node' ? geo.byId[sel.id] : sel.type === 'container' ? (geo.families || []).find(f => f && f.id === sel.id) : null);
     if (box && o.reveal !== false) { const reveal = () => { if (!dead) cam.reveal({ x: box.x, y: box.y, w: box.w, h: box.h }); }; if (still()) reveal(); else requestAnimationFrame(reveal); }
@@ -530,7 +1024,7 @@ export function render(container, model, options = {}) {
     if (save && P.onFlow) P.onFlow(on);
     touch();
   }
-  function pause(on) { const was = paused; paused = on; stage.classList.toggle('paused', on); if (svg) on ? svg.pauseAnimations() : svg.unpauseAnimations();
+  function pause(on) { const was = paused; paused = on; stage.classList.toggle('paused', on); if (svg) { if (on && typeof svg.pauseAnimations === 'function') svg.pauseAnimations(); else if (!on && typeof svg.unpauseAnimations === 'function') svg.unpauseAnimations(); }
     if (on !== was) touch(); // MapState.paused (0.15.0)
     if (story && on !== was) { if (on) clearTimeout(story.timer); else arm(story); } } // the page's Pause holds every clock: a dot that rides (startTrip), and a story's step, given its time again after
 
@@ -914,7 +1408,7 @@ export function render(container, model, options = {}) {
     }
     if (off) { const mine = layers.get('lens'), L = mine && arrOf(ctx.D.lenses).find(x => x && x.id === lensId); // the host's marks, on another view too (#63), and the lens as it lights that view
       if (L) layers.set('lens', lensOf(ctx, vid, L).layer); drawMarks(s, g, vid); if (L) layers.set('lens', mine); }
-    const s0 = sel, flowing = stage.classList.contains('flowing'), hov = [...svg.querySelectorAll('.hov')], kon = [...svg.querySelectorAll('.key-on')];
+    const s0 = sel, wasStill = stage.classList.contains('um-still'), flowing = stage.classList.contains('flowing'), hov = [...svg.querySelectorAll('.hov')], kon = [...svg.querySelectorAll('.key-on')];
     sel = null; paint(); stage.classList.remove('flowing'); hov.forEach(x => x.classList.remove('hov')); kon.forEach(x => x.classList.remove('key-on')); stage.classList.add('um-still');
     const clone = s.cloneNode(true), b = g.bounds;
     const src = s.querySelectorAll('*'), dst = clone.querySelectorAll('*');
@@ -924,7 +1418,7 @@ export function render(container, model, options = {}) {
       [...d.attributes].forEach(a => { if (a.value.includes('var(')) d.setAttribute(a.name, unvar(a.value, cs)); });
       props.forEach(p => { const v = cs.getPropertyValue(p); if (v) d.style.setProperty(p, v); });
       if (cs.textTransform === 'uppercase' && !d.childElementCount) d.textContent = d.textContent.toUpperCase(); }); } // tab text, as drawn
-    finally { stage.classList.remove('um-still'); hov.forEach(x => x.classList.add('hov')); kon.forEach(x => x.classList.add('key-on')); if (flowing) stage.classList.add('flowing'); sel = s0; paint(); if (off) off.remove(); }
+    finally { stage.classList.toggle('um-still', wasStill); hov.forEach(x => x.classList.add('hov')); kon.forEach(x => x.classList.add('key-on')); if (flowing) stage.classList.add('flowing'); sel = s0; paint(); if (off) off.remove(); }
     clone.querySelectorAll('title, .flowline, .um-edit, .um-ghost, .um-link, .keys, .um-key, .um-trip').forEach(t => t.remove());
     clone.setAttribute('role', 'img');
     clone.querySelectorAll('[tabindex], [aria-pressed], [role], [aria-label]').forEach(t => {
@@ -1030,6 +1524,8 @@ export function render(container, model, options = {}) {
 
   function destroy() {
     if (dead) return;
+    clearMotion();
+    if (win && win.__umSeek === seek) delete win.__umSeek;
     cancelGesture();
     dead = true; if (ro) ro.disconnect(); if (win) win.removeEventListener('resize', onWinResize); doc.removeEventListener('click', away, true); doc.removeEventListener('dblclick', away, true); cancelAnimationFrame(rz); stopStory();
     answer(false); endTrip(); // every promise settles: a move's setView() false, a tour's and a replay's done false
@@ -1289,17 +1785,14 @@ export function render(container, model, options = {}) {
       const through = prev && prev.to === ids[k] ? [prev.pts[prev.pts.length - 1], [n.x + n.w / 2, n.y + n.h / 2]] : [], pts = [...through, ...r.pts];
       // skip: the part through the card, where the dot rides under it and can't be seen
       legs.push({ pts, to: ids[k + 1], len: lenOf(pts), skip: through.length ? lenOf([...through, r.pts[0]]) : 0, from: ids[k], i: r.i }); }
-    if (legs.length && still() && P.tourAt == null) atRest(legs, quiet);
-    if (!legs.length || (still() && P.tourAt == null)) return Promise.resolve(legs.length > 0);
+    if (legs.length && still() && !seekMode) atRest(legs, quiet);
+    if (!legs.length || (still() && !seekMode)) return Promise.resolve(legs.length > 0);
     const ups = Math.max(20, +o.speed || 240); // map units a second at 1×: the map's speed scales it frame by frame, so a change mid-ride goes on from where the dot is
     const g = tripLayer(); g.insertAdjacentHTML('beforeend', '<circle r="5.5" class="tour-dot"/>');
     const dot = g.firstElementChild; let leg = 0, base = 0;
-    if (P.tourAt != null) { // the page's #shot=1&at=<0 to 1>: the dot held that far along the ride, a frame for umlimator.py record (#83)
-      // spread over the lines only: a frame inside a card would show no dot (it rides under the cards)
-      const seen = l => l.len - l.skip;
-      let d = clamp01(P.tourAt) * legs.reduce((s, l) => s + seen(l), 0); while (leg < legs.length - 1 && d > seen(legs[leg])) d -= seen(legs[leg++]);
-      const [x, y] = along(legs[leg].pts, legs[leg].skip + d); dot.setAttribute('cx', x); dot.setAttribute('cy', y);
-      trip = { raf: 0, dot: g, end() {} }; return Promise.resolve(true);
+    if (seekMode) { // #shot=1&at=<0 to 1> or #smooth=1: dot positioned & scrubbable along tour legs via seek(t)
+      positionTourDot(dot, legs, P.tourAt ?? 0);
+      trip = { kind: 'tour', raf: 0, dot: g, legs, end() {} }; return Promise.resolve(true);
     }
     let d = 0, then = 0;
     return new Promise(res => { startTrip(ms => { d += (ms - then) * ups * speedNow() / 1000; then = ms;
@@ -1567,7 +2060,7 @@ export function render(container, model, options = {}) {
       pc.setTree(ctx.views.length > 1 && !wasNarrow);
     }
   }
-  const motionOf = () => instant ? 'instant' : reducedMotion() ? 'reduced' : 'full';
+  const motionOf = () => (instant && !seekMode) ? 'instant' : reducedMotion() ? 'reduced' : 'full';
   const camNow = () => { const r = (x, d) => Math.round(x * d) / d; return cam ? { x: r(cam.s.cx, 10), y: r(cam.s.cy, 10), zoom: r(cam.s.k, 1000) } : { x: 0, y: 0, zoom: 1 }; };
   function snapshot(event = false) { // MapState: built fresh on every read, frozen all the way down, plain JSON; event: the camera at rest
     const deep = o => { Object.values(o).forEach(v => v && typeof v === 'object' && deep(v)); return Object.freeze(o); }, st = story, t = trip;
@@ -1625,6 +2118,7 @@ export function render(container, model, options = {}) {
     tour: (path, o) => tour(path, o),
     replay: (spans, o) => replay(spans, o),
     play: (id, o) => play(id, o),
+    seek: t => seek(t),
     destroy,
     [INNER]: inner,
   };

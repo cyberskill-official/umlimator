@@ -42,25 +42,33 @@ const WAVE = FC.wave / 0.2887; // a cubic's control offset that swings its curve
 const waveIn = u => FC.wave - 3 * WAVE * u * (1 - u) * (2 * u - 1);
 // [text padding left, right, top, bottom] past FC.padX and FC.padY, out(n, d), inset(n, side, t), det(n): a shape's own
 const FC_SHAPES = {
-  process: [() => [0, 0, 0, 0], boxOut(0), () => 0],
+  process: [() => [0, 0, 0, 0], boxOut(0), () => 0,
+    n => `<path d="M${r2(n.x + 6)} ${r2(n.y + 3)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
   terminator: [h => [h / 4, h / 4, 0, 0], (n, d = 0) => boxOut(n.h / 2)(n, d),
-    (n, s, t) => { const r = n.h / 2; return s === 'L' || s === 'R' ? arcIn(r, t - n.y - r) : t < n.x + r ? arcIn(r, n.x + r - t) : t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; }],
+    (n, s, t) => { const r = n.h / 2; return s === 'L' || s === 'R' ? arcIn(r, t - n.y - r) : t < n.x + r ? arcIn(r, n.x + r - t) : t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; },
+    n => `<path d="M${r2(n.x + n.h / 2)} ${r2(n.y + 3)}H${r2(n.x + n.w - n.h / 2)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
   io: [() => [FC.slant, FC.slant, 0, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d), k = FC.slant; return `M${r2(x + k)} ${r2(y)}H${r2(x + w)}L${r2(x + w - k)} ${r2(y + h)}H${r2(x)}Z`; },
     (n, s, t) => { const k = FC.slant, v = Math.min(1, Math.max(0, (t - n.y) / n.h)), u = Math.max(0, Math.min(1, (n.x + k - t) / k)), b = Math.max(0, Math.min(1, (t - n.x - n.w + k) / k));
-      return s === 'L' ? k * (1 - v) : s === 'R' ? k * v : s === 'T' ? n.h * u : n.h * b; }],
+      return s === 'L' ? k * (1 - v) : s === 'R' ? k * v : s === 'T' ? n.h * u : n.h * b; },
+    n => `<path d="M${r2(n.x + FC.slant + 4)} ${r2(n.y + 3)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
   predefined: [() => [FC.side, FC.side, 0, 0], boxOut(0), () => 0,
-    n => `<path d="M${r2(n.x + FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}M${r2(n.x + n.w - FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}" class="n-det" stroke="${FC.line}"/>`],
+    n => `<path d="M${r2(n.x + FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}M${r2(n.x + n.w - FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}" class="n-det n-accent" stroke="${FC.line}"/>`],
   doc: [() => [0, 0, 0, 2 * FC.wave], (n, d = 0) => { const { x, y, w, h } = grow(n, d), b = y + h - FC.wave;
     return `M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(b)}C${r2(x + 2 * w / 3)} ${r2(b - WAVE)} ${r2(x + w / 3)} ${r2(b + WAVE)} ${r2(x)} ${r2(b)}Z`; },
-  (n, s, t) => (s === 'B' ? waveIn(Math.max(0, Math.min(1, (n.x + n.w - t) / n.w))) : 0), null, n => [n.y, n.y + n.h - FC.wave]],
+  (n, s, t) => (s === 'B' ? waveIn(Math.max(0, Math.min(1, (n.x + n.w - t) / n.w))) : 0),
+    n => `<path d="M${r2(n.x + 6)} ${r2(n.y + 3)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`,
+    n => [n.y, n.y + n.h - FC.wave]],
   // the map's cylinder's outline; its lid's front edge drawn here, in the typed line colour
   database: [() => [0, 0, 12, 6], (n, d = 0) => SHAPE.cylinder.out(n, d), (n, s, t) => SHAPE.cylinder.inset(n, s, t),
-    n => { const ry = SHAPE.cylinder.ry(n); return `<path d="M${r2(n.x)} ${r2(n.y + ry)}A${r2(n.w / 2)} ${ry} 0 0 0 ${r2(n.x + n.w)} ${r2(n.y + ry)}" class="n-det" fill="none" stroke="${FC.line}"/>`; },
+    n => { const ry = SHAPE.cylinder.ry(n); return `<path d="M${r2(n.x)} ${r2(n.y + ry)}A${r2(n.w / 2)} ${ry} 0 0 0 ${r2(n.x + n.w)} ${r2(n.y + ry)}" class="n-det n-accent" fill="none" stroke="${FC.line}"/>`; },
     n => SHAPE.cylinder.face(n)],
   manual: [() => [0, 0, FC.slope, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d); return `M${r2(x)} ${r2(y + FC.slope)}L${r2(x + w)} ${r2(y)}V${r2(y + h)}H${r2(x)}Z`; },
-    (n, s, t) => (s === 'T' ? FC.slope * Math.max(0, Math.min(1, 1 - (t - n.x) / n.w)) : s === 'L' && t < n.y + FC.slope ? n.w * (n.y + FC.slope - t) / FC.slope : 0), null, n => [n.y + FC.slope, n.y + n.h]],
+    (n, s, t) => (s === 'T' ? FC.slope * Math.max(0, Math.min(1, 1 - (t - n.x) / n.w)) : s === 'L' && t < n.y + FC.slope ? n.w * (n.y + FC.slope - t) / FC.slope : 0),
+    n => `<path d="M${r2(n.x + 4)} ${r2(n.y + FC.slope + 3)}L${r2(n.x + n.w - 4)} ${r2(n.y + 3.5)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`,
+    n => [n.y + FC.slope, n.y + n.h]],
   delay: [h => [0, h / 2, 0, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d), r = h / 2; return `M${r2(x)} ${r2(y)}H${r2(x + w - r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + w - r)} ${r2(y + h)}H${r2(x)}Z`; },
-    (n, s, t) => { const r = n.h / 2; return s === 'R' ? arcIn(r, t - n.y - r) : (s === 'T' || s === 'B') && t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; }],
+    (n, s, t) => { const r = n.h / 2; return s === 'R' ? arcIn(r, t - n.y - r) : (s === 'T' || s === 'B') && t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; },
+    n => `<path d="M${r2(n.x + 4)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
 };
 const fcG = (n, shape, said, inner) => `<g class="node ${shape}" data-id="${esc(n.id)}" data-shape="${shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || said)}">${inner}</g>`;
 const fcBody = d => `<path d="${d}" class="n-mask"/><path d="${d}" class="n-body" fill="${FC.bg}" stroke="${FC.line}"/>`;
@@ -79,7 +87,7 @@ for (const [shape, [pad, out, inset, det, face]] of Object.entries(FC_SHAPES)) {
 // the connector: a circle 28 px across, or as wide as its label (one or two characters) up to 40 px, a longer label cut
 SHAPE.connector = { out: SHAPE.initial.out, inset: SHAPE.initial.inset, face: n => [n.y, n.y + n.h],
   size: n => { const d = Math.min(40, Math.max(28, Math.ceil(textW(FC_TXT(n.label), FC.px) + 10))); return { w: d, h: d }; },
-  draw: n => fcG(n, 'connector', fcSaid(n, 'Connector'), fcBody(SHAPE.initial.out(n)) + (FC_TXT(n.label) ? fcText(n.x + n.w / 2, n.y + n.h / 2 + 4, fit(FC_TXT(n.label), FC.px, n.w - 6)) : '')) };
+  draw: n => fcG(n, 'connector', fcSaid(n, 'Connector'), fcBody(SHAPE.initial.out(n)) + `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(n.w / 2 - 3)}" class="n-det n-accent" fill="none" stroke="${FC.line}" stroke-opacity="0.45"/>` + (FC_TXT(n.label) ? fcText(n.x + n.w / 2, n.y + n.h / 2 + 4, fit(FC_TXT(n.label), FC.px, n.w - 6)) : '')) };
 SHAPE.connector.ports = (n, side, k = 1) => portsOn(SHAPE.connector, n, side, k);
 
 /* ---- the view read: its nodes, its lines, its flows in and out of each node, its starts and ends, its reading order ---- */
@@ -487,6 +495,94 @@ function fcViewEdge(view, id) {
   }
   return c.E.get(id);
 }
+const FC_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const segLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
+  const ptAt = (pts, d) => {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], s = Math.hypot(dx, dy);
+      if (acc + s >= d && s > 0) { const k = (d - acc) / s; return [pts[i - 1][0] + dx * k, pts[i - 1][1] + dy * k]; }
+      acc += s;
+    }
+    return pts[pts.length - 1];
+  };
+  return {
+    archetype: 'state-transition',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.56 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2200 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), g = geo || {}, edges = Array.isArray(g.edges) ? g.edges : [];
+      svg.querySelectorAll('.flow-packets .tour-packet').forEach((dot, idx) => {
+        const ei = Number(/** @type {SVGElement} */ (dot).dataset?.i), ge = edges[ei];
+        if (!ge || !Array.isArray(ge.pts) || ge.pts.length < 2) return;
+        const l = segLen(ge.pts), phase = (u * 2 + (idx % 6) * 0.17) % 1;
+        const [px, py] = ptAt(ge.pts, l * phase);
+        dot.setAttribute('cx', String(px));
+        dot.setAttribute('cy', String(py));
+      });
+      const nodes = [...svg.querySelectorAll('.node')];
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .edge-g, .e-lab').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const active = Math.min(Math.max(0, nodes.length - 1), Math.floor(u * Math.max(1, nodes.length)));
+      nodes.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx === active ? '1' : idx < active ? '0.78' : '0.42';
+      });
+    },
+    simulate(svg, geo, state) {
+      const s = state && typeof state === 'object' ? state : {};
+      const nodes = Array.isArray(geo && geo.nodes) ? geo.nodes : [];
+      const t = s.t != null ? Number(s.t) : Number(s.step || 0) / Math.max(1, nodes.length - 1);
+      FC_MOTION.scrub(svg, geo, t);
+    },
+  };
+})();
 const FC_TYPE = registerDiagramType('flowchart', {
   untyped: 'Node', // an element of no type (or ""): a node, as named (audit 30)
   title: 'flowchart',
@@ -505,6 +601,7 @@ const FC_TYPE = registerDiagramType('flowchart', {
   word: (model, id) => { const x = fcPdfIdx(model).N.get(id); return x && (Object.hasOwn(FC_LOOK, x.type) || x.type == null) ? fcLook(x)[1] : null; }, // none: "Node", as named (audit 27)
   text: (model, view, id) => { const { N, E } = fcPdfIdx(model), e = E.get(id) || fcViewEdge(view, id), d = e && e.type === 'flow.Flow' && N.get(e.from);
     return e && !FC_TXT(e.label) && d && d.type === 'flow.Decision' ? `an exit of ${fcCalled(d)} with no label` : null; },
+  motion: FC_MOTION,
 });
 
 export { FC_TYPE, FC_RULES, fcFlowRole, fcZoneOf, FC_LOOK, fcGeo, fcProblems, fcDescribe, fcConnect, fcMoveTo };

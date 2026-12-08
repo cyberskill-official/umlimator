@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Security & Cloud Infrastructure Pack (umlimator/sec) ----------
@@ -80,52 +80,225 @@ const secWrap = (text, px, maxW, maxLines = 2) => {
   return (ls.length ? ls.slice(0, maxLines) : ['']).map((l, i, a) => (i === a.length - 1 && ls.length > maxLines ? fit(l + '…', px, maxW) : fit(l, px, maxW)));
 };
 
-const SEC_CARD = { px: 12, lh: 15, sub: 10, slh: 13, padX: 12, padY: 9, minW: 134, maxW: 250 };
+const secM_clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const secM_sty = (el, k, v) => { if (el && 'style' in el) /** @type {any} */ (el).style[k] = v; };
+const secM_waapi = (el, frames, opts) => (el && typeof el.animate === 'function' ? el.animate(frames, opts) : null);
+function secM_along(pts, u) {
+  if (!pts || !pts.length) return null;
+  if (pts.length === 1) return pts[0];
+  let total = 0;
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dy);
+    segs.push(l); total += l;
+  }
+  if (!total) return pts[0];
+  let d = secM_clamp01(u) * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (d <= segs[i] || i === segs.length - 1) {
+      const f = segs[i] > 0 ? d / segs[i] : 0;
+      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+    }
+    d -= segs[i];
+  }
+  return pts[pts.length - 1];
+}
+function secM_scrubPackets(svg, geo, t, filterFn) {
+  const edges = (geo && geo.edges) || [];
+  const edgeByIdx = new Map(edges.map((e, i) => [String(i), e]));
+  const reset = t >= 0.999 || t <= 0.001;
+  svg.querySelectorAll('.flow-packets .tour-packet').forEach((pkt, pi) => {
+    const idx = pkt.getAttribute('data-i');
+    const e = idx != null ? edgeByIdx.get(idx) : edges[pi];
+    const pts = e && (e.pts || (e.p1 && e.p2 ? [e.p1, e.p2] : null));
+    if (reset || !pts || (filterFn && !filterFn(e))) {
+      secM_sty(pkt, 'opacity', '');
+      pkt.removeAttribute('transform');
+      return;
+    }
+    const phase = secM_clamp01((t * 1.4 - (pi % 4) * 0.08) % 1);
+    const pt = secM_along(pts, phase);
+    if (pt) {
+      pkt.setAttribute('transform', `translate(${r2(pt[0])} ${r2(pt[1])})`);
+      secM_sty(pkt, 'opacity', String(r2(Math.sin(phase * Math.PI) * 0.9 + 0.1)));
+    }
+  });
+}
+function secM_flowEnter(svg, opts, duration = 480) {
+  if (!svg || (opts && (opts.still || opts.seekMode))) return [];
+  const anims = [];
+  svg.querySelectorAll('.family').forEach((el, i) => {
+    const a = secM_waapi(el, [{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(duration * 0.8), delay: i * 35, fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  svg.querySelectorAll('.node').forEach((el, i) => {
+    const a = secM_waapi(el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration, delay: Math.min(i * 30, 360), easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  return anims;
+}
+function secM_flowScrub(svg, geo, t) {
+  if (!svg) return;
+  const u = secM_clamp01(t), reset = u >= 0.999;
+  const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+  const nOrder = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    const p = nOrder.has(id) ? nOrder.get(id) : 0;
+    const f = reset ? 1 : secM_clamp01((u - p * 0.45) / 0.35);
+    secM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const p = i / Math.max(1, edges.length);
+    const f = reset ? 1 : secM_clamp01((u - p * 0.5) / 0.35);
+    secM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+  });
+  secM_scrubPackets(svg, geo, u);
+}
+function secM_focusInteract(svg, geo, targetId, active) {
+  if (!svg) return;
+  if (!active || !targetId) {
+    svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => {
+      el.classList.remove('um-wave');
+      secM_sty(el, 'opacity', '');
+    });
+    return;
+  }
+  const edges = (geo && geo.edges) || [];
+  const nbrs = new Set([targetId]);
+  edges.forEach(e => { if (e.from === targetId) nbrs.add(e.to); if (e.to === targetId) nbrs.add(e.from); });
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    el.classList.toggle('um-wave', id === targetId);
+    secM_sty(el, 'opacity', nbrs.has(id) ? '1' : '0.32');
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i];
+    secM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.22');
+  });
+}
+
+const SEC_PRIMS = {
+  actor: PRIMITIVES.actorSilh(),
+  openStore: PRIMITIVES.openStore(),
+  shield: PRIMITIVES.shield({ apex: 15 }),
+  hex: PRIMITIVES.elongatedHex({ point: 14 }),
+  win: PRIMITIVES.wireframeWin({ barH: 15 }),
+  cylinder: PRIMITIVES.cylinder({ ryRatio: 0.14 }),
+  doc: PRIMITIVES.foldedDoc({ fold: 12 }),
+  chamfer: PRIMITIVES.chamferRect({ ch: 10, corners: 'all' }),
+  stadium: PRIMITIVES.stadium(),
+  circle: {
+    out: ({ x, y, w, h }, d = 0) => {
+      const rx = Math.max(1, w / 2 + d), ry = Math.max(1, h / 2 + d), cx = x + w / 2, cy = y + h / 2;
+      return `M${r2(cx - rx)} ${r2(cy)}A${r2(rx)} ${r2(ry)} 0 1 0 ${r2(cx + rx)} ${r2(cy)}A${r2(rx)} ${r2(ry)} 0 1 0 ${r2(cx - rx)} ${r2(cy)}Z`;
+    },
+    inset: ({ x, y, w, h }, side, t) => {
+      const rx = w / 2, ry = h / 2;
+      if (side === 'L' || side === 'R') {
+        const u = Math.min(1, Math.abs(t - y - ry) / Math.max(1, ry));
+        return rx * (1 - Math.sqrt(Math.max(0, 1 - u * u)));
+      }
+      const u = Math.min(1, Math.abs(t - x - rx) / Math.max(1, rx));
+      return ry * (1 - Math.sqrt(Math.max(0, 1 - u * u)));
+    },
+    face: ({ y, h }) => [y + 6, y + h - 6],
+    det: ({ x, y, w, h }, stroke) => {
+      const rx = Math.max(4, w / 2 - 4), ry = Math.max(4, h / 2 - 4);
+      return `<ellipse cx="${r2(x + w / 2)}" cy="${r2(y + h / 2)}" rx="${r2(rx)}" ry="${r2(ry)}" fill="none" stroke="${stroke}" stroke-width="1" opacity="0.55" class="n-det n-accent"/>`;
+    },
+  },
+};
+const secPrimOf = n => (n && n.prim && SEC_PRIMS[n.prim]) || null;
+
+const SEC_CARD = { px: 12, lh: 15, sub: 10, slh: 13, padX: 14, padY: 9, minW: 142, maxW: 256 };
 function secCardParts(n) {
-  const max = SEC_CARD.maxW - 2 * SEC_CARD.padX;
-  const ls = secWrap(elName(n), SEC_CARD.px, max, 2);
-  const tag = SEC_HAS(n.tag) ? fit(String(n.tag), SEC_CARD.sub, max) : '';
-  const sub = SEC_HAS(n.sub) ? fit(String(n.sub), SEC_CARD.sub, max) : '';
+  const extraX = (n.prim === 'hex' || n.prim === 'circle' ? 22 : n.prim === 'stadium' ? 14 : 0) + (n.glyph ? 14 : 0);
+  const padTop = n.prim === 'win' ? 18 : n.prim === 'cylinder' ? 13 : n.prim === 'actor' ? 16 : n.prim === 'circle' ? 12 : SEC_CARD.padY;
+  const padBot = n.prim === 'cylinder' ? 12 : n.prim === 'shield' ? 15 : n.prim === 'circle' ? 12 : SEC_CARD.padY;
+  const max = SEC_CARD.maxW - 2 * SEC_CARD.padX - extraX;
+  const ls = secWrap(elName(n), SEC_CARD.px, Math.max(60, max), 2);
+  const tag = SEC_HAS(n.tag) ? fit(String(n.tag), SEC_CARD.sub, Math.max(40, max)) : '';
+  const sub = SEC_HAS(n.sub) ? fit(String(n.sub), SEC_CARD.sub, Math.max(40, max)) : '';
   const badge = SEC_HAS(n.badge) ? String(n.badge) : '';
   const bw = badge ? Math.ceil(textW(badge, 9) + 12) : 0;
   const tw = Math.max(widest(ls, l => textW(l, SEC_CARD.px)), tag ? textW(tag, SEC_CARD.sub) + (bw ? bw + 6 : 0) : bw, sub ? textW(sub, SEC_CARD.sub) : 0);
-  const w = Math.ceil(Math.min(SEC_CARD.maxW, Math.max(SEC_CARD.minW, tw + 2 * SEC_CARD.padX)));
-  const h = Math.ceil(2 * SEC_CARD.padY + (tag || badge ? SEC_CARD.slh + 2 : 0) + ls.length * SEC_CARD.lh + (sub ? SEC_CARD.slh + 2 : 0));
-  return { ls, tag, sub, badge, bw, w, h };
+  const w = Math.ceil(Math.min(SEC_CARD.maxW + extraX, Math.max(SEC_CARD.minW, tw + 2 * SEC_CARD.padX + extraX)));
+  const h = Math.ceil(padTop + padBot + (tag || badge ? SEC_CARD.slh + 2 : 0) + ls.length * SEC_CARD.lh + (sub ? SEC_CARD.slh + 2 : 0));
+  return { ls, tag, sub, badge, bw, w, h, padTop, padBot, P0: secPrimOf(n) };
 }
+function secCardOut(n, d = 0) {
+  const P0 = secPrimOf(n);
+  return P0 ? P0.out(n, d) : boxOut(8)(n, d);
+}
+function secCardFace(n) {
+  const P0 = secPrimOf(n);
+  return P0 ? P0.face(n) : [n.y, n.y + n.h];
+}
+function secCardInset(n, s, t) {
+  const P0 = secPrimOf(n);
+  return P0 ? P0.inset(n, s, t) : SHAPE.box.inset(n, s, t);
+}
+
 SHAPE['sec-card'] = {
   size: n => { const p = secCardParts(n); return { w: p.w, h: p.h }; },
-  out: boxOut(8),
-  face: n => [n.y, n.y + n.h],
-  inset: (n, s, t) => SHAPE.box.inset(n, s, t),
+  out: (n, d = 0) => secCardOut(n, d),
+  face: n => secCardFace(n),
+  inset: (n, s, t) => secCardInset(n, s, t),
   draw(n) {
     const P = secCardParts(n), { x, y, w, h } = n;
     const stroke = n.strokeVar || 'var(--um-border-2)';
     const fill = n.fillVar || 'var(--um-panel)';
     const accent = n.accentVar || stroke;
     const dash = n.dashed ? ' stroke-dasharray="5 3"' : '';
-    const out = SHAPE['sec-card'].out(n);
-    const max = w - 2 * SEC_CARD.padX;
-    let ty = y + SEC_CARD.padY;
-    const parts = [
-      `<path d="${out}" class="n-mask"/>`,
-      `<path d="${out}" class="n-body" fill="${fill}" stroke="${stroke}"${dash}/>`,
-      `<rect x="${r2(x)}" y="${r2(y + 4)}" width="3.5" height="${r2(Math.max(8, h - 8))}" rx="1.75" fill="${accent}"/>`,
-    ];
+    const out = secCardOut(n, 0);
+    const leftPad = SEC_CARD.padX + (n.prim === 'hex' || n.prim === 'circle' ? 12 : n.prim === 'stadium' ? 6 : 0);
+    const rightPad = SEC_CARD.padX + (n.prim === 'hex' || n.prim === 'circle' ? 12 : n.prim === 'stadium' ? 6 : 0);
+    const max = Math.max(40, w - leftPad - rightPad);
+    let ty = y + P.padTop;
+    const parts = [];
+    if (n.stacked) {
+      parts.push(`<path d="${secCardOut({ ...n, x: x + 4, y: y + 4 }, 0)}" class="n-stack" stroke="${stroke}"/>`);
+    }
+    parts.push(`<path d="${out}" class="n-mask"/>`);
+    if (n.prim === 'openStore') {
+      parts.push(`<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" fill="${fill}"/>`);
+      parts.push(`<path d="${out}" class="n-body" fill="none" stroke="${stroke}"${dash}/>`);
+    } else {
+      parts.push(`<path d="${out}" class="n-body" fill="${fill}" stroke="${stroke}"${dash}/>`);
+    }
+    if (P.P0 && P.P0.det) parts.push(P.P0.det(n, stroke, fill));
+    if (n.jaggedThreat) {
+      const sx = x + w - 14, sy = y + 12;
+      parts.push(`<path d="M${r2(sx)} ${r2(sy - 7)}L${r2(sx + 2.2)} ${r2(sy - 2.2)}L${r2(sx + 7)} ${r2(sy)}L${r2(sx + 2.2)} ${r2(sy + 2.2)}L${r2(sx)} ${r2(sy + 7)}L${r2(sx - 2.2)} ${r2(sy + 2.2)}L${r2(sx - 7)} ${r2(sy)}L${r2(sx - 2.2)} ${r2(sy - 2.2)}Z" fill="color-mix(in srgb, ${accent} 25%, var(--um-panel))" stroke="${accent}" stroke-width="1.2" class="n-accent"/>`);
+    }
+    if (n.flameAccent) {
+      const fx = x + 12, fy = y + h - 10;
+      parts.push(`<path d="M${r2(fx)} ${r2(fy + 3)}c-2.8 0-4.2-2-3.4-4.6c.4-1.3 1.4-2.1 2-3.4c.5 1 .4 2 1.2 2.4c.2-1.5 1-2.8 2.2-3.8c.2 1.8 1.6 3.1 1.6 5.2c0 2.3-1.4 4.2-3.6 4.2Z" fill="color-mix(in srgb, ${accent} 25%, var(--um-panel))" stroke="${accent}" stroke-width="1.2" class="n-accent"/>`);
+    }
+    if (n.glyph) {
+      const gx = x + w - rightPad - 10 - (n.jaggedThreat ? 14 : 0);
+      const gy = y + (n.prim === 'win' ? 18 : n.prim === 'cylinder' ? 12 : 7);
+      parts.push(`<g class="n-glyph">${drawPackGlyph(n.glyph, gx, gy, 13, { color: accent, className: n.accentGlyph ? 'n-accent' : '' })}</g>`);
+    }
+    if (!P.P0?.det && !n.jaggedThreat && !n.flameAccent && !n.accentGlyph) {
+      parts.push(`<rect x="${r2(x + (n.prim === 'hex' ? 10 : 1))}" y="${r2(y + 6)}" width="3" height="${r2(Math.max(8, h - 12))}" rx="1.5" fill="${accent}" class="n-accent"/>`);
+    }
     if (P.tag || P.badge) {
-      if (P.tag) parts.push(`<text x="${r2(x + SEC_CARD.padX)}" y="${r2(ty + 9.5)}" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(fit(P.tag, 9.5, max - (P.bw ? P.bw + 6 : 0)))}</text>`);
+      const tagMax = max - (P.bw ? P.bw + 6 : 0) - (n.glyph ? 14 : 0);
+      if (P.tag) parts.push(`<text x="${r2(x + leftPad)}" y="${r2(ty + 9.5)}" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(fit(P.tag, 9.5, Math.max(24, tagMax)))}</text>`);
       if (P.badge) {
-        const bx = x + w - SEC_CARD.padX - P.bw;
-        parts.push(`<rect x="${r2(bx)}" y="${r2(ty - 1)}" width="${P.bw}" height="13" rx="6.5" fill="var(--um-panel-2)" stroke="${accent}" stroke-width="1"/>`);
+        const bx = x + w - rightPad - P.bw - (n.glyph ? 14 : 0) - (n.jaggedThreat ? 14 : 0);
+        parts.push(`<rect x="${r2(bx)}" y="${r2(ty - 1)}" width="${P.bw}" height="13" rx="6.5" fill="var(--um-panel-2)" stroke="${accent}" stroke-width="1"${n.badgeAccent ? ' class="n-accent"' : ''}/>`);
         parts.push(`<text x="${r2(bx + P.bw / 2)}" y="${r2(ty + 8.5)}" text-anchor="middle" class="badge-tx" fill="${accent}" style="font:700 8.5px var(--um-mono, monospace)">${esc(P.badge)}</text>`);
       }
       ty += SEC_CARD.slh + 2;
     }
     P.ls.forEach((l, i) => {
-      parts.push(`<text x="${r2(x + SEC_CARD.padX)}" y="${r2(ty + 11.5)}" class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 ${SEC_CARD.px}px var(--um-sans, sans-serif)">${esc(fit(l, SEC_CARD.px, max))}</text>`);
+      parts.push(`<text x="${r2(x + leftPad)}" y="${r2(ty + 11.5)}" class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 ${SEC_CARD.px}px var(--um-sans, sans-serif)">${esc(fit(l, SEC_CARD.px, max - (!P.tag && !P.badge && n.glyph ? 14 : 0)))}</text>`);
       ty += SEC_CARD.lh;
     });
-    if (P.sub) parts.push(`<text x="${r2(x + SEC_CARD.padX)}" y="${r2(ty + 10.5)}" class="c-sub" fill="var(--um-muted)" style="font:400 ${SEC_CARD.sub}px var(--um-sans, sans-serif)">${esc(fit(P.sub, SEC_CARD.sub, max))}</text>`);
+    if (P.sub) parts.push(`<text x="${r2(x + leftPad)}" y="${r2(ty + 10.5)}" class="c-sub" fill="var(--um-muted)" style="font:400 ${SEC_CARD.sub}px var(--um-sans, sans-serif)">${esc(fit(P.sub, SEC_CARD.sub, max))}</text>`);
     return `<g class="node sec-card" data-id="${esc(n.id)}" data-shape="sec-card" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">${parts.join('')}</g>`;
   },
 };
@@ -133,11 +306,18 @@ SHAPE['sec-card'].ports = (n, side, k = 1) => portsOn(SHAPE['sec-card'], n, side
 
 SHAPE['sec-boundary'] = {
   titleLh: 16,
-  frame: f => `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="8" fill="${f.fillVar || 'none'}" fill-opacity="${f.fillVar ? '0.3' : '0'}" stroke="${f.strokeVar || 'var(--um-rose)'}" stroke-width="1.5" stroke-dasharray="${f.dashed !== false ? '7 4' : 'none'}"/>`
-    + brLines(labelOr(f.title, elName(f))).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="${f.titleVar || 'var(--um-text)'}" style="font:600 11.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 11.5, Math.max(24, f.w - 24)))}</text>`).join(''),
+  frame: f => {
+    const stroke = f.strokeVar || 'var(--um-rose)';
+    const boxPath = f.wavy
+      ? `<path class="family-box" d="${PRIMITIVES.wavyBoundary({ amp: 3 }).out(f, 0)}" fill="${f.fillVar || 'none'}" fill-opacity="${f.fillVar ? '0.3' : '0'}" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="${f.dashed !== false ? '7 4' : 'none'}"/>`
+      : `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="8" fill="${f.fillVar || 'none'}" fill-opacity="${f.fillVar ? '0.3' : '0'}" stroke="${stroke}" stroke-width="1.5" stroke-dasharray="${f.dashed !== false ? '7 4' : 'none'}"/>`;
+    const gSvg = f.glyph ? drawPackGlyph(f.glyph, f.x + f.w - 22, f.y + 7, 13, { color: stroke }) : '';
+    return boxPath + gSvg
+      + brLines(labelOr(f.title, elName(f))).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="${f.titleVar || 'var(--um-text)'}" style="font:600 11.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 11.5, Math.max(24, f.w - 38)))}</text>`).join('');
+  },
 };
 
-function secBuildBoxes(model, view, boxTypes, boxShape = 'sec-boundary', extra = () => ({})) {
+function secBuildBoxes(model, view, boxTypes, boxShape = 'sec-boundary', extra = _n => ({})) {
   const I = secIdx(model), shown = [...new Set(SEC_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
   const shownSet = new Set(shown), boxes = [], open = new Set(), children = new Map();
   shown.forEach(id => {
@@ -199,6 +379,8 @@ const SEC_TM_RULES = {
 function secTmGeo({ model, view, pos, memo }) {
   const { I, shown, boxes, open } = secBuildBoxes(model, view, new Set(['sec.TrustBoundary']), 'sec-boundary', n => ({
     title: `${elName(n)}${SEC_P(n).zone ? ` [${SEC_P(n).zone}]` : ' [Trust Boundary]'}`,
+    wavy: true,
+    glyph: 'lock',
     strokeVar: 'var(--um-rose)',
     fillVar: 'color-mix(in srgb, var(--um-rose) 5%, var(--um-panel))',
   }));
@@ -206,14 +388,18 @@ function secTmGeo({ model, view, pos, memo }) {
   const nodes = shown.filter(id => !open.has(id)).map(id => {
     const n = I.at.get(id), p = SEC_P(n), sev = String(p.severity || '').toLowerCase();
     const isThreat = n.type === 'sec.Threat', isMit = n.type === 'sec.Mitigation', isStore = n.type === 'sec.DataStore' || n.type === 'sec.Asset';
-    const tok = isThreat ? (SEC_SEV_TOK[sev] || '--um-rose') : isMit ? '--um-green' : isStore ? '--um-violet' : n.type === 'sec.Actor' ? '--um-slate' : '--um-cyan';
+    const isActor = n.type === 'sec.Actor', isProc = !isThreat && !isMit && !isStore && !isActor;
+    const tok = isThreat ? (SEC_SEV_TOK[sev] || '--um-rose') : isMit ? '--um-green' : isStore ? '--um-violet' : isActor ? '--um-slate' : '--um-cyan';
     const badge = isThreat ? (p.stride ? String(p.stride).toUpperCase().slice(0, 3) : 'THR') : isMit ? 'CTRL' : sev ? sev.toUpperCase() : '';
+    const prim = isActor ? 'actor' : isStore ? 'openStore' : isMit ? 'shield' : isThreat ? 'chamfer' : isProc ? 'circle' : undefined;
+    const glyph = isActor ? 'actor' : isThreat ? 'skull' : isMit ? 'shield' : isStore ? 'bronze' : 'auto';
     const d = {
       id, label: elName(n), type: n.type || 'sec.Process', k: isThreat ? 'security' : isStore ? 'database' : 'backend',
-      shape: 'sec-card', tag: kindWord(n.type || 'sec.Process'), badge,
+      shape: 'sec-card', prim, glyph, jaggedThreat: isThreat, accentGlyph: isMit || isThreat,
+      tag: kindWord(n.type || 'sec.Process'), badge,
       sub: isThreat ? [sev || 'high', p.mitigated ? 'mitigated' : 'open'].join(' · ') : SEC_HAS(p.zone) ? String(p.zone) : '',
-      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 10%, var(--um-panel))`,
-      dashed: n.type === 'sec.Actor' || (isThreat && !p.mitigated),
+      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 11%, var(--um-panel))`,
+      dashed: isActor || (isThreat && !p.mitigated),
       aria: `${secWord('Process', n)} ${elName(n)}${p.stride ? `, STRIDE ${p.stride}` : ''}`,
       col: P(id)[0], row: P(id)[1],
     };
@@ -232,8 +418,8 @@ function secTmGeo({ model, view, pos, memo }) {
   });
   const g = layoutTyped({ nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: view.direction === 'down' ? 'down' : 'right', gap: 56, rgap: 56, labelGaps: true, repair: false, reroute: false }, memo);
   const legend = [
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="none" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="4 2"/>', 'Trust boundary', 'Privilege or network trust zone'),
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/>', 'STRIDE threat', 'Spoofing/Tampering/Repudiation/Info/DoS/EoP'),
+    secLeg('<path d="M2 8Q6 4 10 8T18 8T26 8" fill="none" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="3 2"/>', 'Trust boundary', 'Privilege or network trust zone'),
+    secLeg('<path d="M14 2L5 5V9C5 12 8.5 14 14 15C19.5 14 23 12 23 9V5Z" fill="var(--um-green-f)" stroke="var(--um-green)" stroke-width="1.4"/>', 'Mitigation shield', 'Security control interrupting threat'),
     secLeg('<path d="M2 8H19" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M18 4L25 8L18 12Z" fill="var(--um-rose)"/>', 'Attack path', 'Adversary exploitation path'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
@@ -292,6 +478,99 @@ registerDiagramType('sec.threat-model', {
     return [`${labelOr(v.title, v.id)}: a STRIDE threat model of ${secPlural(ids.length, 'element')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${secWord('Process', n)} ${elName(n)}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'packet-flow',
+    controls: ['attack-sim'],
+    enter(svg, _geo, opts) { return secM_flowEnter(svg, opts, 460); },
+    interact: secM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = secM_clamp01(t), reset = u >= 0.999;
+      const byId = new Map(((geo && geo.nodes) || []).map(n => [n.id, n]));
+      const edges = (geo && geo.edges) || [];
+      const mitIds = new Set([...byId.values()].filter(n => n.type === 'sec.Mitigation').map(n => n.id));
+      const mitigatedTargets = new Set(edges.filter(e => e.type === 'sec.Mitigates' && (mitIds.has(e.from) || mitIds.has(e.to))).flatMap(e => [e.from, e.to]));
+      svg.querySelectorAll('.family').forEach(el => {
+        el.classList.toggle('um-wave', !reset && u >= 0.18 && u <= 0.65);
+        secM_sty(el, 'opacity', String(reset ? 1 : r2(0.45 + 0.55 * secM_clamp01(u / 0.35))));
+      });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id'), n = byId.get(id);
+        if (reset) {
+          el.classList.remove('um-wave', 'um-trip');
+          secM_sty(el, 'opacity', '1');
+          return;
+        }
+        const nt = n ? n.type : '';
+        const win = nt === 'sec.Actor' || nt === 'sec.Threat' ? [0.0, 0.35]
+          : nt === 'sec.Mitigation' ? [0.42, 0.78]
+          : nt === 'sec.DataStore' || nt === 'sec.Asset' ? [0.55, 0.92]
+          : [0.22, 0.62];
+        const f = secM_clamp01((u - win[0]) / Math.max(0.05, win[1] - win[0]));
+        const hot = u >= win[0] && u <= win[1] + 0.16;
+        const deflected = nt === 'sec.Mitigation' || mitigatedTargets.has(id);
+        el.classList.toggle('um-wave', hot && !deflected);
+        secM_sty(el, 'opacity', String(r2(0.25 + 0.75 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i];
+        const isAtk = e && e.type === 'sec.AttackPath';
+        const isMit = e && e.type === 'sec.Mitigates';
+        if (reset) {
+          el.classList.remove('um-attack-edge', 'um-wave');
+          secM_sty(el, 'opacity', '1');
+          return;
+        }
+        const f = isMit ? secM_clamp01((u - 0.45) / 0.35) : secM_clamp01((u - 0.12) / 0.55);
+        el.classList.toggle('um-attack-edge', Boolean(isAtk && u > 0.1 && u < 0.88));
+        el.classList.toggle('um-wave', Boolean(isMit && u > 0.45 && u < 0.92));
+        secM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+      });
+      secM_scrubPackets(svg, geo, u);
+    },
+    simulate(svg, geo, on, opts) {
+      if (!svg) return null;
+      if (!on) {
+        svg.querySelectorAll('.um-attack-edge,.um-wave').forEach(el => el.classList.remove('um-attack-edge', 'um-wave'));
+        svg.querySelectorAll('.node[data-id],.edge-g,.family').forEach(el => secM_sty(el, 'opacity', ''));
+        return null;
+      }
+      const edges = (geo && geo.edges) || [];
+      const anims = [];
+      const dur = Math.round(2200 / Math.max(0.25, (opts && opts.speed) || 1));
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i];
+        if (!e) return;
+        if (e.type === 'sec.AttackPath') el.classList.add('um-attack-edge');
+        const path = el.querySelector('.edge');
+        if (path && typeof path.animate === 'function' && (!opts || !opts.still)) {
+          anims.push(path.animate([{ strokeDashoffset: '24' }, { strokeDashoffset: '0' }], { duration: dur, iterations: Infinity }));
+        }
+      });
+      svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
+        const a = (!opts || !opts.still) ? secM_waapi(el, [{ opacity: 0.72 }, { opacity: 1 }, { opacity: 0.72 }], { duration: dur, delay: (i % 5) * 140, iterations: Infinity }) : null;
+        if (a) anims.push(a);
+      });
+      return { cancel() { anims.forEach(a => a && a.cancel && a.cancel()); svg.querySelectorAll('.um-attack-edge').forEach(el => el.classList.remove('um-attack-edge')); } };
+    },
+    story(model, viewId) {
+      const I = secIdx(model);
+      const v = SEC_ARR(model && model.views).find(x => x && x.id === viewId) || SEC_ARR(model && model.views)[0];
+      const shown = new Set(SEC_ARR(v && v.nodeIds));
+      const nodes = [...shown].map(id => I.at.get(id)).filter(Boolean);
+      const actors = nodes.filter(n => n.type === 'sec.Actor' || n.type === 'sec.Threat').map(n => n.id);
+      const bounds = nodes.filter(n => n.type === 'sec.TrustBoundary').map(n => n.id);
+      const mits = nodes.filter(n => n.type === 'sec.Mitigation').map(n => n.id);
+      const assets = nodes.filter(n => n.type === 'sec.DataStore' || n.type === 'sec.Asset' || n.type === 'sec.Process').map(n => n.id);
+      const steps = [
+        actors.length ? { focus: actors, title: 'Threat Entry & Actors', caption: `${secPlural(actors.length, 'threat vector')} initiating attack surface probes.` } : null,
+        bounds.length ? { focus: [...actors, ...bounds], title: 'Trust Boundary Crossing', caption: `Flows cross ${secPlural(bounds.length, 'trust boundary')} requiring auth & encryption.` } : null,
+        (mits.length || assets.length) ? { focus: [...mits, ...assets], title: 'Mitigation & Asset Protection', caption: `${mits.length ? `${secPlural(mits.length, 'control')} deflect threats` : 'Target assets'} across the data store perimeter.` } : null,
+      ].filter(Boolean);
+      if (!steps.length) return null;
+      return { id: `${(v && v.id) || 'threat'}-attack-story`, title: `${labelOr(v && v.title, 'Threat Model')} — Attack Path`, steps };
+    },
+  },
   edits: secEdits('sec.Process', 'sec.DataFlow'),
 });
 
@@ -304,30 +583,45 @@ const SEC_K8S_TOK = {
   'k8s.StatefulSet': '--um-accent', 'k8s.Pod': '--um-cyan', 'k8s.ConfigMap': '--um-amber',
   'k8s.Secret': '--um-rose', 'k8s.PVC': '--um-violet', 'k8s.HPA': '--um-orange',
 };
+const SEC_K8S_NOTA = {
+  'k8s.Ingress': { prim: 'win', glyph: 'ingress' },
+  'k8s.Service': { prim: 'hex', glyph: 'lb' },
+  'k8s.Deployment': { prim: 'chamfer', glyph: 'auto' },
+  'k8s.StatefulSet': { prim: 'chamfer', glyph: 'pod', stacked: true },
+  'k8s.Pod': { prim: 'hex', glyph: 'pod' },
+  'k8s.PVC': { prim: 'cylinder', glyph: 'bronze' },
+  'k8s.ConfigMap': { prim: 'doc', glyph: 'artifact' },
+  'k8s.Secret': { prim: 'doc', glyph: 'secret' },
+  'k8s.HPA': { prim: 'stadium', glyph: 'hpa', accentGlyph: true },
+};
 const SEC_K8S_RULES = {
   'k8s-hpa-bounds': 'HPA minReplicas must not exceed maxReplicas',
   'k8s-namespace': 'workload pods/deployments belong in a namespace when namespaces are present',
 };
 function secK8sGeo({ model, view, pos, memo }) {
   const { I, shown, boxes, open } = secBuildBoxes(model, view, SEC_K8S_BOXES, 'sec-boundary', n => ({
+    glyph: n.type === 'k8s.Cluster' ? 'rack' : 'pod',
     strokeVar: n.type === 'k8s.Cluster' ? 'var(--um-border-2)' : 'var(--um-cyan)',
     fillVar: 'color-mix(in srgb, var(--um-cyan) 4%, var(--um-panel))',
   }));
   const shownSet = new Set(shown), P = id => (SEC_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : [0, 0]);
   const nodes = shown.filter(id => !open.has(id)).map(id => {
     const n = I.at.get(id), p = SEC_P(n), tok = SEC_K8S_TOK[n.type] || '--um-cyan';
-    const badge = n.type === 'k8s.HPA' && p.maxReplicas ? `${p.minReplicas ?? 1}..${p.maxReplicas}` : p.replicas ? `${p.replicas}x` : '';
+    const nota = SEC_K8S_NOTA[n.type] || SEC_K8S_NOTA['k8s.Pod'];
+    const badge = n.type === 'k8s.HPA' && p.maxReplicas ? `${p.minReplicas ?? 1}..${p.maxReplicas}` : n.type === 'k8s.StatefulSet' ? '0-1-2' : p.replicas ? `${p.replicas}x` : '';
     const sub = n.type === 'k8s.Service' ? (p.serviceType || 'ClusterIP') : n.type === 'k8s.PVC' ? (p.size || 'PersistentVolume') : (p.image || p.host || '');
     const d = {
       id, label: elName(n), type: n.type || 'k8s.Pod', k: 'cloud', shape: 'sec-card',
+      prim: nota.prim, glyph: nota.glyph, stacked: !!nota.stacked, accentGlyph: !!nota.accentGlyph,
+      badgeAccent: n.type === 'k8s.HPA',
       tag: kindWord(n.type || 'k8s.Pod').toUpperCase(), badge, sub,
-      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 10%, var(--um-panel))`,
+      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 11%, var(--um-panel))`,
       aria: `${secWord('Pod', n)} ${elName(n)}`, col: P(id)[0], row: P(id)[1],
     };
     return { ...d, ...SHAPE['sec-card'].size(d) };
   });
   const edges = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && shownSet.has(e.from) && shownSet.has(e.to) && e.from !== e.to).map(e => {
-    const lw = secLineWord('Routes To', e), lbl = EA_EDGE_LBL(e);
+    const lw = secLineWord('Routes To', e), lbl = secEdgeLbl(e);
     return {
       id: e.id, _id: e.id, type: e.type || 'k8s.RoutesTo', from: e.from, to: e.to,
       label: lbl,
@@ -335,12 +629,12 @@ function secK8sGeo({ model, view, pos, memo }) {
       cut: 240, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(I.at.get(e.from) || { id: e.from })} to ${elName(I.at.get(e.to) || { id: e.to })}`,
     };
   });
-  function EA_EDGE_LBL(e) { const p = SEC_P(e); return [SEC_HAS(e.label) ? e.label : '', p.port ? `:${p.port}` : ''].filter(SEC_HAS).join(' ') || undefined; }
+  function secEdgeLbl(e) { const p = SEC_P(e); return [SEC_HAS(e.label) ? e.label : '', p.port ? `:${p.port}` : ''].filter(SEC_HAS).join(' ') || undefined; }
   const g = layoutTyped({ nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: view.direction === 'down' ? 'down' : 'right', gap: 50, rgap: 54, labelGaps: true, repair: false, reroute: false }, memo);
   const legend = [
     secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-green-f)" stroke="var(--um-green)" stroke-width="1.4"/>', 'Ingress', 'Cluster ingress gateway'),
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Service / Pod', 'Kubernetes workload & routing'),
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-violet-f)" stroke="var(--um-violet)" stroke-width="1.4"/>', 'PVC / Storage', 'Persistent storage claim'),
+    secLeg('<path d="M6 2H22L26 8L22 14H6L2 8Z" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Service / Pod', 'CNCF Kubernetes workload hex'),
+    secLeg('<ellipse cx="14" cy="4.5" rx="9" ry="2.5" fill="var(--um-violet-f)" stroke="var(--um-violet)" stroke-width="1.4"/><path d="M5 4.5V12A9 2.5 0 0 0 23 12V4.5" fill="none" stroke="var(--um-violet)" stroke-width="1.4"/>', 'PVC / Storage', 'Persistent storage claim'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return secSnapGeo({ ...g, map: false, legend, slots, order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)] }, secGridVal(model, view));
@@ -390,6 +684,12 @@ registerDiagramType('infra.k8s', {
     return [`${labelOr(v.title, v.id)}: a Kubernetes topology of ${secPlural(ids.length, 'resource')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${secWord('Pod', n)} ${elName(n)}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'packet-flow',
+    enter(svg, _geo, opts) { return secM_flowEnter(svg, opts, 460); },
+    interact: secM_focusInteract,
+    scrub: secM_flowScrub,
+  },
   edits: secEdits('k8s.Pod', 'k8s.RoutesTo'),
 });
 
@@ -402,25 +702,36 @@ const SEC_NET_RULES = {
   'net-cidr': 'VPCs and subnets declare a valid IPv4 CIDR block',
   'net-subnet-tier': 'subnet tier is public, private or isolated',
 };
+const SEC_NET_NOTA = {
+  'net.Firewall': { prim: 'chamfer', glyph: 'firewall', flameAccent: true },
+  'net.Router': { prim: 'circle', glyph: 'router', accentGlyph: true },
+  'net.LoadBalancer': { prim: 'hex', glyph: 'lb', accentGlyph: true },
+  'net.Gateway': { prim: 'stadium', glyph: 'ingress', accentGlyph: true },
+  'net.Endpoint': { prim: 'win', glyph: 'rack' },
+};
 function secNetGeo({ model, view, pos, memo }) {
   const { I, shown, boxes, open } = secBuildBoxes(model, view, SEC_NET_BOXES, 'sec-boundary', n => {
     const p = SEC_P(n), tier = String(p.tier || '').toLowerCase();
-    const tok = tier === 'public' ? '--um-green' : tier === 'isolated' ? '--um-rose' : n.type === 'net.VPC' ? '--um-cyan' : '--um-amber';
+    const tok = tier === 'public' ? '--um-green' : tier === 'isolated' ? '--um-rose' : n.type === 'net.VPC' ? '--um-zone-vpc, var(--um-cyan)' : '--um-amber';
     return {
       title: `${elName(n)}${p.cidr ? ` (${p.cidr})` : ''}${tier ? ` [${tier}]` : ''}`,
+      wavy: n.type === 'net.VPC' || tier === 'isolated',
+      glyph: n.type === 'net.VPC' ? 'lock' : 'router',
       strokeVar: `var(${tok})`,
       fillVar: `color-mix(in srgb, var(${tok}) 5%, var(--um-panel))`,
-      dashed: n.type === 'net.Subnet' || n.type === 'net.Region',
+      dashed: n.type === 'net.Subnet' || n.type === 'net.Region' || n.type === 'net.VPC',
     };
   });
   const shownSet = new Set(shown), P = id => (SEC_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : [0, 0]);
   const nodes = shown.filter(id => !open.has(id)).map(id => {
     const n = I.at.get(id), p = SEC_P(n);
     const tok = n.type === 'net.Firewall' ? '--um-rose' : n.type === 'net.Gateway' || n.type === 'net.LoadBalancer' ? '--um-green' : n.type === 'net.Router' ? '--um-amber' : '--um-cyan';
+    const nota = SEC_NET_NOTA[n.type] || SEC_NET_NOTA['net.Endpoint'];
     const d = {
       id, label: elName(n), type: n.type || 'net.Endpoint', k: n.type === 'net.Firewall' ? 'security' : 'cloud', shape: 'sec-card',
+      prim: nota.prim, glyph: nota.glyph, flameAccent: !!nota.flameAccent, accentGlyph: !!nota.accentGlyph,
       tag: kindWord(n.type || 'net.Endpoint'), badge: p.cidr ? String(p.cidr) : '', sub: [p.az, p.nextHop].filter(SEC_HAS).join(' · '),
-      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 10%, var(--um-panel))`,
+      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 11%, var(--um-panel))`,
       aria: `${secWord('Endpoint', n)} ${elName(n)}${p.cidr ? ` ${p.cidr}` : ''}`, col: P(id)[0], row: P(id)[1],
     };
     return { ...d, ...SHAPE['sec-card'].size(d) };
@@ -438,8 +749,8 @@ function secNetGeo({ model, view, pos, memo }) {
   });
   const g = layoutTyped({ nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: view.direction === 'down' ? 'down' : 'right', gap: 52, rgap: 54, labelGaps: true, repair: false, reroute: false }, memo);
   const legend = [
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'VPC / Subnet', 'Network boundary with CIDR'),
-    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/>', 'Firewall / NACL', 'Traffic inspection & filtering'),
+    secLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4" stroke-dasharray="3 2"/>', 'VPC / Subnet', 'Network boundary with CIDR'),
+    secLeg('<rect x="3" y="2" width="22" height="12" rx="2" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/><path d="M3 6H25M3 10H25M10 2V6M18 6V10M10 10V14" stroke="var(--um-rose)" stroke-width="1"/>', 'Firewall / NACL', 'Traffic inspection & filtering'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return secSnapGeo({ ...g, map: false, legend, slots, order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)] }, secGridVal(model, view));
@@ -487,6 +798,12 @@ registerDiagramType('infra.network', {
     return [`${labelOr(v.title, v.id)}: a network topology of ${secPlural(ids.length, 'element')}.`,
       ...ids.map(id => { const n = I.at.get(id), cidr = SEC_P(n).cidr; return `${secWord('Endpoint', n)} ${elName(n)}${cidr ? ` (${cidr})` : ''}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'packet-flow',
+    enter(svg, _geo, opts) { return secM_flowEnter(svg, opts, 460); },
+    interact: secM_focusInteract,
+    scrub: secM_flowScrub,
+  },
   edits: secEdits('net.Endpoint', 'net.Route'),
 });
 
@@ -498,6 +815,48 @@ const SEC_RACK_RULES = {
   'rack-u-bounds': 'rack device U range fits within cabinet totalU (1..totalU)',
   'rack-u-overlap': 'two devices in the same rack cabinet cannot occupy overlapping U slots',
 };
+
+function secRackHardwareFace(n, tok) {
+  const { x, y, w, h } = n, dt = n.deviceType || 'server';
+  const cy = y + h / 2, rx = x + w - 82;
+  const parts = [];
+  if (dt === 'switch') {
+    const cnt = Math.min(8, Math.max(4, Math.floor((w - 140) / 9)));
+    for (let i = 0; i < cnt; i++) {
+      const px = rx - 6 - i * 8;
+      if (px > x + 96) parts.push(`<rect x="${r2(px)}" y="${r2(cy - 4)}" width="6" height="8" rx="1" fill="var(--um-stage-bg)" stroke="${tok}" stroke-width="0.9"/>`);
+    }
+    parts.push(`<circle cx="${r2(x + 10)}" cy="${r2(cy)}" r="2.2" fill="var(--um-green)" class="n-accent"/>`);
+  } else if (dt === 'server') {
+    for (let i = 0; i < 4; i++) {
+      const bx = x + w - 76 - i * 14;
+      if (bx > x + 100) parts.push(`<rect x="${r2(bx)}" y="${r2(cy - 5)}" width="11" height="10" rx="1.2" fill="var(--um-panel-2)" stroke="var(--um-border-2)" stroke-width="0.8"/><path d="M${r2(bx + 2)} ${r2(cy)}H${r2(bx + 9)}" stroke="var(--um-muted)" stroke-width="0.8"/>`);
+    }
+    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy - 3.5)}" r="1.7" fill="var(--um-green)" class="n-accent"/>`);
+    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy)}" r="1.7" fill="${tok}" class="n-accent"/>`);
+    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy + 3.5)}" r="1.7" fill="var(--um-amber)" class="n-accent"/>`);
+  } else if (dt === 'storage') {
+    for (let i = 0; i < 6; i++) {
+      const bx = x + w - 66 - i * 9;
+      if (bx > x + 100) parts.push(`<rect x="${r2(bx)}" y="${r2(cy - 6)}" width="6.5" height="12" rx="1" fill="var(--um-panel-2)" stroke="${tok}" stroke-width="0.8"/>`);
+    }
+    parts.push(`<circle cx="${r2(x + 10)}" cy="${r2(cy)}" r="2.2" fill="${tok}" class="n-accent"/>`);
+  } else if (dt === 'ups') {
+    const bw = 34, bx = x + w - 82;
+    parts.push(`<rect x="${r2(bx)}" y="${r2(cy - 4.5)}" width="${bw}" height="9" rx="2" fill="var(--um-stage-bg)" stroke="${tok}" stroke-width="1"/>`);
+    parts.push(`<rect x="${r2(bx + 1.5)}" y="${r2(cy - 3)}" width="${r2(bw * 0.72)}" height="6" rx="1" fill="${tok}" class="n-accent"/>`);
+  } else if (dt === 'pdu') {
+    for (let i = 0; i < 5; i++) {
+      const ox = x + w - 70 - i * 11;
+      if (ox > x + 100) parts.push(`<rect x="${r2(ox)}" y="${r2(cy - 3.5)}" width="7" height="7" rx="1" fill="var(--um-stage-bg)" stroke="${tok}" stroke-width="0.9"/>`);
+    }
+    parts.push(`<circle cx="${r2(x + 10)}" cy="${r2(cy)}" r="2.2" fill="${tok}" class="n-accent"/>`);
+  } else {
+    parts.push(`<circle cx="${r2(x + 10)}" cy="${r2(cy)}" r="2.2" fill="${tok}" class="n-accent"/>`);
+  }
+  return parts.join('');
+}
+
 SHAPE['rack-unit'] = {
   draw(n) {
     const { x, y, w, h } = n;
@@ -505,8 +864,9 @@ SHAPE['rack-unit'] = {
     return `<g class="node rack-unit" data-id="${esc(n.id)}" data-shape="rack-unit" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-mask"/>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-body" fill="color-mix(in srgb, ${tok} 14%, var(--um-panel))" stroke="${tok}"/>`
-      + `<rect x="${r2(x + 4)}" y="${r2(y + 4)}" width="6" height="${r2(Math.max(4, h - 8))}" rx="1.5" fill="${tok}"/>`
-      + `<text x="${r2(x + 16)}" y="${r2(y + h / 2 + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11px var(--um-mono, monospace)">${esc(fit(elName(n), 11, w - 82))}</text>`
+      + `<rect x="${r2(x + 3)}" y="${r2(y + 3)}" width="3" height="${r2(Math.max(4, h - 6))}" rx="1.5" fill="${tok}"/>`
+      + secRackHardwareFace(n, tok)
+      + `<text x="${r2(x + 16)}" y="${r2(y + h / 2 + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11px var(--um-mono, monospace)">${esc(fit(elName(n), 11, w - 102))}</text>`
       + `<text x="${r2(x + w - 8)}" y="${r2(y + h / 2 + 3.5)}" text-anchor="end" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(n.uTag || '')}</text>`
       + `</g>`;
   },
@@ -528,7 +888,7 @@ function secRackGeo({ model, view, pos }) {
     if (p && byCab.has(p)) byCab.get(p).push(did);
     else byCab.get(cabList[0]).push(did);
   });
-  const unitH = 18, cabW = 240, padX = 24, headH = 30, cabGap = 48, down = view.direction === 'down';
+  const unitH = 18, cabW = 248, padX = 24, headH = 30, cabGap = 52, down = view.direction === 'down';
   const nodes = [], families = [], order = [], rails = [];
   let cursor = 24;
   cabList.forEach((cid, ci) => {
@@ -545,7 +905,7 @@ function secRackGeo({ model, view, pos }) {
     if (cn) {
       families.push({
         id: cid, label: elName(cn), title: `${elName(cn)} (${uCount}U)`,
-        nodeIds: devs, shape: 'sec-boundary', strokeVar: 'var(--um-border-2)', dashed: false,
+        nodeIds: devs, shape: 'sec-boundary', glyph: 'rack', strokeVar: 'var(--um-border-2)', dashed: false,
         fillVar: 'var(--um-panel-2)', x: fx, y: fy, w: fw, h: fh,
         aria: `Rack cabinet ${elName(cn)}, ${uCount}U`,
       });
@@ -566,6 +926,7 @@ function secRackGeo({ model, view, pos }) {
       const tok = `var(${SEC_RACK_TOK[dt] || '--um-accent'})`;
       nodes.push({
         id: did, label: elName(dn), type: dn.type || 'rack.Device', k: 'cloud', shape: 'rack-unit',
+        deviceType: dt,
         uTag: `U${uStart}${uh > 1 ? `..${uStart + uh - 1}` : ''}`, accentVar: tok,
         x: fx + padX + 4, y: ny, w: cabW - 8, h: nh, col: down ? 0 : ci, row: down ? ci * uCount + di : di,
         aria: `${secWord('Device', dn)} ${elName(dn)} at U${uStart} (${uh}U, ${dt})`,
@@ -576,7 +937,7 @@ function secRackGeo({ model, view, pos }) {
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const links = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && byId[e.from] && byId[e.to] && e.from !== e.to).map((e, i) => {
-    const s = byId[e.from], t = byId[e.to], xR = Math.max(s.x + s.w, t.x + t.w) + 14 + (i % 4) * 6;
+    const s = byId[e.from], t = byId[e.to], xR = Math.max(s.x + s.w, t.x + t.w) + 16 + (i % 4) * 6;
     const lw = secLineWord('Rack Link', e);
     const lbl = [SEC_HAS(e.label) ? e.label : '', SEC_P(e).speed].filter(SEC_HAS).join(' ') || undefined;
     return {
@@ -587,7 +948,7 @@ function secRackGeo({ model, view, pos }) {
       end: { from: 'none', to: 'none' }, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
-  const bounds = { x: 0, y: 0, w: r2((down ? cabW + 2 * padX + 48 : cursor) + 32), h: r2((down ? cursor : Math.max(240, ...rails.map(r => r.y + r.h + 24)))) };
+  const bounds = { x: 0, y: 0, w: r2((down ? cabW + 2 * padX + 56 : cursor) + 36), h: r2((down ? cursor : Math.max(240, ...rails.map(r => r.y + r.h + 24)))) };
   const legend = Object.entries(SEC_RACK_TOK).slice(0, 5).map(([k, tok]) => secLeg(`<rect x="3" y="3" width="22" height="10" rx="2" fill="color-mix(in srgb, var(${tok}) 18%, var(--um-panel))" stroke="var(${tok})" stroke-width="1.4"/>`, k[0].toUpperCase() + k.slice(1), `Rack hardware: ${k}`));
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return secSnapGeo({ nodes, edges: links, groups: [], families, lanes: [], byId, bounds, map: false, slots, legend, order: [...order, ...links.map(l => l.id)], rack: { rails } }, secGridVal(model, view));
@@ -619,13 +980,27 @@ registerDiagramType('infra.rack', {
       for (let u = 0; u <= r.uCount; u++) {
         const yy = r2(r.y + u * r.unitH);
         ticks.push(`<path d="M${r2(r.x)} ${yy}H${r2(r.x + r.w)}" stroke="var(--um-border)" stroke-width="0.6" stroke-dasharray="2 3"/>`);
-        if (u < r.uCount && (r.uCount - u) % 2 === 0) {
-          ticks.push(`<text x="${r2(r.x - 4)}" y="${r2(yy + r.unitH * 0.72)}" text-anchor="end" fill="var(--um-dim)" style="font:500 8px var(--um-mono, monospace)">${r.uCount - u}</text>`);
+        if (u < r.uCount) {
+          const uNum = r.uCount - u;
+          ticks.push(`<circle cx="${r2(r.x + 2.5)}" cy="${r2(yy + r.unitH / 2)}" r="1" fill="var(--um-dim)"/>`);
+          ticks.push(`<circle cx="${r2(r.x + r.w - 2.5)}" cy="${r2(yy + r.unitH / 2)}" r="1" fill="var(--um-dim)"/>`);
+          if (uNum % 2 === 0 || uNum === 1) {
+            ticks.push(`<text x="${r2(r.x - 4)}" y="${r2(yy + r.unitH * 0.72)}" text-anchor="end" fill="var(--um-dim)" style="font:500 8px var(--um-mono, monospace)">${uNum}</text>`);
+            ticks.push(`<text x="${r2(r.x + r.w + 4)}" y="${r2(yy + r.unitH * 0.72)}" fill="var(--um-dim)" style="font:500 8px var(--um-mono, monospace)">${uNum}</text>`);
+          }
         }
       }
-      return `<rect x="${r2(r.x)}" y="${r2(r.y)}" width="${r2(r.w)}" height="${r2(r.h)}" fill="var(--um-stage-bg)" stroke="var(--um-border-2)" stroke-width="1"/>${ticks.join('')}`;
+      const trayX = r2(r.x + r.w + 16);
+      const tray = `<rect x="${trayX}" y="${r2(r.y)}" width="12" height="${r2(r.h)}" rx="3" fill="var(--um-panel-2)" stroke="var(--um-border)" stroke-width="0.8" stroke-dasharray="3 2"/>`;
+      return `<rect x="${r2(r.x)}" y="${r2(r.y)}" width="${r2(r.w)}" height="${r2(r.h)}" fill="var(--um-stage-bg)" stroke="var(--um-border-2)" stroke-width="1"/>${ticks.join('')}${tray}`;
     }).join('');
-    return { under: `<g class="rack-rails">${lines}</g>`, over: '' };
+    const curves = (g.edges || []).map(e => {
+      if (!e.p1 || !e.p2) return '';
+      const x0 = e.p1[0], y0 = e.p1[1], x1 = e.p2[0], y1 = e.p2[1];
+      const cx = Math.max(x0, x1) + 26;
+      return `<path d="M${r2(x0)} ${r2(y0)}C${r2(cx)} ${r2(y0)} ${r2(cx)} ${r2(y1)} ${r2(x1)} ${r2(y1)}" fill="none" stroke="var(--um-cyan)" stroke-width="1" stroke-dasharray="2 3" opacity="0.4"/>`;
+    }).join('');
+    return { under: `<g class="rack-rails">${lines}${curves}</g>`, over: '' };
   },
   validate(model, view) {
     const out = [], I = secIdx(model), shown = new Set(SEC_ARR(view && view.nodeIds));
@@ -661,6 +1036,46 @@ registerDiagramType('infra.rack', {
     const I = secIdx(model), ids = SEC_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a rack topology of ${secPlural(ids.length, 'component')}.`,
       ...ids.map(id => { const n = I.at.get(id), p = SEC_P(n); return `${secWord('Device', n)} ${elName(n)}${p.uStart ? ` at U${p.uStart}` : ''}.`; })].join('\n');
+  },
+  motion: {
+    archetype: 'topology-pulse',
+    enter(svg, _geo, opts) { return secM_flowEnter(svg, opts, 420); },
+    ambient(svg, _geo, opts) {
+      if (!svg || (opts && opts.still)) return [];
+      const anims = [];
+      const speed = Math.max(0.25, (opts && opts.speed) || 1);
+      svg.querySelectorAll('.node[data-id] .n-accent').forEach((led, i) => {
+        const a = secM_waapi(led, [{ opacity: 0.35 }, { opacity: 1 }, { opacity: 0.35 }], { duration: Math.round(1400 / speed), delay: (i % 6) * 180, iterations: Infinity });
+        if (a) anims.push(a);
+      });
+      svg.querySelectorAll('.rack-rails path[stroke="var(--um-cyan)"]').forEach((cable, i) => {
+        const a = secM_waapi(cable, [{ opacity: 0.25, strokeDashoffset: '10' }, { opacity: 0.85, strokeDashoffset: '0' }], { duration: Math.round(1800 / speed), delay: (i % 4) * 200, iterations: Infinity });
+        if (a) anims.push(a);
+      });
+      return anims;
+    },
+    interact: secM_focusInteract,
+    scrub(svg, _geo, t) {
+      if (!svg) return;
+      const u = secM_clamp01(t), reset = u >= 0.999;
+      svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
+        const f = reset ? 1 : secM_clamp01((u - (i * 0.04)) / 0.35);
+        secM_sty(el, 'opacity', String(r2(reset ? 1 : 0.3 + 0.7 * f)));
+        const led = el.querySelector('.n-accent');
+        if (led) {
+          secM_sty(led, 'opacity', reset ? '' : String(r2(0.3 + 0.7 * (0.5 + 0.5 * Math.sin((u * 6 + i * 0.9) * Math.PI)))));
+        }
+      });
+      svg.querySelectorAll('.rack-rails path[stroke="var(--um-cyan)"]').forEach((cable, i) => {
+        if (reset) {
+          secM_sty(cable, 'opacity', '');
+          secM_sty(cable, 'strokeDashoffset', '');
+        } else {
+          secM_sty(cable, 'opacity', String(r2(0.35 + 0.55 * (0.5 + 0.5 * Math.sin((u * 4 + i * 0.7) * Math.PI)))));
+          secM_sty(cable, 'strokeDashoffset', String(r2((1 - u) * 24)));
+        }
+      });
+    },
   },
   edits: secEdits('rack.Device', 'rack.Link'),
 });

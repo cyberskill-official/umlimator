@@ -20,11 +20,37 @@
   "text": "Diagrams",
   "items": [
    {
-    "text": "All 79 type pages (85 types)",
+    "text": "All 82 type pages (88 types)",
     "link": "/types/"
    },
    {
-    "text": "UML structure",
+    "text": "Software & Enterprise Architecture",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "C4",
+      "link": "/types/c4"
+     },
+     {
+      "text": "ArchiMate 3.2",
+      "link": "/types/ea-archimate"
+     },
+     {
+      "text": "Capability map",
+      "link": "/types/ea-capability-map"
+     },
+     {
+      "text": "IT current-state",
+      "link": "/types/ea-it-state"
+     },
+     {
+      "text": "Architecture delta",
+      "link": "/types/ea-arch-delta"
+     }
+    ]
+   },
+   {
+    "text": "UML (Unified Modeling Language)",
     "collapsed": true,
     "items": [
      {
@@ -54,13 +80,7 @@
      {
       "text": "Profile",
       "link": "/types/uml-profile"
-     }
-    ]
-   },
-   {
-    "text": "UML behaviour",
-    "collapsed": true,
-    "items": [
+     },
      {
       "text": "Use case",
       "link": "/types/uml-use-case"
@@ -96,29 +116,7 @@
     ]
    },
    {
-    "text": "Data and flow",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Entity-relationship",
-      "link": "/types/er"
-     },
-     {
-      "text": "Data flow",
-      "link": "/types/dfd"
-     },
-     {
-      "text": "Flowchart",
-      "link": "/types/flowchart"
-     }
-    ]
-   },
-   {
-    "text": "C4",
-    "link": "/types/c4"
-   },
-   {
-    "text": "SysML",
+    "text": "Systems Engineering (SysML)",
     "collapsed": true,
     "items": [
      {
@@ -136,15 +134,15 @@
      {
       "text": "Parametric",
       "link": "/types/sysml-parametric"
+     },
+     {
+      "text": "SysML v2",
+      "link": "/types/sysml-v2"
      }
     ]
    },
    {
-    "text": "BPMN",
-    "link": "/types/bpmn"
-   },
-   {
-    "text": "Cloud",
+    "text": "Cloud, Infrastructure & Network",
     "collapsed": true,
     "items": [
      {
@@ -158,50 +156,6 @@
      {
       "text": "Azure",
       "link": "/types/azure"
-     }
-    ]
-   },
-   {
-    "text": "Mindmap",
-    "link": "/types/mindmap"
-   },
-   {
-    "text": "Enterprise architecture",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "ArchiMate 3.2",
-      "link": "/types/ea-archimate"
-     },
-     {
-      "text": "Capability map",
-      "link": "/types/ea-capability-map"
-     },
-     {
-      "text": "IT current-state",
-      "link": "/types/ea-it-state"
-     },
-     {
-      "text": "Architecture delta",
-      "link": "/types/ea-arch-delta"
-     },
-     {
-      "text": "Control stack",
-      "link": "/types/ea-control-stack"
-     },
-     {
-      "text": "RBAC matrix",
-      "link": "/types/ea-rbac-matrix"
-     }
-    ]
-   },
-   {
-    "text": "Security and infrastructure",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Threat model",
-      "link": "/types/sec-threat-model"
      },
      {
       "text": "Kubernetes",
@@ -218,9 +172,39 @@
     ]
    },
    {
-    "text": "Data and eventing",
+    "text": "Security, Risk & Governance",
     "collapsed": true,
     "items": [
+     {
+      "text": "Threat model",
+      "link": "/types/sec-threat-model"
+     },
+     {
+      "text": "Control stack",
+      "link": "/types/ea-control-stack"
+     },
+     {
+      "text": "RBAC matrix",
+      "link": "/types/ea-rbac-matrix"
+     }
+    ]
+   },
+   {
+    "text": "Data, Modeling & Eventing",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "Conceptual & logical ER",
+      "link": "/types/er"
+     },
+     {
+      "text": "Physical SQL schema",
+      "link": "/types/data-db-schema"
+     },
+     {
+      "text": "Data flow",
+      "link": "/types/dfd"
+     },
      {
       "text": "Lakehouse medallion",
       "link": "/types/data-medallion"
@@ -228,10 +212,6 @@
      {
       "text": "Data product hub",
       "link": "/types/data-dp-integration"
-     },
-     {
-      "text": "Physical DB schema",
-      "link": "/types/data-db-schema"
      },
      {
       "text": "Event modeling",
@@ -244,7 +224,45 @@
     ]
    },
    {
-    "text": "Quantitative and BI charts",
+    "text": "Process, Operations & Delivery",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "BPMN",
+      "link": "/types/bpmn"
+     },
+     {
+      "text": "Flowchart",
+      "link": "/types/flowchart"
+     },
+     {
+      "text": "Swimlanes",
+      "link": "/types/ops-swimlane"
+     },
+     {
+      "text": "Service blueprint",
+      "link": "/types/ops-service-blueprint"
+     },
+     {
+      "text": "Procedure / SOP",
+      "link": "/types/ops-procedure"
+     },
+     {
+      "text": "Gantt",
+      "link": "/types/ops-gantt"
+     },
+     {
+      "text": "PERT / CPM",
+      "link": "/types/ops-schedule-network"
+     },
+     {
+      "text": "Kanban",
+      "link": "/types/ops-kanban"
+     }
+    ]
+   },
+   {
+    "text": "Quantitative & BI Charts",
     "collapsed": true,
     "items": [
      {
@@ -278,41 +296,19 @@
      {
       "text": "Unit grid",
       "link": "/types/chart-unit-grid"
+     },
+     {
+      "text": "Radar chart",
+      "link": "/types/strat-radar"
+     },
+     {
+      "text": "Polar lollipop",
+      "link": "/types/strat-polar"
      }
     ]
    },
    {
-    "text": "Process and operations",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Swimlanes",
-      "link": "/types/ops-swimlane"
-     },
-     {
-      "text": "Service blueprint",
-      "link": "/types/ops-service-blueprint"
-     },
-     {
-      "text": "Gantt",
-      "link": "/types/ops-gantt"
-     },
-     {
-      "text": "PERT / CPM",
-      "link": "/types/ops-schedule-network"
-     },
-     {
-      "text": "Kanban",
-      "link": "/types/ops-kanban"
-     },
-     {
-      "text": "Procedure / SOP",
-      "link": "/types/ops-procedure"
-     }
-    ]
-   },
-   {
-    "text": "Strategy and product",
+    "text": "Strategy, Product & Frameworks",
     "collapsed": true,
     "items": [
      {
@@ -324,14 +320,6 @@
       "link": "/types/strat-quadrant"
      },
      {
-      "text": "Radar chart",
-      "link": "/types/strat-radar"
-     },
-     {
-      "text": "Polar lollipop",
-      "link": "/types/strat-polar"
-     },
-     {
       "text": "User journey",
       "link": "/types/strat-journey"
      },
@@ -340,13 +328,25 @@
       "link": "/types/strat-story-map"
      },
      {
-      "text": "Loop / Venn / Pyramid",
-      "link": "/types/strat-loop-venn-pyramid"
+      "text": "Causal loop",
+      "link": "/types/strat-causal-loop"
+     },
+     {
+      "text": "Venn diagram",
+      "link": "/types/strat-venn"
+     },
+     {
+      "text": "Pyramid diagram",
+      "link": "/types/strat-pyramid"
+     },
+     {
+      "text": "Conversion funnel",
+      "link": "/types/strat-funnel"
      }
     ]
    },
    {
-    "text": "Organization and hierarchy",
+    "text": "Organization, Thinking & Editorial",
     "collapsed": true,
     "items": [
      {
@@ -360,11 +360,27 @@
      {
       "text": "Nested scopes",
       "link": "/types/org-nested"
+     },
+     {
+      "text": "Mindmap",
+      "link": "/types/mindmap"
+     },
+     {
+      "text": "Timeline",
+      "link": "/types/ed-timeline"
+     },
+     {
+      "text": "Fishbone",
+      "link": "/types/ed-fishbone"
+     },
+     {
+      "text": "Freeform whiteboard",
+      "link": "/types/ed-freeform"
      }
     ]
    },
    {
-    "text": "Protocol and hardware",
+    "text": "Code, Protocols & Hardware",
     "collapsed": true,
     "items": [
      {
@@ -390,7 +406,7 @@
     ]
    },
    {
-    "text": "Scientific and engineering",
+    "text": "Science, Bio & 3D Technical",
     "collapsed": true,
     "items": [
      {
@@ -404,28 +420,6 @@
      {
       "text": "Exploded view",
       "link": "/types/sci-exploded"
-     }
-    ]
-   },
-   {
-    "text": "Editorial and SysML v2",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Timeline",
-      "link": "/types/ed-timeline"
-     },
-     {
-      "text": "Fishbone",
-      "link": "/types/ed-fishbone"
-     },
-     {
-      "text": "Freeform whiteboard",
-      "link": "/types/ed-freeform"
-     },
-     {
-      "text": "SysML v2",
-      "link": "/types/sysml-v2"
      }
     ]
    }

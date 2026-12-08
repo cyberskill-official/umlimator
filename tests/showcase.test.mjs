@@ -12,7 +12,7 @@ import { validate, layout } from '../lib/umlimator-all.js';
 const root = new URL('../', import.meta.url);
 const models = ['examples', 'examples/types', 'examples/variants']
   .filter(d => existsSync(new URL(d + '/', root)))
-  .flatMap(d => readdirSync(new URL(d + '/', root)).filter(f => f.endsWith('.json')).sort().map(f => `${d}/${f}`));
+  .flatMap(d => readdirSync(new URL(d + '/', root)).filter(f => !f.startsWith('.') && f.endsWith('.json')).sort().map(f => `${d}/${f}`));
 
 test('every showcase model validates with no error, and each of its views lays out', () => {
   assert.ok(models.filter(f => f.startsWith('examples/types/')).length >= 28, 'a model for each type');

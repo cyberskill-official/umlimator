@@ -450,3 +450,153 @@ export function storyFromDiff(before, after, viewId, options = {}) {
     return s; });
   return { id, title, ...(audience ? { audience } : {}), steps };
 }
+
+/* ---------- autoStoriesFor(): deterministic stories for typed views without hand-authored stories (M3A) ---------- */
+function autoStoriesFor(ctxOrModel, viewId) {
+  if (!ctxOrModel || typeof viewId !== 'string' || !viewId) return [];
+  let ctx;
+  try {
+    ctx = ctxOrModel.D && ctxOrModel.V && typeof ctxOrModel.buildGeo === 'function' ? ctxOrModel : mapContext(ctxOrModel);
+  } catch { return []; }
+  const v = ctx.V[viewId];
+  if (!v || v.diagram == null || v.diagram === 'map') return [];
+  const T = isTypedModel(ctx.D) ? diagramOf(v) : null;
+  const safeText = (val, fallback = '') => {
+    const raw = labelOr(val, null);
+    if (raw == null || typeof raw === 'object') return typeof fallback === 'string' ? fallback : '';
+    return String(raw);
+  };
+  const viewTitle = safeText(v.title, typeof viewId === 'string' ? viewId : '').trim() || (typeof viewId === 'string' ? viewId : '');
+  const normStory = (s, idx = 0) => {
+    if (!s || typeof s !== 'object' || !Array.isArray(s.steps) || !s.steps.length) return null;
+    const steps = s.steps.filter(st => st && typeof st === 'object').map(st => ({ ...st, view: st.view || viewId }));
+    if (!steps.length) return null;
+    return { id: typeof s.id === 'string' && s.id ? s.id : `auto-${viewId}${idx ? '-' + idx : ''}`, title: typeof s.title === 'string' && s.title ? s.title : `${viewTitle} walkthrough`, ...(typeof s.audience === 'string' && s.audience ? { audience: s.audience } : {}), steps, ...(Array.isArray(s.chapters) ? { chapters: s.chapters } : {}) };
+  };
+  if (T && T.motion && typeof T.motion.story === 'function') {
+    try {
+      const custom = T.motion.story(ctx.D, viewId);
+      const list = (Array.isArray(custom) ? custom : [custom]).map((s, i) => normStory(s, i)).filter(Boolean);
+      if (list.length) return list;
+    } catch { /* fall through to deterministic synthesizer */ }
+  }
+  let g;
+  try { g = ctx.buildGeo(viewId); } catch { return []; }
+  const nodes = arrOf(g && g.nodes).filter(n => n && n.id != null);
+  const edges = arrOf(g && g.edges).filter(e => e && e.from != null && e.to != null);
+  if (!nodes.length) return [];
+  const modelNodes = new Map();
+  arrOf(ctx.D.nodes).forEach(n => { if (n && n.id != null) modelNodes.set(n.id, n); });
+  arrOf(v.nodes).forEach(n => { if (n && n.id != null) modelNodes.set(n.id, n); });
+  const nameOf = n => {
+    const mn = modelNodes.get(n.id);
+    const raw = safeText(mn && mn.label, safeText(n.label, typeof n.id === 'string' ? n.id : ''));
+    return storyPlain(raw || (typeof n.id === 'string' ? n.id : ''));
+  };
+  const nearSet = new Set(edges.flatMap(e => [e.from + '\u0000' + e.to, e.to + '\u0000' + e.from]));
+  const hasEdge = (a, b) => nearSet.has(a + '\u0000' + b);
+  const edgeIdsFor = nId => edges.filter(e => e.from === nId || e.to === nId).map(e => (arrOf(e.ids)[0] || e._id || `${e.from}->${e.to}#0`)).slice(0, 4);
+  const dId = typeof v.diagram === 'string' ? v.diagram : '';
+
+  if (dId === 'ea.arch-delta') {
+    const stateOf = n => { const mn = modelNodes.get(n.id); const ds = mn?.props?.deltaState ?? mn?.props?.state ?? mn?.deltaState ?? n.deltaState ?? n.state; return typeof ds === 'string' ? ds.toLowerCase() : ''; };
+    const groups = [
+      { key: 'before', cap: '1. Before state: baseline and retiring elements slated for decommission.', pick: n => ['decommission', 'retire', 'remove', 'retain', 'keep', ''].includes(stateOf(n)) },
+      { key: 'transition', cap: '2. Transition state: elements being introduced, modernized, or rerouted.', pick: n => ['introduce', 'add', 'modernize', 'reroute', 'change'].includes(stateOf(n)) },
+      { key: 'after', cap: '3. Target state: active target architecture after cutover.', pick: n => !['decommission', 'retire', 'remove'].includes(stateOf(n)) },
+    ];
+    const steps = groups.map(gp => {
+      const ids = nodes.filter(gp.pick).map(n => n.id);
+      if (!ids.length) return null;
+      return { view: viewId, select: ids[0], highlight: ids, caption: gp.cap, duration: 3600 };
+    }).filter(Boolean);
+    if (steps.length) return [{ id: `auto-${viewId}`, title: `${viewTitle}: transition states`, steps }];
+  }
+
+  if (dId === 'sec.threat-model') {
+    const typeOf = n => { const t = modelNodes.get(n.id)?.type || n.kind; return typeof t === 'string' ? t.toLowerCase() : ''; };
+    const threats = nodes.filter(n => /threat|actor|adversary|attacker/.test(typeOf(n)));
+    const controls = nodes.filter(n => /mitig|shield|control|guard/.test(typeOf(n)));
+    const targets = nodes.filter(n => !threats.includes(n) && !controls.includes(n));
+    const steps = [];
+    if (threats.length) steps.push({ view: viewId, select: threats[0].id, highlight: threats.map(n => n.id), caption: `1. Threat sources: ${threats.slice(0, 3).map(nameOf).join(', ')}.`, duration: 3500 });
+    if (targets.length) steps.push({ view: viewId, select: targets[0].id, highlight: [...targets.map(n => n.id), ...edges.filter(e => threats.some(t => t.id === e.from)).map(e => arrOf(e.ids)[0] || `${e.from}->${e.to}#0`)], caption: `2. Attack surface & assets: ${targets.slice(0, 4).map(nameOf).join(', ')}.`, duration: 3500 });
+    if (controls.length) steps.push({ view: viewId, select: controls[0].id, highlight: controls.map(n => n.id), caption: `3. Mitigations & controls: ${controls.slice(0, 4).map(nameOf).join(', ')}.`, duration: 3500 });
+    if (steps.length >= 2) return [{ id: `auto-${viewId}`, title: `${viewTitle}: attack & defense`, steps }];
+  }
+
+  if (dId === 'ops.schedule-network') {
+    const crit = nodes.filter(n => n.critical || modelNodes.get(n.id)?.props?.critical || modelNodes.get(n.id)?.critical);
+    const seq = (crit.length ? crit : [...nodes].sort((a, b) => a.x - b.x || a.y - b.y)).slice(0, 8);
+    const steps = seq.map((n, i) => ({
+      view: viewId,
+      select: n.id,
+      highlight: [n.id, ...edgeIdsFor(n.id)],
+      ...(i > 0 && hasEdge(seq[i - 1].id, n.id) ? { tour: [seq[i - 1].id, n.id] } : {}),
+      caption: `${i + 1}. ${crit.length ? 'Critical path' : 'Schedule'}: ${nameOf(n)}.`,
+      duration: 3200,
+    }));
+    if (steps.length) return [{ id: `auto-${viewId}`, title: `${viewTitle}: critical path`, steps }];
+  }
+
+  if (dId === 'data.medallion') {
+    const rank = n => {
+      const nt = modelNodes.get(n.id)?.type, tr = modelNodes.get(n.id)?.props?.tier;
+      const s = `${typeof nt === 'string' ? nt : ''} ${typeof tr === 'string' ? tr : ''} ${nameOf(n)}`.toLowerCase();
+      if (/source|ingest/.test(s)) return 0;
+      if (/bronze|raw/.test(s)) return 1;
+      if (/silver|clean|conformed/.test(s)) return 2;
+      if (/gold|curated|mart/.test(s)) return 3;
+      if (/platinum|serve|consume/.test(s)) return 4;
+      if (/quality|policy|gate/.test(s)) return 5;
+      return 6;
+    };
+    const ordered = [...nodes].sort((a, b) => rank(a) - rank(b) || a.x - b.x || a.y - b.y).slice(0, 8);
+    const steps = ordered.map((n, i) => ({
+      view: viewId,
+      select: n.id,
+      highlight: [n.id, ...edgeIdsFor(n.id)],
+      ...(i > 0 && hasEdge(ordered[i - 1].id, n.id) ? { tour: [ordered[i - 1].id, n.id] } : {}),
+      caption: `${i + 1}. Medallion stage: ${nameOf(n)}.`,
+      duration: 3200,
+    }));
+    if (steps.length) return [{ id: `auto-${viewId}`, title: `${viewTitle}: data refinement`, steps }];
+  }
+
+  if (['uml.sequence', 'uml.communication', 'c4.dynamic', 'bpmn', 'flowchart', 'uml.activity'].includes(dId)) {
+    try {
+      const flow = normStory(storyFromFlow(ctx.D, viewId));
+      if (flow) return [flow];
+    } catch { /* fall through */ }
+  }
+
+  if (['ops.gantt', 'ed.timeline', 'uml.timing', 'tech.git-graph', 'chart.waterfall', 'strat.journey', 'strat.story-map'].includes(dId)) {
+    const ordered = [...nodes].sort((a, b) => a.x - b.x || a.y - b.y).slice(0, 8);
+    const steps = ordered.map((n, i) => ({
+      view: viewId,
+      select: n.id,
+      highlight: [n.id, ...edgeIdsFor(n.id)],
+      caption: `${i + 1}. ${nameOf(n)}.`,
+      duration: 3000,
+    }));
+    if (steps.length) return [{ id: `auto-${viewId}`, title: `${viewTitle}: sequence`, steps }];
+  }
+
+  try {
+    const flow = normStory(storyFromFlow(ctx.D, viewId));
+    if (flow && flow.steps.length >= 2) return [flow];
+  } catch { /* fall through */ }
+
+  const ordered = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x).slice(0, 8);
+  const steps = ordered.map((n, i) => ({
+    view: viewId,
+    select: n.id,
+    highlight: [n.id, ...edgeIdsFor(n.id)],
+    ...(i > 0 && hasEdge(ordered[i - 1].id, n.id) ? { tour: [ordered[i - 1].id, n.id] } : {}),
+    caption: `${i + 1}. ${nameOf(n)}.`,
+    duration: 3200,
+  }));
+  return steps.length ? [{ id: `auto-${viewId}`, title: `${viewTitle} walkthrough`, steps }] : [];
+}
+storyFromFlow.autoFor = autoStoriesFor;
+export { autoStoriesFor };

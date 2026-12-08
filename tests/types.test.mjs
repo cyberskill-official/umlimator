@@ -17,16 +17,16 @@ const ALL_SPECS = { ...S.types, ...(G.packTypes || {}) };
 const TYPES = galleryTypes().map(t => t.id);
 const PENDING = TYPES.filter(t => ALL_SPECS[t] && ALL_SPECS[t].pending);
 
-test('all 79 type pages (28 legacy + 51 modular pack types, covering all 85 registered types) have models and entries, and no map type exists', () => {
+test('all 82 explicit type pages (28 legacy + 54 modular pack types, covering 88 registered types + alias) have models and entries, and no map type exists', () => {
   assert.equal(typeIds().length, 28);
-  assert.equal(TYPES.length, 79);
-  assert.equal(new Set(TYPES).size, 79, 'each type in one family, once');
+  assert.equal(TYPES.length, 82);
+  assert.equal(new Set(TYPES).size, 82, 'each type in one domain, once');
   assert.ok(!TYPES.includes('map') && !ALL_SPECS.map, 'the map is no type: its example is an atlas\'s first layer');
   assert.deepEqual(Object.keys(ALL_SPECS).sort(), [...TYPES].sort(), 'tools/types.json + tools/gallery.json name each type once');
-  assert.deepEqual(readdirSync(new URL('examples/types/', root)).filter(f => f.endsWith('.json') && !f.startsWith('.')).sort(), TYPES.map(t => `${t}.json`).sort());
+  assert.deepEqual(readdirSync(new URL('examples/types/', root)).filter(f => f.endsWith('.json') && !f.startsWith('.')).sort(), [...TYPES, 'strat-loop-venn-pyramid'].map(t => `${t}.json`).sort());
 });
 
-test('each of the 79 type models matches its entry: name, text, title, intro, "shows" checklist, main view first & root, and alternatives', () => {
+test('each of the 82 explicit type models matches its entry: name, text, title, intro, "shows" checklist, main view first & root, and alternatives', () => {
   assert.deepEqual(TYPES.flatMap(t => problems(t, model(t), ALL_SPECS[t])), []);
   for (const t of TYPES.filter(t => !PENDING.includes(t))) {
     const m = model(t), T = ALL_SPECS[t], ids = m.views.map(v => v.id);
@@ -40,7 +40,7 @@ test('each of the 79 type models matches its entry: name, text, title, intro, "s
   }
 });
 
-test('every one of the 79 type models validates with no error, lays out within allowance, and produces describe() output', () => {
+test('every one of the 82 explicit type models (plus strat-loop-venn-pyramid alias) validates with no error, lays out within allowance, and produces describe() output', () => {
   for (const t of TYPES) {
     const m = model(t), T = ALL_SPECS[t];
     assert.deepEqual(validate(m).filter(p => p.level === 'error').map(p => `${p.path}: ${p.message}`), [], t);
@@ -49,6 +49,9 @@ test('every one of the 79 type models validates with no error, lays out within a
     assert.ok(got.length <= (T.issues || 0), `${t}: ${got.join('; ')}`);
     assert.ok(describe(m, T.main).length > 0, `${t}: describe() non-empty`);
   }
+  const aliasModel = model('strat-loop-venn-pyramid');
+  assert.deepEqual(validate(aliasModel).filter(p => p.level === 'error'), [], 'strat-loop-venn-pyramid alias');
+  assert.ok(describe(aliasModel, aliasModel.root).length > 0, 'strat-loop-venn-pyramid describe() non-empty');
 });
 
 // a type still pending keeps its old overview page until its comprehensive example replaces it; this reports them

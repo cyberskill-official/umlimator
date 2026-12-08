@@ -74,6 +74,7 @@ SHAPE['bpmn-task'] = {
     let y = n.y + top + (n.h - top - bottom - Math.max(1, ls.length) * BP.nlh) / 2;
     const tx = ls.map(l => { const s = bpText(cx, y + 12, fit(l, BP.name, max), BP.name, 600); y += BP.nlh; return s; }).join('');
     const marks = (mark ? (n.taskType === 'user' ? bpUser : bpGear)(n.x + 6, n.y + 6) : '')
+      + `<path d="M${r2(n.x + (mark ? 24 : 8))} ${r2(n.y + 3)}H${r2(n.x + n.w - 8)}" class="n-det n-accent" stroke="${BP.line}" stroke-opacity="0.35"/>`
       + (plus ? `<rect x="${r2(cx - 6)}" y="${r2(n.y + n.h - 16)}" width="12" height="12" class="bp-mark" fill="${BP.bg}" stroke="${BP.line}" stroke-width="1.2"/>` + bpMark(`M${r2(cx - 3.5)} ${r2(n.y + n.h - 10)}H${r2(cx + 3.5)}M${r2(cx)} ${r2(n.y + n.h - 13.5)}V${r2(n.y + n.h - 6.5)}`, 'none', ' data-mark="collapsed"') : '');
     return bpNode(n, 'bpmn-task', bpBody(SHAPE.rounded.out(n), t === 'bpmn.CallActivity' ? ' style="stroke-width:3"' : '') + marks + tx); },
 };
@@ -94,7 +95,7 @@ SHAPE['bpmn-event'] = {
   size: () => ({ w: 32, h: 32 }), out: SHAPE.final.out, inset: SHAPE.final.inset,
   draw(n) { const t = bpType(n), d = bpDef(n), cx = n.x + n.w / 2, cy = n.y + n.h / 2, dash = t === 'bpmn.BoundaryEvent' && n.cancelActivity === false ? ' stroke-dasharray="4 3"' : '';
     const ring = ['bpmn.IntermediateCatchEvent', 'bpmn.IntermediateThrowEvent', 'bpmn.BoundaryEvent'].includes(t);
-    const body = bpBody(SHAPE.final.out(n), t === 'bpmn.EndEvent' ? ' style="stroke-width:3.5"' : dash) + (ring ? `<path d="${bpCircle(cx, cy, n.w / 2 - 3)}" class="bp-ring" fill="none" stroke="${BP.line}" stroke-width="1.2"${dash}/>` : '');
+    const body = bpBody(SHAPE.final.out(n), t === 'bpmn.EndEvent' ? ' style="stroke-width:3.5"' : dash) + (ring ? `<path d="${bpCircle(cx, cy, n.w / 2 - 3)}" class="bp-ring" fill="none" stroke="${BP.line}" stroke-width="1.2"${dash}/>` : '') + `<path d="${bpCircle(cx, cy, n.w / 2 - (ring ? 5 : 4))}" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.3"/>`;
     const mark = d === 'message' ? bpEnvelope(cx, cy, bpThrows(n)) : d === 'timer' ? bpClock(cx, cy) : d === 'terminate' ? bpMark(bpCircle(cx, cy, 8), BP.ink, ' data-mark="terminate"') : '';
     return bpNode(n, 'bpmn-event', body + mark); },
 };
@@ -104,7 +105,7 @@ SHAPE['bpmn-gateway'] = {
   size: () => ({ w: 40, h: 40 }), out: SHAPE.diamond.out, inset: SHAPE.diamond.inset,
   draw(n) { const cx = n.x + n.w / 2, cy = n.y + n.h / 2, par = bpType(n) === 'bpmn.ParallelGateway';
     const d = par ? `M${r2(cx - 9)} ${r2(cy)}H${r2(cx + 9)}M${r2(cx)} ${r2(cy - 9)}V${r2(cy + 9)}` : `M${r2(cx - 6)} ${r2(cy - 6)}L${r2(cx + 6)} ${r2(cy + 6)}M${r2(cx + 6)} ${r2(cy - 6)}L${r2(cx - 6)} ${r2(cy + 6)}`;
-    return bpNode(n, 'bpmn-gateway', bpBody(SHAPE.diamond.out(n)) + `<path d="${d}" class="bp-mark" data-mark="${par ? 'parallel' : 'exclusive'}" fill="none" stroke="${BP.ink}" stroke-width="3.5" stroke-linecap="square"/>`); },
+    return bpNode(n, 'bpmn-gateway', bpBody(SHAPE.diamond.out(n)) + `<path d="M${r2(cx)} ${r2(cy - n.h / 2 + 4)}L${r2(cx + n.w / 2 - 4)} ${r2(cy)}L${r2(cx)} ${r2(cy + n.h / 2 - 4)}L${r2(cx - n.w / 2 + 4)} ${r2(cy)}Z" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.3"/>` + `<path d="${d}" class="bp-mark" data-mark="${par ? 'parallel' : 'exclusive'}" fill="none" stroke="${BP.ink}" stroke-width="3.5" stroke-linecap="square"/>`); },
 };
 
 /* ---- data: BPMN's page and the map's cylinder ---- */
@@ -114,12 +115,12 @@ const bpPageOut = (n, d = 0) => { const x = n.x - d, y = n.y - d, w = n.w + 2 * 
 SHAPE['bpmn-data'] = {
   size: () => ({ w: 36, h: 50 }), out: bpPageOut,
   inset: (n, s, t) => (s === 'R' && t < n.y + 10 ? 10 - (t - n.y) : s === 'T' && t > n.x + n.w - 10 ? t - (n.x + n.w - 10) : 0),
-  draw: n => bpNode(n, 'bpmn-data', bpBody(bpPageOut(n)) + `<path d="M${r2(n.x + n.w - 10)} ${r2(n.y)}V${r2(n.y + 10)}H${r2(n.x + n.w)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2" stroke-linejoin="round"/>`),
+  draw: n => bpNode(n, 'bpmn-data', bpBody(bpPageOut(n)) + `<path d="M${r2(n.x + n.w - 10)} ${r2(n.y)}V${r2(n.y + 10)}H${r2(n.x + n.w)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2" stroke-linejoin="round"/><path d="M${r2(n.x + 6)} ${r2(n.y + 4)}H${r2(n.x + n.w - 13)}" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.4"/>`),
 };
 SHAPE['bpmn-store'] = {
   size: () => ({ w: 50, h: 50 }), out: (n, d) => SHAPE.cylinder.out(n, d), inset: (n, s, t) => SHAPE.cylinder.inset(n, s, t),
   draw(n) { const ry = SHAPE.cylinder.ry(n), { x, y, w } = n, lid = k => `M${x} ${r2(y + ry + k)}A${r2(w / 2)} ${ry} 0 0 0 ${r2(x + w)} ${r2(y + ry + k)}`;
-    return bpNode(n, 'bpmn-store', bpBody(SHAPE.cylinder.out(n)) + `<path d="${lid(0)}${lid(4)}${lid(8)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2"/>`); },
+    return bpNode(n, 'bpmn-store', bpBody(SHAPE.cylinder.out(n)) + `<path d="${lid(0)}${lid(4)}${lid(8)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2"/><path d="${lid(0)}" class="n-det n-accent" fill="none" stroke="${BP.line}"/>`); },
 };
 
 /* ---- the text annotation: an open bracket and its text ---- */
@@ -129,7 +130,7 @@ SHAPE['bpmn-note'] = {
   out: boxOut(0), inset: () => 0,
   draw(n) { const ls = bpNoteLines(n), y0 = n.y + (n.h - ls.length * BP.nlh) / 2;
     return bpNode(n, 'bpmn-note', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="bp-hit" fill="transparent"/>`
-      + `<path d="M${r2(n.x + 12)} ${n.y}H${n.x}V${r2(n.y + n.h)}H${r2(n.x + 12)}" class="n-body" fill="none" stroke="${BP.line}"/>`
+      + `<path d="M${r2(n.x + 12)} ${n.y}H${n.x}V${r2(n.y + n.h)}H${r2(n.x + 12)}" class="n-body" fill="none" stroke="${BP.line}"/><path d="M${r2(n.x + 3)} ${r2(n.y + 3)}V${r2(n.y + n.h - 3)}" class="n-det n-accent" stroke="${BP.line}" stroke-opacity="0.45"/>`
       + ls.map((l, i) => bpText(n.x + 8, y0 + i * BP.nlh + 12, fit(l, BP.note, n.w - 12), BP.note, 400, 'start')).join('')); },
 };
 for (const k of ['bpmn-task', 'bpmn-event', 'bpmn-gateway', 'bpmn-data', 'bpmn-store', 'bpmn-note']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }
@@ -158,7 +159,7 @@ SHAPE['bpmn-group'] = {
   draw(n) { const d = boxOut(10)(n), ts = brLines(n.label).map(l => fit(l, BP.lab, n.w - 24)), t = ts.some(Boolean), tx = n.tx ?? n.x + 12;
     return bpNode(n, 'bpmn-group', `<path d="${d}" class="bp-hit" fill="none" stroke="transparent" stroke-width="24"/>`
       + (t ? `<rect x="${r2(tx - 2)}" y="${r2(n.y - 4)}" width="${r2(Math.max(24, widest(ts, l => textW(l, BP.lab)) + 4))}" height="${24 + (ts.length - 1) * BP.nlh}" class="bp-hit" fill="transparent"/>` : '')
-      + `<path d="${d}" class="n-body" fill="none" stroke="${BP.line}" stroke-dasharray="8 3 2 3"/>` + (t ? ts.map((l, i) => bpText(tx, n.y + 12 + i * BP.nlh, l, BP.lab, 600, 'start')).join('') : '')); },
+      + `<path d="${d}" class="n-body" fill="none" stroke="${BP.line}" stroke-dasharray="8 3 2 3"/><path d="M${r2(n.x + 4)} ${r2(n.y + 12)}V${r2(n.y + 8)}A4 4 0 0 1 ${r2(n.x + 8)} ${r2(n.y + 4)}H${r2(n.x + 14)}" class="n-det n-accent" stroke="${BP.line}" stroke-opacity="0.55"/>` + (t ? ts.map((l, i) => bpText(tx, n.y + 12 + i * BP.nlh, l, BP.lab, 600, 'start')).join('') : '')); },
 };
 
 /* ---- labels outside (§9.2): each item's name on up to two lines of 120 px, under its shape; where that box meets a line

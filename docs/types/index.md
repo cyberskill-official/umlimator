@@ -1,6 +1,6 @@
 ---
 title: "Diagram types"
-description: "All 85 diagram types across 79 type pages umlimator draws besides its maps, each with a live example."
+description: "All 88 diagram types across 82 type pages umlimator draws besides its maps, each with a live example."
 aside: false
 pageClass: gallery-page
 ---
@@ -9,32 +9,75 @@ pageClass: gallery-page
 
 # Diagram types
 
-umlimator draws 85 diagram types (across 79 type pages, including C4's six view levels and the layered map) across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 88 diagram types (across 82 type pages, plus the backward-compatible [`strat.loop-venn-pyramid` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
 
 <nav class="ex-jump" aria-label="Diagram types"><ul>
-<li><b>UML structure</b> <a href="./uml-class.html">Class</a> <a href="./uml-object.html">Object</a> <a href="./uml-package.html">Package</a> <a href="./uml-composite-structure.html">Composite structure</a> <a href="./uml-component.html">Component</a> <a href="./uml-deployment.html">Deployment</a> <a href="./uml-profile.html">Profile</a></li>
-<li><b>UML behaviour</b> <a href="./uml-use-case.html">Use case</a> <a href="./uml-activity.html">Activity</a> <a href="./uml-state-machine.html">State machine</a> <a href="./uml-sequence.html">Sequence</a> <a href="./uml-communication.html">Communication</a> <a href="./uml-interaction-overview.html">Interaction overview</a> <a href="./uml-timing.html">Timing</a> <a href="./uml-information-flow.html">Information flow</a></li>
-<li><b>Data and flow</b> <a href="./er.html">Entity-relationship</a> <a href="./dfd.html">Data flow</a> <a href="./flowchart.html">Flowchart</a></li>
-<li><b>C4</b> <a href="./c4.html">C4</a></li>
-<li><b>SysML</b> <a href="./sysml-requirement.html">Requirement</a> <a href="./sysml-block-definition.html">Block definition</a> <a href="./sysml-internal-block.html">Internal block</a> <a href="./sysml-parametric.html">Parametric</a></li>
-<li><b>BPMN</b> <a href="./bpmn.html">BPMN</a></li>
-<li><b>Cloud</b> <a href="./aws.html">AWS</a> <a href="./gcp.html">Google Cloud</a> <a href="./azure.html">Azure</a></li>
-<li><b>Mindmap</b> <a href="./mindmap.html">Mindmap</a></li>
-<li><b>Enterprise architecture</b> <a href="./ea-archimate.html">ArchiMate 3.2</a> <a href="./ea-capability-map.html">Capability map</a> <a href="./ea-it-state.html">IT current-state</a> <a href="./ea-arch-delta.html">Architecture delta</a> <a href="./ea-control-stack.html">Control stack</a> <a href="./ea-rbac-matrix.html">RBAC matrix</a></li>
-<li><b>Security and infrastructure</b> <a href="./sec-threat-model.html">Threat model</a> <a href="./infra-k8s.html">Kubernetes</a> <a href="./infra-network.html">Network &amp; VPC</a> <a href="./infra-rack.html">Rack elevation</a></li>
-<li><b>Data and eventing</b> <a href="./data-medallion.html">Lakehouse medallion</a> <a href="./data-dp-integration.html">Data product hub</a> <a href="./data-db-schema.html">Physical DB schema</a> <a href="./data-event-modeling.html">Event modeling</a> <a href="./data-event-storming.html">Event storming</a></li>
-<li><b>Quantitative and BI charts</b> <a href="./chart-sankey.html">Sankey</a> <a href="./chart-bar.html">Bar chart</a> <a href="./chart-line.html">Line chart</a> <a href="./chart-scatter.html">Scatter &amp; bubble</a> <a href="./chart-heatmap.html">Heatmap</a> <a href="./chart-treemap.html">Treemap</a> <a href="./chart-waterfall.html">Waterfall</a> <a href="./chart-unit-grid.html">Unit grid</a></li>
-<li><b>Process and operations</b> <a href="./ops-swimlane.html">Swimlanes</a> <a href="./ops-service-blueprint.html">Service blueprint</a> <a href="./ops-gantt.html">Gantt</a> <a href="./ops-schedule-network.html">PERT / CPM</a> <a href="./ops-kanban.html">Kanban</a> <a href="./ops-procedure.html">Procedure / SOP</a></li>
-<li><b>Strategy and product</b> <a href="./strat-wardley.html">Wardley map</a> <a href="./strat-quadrant.html">Quadrant matrix</a> <a href="./strat-radar.html">Radar chart</a> <a href="./strat-polar.html">Polar lollipop</a> <a href="./strat-journey.html">User journey</a> <a href="./strat-story-map.html">Story map</a> <a href="./strat-loop-venn-pyramid.html">Loop / Venn / Pyramid</a></li>
-<li><b>Organization and hierarchy</b> <a href="./org-chart.html">Org chart</a> <a href="./org-tree.html">Balanced tree</a> <a href="./org-nested.html">Nested scopes</a></li>
-<li><b>Protocol and hardware</b> <a href="./tech-git-graph.html">Git graph</a> <a href="./tech-dependency.html">Dependency graph</a> <a href="./tech-packet.html">Packet bitfield</a> <a href="./tech-wavedrom.html">Digital waveform</a> <a href="./tech-wireviz.html">WireViz harness</a></li>
-<li><b>Scientific and engineering</b> <a href="./sci-sbgn.html">SBGN pathway</a> <a href="./sci-axonometric.html">Axonometric stack</a> <a href="./sci-exploded.html">Exploded view</a></li>
-<li><b>Editorial and SysML v2</b> <a href="./ed-timeline.html">Timeline</a> <a href="./ed-fishbone.html">Fishbone</a> <a href="./ed-freeform.html">Freeform whiteboard</a> <a href="./sysml-v2.html">SysML v2</a></li>
+<li><b>Software &amp; Enterprise Architecture</b> <a href="./c4.html">C4</a> <a href="./ea-archimate.html">ArchiMate 3.2</a> <a href="./ea-capability-map.html">Capability map</a> <a href="./ea-it-state.html">IT current-state</a> <a href="./ea-arch-delta.html">Architecture delta</a></li>
+<li><b>UML (Unified Modeling Language)</b> <a href="./uml-class.html">Class</a> <a href="./uml-object.html">Object</a> <a href="./uml-package.html">Package</a> <a href="./uml-composite-structure.html">Composite structure</a> <a href="./uml-component.html">Component</a> <a href="./uml-deployment.html">Deployment</a> <a href="./uml-profile.html">Profile</a> <a href="./uml-use-case.html">Use case</a> <a href="./uml-activity.html">Activity</a> <a href="./uml-state-machine.html">State machine</a> <a href="./uml-sequence.html">Sequence</a> <a href="./uml-communication.html">Communication</a> <a href="./uml-interaction-overview.html">Interaction overview</a> <a href="./uml-timing.html">Timing</a> <a href="./uml-information-flow.html">Information flow</a></li>
+<li><b>Systems Engineering (SysML)</b> <a href="./sysml-requirement.html">Requirement</a> <a href="./sysml-block-definition.html">Block definition</a> <a href="./sysml-internal-block.html">Internal block</a> <a href="./sysml-parametric.html">Parametric</a> <a href="./sysml-v2.html">SysML v2</a></li>
+<li><b>Cloud, Infrastructure &amp; Network</b> <a href="./aws.html">AWS</a> <a href="./gcp.html">Google Cloud</a> <a href="./azure.html">Azure</a> <a href="./infra-k8s.html">Kubernetes</a> <a href="./infra-network.html">Network &amp; VPC</a> <a href="./infra-rack.html">Rack elevation</a></li>
+<li><b>Security, Risk &amp; Governance</b> <a href="./sec-threat-model.html">Threat model</a> <a href="./ea-control-stack.html">Control stack</a> <a href="./ea-rbac-matrix.html">RBAC matrix</a></li>
+<li><b>Data, Modeling &amp; Eventing</b> <a href="./er.html">Conceptual &amp; logical ER</a> <a href="./data-db-schema.html">Physical SQL schema</a> <a href="./dfd.html">Data flow</a> <a href="./data-medallion.html">Lakehouse medallion</a> <a href="./data-dp-integration.html">Data product hub</a> <a href="./data-event-modeling.html">Event modeling</a> <a href="./data-event-storming.html">Event storming</a></li>
+<li><b>Process, Operations &amp; Delivery</b> <a href="./bpmn.html">BPMN</a> <a href="./flowchart.html">Flowchart</a> <a href="./ops-swimlane.html">Swimlanes</a> <a href="./ops-service-blueprint.html">Service blueprint</a> <a href="./ops-procedure.html">Procedure / SOP</a> <a href="./ops-gantt.html">Gantt</a> <a href="./ops-schedule-network.html">PERT / CPM</a> <a href="./ops-kanban.html">Kanban</a></li>
+<li><b>Quantitative &amp; BI Charts</b> <a href="./chart-sankey.html">Sankey</a> <a href="./chart-bar.html">Bar chart</a> <a href="./chart-line.html">Line chart</a> <a href="./chart-scatter.html">Scatter &amp; bubble</a> <a href="./chart-heatmap.html">Heatmap</a> <a href="./chart-treemap.html">Treemap</a> <a href="./chart-waterfall.html">Waterfall</a> <a href="./chart-unit-grid.html">Unit grid</a> <a href="./strat-radar.html">Radar chart</a> <a href="./strat-polar.html">Polar lollipop</a></li>
+<li><b>Strategy, Product &amp; Frameworks</b> <a href="./strat-wardley.html">Wardley map</a> <a href="./strat-quadrant.html">Quadrant matrix</a> <a href="./strat-journey.html">User journey</a> <a href="./strat-story-map.html">Story map</a> <a href="./strat-causal-loop.html">Causal loop</a> <a href="./strat-venn.html">Venn diagram</a> <a href="./strat-pyramid.html">Pyramid diagram</a> <a href="./strat-funnel.html">Conversion funnel</a></li>
+<li><b>Organization, Thinking &amp; Editorial</b> <a href="./org-chart.html">Org chart</a> <a href="./org-tree.html">Balanced tree</a> <a href="./org-nested.html">Nested scopes</a> <a href="./mindmap.html">Mindmap</a> <a href="./ed-timeline.html">Timeline</a> <a href="./ed-fishbone.html">Fishbone</a> <a href="./ed-freeform.html">Freeform whiteboard</a></li>
+<li><b>Code, Protocols &amp; Hardware</b> <a href="./tech-git-graph.html">Git graph</a> <a href="./tech-dependency.html">Dependency graph</a> <a href="./tech-packet.html">Packet bitfield</a> <a href="./tech-wavedrom.html">Digital waveform</a> <a href="./tech-wireviz.html">WireViz harness</a></li>
+<li><b>Science, Bio &amp; 3D Technical</b> <a href="./sci-sbgn.html">SBGN pathway</a> <a href="./sci-axonometric.html">Axonometric stack</a> <a href="./sci-exploded.html">Exploded view</a></li>
 </ul></nav>
 
-## UML structure {#uml-structure}
+## Software & Enterprise Architecture {#software-enterprise-architecture}
 
-The structure diagrams of UML 2.5.1: what a system is made of and how its parts relate.
+Layered [maps](../atlas/bookshop.md#view-overview) (atlas/docs), C4 architecture views, ArchiMate 3.2, capability heatmaps, IT landscapes and modernization deltas.
+
+<div class="ex-grid">
+<article class="ex-card" id="type-c4">
+<a class="ex-still" href="./c4.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/c4/containers.png'" alt="A C4 container diagram of a bookshop: the shopper and staff as people on the left, the Bookshop boundary holding Mobile app, Storefront, Stock import, Order worker, Cover images, Shop API, Database and Order queue in their card shapes, a dashed implied line from Shop API to the Email service, and the payment provider, email service and courier in grey on the right" loading="lazy" width="640" height="320"></a>
+<h3><a href="./c4.html">C4</a></h3>
+<p>C4's landscape, context, container, component, dynamic and deployment views.</p>
+<ul class="ex-shows-short"><li>People in C4's person shape, with their description (Shopper, Shop staff)</li><li>The subject's boundary, a dashed box titled <code>Bookshop [Software System]</code>, holding its containers</li><li>Containers with C4's three lines: the name, <code>[Container: technology]</code> and the description</li><li><a href="./c4.html#shows">9 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/c4.html#view=containers" target="_self">Bookshop: containers</a>; also <a href="/umlimator/examples/types/c4.html#view=context" target="_self">Bookshop: system context</a>, <a href="/umlimator/examples/types/c4.html#view=landscape" target="_self">The bookshop's systems: landscape</a>, <a href="/umlimator/examples/types/c4.html#view=components" target="_self">Shop API: components</a>, <a href="/umlimator/examples/types/c4.html#view=placing-an-order" target="_self">Placing an order</a>, <a href="/umlimator/examples/types/c4.html#view=deployment" target="_self">Bookshop: production deployment</a></p>
+<div class="ex-links"><a href="./c4.html">Open<span class="visually-hidden"> (C4)</span></a><a href="/umlimator/examples/types/c4.pdf" target="_self">PDF<span class="visually-hidden"> (C4)</span></a><a href="/umlimator/examples/types/c4.json" target="_self">Model<span class="visually-hidden"> (C4)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-archimate">
+<a class="ex-still" href="./ea-archimate.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-archimate/archimate.png'" alt="An ArchiMate 3.2 diagram showing motivation driver and goal, a Commerce Platform grouping holding Shopper, Place Order, Checkout API and Order Record, and a Kubernetes Cluster node realizing the API" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-archimate.html">ArchiMate 3.2</a></h3>
+<p>Strategy, business, application and technology layers in ArchiMate 3.2.</p>
+<ul class="ex-shows-short"><li>Motivation driver and goal linked by influence</li><li>A Grouping box holding business, application and data elements</li><li>Serving, access and assignment relationships across layers</li><li><a href="./ea-archimate.html#shows">1 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-archimate.html#view=archimate" target="_self">ArchiMate 3.2 view</a></p>
+<div class="ex-links"><a href="./ea-archimate.html">Open<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.pdf" target="_self">PDF<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.json" target="_self">Model<span class="visually-hidden"> (ArchiMate 3.2)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-capability-map">
+<a class="ex-still" href="./ea-capability-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-capability-map/capabilities.png'" alt="A capability heatmap with Commerce and Fulfilment groups holding Catalog Search, Checkout and Warehouse Picking with maturity and heat indicators" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-capability-map.html">Capability map</a></h3>
+<p>Business capability heatmaps with maturity, heat and disposition.</p>
+<ul class="ex-shows-short"><li>Capability groups owning child capabilities by parent</li><li>Maturity ratings (1..5), heat tiers (medium, high, critical) and status tags</li><li>A cross-domain capability dependency</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-capability-map.html#view=capabilities" target="_self">Capability heatmap</a></p>
+<div class="ex-links"><a href="./ea-capability-map.html">Open<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.pdf" target="_self">PDF<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.json" target="_self">Model<span class="visually-hidden"> (Capability map)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-it-state">
+<a class="ex-still" href="./ea-it-state.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-it-state/it-state.png'" alt="An IT current-state landscape showing Digital Sales holding Shop API and Orders DB, connected to Card Gateway and an eliminate-tier ERP Batch legacy system" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-it-state.html">IT current-state</a></h3>
+<p>Current-state IT landscape with TIME lifecycle tiers and flows.</p>
+<ul class="ex-shows-short"><li>Domain box grouping core sales applications and databases</li><li>TIME lifecycle badges: invest, tolerate and eliminate</li><li>Integration flows and data feeds with protocol labels</li><li><a href="./ea-it-state.html#shows">1 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-it-state.html#view=it-state" target="_self">IT current-state landscape</a></p>
+<div class="ex-links"><a href="./ea-it-state.html">Open<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.pdf" target="_self">PDF<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.json" target="_self">Model<span class="visually-hidden"> (IT current-state)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-arch-delta">
+<a class="ex-still" href="./ea-arch-delta.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-arch-delta/arch-delta.png'" alt="An architecture delta diagram showing Monolith v1 decommissioned through an Edge Gateway into an introduced Order Service and retained Order Ledger" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-arch-delta.html">Architecture delta</a></h3>
+<p>As-is vs to-be modernization delta with retain, modernize, introduce and decommission states.</p>
+<ul class="ex-shows-short"><li>System, service and data nodes tagged by delta state (decommission, modernize, introduce, retain)</li><li>Transition phases (before, transition, after)</li><li>Delta flows showing retired, new and retained edges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-arch-delta.html#view=arch-delta" target="_self">Modernization delta</a></p>
+<div class="ex-links"><a href="./ea-arch-delta.html">Open<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.pdf" target="_self">PDF<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.json" target="_self">Model<span class="visually-hidden"> (Architecture delta)</span></a></div>
+</article>
+</div>
+
+## UML (Unified Modeling Language) {#uml}
+
+All 15 UML 2.5.1 diagrams across Structure (class, object, package, composite structure, component, deployment, profile) and Behaviour (use case, activity, state machine, sequence, communication, interaction overview, timing, information flow).
+
+### Structure
 
 <div class="ex-grid">
 <article class="ex-card" id="type-uml-class">
@@ -95,9 +138,7 @@ The structure diagrams of UML 2.5.1: what a system is made of and how its parts 
 </article>
 </div>
 
-## UML behaviour {#uml-behaviour}
-
-The behaviour diagrams of UML 2.5.1, and its information flow diagram.
+### Behaviour
 
 <div class="ex-grid">
 <article class="ex-card" id="type-uml-use-case">
@@ -166,55 +207,9 @@ The behaviour diagrams of UML 2.5.1, and its information flow diagram.
 </article>
 </div>
 
-## Data and flow {#data-and-flow}
+## Systems Engineering (SysML) {#sysml}
 
-A database schema, the data a system moves, and the steps of a process.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-er">
-<a class="ex-still" href="./er.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/er/schema.png'" alt="An entity-relationship diagram of a bookshop's database in crow's foot notation: customer, order, order_line, payment, book, author and book_author with PK, FK, UK and nullable marks, a self-referencing customer, identifying lines solid and the rest dashed, all four crow's foot ends, and a note on order_line" loading="lazy" width="640" height="320"></a>
-<h3><a href="./er.html">Entity-relationship</a></h3>
-<p>Entities, their attributes and relationships, with cardinality.</p>
-<ul class="ex-shows-short"><li>Tables as boxes, the name in a header, the key columns above a divider and the rest below it</li><li>Column marks: PK, FK, UK and ? for a nullable column (customer's referred_by is FK ?)</li><li>A composite primary key whose part is also a foreign key (order_line: order_id PK FK, line_no PK)</li><li><a href="./er.html#shows">12 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>; also <a href="/umlimator/examples/types/er.html#view=schema-idef1x" target="_self">The same database in IDEF1X</a></p>
-<div class="ex-links"><a href="./er.html">Open<span class="visually-hidden"> (Entity-relationship)</span></a><a href="/umlimator/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Entity-relationship)</span></a><a href="/umlimator/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Entity-relationship)</span></a></div>
-</article>
-<article class="ex-card" id="type-dfd">
-<a class="ex-still" href="./dfd.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/dfd/level-1.png'" alt="A data flow diagram of a bookshop, level 1, laid out down in Yourdon notation: the Orders and Books stores, the processes Take payment, Ship order and Take order, the Payment provider, Courier and Customer, labelled flows between them and a note on the Orders store" loading="lazy" width="640" height="320"></a>
-<h3><a href="./dfd.html">Data flow</a></h3>
-<p>Processes, data stores and external entities, and the data between them.</p>
-<ul class="ex-shows-short"><li>A note linked by a dashed line to a data store</li><li>Data stores in Yourdon's style, two lines with the number before the name (D2 Orders, D1 Books)</li><li>Processes as ellipses, the number above the name (1 Take order, 2 Take payment, 3 Ship order)</li><li><a href="./dfd.html#shows">5 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/dfd.html#view=level-1" target="_self">The bookshop, level 1</a>; also <a href="/umlimator/examples/types/dfd.html#view=level-1-gane-sarson" target="_self">The bookshop, level 1, in Gane and Sarson</a>, <a href="/umlimator/examples/types/dfd.html#view=take-order" target="_self">1 Take order, level 2</a></p>
-<div class="ex-links"><a href="./dfd.html">Open<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.pdf" target="_self">PDF<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.json" target="_self">Model<span class="visually-hidden"> (Data flow)</span></a></div>
-</article>
-<article class="ex-card" id="type-flowchart">
-<a class="ex-still" href="./flowchart.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/flowchart/returns.png'" alt="A flowchart of a bookshop handling a returned book, laid out down: a start, an input, a decision looping back through a manual input, a decision with three labelled exits, a predefined process, a delay, an on-page connector pair B with a note, a database, a document, a junction connector A and an end" loading="lazy" width="640" height="320"></a>
-<h3><a href="./flowchart.html">Flowchart</a></h3>
-<p>The steps and decisions of a process.</p>
-<ul class="ex-shows-short"><li>A start, a terminator drawn as a stadium with no flow in (Returned parcel arrives)</li><li>An input/output, a parallelogram leaning right (Read the returns slip)</li><li>A decision, a diamond with its text on two lines, its exits labelled yes and no (Order found?)</li><li><a href="./flowchart.html#shows">13 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/flowchart.html#view=returns" target="_self">Handling a returned book</a>; also <a href="/umlimator/examples/types/flowchart.html#view=returns-right" target="_self">The same flowchart, laid out right</a></p>
-<div class="ex-links"><a href="./flowchart.html">Open<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.pdf" target="_self">PDF<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.json" target="_self">Model<span class="visually-hidden"> (Flowchart)</span></a></div>
-</article>
-</div>
-
-## C4 {#c4}
-
-The C4 model's views, from the landscape down to a deployment.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-c4">
-<a class="ex-still" href="./c4.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/c4/containers.png'" alt="A C4 container diagram of a bookshop: the shopper and staff as people on the left, the Bookshop boundary holding Mobile app, Storefront, Stock import, Order worker, Cover images, Shop API, Database and Order queue in their card shapes, a dashed implied line from Shop API to the Email service, and the payment provider, email service and courier in grey on the right" loading="lazy" width="640" height="320"></a>
-<h3><a href="./c4.html">C4</a></h3>
-<p>C4's landscape, context, container, component, dynamic and deployment views.</p>
-<ul class="ex-shows-short"><li>People in C4's person shape, with their description (Shopper, Shop staff)</li><li>The subject's boundary, a dashed box titled <code>Bookshop [Software System]</code>, holding its containers</li><li>Containers with C4's three lines: the name, <code>[Container: technology]</code> and the description</li><li><a href="./c4.html#shows">9 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/c4.html#view=containers" target="_self">Bookshop: containers</a>; also <a href="/umlimator/examples/types/c4.html#view=context" target="_self">Bookshop: system context</a>, <a href="/umlimator/examples/types/c4.html#view=landscape" target="_self">The bookshop's systems: landscape</a>, <a href="/umlimator/examples/types/c4.html#view=components" target="_self">Shop API: components</a>, <a href="/umlimator/examples/types/c4.html#view=placing-an-order" target="_self">Placing an order</a>, <a href="/umlimator/examples/types/c4.html#view=deployment" target="_self">Bookshop: production deployment</a></p>
-<div class="ex-links"><a href="./c4.html">Open<span class="visually-hidden"> (C4)</span></a><a href="/umlimator/examples/types/c4.pdf" target="_self">PDF<span class="visually-hidden"> (C4)</span></a><a href="/umlimator/examples/types/c4.json" target="_self">Model<span class="visually-hidden"> (C4)</span></a></div>
-</article>
-</div>
-
-## SysML {#sysml}
-
-Four diagrams of SysML v1.7.
+SysML v1.7 requirements, block definition, internal block and parametric diagrams alongside SysML v2 KerML models.
 
 <div class="ex-grid">
 <article class="ex-card" id="type-sysml-requirement">
@@ -249,26 +244,19 @@ Four diagrams of SysML v1.7.
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml-parametric.html#view=range" target="_self">The cargo bike's delivery range, empty and laden</a>; also <a href="/umlimator/examples/types/sysml-parametric.html#view=range-down" target="_self">The same analysis, laid out down</a>, <a href="/umlimator/examples/types/sysml-parametric.html#view=delivery-frame" target="_self">DeliveryRange, a constraint block as the frame</a></p>
 <div class="ex-links"><a href="./sysml-parametric.html">Open<span class="visually-hidden"> (Parametric)</span></a><a href="/umlimator/examples/types/sysml-parametric.pdf" target="_self">PDF<span class="visually-hidden"> (Parametric)</span></a><a href="/umlimator/examples/types/sysml-parametric.json" target="_self">Model<span class="visually-hidden"> (Parametric)</span></a></div>
 </article>
-</div>
-
-## BPMN {#bpmn}
-
-Business processes in BPMN 2.0.2.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-bpmn">
-<a class="ex-still" href="./bpmn.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/bpmn/order-to-shipment.png'" alt="A BPMN diagram of a bookshop order from basket to shipment: the Shopper, black-box Payment provider and Bookshop pools, the bookshop's Sales lane and Warehouse lane with Dispatch and Picking nested, message, timer, terminate and none events, user and service tasks, exclusive and parallel gateways, a collapsed sub-process, a call activity with a non-interrupting boundary event, data, an annotation, a group and dashed message flows between the pools" loading="lazy" width="640" height="320"></a>
-<h3><a href="./bpmn.html">BPMN</a></h3>
-<p>Business processes: events, tasks, gateways, pools and lanes.</p>
-<ul class="ex-shows-short"><li>Pools as bands, each name turned in a header strip: Shopper, Payment provider, Bookshop</li><li>A black-box pool with no flow nodes (Payment provider)</li><li>A none start event (Basket is ready) and a user task with the figure at its top left (Place order)</li><li><a href="./bpmn.html#shows">22 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment" target="_self">A bookshop order, from basket to shipment</a>; also <a href="/umlimator/examples/types/bpmn.html#view=pick-and-pack" target="_self">Pick and pack, the collapsed sub-process opened</a>, <a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment-expanded" target="_self">The same process, Pick and pack expanded</a></p>
-<div class="ex-links"><a href="./bpmn.html">Open<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.pdf" target="_self">PDF<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.json" target="_self">Model<span class="visually-hidden"> (BPMN)</span></a></div>
+<article class="ex-card" id="type-sysml-v2">
+<a class="ex-still" href="./sysml-v2.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml-v2/sysmlv2.png'" alt="A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml-v2.html">SysML v2</a></h3>
+<p>SysML v2 KerML part definitions, requirements, specialization (:&gt;) and verification.</p>
+<ul class="ex-shows-short"><li>SysML v2 Package holding PartDef, PartUsage, RequirementDef and VerificationCase</li><li>KerML textual snippets validated for SysML v2 keywords</li><li>Specialize (:&gt;), Satisfy and Verify traceability relationships</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml-v2.html#view=sysmlv2" target="_self">SysML v2 traceability</a></p>
+<div class="ex-links"><a href="./sysml-v2.html">Open<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.json" target="_self">Model<span class="visually-hidden"> (SysML v2)</span></a></div>
 </article>
 </div>
 
-## Cloud {#cloud}
+## Cloud, Infrastructure & Network {#cloud-infra-network}
 
-Cloud architecture, with the vendor's service icons when its icon pack is fetched ([Icons and icon packs](../use/icon-packs.md)) and named glyphs without them.
+AWS, Google Cloud and Azure architectures (with vendor service icons when fetched via [Icons and icon packs](../use/icon-packs.md)), Kubernetes topologies, VPC networks and datacenter rack elevations.
 
 <div class="ex-grid">
 <article class="ex-card" id="type-aws">
@@ -294,91 +282,6 @@ Cloud architecture, with the vendor's service icons when its icon pack is fetche
 <ul class="ex-shows-short"><li>Groups as boxes nested by ownership, each titled with its kind: a subscription, a resource group, a region (dashed), a virtual network and subnets</li><li>Service cards: the vendor icon on its tile (a plain square where no icon pack was fetched), the label, and the full service name under it in a smaller muted line (CDN and routing, Front Door and CDN Profiles)</li><li>Connectors, solid with an open arrow and a label (storefront, /api, paid order)</li><li><a href="./azure.html#shows">6 more</a></li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/azure.html#view=on-azure" target="_self">Bookshop on Azure</a></p>
 <div class="ex-links"><a href="./azure.html">Open<span class="visually-hidden"> (Azure)</span></a><a href="/umlimator/examples/types/azure.pdf" target="_self">PDF<span class="visually-hidden"> (Azure)</span></a><a href="/umlimator/examples/types/azure.json" target="_self">Model<span class="visually-hidden"> (Azure)</span></a></div>
-</article>
-</div>
-
-## Mindmap {#mindmap}
-
-Ideas branching out from one topic.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-mindmap">
-<a class="ex-still" href="./mindmap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/mindmap/plan.png'" alt="A mindmap of opening a bookshop: the root in the middle, Catalogue, Website and Staff on the right and Launch, Warehouse, Legal and money and Hosting on the left, each branch in its own colour and joined by curves, a long topic cut with an ellipsis, a branch four levels deep and Launch marked as opening launch day's own mindmap" loading="lazy" width="640" height="320"></a>
-<h3><a href="./mindmap.html">Mindmap</a></h3>
-<p>Ideas branching out from one topic.</p>
-<ul class="ex-shows-short"><li>The root in the middle, in a larger, bolder box (Opening the bookshop)</li><li>Topics as rounded boxes, joined to their parents by curves, thicker from the root</li><li>Each first-level branch in its own colour, borders and curves alike, the six colours cycled (Staff takes Catalogue's)</li><li><a href="./mindmap.html#shows">7 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/mindmap.html#view=plan" target="_self">Opening the bookshop</a>; also <a href="/umlimator/examples/types/mindmap.html#view=launch-day" target="_self">Launch day</a></p>
-<div class="ex-links"><a href="./mindmap.html">Open<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.pdf" target="_self">PDF<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.json" target="_self">Model<span class="visually-hidden"> (Mindmap)</span></a></div>
-</article>
-</div>
-
-## Enterprise architecture {#ea}
-
-ArchiMate 3.2, capability heatmaps, IT landscapes, modernization deltas, control stacks and RBAC matrices.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-ea-archimate">
-<a class="ex-still" href="./ea-archimate.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-archimate/archimate.png'" alt="An ArchiMate 3.2 diagram showing motivation driver and goal, a Commerce Platform grouping holding Shopper, Place Order, Checkout API and Order Record, and a Kubernetes Cluster node realizing the API" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-archimate.html">ArchiMate 3.2</a></h3>
-<p>Strategy, business, application and technology layers in ArchiMate 3.2.</p>
-<ul class="ex-shows-short"><li>Motivation driver and goal linked by influence</li><li>A Grouping box holding business, application and data elements</li><li>Serving, access and assignment relationships across layers</li><li><a href="./ea-archimate.html#shows">1 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-archimate.html#view=archimate" target="_self">ArchiMate 3.2 view</a></p>
-<div class="ex-links"><a href="./ea-archimate.html">Open<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.pdf" target="_self">PDF<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.json" target="_self">Model<span class="visually-hidden"> (ArchiMate 3.2)</span></a></div>
-</article>
-<article class="ex-card" id="type-ea-capability-map">
-<a class="ex-still" href="./ea-capability-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-capability-map/capabilities.png'" alt="A capability heatmap with Commerce and Fulfilment groups holding Catalog Search, Checkout and Warehouse Picking with maturity and heat indicators" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-capability-map.html">Capability map</a></h3>
-<p>Business capability heatmaps with maturity, heat and disposition.</p>
-<ul class="ex-shows-short"><li>Capability groups owning child capabilities by parent</li><li>Maturity ratings (1..5), heat tiers (medium, high, critical) and status tags</li><li>A cross-domain capability dependency</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-capability-map.html#view=capabilities" target="_self">Capability heatmap</a></p>
-<div class="ex-links"><a href="./ea-capability-map.html">Open<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.pdf" target="_self">PDF<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.json" target="_self">Model<span class="visually-hidden"> (Capability map)</span></a></div>
-</article>
-<article class="ex-card" id="type-ea-it-state">
-<a class="ex-still" href="./ea-it-state.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-it-state/it-state.png'" alt="An IT current-state landscape showing Digital Sales holding Shop API and Orders DB, connected to Card Gateway and an eliminate-tier ERP Batch legacy system" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-it-state.html">IT current-state</a></h3>
-<p>Current-state IT landscape with TIME lifecycle tiers and flows.</p>
-<ul class="ex-shows-short"><li>Domain box grouping core sales applications and databases</li><li>TIME lifecycle badges: invest, tolerate and eliminate</li><li>Integration flows and data feeds with protocol labels</li><li><a href="./ea-it-state.html#shows">1 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-it-state.html#view=it-state" target="_self">IT current-state landscape</a></p>
-<div class="ex-links"><a href="./ea-it-state.html">Open<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.pdf" target="_self">PDF<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.json" target="_self">Model<span class="visually-hidden"> (IT current-state)</span></a></div>
-</article>
-<article class="ex-card" id="type-ea-arch-delta">
-<a class="ex-still" href="./ea-arch-delta.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-arch-delta/arch-delta.png'" alt="An architecture delta diagram showing Monolith v1 decommissioned through an Edge Gateway into an introduced Order Service and retained Order Ledger" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-arch-delta.html">Architecture delta</a></h3>
-<p>As-is vs to-be modernization delta with retain, modernize, introduce and decommission states.</p>
-<ul class="ex-shows-short"><li>System, service and data nodes tagged by delta state (decommission, modernize, introduce, retain)</li><li>Transition phases (before, transition, after)</li><li>Delta flows showing retired, new and retained edges</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-arch-delta.html#view=arch-delta" target="_self">Modernization delta</a></p>
-<div class="ex-links"><a href="./ea-arch-delta.html">Open<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.pdf" target="_self">PDF<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.json" target="_self">Model<span class="visually-hidden"> (Architecture delta)</span></a></div>
-</article>
-<article class="ex-card" id="type-ea-control-stack">
-<a class="ex-still" href="./ea-control-stack.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-control-stack/control-stack.png'" alt="A governance control stack with Identity &amp; Access and Data &amp; Audit layers containing OIDC + MFA, BYOK Envelope and Zero-Trust Policy" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-control-stack.html">Control stack</a></h3>
-<p>Layered security and compliance controls mapped to frameworks.</p>
-<ul class="ex-shows-short"><li>Ordered control layers stacked vertically</li><li>Controls with controlId, framework, coverage and automation indicators</li><li>Policies linked to controls via Enforces and Mitigates edges</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-control-stack.html#view=control-stack" target="_self">Governance control stack</a></p>
-<div class="ex-links"><a href="./ea-control-stack.html">Open<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.pdf" target="_self">PDF<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.json" target="_self">Model<span class="visually-hidden"> (Control stack)</span></a></div>
-</article>
-<article class="ex-card" id="type-ea-rbac-matrix">
-<a class="ex-still" href="./ea-rbac-matrix.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-rbac-matrix/rbac-matrix.png'" alt="An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor against App Config and KMS Keys with allow and deny cells" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ea-rbac-matrix.html">RBAC matrix</a></h3>
-<p>Role-to-resource permission matrix with allow and deny actions.</p>
-<ul class="ex-shows-short"><li>Subjects (roles) and classified resources arranged as matrix axes</li><li>Permission cells showing allow/deny effects and action badges</li><li>Resource classification badges (Internal, Restricted)</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-rbac-matrix.html#view=rbac-matrix" target="_self">RBAC access matrix</a></p>
-<div class="ex-links"><a href="./ea-rbac-matrix.html">Open<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.json" target="_self">Model<span class="visually-hidden"> (RBAC matrix)</span></a></div>
-</article>
-</div>
-
-## Security and infrastructure {#sec}
-
-STRIDE threat models, Kubernetes topologies, VPC networks and datacenter rack elevations.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-sec-threat-model">
-<a class="ex-still" href="./sec-threat-model.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-threat-model/threat-model.png'" alt="A STRIDE threat model with DMZ Boundary, Shopper, Shop API, Orders DB, a Token Replay spoofing threat and Short JWT TTL mitigation" loading="lazy" width="640" height="320"></a>
-<h3><a href="./sec-threat-model.html">Threat model</a></h3>
-<p>STRIDE threat model with trust boundaries, threats and mitigations.</p>
-<ul class="ex-shows-short"><li>Trust boundary container separating internet actors from internal processes</li><li>Encrypted and authenticated data flows across boundaries</li><li>Threat card tagged with STRIDE category (S) and severity (high)</li><li><a href="./sec-threat-model.html#shows">1 more</a></li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-threat-model.html#view=threat-model" target="_self">STRIDE threat model</a></p>
-<div class="ex-links"><a href="./sec-threat-model.html">Open<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.pdf" target="_self">PDF<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.json" target="_self">Model<span class="visually-hidden"> (Threat model)</span></a></div>
 </article>
 <article class="ex-card" id="type-infra-k8s">
 <a class="ex-still" href="./infra-k8s.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/infra-k8s/k8s.png'" alt="A Kubernetes diagram for bookshop-prod showing shop-ingress, shop-api-svc, shop-api deployment, shop-hpa and catalog-pvc" loading="lazy" width="640" height="320"></a>
@@ -406,11 +309,66 @@ STRIDE threat models, Kubernetes topologies, VPC networks and datacenter rack el
 </article>
 </div>
 
-## Data and eventing {#data}
+## Security, Risk & Governance {#security-risk-governance}
 
-Lakehouse medallion pipelines, data products, physical SQL schemas, event modeling and event storming.
+STRIDE threat models, layered compliance control stacks and role-based access matrices.
 
 <div class="ex-grid">
+<article class="ex-card" id="type-sec-threat-model">
+<a class="ex-still" href="./sec-threat-model.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-threat-model/threat-model.png'" alt="A STRIDE threat model with DMZ Boundary, Shopper, Shop API, Orders DB, a Token Replay spoofing threat and Short JWT TTL mitigation" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-threat-model.html">Threat model</a></h3>
+<p>STRIDE threat model with trust boundaries, threats and mitigations.</p>
+<ul class="ex-shows-short"><li>Trust boundary container separating internet actors from internal processes</li><li>Encrypted and authenticated data flows across boundaries</li><li>Threat card tagged with STRIDE category (S) and severity (high)</li><li><a href="./sec-threat-model.html#shows">1 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-threat-model.html#view=threat-model" target="_self">STRIDE threat model</a></p>
+<div class="ex-links"><a href="./sec-threat-model.html">Open<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.pdf" target="_self">PDF<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.json" target="_self">Model<span class="visually-hidden"> (Threat model)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-control-stack">
+<a class="ex-still" href="./ea-control-stack.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-control-stack/control-stack.png'" alt="A governance control stack with Identity &amp; Access and Data &amp; Audit layers containing OIDC + MFA, BYOK Envelope and Zero-Trust Policy" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-control-stack.html">Control stack</a></h3>
+<p>Layered security and compliance controls mapped to frameworks.</p>
+<ul class="ex-shows-short"><li>Ordered control layers stacked vertically</li><li>Controls with controlId, framework, coverage and automation indicators</li><li>Policies linked to controls via Enforces and Mitigates edges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-control-stack.html#view=control-stack" target="_self">Governance control stack</a></p>
+<div class="ex-links"><a href="./ea-control-stack.html">Open<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.pdf" target="_self">PDF<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.json" target="_self">Model<span class="visually-hidden"> (Control stack)</span></a></div>
+</article>
+<article class="ex-card" id="type-ea-rbac-matrix">
+<a class="ex-still" href="./ea-rbac-matrix.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ea-rbac-matrix/rbac-matrix.png'" alt="An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor against App Config and KMS Keys with allow and deny cells" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ea-rbac-matrix.html">RBAC matrix</a></h3>
+<p>Role-to-resource permission matrix with allow and deny actions.</p>
+<ul class="ex-shows-short"><li>Subjects (roles) and classified resources arranged as matrix axes</li><li>Permission cells showing allow/deny effects and action badges</li><li>Resource classification badges (Internal, Restricted)</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-rbac-matrix.html#view=rbac-matrix" target="_self">RBAC access matrix</a></p>
+<div class="ex-links"><a href="./ea-rbac-matrix.html">Open<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.json" target="_self">Model<span class="visually-hidden"> (RBAC matrix)</span></a></div>
+</article>
+</div>
+
+## Data, Modeling & Eventing {#data-modeling-eventing}
+
+Conceptual & logical Crow's Foot ER models (`er`), physical SQL DDL schemas (`data.db-schema`), data flow diagrams, lakehouse medallion pipelines, data product hubs, event modeling and event storming.
+
+<div class="ex-grid">
+<article class="ex-card" id="type-er">
+<a class="ex-still" href="./er.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/er/schema.png'" alt="An entity-relationship diagram of a bookshop's database in crow's foot notation: customer, order, order_line, payment, book, author and book_author with PK, FK, UK and nullable marks, a self-referencing customer, identifying lines solid and the rest dashed, all four crow's foot ends, and a note on order_line" loading="lazy" width="640" height="320"></a>
+<h3><a href="./er.html">Conceptual &amp; logical ER</a></h3>
+<p>Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables).</p>
+<ul class="ex-shows-short"><li>Tables as boxes, the name in a header, the key columns above a divider and the rest below it</li><li>Column marks: PK, FK, UK and ? for a nullable column (customer's referred_by is FK ?)</li><li>A composite primary key whose part is also a foreign key (order_line: order_id PK FK, line_no PK)</li><li><a href="./er.html#shows">12 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>; also <a href="/umlimator/examples/types/er.html#view=schema-idef1x" target="_self">The same database in IDEF1X</a></p>
+<div class="ex-links"><a href="./er.html">Open<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-db-schema">
+<a class="ex-still" href="./data-db-schema.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-db-schema/db-schema.png'" alt="A physical database schema showing customers (id, email, btree index) and orders (id, customer_id, total) linked by a RESTRICT foreign key" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-db-schema.html">Physical SQL schema</a></h3>
+<p>Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual &amp; logical ER for Crow's Foot modeling).</p>
+<ul class="ex-shows-short"><li>Physical SQL tables holding typed Column and Index members</li><li>Primary key, unique and foreign key column flags</li><li>ForeignKey edge naming source/target columns and ON DELETE behavior</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a></p>
+<div class="ex-links"><a href="./data-db-schema.html">Open<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical SQL schema)</span></a></div>
+</article>
+<article class="ex-card" id="type-dfd">
+<a class="ex-still" href="./dfd.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/dfd/level-1.png'" alt="A data flow diagram of a bookshop, level 1, laid out down in Yourdon notation: the Orders and Books stores, the processes Take payment, Ship order and Take order, the Payment provider, Courier and Customer, labelled flows between them and a note on the Orders store" loading="lazy" width="640" height="320"></a>
+<h3><a href="./dfd.html">Data flow</a></h3>
+<p>Processes, data stores and external entities, and the data between them.</p>
+<ul class="ex-shows-short"><li>A note linked by a dashed line to a data store</li><li>Data stores in Yourdon's style, two lines with the number before the name (D2 Orders, D1 Books)</li><li>Processes as ellipses, the number above the name (1 Take order, 2 Take payment, 3 Ship order)</li><li><a href="./dfd.html#shows">5 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/dfd.html#view=level-1" target="_self">The bookshop, level 1</a>; also <a href="/umlimator/examples/types/dfd.html#view=level-1-gane-sarson" target="_self">The bookshop, level 1, in Gane and Sarson</a>, <a href="/umlimator/examples/types/dfd.html#view=take-order" target="_self">1 Take order, level 2</a></p>
+<div class="ex-links"><a href="./dfd.html">Open<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.pdf" target="_self">PDF<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.json" target="_self">Model<span class="visually-hidden"> (Data flow)</span></a></div>
+</article>
 <article class="ex-card" id="type-data-medallion">
 <a class="ex-still" href="./data-medallion.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-medallion/medallion.png'" alt="A lakehouse medallion pipeline from Kafka Clickstream through raw_events (Bronze), clean_sessions (Silver) and daily_revenue (Gold) with a QualityPolicy" loading="lazy" width="640" height="320"></a>
 <h3><a href="./data-medallion.html">Lakehouse medallion</a></h3>
@@ -426,14 +384,6 @@ Lakehouse medallion pipelines, data products, physical SQL schemas, event modeli
 <ul class="ex-shows-short"><li>SourceSystem feeding an IngestionPipeline into a DataProduct</li><li>DataProduct declaring domain, SLA and owner</li><li>Catalog schema contract and Consumer SQL API link</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/data-dp-integration.html#view=dp-hub" target="_self">Data product hub</a></p>
 <div class="ex-links"><a href="./data-dp-integration.html">Open<span class="visually-hidden"> (Data product hub)</span></a><a href="/umlimator/examples/types/data-dp-integration.pdf" target="_self">PDF<span class="visually-hidden"> (Data product hub)</span></a><a href="/umlimator/examples/types/data-dp-integration.json" target="_self">Model<span class="visually-hidden"> (Data product hub)</span></a></div>
-</article>
-<article class="ex-card" id="type-data-db-schema">
-<a class="ex-still" href="./data-db-schema.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-db-schema/db-schema.png'" alt="A physical database schema showing customers (id, email, btree index) and orders (id, customer_id, total) linked by a RESTRICT foreign key" loading="lazy" width="640" height="320"></a>
-<h3><a href="./data-db-schema.html">Physical DB schema</a></h3>
-<p>Physical SQL tables, columns, indexes, constraints and foreign keys.</p>
-<ul class="ex-shows-short"><li>Physical SQL tables holding typed Column and Index members</li><li>Primary key, unique and foreign key column flags</li><li>ForeignKey edge naming source/target columns and ON DELETE behavior</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a></p>
-<div class="ex-links"><a href="./data-db-schema.html">Open<span class="visually-hidden"> (Physical DB schema)</span></a><a href="/umlimator/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical DB schema)</span></a><a href="/umlimator/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical DB schema)</span></a></div>
 </article>
 <article class="ex-card" id="type-data-event-modeling">
 <a class="ex-still" href="./data-event-modeling.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-event-modeling/event-modeling.png'" alt="An event modeling timeline for Checkout showing Checkout Page triggering PlaceOrder, producing OrderPlaced and projecting into OrderSummary" loading="lazy" width="640" height="320"></a>
@@ -453,9 +403,80 @@ Lakehouse medallion pipelines, data products, physical SQL schemas, event modeli
 </article>
 </div>
 
-## Quantitative and BI charts {#charts}
+## Process, Operations & Delivery {#process-operations-delivery}
 
-Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall and unit-grid charts.
+BPMN 2.0.2 processes, flowcharts, cross-functional swimlanes, service blueprints, SOPs, Gantt schedules, PERT/CPM networks and Kanban WIP boards.
+
+<div class="ex-grid">
+<article class="ex-card" id="type-bpmn">
+<a class="ex-still" href="./bpmn.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/bpmn/order-to-shipment.png'" alt="A BPMN diagram of a bookshop order from basket to shipment: the Shopper, black-box Payment provider and Bookshop pools, the bookshop's Sales lane and Warehouse lane with Dispatch and Picking nested, message, timer, terminate and none events, user and service tasks, exclusive and parallel gateways, a collapsed sub-process, a call activity with a non-interrupting boundary event, data, an annotation, a group and dashed message flows between the pools" loading="lazy" width="640" height="320"></a>
+<h3><a href="./bpmn.html">BPMN</a></h3>
+<p>Business processes: events, tasks, gateways, pools and lanes.</p>
+<ul class="ex-shows-short"><li>Pools as bands, each name turned in a header strip: Shopper, Payment provider, Bookshop</li><li>A black-box pool with no flow nodes (Payment provider)</li><li>A none start event (Basket is ready) and a user task with the figure at its top left (Place order)</li><li><a href="./bpmn.html#shows">22 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment" target="_self">A bookshop order, from basket to shipment</a>; also <a href="/umlimator/examples/types/bpmn.html#view=pick-and-pack" target="_self">Pick and pack, the collapsed sub-process opened</a>, <a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment-expanded" target="_self">The same process, Pick and pack expanded</a></p>
+<div class="ex-links"><a href="./bpmn.html">Open<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.pdf" target="_self">PDF<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.json" target="_self">Model<span class="visually-hidden"> (BPMN)</span></a></div>
+</article>
+<article class="ex-card" id="type-flowchart">
+<a class="ex-still" href="./flowchart.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/flowchart/returns.png'" alt="A flowchart of a bookshop handling a returned book, laid out down: a start, an input, a decision looping back through a manual input, a decision with three labelled exits, a predefined process, a delay, an on-page connector pair B with a note, a database, a document, a junction connector A and an end" loading="lazy" width="640" height="320"></a>
+<h3><a href="./flowchart.html">Flowchart</a></h3>
+<p>The steps and decisions of a process.</p>
+<ul class="ex-shows-short"><li>A start, a terminator drawn as a stadium with no flow in (Returned parcel arrives)</li><li>An input/output, a parallelogram leaning right (Read the returns slip)</li><li>A decision, a diamond with its text on two lines, its exits labelled yes and no (Order found?)</li><li><a href="./flowchart.html#shows">13 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/flowchart.html#view=returns" target="_self">Handling a returned book</a>; also <a href="/umlimator/examples/types/flowchart.html#view=returns-right" target="_self">The same flowchart, laid out right</a></p>
+<div class="ex-links"><a href="./flowchart.html">Open<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.pdf" target="_self">PDF<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.json" target="_self">Model<span class="visually-hidden"> (Flowchart)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-swimlane">
+<a class="ex-still" href="./ops-swimlane.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-swimlane/swimlanes.png'" alt="A cross-functional swimlane diagram across Sales and Legal lanes for Quote Requested, Draft Contract, Redline Review and Signed" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-swimlane.html">Swimlanes</a></h3>
+<p>Cross-functional operational swimlanes with SLAs and handoffs.</p>
+<ul class="ex-shows-short"><li>Ordered horizontal or vertical swimlanes for Sales and Legal</li><li>Start, Step and End nodes assigned inside lanes</li><li>Cross-lane handoff edges naming artifacts and SLAs</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-swimlane.html#view=swimlanes" target="_self">Deal desk swimlanes</a></p>
+<div class="ex-links"><a href="./ops-swimlane.html">Open<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.pdf" target="_self">PDF<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.json" target="_self">Model<span class="visually-hidden"> (Swimlanes)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-service-blueprint">
+<a class="ex-still" href="./ops-service-blueprint.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-service-blueprint/blueprint.png'" alt="A five-tier service blueprint linking Order Receipt, Submit Order, Show Confirmation, Charge Card and Fraud Screening" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-service-blueprint.html">Service blueprint</a></h3>
+<p>Five-tier customer service blueprints with fail points.</p>
+<ul class="ex-shows-short"><li>Five stacked service blueprint bands from Evidence down to Support Process</li><li>Frontstage touchpoint and Backstage failPoint marker</li><li>FailPoint recovery path edge</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-service-blueprint.html#view=blueprint" target="_self">Checkout service blueprint</a></p>
+<div class="ex-links"><a href="./ops-service-blueprint.html">Open<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.pdf" target="_self">PDF<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.json" target="_self">Model<span class="visually-hidden"> (Service blueprint)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-procedure">
+<a class="ex-still" href="./ops-procedure.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-procedure/procedure.png'" alt="A procedure SOP with Pre-flight stage, automated Run Smoke Suite, Change Freeze Check gate, Canary Rollout and an abort rollback link" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-procedure.html">Procedure / SOP</a></h3>
+<p>Ordered procedural stages, automated steps, gates and rollback paths.</p>
+<ul class="ex-shows-short"><li>Stage frame holding ordered steps and an approval gate</li><li>Step numbers, automation flags and gate approvers</li><li>Forward Next flows and dashed Rollback abort path</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-procedure.html#view=procedure" target="_self">Production release SOP</a></p>
+<div class="ex-links"><a href="./ops-procedure.html">Open<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.pdf" target="_self">PDF<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.json" target="_self">Model<span class="visually-hidden"> (Procedure / SOP)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-gantt">
+<a class="ex-still" href="./ops-gantt.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-gantt/gantt.png'" alt="A Gantt chart scheduling Design RFC, Core Engine, Docs Draft and GA Release milestone" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-gantt.html">Gantt</a></h3>
+<p>Project schedules, progress bars and finish-to-start dependencies.</p>
+<ul class="ex-shows-short"><li>Timeline bars positioned by start and duration with progress fill</li><li>Diamond milestone marker at day 8</li><li>Acyclic FS dependency links driving critical path</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-gantt.html#view=gantt" target="_self">Release Gantt</a></p>
+<div class="ex-links"><a href="./ops-gantt.html">Open<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.pdf" target="_self">PDF<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.json" target="_self">Model<span class="visually-hidden"> (Gantt)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-schedule-network">
+<a class="ex-still" href="./ops-schedule-network.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-schedule-network/pert.png'" alt="A PERT/CPM schedule network branching from Kickoff through Schema Migration and UI Polish to Launch" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-schedule-network.html">PERT / CPM</a></h3>
+<p>PERT/CPM activity networks with three-point estimates and slack.</p>
+<ul class="ex-shows-short"><li>Start and End milestones bounding parallel activity paths</li><li>PERT three-point estimates (O/M/P) and critical path identification</li><li>Precedence edges forming an acyclic schedule DAG</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-schedule-network.html#view=pert" target="_self">Launch PERT network</a></p>
+<div class="ex-links"><a href="./ops-schedule-network.html">Open<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.pdf" target="_self">PDF<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.json" target="_self">Model<span class="visually-hidden"> (PERT / CPM)</span></a></div>
+</article>
+<article class="ex-card" id="type-ops-kanban">
+<a class="ex-still" href="./ops-kanban.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-kanban/kanban.png'" alt="A Kanban board with In Progress (WIP 3) and Done columns holding Build Packs, blocked Pen-Test Review and RFC Signoff" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ops-kanban.html">Kanban</a></h3>
+<p>Kanban boards with columns, WIP limits, priorities and blocked cards.</p>
+<ul class="ex-shows-short"><li>Ordered columns with WIP limit enforcement (2/3)</li><li>Cards showing priority, assignee, story points and blocked reason</li><li>Related link connecting sprint tasks</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-kanban.html#view=kanban" target="_self">Sprint board</a></p>
+<div class="ex-links"><a href="./ops-kanban.html">Open<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.pdf" target="_self">PDF<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.json" target="_self">Model<span class="visually-hidden"> (Kanban)</span></a></div>
+</article>
+</div>
+
+## Quantitative & BI Charts {#quantitative-bi-charts}
+
+Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall, unit-grid, radar/spider and polar lollipop charts.
 
 <div class="ex-grid">
 <article class="ex-card" id="type-chart-sankey">
@@ -522,66 +543,27 @@ Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall and unit-gr
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-unit-grid.html#view=unit-grid" target="_self">SLO waffle grid</a></p>
 <div class="ex-links"><a href="./chart-unit-grid.html">Open<span class="visually-hidden"> (Unit grid)</span></a><a href="/umlimator/examples/types/chart-unit-grid.pdf" target="_self">PDF<span class="visually-hidden"> (Unit grid)</span></a><a href="/umlimator/examples/types/chart-unit-grid.json" target="_self">Model<span class="visually-hidden"> (Unit grid)</span></a></div>
 </article>
-</div>
-
-## Process and operations {#ops}
-
-Cross-functional swimlanes, service blueprints, Gantt charts, PERT/CPM networks, Kanban boards and SOPs.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-ops-swimlane">
-<a class="ex-still" href="./ops-swimlane.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-swimlane/swimlanes.png'" alt="A cross-functional swimlane diagram across Sales and Legal lanes for Quote Requested, Draft Contract, Redline Review and Signed" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-swimlane.html">Swimlanes</a></h3>
-<p>Cross-functional operational swimlanes with SLAs and handoffs.</p>
-<ul class="ex-shows-short"><li>Ordered horizontal or vertical swimlanes for Sales and Legal</li><li>Start, Step and End nodes assigned inside lanes</li><li>Cross-lane handoff edges naming artifacts and SLAs</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-swimlane.html#view=swimlanes" target="_self">Deal desk swimlanes</a></p>
-<div class="ex-links"><a href="./ops-swimlane.html">Open<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.pdf" target="_self">PDF<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.json" target="_self">Model<span class="visually-hidden"> (Swimlanes)</span></a></div>
+<article class="ex-card" id="type-strat-radar">
+<a class="ex-still" href="./strat-radar.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-radar/radar.png'" alt="A radar chart comparing Current and Target series across Latency, Security, Reliability and Clarity axes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-radar.html">Radar chart</a></h3>
+<p>Multi-axis spider / radar comparison charts.</p>
+<ul class="ex-shows-short"><li>Concentric polygon grid across four named axes</li><li>Overlaid Current and Target series polygons</li><li>Compare edge linking baseline and target series</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-radar.html#view=radar" target="_self">Platform quality radar</a></p>
+<div class="ex-links"><a href="./strat-radar.html">Open<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.pdf" target="_self">PDF<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.json" target="_self">Model<span class="visually-hidden"> (Radar chart)</span></a></div>
 </article>
-<article class="ex-card" id="type-ops-service-blueprint">
-<a class="ex-still" href="./ops-service-blueprint.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-service-blueprint/blueprint.png'" alt="A five-tier service blueprint linking Order Receipt, Submit Order, Show Confirmation, Charge Card and Fraud Screening" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-service-blueprint.html">Service blueprint</a></h3>
-<p>Five-tier customer service blueprints with fail points.</p>
-<ul class="ex-shows-short"><li>Five stacked service blueprint bands from Evidence down to Support Process</li><li>Frontstage touchpoint and Backstage failPoint marker</li><li>FailPoint recovery path edge</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-service-blueprint.html#view=blueprint" target="_self">Checkout service blueprint</a></p>
-<div class="ex-links"><a href="./ops-service-blueprint.html">Open<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.pdf" target="_self">PDF<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.json" target="_self">Model<span class="visually-hidden"> (Service blueprint)</span></a></div>
-</article>
-<article class="ex-card" id="type-ops-gantt">
-<a class="ex-still" href="./ops-gantt.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-gantt/gantt.png'" alt="A Gantt chart scheduling Design RFC, Core Engine, Docs Draft and GA Release milestone" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-gantt.html">Gantt</a></h3>
-<p>Project schedules, progress bars and finish-to-start dependencies.</p>
-<ul class="ex-shows-short"><li>Timeline bars positioned by start and duration with progress fill</li><li>Diamond milestone marker at day 8</li><li>Acyclic FS dependency links driving critical path</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-gantt.html#view=gantt" target="_self">Release Gantt</a></p>
-<div class="ex-links"><a href="./ops-gantt.html">Open<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.pdf" target="_self">PDF<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.json" target="_self">Model<span class="visually-hidden"> (Gantt)</span></a></div>
-</article>
-<article class="ex-card" id="type-ops-schedule-network">
-<a class="ex-still" href="./ops-schedule-network.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-schedule-network/pert.png'" alt="A PERT/CPM schedule network branching from Kickoff through Schema Migration and UI Polish to Launch" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-schedule-network.html">PERT / CPM</a></h3>
-<p>PERT/CPM activity networks with three-point estimates and slack.</p>
-<ul class="ex-shows-short"><li>Start and End milestones bounding parallel activity paths</li><li>PERT three-point estimates (O/M/P) and critical path identification</li><li>Precedence edges forming an acyclic schedule DAG</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-schedule-network.html#view=pert" target="_self">Launch PERT network</a></p>
-<div class="ex-links"><a href="./ops-schedule-network.html">Open<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.pdf" target="_self">PDF<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.json" target="_self">Model<span class="visually-hidden"> (PERT / CPM)</span></a></div>
-</article>
-<article class="ex-card" id="type-ops-kanban">
-<a class="ex-still" href="./ops-kanban.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-kanban/kanban.png'" alt="A Kanban board with In Progress (WIP 3) and Done columns holding Build Packs, blocked Pen-Test Review and RFC Signoff" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-kanban.html">Kanban</a></h3>
-<p>Kanban boards with columns, WIP limits, priorities and blocked cards.</p>
-<ul class="ex-shows-short"><li>Ordered columns with WIP limit enforcement (2/3)</li><li>Cards showing priority, assignee, story points and blocked reason</li><li>Related link connecting sprint tasks</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-kanban.html#view=kanban" target="_self">Sprint board</a></p>
-<div class="ex-links"><a href="./ops-kanban.html">Open<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.pdf" target="_self">PDF<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.json" target="_self">Model<span class="visually-hidden"> (Kanban)</span></a></div>
-</article>
-<article class="ex-card" id="type-ops-procedure">
-<a class="ex-still" href="./ops-procedure.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ops-procedure/procedure.png'" alt="A procedure SOP with Pre-flight stage, automated Run Smoke Suite, Change Freeze Check gate, Canary Rollout and an abort rollback link" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ops-procedure.html">Procedure / SOP</a></h3>
-<p>Ordered procedural stages, automated steps, gates and rollback paths.</p>
-<ul class="ex-shows-short"><li>Stage frame holding ordered steps and an approval gate</li><li>Step numbers, automation flags and gate approvers</li><li>Forward Next flows and dashed Rollback abort path</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-procedure.html#view=procedure" target="_self">Production release SOP</a></p>
-<div class="ex-links"><a href="./ops-procedure.html">Open<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.pdf" target="_self">PDF<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.json" target="_self">Model<span class="visually-hidden"> (Procedure / SOP)</span></a></div>
+<article class="ex-card" id="type-strat-polar">
+<a class="ex-still" href="./strat-polar.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-polar/polar.png'" alt="A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-polar.html">Polar lollipop</a></h3>
+<p>Radial polar and lollipop charts.</p>
+<ul class="ex-shows-short"><li>Radial spokes positioned around 360 degrees</li><li>Lollipop markers scaled by spoke value</li><li>Cross-spoke Relation chord</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-polar.html#view=polar" target="_self">Readiness polar chart</a></p>
+<div class="ex-links"><a href="./strat-polar.html">Open<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.pdf" target="_self">PDF<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.json" target="_self">Model<span class="visually-hidden"> (Polar lollipop)</span></a></div>
 </article>
 </div>
 
-## Strategy and product {#strategy}
+## Strategy, Product & Frameworks {#strategy-product-frameworks}
 
-Wardley maps, 2x2 quadrants, radar and polar charts, user journeys, story maps and loop/venn/pyramid models.
+Wardley maps, 2x2 quadrants, user journeys, user story maps, causal loops, Venn diagrams, pyramids and conversion funnels (plus the backward-compatible [Loop / Venn / Pyramid alias](./strat-loop-venn-pyramid.md)).
 
 <div class="ex-grid">
 <article class="ex-card" id="type-strat-wardley">
@@ -600,22 +582,6 @@ Wardley maps, 2x2 quadrants, radar and polar charts, user journeys, story maps a
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-quadrant.html#view=quadrant" target="_self">Prioritization matrix</a></p>
 <div class="ex-links"><a href="./strat-quadrant.html">Open<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/umlimator/examples/types/strat-quadrant.pdf" target="_self">PDF<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/umlimator/examples/types/strat-quadrant.json" target="_self">Model<span class="visually-hidden"> (Quadrant matrix)</span></a></div>
 </article>
-<article class="ex-card" id="type-strat-radar">
-<a class="ex-still" href="./strat-radar.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-radar/radar.png'" alt="A radar chart comparing Current and Target series across Latency, Security, Reliability and Clarity axes" loading="lazy" width="640" height="320"></a>
-<h3><a href="./strat-radar.html">Radar chart</a></h3>
-<p>Multi-axis spider / radar comparison charts.</p>
-<ul class="ex-shows-short"><li>Concentric polygon grid across four named axes</li><li>Overlaid Current and Target series polygons</li><li>Compare edge linking baseline and target series</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-radar.html#view=radar" target="_self">Platform quality radar</a></p>
-<div class="ex-links"><a href="./strat-radar.html">Open<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.pdf" target="_self">PDF<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.json" target="_self">Model<span class="visually-hidden"> (Radar chart)</span></a></div>
-</article>
-<article class="ex-card" id="type-strat-polar">
-<a class="ex-still" href="./strat-polar.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-polar/polar.png'" alt="A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)" loading="lazy" width="640" height="320"></a>
-<h3><a href="./strat-polar.html">Polar lollipop</a></h3>
-<p>Radial polar and lollipop charts.</p>
-<ul class="ex-shows-short"><li>Radial spokes positioned around 360 degrees</li><li>Lollipop markers scaled by spoke value</li><li>Cross-spoke Relation chord</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-polar.html#view=polar" target="_self">Readiness polar chart</a></p>
-<div class="ex-links"><a href="./strat-polar.html">Open<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.pdf" target="_self">PDF<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.json" target="_self">Model<span class="visually-hidden"> (Polar lollipop)</span></a></div>
-</article>
 <article class="ex-card" id="type-strat-journey">
 <a class="ex-still" href="./strat-journey.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-journey/journey.png'" alt="A user journey map across Discovery, Checkout and Delivery showing a negative pain point at 3DS Challenge" loading="lazy" width="640" height="320"></a>
 <h3><a href="./strat-journey.html">User journey</a></h3>
@@ -632,19 +598,43 @@ Wardley maps, 2x2 quadrants, radar and polar charts, user journeys, story maps a
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-story-map.html#view=story-map" target="_self">Backlog story map</a></p>
 <div class="ex-links"><a href="./strat-story-map.html">Open<span class="visually-hidden"> (Story map)</span></a><a href="/umlimator/examples/types/strat-story-map.pdf" target="_self">PDF<span class="visually-hidden"> (Story map)</span></a><a href="/umlimator/examples/types/strat-story-map.json" target="_self">Model<span class="visually-hidden"> (Story map)</span></a></div>
 </article>
-<article class="ex-card" id="type-strat-loop-venn-pyramid">
-<a class="ex-still" href="./strat-loop-venn-pyramid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-loop-venn-pyramid/lvp-loop.png'" alt="A causal flywheel loop connecting Traffic, Signups, Retention and Referrals" loading="lazy" width="640" height="320"></a>
-<h3><a href="./strat-loop-venn-pyramid.html">Loop / Venn / Pyramid</a></h3>
-<p>Causal flywheel loops, Venn overlaps and tiered pyramids.</p>
-<ul class="ex-shows-short"><li>Circular flywheel layout in loop mode</li><li>Reinforcing edges around the cycle</li><li>Pyramid mode alternative on the same nodes</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-loop-venn-pyramid.html#view=lvp-loop" target="_self">Growth flywheel (loop)</a>; also <a href="/umlimator/examples/types/strat-loop-venn-pyramid.html#view=lvp-pyramid" target="_self">Growth tiers (pyramid)</a></p>
-<div class="ex-links"><a href="./strat-loop-venn-pyramid.html">Open<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.json" target="_self">Model<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a></div>
+<article class="ex-card" id="type-strat-causal-loop">
+<a class="ex-still" href="./strat-causal-loop.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-causal-loop/causal-loop.png'" alt="A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing and balancing feedback arcs" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-causal-loop.html">Causal loop</a></h3>
+<p>System-dynamics causal loops and growth flywheels with polarity and delays.</p>
+<ul class="ex-shows-short"><li>Orbital causal loop layout with unboxed variable labels</li><li>Reinforcing (+) and balancing (-) curved feedback arcs with polarity badges</li><li>Delay (||) marker on delayed signup-to-retention feedback and center loop badge</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-causal-loop.html#view=causal-loop" target="_self">Growth &amp; capacity causal loop</a></p>
+<div class="ex-links"><a href="./strat-causal-loop.html">Open<span class="visually-hidden"> (Causal loop)</span></a><a href="/umlimator/examples/types/strat-causal-loop.pdf" target="_self">PDF<span class="visually-hidden"> (Causal loop)</span></a><a href="/umlimator/examples/types/strat-causal-loop.json" target="_self">Model<span class="visually-hidden"> (Causal loop)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-venn">
+<a class="ex-still" href="./strat-venn.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-venn/venn.png'" alt="A three-set Venn diagram intersecting Developer Experience, Reliability &amp; Security and Cost Governance" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-venn.html">Venn diagram</a></h3>
+<p>Overlapping translucent set circles for domain intersections.</p>
+<ul class="ex-shows-short"><li>Overlapping translucent set circles colored with var(--um-*) tokens</li><li>Unboxed centered set labels without outer boxes</li><li>Three-way overlap geometry across Developer Experience, Reliability and Cost</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-venn.html#view=venn" target="_self">Platform engineering Venn sets</a></p>
+<div class="ex-links"><a href="./strat-venn.html">Open<span class="visually-hidden"> (Venn diagram)</span></a><a href="/umlimator/examples/types/strat-venn.pdf" target="_self">PDF<span class="visually-hidden"> (Venn diagram)</span></a><a href="/umlimator/examples/types/strat-venn.json" target="_self">Model<span class="visually-hidden"> (Venn diagram)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-pyramid">
+<a class="ex-still" href="./strat-pyramid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-pyramid/pyramid.png'" alt="A four-tier reliability engineering pyramid from Monitoring, SLOs &amp; Telemetry up to Product Innovation" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-pyramid.html">Pyramid diagram</a></h3>
+<p>Stacked hierarchy and maturity pyramids with percentage tiers.</p>
+<ul class="ex-shows-short"><li>Stacked trapezoid pyramid tiers expanding from apex to base</li><li>Inline tier labels and percentages with side leader callout on narrow apex</li><li>Ordered hierarchy from Monitoring &amp; Telemetry to Product Innovation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-pyramid.html#view=pyramid" target="_self">Reliability engineering hierarchy</a></p>
+<div class="ex-links"><a href="./strat-pyramid.html">Open<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/umlimator/examples/types/strat-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/umlimator/examples/types/strat-pyramid.json" target="_self">Model<span class="visually-hidden"> (Pyramid diagram)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-funnel">
+<a class="ex-still" href="./strat-funnel.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-funnel/funnel.png'" alt="A five-stage checkout conversion funnel from Storefront Visits (100%) down to Paid Orders (11%) with drop-off rates" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-funnel.html">Conversion funnel</a></h3>
+<p>Inverted conversion funnels with stage values and drop-off percentages.</p>
+<ul class="ex-shows-short"><li>Inverted trapezoid funnel stages narrowing from Visits to Paid Orders</li><li>Stage conversion percentage labels inside each tier</li><li>Automatic stage-to-stage drop-off conversion pills between funnel necks</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-funnel.html#view=funnel" target="_self">Bookshop checkout funnel</a></p>
+<div class="ex-links"><a href="./strat-funnel.html">Open<span class="visually-hidden"> (Conversion funnel)</span></a><a href="/umlimator/examples/types/strat-funnel.pdf" target="_self">PDF<span class="visually-hidden"> (Conversion funnel)</span></a><a href="/umlimator/examples/types/strat-funnel.json" target="_self">Model<span class="visually-hidden"> (Conversion funnel)</span></a></div>
 </article>
 </div>
 
-## Organization and hierarchy {#org}
+## Organization, Thinking & Editorial {#organization-thinking-editorial}
 
-Org charts, N-ary balanced trees and nested concentric scopes.
+Org charts, N-ary balanced trees, nested concentric scopes, mindmaps, editorial timelines, Ishikawa fishbone diagrams and freeform whiteboards.
 
 <div class="ex-grid">
 <article class="ex-card" id="type-org-chart">
@@ -671,11 +661,45 @@ Org charts, N-ary balanced trees and nested concentric scopes.
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/org-nested.html#view=org-nested" target="_self">Concentric scopes</a></p>
 <div class="ex-links"><a href="./org-nested.html">Open<span class="visually-hidden"> (Nested scopes)</span></a><a href="/umlimator/examples/types/org-nested.pdf" target="_self">PDF<span class="visually-hidden"> (Nested scopes)</span></a><a href="/umlimator/examples/types/org-nested.json" target="_self">Model<span class="visually-hidden"> (Nested scopes)</span></a></div>
 </article>
+<article class="ex-card" id="type-mindmap">
+<a class="ex-still" href="./mindmap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/mindmap/plan.png'" alt="A mindmap of opening a bookshop: the root in the middle, Catalogue, Website and Staff on the right and Launch, Warehouse, Legal and money and Hosting on the left, each branch in its own colour and joined by curves, a long topic cut with an ellipsis, a branch four levels deep and Launch marked as opening launch day's own mindmap" loading="lazy" width="640" height="320"></a>
+<h3><a href="./mindmap.html">Mindmap</a></h3>
+<p>Ideas branching out from one topic.</p>
+<ul class="ex-shows-short"><li>The root in the middle, in a larger, bolder box (Opening the bookshop)</li><li>Topics as rounded boxes, joined to their parents by curves, thicker from the root</li><li>Each first-level branch in its own colour, borders and curves alike, the six colours cycled (Staff takes Catalogue's)</li><li><a href="./mindmap.html#shows">7 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/mindmap.html#view=plan" target="_self">Opening the bookshop</a>; also <a href="/umlimator/examples/types/mindmap.html#view=launch-day" target="_self">Launch day</a></p>
+<div class="ex-links"><a href="./mindmap.html">Open<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.pdf" target="_self">PDF<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.json" target="_self">Model<span class="visually-hidden"> (Mindmap)</span></a></div>
+</article>
+<article class="ex-card" id="type-ed-timeline">
+<a class="ex-still" href="./ed-timeline.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-timeline/timeline.png'" alt="An editorial timeline tracking Core Alpha, Enterprise Beta and v3 GA Release" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ed-timeline.html">Timeline</a></h3>
+<p>Chronological editorial timelines with eras and milestones.</p>
+<ul class="ex-shows-short"><li>Chronologically sorted Eras and Milestones with dates</li><li>Forward-validated causal Follows links</li><li>Parseable ISO-8601 date labels on each milestone</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-timeline.html#view=timeline" target="_self">Platform roadmap</a></p>
+<div class="ex-links"><a href="./ed-timeline.html">Open<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.pdf" target="_self">PDF<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.json" target="_self">Model<span class="visually-hidden"> (Timeline)</span></a></div>
+</article>
+<article class="ex-card" id="type-ed-fishbone">
+<a class="ex-still" href="./ed-fishbone.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-fishbone/fishbone.png'" alt="An Ishikawa fishbone diagram analyzing P95 Latency Spike across Machine, Method and Data causes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ed-fishbone.html">Fishbone</a></h3>
+<p>Ishikawa cause-and-effect root-cause analysis diagrams.</p>
+<ul class="ex-shows-short"><li>Central spine leading into the Effect head</li><li>Angled Category ribs holding specific Causes</li><li>Cycle-free root-cause validation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-fishbone.html#view=fishbone" target="_self">Latency root-cause analysis</a></p>
+<div class="ex-links"><a href="./ed-fishbone.html">Open<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.pdf" target="_self">PDF<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.json" target="_self">Model<span class="visually-hidden"> (Fishbone)</span></a></div>
+</article>
+<article class="ex-card" id="type-ed-freeform">
+<a class="ex-still" href="./ed-freeform.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-freeform/freeform.png'" alt="A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ed-freeform.html">Freeform whiteboard</a></h3>
+<p>Spatial whiteboards with frames, sticky notes and cards.</p>
+<ul class="ex-shows-short"><li>Author-positioned Frame, Sticky and Card elements via x/y/w/h</li><li>Toned sticky note and freeform connector</li><li>Containment of Sticky and Card inside Checkout Workshop frame</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-freeform.html#view=freeform" target="_self">Architecture whiteboard</a></p>
+<div class="ex-links"><a href="./ed-freeform.html">Open<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.pdf" target="_self">PDF<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.json" target="_self">Model<span class="visually-hidden"> (Freeform whiteboard)</span></a></div>
+</article>
 </div>
 
-## Protocol and hardware {#tech}
+## Code, Protocols & Hardware {#code-protocols-hardware}
 
-Git commit graphs, module dependency graphs, packet bitfields, WaveDrom timing and WireViz harnesses.
+Software Code (git commit graphs, module dependency graphs) and Hardware & Protocols (packet bitfields, WaveDrom timing waveforms, WireViz cable harnesses).
+
+### Software Code
 
 <div class="ex-grid">
 <article class="ex-card" id="type-tech-git-graph">
@@ -694,6 +718,11 @@ Git commit graphs, module dependency graphs, packet bitfields, WaveDrom timing a
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/tech-dependency.html#view=dependency" target="_self">Module dependencies</a></p>
 <div class="ex-links"><a href="./tech-dependency.html">Open<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.pdf" target="_self">PDF<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.json" target="_self">Model<span class="visually-hidden"> (Dependency graph)</span></a></div>
 </article>
+</div>
+
+### Hardware & Protocols
+
+<div class="ex-grid">
 <article class="ex-card" id="type-tech-packet">
 <a class="ex-still" href="./tech-packet.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/tech-packet/packet.png'" alt="A 32-bit packet header diagram showing Version, IHL, DSCP, Total Length, Identification and Flags + Offset" loading="lazy" width="640" height="320"></a>
 <h3><a href="./tech-packet.html">Packet bitfield</a></h3>
@@ -720,7 +749,7 @@ Git commit graphs, module dependency graphs, packet bitfields, WaveDrom timing a
 </article>
 </div>
 
-## Scientific and engineering {#sci}
+## Science, Bio & 3D Technical {#science-bio-3d}
 
 SBGN biological pathways, axonometric isometric stacks and exploded subsystem views.
 
@@ -748,44 +777,5 @@ SBGN biological pathways, axonometric isometric stacks and exploded subsystem vi
 <ul class="ex-shows-short"><li>Assembly and Part slabs spaced by numeric explosion offset</li><li>ExplodeAxis alignment lines and Fastener callout</li><li>Ordered subsystem separation along the assembly axis</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-exploded.html#view=exploded" target="_self">Exploded motor assembly</a></p>
 <div class="ex-links"><a href="./sci-exploded.html">Open<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.pdf" target="_self">PDF<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.json" target="_self">Model<span class="visually-hidden"> (Exploded view)</span></a></div>
-</article>
-</div>
-
-## Editorial and SysML v2 {#editorial-sysml2}
-
-Editorial timelines, Ishikawa fishbone diagrams, freeform whiteboards and SysML v2 KerML traceability.
-
-<div class="ex-grid">
-<article class="ex-card" id="type-ed-timeline">
-<a class="ex-still" href="./ed-timeline.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-timeline/timeline.png'" alt="An editorial timeline tracking Core Alpha, Enterprise Beta and v3 GA Release" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ed-timeline.html">Timeline</a></h3>
-<p>Chronological editorial timelines with eras and milestones.</p>
-<ul class="ex-shows-short"><li>Chronologically sorted Eras and Milestones with dates</li><li>Forward-validated causal Follows links</li><li>Parseable ISO-8601 date labels on each milestone</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-timeline.html#view=timeline" target="_self">Platform roadmap</a></p>
-<div class="ex-links"><a href="./ed-timeline.html">Open<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.pdf" target="_self">PDF<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.json" target="_self">Model<span class="visually-hidden"> (Timeline)</span></a></div>
-</article>
-<article class="ex-card" id="type-ed-fishbone">
-<a class="ex-still" href="./ed-fishbone.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-fishbone/fishbone.png'" alt="An Ishikawa fishbone diagram analyzing P95 Latency Spike across Machine, Method and Data causes" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ed-fishbone.html">Fishbone</a></h3>
-<p>Ishikawa cause-and-effect root-cause analysis diagrams.</p>
-<ul class="ex-shows-short"><li>Central spine leading into the Effect head</li><li>Angled Category ribs holding specific Causes</li><li>Cycle-free root-cause validation</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-fishbone.html#view=fishbone" target="_self">Latency root-cause analysis</a></p>
-<div class="ex-links"><a href="./ed-fishbone.html">Open<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.pdf" target="_self">PDF<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.json" target="_self">Model<span class="visually-hidden"> (Fishbone)</span></a></div>
-</article>
-<article class="ex-card" id="type-ed-freeform">
-<a class="ex-still" href="./ed-freeform.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-freeform/freeform.png'" alt="A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card" loading="lazy" width="640" height="320"></a>
-<h3><a href="./ed-freeform.html">Freeform whiteboard</a></h3>
-<p>Spatial whiteboards with frames, sticky notes and cards.</p>
-<ul class="ex-shows-short"><li>Author-positioned Frame, Sticky and Card elements via x/y/w/h</li><li>Toned sticky note and freeform connector</li><li>Containment of Sticky and Card inside Checkout Workshop frame</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-freeform.html#view=freeform" target="_self">Architecture whiteboard</a></p>
-<div class="ex-links"><a href="./ed-freeform.html">Open<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.pdf" target="_self">PDF<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.json" target="_self">Model<span class="visually-hidden"> (Freeform whiteboard)</span></a></div>
-</article>
-<article class="ex-card" id="type-sysml-v2">
-<a class="ex-still" href="./sysml-v2.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml-v2/sysmlv2.png'" alt="A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest" loading="lazy" width="640" height="320"></a>
-<h3><a href="./sysml-v2.html">SysML v2</a></h3>
-<p>SysML v2 KerML part definitions, requirements, specialization (:&gt;) and verification.</p>
-<ul class="ex-shows-short"><li>SysML v2 Package holding PartDef, PartUsage, RequirementDef and VerificationCase</li><li>KerML textual snippets validated for SysML v2 keywords</li><li>Specialize (:&gt;), Satisfy and Verify traceability relationships</li></ul>
-<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml-v2.html#view=sysmlv2" target="_self">SysML v2 traceability</a></p>
-<div class="ex-links"><a href="./sysml-v2.html">Open<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.json" target="_self">Model<span class="visually-hidden"> (SysML v2)</span></a></div>
 </article>
 </div>

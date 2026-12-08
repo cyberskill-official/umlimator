@@ -1832,7 +1832,7 @@
      "description": "false: no default zones in a view with arrange: flow; a card's own zone still holds. Default true."
     },
     "diagram": {
-     "description": "Schema version 2/3: the view's diagram type (85 registered types across core & modular packs; unknown types draw as plain cards with a warning).",
+     "description": "Schema version 2/3: the view's diagram type (89 registered types across core & modular packs; unknown types draw as plain cards with a warning).",
      "anyOf": [
       {
        "enum": [
@@ -1889,12 +1889,16 @@
         "sci.exploded",
         "sci.sbgn",
         "sec.threat-model",
+        "strat.causal-loop",
+        "strat.funnel",
         "strat.journey",
         "strat.loop-venn-pyramid",
         "strat.polar",
+        "strat.pyramid",
         "strat.quadrant",
         "strat.radar",
         "strat.story-map",
+        "strat.venn",
         "strat.wardley",
         "sysml.block-definition",
         "sysml.internal-block",
@@ -1981,12 +1985,16 @@
       "sci.exploded",
       "sci.sbgn",
       "sec.threat-model",
+      "strat.causal-loop",
+      "strat.funnel",
       "strat.journey",
       "strat.loop-venn-pyramid",
       "strat.polar",
+      "strat.pyramid",
       "strat.quadrant",
       "strat.radar",
       "strat.story-map",
+      "strat.venn",
       "strat.wardley",
       "sysml.block-definition",
       "sysml.internal-block",

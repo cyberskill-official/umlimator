@@ -168,8 +168,9 @@ SHAPE['mm-topic'] = {
     const text = MM_ARR(n.lines).map((l, i) => `<tspan x="${cx}" y="${r2(n.y + S.pad + S.lh * (i + .5) + S.px * .35)}">${esc(l)}</tspan>`).join('');
     const hint = n.opens ? (() => { const x = r2(n.x + n.w - 28), y = r2(n.y + n.h / 2 - 7);
       return `<g class="open-hint depth-read"><title>Open ${esc(n.opens)} (or double-click the topic)</title><rect x="${x}" y="${y}" width="20" height="14" rx="7" class="n-mask" stroke="${c}"/><text x="${r2(x + 10)}" y="${r2(y + 10.5)}" text-anchor="middle" class="badge-tx" fill="${c}">⤢</text></g>`; })() : '';
+    const accent = `<path d="M${r2(n.x + (n.root ? 12 : 9))} ${r2(n.y + n.h - (n.root ? 3.5 : 2.5))}H${r2(n.x + n.w - (n.root ? 12 : 9))}" class="n-det n-accent" stroke="${c}"${n.root ? '' : ' stroke-opacity="0.55"'}/>`;
     return `<g class="node mm-topic${n.root ? ' mm-root' : ''}" data-id="${esc(n.id)}" data-shape="mm-topic" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
-      + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.root ? 12 : 9}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.root ? 12 : 9}" class="n-body" fill="transparent" stroke="${c}"${n.root ? ' stroke-width="2"' : ''}/>`
+      + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.root ? 12 : 9}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.root ? 12 : 9}" class="n-body" fill="transparent" stroke="${c}"${n.root ? ' stroke-width="2"' : ''}/>${accent}`
       + `<text text-anchor="middle" class="n-label mm-text" fill="var(--um-text)" style="font:${S.wt} ${S.px}px var(--um-sans, sans-serif)" data-o="${esc(n.id)}" data-t="nl">${text}</text>${hint}</g>`; },
 };
 
@@ -629,6 +630,143 @@ function mmShow(model, view, id) {
 }
 
 /* ---- the type ---- */
+const MM_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const branchLen = (p, link) => {
+    if (p && typeof (/** @type {SVGPathElement} */ (p)).getTotalLength === 'function') {
+      try { const l = /** @type {SVGPathElement} */ (p).getTotalLength(); if (l > 0) return l; } catch {}
+    }
+    if (link && Array.isArray(link.p1) && Array.isArray(link.p2)) {
+      return Math.max(24, Math.hypot(link.p2[0] - link.p1[0], link.p2[1] - link.p1[1]) * 1.18);
+    }
+    return 120;
+  };
+  return {
+    archetype: 'hierarchy-unfold',
+    enter(svg, geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const byId = (geo && geo.byId) || {}, links = (geo && geo.mm && Array.isArray(geo.mm.links)) ? geo.mm.links : [];
+      const anims = [];
+      [...svg.querySelectorAll('.mm-topic')].slice(0, 48).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        const gn = byId[/** @type {SVGElement} */ (el).dataset?.id];
+        const depth = gn && Number.isFinite(gn.depth) ? gn.depth : (i % 4);
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'scale(0.95)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((depth * 85 + (i % 5) * 14) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      [...svg.querySelectorAll('.mm-branch')].slice(0, 48).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        const l = links[i], to = l && byId[l.to], depth = to && Number.isFinite(to.depth) ? to.depth : 1;
+        const len = branchLen(el, l);
+        try {
+          anims.push(el.animate(
+            [
+              { strokeDasharray: `${len.toFixed(1)} ${len.toFixed(1)}`, strokeDashoffset: len, opacity: 0.2 },
+              { strokeDasharray: `${len.toFixed(1)} ${len.toFixed(1)}`, strokeDashoffset: 0, opacity: 1 },
+            ],
+            { duration: Math.max(1, Math.round(320 / spd)), delay: Math.round((Math.max(0, depth - 1) * 85 + 30) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.mm-topic .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.56 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId), links = (geo && geo.mm && Array.isArray(geo.mm.links)) ? geo.mm.links : [];
+      svg.querySelectorAll('.mm-topic').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.mm-branch').forEach((el, i) => {
+        const l = links[i];
+        if (l && (l.from === tid || l.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), g = geo || {}, byId = g.byId || {}, nodes = Array.isArray(g.nodes) ? g.nodes : [];
+      const links = (g.mm && Array.isArray(g.mm.links)) ? g.mm.links : [];
+      if (u >= 0.999) {
+        svg.querySelectorAll('.mm-topic, .node').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.mm-branch').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.strokeDasharray = ''; st.strokeDashoffset = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      let maxD = 1;
+      nodes.forEach(n => { if (n && Number.isFinite(n.depth) && n.depth > maxD) maxD = n.depth; });
+      svg.querySelectorAll('.mm-topic').forEach((el, idx) => {
+        const gn = byId[/** @type {SVGElement} */ (el).dataset?.id];
+        const d = gn && Number.isFinite(gn.depth) ? gn.depth : (idx === 0 ? 0 : 1);
+        const loc = clamp((u * (maxD + 1) - d) / 0.85);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = String(0.18 + 0.82 * loc);
+      });
+      svg.querySelectorAll('.mm-branch').forEach((el, i) => {
+        const l = links[i], to = l && byId[l.to];
+        const d = to && Number.isFinite(to.depth) ? Math.max(1, to.depth) : 1;
+        const loc = clamp((u * (maxD + 1) - (d - 0.5)) / 0.85);
+        const len = branchLen(el, l);
+        if ('style' in el) {
+          const st = /** @type {SVGElement} */ (el).style;
+          st.opacity = String(0.18 + 0.82 * loc);
+          if (!el.hasAttribute('data-change')) {
+            st.strokeDasharray = `${len.toFixed(1)} ${len.toFixed(1)}`;
+            st.strokeDashoffset = (len * (1 - loc)).toFixed(1);
+          }
+        }
+      });
+    },
+    simulate(svg, geo, state) {
+      const s = state && typeof state === 'object' ? state : {};
+      MM_MOTION.scrub(svg, geo, s.t != null ? Number(s.t) : 0);
+    },
+    story(model, viewId) {
+      const V = mmView(model, viewId);
+      if (!V) return null;
+      const g = mmRun(model, V);
+      const ids = Array.isArray(g.order) ? g.order.slice(0, 8) : [];
+      if (!ids.length) return null;
+      const title = labelOr(V.title, V.id);
+      return {
+        id: `auto-${V.id}`,
+        title: `${title}: branch unfold`,
+        steps: ids.map((id, i) => {
+          const n = g.byId[id];
+          return {
+            view: V.id,
+            select: id,
+            highlight: [id, ...(n && n.parent ? [n.parent] : [])],
+            caption: `${i + 1}. ${n && n.root ? 'Root' : `Level ${n ? n.depth : 1}`}: ${(n && n.label) || id}.`,
+            duration: 3000,
+          };
+        }),
+      };
+    },
+  };
+})();
 const MM_TYPE = registerDiagramType('mindmap', {
   untyped: null, // an element of no type is no topic: not drawn, said by mindmap-kinds (audit 30)
   title: 'mindmap',
@@ -645,6 +783,7 @@ const MM_TYPE = registerDiagramType('mindmap', {
   word: () => 'Topic',
   rows: mmRows,
   edits: { connect: mmConnect, moveTo: mmMoveTo, add: mmAdd, remove: mmRemove, rename: mmRename, field: mmField, owner: mmOwner },
+  motion: MM_MOTION,
 });
 
 // the outline's Show, on a mindmap topic, shows what was hidden with it (the canvas's Show adds the one id): heard on the

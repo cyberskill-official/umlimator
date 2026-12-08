@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 import { laneBands, laneRows } from '../layout/lanes.js';
 
@@ -80,51 +80,265 @@ const opWrap = (text, px, maxW, maxLines = 2) => {
   return (ls.length ? ls.slice(0, maxLines) : ['']).map((l, i, a) => (i === a.length - 1 && ls.length > maxLines ? fit(l + '…', px, maxW) : fit(l, px, maxW)));
 };
 
-const OP_CARD = { px: 12, lh: 15, sub: 10, slh: 13, padX: 12, padY: 9, minW: 132, maxW: 250 };
+const opM_clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const opM_sty = (el, k, v) => { if (el && 'style' in el) /** @type {any} */ (el).style[k] = v; };
+const opM_waapi = (el, frames, opts) => (el && typeof el.animate === 'function' ? el.animate(frames, opts) : null);
+function opM_enter(svg, opts, duration = 450) {
+  if (!svg || (opts && (opts.still || opts.seekMode))) return [];
+  const anims = [];
+  svg.querySelectorAll('.node,.family').forEach((el, i) => {
+    const a = opM_waapi(el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration, delay: Math.min(i * 28, 360), easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  return anims;
+}
+function opM_focusInteract(svg, geo, targetId, active) {
+  if (!svg) return;
+  if (!active || !targetId) {
+    svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => {
+      el.classList.remove('um-wave');
+      opM_sty(el, 'opacity', '');
+    });
+    return;
+  }
+  const edges = (geo && geo.edges) || [];
+  const nbrs = new Set([targetId]);
+  edges.forEach(e => { if (e.from === targetId) nbrs.add(e.to); if (e.to === targetId) nbrs.add(e.from); });
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    el.classList.toggle('um-wave', id === targetId);
+    opM_sty(el, 'opacity', nbrs.has(id) ? '1' : '0.32');
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i];
+    opM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.22');
+  });
+}
+function opM_along(pts, u) {
+  if (!pts || !pts.length) return null;
+  if (pts.length === 1) return pts[0];
+  let total = 0;
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], l = Math.hypot(dx, dy);
+    segs.push(l); total += l;
+  }
+  if (!total) return pts[0];
+  let d = opM_clamp01(u) * total;
+  for (let i = 0; i < segs.length; i++) {
+    if (d <= segs[i] || i === segs.length - 1) {
+      const f = segs[i] > 0 ? d / segs[i] : 0;
+      return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f];
+    }
+    d -= segs[i];
+  }
+  return pts[pts.length - 1];
+}
+function opM_dagDepths(nodes, edges) {
+  const depth = new Map(nodes.map(n => [n.id, 0]));
+  const inDeg = new Map(), outDeg = new Map();
+  edges.forEach(e => {
+    outDeg.set(e.from, (outDeg.get(e.from) || 0) + 1);
+    inDeg.set(e.to, (inDeg.get(e.to) || 0) + 1);
+  });
+  for (let k = 0; k < nodes.length; k++) {
+    let ch = false;
+    edges.forEach(e => {
+      const nd = (depth.get(e.from) || 0) + 1;
+      if (nd > (depth.get(e.to) || 0)) { depth.set(e.to, nd); ch = true; }
+    });
+    if (!ch) break;
+  }
+  const maxD = Math.max(1, ...depth.values());
+  return { depth, inDeg, outDeg, maxD };
+}
+function opM_forkJoinScrub(svg, geo, t) {
+  if (!svg) return;
+  const u = opM_clamp01(t), reset = u >= 0.999;
+  const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+  const { depth, inDeg, outDeg, maxD } = opM_dagDepths(nodes, edges);
+  const edgeByIdx = new Map(edges.map((e, i) => [String(i), e]));
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    if (reset) {
+      el.classList.remove('um-wave');
+      opM_sty(el, 'opacity', '1');
+      return;
+    }
+    const p = (depth.get(id) || 0) / maxD;
+    const f = opM_clamp01((u - p * 0.65) / 0.28);
+    const isForkJoin = (outDeg.get(id) || 0) >= 2 || (inDeg.get(id) || 0) >= 2;
+    el.classList.toggle('um-wave', Boolean(isForkJoin && u >= p * 0.65 && u <= p * 0.65 + 0.3));
+    opM_sty(el, 'opacity', String(r2(0.24 + 0.76 * f)));
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i];
+    const p = e ? (depth.get(e.from) || 0) / maxD : i / Math.max(1, edges.length);
+    const f = reset ? 1 : opM_clamp01((u - p * 0.65) / 0.28);
+    el.classList.toggle('um-wave', !reset && Boolean(e && (outDeg.get(e.from) || 0) >= 2 && u >= p * 0.65 && u <= p * 0.65 + 0.35));
+    opM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+  });
+  svg.querySelectorAll('.flow-packets .tour-packet').forEach((pkt, pi) => {
+    const idx = pkt.getAttribute('data-i');
+    const e = idx != null ? edgeByIdx.get(idx) : edges[pi];
+    const pts = e && (e.pts || (e.p1 && e.p2 ? [e.p1, e.p2] : null));
+    if (reset || u <= 0.001 || !pts) {
+      opM_sty(pkt, 'opacity', '');
+      pkt.removeAttribute('transform');
+      return;
+    }
+    const d0 = (depth.get(e.from) || 0) / maxD;
+    const span = 1 / Math.max(1, maxD);
+    const localU = opM_clamp01((u - d0 * 0.7) / Math.max(0.18, span * 0.9));
+    const pt = opM_along(pts, localU);
+    if (pt) {
+      pkt.setAttribute('transform', `translate(${r2(pt[0])} ${r2(pt[1])})`);
+      opM_sty(pkt, 'opacity', String(r2(localU > 0 && localU < 1 ? 1 : 0.25)));
+    }
+  });
+}
+function opM_setPlayhead(svg, x, y1, y2, show) {
+  if (!svg || !svg.ownerDocument || typeof svg.ownerDocument.createElementNS !== 'function') return;
+  let layer = svg.querySelector('.um-playhead-layer');
+  if (!show) { if (layer && layer.parentNode) layer.parentNode.removeChild(layer); return; }
+  const ns = 'http://www.w3.org/2000/svg';
+  if (!layer) {
+    layer = svg.ownerDocument.createElementNS(ns, 'g');
+    layer.setAttribute('class', 'um-trip um-playhead-layer');
+    layer.setAttribute('aria-hidden', 'true');
+    const line = svg.ownerDocument.createElementNS(ns, 'line');
+    line.setAttribute('class', 'um-playhead');
+    const cap = svg.ownerDocument.createElementNS(ns, 'circle');
+    cap.setAttribute('class', 'um-playhead-cap');
+    cap.setAttribute('r', '4');
+    layer.appendChild(line);
+    layer.appendChild(cap);
+    svg.appendChild(layer);
+  }
+  const line = layer.querySelector('.um-playhead'), cap = layer.querySelector('.um-playhead-cap');
+  if (line) { line.setAttribute('x1', String(r2(x))); line.setAttribute('x2', String(r2(x))); line.setAttribute('y1', String(r2(y1))); line.setAttribute('y2', String(r2(y2))); }
+  if (cap) { cap.setAttribute('cx', String(r2(x))); cap.setAttribute('cy', String(r2(y1))); }
+}
+
+const OP_PRIMS = {
+  stadium: PRIMITIVES.stadium(),
+  diamond: PRIMITIVES.diamond({ ch: 0 }),
+  hex: PRIMITIVES.elongatedHex({ point: 14 }),
+  doc: PRIMITIVES.foldedDoc({ fold: 12 }),
+  cylinder: PRIMITIVES.cylinder({ ryRatio: 0.14 }),
+  chamfer: PRIMITIVES.chamferRect({ ch: 10, corners: 'all' }),
+  octagon: PRIMITIVES.bevelOctagon({ ch: 10 }),
+  split: PRIMITIVES.splitBottomRound({ rx: 9 }),
+};
+const opPrimOf = n => (n && n.prim && OP_PRIMS[n.prim]) || null;
+
+const OP_CARD = { px: 12, lh: 15, sub: 10, slh: 13, padX: 14, padY: 9, minW: 140, maxW: 256 };
 function opCardParts(n) {
-  const max = OP_CARD.maxW - 2 * OP_CARD.padX;
-  const ls = opWrap(elName(n), OP_CARD.px, max, 2);
-  const tag = OP_HAS(n.tag) ? fit(String(n.tag), OP_CARD.sub, max) : '';
-  const sub = OP_HAS(n.sub) ? fit(String(n.sub), OP_CARD.sub, max) : '';
+  if (n.prim === 'diamond') {
+    const ls = opWrap(elName(n), 11, 96, 2);
+    const w = Math.max(136, Math.ceil(widest(ls, l => textW(l, 11)) + 52));
+    const h = Math.max(66, 36 + ls.length * 14);
+    return { ls, tag: n.tag || '', sub: n.sub ? fit(String(n.sub), 9.5, 84) : '', badge: n.badge || '', bw: 0, w, h, padTop: 18, padBot: 14, P0: opPrimOf(n) };
+  }
+  const extraX = (n.prim === 'hex' || n.prim === 'octagon' ? 20 : n.prim === 'stadium' ? 14 : 0) + (n.eventKind ? 22 : 0) + (n.stepNum ? 22 : 0) + (n.glyph ? 14 : 0) + (n.initials ? 24 : 0);
+  const padTop = n.prim === 'cylinder' ? 13 : n.prim === 'split' ? 12 : OP_CARD.padY;
+  const padBot = n.prim === 'cylinder' ? 12 : OP_CARD.padY;
+  const max = OP_CARD.maxW - 2 * OP_CARD.padX - extraX;
+  const ls = opWrap(elName(n), OP_CARD.px, Math.max(60, max), 2);
+  const tag = OP_HAS(n.tag) ? fit(String(n.tag), OP_CARD.sub, Math.max(40, max)) : '';
+  const sub = OP_HAS(n.sub) ? fit(String(n.sub), OP_CARD.sub, Math.max(40, max)) : '';
   const badge = OP_HAS(n.badge) ? String(n.badge) : '';
   const bw = badge ? Math.ceil(textW(badge, 9) + 12) : 0;
   const tw = Math.max(widest(ls, l => textW(l, OP_CARD.px)), tag ? textW(tag, OP_CARD.sub) + (bw ? bw + 6 : 0) : bw, sub ? textW(sub, OP_CARD.sub) : 0);
-  const w = Math.ceil(Math.min(OP_CARD.maxW, Math.max(OP_CARD.minW, tw + 2 * OP_CARD.padX)));
-  const h = Math.ceil(2 * OP_CARD.padY + (tag || badge ? OP_CARD.slh + 2 : 0) + ls.length * OP_CARD.lh + (sub ? OP_CARD.slh + 2 : 0));
-  return { ls, tag, sub, badge, bw, w, h };
+  const w = Math.ceil(Math.min(OP_CARD.maxW + extraX, Math.max(OP_CARD.minW, tw + 2 * OP_CARD.padX + extraX)));
+  const h = Math.ceil(padTop + padBot + (tag || badge ? OP_CARD.slh + 2 : 0) + ls.length * OP_CARD.lh + (sub ? OP_CARD.slh + 2 : 0));
+  return { ls, tag, sub, badge, bw, w, h, padTop, padBot, P0: opPrimOf(n) };
 }
+function opCardOut(n, d = 0) {
+  const P0 = opPrimOf(n);
+  return P0 ? P0.out(n, d) : boxOut(7)(n, d);
+}
+function opCardFace(n) {
+  const P0 = opPrimOf(n);
+  return P0 ? P0.face(n) : [n.y, n.y + n.h];
+}
+function opCardInset(n, s, t) {
+  const P0 = opPrimOf(n);
+  return P0 ? P0.inset(n, s, t) : SHAPE.box.inset(n, s, t);
+}
+
 SHAPE['ops-card'] = {
   size: n => { const p = opCardParts(n); return { w: p.w, h: p.h }; },
-  out: boxOut(7),
-  face: n => [n.y, n.y + n.h],
-  inset: (n, s, t) => SHAPE.box.inset(n, s, t),
+  out: (n, d = 0) => opCardOut(n, d),
+  face: n => opCardFace(n),
+  inset: (n, s, t) => opCardInset(n, s, t),
   draw(n) {
     const P = opCardParts(n), { x, y, w, h } = n;
     const stroke = n.strokeVar || 'var(--um-border-2)';
     const fill = n.fillVar || 'var(--um-panel)';
     const accent = n.accentVar || stroke;
-    const out = SHAPE['ops-card'].out(n);
-    const max = w - 2 * OP_CARD.padX;
-    let ty = y + OP_CARD.padY;
+    const out = opCardOut(n, 0);
+    const isDiamond = n.prim === 'diamond';
+    const leftPad = isDiamond ? x + w / 2 : x + OP_CARD.padX + (n.prim === 'hex' || n.prim === 'octagon' ? 11 : n.prim === 'stadium' ? 6 : 0) + (n.eventKind ? 24 : 0) + (n.stepNum ? 22 : 0);
+    const rightPad = OP_CARD.padX + (n.prim === 'hex' || n.prim === 'octagon' ? 11 : n.prim === 'stadium' ? 6 : 0);
+    const max = isDiamond ? Math.max(40, w - 56) : Math.max(40, (x + w - rightPad) - leftPad);
+    let ty = y + P.padTop;
     const parts = [
       `<path d="${out}" class="n-mask"/>`,
       `<path d="${out}" class="n-body" fill="${fill}" stroke="${stroke}"${n.dashed ? ' stroke-dasharray="5 3"' : ''}/>`,
-      `<rect x="${r2(x)}" y="${r2(y + 4)}" width="3.5" height="${r2(Math.max(8, h - 8))}" rx="1.75" fill="${accent}"/>`,
     ];
-    if (P.tag || P.badge) {
-      if (P.tag) parts.push(`<text x="${r2(x + OP_CARD.padX)}" y="${r2(ty + 9.5)}" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(fit(P.tag, 9.5, max - (P.bw ? P.bw + 6 : 0)))}</text>`);
+    if (P.P0 && P.P0.det) parts.push(P.P0.det(n, stroke, fill));
+    if (n.prim === 'split') {
+      parts.push(`<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(4, w - 2))}" height="4" fill="${accent}" class="n-accent"/>`);
+    } else if (!P.P0?.det && !isDiamond && !n.eventKind) {
+      parts.push(`<rect x="${r2(x + (n.prim === 'hex' ? 10 : 1))}" y="${r2(y + 6)}" width="3" height="${r2(Math.max(8, h - 12))}" rx="1.5" fill="${accent}" class="n-accent"/>`);
+    }
+    if (n.eventKind === 'start') {
+      const cx = x + 22, cy = y + h / 2;
+      parts.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="12" fill="var(--um-panel)" stroke="${accent}" stroke-width="1.6" class="n-accent"/>`);
+      parts.push(drawPackGlyph('play', cx - 6, cy - 6, 12, { color: accent }));
+    } else if (n.eventKind === 'end') {
+      const cx = x + 22, cy = y + h / 2;
+      parts.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="12" fill="var(--um-panel)" stroke="${accent}" stroke-width="2.4"/>`);
+      parts.push(`<circle cx="${r2(cx)}" cy="${r2(cy)}" r="7.5" fill="color-mix(in srgb, ${accent} 25%, var(--um-panel))" stroke="${accent}" stroke-width="1.4" class="n-accent"/>`);
+    }
+    if (n.stepNum) {
+      const sx = x + 20, sy = y + h / 2;
+      parts.push(`<circle cx="${r2(sx)}" cy="${r2(sy)}" r="9.5" fill="${accent}" class="n-accent"/>`);
+      parts.push(`<text x="${r2(sx)}" y="${r2(sy + 3.5)}" text-anchor="middle" fill="var(--um-accent-fg, var(--um-panel))" style="font:700 9.5px var(--um-mono, monospace)">${esc(fit(String(n.stepNum), 9, 16))}</text>`);
+    }
+    if (n.failPoint) {
+      parts.push(drawPackGlyph('alert', x + w - rightPad - 10, y + 6, 13, { color: 'var(--um-rose)', className: 'n-accent' }));
+    } else if (n.glyph) {
+      const gx = isDiamond ? x + w / 2 - 6 : x + w - rightPad - 10;
+      const gy = isDiamond ? y + 6 : y + (n.prim === 'cylinder' ? 12 : 7);
+      parts.push(`<g class="n-glyph">${drawPackGlyph(n.glyph, gx, gy, 13, { color: accent, className: n.accentGlyph ? 'n-accent' : '' })}</g>`);
+    }
+    if (!isDiamond && (P.tag || P.badge)) {
+      const tagMax = max - (P.bw ? P.bw + 6 : 0) - (n.glyph || n.failPoint ? 16 : 0);
+      if (P.tag) parts.push(`<text x="${r2(leftPad)}" y="${r2(ty + 9.5)}" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(fit(P.tag, 9.5, Math.max(24, tagMax)))}</text>`);
       if (P.badge) {
-        const bx = x + w - OP_CARD.padX - P.bw;
-        parts.push(`<rect x="${r2(bx)}" y="${r2(ty - 1)}" width="${P.bw}" height="13" rx="6.5" fill="var(--um-panel-2)" stroke="${accent}" stroke-width="1"/>`);
+        const bx = x + w - rightPad - P.bw - (n.glyph || n.failPoint ? 15 : 0);
+        parts.push(`<rect x="${r2(bx)}" y="${r2(ty - 1)}" width="${P.bw}" height="13" rx="6.5" fill="var(--um-panel-2)" stroke="${accent}" stroke-width="1"${n.badgeAccent ? ' class="n-accent"' : ''}/>`);
         parts.push(`<text x="${r2(bx + P.bw / 2)}" y="${r2(ty + 8.5)}" text-anchor="middle" class="badge-tx" fill="${accent}" style="font:700 8.5px var(--um-mono, monospace)">${esc(P.badge)}</text>`);
       }
       ty += OP_CARD.slh + 2;
     }
     P.ls.forEach((l, i) => {
-      parts.push(`<text x="${r2(x + OP_CARD.padX)}" y="${r2(ty + 11.5)}" class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 ${OP_CARD.px}px var(--um-sans, sans-serif)">${esc(fit(l, OP_CARD.px, max))}</text>`);
-      ty += OP_CARD.lh;
+      const tx = isDiamond ? x + w / 2 : leftPad;
+      const anchor = isDiamond ? ' text-anchor="middle"' : '';
+      parts.push(`<text x="${r2(tx)}" y="${r2(ty + 11.5)}"${anchor} class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 ${isDiamond ? 11 : OP_CARD.px}px var(--um-sans, sans-serif)">${esc(fit(l, isDiamond ? 11 : OP_CARD.px, max - (!isDiamond && !P.tag && !P.badge && (n.glyph || n.failPoint) ? 14 : 0)))}</text>`);
+      ty += isDiamond ? 14 : OP_CARD.lh;
     });
-    if (P.sub) parts.push(`<text x="${r2(x + OP_CARD.padX)}" y="${r2(ty + 10.5)}" class="c-sub" fill="var(--um-muted)" style="font:400 ${OP_CARD.sub}px var(--um-sans, sans-serif)">${esc(fit(P.sub, OP_CARD.sub, max))}</text>`);
+    if (P.sub) {
+      const sx = isDiamond ? x + w / 2 : leftPad;
+      parts.push(`<text x="${r2(sx)}" y="${r2(ty + 10.5)}"${isDiamond ? ' text-anchor="middle"' : ''} class="c-sub" fill="var(--um-muted)" style="font:400 ${OP_CARD.sub}px var(--um-sans, sans-serif)">${esc(fit(P.sub, OP_CARD.sub, max - (n.initials ? 24 : 0)))}</text>`);
+    }
+    if (n.initials) {
+      const ix = x + w - 18, iy = y + h - 14;
+      parts.push(`<circle cx="${r2(ix)}" cy="${r2(iy)}" r="9" fill="var(--um-panel-2)" stroke="${accent}" stroke-width="1.2"/>`);
+      parts.push(`<text x="${r2(ix)}" y="${r2(iy + 3)}" text-anchor="middle" fill="var(--um-text)" style="font:700 8px var(--um-mono, monospace)">${esc(n.initials)}</text>`);
+    }
     return `<g class="node ops-card" data-id="${esc(n.id)}" data-shape="ops-card" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">${parts.join('')}</g>`;
   },
 };
@@ -132,8 +346,12 @@ SHAPE['ops-card'].ports = (n, side, k = 1) => portsOn(SHAPE['ops-card'], n, side
 
 SHAPE['ops-group'] = {
   titleLh: 16,
-  frame: f => `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="8" fill="${f.fillVar || 'none'}" fill-opacity="${f.fillVar ? '0.28' : '0'}" stroke="${f.strokeVar || 'var(--um-border-2)'}"/>`
-    + brLines(labelOr(f.title, elName(f))).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="var(--um-text)" style="font:600 11.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 11.5, Math.max(24, f.w - 24)))}</text>`).join(''),
+  frame: f => {
+    const stroke = f.strokeVar || 'var(--um-border-2)';
+    const gSvg = f.glyph ? drawPackGlyph(f.glyph, f.x + f.w - 22, f.y + 7, 13, { color: stroke }) : '';
+    return `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="8" fill="${f.fillVar || 'none'}" fill-opacity="${f.fillVar ? '0.28' : '0'}" stroke="${stroke}"/>${gSvg}`
+      + brLines(labelOr(f.title, elName(f))).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="${f.overWip ? 'var(--um-rose)' : 'var(--um-text)'}" style="font:600 11.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 11.5, Math.max(24, f.w - 38)))}</text>`).join('');
+  },
 };
 
 function opEdits(defaultNode, defaultLine) {
@@ -159,13 +377,18 @@ function opEdits(defaultNode, defaultLine) {
   };
 }
 
-function opDrawBands(bands, turned, lineIndices = []) {
+function opDrawBands(bands, turned, sepLines = []) {
   if (!bands || !bands.length) return '';
+  const sepMap = new Map(sepLines.map(s => (typeof s === 'number' ? [s, { idx: s, label: 'Line of Visibility', dash: '6 4', tok: '--um-rose' }] : [s.idx, s])));
   return `<g class="ops-bands">${bands.map((b, i) => {
     const h = b.head;
     const cx = r2(h.x + h.w / 2), cy = r2(h.y + h.h / 2);
     const rot = turned ? '' : ` transform="rotate(-90 ${cx} ${cy})"`;
-    const sep = lineIndices.includes(i) ? `<path d="M${r2(b.x)} ${r2(b.y)}H${r2(b.x + b.w)}" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="6 4"/>` : '';
+    const sepSpec = sepMap.get(i);
+    const sep = sepSpec
+      ? `<path d="M${r2(b.x)} ${r2(b.y)}H${r2(b.x + b.w)}" stroke="var(${sepSpec.tok})" stroke-width="1.5" stroke-dasharray="${sepSpec.dash}"/>`
+        + (sepSpec.label ? `<rect x="${r2(b.x + b.w - 178)}" y="${r2(b.y - 8)}" width="166" height="15" rx="7.5" fill="var(--um-panel)" stroke="var(${sepSpec.tok})" stroke-width="1"/><text x="${r2(b.x + b.w - 95)}" y="${r2(b.y + 3)}" text-anchor="middle" fill="var(${sepSpec.tok})" style="font:700 8.5px var(--um-mono, monospace)">${esc(sepSpec.label)}</text>` : '')
+      : '';
     return `<rect x="${r2(b.x)}" y="${r2(b.y)}" width="${r2(b.w)}" height="${r2(b.h)}" rx="4" fill="var(--um-lane, var(--um-panel-2))" stroke="var(--um-border)" stroke-width="1"/>`
       + `<rect x="${r2(h.x)}" y="${r2(h.y)}" width="${r2(h.w)}" height="${r2(h.h)}" rx="3" fill="var(--um-panel-2)" stroke="var(--um-border)" stroke-width="1"/>`
       + `<text x="${cx}" y="${r2(cy + 3.5)}" text-anchor="middle" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)"${rot}>${esc(fit(labelOr(b.title, elName(b)), 10.5, turned ? h.w - 10 : h.h - 10))}</text>${sep}`;
@@ -181,7 +404,6 @@ const OP_SWIM_RULES = {
 };
 function opSwimGeo({ model, view, pos, memo }) {
   const I = opIdx(model), shown = [...new Set(OP_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
-  const shownSet = new Set(shown);
   const lanes = shown.filter(id => I.at.get(id).type === 'ops.Lane').map((id, i) => {
     const n = I.at.get(id);
     return { id, parent: null, order: Number.isFinite(OP_P(n).order) ? OP_P(n).order : i, title: elName(n) };
@@ -195,16 +417,25 @@ function opSwimGeo({ model, view, pos, memo }) {
     if (OP_P(n).lane && laneSet.has(OP_P(n).lane)) return OP_P(n).lane;
     return null;
   };
-  const basePos = Object.fromEntries(stepIds.map((id, i) => [id, EA_POS(pos, id) || [i, 0]]));
-  function EA_POS(p, id) { return OP_OBJ(p) && Array.isArray(p[id]) ? p[id] : null; }
+  const basePos = Object.fromEntries(stepIds.map((id, i) => [id, opPos(pos, id) || [i, 0]]));
+  function opPos(p, id) { return OP_OBJ(p) && Array.isArray(p[id]) ? p[id] : null; }
   const lanePos = lanes.length ? laneRows(basePos, laneOf, lanes) : basePos;
   const tokMap = { 'ops.Start': '--um-green', 'ops.End': '--um-rose', 'ops.Decision': '--um-amber', 'ops.HandoffGate': '--um-violet', 'ops.Step': '--um-cyan' };
+  const notaMap = {
+    'ops.Start': { prim: 'stadium', eventKind: 'start' },
+    'ops.End': { prim: 'stadium', eventKind: 'end' },
+    'ops.Decision': { prim: 'diamond', glyph: 'gate', accentGlyph: true },
+    'ops.HandoffGate': { prim: 'hex', glyph: 'gate', accentGlyph: true },
+    'ops.Step': { prim: null, glyph: 'process' },
+  };
   const nodes = stepIds.map(id => {
     const n = I.at.get(id), p = OP_P(n), tok = tokMap[n.type] || '--um-cyan', cr = lanePos[id] || [0, 0];
+    const nota = notaMap[n.type] || notaMap['ops.Step'];
     const d = {
       id, label: elName(n), type: n.type || 'ops.Step', k: 'backend', shape: 'ops-card',
+      prim: nota.prim, glyph: nota.glyph, eventKind: nota.eventKind, accentGlyph: !!nota.accentGlyph,
       tag: kindWord(n.type || 'ops.Step'), badge: p.sla ? String(p.sla) : '', sub: p.duration ? String(p.duration) : '',
-      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 10%, var(--um-panel))`,
+      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 11%, var(--um-panel))`,
       col: cr[0], row: cr[1], aria: `${opWord('Step', n)} ${elName(n)}`,
     };
     return { ...d, ...SHAPE['ops-card'].size(d) };
@@ -230,7 +461,8 @@ function opSwimGeo({ model, view, pos, memo }) {
     bounds = lb.bounds;
   }
   const legend = [
-    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Process step', 'Activity inside lane'),
+    opLeg('<circle cx="14" cy="8" r="6" fill="var(--um-green-f)" stroke="var(--um-green)" stroke-width="1.4"/><path d="M12 5L17 8L12 11Z" fill="var(--um-green)"/>', 'Start / End', 'Ring + play start, double-ring end'),
+    opLeg('<path d="M14 2L22 8L14 14L6 8Z" fill="var(--um-amber-f)" stroke="var(--um-amber)" stroke-width="1.4"/>', 'Decision / Gate', 'Branch diamond & handoff hex'),
     opLeg('<path d="M2 8H19" stroke="var(--um-muted)" stroke-width="1.4"/><path d="M18 4L25 8L18 12Z" fill="var(--um-muted)"/>', 'Handoff', 'Cross-functional transfer'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
@@ -276,6 +508,12 @@ registerDiagramType('ops.swimlane', {
     return [`${labelOr(v.title, v.id)}: a swimlane process of ${opPlural(ids.length, 'element')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Step', n)} ${elName(n)}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'state-transition',
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 450); },
+    interact: opM_focusInteract,
+    scrub: opM_forkJoinScrub,
+  },
   edits: opEdits('ops.Step', 'ops.Handoff'),
 });
 
@@ -289,6 +527,13 @@ const OP_BP_TIERS = [
   ['ops.BackstageAction', 3, 'Backstage', '--um-amber'],
   ['ops.SupportProcess', 4, 'Support Processes', '--um-violet'],
 ];
+const OP_BP_NOTA = {
+  'ops.Evidence': { prim: 'doc', glyph: 'artifact' },
+  'ops.CustomerAction': { prim: 'stadium', glyph: 'actor' },
+  'ops.FrontstageAction': { prim: null, glyph: 'stakeholder' },
+  'ops.BackstageAction': { prim: 'chamfer', glyph: 'auto', accentGlyph: true },
+  'ops.SupportProcess': { prim: 'cylinder', glyph: 'node' },
+};
 const OP_BP_RULES = {
   'blueprint-failpoint': 'fail points identify a mitigation or recovery path',
   'blueprint-layers': 'blueprint steps follow service blueprint tiers',
@@ -302,15 +547,17 @@ function opBlueprintGeo({ model, view, pos, memo }) {
     return hit ? hit : ['ops.FrontstageAction', 2, 'Frontstage (Onstage)', '--um-green'];
   };
   const lanes = OP_BP_TIERS.filter(([, , ,], idx) => shown.some(id => tierOf(id)[1] === idx))
-    .map(([t, idx, title]) => ({ id: `tier:${idx}`, parent: null, order: idx, title }));
+    .map(([, idx, title]) => ({ id: `tier:${idx}`, parent: null, order: idx, title }));
   const laneOf = id => `tier:${tierOf(id)[1]}`;
   const basePos = Object.fromEntries(shown.map((id, i) => [id, OP_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [i, 0]]));
   const lanePos = lanes.length ? laneRows(basePos, laneOf, lanes) : basePos;
   const nodes = shown.map(id => {
     const n = I.at.get(id), m = tierOf(id), p = OP_P(n), tok = m[3], cr = lanePos[id] || [0, 0];
+    const nota = OP_BP_NOTA[n.type] || OP_BP_NOTA['ops.FrontstageAction'];
     const d = {
       id, label: elName(n), type: n.type || 'ops.FrontstageAction', k: 'backend', shape: 'ops-card',
-      tag: m[2].toUpperCase(), badge: p.failPoint ? 'FAIL!' : p.duration || '',
+      prim: nota.prim, glyph: nota.glyph, accentGlyph: !!nota.accentGlyph, failPoint: !!p.failPoint,
+      tag: String(m[2]).toUpperCase(), badge: p.failPoint ? 'FAIL!' : p.duration || '',
       sub: p.touchpoint || p.system || '',
       strokeVar: `var(${p.failPoint ? '--um-rose' : tok})`, accentVar: `var(${p.failPoint ? '--um-rose' : tok})`,
       fillVar: `color-mix(in srgb, var(${p.failPoint ? '--um-rose' : tok}) 11%, var(--um-panel))`,
@@ -328,15 +575,21 @@ function opBlueprintGeo({ model, view, pos, memo }) {
       cut: 240, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(I.at.get(e.from) || { id: e.from })} to ${elName(I.at.get(e.to) || { id: e.to })}`,
     };
   });
-  const g = layoutTyped({ nodes, edges, direction: 'right', gap: 52, rgap: 52, labelGaps: true, repair: false, reroute: false }, memo);
-  const lb = lanes.length ? laneBands(g, lanes, laneOf, false, 52) : { bands: [], bounds: g.bounds };
+  const g = layoutTyped({ nodes, edges, direction: 'right', gap: 52, rgap: 56, labelGaps: true, repair: false, reroute: false }, memo);
+  const lb = lanes.length ? laneBands(g, lanes, laneOf, false, 56) : { bands: [], bounds: g.bounds };
   const titleById = new Map(lanes.map(l => [l.id, l.title]));
   const bands = lb.bands.map(b => ({ ...b, title: titleById.get(b.id) || b.id }));
-  const visLines = bands.map((b, i) => (b.id === 'tier:2' || b.id === 'tier:3' || b.id === 'tier:4' ? i : -1)).filter(i => i > 0);
+  const visLines = bands.map((b, i) => {
+    if (i === 0) return null;
+    if (b.id === 'tier:2') return { idx: i, label: 'Line of Interaction', dash: '4 3', tok: '--um-cyan' };
+    if (b.id === 'tier:3') return { idx: i, label: 'Line of Visibility', dash: '7 4', tok: '--um-rose' };
+    if (b.id === 'tier:4') return { idx: i, label: 'Line of Internal Interaction', dash: '2 3', tok: '--um-amber' };
+    return null;
+  }).filter(Boolean);
   const legend = [
-    opLeg('<path d="M2 8H26" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="4 2"/>', 'Line of Visibility', 'Separates frontstage from backstage/support'),
-    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-green-f)" stroke="var(--um-green)" stroke-width="1.4"/>', 'Frontstage', 'Visible customer interaction'),
-    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-amber-f)" stroke="var(--um-amber)" stroke-width="1.4"/>', 'Backstage', 'Internal action behind line of visibility'),
+    opLeg('<path d="M2 8H26" stroke="var(--um-cyan)" stroke-width="1.4" stroke-dasharray="4 3"/>', 'Line of Interaction', 'Customer to frontstage'),
+    opLeg('<path d="M2 8H26" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="6 3"/>', 'Line of Visibility', 'Frontstage to backstage'),
+    opLeg('<path d="M2 8H26" stroke="var(--um-amber)" stroke-width="1.4" stroke-dasharray="2 3"/>', 'Line of Internal Interaction', 'Backstage to support'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return opSnapGeo({ ...g, bounds: lb.bounds, map: false, legend, slots, order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)], opBands: { bands, turned: false, lines: visLines } }, opGridVal(model, view));
@@ -376,6 +629,34 @@ registerDiagramType('ops.service-blueprint', {
     const I = opIdx(model), ids = OP_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a service blueprint of ${opPlural(ids.length, 'touchpoint')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Frontstage Action', n)} ${elName(n)}.`; })].join('\n');
+  },
+  motion: {
+    archetype: 'state-transition',
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 460); },
+    interact: opM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = opM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const minX = Math.min(0, ...nodes.map(n => n.x || 0));
+      const spanX = Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset) { el.classList.remove('um-wave'); opM_sty(el, 'opacity', '1'); return; }
+        const p = n ? ((n.x || 0) - minX) / spanX : 0;
+        const f = opM_clamp01((u - p * 0.65) / 0.28);
+        el.classList.toggle('um-wave', Boolean(n && n.failPoint && u >= p * 0.65));
+        opM_sty(el, 'opacity', String(r2(0.24 + 0.76 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i];
+        const p = i / Math.max(1, edges.length);
+        const f = reset ? 1 : opM_clamp01((u - p * 0.6) / 0.3);
+        el.classList.toggle('um-wave', !reset && Boolean(e && e.type === 'ops.FailPoint' && u >= 0.3));
+        opM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
   },
   edits: opEdits('ops.FrontstageAction', 'ops.Interaction'),
 });
@@ -425,17 +706,18 @@ SHAPE['ops-gantt-bar'] = {
     const { x, y, w, h } = n;
     const col = n.critical ? 'var(--um-rose)' : 'var(--um-cyan)';
     if (n.milestone) {
-      const cx = x + w / 2, cy = y + h / 2, r = 9;
+      const d = PRIMITIVES.diamond().out({ x, y, w, h }, 0);
       return `<g class="node ops-gantt-bar" data-id="${esc(n.id)}" data-shape="ops-gantt-bar" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
-        + `<path d="M${r2(cx)} ${r2(cy - r)}L${r2(cx + r)} ${r2(cy)}L${r2(cx)} ${r2(cy + r)}L${r2(cx - r)} ${r2(cy)}Z" class="n-mask"/>`
-        + `<path d="M${r2(cx)} ${r2(cy - r)}L${r2(cx + r)} ${r2(cy)}L${r2(cx)} ${r2(cy + r)}L${r2(cx - r)} ${r2(cy)}Z" class="n-body" fill="color-mix(in srgb, ${col} 25%, var(--um-panel))" stroke="${col}" stroke-width="1.6"/>`
+        + `<path d="${d}" class="n-mask"/>`
+        + `<path d="${d}" class="n-body" fill="color-mix(in srgb, ${col} 25%, var(--um-panel))" stroke="${col}" stroke-width="1.6"/>`
+        + `<circle cx="${r2(x + w / 2)}" cy="${r2(y + h / 2)}" r="2.8" fill="${col}" class="n-accent"/>`
         + `</g>`;
     }
     const progW = n.progress > 0 ? Math.min(w, w * (n.progress / 100)) : 0;
     return `<g class="node ops-gantt-bar" data-id="${esc(n.id)}" data-shape="ops-gantt-bar" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="5" class="n-mask"/>`
-      + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="5" class="n-body" fill="color-mix(in srgb, ${col} 16%, var(--um-panel))" stroke="${col}" stroke-width="1.4"/>`
-      + (progW > 2 ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(progW)}" height="${r2(h)}" rx="5" fill="${col}" opacity="0.28"/>` : '')
+      + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="5" class="n-body" fill="color-mix(in srgb, ${col} 15%, var(--um-panel))" stroke="${col}" stroke-width="1.4"/>`
+      + (progW > 2 ? `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, progW - 2))}" height="${r2(h - 2)}" rx="4" fill="color-mix(in srgb, ${col} 32%, transparent)"/><path d="M${r2(x + progW)} ${r2(y + 2)}V${r2(y + h - 2)}" stroke="${col}" stroke-width="1.6" class="n-accent"/>` : `<rect x="${r2(x)}" y="${r2(y + 3)}" width="3" height="${r2(Math.max(4, h - 6))}" rx="1.5" fill="${col}" class="n-accent"/>`)
       + (w >= 44 ? `<text x="${r2(x + 8)}" y="${r2(y + h / 2 + 3.5)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(fit(elName(n), 10.5, w - 16))}</text>` : '')
       + `</g>`;
   },
@@ -464,8 +746,8 @@ function opGanttGeo({ model, view, pos }) {
   ordered.forEach((id, r) => {
     const n = I.at.get(id), p = OP_P(n), st = startOf(id), dur = durOf(id), ms = n.type === 'ops.Milestone' || dur === 0;
     const crit = p.critical === true || (!cpm.hasCycle && cpm.slack.get(id) === 0);
-    const x = padL + st * unitW - (ms ? 10 : 0);
-    const w = ms ? 20 : Math.max(24, dur * unitW);
+    const x = padL + st * unitW - (ms ? 12 : 0);
+    const w = ms ? 24 : Math.max(24, dur * unitW);
     const y = padT + r * rowH + (rowH - barH) / 2;
     nodes.push({
       id, label: elName(n), type: n.type || 'ops.Task', k: 'backend', shape: 'ops-gantt-bar',
@@ -519,9 +801,14 @@ registerDiagramType('ops.gantt', {
     const cols = [];
     for (let t = 0; t <= maxT; t++) {
       const x = r2(padL + t * unitW);
+      if (t % 7 === 5 && t + 1 <= maxT) {
+        cols.push(`<rect x="${x}" y="${padT - 12}" width="${r2(unitW * 2)}" height="${r2(totalH - padT)}" fill="var(--um-panel-2)" opacity="0.5"/>`);
+      }
       cols.push(`<path d="M${x} ${padT - 12}V${r2(totalH - 12)}" stroke="var(--um-border)" stroke-width="0.7" stroke-dasharray="2 3"/>`);
       if (t % Math.max(1, Math.ceil(maxT / 12)) === 0) cols.push(`<text x="${x}" y="${padT - 16}" text-anchor="middle" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">T${t}</text>`);
     }
+    const todayX = r2(padL + Math.min(maxT, Math.max(1, Math.round(maxT * 0.35))) * unitW);
+    cols.push(`<path d="M${todayX} ${padT - 12}V${r2(totalH - 12)}" stroke="var(--um-amber)" stroke-width="1.2" stroke-dasharray="4 3"/>`);
     const rows = rowLabels.map((l, i) => `<path d="M12 ${r2(padT + (i + 1) * rowH)}H${r2(padL + maxT * unitW + 20)}" stroke="var(--um-border)" stroke-width="0.6"/>`
       + `<text x="${l.x}" y="${l.y}" fill="${l.crit ? 'var(--um-rose)' : 'var(--um-text)'}" style="font:${l.crit ? 600 : 500} 11px var(--um-sans, sans-serif)">${esc(fit(l.text, 11, padL - 26))}</text>`).join('');
     return { under: `<g class="ops-gantt-grid">${cols.join('')}${rows}</g>`, over: '' };
@@ -551,22 +838,77 @@ registerDiagramType('ops.gantt', {
     return [`${labelOr(v.title, v.id)}: a Gantt schedule of ${opPlural(ids.length, 'item')} (total duration ${r2(cpm.projectEnd)}).`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Task', n)} ${elName(n)}: ES=${r2(cpm.es.get(id))}, EF=${r2(cpm.ef.get(id))}, slack=${r2(cpm.slack.get(id))}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'timeline-sweep',
+    controls: ['playhead'],
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 460); },
+    interact: opM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = opM_clamp01(t), reset = u >= 0.999;
+      const gt = geo && geo.gantt;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const xStart = gt ? gt.padL : 0, xSpan = gt ? Math.max(1, gt.maxT * gt.unitW) : 1;
+      const playX = xStart + u * xSpan;
+      if (gt) opM_setPlayhead(svg, playX, gt.padT - 12, gt.totalH - 12, !reset && u > 0.001);
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset || !n) {
+          opM_sty(el, 'opacity', '1');
+          opM_sty(el, 'transform', '');
+          opM_sty(el, 'transformOrigin', '');
+          return;
+        }
+        if (n.milestone) {
+          const hit = playX >= n.x;
+          opM_sty(el, 'opacity', hit ? '1' : '0.22');
+          opM_sty(el, 'transform', '');
+        } else {
+          const frac = opM_clamp01((playX - n.x) / Math.max(1, n.w));
+          opM_sty(el, 'opacity', String(r2(0.28 + 0.72 * (frac > 0 ? 1 : 0))));
+          opM_sty(el, 'transformOrigin', `${r2(n.x)}px ${r2(n.y + n.h / 2)}px`);
+          opM_sty(el, 'transform', `scaleX(${r2(0.08 + 0.92 * frac)})`);
+        }
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i], s = e && byId.get(e.from);
+        const f = reset ? 1 : s ? opM_clamp01((playX - (s.x + s.w * 0.5)) / 24) : u;
+        opM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: opEdits('ops.Task', 'ops.Dependency'),
 });
 
 /* ============================================================================
    27. ops.schedule-network — PERT / CPM Slack Calculation
    ============================================================================ */
+const OP_PERT_DIAMOND = PRIMITIVES.diamond({ ch: 0 });
 SHAPE['ops-pert'] = {
-  size: n => ({ w: Math.max(146, Math.ceil(textW(elName(n), 12) + 28)), h: 66 }),
-  out: boxOut(6),
+  size: n => {
+    if (n.milestone) return { w: Math.max(112, Math.ceil(textW(elName(n), 11) + 52)), h: 64 };
+    return { w: Math.max(148, Math.ceil(textW(elName(n), 12) + 32)), h: 66 };
+  },
+  out: (n, d = 0) => (n.milestone ? OP_PERT_DIAMOND.out(n, d) : boxOut(6)(n, d)),
   face: n => [n.y, n.y + n.h],
-  inset: () => 0,
+  inset: (n, s, t) => (n.milestone ? OP_PERT_DIAMOND.inset(n, s, t) : 0),
   draw(n) {
     const { x, y, w, h } = n, col = n.critical ? 'var(--um-rose)' : 'var(--um-cyan)';
+    if (n.milestone) {
+      const out = OP_PERT_DIAMOND.out(n, 0);
+      const inner = OP_PERT_DIAMOND.out({ x: x + 4, y: y + 4, w: w - 8, h: h - 8 }, 0);
+      return `<g class="node ops-pert" data-id="${esc(n.id)}" data-shape="ops-pert" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
+        + `<path d="${out}" class="n-mask"/>`
+        + `<path d="${out}" class="n-body" fill="color-mix(in srgb, ${col} 14%, var(--um-panel))" stroke="${col}"/>`
+        + `<path d="${inner}" fill="none" stroke="${col}" stroke-width="1" opacity="${n.critical ? '0.9' : '0.45'}" class="n-accent"/>`
+        + `<text x="${r2(x + w / 2)}" y="${r2(y + h / 2 + 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:700 11px var(--um-sans, sans-serif)">${esc(fit(elName(n), 11, w - 44))}</text>`
+        + `</g>`;
+    }
     const third = w / 3, r1 = y + 20, r2y = y + 46;
     return `<g class="node ops-pert" data-id="${esc(n.id)}" data-shape="ops-pert" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-mask"/>`
+      + (n.critical ? `<rect x="${r2(x - 2.5)}" y="${r2(y - 2.5)}" width="${r2(w + 5)}" height="${r2(h + 5)}" rx="8" fill="none" stroke="${col}" stroke-width="1.2" opacity="0.55" class="n-accent"/>` : `<rect x="${r2(x)}" y="${r2(y + 4)}" width="3" height="${r2(h - 8)}" rx="1.5" fill="${col}" class="n-accent"/>`)
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-body" fill="color-mix(in srgb, ${col} 9%, var(--um-panel))" stroke="${col}"/>`
       + `<path d="M${r2(x)} ${r2(r1)}H${r2(x + w)}M${r2(x)} ${r2(r2y)}H${r2(x + w)}M${r2(x + third)} ${r2(y)}V${r2(r1)}M${r2(x + 2 * third)} ${r2(y)}V${r2(r1)}M${r2(x + third)} ${r2(r2y)}V${r2(y + h)}M${r2(x + 2 * third)} ${r2(r2y)}V${r2(y + h)}" stroke="${col}" stroke-width="0.9"/>`
       + `<text x="${r2(x + third / 2)}" y="${r2(y + 13.5)}" text-anchor="middle" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${n.es}</text>`
@@ -597,8 +939,10 @@ function opPertGeo({ model, view, pos, memo }) {
   const P = id => (OP_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : [0, 0]);
   const nodes = shown.map(id => {
     const n = I.at.get(id), dur = opPertDur(n), slack = cpm.slack.get(id) ?? 0, crit = !cpm.hasCycle && slack === 0;
+    const ms = n.type === 'ops.StartMilestone' || n.type === 'ops.EndMilestone';
     const d = {
       id, label: elName(n), type: n.type || 'ops.Activity', k: 'backend', shape: 'ops-pert',
+      milestone: ms,
       es: r2(cpm.es.get(id) ?? 0), ef: r2(cpm.ef.get(id) ?? 0), ls: r2(cpm.ls.get(id) ?? 0), lf: r2(cpm.lf.get(id) ?? 0),
       dur, slack, critical: crit, col: P(id)[0], row: P(id)[1],
       aria: `${opWord('Activity', n)} ${elName(n)}: duration ${dur}, ES ${r2(cpm.es.get(id) ?? 0)}, EF ${r2(cpm.ef.get(id) ?? 0)}, slack ${slack}${crit ? ', critical' : ''}`,
@@ -620,6 +964,7 @@ function opPertGeo({ model, view, pos, memo }) {
   const legend = [
     opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/>', 'Critical path', 'Slack S:0 activities'),
     opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Float activity', 'Slack S > 0'),
+    opLeg('<path d="M14 2L22 8L14 14L6 8Z" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/>', 'Milestone', 'Start/End schedule diamond'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return opSnapGeo({ ...g, map: false, legend, slots, order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)] }, opGridVal(model, view));
@@ -666,6 +1011,95 @@ registerDiagramType('ops.schedule-network', {
     return [`${labelOr(v.title, v.id)}: a PERT/CPM network of ${opPlural(ids.length, 'activity')} (critical duration ${r2(cpm.projectEnd)}).`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Activity', n)} ${elName(n)}: ES=${r2(cpm.es.get(id))}, EF=${r2(cpm.ef.get(id))}, LS=${r2(cpm.ls.get(id))}, LF=${r2(cpm.lf.get(id))}, slack=${r2(cpm.slack.get(id))}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'timeline-sweep',
+    controls: ['critical-path'],
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 460); },
+    interact: opM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = opM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const projEnd = Math.max(1, ...nodes.map(n => n.ef || 0));
+      const curT = u * projEnd;
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset || !n) {
+          el.classList.remove('um-wave');
+          opM_sty(el, 'opacity', '1');
+          return;
+        }
+        const f = opM_clamp01((curT - (n.es || 0)) / Math.max(0.4, (n.dur || 1)));
+        const isCrit = n.slack === 0;
+        el.classList.toggle('um-wave', Boolean(isCrit && curT >= (n.es || 0) - 0.1));
+        opM_sty(el, 'opacity', String(r2(0.22 + (isCrit ? 0.78 : 0.62) * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i], s = e && byId.get(e.from), tg = e && byId.get(e.to);
+        if (reset) {
+          el.classList.remove('um-attack-edge');
+          opM_sty(el, 'opacity', '1');
+          return;
+        }
+        const isCrit = Boolean(s && tg && s.slack === 0 && tg.slack === 0);
+        const startT = s ? (s.ef || 0) : 0;
+        const f = opM_clamp01((curT - startT * 0.7) / Math.max(0.5, projEnd * 0.25));
+        el.classList.toggle('um-attack-edge', Boolean(isCrit && f > 0.1));
+        opM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+      });
+    },
+    simulate(svg, geo, on, opts) {
+      if (!svg) return null;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      if (!on) {
+        svg.querySelectorAll('.um-wave,.um-attack-edge').forEach(el => el.classList.remove('um-wave', 'um-attack-edge'));
+        svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => opM_sty(el, 'opacity', ''));
+        return null;
+      }
+      const anims = [];
+      const dur = Math.round(1600 / Math.max(0.25, (opts && opts.speed) || 1));
+      svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
+        const n = byId.get(el.getAttribute('data-id'));
+        const crit = Boolean(n && n.slack === 0);
+        el.classList.toggle('um-wave', crit);
+        opM_sty(el, 'opacity', crit ? '1' : '0.42');
+        if (crit && (!opts || !opts.still)) {
+          const a = opM_waapi(el, [{ opacity: 0.72 }, { opacity: 1 }, { opacity: 0.72 }], { duration: dur, delay: (i % 5) * 120, iterations: Infinity });
+          if (a) anims.push(a);
+        }
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i], s = e && byId.get(e.from), tg = e && byId.get(e.to);
+        const crit = Boolean(s && tg && s.slack === 0 && tg.slack === 0);
+        el.classList.toggle('um-attack-edge', crit);
+        opM_sty(el, 'opacity', crit ? '1' : '0.28');
+      });
+      return {
+        cancel() {
+          anims.forEach(a => a && a.cancel && a.cancel());
+          svg.querySelectorAll('.um-wave,.um-attack-edge').forEach(el => el.classList.remove('um-wave', 'um-attack-edge'));
+          svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => opM_sty(el, 'opacity', ''));
+        },
+      };
+    },
+    story(model, viewId) {
+      const I = opIdx(model);
+      const v = OP_ARR(model && model.views).find(x => x && x.id === viewId) || OP_ARR(model && model.views)[0];
+      const ids = OP_ARR(v && v.nodeIds).filter(id => I.at.has(id));
+      const edges = opEdgeList(model, v, I).filter(e => OP_OBJ(e) && ids.includes(e.from) && ids.includes(e.to));
+      const cpm = opSolveCpm(ids, edges, id => opPertDur(I.at.get(id)));
+      const crit = ids.filter(id => cpm.slack.get(id) === 0);
+      const floats = ids.filter(id => (cpm.slack.get(id) || 0) > 0);
+      const steps = [
+        crit.length ? { focus: crit, title: 'Critical Path (Slack = 0)', caption: `${opPlural(crit.length, 'zero-slack activity')} driving total duration ${r2(cpm.projectEnd)}.` } : null,
+        floats.length ? { focus: floats, title: 'Float / Slack Activities', caption: `${opPlural(floats.length, 'non-critical activity')} with positive schedule slack.` } : null,
+      ].filter(Boolean);
+      if (!steps.length) return null;
+      return { id: `${(v && v.id) || 'cpm'}-schedule`, title: `${labelOr(v && v.title, 'CPM Network')} — Critical Path`, steps };
+    },
+  },
   edits: opEdits('ops.Activity', 'ops.Precedence'),
 });
 
@@ -677,6 +1111,11 @@ const OP_KAN_RULES = {
   'kanban-wip': 'column card count must not exceed WIP limit',
   'kanban-blocked-reason': 'blocked cards specify a blockedReason',
 };
+function opKanInitials(name) {
+  if (!OP_HAS(name)) return '';
+  const parts = String(name).trim().split(/[\s_-]+/).filter(Boolean);
+  return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+}
 function opKanbanGeo({ model, view, pos }) {
   const I = opIdx(model), shown = [...new Set(OP_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
   const cols = shown.filter(id => I.at.get(id).type === 'ops.Column');
@@ -695,7 +1134,7 @@ function opKanbanGeo({ model, view, pos }) {
     const n = I.at.get(cid), target = n.parent && byCol.has(n.parent) ? n.parent : OP_P(n).column && byCol.has(OP_P(n).column) ? OP_P(n).column : colList[0];
     byCol.get(target).push(cid);
   });
-  const colW = 200, pad = 12, headH = 34, cardW = colW - 2 * pad, cardGap = 10, colGap = 20;
+  const colW = 208, pad = 12, headH = 34, cardW = colW - 2 * pad, cardGap = 10, colGap = 20;
   const nodes = [], families = [], order = [];
   let maxColH = 180;
   colList.forEach((colId, ci) => {
@@ -710,6 +1149,7 @@ function opKanbanGeo({ model, view, pos }) {
       const blocked = p.blocked === true, tok = blocked ? '--um-rose' : (OP_PRIO_TOK[prio] || '--um-cyan');
       const d = {
         id: cid, label: elName(n), type: n.type || 'ops.Card', k: 'backend', shape: 'ops-card',
+        prim: 'split', initials: opKanInitials(p.assignee), glyph: blocked ? 'alert' : null,
         tag: blocked ? 'BLOCKED' : prio.toUpperCase(),
         badge: p.points != null ? `${p.points}pt` : '',
         sub: blocked && OP_HAS(p.blockedReason) ? String(p.blockedReason) : OP_HAS(p.assignee) ? String(p.assignee) : '',
@@ -728,7 +1168,7 @@ function opKanbanGeo({ model, view, pos }) {
       families.push({
         id: colId, label: elName(cn),
         title: `${elName(cn)} (${list.length}${wip != null ? `/${wip}` : ''})${overWip ? ' WIP!' : ''}`,
-        nodeIds: list, shape: 'ops-group',
+        nodeIds: list, shape: 'ops-group', overWip, glyph: overWip ? 'alert' : null,
         strokeVar: overWip ? 'var(--um-rose)' : 'var(--um-border-2)',
         fillVar: overWip ? 'var(--um-rose-f)' : 'var(--um-panel-2)',
         x: fx, y: fy, w: colW, h: fh,
@@ -773,7 +1213,7 @@ registerDiagramType('ops.kanban', {
   },
   layout: opKanbanGeo,
   validate(model, view) {
-    const out = [], I = opIdx(model), shown = new Set(OP_ARR(view && view.nodeIds));
+    const out = [], shown = new Set(OP_ARR(view && view.nodeIds));
     const counts = new Map();
     OP_ARR(model && model.nodes).forEach((n, i) => {
       if (!OP_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
@@ -802,6 +1242,40 @@ registerDiagramType('ops.kanban', {
     return [`${labelOr(v.title, v.id)}: a Kanban board of ${opPlural(ids.length, 'item')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Card', n)} ${elName(n)}${OP_P(n).blocked ? ' [BLOCKED]' : ''}.`; })].join('\n');
   },
+  motion: {
+    archetype: 'loop-circulation',
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 420); },
+    interact: opM_focusInteract,
+    ambient(svg, geo, opts) {
+      if (!svg || (opts && opts.still)) return [];
+      const anims = [];
+      const speed = Math.max(0.25, (opts && opts.speed) || 1);
+      const byId = new Map(((geo && geo.nodes) || []).map(n => [n.id, n]));
+      svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (n && n.dashed) {
+          const a = opM_waapi(el, [{ opacity: 0.65 }, { opacity: 1 }, { opacity: 0.65 }], { duration: Math.round(1600 / speed), delay: (i % 4) * 180, iterations: Infinity });
+          if (a) anims.push(a);
+        }
+      });
+      return anims;
+    },
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = opM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset) { el.classList.remove('um-wave'); opM_sty(el, 'opacity', '1'); return; }
+        const col = n ? (n.col || 0) / maxCol : 0;
+        const f = opM_clamp01((u - col * 0.6) / 0.3);
+        el.classList.toggle('um-wave', Boolean(n && n.dashed && u > 0.2));
+        opM_sty(el, 'opacity', String(r2(0.25 + 0.75 * f)));
+      });
+    },
+  },
   edits: opEdits('ops.Card', 'ops.BlockedBy'),
 });
 
@@ -829,21 +1303,28 @@ function opProcGeo({ model, view, pos, memo }) {
       open.add(id);
       boxes.push({
         id, label: elName(n), title: `${elName(n)}${OP_P(n).gate ? ` [Gate: ${OP_P(n).gate}]` : ''}`,
-        nodeIds: children.get(id), shape: 'ops-group', strokeVar: 'var(--um-accent)', fillVar: 'var(--um-accent-f)',
+        nodeIds: children.get(id), shape: 'ops-group', glyph: 'gate', strokeVar: 'var(--um-accent)', fillVar: 'var(--um-accent-f)',
         aria: `Procedure stage ${elName(n)}`,
       });
     }
   });
   const P = id => (OP_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : [0, 0]);
+  let stepSeq = 1;
   const nodes = shown.filter(id => !open.has(id)).map(id => {
     const n = I.at.get(id), p = OP_P(n), gate = n.type === 'ops.Gate' || n.type === 'ops.Checkpoint';
     const tok = gate ? '--um-amber' : p.automated ? '--um-green' : '--um-cyan';
+    const numLabel = gate ? '' : (p.stepNumber ? String(p.stepNumber) : String(stepSeq++));
     const d = {
       id, label: elName(n), type: n.type || 'ops.Step', k: 'backend', shape: 'ops-card',
+      prim: gate ? 'octagon' : null,
+      stepNum: numLabel,
+      glyph: gate ? 'gate' : p.automated ? 'auto' : null,
+      accentGlyph: gate || !!p.automated,
+      badgeAccent: !!p.automated,
       tag: p.stepNumber ? `STEP ${p.stepNumber}` : kindWord(n.type || 'ops.Step').toUpperCase(),
       badge: p.automated ? 'AUTO' : p.duration ? String(p.duration) : '',
       sub: [p.owner, p.rollback ? `rollback: ${p.rollback}` : ''].filter(OP_HAS).join(' · '),
-      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 10%, var(--um-panel))`,
+      strokeVar: `var(${tok})`, accentVar: `var(${tok})`, fillVar: `color-mix(in srgb, var(${tok}) 11%, var(--um-panel))`,
       col: P(id)[0], row: P(id)[1], aria: `${opWord('Step', n)} ${elName(n)}`,
     };
     return { ...d, ...SHAPE['ops-card'].size(d) };
@@ -860,8 +1341,8 @@ function opProcGeo({ model, view, pos, memo }) {
   });
   const g = layoutTyped({ nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: view.direction === 'down' ? 'down' : 'right', gap: 50, rgap: 54, labelGaps: true, repair: false, reroute: false }, memo);
   const legend = [
-    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Procedure step', 'Standard operational step'),
-    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-amber-f)" stroke="var(--um-amber)" stroke-width="1.4"/>', 'Gate / Checkpoint', 'Approval or verification gate'),
+    opLeg('<rect x="3" y="2" width="22" height="12" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Procedure step', 'Numbered operational step'),
+    opLeg('<path d="M7 2H21L25 6V10L21 14H7L3 10V6Z" fill="var(--um-amber-f)" stroke="var(--um-amber)" stroke-width="1.4"/>', 'Gate / Checkpoint', 'Approval or verification gate'),
     opLeg('<path d="M2 8H19" stroke="var(--um-rose)" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M18 4L25 8L18 12Z" fill="var(--um-rose)"/>', 'Rollback', 'Recovery path on failure'),
   ];
   const slots = g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
@@ -891,7 +1372,7 @@ registerDiagramType('ops.procedure', {
   zoneOf: x => (!OP_OBJ(x) ? null : x.type === 'ops.Gate' ? 'last' : null),
   layout: opProcGeo,
   validate(model, view) {
-    const out = [], I = opIdx(model), shown = new Set(OP_ARR(view && view.nodeIds));
+    const out = [], shown = new Set(OP_ARR(view && view.nodeIds));
     const kids = new Map();
     OP_ARR(model && model.nodes).forEach(n => { if (OP_OBJ(n) && !isGone(n) && n.parent && shown.has(n.id)) kids.set(n.parent, (kids.get(n.parent) || 0) + 1); });
     OP_ARR(model && model.nodes).forEach((n, i) => {
@@ -911,6 +1392,23 @@ registerDiagramType('ops.procedure', {
     const I = opIdx(model), ids = OP_ARR(v.nodeIds).filter(id => I.at.has(id));
     return [`${labelOr(v.title, v.id)}: a procedure framework of ${opPlural(ids.length, 'element')}.`,
       ...ids.map(id => { const n = I.at.get(id); return `${opWord('Step', n)} ${elName(n)}.`; })].join('\n');
+  },
+  motion: {
+    archetype: 'state-transition',
+    enter(svg, _geo, opts) { return opM_enter(svg, opts, 450); },
+    interact: opM_focusInteract,
+    scrub(svg, geo, t) {
+      opM_forkJoinScrub(svg, geo, t);
+      if (!svg) return;
+      const u = opM_clamp01(t), reset = u >= 0.999;
+      const byId = new Map(((geo && geo.nodes) || []).map(n => [n.id, n]));
+      if (!reset) {
+        svg.querySelectorAll('.node[data-id]').forEach(el => {
+          const n = byId.get(el.getAttribute('data-id'));
+          if (n && (n.type === 'ops.Gate' || n.type === 'ops.Checkpoint')) el.classList.add('um-wave');
+        });
+      }
+    },
   },
   edits: opEdits('ops.Step', 'ops.Next'),
 });

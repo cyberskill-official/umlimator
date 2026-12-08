@@ -3,16 +3,22 @@
 Standard library only (+ optional ffmpeg for MP4/WebM with graceful APNG/frame-bundle fallback).
 Python 3.9+ compatible.
 """
+import base64
+import hashlib
 import html
+import http.client
 import io
 import json
 import os
 import re
 import shutil
+import socket
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.parse
 import zipfile
 import zlib
@@ -67,27 +73,287 @@ def _png_size(png_bytes):
     return 1280, 720
 
 
-def _capture_story_frames(cli, page, story_id, steps, w, h, scale, theme, tmp_dir):
+class _CDPClient:
+    """Minimal pure-Python stdlib RFC-6455 WebSocket + Chrome DevTools Protocol client."""
+
+    def __init__(self, host, port, ws_path, timeout=15.0):
+        self.sock = socket.create_connection((host, port), timeout=timeout)
+        self.sock.settimeout(timeout)
+        self._buf = bytearray()
+        self._seq = 0
+        key = base64.b64encode(os.urandom(16)).decode("ascii")
+        req = (
+            "GET {} HTTP/1.1\r\n"
+            "Host: {}:{}\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            "Sec-WebSocket-Key: {}\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        ).format(ws_path, host, port, key).encode("ascii")
+        self.sock.sendall(req)
+        while b"\r\n\r\n" not in self._buf:
+            chunk = self.sock.recv(4096)
+            if not chunk:
+                raise OSError("CDP WebSocket handshake closed")
+            self._buf.extend(chunk)
+        end = bytes(self._buf).index(b"\r\n\r\n") + 4
+        hdr = bytes(self._buf[:end]).decode("latin-1")
+        del self._buf[:end]
+        if " 101 " not in hdr.split("\r\n", 1)[0]:
+            raise OSError("CDP WebSocket upgrade failed: " + hdr.split("\r\n", 1)[0])
+
+    def _read_exact(self, n):
+        while len(self._buf) < n:
+            chunk = self.sock.recv(max(4096, n - len(self._buf)))
+            if not chunk:
+                raise EOFError("CDP socket closed")
+            self._buf.extend(chunk)
+        out = bytes(self._buf[:n])
+        del self._buf[:n]
+        return out
+
+    def _send_frame(self, opcode, payload):
+        mask = os.urandom(4)
+        n = len(payload)
+        hdr = bytearray([0x80 | opcode])
+        if n < 126:
+            hdr.append(0x80 | n)
+        elif n < 65536:
+            hdr.append(0x80 | 126)
+            hdr.extend(struct.pack(">H", n))
+        else:
+            hdr.append(0x80 | 127)
+            hdr.extend(struct.pack(">Q", n))
+        hdr.extend(mask)
+        masked = bytes(b ^ mask[i & 3] for i, b in enumerate(payload))
+        self.sock.sendall(bytes(hdr) + masked)
+
+    def _recv_message(self):
+        chunks = []
+        while True:
+            b0, b1 = self._read_exact(2)
+            fin = bool(b0 & 0x80)
+            op = b0 & 0x0F
+            ln = b1 & 0x7F
+            if ln == 126:
+                (ln,) = struct.unpack(">H", self._read_exact(2))
+            elif ln == 127:
+                (ln,) = struct.unpack(">Q", self._read_exact(8))
+            if b1 & 0x80:
+                mask = self._read_exact(4)
+                raw = self._read_exact(ln)
+                data = bytes(b ^ mask[i & 3] for i, b in enumerate(raw))
+            else:
+                data = self._read_exact(ln)
+            if op == 0x8:
+                raise EOFError("CDP closed")
+            if op == 0x9:
+                self._send_frame(0xA, data)
+                continue
+            if op == 0xA:
+                continue
+            chunks.append(data)
+            if fin:
+                return b"".join(chunks).decode("utf-8")
+
+    def call(self, method, params=None):
+        self._seq += 1
+        cid = self._seq
+        msg = json.dumps({"id": cid, "method": method, "params": params or {}}).encode("utf-8")
+        self._send_frame(0x1, msg)
+        while True:
+            raw = self._recv_message()
+            obj = json.loads(raw)
+            if obj.get("id") == cid:
+                if "error" in obj:
+                    raise RuntimeError("CDP error on {}: {}".format(method, obj["error"]))
+                return obj.get("result", {})
+
+    def close(self):
+        try:
+            self._send_frame(0x8, b"")
+        except Exception:
+            pass
+        try:
+            self.sock.close()
+        except Exception:
+            pass
+
+
+def _http_get_local_json(port, path):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10.0)
+    try:
+        conn.request("GET", path, headers={"Host": "127.0.0.1:{}".format(port), "Connection": "close"})
+        resp = conn.getresponse()
+        body = resp.read()
+        if resp.status < 200 or resp.status >= 300:
+            raise OSError("Bad HTTP status {} from CDP".format(resp.status))
+        return json.loads(body.decode("utf-8"))
+    finally:
+        conn.close()
+
+
+def _capture_smooth_cdp(b, page, story_id, steps, w, h, scale, theme, fps, tmp_dir, cli):
+    prof = tempfile.mkdtemp(prefix="um_cdp_")
+    proc = None
+    cdp = None
+    try:
+        cmd = [
+            b, "--headless", "--disable-gpu", "--hide-scrollbars",
+            "--user-data-dir={}".format(prof), "--no-first-run", "--no-default-browser-check",
+            "--use-mock-keychain", "--password-store=basic",
+            "--remote-debugging-port=0",
+            "--window-size={},{}".format(w, h),
+            "--force-device-scale-factor={}".format(scale),
+            "about:blank",
+        ]
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        port_holder = []
+
+        def _read_stderr():
+            try:
+                for raw in iter(proc.stderr.readline, b""):
+                    line = raw.decode("utf-8", errors="replace")
+                    m = re.search(r"ws://127\.0\.0\.1:(\d+)", line)
+                    if m and not port_holder:
+                        port_holder.append(int(m.group(1)))
+            except Exception:
+                pass
+
+        t = threading.Thread(target=_read_stderr, daemon=True)
+        t.start()
+        deadline = time.monotonic() + 10.0
+        cdp_port = None
+        active_file = Path(prof) / "DevToolsActivePort"
+        while time.monotonic() < deadline:
+            if port_holder:
+                cdp_port = port_holder[0]
+                break
+            if active_file.is_file():
+                lines = active_file.read_text(encoding="utf-8", errors="replace").splitlines()
+                if lines and lines[0].strip().isdigit():
+                    cdp_port = int(lines[0].strip())
+                    break
+            if proc.poll() is not None:
+                raise RuntimeError("Chrome exited prematurely")
+            time.sleep(0.04)
+        if not cdp_port:
+            raise TimeoutError("Timed out waiting for Chrome DevTools port")
+
+        targets = _http_get_local_json(cdp_port, "/json/list")
+        page_target = next((x for x in targets if x.get("type") == "page" and x.get("webSocketDebuggerUrl")), None)
+        if not page_target:
+            page_target = next((x for x in targets if x.get("webSocketDebuggerUrl")), None)
+        if not page_target:
+            raise RuntimeError("No CDP page target found")
+        ws_url = urllib.parse.urlparse(page_target["webSocketDebuggerUrl"])
+        cdp = _CDPClient("127.0.0.1", ws_url.port or cdp_port, ws_url.path)
+        cdp.call("Page.enable")
+        cdp.call("Runtime.enable")
+
+        frames = []
+        delays = []
+        for n, step in enumerate(steps, 1):
+            ms = cli.step_ms(step.get("duration"))
+            k = max(2, round(ms * fps / 1000))
+            frag = "#shot=1&smooth=1&at=0&theme={}&story={}&step={}".format(
+                urllib.parse.quote(str(theme), safe=""),
+                urllib.parse.quote(str(story_id), safe=""),
+                n,
+            )
+            want_view = json.dumps(step.get("view") if isinstance(step, dict) and isinstance(step.get("view"), str) else None)
+            want_story = json.dumps(str(story_id))
+            want_step = n - 1
+            if n > 1:
+                cdp.call("Page.navigate", {"url": "about:blank"})
+            cdp.call("Page.navigate", {"url": page.as_uri() + frag})
+            wait_end = time.monotonic() + 10.0
+            ready = False
+            poll_expr = (
+                "(() => {"
+                " const h = document.querySelector('.umlimator');"
+                " const m = window.umlimatorMap;"
+                " const st = m && m.state;"
+                " const wantView = " + want_view + ";"
+                " return document.readyState === 'complete'"
+                " && typeof window.__umSeek === 'function'"
+                " && !!(h && h.shadowRoot && h.shadowRoot.querySelector('svg.map-svg'))"
+                " && !!(st && st.story && st.story.id === " + want_story + " && st.story.step === " + str(want_step) + " && !st.navigating && (!wantView || st.view === wantView));"
+                "})()"
+            )
+            while time.monotonic() < wait_end:
+                ev = cdp.call("Runtime.evaluate", {
+                    "expression": poll_expr,
+                    "returnByValue": True,
+                })
+                if ev.get("result", {}).get("value") is True:
+                    ready = True
+                    break
+                time.sleep(0.03)
+            if not ready:
+                raise TimeoutError("Timed out waiting for smooth page ready")
+
+            for i in range(k):
+                at = i / (k - 1)
+                cdp.call("Runtime.evaluate", {
+                    "expression": "new Promise(r => { if (window.__umSeek) window.__umSeek(" + "{:.6f}".format(at) + "); requestAnimationFrame(() => requestAnimationFrame(r)); })",
+                    "awaitPromise": True,
+                    "returnByValue": True,
+                })
+                shot = cdp.call("Page.captureScreenshot", {"format": "png"})
+                png_bytes = base64.b64decode(shot["data"])
+                png = Path(tmp_dir) / ("frame_{:04d}.png".format(len(frames)))
+                png.write_bytes(png_bytes)
+                frames.append(png)
+                delays.append(ms * (i + 1) // k - ms * i // k)
+        return frames, delays
+    finally:
+        if cdp is not None:
+            cdp.close()
+        if proc is not None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=3)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        shutil.rmtree(prof, ignore_errors=True)
+
+
+def _capture_story_frames(cli, page, story_id, steps, w, h, scale, theme, tmp_dir, fps=30, smooth=False):
     b = cli.chrome()
+    if smooth:
+        try:
+            return _capture_smooth_cdp(b, page, story_id, steps, w, h, scale, theme, fps, tmp_dir, cli)
+        except Exception:
+            for stale in Path(tmp_dir).glob("frame_*.png"):
+                stale.unlink(missing_ok=True)
     frames = []
     delays = []
     for n, step in enumerate(steps, 1):
         ms = cli.step_ms(step.get("duration"))
-        tour = step.get("tour")
-        k = max(1, min(6, 2 * len(tour if isinstance(tour, list) else []) - 1))
+        if smooth:
+            k = max(2, round(ms * fps / 1000))
+        else:
+            tour = step.get("tour")
+            k = max(1, min(6, 2 * len(tour if isinstance(tour, list) else []) - 1))
         for i in range(k):
             png = Path(tmp_dir) / ("frame_{:04d}.png".format(len(frames)))
-            frag = "#shot=1&theme={}&story={}&step={}".format(
+            frag = "#shot=1{}&theme={}&story={}&step={}".format(
+                "&smooth=1" if smooth else "",
                 urllib.parse.quote(str(theme), safe=""),
                 urllib.parse.quote(str(story_id), safe=""),
                 n,
             )
             if k > 1:
                 frag += "&at={:.4f}".format(i / (k - 1))
+            extra_flags = [] if smooth else ["--force-prefers-reduced-motion"]
             cli.headless(
                 b,
                 "--virtual-time-budget=8000",
-                "--force-prefers-reduced-motion",
+                *extra_flags,
                 "--window-size={},{}".format(w, h),
                 "--force-device-scale-factor={}".format(scale),
                 "--screenshot={}".format(png),
@@ -104,7 +370,7 @@ def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir
     concat_file = Path(tmp_dir) / "concat.txt"
     lines = []
     for f, ms in zip(frames, delays):
-        dur = max(0.05, ms / 1000.0)
+        dur = max(0.01, ms / 1000.0)
         p_escaped = str(f.resolve()).replace("'", "'\\''")
         lines.append("file '{}'".format(p_escaped))
         lines.append("duration {:.4f}".format(dur))
@@ -152,8 +418,9 @@ def record_video(cli, a, page, story, fmt):
     steps = story["steps"]
     w, h = a.size
     fps = getattr(a, "fps", 30) or 30
+    smooth = bool(getattr(a, "smooth", False))
     with tempfile.TemporaryDirectory() as tmp:
-        frames, delays = _capture_story_frames(cli, page, a.story, steps, w, h, a.scale, a.theme, tmp)
+        frames, delays = _capture_story_frames(cli, page, a.story, steps, w, h, a.scale, a.theme, tmp, fps=fps, smooth=smooth)
         if fmt == "apng":
             cli.apng(frames, delays, a.out)
             return {"story": a.story, "format": "apng", "frames": len(frames), "out": a.out, "bytes": Path(a.out).stat().st_size}
@@ -175,7 +442,8 @@ def record_video(cli, a, page, story, fmt):
                 }
 
         # Graceful APNG + frame-bundle fallback when ffmpeg is missing or encoder unavailable
-        fallback_png = Path(a.out).with_suffix(".png")
+        out_p = Path(a.out)
+        fallback_png = out_p.with_suffix(".apng.png") if out_p.suffix.lower() == ".png" else out_p.with_suffix(".png")
         cli.apng(frames, delays, str(fallback_png))
         apng_bytes = fallback_png.read_bytes()
         _write_frame_bundle(cli, frames, delays, apng_bytes, a.out, fmt)

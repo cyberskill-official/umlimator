@@ -1,6 +1,6 @@
 # Typed diagrams
 
-`umlimator/all` draws 85 diagram types across 79 type pages in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
+`umlimator/all` draws 88 diagram types across 82 type pages (12 unified domains, plus the `strat.loop-venn-pyramid` compatibility alias) in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
 
 ## umlimator/all
 
@@ -125,7 +125,30 @@ against the profiles applied to the element's packages ([profile diagram](../typ
 ## Modular packs and registry {#modular-packs-and-registry}
 
 ```ts
-function registerDiagramType(name: string, def?: Record<string, unknown>): Record<string, unknown>;
+type MotionArchetype =
+  | 'packet-flow'
+  | 'sequence-cascade'
+  | 'state-transition'
+  | 'timeline-sweep'
+  | 'loop-circulation'
+  | 'data-morph'
+  | 'hierarchy-unfold'
+  | 'topology-pulse';
+interface DiagramTypeMotion {
+  archetype?: MotionArchetype;
+  controls?: string[];
+  enter?: (svg: SVGElement, geo: Geometry, options?: Record<string, unknown>) => unknown;
+  ambient?: (svg: SVGElement, geo: Geometry, options?: Record<string, unknown>) => unknown;
+  interact?: (svg: SVGElement, geo: Geometry, targetId: string, active: boolean) => void;
+  simulate?: (svg: SVGElement, geo: Geometry, state: Record<string, unknown>) => void;
+  scrub?: (svg: SVGElement, geo: Geometry, t: number) => void;
+  story?: (model: MapModel, viewId: string) => Story | Story[] | null;
+}
+interface DiagramTypeDef {
+  motion?: DiagramTypeMotion;
+  [key: string]: unknown;
+}
+function registerDiagramType(name: string, def?: DiagramTypeDef): DiagramTypeDef;
 function diagramOf(view: { diagram?: string } | null | undefined): Record<string, unknown> | null;
 function loadDiagramPack(diagramType: string): Promise<unknown>;
 function loadSubsystem(kind: 'layout' | 'map' | 'analysis' | 'canvas' | 'page' | 'io' | 'sync' | `packs/${string}` | (string & {})): Promise<unknown>;

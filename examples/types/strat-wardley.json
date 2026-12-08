@@ -27,6 +27,7 @@
    "label": "Shop API",
    "props": {
     "evolution": 0.64,
+    "evolveTo": 0.85,
     "visibility": 0.55,
     "inertia": true
    }

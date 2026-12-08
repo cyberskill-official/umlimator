@@ -1,18 +1,18 @@
 ---
-title: "Physical database schema"
-description: "Physical SQL tables, columns, indexes, constraints and foreign keys: one example that shows all it draws, live, how to write it, and what is drawn and left out."
+title: "Physical SQL database schema"
+description: "Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual & logical ER for Crow's Foot modeling): one example that shows all it draws, live, how to write it, and what is drawn and left out."
 aside: false
 pageClass: gallery-page
 ---
 
 <!-- Written by tools/gallery.mjs from the models, tools/gallery.json, tools/types.json, tools/types.md and docs/diagrams/conformance/: edit those, not this file. -->
 
-# Physical database schema
+# Physical SQL database schema
 
-<p class="ex-lead">Physical SQL tables, columns, indexes, constraints and foreign keys. A physical PostgreSQL schema for customers and orders with primary keys, unique btree indexes and typed foreign-key references. The page below opens on it, <a href="/umlimator/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual &amp; logical ER for Crow's Foot modeling). A physical PostgreSQL DDL schema for customers and orders with primary keys, unique btree indexes and row-level typed foreign-key references (distinct from conceptual &amp; logical <code>er</code> modeling). The page below opens on it, <a href="/umlimator/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-db-schema.html" title="Physical database schema, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-db-schema.html" target="_self">Open full screen<span class="visually-hidden"> (Physical DB schema)</span></a><a href="/umlimator/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical DB schema)</span></a><a href="/umlimator/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical DB schema)</span></a></div>
+<div class="ex-frame"><iframe src="/umlimator/examples/types/data-db-schema.html" title="Physical SQL database schema, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/umlimator/examples/types/data-db-schema.html" target="_self">Open full screen<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical SQL schema)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -45,7 +45,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
-A view of a schema version 2 or 3 model whose `diagram` is `"data.db-schema"` is a physical database schema. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data` (or loaded on demand via `loadDiagramPack('data.db-schema')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/data-db-schema.json`](../../examples/types/data-db-schema.json).
+A view of a schema version 2 or 3 model whose `diagram` is `"data.db-schema"` is a **physical SQL database schema** (SQL datatypes, `NOT NULL` / `UNIQUE` / `INDEX` markers, and row-level FK column ports). For conceptual & logical Crow's Foot / IDEF1X entity-relationship modeling, see [`er`](./er.md#conformance). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data` (or loaded on demand via `loadDiagramPack('data.db-schema')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/data-db-schema.json`](../../examples/types/data-db-schema.json).
 
 ### The subset
 

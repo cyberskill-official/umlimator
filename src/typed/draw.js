@@ -1,7 +1,7 @@
 import { TYPED, kindWord } from '../core/registry.js';
 import { brLines, esc, fit, textW, widest } from '../core/text.js';
 import { trimLine } from '../draw/lines.js';
-import { SHAPE, boxOut, drawnPts, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, drawnPts, num, portsOn, r2 } from '../draw/shapes.js';
 import { hasKey } from '../map/kinds.js';
 import { isGone } from '../core/model.js';
 
@@ -222,4 +222,443 @@ function liveOf(ids, gone, kids = () => [], seen = new Set()) { const out = [];
   for (const id of ids) { if (seen.has(id)) continue; seen.add(id); if (gone(id)) out.push(...liveOf(kids(id), gone, kids, seen)); else out.push(id); }
   return out; }
 
-export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid };
+const tdClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const tdBox = (n, d = 0) => {
+  const dd = Number.isFinite(d) ? d : 0;
+  const x0 = num(n && n.x), y0 = num(n && n.y);
+  const w0 = Math.max(1, num(n && n.w)), h0 = Math.max(1, num(n && n.h));
+  return { x: x0 - dd, y: y0 - dd, w: Math.max(1, w0 + 2 * dd), h: Math.max(1, h0 + 2 * dd) };
+};
+const tdNorm = n => (n && typeof n === 'object' ? { ...n, ...tdBox(n, 0) } : tdBox(n, 0));
+function tdRrect(x, y, w, h, r) {
+  const [a, b, c, d] = Array.isArray(r) ? r : [r, r, r, r];
+  const mx = Math.min(w / 2, h / 2);
+  const ra = tdClamp(a, 0, mx), rb = tdClamp(b, 0, mx), rc = tdClamp(c, 0, mx), rd = tdClamp(d, 0, mx);
+  const A = (q, X, Y) => (q > 0 ? `A${r2(q)} ${r2(q)} 0 0 1 ${r2(X)} ${r2(Y)}` : '');
+  return `M${r2(x + ra)} ${r2(y)}H${r2(x + w - rb)}${A(rb, x + w, y + rb)}V${r2(y + h - rc)}${A(rc, x + w - rc, y + h)}H${r2(x + rd)}${A(rd, x, y + h - rd)}V${r2(y + ra)}${A(ra, x + ra, y)}Z`;
+}
+const tdCornerIn = (r, t, a, b) => (t < a + r ? r - Math.sqrt(Math.max(0, r * r - (a + r - t) ** 2)) : t > b - r ? r - Math.sqrt(Math.max(0, r * r - (t - b + r) ** 2)) : 0);
+const tdRectIn = (n, s, t, r) => (s === 'L' || s === 'R' ? tdCornerIn(r, t, n.y, n.y + n.h) : tdCornerIn(r, t, n.x, n.x + n.w));
+const tdEllIn = (e, u, r) => (r > 0 ? e * (1 - Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(u) / r) ** 2))) : 0);
+function tdPrim(spec) {
+  const out = (n, d = 0) => spec.out(tdBox(n, d), Number.isFinite(d) ? d : 0);
+  const inset = (n, side, t) => spec.inset(tdNorm(n), side, num(t));
+  const face = n => spec.face(tdNorm(n));
+  const base = {
+    out,
+    inset,
+    face,
+    ...(spec.det ? { det: (n, stroke, fill, opts) => spec.det(tdNorm(n), stroke, fill, opts) } : {}),
+  };
+  const ports = (n, side, k = 1, S = base) => portsOn(S, tdNorm(n), side, k);
+  return Object.freeze({ ...base, ports });
+}
+
+const PRIMITIVES = Object.freeze({
+  chamferRect: (opts = {}) => {
+    const cSpec = opts.corners ?? 'tr';
+    const has = k => cSpec === 'all' || (Array.isArray(cSpec) ? cSpec.includes(k) : cSpec === k);
+    const tl = has('tl'), tr = has('tr'), br = has('br'), bl = has('bl');
+    const chOf = (w, h) => tdClamp(num(opts.ch ?? 10), 0, Math.min(w, h) / 2);
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const c = chOf(w, h);
+        const pts = [
+          [x + (tl ? c : 0), y], [x + w - (tr ? c : 0), y],
+          ...(tr ? [[x + w, y + c]] : []),
+          [x + w, y + h - (br ? c : 0)],
+          ...(br ? [[x + w - c, y + h]] : []),
+          [x + (bl ? c : 0), y + h],
+          ...(bl ? [[x, y + h - c]] : []),
+          [x, y + (tl ? c : 0)],
+        ];
+        return 'M' + pts.map(([px, py]) => `${r2(px)} ${r2(py)}`).join('L') + 'Z';
+      },
+      inset({ x, y, w, h }, side, t) {
+        const c = chOf(w, h);
+        if (!c) return 0;
+        if (side === 'L') return tl && t < y + c ? Math.max(0, y + c - t) : bl && t > y + h - c ? Math.max(0, t - (y + h - c)) : 0;
+        if (side === 'R') return tr && t < y + c ? Math.max(0, y + c - t) : br && t > y + h - c ? Math.max(0, t - (y + h - c)) : 0;
+        if (side === 'T') return tl && t < x + c ? Math.max(0, x + c - t) : tr && t > x + w - c ? Math.max(0, t - (x + w - c)) : 0;
+        return bl && t < x + c ? Math.max(0, x + c - t) : br && t > x + w - c ? Math.max(0, t - (x + w - c)) : 0;
+      },
+      face: ({ y, h }) => [y, y + h],
+    });
+  },
+  bevelOctagon: (opts = {}) => PRIMITIVES.chamferRect({ ch: opts.ch ?? 12, corners: 'all' }),
+  elongatedHex: (opts = {}) => {
+    const ptOf = (w, h) => tdClamp(num(opts.point ?? Math.min(16, h * 0.34)), 2, Math.max(2, w / 2 - 1));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const p = ptOf(w, h);
+        return `M${r2(x + p)} ${r2(y)}H${r2(x + w - p)}L${r2(x + w)} ${r2(y + h / 2)}L${r2(x + w - p)} ${r2(y + h)}H${r2(x + p)}L${r2(x)} ${r2(y + h / 2)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const p = ptOf(w, h);
+        if (side === 'L' || side === 'R') return p * Math.min(1, Math.abs(t - y - h / 2) / (h / 2));
+        const a = x + p, b = x + w - p;
+        return t < a ? (a - t) * (h / 2) / p : t > b ? (t - b) * (h / 2) / p : 0;
+      },
+      face: ({ y, h }) => [y, y + h],
+    });
+  },
+  splitBottomRound: (opts = {}) => {
+    const rxOf = (w, h) => tdClamp(num(opts.rx ?? 12), 2, Math.min(w / 2, h));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        return tdRrect(x, y, w, h, [0, 0, rxOf(w, h), rxOf(w, h)]);
+      },
+      inset({ x, y, w, h }, side, t) {
+        const r = rxOf(w, h);
+        if (side === 'T') return 0;
+        if (side === 'B') return tdCornerIn(r, t, x, x + w);
+        return t > y + h - r ? tdCornerIn(r, t, -1e6, y + h) : 0;
+      },
+      face: ({ y, h }) => [y, y + h],
+    });
+  },
+  stadium: () => tdPrim({
+    out: ({ x, y, w, h }) => tdRrect(x, y, w, h, Math.min(w, h) / 2),
+    inset: (n, side, t) => tdRectIn(n, side, t, Math.min(n.w, n.h) / 2),
+    face: ({ y, h }) => [y, y + h],
+  }),
+  chevron: (opts = {}) => {
+    const tipOf = (w, h) => tdClamp(num(opts.tip ?? Math.min(16, h * 0.35, w * 0.25)), 2, Math.max(2, w / 2 - 1));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const p = tipOf(w, h);
+        return `M${r2(x)} ${r2(y)}H${r2(x + w - p)}L${r2(x + w)} ${r2(y + h / 2)}L${r2(x + w - p)} ${r2(y + h)}H${r2(x)}L${r2(x + p)} ${r2(y + h / 2)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const p = tipOf(w, h);
+        if (side === 'L') return p * Math.max(0, 1 - Math.abs(t - y - h / 2) / (h / 2));
+        if (side === 'R') return p * Math.min(1, Math.abs(t - y - h / 2) / (h / 2));
+        return t > x + w - p ? (t - (x + w - p)) * (h / 2) / p : 0;
+      },
+      face: ({ y, h }) => [y, y + h],
+    });
+  },
+  foldedDoc: (opts = {}) => {
+    const foldOf = (w, h) => tdClamp(num(opts.fold ?? 12), 4, Math.min(w / 2, h / 2));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const f = foldOf(w, h), r = Math.min(4, f / 2);
+        return `M${r2(x + r)} ${r2(y)}H${r2(x + w - f)}L${r2(x + w)} ${r2(y + f)}V${r2(y + h - r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + w - r)} ${r2(y + h)}H${r2(x + r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x)} ${r2(y + h - r)}V${r2(y + r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + r)} ${r2(y)}Z`;
+      },
+      inset(n, side, t) {
+        const f = foldOf(n.w, n.h), r = Math.min(4, f / 2);
+        if (side === 'R' && t < n.y + f) return f - (t - n.y);
+        if (side === 'T' && t > n.x + n.w - f) return t - (n.x + n.w - f);
+        return tdRectIn(n, side, t, r);
+      },
+      face: ({ y, h }) => [y, y + h],
+      det({ x, y, w, h }, stroke, fill) {
+        const f = foldOf(w, h);
+        return `<path d="M${r2(x + w - f)} ${r2(y)}V${r2(y + f)}H${r2(x + w)}Z" fill="color-mix(in srgb, var(--um-text) 10%, ${fill || 'var(--um-panel)'})" stroke="${stroke || 'var(--um-border-2)'}" class="n-det n-accent"/>`;
+      },
+    });
+  },
+  stickyNote: (opts = {}) => {
+    const curlOf = (w, h) => tdClamp(num(opts.curl ?? 14), 5, Math.min(w / 2, h / 2));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const c = curlOf(w, h);
+        return `M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(y + h - c)}L${r2(x + w - c)} ${r2(y + h)}H${r2(x)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const c = curlOf(w, h);
+        if (side === 'R' && t > y + h - c) return t - (y + h - c);
+        if (side === 'B' && t > x + w - c) return t - (x + w - c);
+        return 0;
+      },
+      face: ({ y, h }) => [y, y + h],
+      det({ x, y, w, h }, stroke) {
+        const c = curlOf(w, h);
+        return `<path d="M${r2(x + w - c)} ${r2(y + h)}V${r2(y + h - c)}H${r2(x + w)}Z" fill="color-mix(in srgb, var(--um-text) 12%, transparent)" stroke="${stroke || 'var(--um-border-2)'}" class="n-det n-accent"/>`;
+      },
+    });
+  },
+  cylinder: (opts = {}) => {
+    const ratio = num(opts.ryRatio ?? 0.14) || 0.14;
+    const ryOf = h => tdClamp(Math.round(h * ratio), 5, Math.max(5, Math.min(16, Math.floor(h / 2) - 1)));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const ry = ryOf(h), rx = w / 2;
+        return `M${r2(x)} ${r2(y + ry)}A${r2(rx)} ${r2(ry)} 0 0 1 ${r2(x + w)} ${r2(y + ry)}V${r2(y + h - ry)}A${r2(rx)} ${r2(ry)} 0 0 1 ${r2(x)} ${r2(y + h - ry)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const ry = ryOf(h), rx = w / 2;
+        if (side === 'T' || side === 'B') return tdEllIn(ry, t - x - rx, rx);
+        const a = y + ry, b = y + h - ry;
+        return t >= a && t <= b ? 0 : tdEllIn(rx, t < a ? a - t : t - b, ry);
+      },
+      face({ y, h }) {
+        const ry = ryOf(h);
+        return [y + ry, Math.max(y + ry, y + h - ry)];
+      },
+      det({ x, y, w, h }, stroke, fill) {
+        const ry = ryOf(h);
+        return `<ellipse cx="${r2(x + w / 2)}" cy="${r2(y + ry)}" rx="${r2(Math.max(1, w / 2 - 0.75))}" ry="${r2(Math.max(1, ry - 0.75))}" fill="color-mix(in srgb, ${stroke || 'var(--um-accent)'} 10%, ${fill || 'var(--um-panel)'})"/><path d="M${r2(x)} ${r2(y + ry)}A${r2(w / 2)} ${r2(ry)} 0 0 0 ${r2(x + w)} ${r2(y + ry)}" class="n-det n-accent" stroke="${stroke || 'var(--um-border-2)'}"/>`;
+      },
+    });
+  },
+  openStore: () => tdPrim({
+    out: ({ x, y, w, h }) => `M${r2(x + w)} ${r2(y)}H${r2(x)}V${r2(y + h)}H${r2(x + w)}`,
+    inset: () => 0,
+    face: ({ y, h }) => [y, y + h],
+    det: ({ x, y, h }, stroke) => `<path d="M${r2(x + 6)} ${r2(y)}V${r2(y + h)}" class="n-det n-accent" stroke="${stroke || 'var(--um-border-2)'}"/>`,
+  }),
+  isoCube: (opts = {}) => {
+    const dxOf = w => tdClamp(num(opts.dx ?? 10), 3, Math.max(3, w * 0.35));
+    const dyOf = h => tdClamp(num(opts.dy ?? 8), 3, Math.max(3, h * 0.35));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const dx = dxOf(w), dy = dyOf(h);
+        return `M${r2(x)} ${r2(y + dy)}L${r2(x + dx)} ${r2(y)}H${r2(x + w)}V${r2(y + h - dy)}L${r2(x + w - dx)} ${r2(y + h)}H${r2(x)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const dx = dxOf(w), dy = dyOf(h);
+        if (side === 'L') return t < y + dy ? dx * (y + dy - t) / dy : 0;
+        if (side === 'R') return t > y + h - dy ? dx * (t - (y + h - dy)) / dy : 0;
+        if (side === 'T') return t < x + dx ? dy * (x + dx - t) / dx : 0;
+        return t > x + w - dx ? dy * (t - (x + w - dx)) / dx : 0;
+      },
+      face: ({ y, h }) => [y + dyOf(h), y + h],
+      det({ x, y, w, h }, stroke, fill) {
+        const dx = dxOf(w), dy = dyOf(h), s = stroke || 'var(--um-border-2)', f = fill || 'var(--um-panel)';
+        return `<path d="M${r2(x + 1)} ${r2(y + dy)}L${r2(x + dx)} ${r2(y + 1)}H${r2(x + w - 1)}L${r2(x + w - dx)} ${r2(y + dy)}Z" fill="color-mix(in srgb, var(--um-text) 8%, ${f})"/>`
+          + `<path d="M${r2(x + w - dx)} ${r2(y + dy)}L${r2(x + w - 1)} ${r2(y + 1)}V${r2(y + h - dy)}L${r2(x + w - dx)} ${r2(y + h - 1)}Z" fill="color-mix(in srgb, var(--um-text) 16%, ${f})"/>`
+          + `<path d="M${r2(x)} ${r2(y + dy)}H${r2(x + w - dx)}V${r2(y + h)}" class="n-det n-accent" stroke="${s}"/><path d="M${r2(x + w - dx)} ${r2(y + dy)}L${r2(x + w)} ${r2(y)}" class="n-det" stroke="${s}"/>`;
+      },
+    });
+  },
+  shield: (opts = {}) => {
+    const shOf = h => tdClamp(Math.round(h * 0.14), 3, Math.max(3, h * 0.25));
+    const axOf = h => tdClamp(num(opts.apex ?? Math.min(18, h * 0.36)), 5, Math.max(5, h * 0.55));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const sh = shOf(h), ax = axOf(h);
+        return `M${r2(x)} ${r2(y + sh)}L${r2(x + w / 2)} ${r2(y)}L${r2(x + w)} ${r2(y + sh)}V${r2(y + h - ax)}L${r2(x + w / 2)} ${r2(y + h)}L${r2(x)} ${r2(y + h - ax)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const sh = shOf(h), ax = axOf(h);
+        if (side === 'L' || side === 'R') {
+          if (t < y + sh) return (w / 2) * (y + sh - t) / sh;
+          if (t > y + h - ax) return (w / 2) * (t - (y + h - ax)) / ax;
+          return 0;
+        }
+        return (side === 'T' ? sh : ax) * Math.min(1, Math.abs(t - x - w / 2) / (w / 2));
+      },
+      face: ({ y, h }) => [y + shOf(h), Math.max(y + shOf(h), y + h - axOf(h))],
+      det({ x, y, w, h }, stroke) {
+        return `<path d="M${r2(x + w / 2)} ${r2(y + 4)}V${r2(y + h - 4)}" class="n-det n-accent" stroke="${stroke || 'var(--um-accent)'}" opacity=".4"/>`;
+      },
+    });
+  },
+  diamond: (opts = {}) => {
+    const chOf = (w, h) => tdClamp(num(opts.ch ?? 0), 0, Math.min(w, h) * 0.2);
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const c = chOf(w, h);
+        if (!c) return `M${r2(x + w / 2)} ${r2(y)}L${r2(x + w)} ${r2(y + h / 2)}L${r2(x + w / 2)} ${r2(y + h)}L${r2(x)} ${r2(y + h / 2)}Z`;
+        return `M${r2(x + w / 2 - c)} ${r2(y)}H${r2(x + w / 2 + c)}L${r2(x + w)} ${r2(y + h / 2 - c)}V${r2(y + h / 2 + c)}L${r2(x + w / 2 + c)} ${r2(y + h)}H${r2(x + w / 2 - c)}L${r2(x)} ${r2(y + h / 2 + c)}V${r2(y + h / 2 - c)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const c = chOf(w, h);
+        if (side === 'L' || side === 'R') {
+          const dy = Math.max(0, Math.abs(t - y - h / 2) - c), span = Math.max(1, h / 2 - c);
+          return (w / 2) * Math.min(1, dy / span);
+        }
+        const dx = Math.max(0, Math.abs(t - x - w / 2) - c), span = Math.max(1, w / 2 - c);
+        return (h / 2) * Math.min(1, dx / span);
+      },
+      face: ({ y, h }) => [y, y + h],
+    });
+  },
+  wireframeWin: (opts = {}) => {
+    const barOf = h => tdClamp(num(opts.barH ?? 16), 10, Math.max(10, h * 0.45));
+    return tdPrim({
+      out: ({ x, y, w, h }, d) => tdRrect(x, y, w, h, 8 + d),
+      inset: (n, side, t) => tdRectIn(n, side, t, 8),
+      face: ({ y, h }) => [y + barOf(h), y + h],
+      det({ x, y, w, h }, stroke, fill) {
+        const b = barOf(h), s = stroke || 'var(--um-border-2)', f = fill || 'var(--um-panel)';
+        const dots = [9, 15, 21].map(dx => `<circle cx="${r2(x + dx)}" cy="${r2(y + b / 2)}" r="2" class="n-dot" fill="${s}"/>`).join('');
+        return `<path d="${tdRrect(x + 0.75, y + 0.75, Math.max(2, w - 1.5), Math.max(2, b - 0.75), [7.25, 7.25, 0, 0])}" fill="color-mix(in srgb, ${stroke || 'var(--um-accent)'} 10%, ${f})"/>`
+          + `<path d="M${r2(x)} ${r2(y + b)}H${r2(x + w)}" class="n-det n-accent" stroke="${s}"/>${dots}`;
+      },
+    });
+  },
+  actorSilh: () => {
+    const geom = ({ x, y, w, h }) => {
+      const r = tdClamp(Math.round(Math.min(w, h) * 0.18), 6, 13);
+      const cx = x + w / 2, hy = y + r;
+      const bt = y + Math.max(6, r - 1);
+      const sx = tdClamp(Math.round(w * 0.2), Math.min(6, Math.max(1, w / 2 - r)), Math.max(1, Math.min(20, w / 2 - r)));
+      const sy = tdClamp(Math.round(h * 0.16), 5, Math.min(12, Math.max(5, h - r - 4)));
+      const R = Math.min(10, w / 4, Math.max(2, (y + h - bt) / 2));
+      const k = Math.sqrt(Math.max(0, r * r - (bt - hy) ** 2));
+      return { r, cx, hy, bt, sx, sy, R, k };
+    };
+    return tdPrim({
+      out(n) {
+        const { x, y, w, h } = n, { r, cx, hy, bt, sx, sy, R, k } = geom(n), b = y + h;
+        return `M${r2(x)} ${r2(bt + sy)}A${r2(sx)} ${r2(sy)} 0 0 1 ${r2(x + sx)} ${r2(bt)}H${r2(cx - k)}A${r2(r)} ${r2(r)} 0 ${bt > hy ? 1 : 0} 1 ${r2(cx + k)} ${r2(bt)}H${r2(x + w - sx)}A${r2(sx)} ${r2(sy)} 0 0 1 ${r2(x + w)} ${r2(bt + sy)}V${r2(b - R)}A${r2(R)} ${r2(R)} 0 0 1 ${r2(x + w - R)} ${r2(b)}H${r2(x + R)}A${r2(R)} ${r2(R)} 0 0 1 ${r2(x)} ${r2(b - R)}Z`;
+      },
+      inset(n, s, t) {
+        const { x, y, w } = n, { r, cx, hy, bt, sx, sy, R } = geom(n);
+        if (s === 'L' || s === 'R') {
+          if (t < bt) return Math.max(0, (s === 'L' ? cx - x : x + w - cx) - Math.sqrt(Math.max(0, r * r - (t - hy) ** 2)));
+          return t < bt + sy ? tdEllIn(sx, bt + sy - t, sy) : tdRectIn(n, s, t, R);
+        }
+        if (s === 'B') return tdRectIn(n, s, t, R);
+        const u = t - cx;
+        if (Math.abs(u) < r) return Math.max(0, Math.min(hy - Math.sqrt(Math.max(0, r * r - u * u)), bt) - y);
+        const e = t < x + sx ? x + sx - t : t > x + w - sx ? t - x - w + sx : 0;
+        return Math.max(0, bt - y + tdEllIn(sy, e, sx));
+      },
+      face: n => [geom(n).bt, n.y + n.h],
+      det(n, stroke) {
+        const { r, cx, hy, bt, k } = geom(n);
+        return `<path d="M${r2(cx - k)} ${r2(bt)}A${r2(r)} ${r2(r)} 0 ${bt < hy ? 1 : 0} 0 ${r2(cx + k)} ${r2(bt)}" class="n-det n-accent" stroke="${stroke || 'var(--um-border-2)'}"/>`;
+      },
+    });
+  },
+  doubleWall: (opts = {}) => {
+    const sideOf = (w, h) => tdClamp(num(opts.side ?? 6), 3, Math.max(3, Math.min(w, h) / 4));
+    return tdPrim({
+      out: ({ x, y, w, h }, d) => tdRrect(x, y, w, h, 8 + d),
+      inset: (n, side, t) => tdRectIn(n, side, t, 8),
+      face: ({ y, h }) => [y, y + h],
+      det({ x, y, w, h }, stroke) {
+        const s = sideOf(w, h);
+        return `<path d="${tdRrect(x + s, y + s, Math.max(2, w - 2 * s), Math.max(2, h - 2 * s), Math.max(2, 8 - s))}" class="n-det n-accent" fill="none" stroke="${stroke || 'var(--um-border-2)'}"/>`;
+      },
+    });
+  },
+  wavyBoundary: (opts = {}) => {
+    const ampOf = (w, h) => tdClamp(num(opts.amp ?? 3), 1, Math.min(8, w / 8, h / 8));
+    return tdPrim({
+      out({ x, y, w, h }) {
+        const a = ampOf(w, h);
+        const seg = (x0, y0, x1, y1) => {
+          const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len, ny = dx / len;
+          const cnt = Math.max(2, Math.round(len / 20) * 2);
+          let out = '';
+          for (let i = 0; i < cnt; i++) {
+            const t0 = i / cnt, t1 = (i + 1) / cnt, tm = (t0 + t1) / 2, dir = i % 2 === 0 ? a : -a;
+            out += `Q${r2(x0 + dx * tm + nx * dir)} ${r2(y0 + dy * tm + ny * dir)} ${r2(x0 + dx * t1)} ${r2(y0 + dy * t1)}`;
+          }
+          return out;
+        };
+        return `M${r2(x)} ${r2(y)}` + seg(x, y, x + w, y) + seg(x + w, y, x + w, y + h) + seg(x + w, y + h, x, y + h) + seg(x, y + h, x, y) + 'Z';
+      },
+      inset: () => 0,
+      face: ({ y, h }) => [y, y + h],
+      det: ({ x, y, w, h }, stroke) => `<path d="${tdRrect(x + 4, y + 4, Math.max(2, w - 8), Math.max(2, h - 8), 6)}" class="n-det n-accent" fill="none" stroke="${stroke || 'var(--um-rose)'}" stroke-dasharray="4 3" opacity=".45"/>`,
+    });
+  },
+  markerCallout: (opts = {}) => {
+    const radOf = (w, h) => tdClamp(num(opts.r ?? 6), 2.5, Math.min(w, h) / 2);
+    const tail = Math.max(0, num(opts.tail ?? 0));
+    return tdPrim({
+      out({ x, y, w, h }, d) {
+        const cx = x + w / 2, cy = y + h / 2, r = tdClamp(num(opts.r ?? 6) + d, 2.5, Math.min(w, h) / 2);
+        return `M${r2(cx - r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx + r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx - r)} ${r2(cy)}Z`;
+      },
+      inset({ x, y, w, h }, side, t) {
+        const cx = x + w / 2, cy = y + h / 2, r = radOf(w, h);
+        if (side === 'L') return Math.max(0, (cx - x) - (Math.abs(t - cy) <= r ? Math.sqrt(Math.max(0, r * r - (t - cy) ** 2)) : 0));
+        if (side === 'R') return Math.max(0, (x + w - cx) - (Math.abs(t - cy) <= r ? Math.sqrt(Math.max(0, r * r - (t - cy) ** 2)) : 0));
+        if (side === 'T') return Math.max(0, (cy - y) - (Math.abs(t - cx) <= r ? Math.sqrt(Math.max(0, r * r - (t - cx) ** 2)) : 0));
+        return Math.max(0, (y + h - cy) - (Math.abs(t - cx) <= r ? Math.sqrt(Math.max(0, r * r - (t - cx) ** 2)) : 0));
+      },
+      face({ y, w, h }) {
+        const cy = y + h / 2, r = radOf(w, h);
+        return [cy - r, cy + r];
+      },
+      det({ x, y, w, h }, stroke) {
+        const cx = x + w / 2, cy = y + h / 2, r = radOf(w, h), s = stroke || 'var(--um-accent)';
+        const dot = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.5, r * 0.42))}" class="n-det n-accent" fill="${s}"/>`;
+        return tail > 0 ? `<path d="M${r2(cx + r)} ${r2(cy)}H${r2(cx + r + tail)}" class="n-det" stroke="${s}"/>${dot}` : dot;
+      },
+    });
+  },
+});
+
+const PACK_GLYPHS = Object.freeze({
+  // ArchiMate (12)
+  goal: '<circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="3"/><circle cx="8" cy="8" r=".8" fill="currentColor"/>',
+  driver: '<circle cx="8" cy="8" r="5.5"/><path d="M8 1.5v13M1.5 8h13M3.5 3.5l9 9M12.5 3.5l-9 9"/>',
+  stakeholder: '<circle cx="8" cy="5" r="2.4"/><path d="M3.2 13.5a4.8 4.2 0 0 1 9.6 0"/>',
+  principle: '<path d="M3 2.5h10v11H3z"/><path d="M8 5.2v3.6M8 11v.4"/>',
+  capability: '<rect x="2" y="2" width="3.5" height="3.5"/><rect x="6.25" y="2" width="3.5" height="3.5"/><rect x="10.5" y="2" width="3.5" height="3.5"/><rect x="2" y="6.25" width="3.5" height="3.5"/><rect x="6.25" y="6.25" width="3.5" height="3.5"/><rect x="10.5" y="6.25" width="3.5" height="3.5"/><rect x="2" y="10.5" width="3.5" height="3.5"/><rect x="6.25" y="10.5" width="3.5" height="3.5"/><rect x="10.5" y="10.5" width="3.5" height="3.5"/>',
+  component: '<path d="M4.5 2.5h9v11h-9v-2M4.5 6.5v3M2 4.2h4v2.3H2zM2 9.5h4v2.3H2z"/>',
+  interface: '<path d="M2 8h6"/><circle cx="11" cy="8" r="3"/>',
+  service: '<rect x="2" y="4.5" width="12" height="7" rx="3.5"/>',
+  process: '<path d="M2 5h8V3l4 5-4 5v-2H2z"/>',
+  artifact: '<path d="M3.5 2h6.5l2.5 2.5V14h-9zM10 2v2.5h2.5M5.5 8h5M5.5 11h5"/>',
+  node: '<path d="M2.5 5l5.5-3 5.5 3v6L8 14l-5.5-3zM2.5 5L8 8l5.5-3M8 8v6"/>',
+  actor: '<circle cx="8" cy="3.5" r="2"/><path d="M8 5.5v4.5M4 7.5h8M8 10l-3 4.5M8 10l3 4.5"/>',
+  // Security & Infra (12)
+  shield: '<path d="M8 2L3 4v4c0 3.2 2.2 5.4 5 6 2.8-.6 5-2.8 5-6V4z"/><path d="M5.8 8.2L7.3 9.7l3-3.2"/>',
+  lock: '<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>',
+  key: '<circle cx="5.5" cy="8" r="2.6"/><path d="M8.1 8H14v2.2M11.5 8v1.8"/>',
+  skull: '<path d="M3.5 8.5a4.5 4.5 0 1 1 9 0c0 1.6-.8 2.6-1.5 3.1V13.5H5v-1.9c-.7-.5-1.5-1.5-1.5-3.1z"/><circle cx="6.2" cy="8" r=".8" fill="currentColor"/><circle cx="9.8" cy="8" r=".8" fill="currentColor"/><path d="M7 13.5v-1.5M9 13.5v-1.5"/>',
+  firewall: '<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.3h12M2 9.7h12M6 3v3.3M10 6.3v3.4M6 9.7V13"/>',
+  router: '<circle cx="8" cy="8" r="5.5"/><path d="M5 5l6 6M11 5l-6 6M5 7V5h2M11 9v2H9"/>',
+  lb: '<circle cx="3.5" cy="8" r="1.5"/><path d="M5 8h3l4-4M8 8h5M8 8l4 4"/>',
+  pod: '<path d="M8 1.8l5.2 3v6.4L8 14.2l-5.2-3V4.8z"/><path d="M5.5 6.5L8 5l2.5 1.5v3L8 11l-2.5-1.5z"/>',
+  ingress: '<path d="M3 13V7a5 5 0 0 1 10 0v6M8 12V6.5M6 8.5L8 6.5l2 2"/>',
+  secret: '<path d="M2.5 4h11v8h-11zM2.5 4l5.5 4.2L13.5 4"/><circle cx="8" cy="9.8" r="1.1"/>',
+  hpa: '<path d="M2 8h12M4.5 5.5L2 8l2.5 2.5M11.5 5.5L14 8l-2.5 2.5M6.5 4.5v7M9.5 4.5v7"/>',
+  rack: '<rect x="3" y="2" width="10" height="12" rx="1"/><path d="M3 6h10M3 10h10"/><circle cx="5.2" cy="4" r=".6" fill="currentColor"/><circle cx="5.2" cy="8" r=".6" fill="currentColor"/><circle cx="5.2" cy="12" r=".6" fill="currentColor"/>',
+  // Data & Ops (12)
+  bronze: '<ellipse cx="8" cy="4.2" rx="4.5" ry="1.8"/><path d="M3.5 4.2v7.6a4.5 1.8 0 0 0 9 0V4.2M6 8.5h4"/>',
+  silver: '<ellipse cx="8" cy="4.2" rx="4.5" ry="1.8"/><path d="M3.5 4.2v7.6a4.5 1.8 0 0 0 9 0V4.2M5.5 7.5h5M5.5 10h5"/>',
+  gold: '<ellipse cx="8" cy="4.2" rx="4.5" ry="1.8"/><path d="M3.5 4.2v7.6a4.5 1.8 0 0 0 9 0V4.2M5.5 6.8h5M5.5 9h5M5.5 11.2h5"/>',
+  stream: '<path d="M2 5c2-1.5 4-1.5 6 0s4 1.5 6 0M2 8.5c2-1.5 4-1.5 6 0s4 1.5 6 0M2 12c2-1.5 4-1.5 6 0s4 1.5 6 0"/>',
+  filter: '<path d="M2.5 3h11l-4.2 5v4.5l-2.6 1V8z"/>',
+  pk: '<circle cx="5" cy="6" r="2.2"/><path d="M7.2 6H14v2M11.5 6v1.8M3 12h10"/>',
+  fk: '<path d="M5.5 5.5H4a2.5 2.5 0 0 0 0 5h1.5M10.5 5.5H12a2.5 2.5 0 0 1 0 5h-1.5M5.5 8h5"/>',
+  index: '<circle cx="6.8" cy="6.8" r="3.8"/><path d="M9.6 9.6l3.8 3.8"/>',
+  play: '<path d="M4.5 3l8.5 5-8.5 5z"/>',
+  gate: '<path d="M8 2l6 6-6 6-6-6zM5.8 8.2L7.3 9.7l3-3.2"/>',
+  auto: '<circle cx="8" cy="8" r="2.4"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M12.2 3.8l-1.4 1.4M5.2 10.8l-1.4 1.4"/>',
+  alert: '<path d="M8 2.2L1.8 13.2h12.4zM8 6.5v3.2M8 11.4v.4"/>',
+  // Tech & Sci (6)
+  branch: '<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-7 2-7 4"/>',
+  tag: '<path d="M2.5 8.2V3h5.2l5.8 5.8-5.2 5.2z"/><circle cx="5.5" cy="6" r=".8" fill="currentColor"/>',
+  merge: '<circle cx="4.5" cy="3.5" r="1.5"/><circle cx="11.5" cy="3.5" r="1.5"/><circle cx="8" cy="12.5" r="1.5"/><path d="M4.5 5c0 3 3.5 3 3.5 6M11.5 5c0 3-3.5 3-3.5 6"/>',
+  fastener: '<path d="M4 3h8l-1 3H5zM6 6v7.5M10 6v7.5M5.5 8.5h5M5.5 11h5"/>',
+  catalyst: '<path d="M2 11l6.5-5"/><circle cx="10.8" cy="4.8" r="2.2"/><path d="M8.5 11.5h5"/>',
+  pin: '<circle cx="6.5" cy="8" r="2.5"/><path d="M9 8h5"/>',
+});
+
+function tdIconDataSrc(raw) {
+  const s = typeof raw === 'string' ? raw : raw && typeof raw === 'object' ? raw.src : null;
+  const m = typeof s === 'string' ? /^([^;,]*[;,])([\s\S]*)$/.exec(s) : null;
+  const head = m ? m[1].replace(/[\t\n\r]/g, '').replace(/^[\0- ]+/, '') : '';
+  return /^data:image\/[\w.+-]+[;,]$/i.test(head) ? head + m[2] : null;
+}
+
+function drawPackGlyph(id, x, y, size = 16, opts = {}) {
+  const key = String(id ?? '');
+  if (!key) return '';
+  const nx = num(x), ny = num(y), sz = Math.max(1, num(size || 16));
+  const cls = opts && typeof opts.className === 'string' && opts.className.trim() ? opts.className.trim() : '';
+  const clsAttr = cls ? ` class="${esc(cls)}"` : '';
+  const icons = (opts && opts.icons) || (opts && opts.D && opts.D.icons) || null;
+  if (icons && typeof icons === 'object' && Object.hasOwn(icons, key)) {
+    const src = tdIconDataSrc(icons[key]);
+    if (src) {
+      return `<image href="${esc(src)}" x="${r2(nx)}" y="${r2(ny)}" width="${r2(sz)}" height="${r2(sz)}" preserveAspectRatio="xMidYMid meet"${clsAttr}/>`;
+    }
+  }
+  if (!Object.hasOwn(PACK_GLYPHS, key)) return '';
+  const color = opts && typeof opts.color === 'string' && opts.color ? opts.color : 'currentColor';
+  return `<svg x="${r2(nx)}" y="${r2(ny)}" width="${r2(sz)}" height="${r2(sz)}" viewBox="0 0 16 16" fill="none" stroke="${esc(color)}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${clsAttr}>${PACK_GLYPHS[key]}</svg>`;
+}
+
+export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph };

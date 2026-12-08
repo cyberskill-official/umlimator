@@ -93,6 +93,7 @@ const SHAPE = {
     hx: n => Math.min(16, n.h / 3),
     out(n, d = 0) { const hx = this.hx(n), { x, y, w, h } = grown(n, d); return `M${r2(x + hx)} ${r2(y)}H${r2(x + w - hx)}L${r2(x + w)} ${r2(y + h / 2)}L${r2(x + w - hx)} ${r2(y + h)}H${r2(x + hx)}L${r2(x)} ${r2(y + h / 2)}Z`; },
     face: n => [n.y, n.y + n.h],
+    det(n, c) { const hx = this.hx(n), { x, y, w } = n; return `<path d="M${r2(x + hx + 2)} ${r2(y + 4)}H${r2(x + w - hx - 2)}" class="n-det n-accent" stroke="${c}"/>`; },
     inset(n, s, t) { const hx = this.hx(n); if (s === 'L' || s === 'R') return hx * Math.abs(t - n.y - n.h / 2) / (n.h / 2);
       const a = n.x + hx, b = n.x + n.w - hx; return t < a ? (a - t) * n.h / 2 / hx : t > b ? (t - b) * n.h / 2 / hx : 0; } },
   folder: { // UML's package: a folder with its tab on top, after the card's own tabs

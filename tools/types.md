@@ -711,9 +711,50 @@
 | `StratStoryMapLineType` | `strat.Dependency`, `uml.CommentLink` |
 | `strat.Story` | `release`, `points` |
 
+## strat-causal-loop
+
+`diagram: 'strat.causal-loop'`.
+
+| Type | Values |
+|---|---|
+| `StratCausalLoopElementType` | `strat.Variable`, `strat.Stage`, `strat.Node`, `uml.Comment` |
+| `StratCausalLoopLineType` | `strat.Reinforce`, `strat.Balance`, `uml.CommentLink` |
+| `strat.Variable` | `tone`, `weight` |
+| `strat.Reinforce` | `polarity`, `delay` |
+
+## strat-venn
+
+`diagram: 'strat.venn'`.
+
+| Type | Values |
+|---|---|
+| `StratVennElementType` | `strat.Set`, `strat.Node`, `uml.Comment` |
+| `StratVennLineType` | `strat.Intersection`, `strat.Relation`, `uml.CommentLink` |
+| `strat.Set` | `tone`, `weight` |
+
+## strat-pyramid
+
+`diagram: 'strat.pyramid'`.
+
+| Type | Values |
+|---|---|
+| `StratPyramidElementType` | `strat.Tier`, `strat.Node`, `uml.Comment` |
+| `StratPyramidLineType` | `strat.Supports`, `strat.Dependency`, `uml.CommentLink` |
+| `strat.Tier` | `level`, `pct`, `tone` |
+
+## strat-funnel
+
+`diagram: 'strat.funnel'`.
+
+| Type | Values |
+|---|---|
+| `StratFunnelElementType` | `strat.Stage`, `strat.Tier`, `uml.Comment` |
+| `StratFunnelLineType` | `strat.Flow`, `strat.Conversion`, `uml.CommentLink` |
+| `strat.Stage` | `value`, `pct`, `tone` |
+
 ## strat-loop-venn-pyramid
 
-`diagram: 'strat.loop-venn-pyramid'`.
+`diagram: 'strat.loop-venn-pyramid'` *(backward-compatible alias dispatching by `view.mode`: `'loop'`, `'venn'`, `'pyramid'`, or `'funnel'`)*.
 
 | Type | Values |
 |---|---|

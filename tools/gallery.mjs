@@ -33,8 +33,13 @@ const HEAD = '<!-- Written by tools/gallery.mjs from the models, tools/gallery.j
 
 // a view's diagram type as the pages group it: C4's six view kinds are one type, a map view (no diagram) is the map
 export const groupOf = view => { const d = view && view.diagram; return !d || d === 'map' ? 'map' : d.startsWith('c4.') ? 'c4' : d.replace('.', '-'); };
-// the types, in tools/types.json + tools/gallery.json pack families' order: [{ family, id, name, text }]
-export const allFamilies = () => [...families(), ...(json('tools/gallery.json').packFamilies || [])];
+// the types, in tools/gallery.json's 12 unified domains order (or legacy + packFamilies fallback): [{ id, name, text, types, groups? }]
+export const allFamilies = () => {
+  const G = json('tools/gallery.json');
+  return Array.isArray(G.domains) && G.domains.length
+    ? G.domains
+    : [...families(), ...(G.packFamilies || [])];
+};
 const allTypeSpecs = () => ({ ...typeSpec().types, ...(json('tools/gallery.json').packTypes || {}) });
 
 export function types() {
@@ -111,17 +116,16 @@ function index() {
 <p class="ex-views">Opens on ${out(`types/${t.id}.html#view=${t.main}`, esc(t.mainTitle))}${t.alternatives.length ? `; also ${t.alternatives.map(a => out(`types/${t.id}.html#view=${a.view}`, esc(a.title))).join(', ')}` : ''}</p>
 ${links([['Open', `./${t.id}.html`, true], ['PDF', `types/${t.id}.pdf`], ['Model', `types/${t.id}.json`]], t.name)}
 </article>`;
-  const groups = fams.map(f => `## ${f.name} {#${f.id}}
-
-${f.text}
-
-<div class="ex-grid">
-${f.types.map(id => card(inv.find(t => t.id === id))).join('\n')}
-</div>`).join('\n\n');
-  return `${front('Diagram types', 'All 85 diagram types across 79 type pages umlimator draws besides its maps, each with a live example.')}
+  const groups = fams.map(f => {
+    const body = Array.isArray(f.groups) && f.groups.length
+      ? f.groups.map(g => `### ${g.name}\n\n<div class="ex-grid">\n${g.types.map(id => card(inv.find(t => t.id === id))).join('\n')}\n</div>`).join('\n\n')
+      : `<div class="ex-grid">\n${f.types.map(id => card(inv.find(t => t.id === id))).join('\n')}\n</div>`;
+    return `## ${f.name} {#${f.id}}\n\n${f.text}\n\n${body}`;
+  }).join('\n\n');
+  return `${front('Diagram types', 'All 88 diagram types across 82 type pages umlimator draws besides its maps, each with a live example.')}
 # Diagram types
 
-umlimator draws 85 diagram types (across 79 type pages, including C4's six view levels and the layered map) across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 88 diagram types (across 82 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
 
 <nav class="ex-jump" aria-label="Diagram types"><ul>
 ${nav}
@@ -257,13 +261,41 @@ ${list}
 `;
 }
 
+function aliasPage() {
+  const id = 'strat-loop-venn-pyramid', W = writing()[id];
+  const noteBody = note({ id, note: `${NOTES}${id}.md` });
+  return `${front('Loop / Venn / Pyramid diagram (Compatibility Alias)', 'Compatibility alias page for strat.loop-venn-pyramid, split into strat.causal-loop, strat.venn, strat.pyramid, and strat.funnel.')}
+# Loop / Venn / Pyramid diagram (Compatibility Alias)
+
+\`strat.loop-venn-pyramid\` is preserved as a 100% backward-compatible runtime alias dispatching by \`view.mode\` (\`loop\`, \`venn\`, \`pyramid\`, or \`funnel\`). New models should prefer the four explicit diagram types:
+
+- [Causal loop (\`strat.causal-loop\`)](./strat-causal-loop.md) — system-dynamics causal loops and growth flywheels
+- [Venn diagram (\`strat.venn\`)](./strat-venn.md) — overlapping translucent set circles
+- [Pyramid diagram (\`strat.pyramid\`)](./strat-pyramid.md) — stacked hierarchy and maturity pyramids
+- [Conversion funnel (\`strat.funnel\`)](./strat-funnel.md) — inverted conversion funnels with drop-off rates
+
+${frame(`types/${id}.html`, 'Loop / Venn / Pyramid diagram')}
+${links([['Open full screen', `types/${id}.html`], ['PDF', `types/${id}.pdf`], ['Model', `types/${id}.json`]], 'Loop / Venn / Pyramid')}
+
+## How to write it {#model}
+
+${W || '`diagram: \'strat.loop-venn-pyramid\'`.'}
+
+## What is drawn and left out {#conformance}
+
+<!-- the conformance note, as written: docs/diagrams/conformance/${id}.md -->
+
+${noteBody}
+`;
+}
+
 // the site's one sidebar: Start, Diagrams (a family of one type is its page), Maps and atlases, Use it, Reference, Compliance
 export function sidebar() {
   const D = json('tools/gallery.json').docs, inv = inventory(), items = xs => xs.map(([text, link]) => ({ text, link }));
   const type = id => ({ text: inv.find(t => t.id === id).name, link: `/types/${id}` });
   return [
     { text: 'Start', items: items(D.start) },
-    { text: 'Diagrams', items: [{ text: 'All 79 type pages (85 types)', link: '/types/' },
+    { text: 'Diagrams', items: [{ text: 'All 82 type pages (88 types)', link: '/types/' },
       ...allFamilies().map(f => f.types.length === 1 ? type(f.types[0]) : { text: f.name, collapsed: true, items: f.types.map(type) })] },
     { text: 'Maps and atlases', items: [...items(D.maps), { text: 'Atlases', link: '/atlas/' }, ...atlases().map(A => ({ text: A.name, link: `/atlas/${A.page}` }))] },
     { text: 'Use it', items: items(D.use) },
@@ -276,6 +308,7 @@ export function sidebar() {
 export function files() {
   const f = { 'docs/types/index.md': index(), 'docs/atlas/index.md': atlasIndex(), 'docs/.vitepress/sidebar.json': JSON.stringify(sidebar(), null, 1) + '\n' };
   for (const t of inventory()) f[`docs/types/${t.id}.md`] = typePage(t);
+  f['docs/types/strat-loop-venn-pyramid.md'] = aliasPage();
   for (const A of atlases()) {
     if (f[`docs/atlas/${A.page}.md`]) stop(`the atlas ${A.file}'s page ${A.page} is taken`);
     f[`docs/atlas/${A.page}.md`] = atlasPage(A);

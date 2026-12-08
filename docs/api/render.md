@@ -342,6 +342,14 @@ if (player && await player.done) console.log('told to the end');
 map.play(storyFromFlow(model, 'order'));   // told from the view's main flow, not saved
 ```
 
+### seek
+
+```ts
+seek(t: number): void;
+```
+
+Seeks the active view's semantic motion timeline and scrubbers to normalized progress `t` in `[0, 1]`, pausing live animations so static snapshots (`#shot=1&at=t`) and smooth video capture render deterministic intermediate frames.
+
 ### destroy
 
 ```ts
@@ -397,7 +405,7 @@ listeners it added to the document and the window.
 
 | Parameter | What it is |
 |---|---|
-| `params` | The page's mode, as the CLI passes it: `theme`, `reader`, `speed`, `skin`, and the CLI's own `check`, `still` (with `scale`), `shot` (with `at`) and `pdf` (with `views` and `paper`). Default: none. The link's `view`, `node`, `story`, `step`, `lens`, `speed` and `skin` are read from `location.hash` (a reader's saved speed choice outranks `#speed=`, which outranks `model.motion.speed`). |
+| `params` | The page's mode, as the CLI passes it: `theme`, `reader`, `speed`, `skin`, and the CLI's own `check`, `still` (with `scale`), `shot` (with `at` and `smooth`) and `pdf` (with `views` and `paper`). Default: none. The link's `view`, `node`, `story`, `step`, `lens`, `speed` and `skin` are read from `location.hash` (a reader's saved speed choice outranks `#speed=`, which outranks `model.motion.speed`). |
 | `instant` | Draw with no animation, as the CLI's checks and stills do. |
 | `images` | Which images a model names are drawn, as `render()`'s [`images`](#renderoptions). Default `'data'`; the page `umlimator.py render` writes passes `'local'`, since the CLI has already left out every image but a `data:` one and a path beside the page. |
 | `stableFrom` | The model before an edit, as `render()`'s [`stableFrom`](#renderoptions). A page the CLI writes with `diff` (unless `--no-stable`), or the MCP page after an edit, holds it in a `#umlimator-base` script. |

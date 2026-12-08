@@ -48,13 +48,14 @@ const stCircle = (n, d = 0) => { const r = n.w / 2 + d, cx = n.x + n.w / 2, cy =
 const stCircleIn = (n, s, t) => { const r = n.w / 2, u = t - (s === 'L' || s === 'R' ? n.y + n.h / 2 : n.x + n.w / 2); return r * (1 - Math.sqrt(Math.max(0, 1 - (u / r) ** 2))); };
 const stHit = n => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${ST.hit}" class="fl-hit" fill="transparent"/>`;
 const stBody = (d, fill, stroke = ST.line) => `<path d="${d}" class="n-mask"/><path d="${d}" class="n-body" fill="${fill}" stroke="${stroke}"/>`;
-SHAPE.junction = { size: () => ({ w: 12, h: 12 }), out: stCircle, inset: stCircleIn, draw: n => stNode(n, 'junction', 'Junction', stHit(n) + stBody(stCircle(n), ST.ink, ST.ink)) };
+SHAPE.junction = { size: () => ({ w: 12, h: 12 }), out: stCircle, inset: stCircleIn, draw: n => stNode(n, 'junction', 'Junction', stHit(n) + stBody(stCircle(n), ST.ink, ST.ink) + `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="2.5" class="n-det n-accent" fill="none" stroke="${ST.bg}" stroke-opacity="0.4"/>`) };
 SHAPE.history = { size: () => ({ w: 24, h: 24 }), out: stCircle, inset: stCircleIn,
   draw: n => stNode(n, 'history', n.deep ? 'Deep history' : 'Shallow history', stBody(stCircle(n), ST.bg)
+    + `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(n.w / 2 - 2.5)}" class="n-det n-accent" fill="none" stroke="${ST.line}" stroke-opacity="0.45"/>`
     + `<text x="${r2(n.x + n.w / 2)}" y="${r2(n.y + n.h / 2 + 4)}" text-anchor="middle" class="c-name" fill="${ST.ink}" style="font:600 11px var(--um-sans, sans-serif)">${n.deep ? 'H*' : 'H'}</text>`) };
 SHAPE.terminate = { size: () => ({ w: 20, h: 20 }), out: (n, d = 0) => `M${r2(n.x - d)} ${r2(n.y - d)}H${r2(n.x + n.w + d)}V${r2(n.y + n.h + d)}H${r2(n.x - d)}Z`, inset: () => 0,
   draw: n => stNode(n, 'terminate', 'Terminate', stHit(n) + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-mask" style="fill:transparent"/>`
-    + `<path d="M${n.x} ${n.y}L${n.x + n.w} ${n.y + n.h}M${n.x + n.w} ${n.y}L${n.x} ${n.y + n.h}" class="n-body" fill="none" stroke="${ST.ink}" stroke-width="2"/>`) };
+    + `<path d="M${n.x} ${n.y}L${n.x + n.w} ${n.y + n.h}M${n.x + n.w} ${n.y}L${n.x} ${n.y + n.h}" class="n-body n-accent" fill="none" stroke="${ST.ink}" stroke-width="2"/>`) };
 
 // a state's texts: stereotypes, its name on up to three lines, then its compartment's rows (n.rows: [text]; n.collapsed holds
 // 'activities' to hide it; n.cap: at most that many, then "+k more"), and the decomposition indicator's strip (n.composite)
@@ -79,8 +80,9 @@ SHAPE.state = {
     p.ls.forEach(l => { hd.push(text(cx, ty + 12, l, ST.name, 600, ST.ink, 'c-name', ` text-anchor="middle" data-o="${esc(n.id)}"`)); ty += ST.nlh; });
     const out = [stBody(SHAPE.box.out(n), ST.bg), `<g class="c-head" data-band="${r2(y)} ${r2(y + hh)}">${hd.join('')}</g>`];
     if (p.comp) { const top = y + p.head;
-      out.push(`<g class="c-comp" data-comp="activities" data-band="${r2(top)} ${r2(top + p.comp)}"><path d="M${x} ${r2(top)}H${x + w}" class="n-det" stroke="${ST.line}"/>`
+      out.push(`<g class="c-comp" data-comp="activities" data-band="${r2(top)} ${r2(top + p.comp)}"><path d="M${x} ${r2(top)}H${x + w}" class="n-det n-accent" stroke="${ST.line}"/>`
         + p.rows.map((r, j) => text(x + ST.padX, top + 4 + j * ST.rl + 11, r.t, ST.row, 400, r.more ? ST.line : ST.ink, r.more ? 'c-more' : 'c-row')).join('') + '</g>'); }
+    else out.push(`<path d="M${r2(x + 10)} ${r2(y + 3)}H${r2(x + w - 10)}" class="n-det n-accent" stroke="${ST.line}" stroke-opacity="0.4"/>`);
     // UML's decomposition indicator: two small rounded rectangles joined, at the bottom right
     if (p.dec) { const by = y + h - 9, bx = x + w - 27;
       out.push(`<g class="st-dec" fill="none" stroke="${ST.line}" stroke-width="1.2"><rect x="${r2(bx)}" y="${r2(by - 2.5)}" width="7" height="5" rx="2"/><rect x="${r2(bx + 12)}" y="${r2(by - 2.5)}" width="7" height="5" rx="2"/><path d="M${r2(bx + 7)} ${r2(by)}H${r2(bx + 12)}"/></g>`); }
@@ -91,7 +93,7 @@ SHAPE.state = {
   frame: f => { const ls = brLines(f.title ?? f.label ?? f.id), hd = (ls.length - 1) * ST_TL;
     return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="10" stroke="var(--um-muted)"/>`
       + ls.map((l, i) => `<text class="family-title" x="${r2(f.x + f.w / 2)}" y="${r2(f.y + 16 + i * ST_TL)}" text-anchor="middle" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 24))}</text>`).join('')
-      + `<path d="M${f.x} ${r2(f.y + 24 + hd)}H${f.x + f.w}" class="st-head" stroke="var(--um-muted)"/>`; },
+      + `<path d="M${f.x} ${r2(f.y + 24 + hd)}H${f.x + f.w}" class="st-head" stroke="var(--um-muted)"/><path d="M${r2(f.x + 12)} ${r2(f.y + 3)}H${r2(Math.min(f.x + f.w - 12, f.x + 56))}" class="n-det n-accent" stroke="var(--um-muted)"/>`; },
 };
 // a region: no border (its box is there to select, drop into and outline), its name at its top left in 10 px, and the
 // dashed divider before it (f.div: [x1, y1, x2, y2]) when it is not its state's first; a name the author broke a line each,
@@ -1242,6 +1244,251 @@ const stPdfIdx = umlModelMemo(model => {
   N.forEach(x => { if (x.parent != null && x.type !== 'uml.Comment') parents.add(x.parent); });
   return { N, parents };
 });
+const ST_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const segLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
+  const ptAt = (pts, d) => {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], s = Math.hypot(dx, dy);
+      if (acc + s >= d && s > 0) { const k = (d - acc) / s; return [pts[i - 1][0] + dx * k, pts[i - 1][1] + dy * k]; }
+      acc += s;
+    }
+    return pts[pts.length - 1];
+  };
+  const orderTrace = geo => {
+    const nodes = Array.isArray(geo && geo.nodes) ? geo.nodes : [];
+    const edges = Array.isArray(geo && geo.edges) ? geo.edges : [];
+    const out = new Map();
+    edges.forEach((e, i) => {
+      if (!e || e.from == null || e.to == null) return;
+      let a = out.get(e.from); if (!a) out.set(e.from, a = []);
+      a.push({ e, i });
+    });
+    const start = nodes.find(n => n && (n.shape === 'initial' || (n.type === 'uml.Pseudostate' && n.kind === 'initial'))) || nodes[0];
+    const seqN = [], seqE = [], seenN = new Set(), seenE = new Set();
+    if (start) {
+      const q = [start.id];
+      while (q.length) {
+        const id = q.shift();
+        if (!seenN.has(id)) { seenN.add(id); seqN.push(id); }
+        for (const item of (out.get(id) || [])) {
+          if (!seenE.has(item.i)) { seenE.add(item.i); seqE.push(item.i); }
+          if (!seenN.has(item.e.to)) q.push(item.e.to);
+        }
+      }
+    }
+    nodes.forEach(n => { if (n && !seenN.has(n.id)) { seenN.add(n.id); seqN.push(n.id); } });
+    edges.forEach((e, i) => { if (e && !seenE.has(i)) { seenE.add(i); seqE.push(i); } });
+    return { seqN, seqE };
+  };
+  const ensureTokenLayer = svg => {
+    let layer = typeof svg.querySelector === 'function' ? svg.querySelector('.um-trip.um-token-layer') : null;
+    if (!layer && typeof svg.insertAdjacentHTML === 'function') {
+      const cards = typeof svg.querySelector === 'function' ? svg.querySelector(':scope > .nodes') : null;
+      (cards || svg).insertAdjacentHTML(cards ? 'afterend' : 'beforeend', '<g class="um-trip um-token-layer" aria-hidden="true"></g>');
+      layer = svg.querySelector('.um-trip.um-token-layer');
+    }
+    return layer;
+  };
+  return {
+    archetype: 'state-transition',
+    controls: ['simulate'],
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.54 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2200 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      const hotEdges = new Set();
+      svg.querySelectorAll('.node').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) {
+          el.classList.toggle('um-trace-hot', !!active);
+          if (d.i != null) hotEdges.add(d.i);
+        }
+      });
+      svg.querySelectorAll('.e-lab').forEach(el => {
+        const idx = /** @type {SVGElement} */ (el).dataset?.i;
+        if (idx != null && hotEdges.has(idx)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), g = geo || {}, edges = Array.isArray(g.edges) ? g.edges : [];
+      svg.querySelectorAll('.flow-packets .tour-packet').forEach((dot, idx) => {
+        const ei = Number(/** @type {SVGElement} */ (dot).dataset?.i), ge = edges[ei];
+        if (!ge || !Array.isArray(ge.pts) || ge.pts.length < 2) return;
+        const l = segLen(ge.pts), phase = (u * 2 + (idx % 6) * 0.17) % 1;
+        const [px, py] = ptAt(ge.pts, l * phase);
+        dot.setAttribute('cx', String(px));
+        dot.setAttribute('cy', String(py));
+      });
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .edge-g, .e-lab').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const { seqN, seqE } = orderTrace(g);
+      const nOrder = new Map(seqN.map((id, i) => [id, i]));
+      const activeN = seqN.length ? Math.min(seqN.length - 1, Math.floor(u * seqN.length)) : 0;
+      const activeNodeId = seqN[activeN];
+      svg.querySelectorAll('.node').forEach(el => {
+        const id = /** @type {SVGElement} */ (el).dataset?.id;
+        const idx = nOrder.has(id) ? nOrder.get(id) : 0;
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx === activeN ? '1' : idx < activeN ? '0.78' : '0.42';
+        el.classList.toggle('um-wave', id === activeNodeId && u > 0.01);
+      });
+      let activeEdgeIdx = -1, edgePhase = 0;
+      if (seqE.length) {
+        const f = u * seqE.length;
+        const k = Math.min(seqE.length - 1, Math.floor(f));
+        activeEdgeIdx = seqE[k];
+        edgePhase = Math.max(0, Math.min(1, f - k));
+      }
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const ei = Number(/** @type {SVGElement} */ (el).dataset?.i);
+        const isHot = ei === activeEdgeIdx && u > 0.01;
+        el.classList.toggle('um-trace-hot', isHot);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = isHot ? '1' : '0.55';
+      });
+      svg.querySelectorAll('.e-lab').forEach(el => {
+        const ei = Number(/** @type {SVGElement} */ (el).dataset?.i);
+        const txt = String(el.textContent || '');
+        const hasGuard = /\[[^\]]+\]/.test(txt);
+        const isHot = ei === activeEdgeIdx && u > 0.01;
+        el.classList.toggle('um-trace-hot', isHot);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = isHot ? '1' : hasGuard ? '0.72' : '0.5';
+      });
+      const layer = ensureTokenLayer(svg);
+      if (layer) {
+        let pt = null;
+        const ae = activeEdgeIdx >= 0 ? edges[activeEdgeIdx] : null;
+        if (ae && Array.isArray(ae.pts) && ae.pts.length >= 2) pt = ptAt(ae.pts, segLen(ae.pts) * edgePhase);
+        else if (activeNodeId && g.byId && g.byId[activeNodeId]) {
+          const gn = g.byId[activeNodeId];
+          pt = [gn.x + gn.w / 2, gn.y + gn.h / 2];
+        }
+        layer.innerHTML = pt ? `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="5" class="tour-dot"/>` : '';
+      }
+    },
+    simulate(svg, geo, state) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const s = state && typeof state === 'object' ? state : null;
+      if (!s || s.reset === true || s.active === false) {
+        ST_MOTION.scrub(svg, geo, 1);
+        return;
+      }
+      if (s.step == null && s.index == null && s.stateId == null) {
+        ST_MOTION.scrub(svg, geo, s.t != null ? Number(s.t) : 0);
+        return;
+      }
+      const g = geo || {}, edges = Array.isArray(g.edges) ? g.edges : [];
+      const { seqN } = orderTrace(g);
+      const domIds = [...svg.querySelectorAll('.node')].map(el => /** @type {SVGElement} */ (el).dataset?.id).filter(Boolean);
+      const list = seqN.length ? seqN : domIds;
+      if (!list.length) return;
+      const rawIdx = s.stateId != null ? Math.max(0, list.indexOf(String(s.stateId))) : Math.max(0, Math.floor(Number(s.index ?? s.step) || 0));
+      const activeN = rawIdx % list.length;
+      const activeNodeId = list[activeN];
+      const nOrder = new Map(list.map((id, i) => [id, i]));
+      svg.querySelectorAll('.node').forEach(el => {
+        const id = /** @type {SVGElement} */ (el).dataset?.id;
+        const idx = nOrder.has(id) ? nOrder.get(id) : 0;
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx === activeN ? '1' : idx < activeN ? '0.78' : '0.45';
+        el.classList.toggle('um-wave', id === activeNodeId);
+      });
+      const prevId = activeN > 0 ? list[activeN - 1] : null;
+      let fireIdx = prevId != null ? edges.findIndex(e => e && e.from === prevId && e.to === activeNodeId) : -1;
+      if (fireIdx < 0) fireIdx = edges.findIndex(e => e && (e.to === activeNodeId || e.from === activeNodeId) && /\[[^\]]+\]/.test(String(e.label || '')));
+      if (fireIdx < 0) fireIdx = edges.findIndex(e => e && (e.to === activeNodeId || e.from === activeNodeId));
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const ei = Number(/** @type {SVGElement} */ (el).dataset?.i);
+        const isHot = ei === fireIdx;
+        el.classList.toggle('um-trace-hot', isHot);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = isHot ? '1' : '0.55';
+      });
+      svg.querySelectorAll('.e-lab').forEach(el => {
+        const ei = Number(/** @type {SVGElement} */ (el).dataset?.i);
+        const isHot = ei === fireIdx;
+        el.classList.toggle('um-trace-hot', isHot);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = isHot ? '1' : /\[[^\]]+\]/.test(String(el.textContent || '')) ? '0.76' : '0.5';
+      });
+      const layer = ensureTokenLayer(svg);
+      if (layer) {
+        let pt = null;
+        if (activeNodeId && g.byId && g.byId[activeNodeId]) {
+          const gn = g.byId[activeNodeId];
+          pt = [gn.x + gn.w / 2, gn.y + gn.h / 2];
+        } else if (fireIdx >= 0 && edges[fireIdx] && Array.isArray(edges[fireIdx].pts) && edges[fireIdx].pts.length) {
+          pt = edges[fireIdx].pts[edges[fireIdx].pts.length - 1];
+        }
+        layer.innerHTML = pt ? `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="5" class="tour-dot"/>` : '';
+      }
+    },
+    story(model, viewId) {
+      const V = ST_ARR(model && model.views).find(v => ST_OBJ(v) && v.id === viewId);
+      if (!V) return null;
+      const g = stGeo({ model, view: V, pos: undefined, memo: undefined });
+      const { seqN } = orderTrace(g);
+      const ids = seqN.slice(0, 8);
+      if (ids.length < 2) return null;
+      const edges = Array.isArray(g.edges) ? g.edges : [];
+      const title = labelOr(V.title, V.id);
+      return {
+        id: `auto-${V.id}`,
+        title: `${title}: state transitions`,
+        steps: ids.map((id, i) => {
+          const prev = i > 0 ? ids[i - 1] : null;
+          const tr = prev ? edges.find(e => e.from === prev && e.to === id) : null;
+          const gn = g.byId && g.byId[id];
+          const lbl = (gn && gn.label) || id;
+          return {
+            view: V.id,
+            select: id,
+            highlight: [id, ...(tr ? [tr.id] : [])],
+            ...(tr ? { tour: [prev, id] } : {}),
+            caption: `${i + 1}. ${tr && tr.label ? `Transition ${tr.label} -> ` : ''}${lbl}.`,
+            duration: 3200,
+          };
+        }),
+      };
+    },
+  };
+})();
 const ST_TYPE = registerDiagramType('uml.state-machine', {
   title: 'state machine diagram',
   // behaviour with no main flow (no flowRole, no zoneOf): arrange "flow" changes nothing, and validate() says so without
@@ -1280,6 +1527,7 @@ const ST_TYPE = registerDiagramType('uml.state-machine', {
   // member is not enumerable: Object.keys(edits) stays 4.6's four (tests/state.test.mjs), as notes/stage-5.md §12.1 (as built) says,
   // and connect (audit 46): a comment link drawn to a comment is added from it, one with no comment at either end refused
   edits: Object.defineProperty({ add: stAdd, rename: stRename, moveTo: stMoveTo, remove: stRemove, connect: stConnect, owner: stOwner }, 'member', { value: stMemberRow }),
+  motion: ST_MOTION,
 });
 
 export { ST_TYPE, ST_RULES, stGeo, stProblems, stDescribe, stAdd, stRename, stMoveTo, stActivityRow, stOwners, stOwner, stRemove, ST_MEMBER };

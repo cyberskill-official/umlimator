@@ -2,6 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { PRIMITIVES } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Analysis & SysML v2 Pack (umlimator/sysml2) ----------
@@ -60,6 +61,63 @@ const ySnapGeo = (geo, g) => {
   return { ...geo, nodes, edges, families, byId, bounds, slots };
 };
 
+const yM_clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const yM_sty = (el, k, v) => { if (el && 'style' in el) /** @type {any} */ (el).style[k] = v; };
+const yM_waapi = (el, frames, opts) => (el && typeof el.animate === 'function' ? el.animate(frames, opts) : null);
+function yM_enter(svg, opts, duration = 440) {
+  if (!svg || (opts && (opts.still || opts.seekMode))) return [];
+  const anims = [];
+  svg.querySelectorAll('.family,.node').forEach((el, i) => {
+    const a = yM_waapi(el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration, delay: Math.min(i * 26, 360), easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  return anims;
+}
+function yM_focusInteract(svg, geo, targetId, active) {
+  if (!svg) return;
+  if (!active || !targetId) {
+    svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => {
+      el.classList.remove('um-wave');
+      yM_sty(el, 'opacity', '');
+    });
+    return;
+  }
+  const edges = (geo && geo.edges) || [];
+  const nbrs = new Set([targetId]);
+  edges.forEach(e => { if (e.from === targetId) nbrs.add(e.to); if (e.to === targetId) nbrs.add(e.from); });
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const id = el.getAttribute('data-id');
+    el.classList.toggle('um-wave', id === targetId);
+    yM_sty(el, 'opacity', nbrs.has(id) ? '1' : '0.32');
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i];
+    yM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.22');
+  });
+}
+function yM_setPlayhead(svg, x1, y1, x2, y2, show) {
+  if (!svg || !svg.ownerDocument || typeof svg.ownerDocument.createElementNS !== 'function') return;
+  let layer = svg.querySelector('.um-playhead-layer');
+  if (!show) { if (layer && layer.parentNode) layer.parentNode.removeChild(layer); return; }
+  const ns = 'http://www.w3.org/2000/svg';
+  if (!layer) {
+    layer = svg.ownerDocument.createElementNS(ns, 'g');
+    layer.setAttribute('class', 'um-trip um-playhead-layer');
+    layer.setAttribute('aria-hidden', 'true');
+    const line = svg.ownerDocument.createElementNS(ns, 'line');
+    line.setAttribute('class', 'um-playhead');
+    const cap = svg.ownerDocument.createElementNS(ns, 'circle');
+    cap.setAttribute('class', 'um-playhead-cap');
+    cap.setAttribute('r', '4');
+    layer.appendChild(line);
+    layer.appendChild(cap);
+    svg.appendChild(layer);
+  }
+  const line = layer.querySelector('.um-playhead'), cap = layer.querySelector('.um-playhead-cap');
+  if (line) { line.setAttribute('x1', String(r2(x1))); line.setAttribute('x2', String(r2(x2))); line.setAttribute('y1', String(r2(y1))); line.setAttribute('y2', String(r2(y2))); }
+  if (cap) { cap.setAttribute('cx', String(r2(x1))); cap.setAttribute('cy', String(r2(y1))); }
+}
+
 const yView = (model, view) =>
   (Y_OBJ(view) ? view : Y_ARR(model && model.views).find(v => Y_OBJ(v) && v.id === view)) || null;
 
@@ -90,62 +148,172 @@ function yIndex(model, view) {
   return { N, E, path, ids, on, lines };
 }
 
+const Y_STICKY_MAP = {
+  amber: ['var(--um-sticky-yellow)', 'var(--um-sticky-1)'],
+  yellow: ['var(--um-sticky-yellow)', 'var(--um-sticky-1)'],
+  cyan: ['var(--um-sticky-blue)', 'var(--um-sticky-2)'],
+  blue: ['var(--um-sticky-blue)', 'var(--um-sticky-2)'],
+  green: ['var(--um-sticky-green)', 'var(--um-sticky-3)'],
+  rose: ['var(--um-sticky-pink)', 'var(--um-sticky-4)'],
+  pink: ['var(--um-sticky-pink)', 'var(--um-sticky-4)'],
+  violet: ['var(--um-sticky-purple)', 'var(--um-sticky-5)'],
+  purple: ['var(--um-sticky-purple)', 'var(--um-sticky-5)'],
+  orange: ['var(--um-sticky-orange)', 'var(--um-sticky-6)'],
+};
+const Y_STICKY_CYCLE = [
+  ['var(--um-sticky-yellow)', 'var(--um-sticky-1)'],
+  ['var(--um-sticky-blue)', 'var(--um-sticky-2)'],
+  ['var(--um-sticky-green)', 'var(--um-sticky-3)'],
+  ['var(--um-sticky-pink)', 'var(--um-sticky-4)'],
+  ['var(--um-sticky-purple)', 'var(--um-sticky-5)'],
+  ['var(--um-sticky-orange)', 'var(--um-sticky-6)'],
+];
+
+const Y_SPLIT = PRIMITIVES.splitBottomRound({ rx: 8 });
+const Y_CHEVRON = PRIMITIVES.chevron({ tip: 16 });
+const Y_STICKY = PRIMITIVES.stickyNote({ curl: 14 });
+const Y_WIN = PRIMITIVES.wireframeWin({ barH: 16 });
+const Y_STADIUM = PRIMITIVES.stadium();
+const Y_DIAMOND = PRIMITIVES.diamond();
+
 /* ---- Shared Shapes ---- */
 const Y_SHAPES = {
   'ed-card': {
     size: n => ({
-      w: Math.max(128, n.w || Math.min(220, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 10)) + 26))),
+      w: Math.max(132, n.w || Math.min(224, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 10)) + 28))),
       h: Math.max(38, n.h || (n.sub ? 54 : 40)),
     }),
-    out: boxOut(8),
-    face: n => [n.y, n.y + n.h],
-    inset: () => 0,
+    out: (n, d = 0) => {
+      if (n.edKind === 'effect') return Y_CHEVRON.out(n, d);
+      if (n.edKind === 'timeline') return Y_SPLIT.out(n, d);
+      if (n.edKind === 'window') return Y_WIN.out(n, d);
+      return boxOut(8)(n, d);
+    },
+    face: n => (n.edKind === 'window' ? Y_WIN.face(n) : [n.y, n.y + n.h]),
+    inset: (n, side, t) => {
+      if (n.edKind === 'effect') return Y_CHEVRON.inset(n, side, t);
+      if (n.edKind === 'timeline') return Y_SPLIT.inset(n, side, t);
+      if (n.edKind === 'window') return Y_WIN.inset(n, side, t);
+      return 0;
+    },
     draw(n) {
       const tone = n.tone || 'var(--um-cyan)';
       const bg = `color-mix(in srgb, ${tone} 12%, var(--um-panel))`;
       const cx = r2(n.x + n.w / 2);
+      if (n.edKind === 'effect') {
+        const dOut = Y_CHEVRON.out(n, 0);
+        return `<g class="node ed-card ed-effect" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="2"/>`
+          + `<path d="M${r2(n.x + 14)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="${tone}" stroke-width="3"/>`
+          + `<text x="${r2(cx + 4)}" y="${r2(n.y + n.h / 2 + 4)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:700 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 34))}</text></g>`;
+      }
+      if (n.edKind === 'category') {
+        const ribY = r2(n.y + n.h - 3);
+        return `<g class="node ed-card ed-cat" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 4)}" width="${r2(n.w - 8)}" height="${r2(n.h - 10)}" rx="12" class="n-mask"/><rect x="${r2(n.x + 4)}" y="${r2(n.y + 4)}" width="${r2(n.w - 8)}" height="${r2(n.h - 10)}" rx="12" class="n-body" fill="${bg}" stroke="${tone}"/>`
+          + `<path d="M${r2(n.x + 8)} ${ribY}H${r2(n.x + n.w - 8)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.6"/>`
+          + `<text x="${cx}" y="${r2(n.y + n.h / 2 + 2)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:700 11.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 22))}</text></g>`;
+      }
+      if (n.edKind === 'cause') {
+        const twigY = r2(n.y + n.h - 6);
+        const dotX = r2(n.x + 8);
+        return `<g class="node ed-card ed-cause" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<circle cx="${dotX}" cy="${twigY}" r="4.5" class="n-mask"/><circle cx="${dotX}" cy="${twigY}" r="4.5" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.5"/>`
+          + `<path d="M${r2(dotX + 4.5)} ${twigY}H${r2(n.x + n.w - 2)}" class="n-det n-accent" stroke="${tone}" stroke-width="1.5"/>`
+          + `<text x="${r2(n.x + 16)}" y="${r2(twigY - 5)}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - 20))}</text></g>`;
+      }
+      if (n.edKind === 'timeline') {
+        const dOut = Y_SPLIT.out(n, 0);
+        const chipW = Math.min(n.w - 16, Math.max(54, Math.ceil(textW(n.sub || '', 9.5) + 14)));
+        return `<g class="node ed-card ed-tl" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}"/>`
+          + `<path d="M${r2(n.x)} ${r2(n.y + 1.5)}H${r2(n.x + n.w)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.6"/>`
+          + (n.sub ? `<rect x="${r2(cx - chipW / 2)}" y="${r2(n.y + 6)}" width="${chipW}" height="15" rx="3" fill="color-mix(in srgb, ${tone} 18%, var(--um-panel))" stroke="${tone}" stroke-width="0.9"/><text x="${cx}" y="${r2(n.y + 16.5)}" text-anchor="middle" class="n-sub" fill="${tone}" style="font:700 9.5px var(--um-mono, monospace)">${esc(fit(n.sub, 9.5, chipW - 8))}</text>` : '')
+          + `<text x="${cx}" y="${r2(n.y + (n.sub ? 39 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 16))}</text></g>`;
+      }
+      if (n.edKind === 'window') {
+        const dOut = Y_WIN.out(n, 0);
+        const det = Y_WIN.det(n, tone, bg);
+        return `<g class="node ed-card ed-win" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}"/>${det}`
+          + `<text x="${cx}" y="${r2(n.y + 16 + (n.h - 16) / 2 + 4)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 18))}</text></g>`;
+      }
       const sub = n.sub ? `<text x="${cx}" y="${r2(n.y + 40)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 10px var(--um-mono, monospace)">${esc(fit(n.sub, 10, n.w - 16))}</text>` : '';
       return `<g class="node ed-card" data-id="${esc(n.id)}" data-shape="ed-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" class="n-body" fill="${bg}" stroke="${tone}"/>`
+        + `<path d="M${r2(n.x + 6)} ${r2(n.y + 2)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${tone}" stroke-width="1.8"/>`
         + `<text x="${cx}" y="${r2(n.y + (n.sub ? 22 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 16))}</text>${sub}</g>`;
     },
   },
   'ed-sticky': {
-    size: n => ({ w: Math.max(110, n.w || 156), h: Math.max(64, n.h || 84) }),
-    out: boxOut(4),
-    face: n => [n.y, n.y + n.h],
-    inset: () => 0,
+    size: n => ({ w: Math.max(114, n.w || 156), h: Math.max(66, n.h || 84) }),
+    out: (n, d = 0) => Y_STICKY.out(n, d),
+    face: n => Y_STICKY.face(n),
+    inset: (n, side, t) => Y_STICKY.inset(n, side, t),
     draw(n) {
-      const tone = n.tone || 'var(--um-amber)';
-      const bg = `color-mix(in srgb, ${tone} 16%, var(--um-panel))`;
+      const [bg, stroke] = Y_STICKY_MAP[n.stickyTone] || Y_STICKY_CYCLE[(n.stickyIdx || 0) % Y_STICKY_CYCLE.length];
       const cx = r2(n.x + n.w / 2), cy = r2(n.y + n.h / 2 + 4);
-      const fold = `<path d="M${r2(n.x + n.w - 12)} ${n.y}V${n.y + 12}H${n.x + n.w}" fill="none" stroke="${tone}" stroke-opacity="0.6"/>`;
+      const dOut = Y_STICKY.out(n, 0);
+      const det = Y_STICKY.det(n, stroke, bg);
       return `<g class="node ed-sticky" data-id="${esc(n.id)}" data-shape="ed-sticky" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
-        + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-body" fill="${bg}" stroke="${tone}"/>${fold}`
-        + `<text x="${cx}" y="${cy}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 20))}</text></g>`;
+        + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${stroke}"/>${det}`
+        + `<text x="${cx}" y="${cy}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 22))}</text></g>`;
+    },
+  },
+  'ed-frame': {
+    frame: f => {
+      const pid = `ed-dot-${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      return `<defs><pattern id="${esc(pid)}" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.1" fill="var(--um-dot)"/></pattern></defs>`
+        + `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="12" fill="url(#${esc(pid)})" stroke="var(--um-border-2)" stroke-width="1.5"/>`
+        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-det n-accent" fill="var(--um-accent)" stroke="none"/>`
+        + `<text class="family-title" x="${r2(f.x + 18)}" y="${r2(f.y + 17)}" fill="var(--um-muted)" style="font:700 11px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(f.title || f.label || f.id, 11, Math.max(16, f.w - 30)))}</text>`;
+    },
+  },
+  'sysml2-pkg': {
+    frame: f => {
+      const tw = Math.min(86, Math.max(44, Math.round(textW(f.title || f.label || f.id, 10.5) + 18))), th = 16;
+      const d = `M${r2(f.x)} ${r2(f.y + th)}V${r2(f.y + 3)}A3 3 0 0 1 ${r2(f.x + 3)} ${r2(f.y)}H${r2(f.x + tw - 4)}L${r2(f.x + tw + 4)} ${r2(f.y + th)}H${r2(f.x + f.w - 4)}A4 4 0 0 1 ${r2(f.x + f.w)} ${r2(f.y + th + 4)}V${r2(f.y + f.h - 4)}A4 4 0 0 1 ${r2(f.x + f.w - 4)} ${r2(f.y + f.h)}H${r2(f.x + 4)}A4 4 0 0 1 ${r2(f.x)} ${r2(f.y + f.h - 4)}Z`;
+      return `<path class="family-box" d="${d}" fill="color-mix(in srgb, var(--um-slate) 7%, var(--um-panel))" stroke="var(--um-border-2)" stroke-width="1.5"/>`
+        + `<path d="M${r2(f.x)} ${r2(f.y + th)}H${r2(f.x + tw + 4)}" class="n-det n-accent" stroke="var(--um-slate)" stroke-width="1.4"/>`
+        + `<text class="family-title" x="${r2(f.x + 10)}" y="${r2(f.y + th + 16)}" fill="var(--um-text)" style="font:700 11px var(--um-mono, monospace)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(f.title || f.label || f.id, 11, Math.max(16, f.w - 20)))}</text>`;
     },
   },
   'sysml2-block': {
     size: n => {
       const kerml = n.kerml ? 16 : 0;
-      const w = Math.max(150, Math.min(260, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.st || '', 10), textW(n.kerml || '', 9.5)) + 26)));
-      return { w, h: 46 + kerml };
+      const w = Math.max(154, Math.min(268, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.st || '', 10), textW(n.kerml || '', 9.5)) + 30)));
+      return { w, h: 48 + kerml };
     },
-    out: boxOut(4),
+    out: (n, d = 0) => (n.sysmlKind === 'action-usage' ? Y_STADIUM.out(n, d) : boxOut(n.isDef ? 0 : 12)(n, d)),
     face: n => [n.y, n.y + n.h],
-    inset: () => 0,
+    inset: (n, side, t) => (n.sysmlKind === 'action-usage' ? Y_STADIUM.inset(n, side, t) : 0),
     draw(n) {
       const tone = n.tone || 'var(--um-cyan)';
       const bg = `color-mix(in srgb, ${tone} 9%, var(--um-panel))`;
       const cx = r2(n.x + n.w / 2);
-      const st = n.st ? `<text x="${cx}" y="${r2(n.y + 15)}" text-anchor="middle" class="c-st" fill="var(--um-muted)" style="font:500 10px var(--um-mono, monospace)">${esc(fit(n.st, 10, n.w - 16))}</text>` : '';
-      const km = n.kerml ? `<line x1="${n.x}" y1="${r2(n.y + 40)}" x2="${n.x + n.w}" y2="${r2(n.y + 40)}" stroke="${tone}" stroke-opacity="0.5"/><text x="${r2(n.x + 10)}" y="${r2(n.y + 55)}" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-mono, monospace)">${esc(fit(n.kerml, 9.5, n.w - 20))}</text>` : '';
+      const rx = n.isDef ? 0 : 12;
+      const body = n.sysmlKind === 'action-usage'
+        ? `<path d="${Y_STADIUM.out(n, 0)}" class="n-mask"/><path d="${Y_STADIUM.out(n, 0)}" class="n-body" fill="${bg}" stroke="${tone}"/>`
+        : `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${bg}" stroke="${tone}"/>`;
+      const accentBar = n.sysmlKind === 'action-usage'
+        ? `<path d="M${r2(n.x + 14)} ${r2(n.y + 3)}H${r2(n.x + n.w - 14)}" class="n-det n-accent" stroke="${tone}" stroke-width="2"/>`
+        : `<path d="M${r2(n.x)} ${r2(n.y + 2)}H${r2(n.x + n.w)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.4"/>`;
+      const portSquare = n.sysmlKind === 'port'
+        ? `<rect x="${r2(n.x - 6)}" y="${r2(n.y + n.h / 2 - 6)}" width="12" height="12" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.5"/><path d="M${r2(n.x - 3)} ${r2(n.y + n.h / 2)}H${r2(n.x + 3)}" stroke="${tone}" stroke-width="1.3"/>`
+        : '';
+      const constraintCorner = n.sysmlKind === 'constraint'
+        ? `<text x="${r2(n.x + n.w - 10)}" y="${r2(n.y + 14)}" text-anchor="end" fill="${tone}" style="font:700 9.5px var(--um-mono, monospace)">{...}</text>`
+        : '';
+      const st = n.st ? `<text x="${cx}" y="${r2(n.y + 16)}" text-anchor="middle" class="c-st" fill="var(--um-muted)" style="font:500 10px var(--um-mono, monospace)">${esc(fit(n.st, 10, n.w - 18))}</text>` : '';
+      const km = n.kerml ? `<line x1="${n.x}" y1="${r2(n.y + 42)}" x2="${n.x + n.w}" y2="${r2(n.y + 42)}" stroke="${tone}" stroke-opacity="0.45"/><text x="${r2(n.x + 10)}" y="${r2(n.y + 57)}" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-mono, monospace)">${esc(fit(n.kerml, 9.5, n.w - 20))}</text>` : '';
       return `<g class="node sysml2-block" data-id="${esc(n.id)}" data-shape="sysml2-block" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
-        + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-body" fill="${bg}" stroke="${tone}"/>`
-        + `${st}<text x="${cx}" y="${r2(n.y + (n.st ? 31 : 25))}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:600 12.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12.5, n.w - 16))}</text>${km}</g>`;
+        + body + accentBar + portSquare + constraintCorner
+        + `${st}<text x="${cx}" y="${r2(n.y + (n.st ? 32 : 26))}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:600 12.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12.5, n.w - 20))}</text>${km}</g>`;
     },
   },
 };
+SHAPE['ed-frame'] = Y_SHAPES['ed-frame'];
+SHAPE['sysml2-pkg'] = Y_SHAPES['sysml2-pkg'];
 for (const [k, S] of Object.entries(Y_SHAPES)) {
   S.ports = (n, side, c = 1) => portsOn(S, n, side, c);
   SHAPE[k] = S;
@@ -218,6 +386,7 @@ function timelineLayout(model, view, { pos = {} } = {}) {
   });
   const stepPitch = 166, axisPos = 220, padStart = 60;
   const ticks = [];
+  const eras = [];
   const nodes = sorted.map((n, i) => {
     const p = Y_P(n), pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
     const rawDate = p.date ?? p.at;
@@ -225,7 +394,7 @@ function timelineLayout(model, view, { pos = {} } = {}) {
     const side = i % 2 === 0 ? -1 : 1;
     const col = pin ? pin[0] : i;
     const d = {
-      id: n.id, label: yName(n), sub, type: n.type || 'ed.Milestone', k: 'file', shape: 'ed-card',
+      id: n.id, label: yName(n), sub, type: n.type || 'ed.Milestone', k: 'file', shape: 'ed-card', edKind: 'timeline',
       tone: yTone(p.tone, i), col, row: side < 0 ? 0 : 1,
       aria: `${yNKind(n)} ${yName(n)} (${sub})`,
     };
@@ -234,7 +403,10 @@ function timelineLayout(model, view, { pos = {} } = {}) {
     const y = down ? padStart + col * 92 : axisPos + side * 64 - (side < 0 ? sz.h : 0);
     const tx = down ? axisPos : r2(x + sz.w / 2);
     const ty = down ? r2(y + sz.h / 2) : axisPos;
-    ticks.push({ tx, ty, cx: r2(x + sz.w / 2), cy: r2(y + (side < 0 ? sz.h : 0)), tone: d.tone, label: sub });
+    ticks.push({ tx, ty, cx: r2(x + sz.w / 2), cy: r2(y + (side < 0 ? sz.h : 0)), tone: d.tone, label: sub, isEra: n.type === 'ed.Era' });
+    if (n.type === 'ed.Era') {
+      eras.push({ label: yName(n), tone: d.tone, pos: down ? y - 16 : x - 16, idx: i });
+    }
     return { ...d, ...sz, x: r2(x), y: r2(y) };
   });
   const byId = idTable();
@@ -262,8 +434,8 @@ function timelineLayout(model, view, { pos = {} } = {}) {
     map: false,
     order: [...nodes.map(n => n.id), ...edges.map(e => e.id)],
     slots: nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) })),
-    legend: [yLegend('Milestone', 'chronological event', '<circle cx="14" cy="8" r="4.5" fill="var(--um-cyan)"/><line x1="2" y1="8" x2="26" y2="8" stroke="var(--um-border-2)"/>')],
-    timelineData: { down, axisPos, ticks, bounds },
+    legend: [yLegend('Milestone', 'chronological event', '<polygon points="14,3 19,8 14,13 9,8" fill="var(--um-cyan-f)" stroke="var(--um-cyan)"/><line x1="2" y1="8" x2="26" y2="8" stroke="var(--um-border-2)"/>')],
+    timelineData: { down, axisPos, ticks, eras, bounds },
   }, yGrid(model, view));
 }
 
@@ -271,14 +443,28 @@ function timelineDraw(g) {
   const tl = g.timelineData;
   if (!tl) return { under: '', over: '' };
   const b = g.bounds;
+  const eraBands = (tl.eras || []).map((er, i) => {
+    const next = tl.eras[i + 1];
+    const start = Math.max(tl.down ? b.y + 8 : b.x + 8, er.pos);
+    const end = next ? next.pos : (tl.down ? b.y + b.h - 8 : b.x + b.w - 8);
+    const span = Math.max(48, end - start);
+    if (tl.down) {
+      return `<rect x="${r2(b.x + 8)}" y="${r2(start)}" width="${r2(b.w - 16)}" height="${r2(span)}" rx="6" fill="color-mix(in srgb, ${er.tone} 7%, transparent)" stroke="color-mix(in srgb, ${er.tone} 25%, transparent)" stroke-dasharray="4 4"/>`
+        + `<text x="${r2(b.x + 16)}" y="${r2(start + 15)}" fill="${er.tone}" style="font:700 9.5px var(--um-mono, monospace)">${esc(er.label.toUpperCase())}</text>`;
+    }
+    return `<rect x="${r2(start)}" y="${r2(b.y + 8)}" width="${r2(span)}" height="${r2(b.h - 16)}" rx="6" fill="color-mix(in srgb, ${er.tone} 7%, transparent)" stroke="color-mix(in srgb, ${er.tone} 25%, transparent)" stroke-dasharray="4 4"/>`
+      + `<text x="${r2(start + 10)}" y="${r2(b.y + 22)}" fill="${er.tone}" style="font:700 9.5px var(--um-mono, monospace)">${esc(er.label.toUpperCase())}</text>`;
+  }).join('');
   const spine = tl.down
     ? `<line x1="${tl.axisPos}" y1="${b.y + 18}" x2="${tl.axisPos}" y2="${b.y + b.h - 18}" stroke="var(--um-border-2)" stroke-width="2.5"/>`
     : `<line x1="${b.x + 18}" y1="${tl.axisPos}" x2="${b.x + b.w - 18}" y2="${tl.axisPos}" stroke="var(--um-border-2)" stroke-width="2.5"/>`;
-  const marks = tl.ticks.map(t =>
-    `<line x1="${t.tx}" y1="${t.ty}" x2="${t.cx}" y2="${t.cy}" stroke="${t.tone}" stroke-dasharray="3 2"/>`
-    + `<circle cx="${t.tx}" cy="${t.ty}" r="5" fill="var(--um-panel)" stroke="${t.tone}" stroke-width="2"/>`
-  ).join('');
-  return { under: `<g class="ed-timeline">${spine}${marks}</g>`, over: '' };
+  const marks = tl.ticks.map(t => {
+    const dm = Y_DIAMOND.out({ x: t.tx - 6, y: t.ty - 6, w: 12, h: 12 }, 0);
+    return `<line x1="${t.tx}" y1="${t.ty}" x2="${t.cx}" y2="${t.cy}" stroke="${t.tone}" stroke-dasharray="3 2"/>`
+      + `<path d="${dm}" fill="var(--um-panel)" stroke="${t.tone}" stroke-width="2"/>`
+      + (t.isEra ? `<circle cx="${t.tx}" cy="${t.ty}" r="9" fill="none" stroke="${t.tone}" stroke-width="1" stroke-dasharray="2 2"/>` : '');
+  }).join('');
+  return { under: `<g class="ed-timeline">${eraBands}${spine}${marks}</g>`, over: '' };
 }
 
 function timelineValidate(model, view) {
@@ -322,6 +508,35 @@ const ED_TIMELINE = registerDiagramType('ed.timeline', {
     return d != null ? [`Date: ${d}`] : [];
   },
   text: () => '',
+  motion: {
+    archetype: 'timeline-sweep',
+    controls: ['playhead'],
+    enter(svg, _geo, opts) { return yM_enter(svg, opts, 440); },
+    interact: yM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = yM_clamp01(t), reset = u >= 0.999;
+      const tl = geo && geo.timelineData, b = (geo && geo.bounds) || { x: 0, y: 0, w: 420, h: 280 };
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const down = Boolean(tl && tl.down);
+      const start = (down ? b.y : b.x) + 18, end = (down ? b.y + b.h : b.x + b.w) - 18;
+      const playPos = start + u * Math.max(1, end - start);
+      if (down) yM_setPlayhead(svg, b.x + 12, playPos, b.x + b.w - 12, playPos, !reset && u > 0.001);
+      else yM_setPlayhead(svg, playPos, b.y + 12, playPos, b.y + b.h - 12, !reset && u > 0.001);
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const n = byId.get(el.getAttribute('data-id'));
+        if (reset || !n) { yM_sty(el, 'opacity', '1'); return; }
+        const center = down ? (n.y + n.h / 2) : (n.x + n.w / 2);
+        const f = yM_clamp01((playPos - center + 36) / 36);
+        yM_sty(el, 'opacity', String(r2(0.2 + 0.8 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - (i / Math.max(1, edges.length)) * 0.65) / 0.3);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: makeYEdits('ed.Milestone', 'ed.Follows'),
 });
 
@@ -345,8 +560,8 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
   const ribs = [];
 
   if (effect) {
-    const d = { id: effect.id, label: yName(effect), type: effect.type || 'ed.Effect', k: 'file', shape: 'ed-card', tone: 'var(--um-rose)', col: down ? 1 : pairs, row: down ? pairs : 1, aria: `${yNKind(effect)} ${yName(effect)}` };
-    const sz = SHAPE['ed-card'].size(d);
+    const d = { id: effect.id, label: yName(effect), type: effect.type || 'ed.Effect', k: 'file', shape: 'ed-card', edKind: 'effect', tone: 'var(--um-rose)', col: down ? 1 : pairs, row: down ? pairs : 1, aria: `${yNKind(effect)} ${yName(effect)}` };
+    const sz = { ...SHAPE['ed-card'].size(d), h: 48 };
     const ax = down ? r2(spineX - sz.w / 2) : spineEnd;
     const ay = down ? spineEnd : r2(spineY - sz.h / 2);
     const pin = pos[effect.id];
@@ -362,17 +577,17 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
     if (down) {
       anchorX = spineX;
       anchorY = spineStart + (slot + 0.65) * ribGap;
-      tipX = sideA ? spineX - 150 : spineX + 150;
-      tipY = anchorY - 60;
+      tipX = sideA ? spineX - 138 : spineX + 138;
+      tipY = anchorY - 80;
       ribs.push({ x1: r2(tipX), y1: r2(tipY), x2: r2(anchorX), y2: r2(anchorY), tone });
     } else {
       anchorX = spineStart + (slot + 0.65) * ribGap;
       anchorY = spineY;
-      tipX = anchorX - 65;
-      tipY = sideA ? spineY - 140 : spineY + 140;
+      tipX = anchorX - 80;
+      tipY = sideA ? spineY - 138 : spineY + 138;
       ribs.push({ x1: r2(tipX), y1: r2(tipY), x2: r2(anchorX), y2: r2(anchorY), tone });
     }
-    const d = { id: cat.id, label: yName(cat), type: 'ed.Category', k: 'file', shape: 'ed-card', tone, col: down ? (sideA ? 0 : 2) : slot, row: down ? slot : (sideA ? 0 : 2), aria: `${yNKind(cat)} ${yName(cat)}` };
+    const d = { id: cat.id, label: yName(cat), type: 'ed.Category', k: 'file', shape: 'ed-card', edKind: 'category', tone, col: down ? (sideA ? 0 : 2) : slot, row: down ? slot : (sideA ? 0 : 2), aria: `${yNKind(cat)} ${yName(cat)}` };
     const sz = SHAPE['ed-card'].size(d);
     const ax = down ? r2(sideA ? tipX - sz.w - 6 : tipX + 6) : r2(tipX - sz.w / 2);
     const ay = down ? r2(tipY - sz.h / 2) : r2(sideA ? tipY - sz.h - 4 : tipY + 4);
@@ -385,11 +600,11 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
     myCauses.forEach((c, ci) => {
       const frac = (ci + 1) / (myCauses.length + 1);
       const rx = r2(tipX + (anchorX - tipX) * frac), ry = r2(tipY + (anchorY - tipY) * frac);
-      const cd = { id: c.id, label: yName(c), type: c.type || 'ed.Cause', k: 'file', shape: 'ed-card', tone, col: down ? (sideA ? 0 : 2) : slot, row: down ? slot : (sideA ? 0 : 2), aria: `${yNKind(c)} ${yName(c)}` };
-      const csz = SHAPE['ed-card'].size(cd);
+      const cd = { id: c.id, label: yName(c), type: c.type || 'ed.Cause', k: 'file', shape: 'ed-card', edKind: 'cause', tone, col: down ? (sideA ? 0 : 2) : slot, row: down ? slot : (sideA ? 0 : 2), aria: `${yNKind(c)} ${yName(c)}` };
+      const csz = { w: Math.max(96, Math.min(180, Math.ceil(textW(yName(c), 11) + 24))), h: 28 };
       const cPin = pos[c.id];
       const baseCx = down ? r2(sideA ? rx - csz.w - 14 : rx + 14) : r2(rx - csz.w - 18);
-      const baseCy = r2(ry - csz.h / 2);
+      const baseCy = r2(ry - csz.h + 6);
       const cx = Array.isArray(cPin) ? r2(baseCx + (cPin[0] || 0) * 24) : cPin && Number.isFinite(cPin.x) ? cPin.x : baseCx;
       const cy = Array.isArray(cPin) ? r2(baseCy + (cPin[1] || 0) * 18) : cPin && Number.isFinite(cPin.y) ? cPin.y : baseCy;
       ribs.push({ x1: down ? (sideA ? r2(cx + csz.w) : cx) : r2(cx + csz.w), y1: ry, x2: rx, y2: ry, tone });
@@ -398,8 +613,8 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
   });
   // Unattached causes
   causes.filter(c => !nodes.some(n => n.id === c.id)).forEach((c, ci) => {
-    const d = { id: c.id, label: yName(c), type: c.type || 'ed.Cause', k: 'file', shape: 'ed-card', tone: 'var(--um-slate)', col: ci, row: 3, aria: `${yNKind(c)} ${yName(c)}` };
-    const sz = SHAPE['ed-card'].size(d);
+    const d = { id: c.id, label: yName(c), type: c.type || 'ed.Cause', k: 'file', shape: 'ed-card', edKind: 'cause', tone: 'var(--um-slate)', col: ci, row: 3, aria: `${yNKind(c)} ${yName(c)}` };
+    const sz = { w: Math.max(96, Math.min(180, Math.ceil(textW(yName(c), 11) + 24))), h: 28 };
     const pin = pos[c.id];
     const ax = down ? spineX + 195 : r2(spineStart + ci * 150);
     const ay = down ? r2(spineStart + ci * 64) : spineY + 195;
@@ -480,6 +695,31 @@ const ED_FISHBONE = registerDiagramType('ed.fishbone', {
     return n && n.parent ? [`Parent: ${n.parent}`] : [];
   },
   text: () => '',
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return yM_enter(svg, opts, 440); },
+    interact: yM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = yM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      svg.querySelectorAll('.ed-fishbone line').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - (i === 0 ? 0 : 0.15 + i * 0.05)) / 0.35);
+        yM_sty(el, 'opacity', reset ? '' : String(r2(0.2 + 0.8 * f)));
+      });
+      svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
+        const n = byId.get(el.getAttribute('data-id'));
+        const w = n && n.type === 'ed.Effect' ? 0 : n && n.type === 'ed.Category' ? 0.22 : 0.42 + (i / Math.max(1, nodes.length)) * 0.25;
+        const f = reset ? 1 : yM_clamp01((u - w) / 0.35);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.22 + 0.78 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - 0.3 - (i / Math.max(1, edges.length)) * 0.35) / 0.3);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: makeYEdits('ed.Cause', 'ed.Causes'),
 });
 
@@ -498,8 +738,13 @@ function freeformLayout(model, view, { pos = {} } = {}) {
   const items = I.ids.filter(id => !frameSet.has(id));
   const nodes = items.map((id, i) => {
     const n = I.N.get(id), p = Y_P(n), pin = Array.isArray(pos[id]) ? pos[id] : null;
-    const shape = n.type === 'ed.Card' ? 'ed-card' : 'ed-sticky';
-    const d = { id, label: yName(n), type: n.type || 'ed.Sticky', k: 'file', shape, tone: yTone(p.tone, i), w: p.w, h: p.h, aria: `${yNKind(n)} ${yName(n)}` };
+    const isCard = n.type === 'ed.Card';
+    const shape = isCard ? 'ed-card' : 'ed-sticky';
+    const d = {
+      id, label: yName(n), type: n.type || 'ed.Sticky', k: 'file', shape,
+      ...(isCard ? { edKind: 'window' } : { stickyTone: p.tone, stickyIdx: i }),
+      tone: yTone(p.tone, i), w: p.w, h: p.h, aria: `${yNKind(n)} ${yName(n)}`,
+    };
     const sz = SHAPE[shape].size(d);
     const col = pin ? pin[0] : (down ? Math.floor(i / 3) : i % 3);
     const row = pin ? pin[1] : (down ? i % 3 : Math.floor(i / 3));
@@ -513,7 +758,7 @@ function freeformLayout(model, view, { pos = {} } = {}) {
     const y = kids.length ? Math.min(...kids.map(k => k.y)) - 32 : 24;
     const maxX = kids.length ? Math.max(...kids.map(k => k.x + k.w)) + 16 : x + 200;
     const maxY = kids.length ? Math.max(...kids.map(k => k.y + k.h)) + 16 : y + 160;
-    return { id: fid, label: yName(f), title: yName(f), nodeIds: kids.map(k => k.id), x: r2(x), y: r2(y), w: r2(maxX - x), h: r2(maxY - y) };
+    return { id: fid, label: yName(f), title: yName(f), shape: 'ed-frame', nodeIds: kids.map(k => k.id), x: r2(x), y: r2(y), w: r2(maxX - x), h: r2(maxY - y) };
   });
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
@@ -582,6 +827,26 @@ const ED_FREEFORM = registerDiagramType('ed.freeform', {
     return p.x != null || p.y != null ? [`Position: (${Y_NUM(p.x, 0)}, ${Y_NUM(p.y, 0)})`] : [];
   },
   text: () => '',
+  motion: {
+    archetype: 'topology-pulse',
+    enter(svg, _geo, opts) { return yM_enter(svg, opts, 420); },
+    interact: yM_focusInteract,
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = yM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const order = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const p = order.get(el.getAttribute('data-id')) || 0;
+        const f = reset ? 1 : yM_clamp01((u - p * 0.55) / 0.35);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - (i / Math.max(1, edges.length)) * 0.5) / 0.4);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: makeYEdits('ed.Sticky', 'ed.Connector'),
 });
 
@@ -602,8 +867,14 @@ const SYSML2_KW = {
   'sysml2.RequirementDef': ['requirement def', 'var(--um-violet)'],
   'sysml2.RequirementUsage': ['requirement', 'var(--um-violet)'],
   'sysml2.ActionDef': ['action def', 'var(--um-green)'],
+  'sysml2.ActionUsage': ['action', 'var(--um-green)'],
+  'sysml2.Action': ['action', 'var(--um-green)'],
   'sysml2.PortDef': ['port def', 'var(--um-amber)'],
+  'sysml2.PortUsage': ['port', 'var(--um-amber)'],
+  'sysml2.Port': ['port', 'var(--um-amber)'],
   'sysml2.ConstraintDef': ['constraint def', 'var(--um-orange)'],
+  'sysml2.ConstraintUsage': ['constraint', 'var(--um-orange)'],
+  'sysml2.Constraint': ['constraint', 'var(--um-orange)'],
   'sysml2.VerificationCase': ['verification def', 'var(--um-green)'],
   'sysml2.Package': ['package', 'var(--um-slate)'],
 };
@@ -617,7 +888,7 @@ function sysml2Boxes(model, view) {
     if (n.parent && pkgs.has(n.parent) && id !== n.parent) kids.get(n.parent).push(id);
   });
   return [...pkgs].filter(p => kids.get(p).length > 0).map(p => ({
-    id: p, label: yName(I.N.get(p)), title: `package ${yName(I.N.get(p))}`,
+    id: p, label: yName(I.N.get(p)), title: `package ${yName(I.N.get(p))}`, shape: 'sysml2-pkg', head: 16,
     nodeIds: kids.get(p).filter(k => !pkgs.has(k) || kids.get(k).length === 0),
   }));
 }
@@ -628,15 +899,25 @@ function sysml2Layout({ model, view, pos, memo }) {
   const boxIds = new Set(boxes.map(b => b.id));
   const P = id => (Y_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [0, 0]);
   const nodes = I.ids.filter(id => !boxIds.has(id)).map(id => {
-    const n = I.N.get(id), p = Y_P(n);
-    const [kw, tone] = SYSML2_KW[n.type] || ['part', 'var(--um-cyan)'];
+    const n = I.N.get(id), p = Y_P(n), t = n.type || 'sysml2.PartDef';
+    const [kw, tone] = SYSML2_KW[t] || ['part', 'var(--um-cyan)'];
     const kerml = Y_HAS(p.kerml) ? String(p.kerml) : `${kw} ${yName(n)}${Y_HAS(p.reqId) ? ` <${p.reqId}>` : ''}`;
+    const isDef = /Def$|VerificationCase$/.test(t);
+    const sysmlKind = t === 'sysml2.ActionUsage' || t === 'sysml2.Action'
+      ? 'action-usage'
+      : /Port/.test(t)
+        ? 'port'
+        : /Constraint/.test(t)
+          ? 'constraint'
+          : 'part';
     const d = {
       id,
       label: yName(n),
       st: `«${kw}»`,
       kerml,
-      type: n.type || 'sysml2.PartDef',
+      type: t,
+      isDef,
+      sysmlKind,
       kind: 'file',
       shape: 'sysml2-block',
       tone,
@@ -808,6 +1089,51 @@ const SYSML_V2 = registerDiagramType('sysml.v2', {
     return [p.reqId ? `reqId: ${p.reqId}` : '', p.kerml ? `kerml: ${p.kerml}` : ''].filter(Boolean);
   },
   text: () => '',
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return yM_enter(svg, opts, 450); },
+    interact(svg, geo, targetId, active) {
+      if (!svg) return;
+      if (!active || !targetId) {
+        svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => {
+          el.classList.remove('um-wave');
+          yM_sty(el, 'opacity', '');
+        });
+        return;
+      }
+      const edges = (geo && geo.edges) || [];
+      const nbrs = new Set([targetId]);
+      edges.forEach(e => { if (e.from === targetId) nbrs.add(e.to); if (e.to === targetId) nbrs.add(e.from); });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id');
+        el.classList.toggle('um-wave', id === targetId);
+        yM_sty(el, 'opacity', nbrs.has(id) ? '1' : '0.32');
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i];
+        yM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.2');
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg) return;
+      const u = yM_clamp01(t), reset = u >= 0.999;
+      const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+      const order = new Map(nodes.map((n, i) => [n.id, i / Math.max(1, nodes.length)]));
+      svg.querySelectorAll('.family').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - i * 0.08) / 0.45);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.28 + 0.72 * f)));
+      });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const p = order.get(el.getAttribute('data-id')) || 0;
+        const f = reset ? 1 : yM_clamp01((u - p * 0.55) / 0.35);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.25 + 0.75 * f)));
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const f = reset ? 1 : yM_clamp01((u - 0.25 - (i / Math.max(1, edges.length)) * 0.45) / 0.3);
+        yM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+      });
+    },
+  },
   edits: makeYEdits('sysml2.PartDef', 'sysml2.Connect'),
 });
 

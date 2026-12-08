@@ -1,12 +1,12 @@
 ---
 title: What umlimator is
 titleTemplate: umlimator, architecture maps and diagrams from one JSON model
-description: Layered architecture maps and 85 diagram types you can click through, from one JSON model.
+description: Layered architecture maps and 88 diagram types you can click through, from one JSON model.
 ---
 
 # What umlimator is
 
-umlimator draws layered architecture maps you can click through, and 85 diagram types across 79 type pages (`75+` semantic notations), from one JSON model (`schemaVersion: 3`): UML's 14 and its information flow diagram, SysML v1.7's four & SysML v2, C4, entity-relationship, flowchart, data flow, BPMN, mindmaps, AWS, Google Cloud and Azure architecture diagrams, plus 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). One model drives all of it:
+umlimator draws layered architecture maps you can click through, and 88 diagram types across 82 type pages (12 unified domains), from one JSON model (`schemaVersion: 3`): UML's 14 and its information flow diagram, SysML v1.7's four & SysML v2, C4, entity-relationship, flowchart, data flow, BPMN, mindmaps, AWS, Google Cloud and Azure architecture diagrams, plus 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, including the backward-compatible `strat.loop-venn-pyramid` alias). One model drives all of it:
 
 - an ES module with no dependencies and no build step, that any page embeds with `render()` or the `<umlimator-map>` element;
 - a CLI that writes a self-contained HTML page, still pictures (SVG, PNG) and a PDF, and checks the layout;
@@ -32,7 +32,7 @@ The sidebar runs in reading order.
 | Part | What it covers |
 |---|---|
 | Start | this page, [Install](./start/install.md), and [A first diagram](./start/first-diagram.md): a first model and a map in a page |
-| [Diagrams](./types/index.md) | all 85 diagram types across 79 type pages, each with a live example, checklist, how to write it, and conformance notes |
+| [Diagrams](./types/index.md) | all 88 diagram types across 82 type pages (12 domains), each with a live example, checklist, how to write it, and conformance notes |
 | Maps and atlases | [the model](./maps/model.md), [views and layers](./maps/views-and-layers.md), [stories, lenses and live data](./maps/stories-lenses-live.md), then [the atlases](./atlas/index.md): whole businesses in one model each, the Bookshop's overview the map's showcase |
 | Use it | the [command line](./use/cli.md), [embedding](./use/embedding.md), [the standalone page](./use/standalone-page.md), the [MCP server](./use/mcp.md), the [GitHub Action](./use/github-action.md), [import and export](./use/import-export.md), [icon packs](./use/icon-packs.md) and [editing](./use/editing.md) |
 | Reference | the [API](./api/index.md): every export, its options and its events, the [changelog](./changelog.md), and the [release process](./releasing.md) |

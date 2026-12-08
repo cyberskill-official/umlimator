@@ -2,6 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Org & Hierarchy Pack (umlimator/org) ----------
@@ -58,6 +59,68 @@ const oSnapGeo = (geo, g) => {
   return { ...geo, nodes, edges, families, byId, bounds, slots };
 };
 
+const orgM_clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const orgM_sty = (el, k, v) => { if (el && 'style' in el) /** @type {any} */ (el).style[k] = v; };
+const orgM_waapi = (el, frames, opts) => (el && typeof el.animate === 'function' ? el.animate(frames, opts) : null);
+function orgM_enter(svg, opts, duration = 450) {
+  if (!svg || (opts && (opts.still || opts.seekMode))) return [];
+  const anims = [];
+  svg.querySelectorAll('.family,.node').forEach((el, i) => {
+    const a = orgM_waapi(el, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration, delay: Math.min(i * 26, 360), easing: 'cubic-bezier(0.22,1,0.36,1)', fill: 'backwards' });
+    if (a) anims.push(a);
+  });
+  return anims;
+}
+function orgM_depthScrub(svg, geo, t, byCol = false) {
+  if (!svg) return;
+  const u = orgM_clamp01(t), reset = u >= 0.999;
+  const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const maxD = Math.max(1, ...nodes.map(n => (byCol ? (n.col || 0) : (n.row || 0))));
+  svg.querySelectorAll('.family').forEach((el, i) => {
+    const f = reset ? 1 : orgM_clamp01((u - i * 0.08) / 0.45);
+    orgM_sty(el, 'opacity', String(r2(reset ? 1 : 0.28 + 0.72 * f)));
+  });
+  svg.querySelectorAll('.node[data-id]').forEach(el => {
+    const n = byId.get(el.getAttribute('data-id'));
+    const d = n ? (byCol ? (n.col || 0) : (n.row || 0)) / maxD : 0;
+    const f = reset ? 1 : orgM_clamp01((u - d * 0.6) / 0.35);
+    orgM_sty(el, 'opacity', String(r2(reset ? 1 : 0.22 + 0.78 * f)));
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i], s = e && byId.get(e.from);
+    const d = s ? (byCol ? (s.col || 0) : (s.row || 0)) / maxD : (i / Math.max(1, edges.length));
+    const f = reset ? 1 : orgM_clamp01((u - d * 0.6) / 0.35);
+    orgM_sty(el, 'opacity', String(r2(reset ? 1 : 0.2 + 0.8 * f)));
+  });
+}
+function orgM_focusInteract(svg, geo, targetId, active) {
+  if (!svg) return;
+  if (!active || !targetId) {
+    svg.querySelectorAll('.node[data-id],.edge-g,.family').forEach(el => {
+      el.classList.remove('um-wave');
+      orgM_sty(el, 'opacity', '');
+    });
+    return;
+  }
+  const edges = (geo && geo.edges) || [], fams = (geo && geo.families) || [];
+  const nbrs = new Set([targetId]);
+  edges.forEach(e => { if (e.from === targetId) nbrs.add(e.to); if (e.to === targetId) nbrs.add(e.from); });
+  fams.forEach(f => {
+    if (f.id === targetId && Array.isArray(f.nodeIds)) f.nodeIds.forEach(id => nbrs.add(id));
+    else if (Array.isArray(f.nodeIds) && f.nodeIds.includes(targetId)) nbrs.add(f.id);
+  });
+  svg.querySelectorAll('.node[data-id],.family[data-family]').forEach(el => {
+    const id = el.getAttribute('data-id') || el.getAttribute('data-family');
+    el.classList.toggle('um-wave', id === targetId);
+    orgM_sty(el, 'opacity', nbrs.has(id) ? '1' : '0.32');
+  });
+  svg.querySelectorAll('.edge-g').forEach((el, i) => {
+    const e = edges[i];
+    orgM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.2');
+  });
+}
+
 const oView = (model, view) =>
   (O_OBJ(view) ? view : O_ARR(model && model.views).find(v => O_OBJ(v) && v.id === view)) || null;
 
@@ -88,32 +151,111 @@ function oIndex(model, view) {
   return { N, E, path, ids, on, lines };
 }
 
+const ORG_DEPT_TONES = ['var(--um-k-public)', 'var(--um-k-lane)', 'var(--um-k-ext)', 'var(--um-k-verb)', 'var(--um-k-board)', 'var(--um-k-script)'];
+const oDeptStripe = (dept, fallback, i = 0) => {
+  if (typeof dept === 'string' && dept.trim()) {
+    let h = 0;
+    for (let k = 0; k < dept.length; k++) h = (h * 31 + dept.charCodeAt(k)) | 0;
+    return ORG_DEPT_TONES[Math.abs(h) % ORG_DEPT_TONES.length];
+  }
+  return fallback || ORG_DEPT_TONES[((i % ORG_DEPT_TONES.length) + ORG_DEPT_TONES.length) % ORG_DEPT_TONES.length];
+};
+const oInitials = name => {
+  const parts = String(name || '?').trim().split(/[\s._-]+/).filter(Boolean);
+  if (!parts.length) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+};
+
+const ORG_CHAMFER = PRIMITIVES.chamferRect({ ch: 8, corners: ['tr', 'bl'] });
+const ORG_STADIUM = PRIMITIVES.stadium();
+
 /* ---- Org Shapes ---- */
 const ORG_SHAPES = {
   'org-card': {
-    size: n => ({
-      w: Math.max(132, Math.min(230, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.role || '', 10.5)) + 26))),
-      h: n.role ? 54 : 40,
-    }),
-    out: boxOut(8),
+    size: n => {
+      const hasAv = n.type === 'org.Person' || n.type === 'org.Role';
+      const extra = hasAv ? 52 : 28;
+      return {
+        w: Math.max(144, Math.min(244, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.role || '', 10.5)) + extra))),
+        h: n.role ? 56 : 44,
+      };
+    },
+    out: (n, d = 0) => {
+      if (n.treeKind === 'branch') return ORG_CHAMFER.out(n, d);
+      if (n.nestedRx != null) return boxOut(Math.max(6, n.nestedRx))(n, d);
+      return boxOut(n.treeKind === 'root' ? 12 : 8)(n, d);
+    },
     face: n => [n.y, n.y + n.h],
-    inset: () => 0,
+    inset: (n, side, t) => {
+      if (n.treeKind === 'branch') return ORG_CHAMFER.inset(n, side, t);
+      return 0;
+    },
     draw(n) {
       const tone = n.tone || 'var(--um-cyan)';
+      const stripe = n.stripe || tone;
       const bg = `color-mix(in srgb, ${tone} 11%, var(--um-panel))`;
-      const cx = r2(n.x + n.w / 2);
-      const role = n.role ? `<text x="${cx}" y="${r2(n.y + 40)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 10.5px var(--um-sans, sans-serif)">${esc(fit(n.role, 10.5, n.w - 16))}</text>` : '';
+      if (n.treeKind === 'leaf') {
+        const dotX = r2(n.x + 12), cy = r2(n.y + n.h / 2);
+        return `<g class="node org-card org-leaf" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<circle cx="${dotX}" cy="${cy}" r="5.5" class="n-mask"/><circle cx="${dotX}" cy="${cy}" r="5.5" class="n-body" fill="${bg}" stroke="${tone}"/>`
+          + `<path d="M${r2(n.x + 22)} ${r2(n.y + n.h - 4)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${tone}" stroke-width="1.5"/>`
+          + `<text x="${r2(n.x + 24)}" y="${r2(cy + 4)}" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 30))}</text>`
+          + (n.role ? `<text x="${r2(n.x + 24)}" y="${r2(cy + 16)}" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.role, 9.5, n.w - 30))}</text>` : '')
+          + `</g>`;
+      }
+      if (n.treeKind === 'branch') {
+        const dOut = ORG_CHAMFER.out(n, 0);
+        const cx = r2(n.x + n.w / 2);
+        const role = n.role ? `<text x="${cx}" y="${r2(n.y + 42)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 10px var(--um-sans, sans-serif)">${esc(fit(n.role, 10, n.w - 20))}</text>` : '';
+        return `<g class="node org-card org-branch" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}"/>`
+          + `<path d="M${r2(n.x + 6)} ${r2(n.y + 2)}H${r2(n.x + n.w - 10)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.2"/>`
+          + `<text x="${cx}" y="${r2(n.y + (n.role ? 23 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12.5, n.w - 20))}</text>${role}</g>`;
+      }
+      if (n.nestedRx != null) {
+        const rx = Math.max(6, n.nestedRx);
+        const pOut = ORG_STADIUM.out({ x: n.x, y: n.y, w: n.w, h: n.h });
+        const usePill = rx >= n.h / 2;
+        const body = usePill
+          ? `<path d="${pOut}" class="n-mask"/><path d="${pOut}" class="n-body" fill="${bg}" stroke="${tone}"/>`
+          : `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${bg}" stroke="${tone}"/>`;
+        return `<g class="node org-card org-nested-leaf" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+          + body
+          + `<circle cx="${r2(n.x + 14)}" cy="${r2(n.y + n.h / 2)}" r="4" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+          + `<text x="${r2(n.x + 25)}" y="${r2(n.y + n.h / 2 + 4)}" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 34))}</text></g>`;
+      }
+      const rx = n.treeKind === 'root' ? 12 : 8;
+      const isPerson = n.type === 'org.Person';
+      const isRole = n.type === 'org.Role';
+      const hasBadge = isPerson || isRole;
+      const tx = hasBadge ? r2(n.x + 42) : r2(n.x + n.w / 2);
+      const anchor = hasBadge ? 'start' : 'middle';
+      const maxTw = hasBadge ? n.w - 50 : n.w - 18;
+      const badge = isPerson
+        ? `<circle cx="${r2(n.x + 23)}" cy="${r2(n.y + n.h / 2)}" r="12" fill="color-mix(in srgb, ${stripe} 20%, var(--um-panel))" stroke="${stripe}" stroke-width="1.4"/><text x="${r2(n.x + 23)}" y="${r2(n.y + n.h / 2 + 3.5)}" text-anchor="middle" fill="${stripe}" style="font:700 9.5px var(--um-mono, monospace)">${esc(oInitials(n.label))}</text>`
+        : isRole
+          ? `<rect x="${r2(n.x + 11)}" y="${r2(n.y + n.h / 2 - 11)}" width="22" height="22" rx="6" fill="color-mix(in srgb, ${stripe} 18%, var(--um-panel))" stroke="${stripe}" stroke-width="1.2"/>${drawPackGlyph('stakeholder', n.x + 14, n.y + n.h / 2 - 8, 16, { color: stripe })}`
+          : '';
+      const stripeEl = `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${stripe}" stroke="none"/>`;
+      const asstTag = n.assistant ? `<rect x="${r2(n.x + n.w - 36)}" y="${r2(n.y - 7)}" width="30" height="13" rx="6.5" fill="var(--um-panel)" stroke="var(--um-amber)"/><text x="${r2(n.x + n.w - 21)}" y="${r2(n.y + 2)}" text-anchor="middle" fill="var(--um-amber)" style="font:700 7.5px var(--um-mono, monospace)">ASST</text>` : '';
+      const role = n.role ? `<text x="${tx}" y="${r2(n.y + 41)}" text-anchor="${anchor}" class="n-sub" fill="var(--um-muted)" style="font:500 10.5px var(--um-sans, sans-serif)">${esc(fit(n.role, 10.5, maxTw))}</text>` : '';
       return `<g class="node org-card" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
-        + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8" class="n-body" fill="${bg}" stroke="${tone}"/>`
-        + `<text x="${cx}" y="${r2(n.y + (n.role ? 22 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 12.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12.5, n.w - 16))}</text>${role}</g>`;
+        + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${bg}" stroke="${tone}"${n.treeKind === 'root' ? ' stroke-width="2"' : ''}/>`
+        + stripeEl + badge + asstTag
+        + `<text x="${tx}" y="${r2(n.y + (n.role ? 23 : n.h / 2 + 4))}" text-anchor="${anchor}" class="n-label" fill="var(--um-text)" style="font:600 12.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12.5, maxTw))}</text>${role}</g>`;
     },
   },
   'org-scope': {
     frame: f => {
       const tone = f.tone || 'var(--um-cyan)';
-      const bg = `color-mix(in srgb, ${tone} ${Math.min(18, 6 + (f.depth || 0) * 3)}%, var(--um-panel))`;
-      return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="14" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18)}" fill="${tone}" style="font:700 11px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(f.title || f.label || f.id, 11, f.w - 24))}</text>`;
+      const d = f.depth || 0;
+      const rx = Math.max(6, 16 - 2 * d);
+      const bg = `color-mix(in srgb, ${tone} ${Math.min(20, 6 + d * 4)}%, var(--um-panel))`;
+      const crumb = f.breadcrumb || f.title || f.label || f.id;
+      return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="${rx}" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
+        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<text class="family-title" x="${r2(f.x + 18)}" y="${r2(f.y + 17)}" fill="${tone}" style="font:700 10.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(crumb, 10.5, Math.max(16, f.w - 30)))}</text>`;
     },
   },
 };
@@ -193,6 +335,7 @@ function orgChartLayout({ model, view, pos, memo }) {
     .map((id, i) => {
       const n = I.N.get(id), p = O_P(n);
       const tone = n.type === 'org.Unit' ? 'var(--um-violet)' : p.assistant ? 'var(--um-amber)' : oTone(p.tone, i);
+      const stripe = oDeptStripe(p.department || p.dept, tone, i);
       const d = {
         id,
         label: oName(n),
@@ -201,6 +344,8 @@ function orgChartLayout({ model, view, pos, memo }) {
         kind: 'file',
         shape: 'org-card',
         tone,
+        stripe,
+        assistant: p.assistant === true,
         col: P(id)[0],
         row: P(id)[1],
         aria: `${oNKind(n)} ${oName(n)}${O_HAS(p.title) ? ', ' + p.title : ''}`,
@@ -213,7 +358,7 @@ function orgChartLayout({ model, view, pos, memo }) {
     const end = e.type === 'uml.CommentLink'
       ? { from: 'none', to: 'none', dashed: true }
       : dotted
-        ? { from: 'none', to: 'open', dashed: true }
+        ? { from: 'none', to: 'open', dashed: 'dot' }
         : escLine
           ? { from: 'none', to: 'arrow', dashed: true }
           : { from: 'none', to: 'arrow' };
@@ -240,6 +385,24 @@ function orgChartLayout({ model, view, pos, memo }) {
     repair: false,
     reroute: false,
   }, memo);
+  // Off-spine Assistant / Chief-of-Staff elbow fork when unpinned & collision-free
+  if (view.direction !== 'right') {
+    const gById = Object.fromEntries(g.nodes.map(n => [n.id, n]));
+    g.edges.forEach(e => {
+      const a = gById[e.from], m = gById[e.to];
+      if (!a || !m || !a.assistant || (O_OBJ(pos) && pos[a.id])) return;
+      const spineX = r2(m.x + m.w / 2);
+      const ax = r2(spineX + 28), ay = r2(m.y + m.h + 14);
+      const cand = { x: ax, y: ay, w: a.w, h: a.h };
+      const collides = g.nodes.some(o => o.id !== a.id && cand.x < o.x + o.w + 8 && o.x < cand.x + cand.w + 8 && cand.y < o.y + o.h + 8 && o.y < cand.y + cand.h + 8);
+      if (!collides) {
+        a.x = ax; a.y = ay;
+        const elbowY = r2(ay + a.h / 2);
+        e.pts = [[ax, elbowY], [spineX, elbowY], [spineX, r2(m.y + m.h)]];
+        e.p1 = e.pts[0]; e.p2 = e.pts[2]; e.fs = 'L'; e.ts = 'B';
+      }
+    });
+  }
   const grid = oGrid(model, view);
   const out = {
     ...g,
@@ -329,6 +492,33 @@ const ORG_CHART = registerDiagramType('org.chart', {
     const e = I.E.get(id);
     return e ? `${oName(I.N.get(e.from) || { id: e.from })} -> ${oName(I.N.get(e.to) || { id: e.to })}` : '';
   },
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return orgM_enter(svg, opts, 450); },
+    interact(svg, geo, targetId, active) {
+      if (!svg) return;
+      if (!active || !targetId) {
+        svg.querySelectorAll('.node[data-id],.edge-g').forEach(el => {
+          el.classList.remove('um-wave');
+          orgM_sty(el, 'opacity', '');
+        });
+        return;
+      }
+      const edges = (geo && geo.edges) || [];
+      const chain = new Set([targetId]);
+      edges.forEach(e => { if (e.from === targetId) chain.add(e.to); if (e.to === targetId) chain.add(e.from); });
+      svg.querySelectorAll('.node[data-id]').forEach(el => {
+        const id = el.getAttribute('data-id');
+        el.classList.toggle('um-wave', id === targetId);
+        orgM_sty(el, 'opacity', chain.has(id) ? '1' : '0.32');
+      });
+      svg.querySelectorAll('.edge-g').forEach((el, i) => {
+        const e = edges[i];
+        orgM_sty(el, 'opacity', e && (e.from === targetId || e.to === targetId) ? '1' : '0.2');
+      });
+    },
+    scrub(svg, geo, t) { orgM_depthScrub(svg, geo, t, false); },
+  },
   edits: makeOrgEdits('org.Person', 'org.ReportsTo'),
 });
 
@@ -383,6 +573,9 @@ function orgTreeLayout(model, view, { pos = {} } = {}) {
   };
   roots.forEach(r => { if (!seen.has(r)) measure(r, 0); });
   I.ids.forEach(id => { if (!seen.has(id)) measure(id, 0); });
+  sized.forEach(n => {
+    n.treeKind = n.depth === 0 ? 'root' : (n._kids.length > 0 || n.depth === 1) ? 'branch' : 'leaf';
+  });
 
   const nodes = [];
   const edges = [];
@@ -523,6 +716,12 @@ const ORG_TREE = registerDiagramType('org.tree', {
     return n && n.parent ? [`Parent: ${n.parent}`] : ['Root'];
   },
   text: () => '',
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return orgM_enter(svg, opts, 450); },
+    interact: orgM_focusInteract,
+    scrub(svg, geo, t) { orgM_depthScrub(svg, geo, t, true); },
+  },
   edits: makeOrgEdits('org.Node', 'org.Branch'),
 });
 
@@ -551,7 +750,7 @@ function orgNestedLayout(model, view, { pos = {} } = {}) {
     seen.add(id);
     const n = I.N.get(id), ks = (kids.get(id) || []).filter(k => !seen.has(k));
     if (!ks.length) {
-      const d = { id, label: oName(n), type: n.type || 'org.Member', k: 'file', shape: 'org-card', tone: oTone(O_P(n).tone, depth), aria: `${oNKind(n)} ${oName(n)}` };
+      const d = { id, label: oName(n), type: n.type || 'org.Member', k: 'file', shape: 'org-card', nestedRx: Math.max(6, 14 - 2 * depth), tone: oTone(O_P(n).tone, depth), aria: `${oNKind(n)} ${oName(n)}` };
       const sz = SHAPE['org-card'].size(d);
       boxes.set(id, { ...d, ...sz, isLeaf: true, depth, kids: [] });
       return;
@@ -594,7 +793,15 @@ function orgNestedLayout(model, view, { pos = {} } = {}) {
       nodes.push({ ...b, x: px, y: py, col: Math.round(px / 120), row: Math.round(py / 60) });
       return;
     }
-    families.push({ id: b.id, label: b.label, title: b.title, shape: 'org-scope', depth: b.depth, tone: b.tone, parent: I.N.get(id).parent || null, nodeIds: b.kids, x: px, y: py, w: b.w, h: b.h });
+    const crumbs = [];
+    const cSeen = new Set([id]);
+    for (let cur = I.N.get(id); cur && cur.parent && I.N.has(cur.parent) && !cSeen.has(cur.parent);) {
+      cSeen.add(cur.parent);
+      cur = I.N.get(cur.parent);
+      crumbs.unshift(oName(cur));
+    }
+    crumbs.push(b.title);
+    families.push({ id: b.id, label: b.label, title: b.title, breadcrumb: crumbs.join(' / '), shape: 'org-scope', depth: b.depth, tone: b.tone, parent: I.N.get(id).parent || null, nodeIds: b.kids, x: px, y: py, w: b.w, h: b.h });
     if (down) {
       let cy = py + head;
       b.kids.forEach(k => { place(k, px + pad, cy); cy += boxes.get(k).h + gap; });
@@ -682,6 +889,12 @@ const ORG_NESTED = registerDiagramType('org.nested', {
     return n && n.parent ? [`Scope: ${n.parent}`] : ['Top-level scope'];
   },
   text: () => '',
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return orgM_enter(svg, opts, 450); },
+    interact: orgM_focusInteract,
+    scrub(svg, geo, t) { orgM_depthScrub(svg, geo, t, false); },
+  },
   edits: makeOrgEdits('org.Member', 'org.Link'),
 });
 

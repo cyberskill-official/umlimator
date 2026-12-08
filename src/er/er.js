@@ -7,12 +7,12 @@ import { commentConnect, multBounds, umlModelMemo } from '../uml/class.js'; // S
 import { snKindName, snLineName } from '../uml/structure.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 
-/* ---------- the entity-relationship diagram, er (work package M2.2, notes/milestone-2.md §4, §7.1) ----------
-   Entities (tables) with their columns as rows, the key columns first under a divider; relationships from the referenced
+/* ---------- the entity-relationship diagram, er (Conceptual & Logical Data Modeling; distinct from physical SQL data.db-schema) ----------
+   Entities with their attributes/keys as rows, the key columns first under a divider; relationships from the referenced
    entity to the referring one (model.md rule 7), each end chosen from its multiplicity and drawn in the view's notation:
-   crow's foot (the default) or IDEF1X, a repaint on one geometry (§4.3). Identifying solid, non-identifying dashed, in both.
-   A column's row reads and prints `name type [PK] [FK table.column] [UK] [NULL]` (S9). Laid out by layoutTyped with a 48 px
-   gap, labelGaps and labels cut at 280 px; repair and reroute off (S19). Ships in lib/umlimator-all.js only. */
+   crow's foot (the default) or IDEF1X, a repaint on one geometry (§4.3). Identifying solid, non-identifying dashed, in both;
+   weak/dependent/associative entities receive double-border framing. Laid out by layoutTyped with a 48 px gap, labelGaps and
+   labels cut at 280 px; repair and reroute off (S19). Ships in lib/umlimator-all.js only. */
 
 const ER_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x), ER_ARR = x => (Array.isArray(x) ? x : []);
 const ER_HAS = x => x != null && x !== '';
@@ -125,16 +125,18 @@ function erParts(n) {
 }
 function erSvg(n, c, f) {
   const P = erParts(n), { x, y, w, h } = n, avail = w - 2 * ER.pad - P.lead, nx = x + ER.pad + P.lead, tx = nx + (P.tw ? Math.min(P.nw + ER.sep, Math.max(avail * 0.6, avail - P.tw)) : avail);
-  const rx = n.dep ? ` rx="${ER.round}"` : '', box = `x="${x}" y="${y}" width="${w}" height="${h}"${rx}`;
+  const rx = n.dep ? ` rx="${ER.round}"` : '', box = `x="${x}" y="${y}" width="${w}" height="${h}"${rx}`, dbl = !!(n.dep || n.weak || n.associative);
   const txt = (X, Y, t, px, wt, fill, cls, max) => `<text x="${r2(X)}" y="${r2(Y)}" class="${cls}" fill="${fill}" style="font:${wt} ${px}px var(--um-sans, sans-serif)">${esc(fit(t, px, max))}</text>`;
-  const out = [`<rect ${box} class="n-mask"/><rect ${box} class="n-body" fill="${f}" stroke="${c}"/>`,
+  const inner = dbl ? `<rect x="${r2(x + 3)}" y="${r2(y + 3)}" width="${r2(w - 6)}" height="${r2(h - 6)}"${n.dep ? ` rx="${Math.max(1, ER.round - 3)}"` : ''} class="n-det" stroke="${c}" stroke-opacity="0.45"/>` : '';
+  const out = [`<rect ${box} class="n-mask"/><rect ${box} class="n-body" fill="${f}" stroke="${c}"/>${inner}`,
     `<g class="c-head" data-band="${r2(y)} ${r2(y + P.head)}">${P.name.map((l, i) => `<text x="${r2(x + w / 2)}" y="${r2(y + 16.5 + i * ER.nlh)}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:600 ${ER.name}px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(l, ER.name, w - 2 * ER.pad))}</text>`).join('')}</g>`];
   let top = y + P.head;
-  P.secs.forEach(S => { const from = S.rows.reduce((a, r) => [...a, a.at(-1) + P.lines(r)], [0]), at = j => top + ER.gap - 1 + from[j] * ER.rl + 11.5; // each row's first line
+  if (!P.secs.length) out.push(`<path d="M${x} ${r2(top)}H${x + w}" class="n-det n-accent" stroke="${c}"/>`);
+  P.secs.forEach((S, si) => { const from = S.rows.reduce((a, r) => [...a, a.at(-1) + P.lines(r)], [0]), at = j => top + ER.gap - 1 + from[j] * ER.rl + 11.5; // each row's first line
     const rows = S.rows.map((r, j) => (r.marks ? txt(x + ER.pad, at(j), r.marks, ER.fpx, 600, 'var(--um-muted)', 'er-mark', P.fw) : '')
       + brLines(r.name).map((l, i) => txt(nx, at(j) + i * ER.rl, l, ER.px, 400, 'var(--um-text)', 'c-row', P.tw ? tx - nx - ER.sep : avail)).join('') + (r.type ? txt(tx, at(j), r.type, ER.px, 400, 'var(--um-muted)', 'er-type', x + w - ER.pad - tx) : ''));
     if (S.more) rows.push(txt(nx, at(S.rows.length), `+${S.more} more`, ER.px, 400, 'var(--um-muted)', 'c-more', avail));
-    out.push(`<g class="c-comp" data-comp="${S.name}" data-band="${r2(top)} ${r2(top + P.tall(S))}"><path d="M${x} ${r2(top)}H${x + w}" class="n-det" stroke="${c}"/>${rows.join('')}</g>`);
+    out.push(`<g class="c-comp" data-comp="${S.name}" data-band="${r2(top)} ${r2(top + P.tall(S))}"><path d="M${x} ${r2(top)}H${x + w}" class="n-det${si === 0 ? ' n-accent' : ''}" stroke="${c}"/>${rows.join('')}</g>`);
     top += P.tall(S); });
   return `<g class="node entity" data-id="${esc(n.id)}" data-shape="entity" tabindex="-1" role="img" aria-label="${esc(n.aria || 'Table ' + (n.label ?? ''))}">${out.join('')}</g>`;
 }
@@ -252,7 +254,7 @@ function erGeo({ model, view, pos, memo }) {
   const modelIds = idef ? new Set(I.R.map(e => e.id)) : null;
   const nodes = ids.map(id => { const n = I.at.get(id), pv = erPick(view.present, id), pr = ER_OBJ(pv) ? pv : {};
     const to = idef ? byTo.get(id) : null, dep = !!(to && to.dep);
-    const d = n.type === 'uml.Comment' ? { shape: 'note' } : !erTable(n) ? { shape: 'classifier', compartments: [] } : { shape: 'entity', sections: erSections(n), collapsed: ER_ARR(pr.collapsed), ...(Number.isFinite(pr.rows) ? { rows: pr.rows } : {}), ...(dep ? { dep: true } : {}) };
+    const d = n.type === 'uml.Comment' ? { shape: 'note' } : !erTable(n) ? { shape: 'classifier', compartments: [] } : { shape: 'entity', sections: erSections(n), collapsed: ER_ARR(pr.collapsed), ...(Number.isFinite(pr.rows) ? { rows: pr.rows } : {}), ...(dep ? { dep: true } : {}), ...(n.props && n.props.weak ? { weak: true } : {}), ...(n.props && n.props.associative ? { associative: true } : {}) };
     // IDEF1X: it reads the relationships to it, which make it dependent or not (audit 46), the ones the view draws too (audit 47:
     // one removed is drawn back, and the entity it made dependent draws independent): diff() marks it only when it draws otherwise.
     // One diff() brought back removed is read only when it was identifying and the entity is dependent no more (audit 51: an
@@ -516,6 +518,122 @@ const erPdfIdx = umlModelMemo(model => {
   for (const e of erRels(model)) if (!rel.has(e.id)) rel.set(e.id, e);
   return { I, rel };
 });
+const ER_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'topology-pulse',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.er-mark, .node .n-accent')].slice(0, 28).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2200 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      const linked = new Set([tid]);
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) {
+          el.classList.toggle('um-trace-hot', !!active);
+          if (d.from) linked.add(d.from);
+          if (d.to) linked.add(d.to);
+        }
+      });
+      svg.querySelectorAll('.node').forEach(el => {
+        const id = /** @type {SVGElement} */ (el).dataset?.id;
+        if (id && linked.has(id)) {
+          el.classList.toggle('um-wave', !!active && id === tid);
+          el.querySelectorAll('.er-mark').forEach(mk => mk.classList.toggle('um-trace-hot', !!active));
+        }
+      });
+    },
+    scrub(svg, _geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t);
+      const nodes = [...svg.querySelectorAll('.node')];
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .er-mark, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const activeIdx = nodes.length ? Math.min(nodes.length - 1, Math.floor(u * nodes.length)) : 0;
+      const activeId = nodes[activeIdx] ? /** @type {SVGElement} */ (nodes[activeIdx]).dataset?.id : null;
+      nodes.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx <= activeIdx ? '1' : '0.48';
+        el.classList.toggle('um-wave', idx === activeIdx && u > 0.01);
+        el.querySelectorAll('.er-mark').forEach(mk => {
+          if ('style' in mk) /** @type {SVGElement} */ (mk).style.opacity = idx === activeIdx ? '1' : '0.68';
+        });
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        const hot = activeId != null && u > 0.01 && d && (d.from === activeId || d.to === activeId);
+        el.classList.toggle('um-trace-hot', !!hot);
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = hot ? '1' : '0.55';
+      });
+    },
+    simulate(svg, geo, state) {
+      const s = state && typeof state === 'object' ? state : {};
+      const nodes = Array.isArray(geo && geo.nodes) ? geo.nodes : [];
+      const t = s.t != null ? Number(s.t) : Number(s.step || 0) / Math.max(1, nodes.length - 1);
+      ER_MOTION.scrub(svg, geo, t);
+    },
+    story(model, viewId) {
+      const V = ER_ARR(model && model.views).find(v => ER_OBJ(v) && v.id === viewId);
+      if (!V) return null;
+      const { I, ids } = erShown(model, V);
+      const tables = ids.filter(id => erTable(I.at.get(id))).slice(0, 8);
+      if (!tables.length) return null;
+      const rels = erLines(V, I, ids);
+      const title = labelOr(V.title, V.id);
+      return {
+        id: `auto-${V.id}`,
+        title: `${title}: PK/FK entities`,
+        steps: tables.map((id, i) => {
+          const n = I.at.get(id);
+          const keys = erCols(n).filter(c => erProps(c).primaryKey === true).map(erName);
+          const fks = erCols(n).filter(c => erProps(c).foreignKey === true).map(erName);
+          const inc = rels.filter(e => e.from === id || e.to === id).map(e => e.id).slice(0, 4);
+          return {
+            view: V.id,
+            select: id,
+            highlight: [id, ...inc],
+            caption: `${i + 1}. Entity ${erName(n)}${keys.length ? ` (PK: ${keys.join(', ')})` : ''}${fks.length ? ` (FK: ${fks.join(', ')})` : ''}.`,
+            duration: 3200,
+          };
+        }),
+      };
+    },
+  };
+})();
 const ER_TYPE = registerDiagramType('er', {
   untyped: 'Table', // an element of no type (or ""): a table, as named (audit 30)
   title: 'entity-relationship diagram',
@@ -541,6 +659,7 @@ const ER_TYPE = registerDiagramType('er', {
   text: (model, view, id) => { const e = erPdfIdx(model).rel.get(id); // inline relationships too
     return e ? `${ER_HAS(e.label) ? e.label + ': ' : ''}${erMult(e, 'from') ?? '?'} to ${erMult(e, 'to') ?? '?'}, ${erIdentifying(e) ? 'identifying' : 'non-identifying'}` : null; },
   edits: { member: erMember, connect: erConnect },
+  motion: ER_MOTION,
 });
 
 export { ER_TYPE, ER_RULES, erGeo, erProblems, erDescribe, erMember, erConnect, erEnd, parseColumn, printColumn };
