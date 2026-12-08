@@ -177,11 +177,15 @@ ok("release · publish.yml gates publish on ci.yml via workflow_call inside npm-
    and field(JP["publish"], "needs") == "ci"
    and field(JP["publish"], "environment") == "npm-release"
    and "id-token: write" in publish_txt, JP.get("publish"))
-ok("release · publish runs bump-version check, tarball leak guard, isolated tools/smoke.mjs, and npm publish --provenance",
+ok("release · publish runs bump-version check, tarball leak guard, isolated tools/smoke.mjs, idempotent publish, and auto-promote latest",
    "node tools/bump-version.mjs --check" in publish_txt
    and "npm pack --dry-run --json" in publish_txt
    and 'node tools/smoke.mjs "$RUNNER_TEMP/$TGZ" --repo .' in publish_txt
    and 'npm publish --provenance --access public --tag "$NPM_TAG"' in publish_txt
+   and "is already on npm; skipping npm publish." in publish_txt
+   and "Ensure npm dist-tag latest points to GA release" in publish_txt
+   and '"dist-tag", "add"' in publish_txt
+   and '"latest"' in publish_txt
    and "./tools/semver.mjs" in publish_txt, publish_txt)
 ok("release · github-release and update-floating-tag both wait on publish",
    field(JP["github-release"], "needs") == "publish"

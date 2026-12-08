@@ -5,6 +5,11 @@ on:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      promote_latest:
+        description: 'Promote the tagged version to npm dist-tag latest'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -104,6 +109,8 @@ jobs:
 
       - name: Determine npm dist-tag & floating major tag policy
         id: release_meta
+        env:
+          PROMOTE_LATEST: ${{ inputs.promote_latest || false }}
         run: |
           node --input-type=module -e '
             import { readFileSync, appendFileSync } from "node:fs";
@@ -116,12 +123,13 @@ jobs:
               .map((s) => s.trim())
               .filter(Boolean);
 
+            const promoteRequested = process.env.PROMOTE_LATEST === "true";
             const policy = determineReleasePolicy({
               version: pkg.version,
-              publishConfigTag: pkg.publishConfig?.tag || "",
+              publishConfigTag: promoteRequested ? "latest" : (pkg.publishConfig?.tag || ""),
               allTags,
-              refType: process.env.GITHUB_REF_TYPE || "",
-              refName: process.env.GITHUB_REF_NAME || "",
+              refType: promoteRequested ? "tag" : (process.env.GITHUB_REF_TYPE || ""),
+              refName: promoteRequested ? `v${pkg.version}` : (process.env.GITHUB_REF_NAME || ""),
             });
 
             const outFile = process.env.GITHUB_OUTPUT;
@@ -159,8 +167,75 @@ jobs:
 
       - name: Publish @cyberskill/umlimator with provenance
         env:
+          VERSION: ${{ steps.release_meta.outputs.version }}
           NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
-        run: npm publish --provenance --access public --tag "$NPM_TAG"
+        run: |
+          if [ "$(npm view "@cyberskill/umlimator@${VERSION}" version --registry=https://registry.npmjs.org 2>/dev/null || true)" = "${VERSION}" ]; then
+            echo "::notice::@cyberskill/umlimator@${VERSION} is already on npm; skipping npm publish."
+          else
+            npm publish --provenance --access public --tag "$NPM_TAG"
+          fi
+
+      - name: Ensure npm dist-tag latest points to GA release
+        if: steps.release_meta.outputs.npm_tag == 'latest' || inputs.promote_latest == true
+        env:
+          VERSION: ${{ steps.release_meta.outputs.version }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            import { parseSemver, compareSemver } from "./tools/semver.mjs";
+
+            const pkgName = "@cyberskill/umlimator";
+            const version = process.env.VERSION;
+            const registry = "https://registry.npmjs.org";
+            const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+            const readLatest = () => {
+              try {
+                return execFileSync("npm", ["view", pkgName, "dist-tags.latest", `--registry=${registry}`], {
+                  encoding: "utf8",
+                  stdio: ["ignore", "pipe", "pipe"],
+                }).trim();
+              } catch {
+                return "";
+              }
+            };
+
+            let current = "";
+            for (let attempt = 1; attempt <= 4; attempt++) {
+              current = readLatest();
+              if (current === version) {
+                console.log(`dist-tags.latest already points to ${pkgName}@${version}.`);
+                process.exit(0);
+              }
+              if (attempt < 4) sleep(5000);
+            }
+
+            if (current && parseSemver(current) && compareSemver(version, current) < 0) {
+              console.log(`Keeping newer dist-tags.latest (${current}) rather than downgrading to ${version}.`);
+              process.exit(0);
+            }
+
+            const token = (process.env.NPM_TOKEN || "").trim();
+            if (token) {
+              execFileSync("npm", ["config", "set", "//registry.npmjs.org/:_authToken", token], { stdio: "inherit" });
+              execFileSync("npm", ["dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
+            } else {
+              const npmVer = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
+              if (parseSemver(npmVer) && compareSemver(npmVer, "11.21.0") >= 0) {
+                execFileSync("npm", ["dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
+              } else {
+                execFileSync("npx", ["--yes", "npm@latest", "dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
+              }
+            }
+
+            const after = readLatest();
+            if (after !== version) {
+              console.error(`ERROR: expected ${pkgName} dist-tags.latest=${version}, got ${after || "<empty>"}.`);
+              process.exit(1);
+            }
+            console.log(`Promoted ${pkgName} dist-tags.latest: ${current || "<none>"} -> ${after}.`);
+          '
 
   github-release:
     needs: publish
@@ -198,7 +273,7 @@ jobs:
 
   update-floating-tag:
     needs: publish
-    if: github.ref_type == 'tag' && needs.publish.outputs.should_update_floating == 'true'
+    if: (github.ref_type == 'tag' || inputs.promote_latest == true) && needs.publish.outputs.should_update_floating == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
