@@ -1,7 +1,7 @@
 import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
-import { SHAPE, r2 } from '../draw/shapes.js';
+import { SHAPE, r2, portsOn } from '../draw/shapes.js';
 import { PRIMITIVES, TYPED_SHAPES } from '../typed/draw.js';
 
 /* ---------- Quantitative & BI Charts Pack (umlimator/charts) ----------
