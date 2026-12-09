@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
-import { TYPED_SHAPES } from '../typed/draw.js';
+import { TYPED_SHAPES, minOf, maxOf, safeNum, safePin } from '../typed/draw.js';
 
 /* ---------- Extended Quantitative & BI Charts Pack (umlimator/charts2) ----------
    Registers 9 chart diagram types:
@@ -107,11 +107,13 @@ function CH2_applyPins(nodes, view, pos, bounds) {
   const posPins = CH2_OBJ(pos) ? pos : null;
   let changed = false;
   nodes.forEach((n, idx) => {
-    const raw = (layoutPins && Array.isArray(layoutPins[n.id]) ? layoutPins[n.id] : null)
-      || (posPins && Array.isArray(posPins[n.id]) ? posPins[n.id] : null);
-    if (!raw || raw.length < 2) return;
-    const pc = Number(raw[0]), pr = Number(raw[1]);
-    if (!Number.isFinite(pc) || !Number.isFinite(pr)) return;
+    const raw = (layoutPins && Object.hasOwn(layoutPins, n.id) ? layoutPins[n.id] : null)
+      || (posPins && Object.hasOwn(posPins, n.id) ? posPins[n.id] : null);
+    if (!raw) return;
+    const sp0 = safePin(raw, -64, 64);
+    if (!sp0) return;
+    const sp = Array.isArray(sp0) ? sp0 : [sp0.x, sp0.y];
+    const pc = sp[0], pr = sp[1];
     const baseCol = Number.isFinite(n.col) ? n.col : 0;
     const baseRow = Number.isFinite(n.row) ? n.row : idx;
     if (pc === baseCol && pr === baseRow) return;
@@ -132,8 +134,8 @@ function CH2_applyPins(nodes, view, pos, bounds) {
     n.row = pr;
   });
   if (!changed) return bounds;
-  const maxX = Math.max(bounds.w, ...nodes.map(n => n.x + n.w + 24));
-  const maxY = Math.max(bounds.h, ...nodes.map(n => n.y + n.h + 24));
+  const maxX = Math.max(bounds.w, maxOf(nodes.map(n => n.x + n.w + 24), bounds.w));
+  const maxY = Math.max(bounds.h, maxOf(nodes.map(n => n.y + n.h + 24), bounds.h));
   return { x: bounds.x, y: bounds.y, w: r2(maxX), h: r2(maxY) };
 }
 
@@ -436,9 +438,10 @@ function CH2_ridgelineGeo({ model, view, pos }) {
         return r2(Math.exp(-Math.pow((u - peakPos) / 0.18, 2)) * (0.7 + (i % 3) * 0.15) + 0.04);
       });
     }
-    const maxV = Math.max(1e-6, ...vals);
-    const maxIdx = vals.indexOf(Math.max(...vals));
-    return { id, n, vals, maxV, maxIdx, peak: Number.isFinite(Number(p.peak)) ? Number(p.peak) : r2(Math.max(...vals)), group: p.group };
+    const maxV = Math.max(1e-6, maxOf(vals, 1));
+    const maxVal = maxOf(vals, 0);
+    const maxIdx = vals.indexOf(maxVal);
+    return { id, n, vals, maxV, maxIdx, peak: Number.isFinite(Number(p.peak)) ? Number(p.peak) : r2(maxVal), group: p.group };
   });
   const nodes = [];
   parsed.forEach((item, i) => {
@@ -567,8 +570,8 @@ function CH2_upsetGeo({ model, view, pos }) {
     else setNodes.push({ id, n, p });
   });
   const setIds = new Set(setNodes.map(s => s.id));
-  const maxSetSz = Math.max(1, ...setNodes.map(s => Math.max(1, CH2_NUM(s.p.size ?? s.p.value, 10))));
-  const maxIntSz = Math.max(1, ...interNodes.map(it => Math.max(1, CH2_NUM(it.p.size ?? it.p.value, 5))));
+  const maxSetSz = Math.max(1, maxOf(setNodes.map(s => Math.max(1, CH2_NUM(s.p.size ?? s.p.value, 10))), 1));
+  const maxIntSz = Math.max(1, maxOf(interNodes.map(it => Math.max(1, CH2_NUM(it.p.size ?? it.p.value, 5))), 1));
   const setLabelW = 92, setBarMaxW = 110, colW = 44, rowH = 30, topBarMaxH = 128, padT = 36, padL = 16;
   const matrixLeft = padL + setLabelW + setBarMaxW + 18;
   const matrixTop = padT + topBarMaxH + 22;
@@ -781,9 +784,9 @@ function CH2_calendarGeo({ model, view, pos }) {
     return { id, n, p, dt, val, idx };
   });
   const validDates = parsed.filter(x => x.dt);
-  const minDay = validDates.length ? Math.min(...validDates.map(x => x.dt.days - x.dt.dow)) : 0;
+  const minDay = validDates.length ? minOf(validDates.map(x => x.dt.days - x.dt.dow), 0) : 0;
   const vals = parsed.map(x => x.val);
-  const minV = vals.length ? Math.min(...vals) : 0, maxV = vals.length ? Math.max(...vals) : 1;
+  const minV = vals.length ? minOf(vals, 0) : 0, maxV = vals.length ? maxOf(vals, 1) : 1;
   const spanV = maxV - minV || 1;
   const cellSz = 26, gap = 4, padL = 50, padT = 38;
   const down = view && view.direction === 'down';
@@ -812,8 +815,8 @@ function CH2_calendarGeo({ model, view, pos }) {
     });
   });
 
-  const maxX = Math.max(240, ...nodes.map(n => n.x + n.w)) + 28;
-  const maxY = Math.max(180, ...nodes.map(n => n.y + n.h)) + 28;
+  const maxX = Math.max(240, maxOf(nodes.map(n => n.x + n.w), 240)) + 28;
+  const maxY = Math.max(180, maxOf(nodes.map(n => n.y + n.h), 180)) + 28;
   const bounds = CH2_applyPins(nodes, view, pos, { x: 0, y: 0, w: r2(maxX), h: r2(maxY) });
   const legend = [
     CH2_leg('<rect x="3" y="2" width="12" height="12" rx="2" fill="color-mix(in srgb, var(--um-accent) 16%, var(--um-panel))" stroke="var(--um-accent)" stroke-width="1.2"/>', `Low (${r2(minV)})`, 'Baseline activity'),
@@ -885,7 +888,7 @@ registerDiagramType('chart.calendar', {
       const u = CH2_mClamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         if (reset || !n) {
@@ -931,11 +934,11 @@ function CH2_candlestickGeo({ model, view, pos }) {
     const vol = Math.max(0, CH2_NUM(p.volume, 0));
     return { id, n, open, high, low, close, vol, bull: close >= open };
   });
-  const minLow = candles.length ? Math.min(...candles.map(c => c.low)) : 90;
-  const maxHigh = candles.length ? Math.max(...candles.map(c => c.high)) : 120;
+  const minLow = candles.length ? minOf(candles.map(c => c.low), 90) : 90;
+  const maxHigh = candles.length ? maxOf(candles.map(c => c.high), 120) : 120;
   const span = maxHigh - minLow || 1;
   const hasVol = candles.some(c => c.vol > 0);
-  const maxVol = Math.max(1, ...candles.map(c => c.vol));
+  const maxVol = Math.max(1, maxOf(candles.map(c => c.vol), 1));
   const padL = 56, padT = 28, plotH = 190, volH = hasVol ? 44 : 0, volGap = hasVol ? 24 : 0;
   const colStep = 44, bodyW = 24;
   const yOf = v => padT + plotH - ((v - minLow) / span) * plotH;
@@ -1115,8 +1118,8 @@ function CH2_parallelGeo({ model, view, pos }) {
       if (CH2_OBJ(pv)) return CH2_NUM(pv[dk.key] ?? pv[dk.label], 0);
       return (di + 1) * 20;
     });
-    const lo = dk.min != null ? dk.min : (vals.length ? Math.min(0, ...vals) : 0);
-    const hi = dk.max != null ? dk.max : (vals.length ? Math.max(1, ...vals) : 100);
+    const lo = dk.min != null ? dk.min : (vals.length ? Math.min(0, minOf(vals, 0)) : 0);
+    const hi = dk.max != null ? dk.max : (vals.length ? Math.max(1, maxOf(vals, 1)) : 100);
     return { ...dk, lo, hi, span: hi - lo || 1 };
   });
 
@@ -1290,7 +1293,7 @@ function CH2_marimekkoGeo({ model, view, pos }) {
     }
     const colName = colById.has(colKey) ? elName(colById.get(colKey)) : colKey.slice(5);
     const rowName = CH2_HAS(p.row) ? String(p.row) : elName(n);
-    const val = Math.max(0.1, CH2_NUM(p.value, 20));
+    const val = safeNum(p.value, 20, 0.1, 1e6);
     return { id, n, colKey, colName, rowName, val };
   });
   const colOrder = [...new Set([...colNodes.map(c => c.id), ...tiles.map(t => t.colKey)])];
@@ -1299,9 +1302,9 @@ function CH2_marimekkoGeo({ model, view, pos }) {
     const sum = tiles.filter(t => t.colKey === ck).reduce((s, t) => s + t.val, 0);
     if (sum > 0) return [ck, sum];
     const cn = colById.get(ck);
-    return [ck, Math.max(0.1, CH2_NUM(cn && CH2_P(cn).value, 20))];
+    return [ck, safeNum(cn && CH2_P(cn).value, 20, 0.1, 1e6)];
   }));
-  const grandTotal = Math.max(1e-6, [...colTotals.values()].reduce((s, v) => s + v, 0));
+  const grandTotal = Math.max(1e-6, Array.from(colTotals.values()).reduce((s, v) => s + v, 0));
   const down = view && view.direction === 'down';
   const hasColNodes = colNodes.length > 0;
   const padL = down && hasColNodes ? 112 : 32, padT = !down && hasColNodes ? 48 : 40, plotW = 440, plotH = 240, gap = 4;
@@ -1359,8 +1362,8 @@ function CH2_marimekkoGeo({ model, view, pos }) {
   const baseBounds = {
     x: 0,
     y: 0,
-    w: r2(Math.max(padL + plotW + 36, ...nodes.map(n => n.x + n.w + 24))),
-    h: r2(Math.max(padT + plotH + 34, ...nodes.map(n => n.y + n.h + 24))),
+    w: r2(Math.max(padL + plotW + 36, maxOf(nodes.map(n => n.x + n.w + 24), padL + plotW + 36))),
+    h: r2(Math.max(padT + plotH + 34, maxOf(nodes.map(n => n.y + n.h + 24), padT + plotH + 34))),
   };
   const bounds = CH2_applyPins(nodes, view, pos, baseBounds);
   const legend = rowOrder.slice(0, 5).map((rName, i) => CH2_leg(`<rect x="3" y="2" width="22" height="12" rx="2" fill="color-mix(in srgb, ${CH2_color(i)} 25%, var(--um-panel))" stroke="${CH2_color(i)}" stroke-width="1.3"/>`, rName, 'Proportional segment share'));
@@ -1480,18 +1483,18 @@ function CH2_alluvialGeo({ model, view, pos }) {
   }
   const inSum = new Map(), outSum = new Map();
   flows.forEach(e => {
-    const v = Math.max(0.1, CH2_NUM(CH2_P(e).value, 1));
+    const v = safeNum(Math.max(0.1, CH2_NUM(CH2_P(e).value, 1)), 1, 0.1, 1e9);
     outSum.set(e.from, (outSum.get(e.from) || 0) + v);
     inSum.set(e.to, (inSum.get(e.to) || 0) + v);
   });
-  const valOf = id => Math.max(inSum.get(id) || 0, outSum.get(id) || 0, CH2_NUM(CH2_P(I.at.get(id)).value, 12));
+  const valOf = id => Math.max(inSum.get(id) || 0, outSum.get(id) || 0, safeNum(Math.max(0.1, CH2_NUM(CH2_P(I.at.get(id)).value, 12)), 12, 0.1, 1e9));
   const steps = [...new Set(shown.map(id => stepMap.get(id) ?? 0))].sort((a, b) => a - b);
   const byStep = new Map(steps.map(s => [s, []]));
   shown.forEach(id => byStep.get(stepMap.get(id) ?? 0).push(id));
   const ord = CH2_ord(shown, pos);
   steps.forEach(s => byStep.get(s).sort(ord));
 
-  const maxStepSum = Math.max(1, ...steps.map(s => byStep.get(s).reduce((sum, id) => sum + valOf(id), 0)));
+  const maxStepSum = Math.max(1, maxOf(steps.map(s => byStep.get(s).reduce((sum, id) => sum + valOf(id), 0)), 1));
   const down = view && view.direction === 'down';
   const spanPx = 250, scale = spanPx / maxStepSum, barThick = 24, stepDist = 176, pad = 34;
   const nodes = [], stepHeaders = [];
@@ -1522,7 +1525,7 @@ function CH2_alluvialGeo({ model, view, pos }) {
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const outOff = new Map(nodes.map(n => [n.id, 0])), inOff = new Map(nodes.map(n => [n.id, 0]));
   const ribbons = flows.map(e => {
-    const s = byId[e.from], t = byId[e.to], v = Math.max(0.1, CH2_NUM(CH2_P(e).value, 1));
+    const s = byId[e.from], t = byId[e.to], v = safeNum(Math.max(0.1, CH2_NUM(CH2_P(e).value, 1)), 1, 0.1, 1e9);
     const thick = Math.max(4, v * scale);
     const so = outOff.get(e.from) || 0, ti = inOff.get(e.to) || 0;
     outOff.set(e.from, so + thick); inOff.set(e.to, ti + thick);
@@ -1532,18 +1535,18 @@ function CH2_alluvialGeo({ model, view, pos }) {
       const t1 = r2(Math.min(s.w, thick)), t2 = r2(Math.min(t.w, thick));
       const my = r2((y1 + y2) / 2);
       const d = `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}H${r2(x2 + t2)}C${r2(x2 + t2)} ${my} ${r2(x1 + t1)} ${my} ${r2(x1 + t1)} ${y1}Z`;
-      return { d, col: s.colorVar, w: thick, valText: String(r2(v)), lx: r2((x1 + x2 + t1) / 2), ly: my, p1: [r2(x1 + t1 / 2), y1], p2: [r2(x2 + t2 / 2), y2], down: true };
+      return { d, col: s.colorVar, w: thick, valText: String(r2(v)), lx: r2((x1 + x2 + t1) / 2), ly: r2(y1 + t1 + 10), p1: [r2(x1 + t1 / 2), y1], p2: [r2(x2 + t2 / 2), y2], down: true };
     }
     const x1 = r2(s.x + s.w), y1 = r2(s.y + Math.min(s.h - 2, so));
     const x2 = r2(t.x), y2 = r2(t.y + Math.min(t.h - 2, ti));
     const t1 = r2(Math.min(s.h, thick)), t2 = r2(Math.min(t.h, thick));
     const mx = r2((x1 + x2) / 2);
     const d = `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}V${r2(y2 + t2)}C${mx} ${r2(y2 + t2)} ${mx} ${r2(y1 + t1)} ${x1} ${r2(y1 + t1)}Z`;
-    return { d, col: s.colorVar, w: thick, valText: String(r2(v)), lx: mx, ly: r2((y1 + y2 + (t1 + t2) / 2) / 2), p1: [x1, r2(y1 + t1 / 2)], p2: [x2, r2(y2 + t2 / 2)], down: false };
+    return { d, col: s.colorVar, w: thick, valText: String(r2(v)), lx: r2(x1 + 20), ly: r2(y1 + t1 / 2), p1: [x1, r2(y1 + t1 / 2)], p2: [x2, r2(y2 + t2 / 2)], down: false };
   });
 
-  const maxX = Math.max(360, ...nodes.map(n => n.x + n.w)) + 108;
-  const maxY = Math.max(240, ...nodes.map(n => n.y + n.h)) + 36;
+  const maxX = Math.max(360, maxOf(nodes.map(n => n.x + n.w), 360)) + 108;
+  const maxY = Math.max(240, maxOf(nodes.map(n => n.y + n.h), 240)) + 36;
   const bounds = CH2_applyPins(nodes, view, pos, { x: 0, y: 0, w: r2(maxX), h: r2(maxY) });
   const legend = [CH2_leg('<path d="M2 5C10 5 18 11 26 11" fill="none" stroke="var(--um-violet)" stroke-width="5" opacity="0.5"/>', 'Alluvial band', 'Cohort mass preserved across stages')];
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
@@ -1645,7 +1648,7 @@ registerDiagramType('chart.alluvial', {
       if (!svg) return;
       const u = CH2_mClamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], al = geo && geo.alluvial;
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -1692,12 +1695,12 @@ function CH2_forestGeo({ model, view, pos }) {
   });
   const nullVal = CH2_NUM(CH2_P(view).nullValue ?? view?.nullValue, 0);
   const allVals = [nullVal, ...items.flatMap(it => [it.lo, it.hi, it.eff])];
-  const minX = Math.min(...allVals), maxX = Math.max(...allVals);
+  const minX = minOf(allVals, -1), maxX = maxOf(allVals, 1);
   const padSpan = (maxX - minX) * 0.12 || 0.5;
   const domMin = minX - padSpan, domMax = maxX + padSpan, domSpan = domMax - domMin || 1;
   const padL = 136, plotW = 240, rightW = 148, padT = 36, rowH = 30, rowGap = 6;
   const xOf = val => padL + ((val - domMin) / domSpan) * plotW;
-  const maxWt = Math.max(1, ...items.filter(it => !it.isSummary).map(it => it.wt));
+  const maxWt = Math.max(1, maxOf(items.filter(it => !it.isSummary).map(it => it.wt), 1));
   const nodes = [], rowsMeta = [];
 
   items.forEach((it, ri) => {
@@ -1836,13 +1839,13 @@ function CH2_hexmapGeo({ model, view, pos }) {
   const flat = view && view.direction === 'down';
   const items = shown.map((id, idx) => {
     const n = I.at.get(id), p = CH2_P(n);
-    const q = Number.isFinite(Number(p.q)) ? Number(p.q) : (idx % 4);
-    const r = Number.isFinite(Number(p.r)) ? Number(p.r) : Math.floor(idx / 4);
-    const val = CH2_NUM(p.value, 50);
+    const q = safeNum(p.q, idx % 4, -50, 50);
+    const r = safeNum(p.r, Math.floor(idx / 4), -50, 50);
+    const val = safeNum(p.value, 50, -1e6, 1e6);
     return { id, n, p, q, r, val };
   });
   const vals = items.map(it => it.val);
-  const minV = vals.length ? Math.min(...vals) : 0, maxV = vals.length ? Math.max(...vals) : 1;
+  const minV = vals.length ? minOf(vals, 0) : 0, maxV = vals.length ? maxOf(vals, 1) : 1;
   const spanV = maxV - minV || 1;
   const dx = flat ? 48 : 56, dy = flat ? 56 : 48;
   const rawPts = items.map(it => {
@@ -1850,8 +1853,8 @@ function CH2_hexmapGeo({ model, view, pos }) {
     const py = flat ? dy * (it.r + it.q * 0.5) : dy * it.r;
     return { ...it, px, py };
   });
-  const minPx = rawPts.length ? Math.min(...rawPts.map(x => x.px)) : 0;
-  const minPy = rawPts.length ? Math.min(...rawPts.map(x => x.py)) : 0;
+  const minPx = rawPts.length ? minOf(rawPts.map(x => x.px), 0) : 0;
+  const minPy = rawPts.length ? minOf(rawPts.map(x => x.py), 0) : 0;
   const pad = 48, boxW = 40, boxH = 32;
   const nodes = [];
 
@@ -1870,8 +1873,8 @@ function CH2_hexmapGeo({ model, view, pos }) {
     });
   });
 
-  const maxX = Math.max(240, ...nodes.map(n => n.x + n.w)) + 44;
-  const maxY = Math.max(180, ...nodes.map(n => n.y + n.h)) + 44;
+  const maxX = Math.max(240, maxOf(nodes.map(n => n.x + n.w), 240)) + 44;
+  const maxY = Math.max(180, maxOf(nodes.map(n => n.y + n.h), 180)) + 44;
   const bounds = CH2_applyPins(nodes, view, pos, { x: 0, y: 0, w: r2(maxX), h: r2(maxY) });
   const legend = [
     CH2_leg('<polygon points="8,2 20,2 25,8 20,14 8,14 3,8" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.3"/>', `Low (${r2(minV)})`, 'Lower regional metric'),

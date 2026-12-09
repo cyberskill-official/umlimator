@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { drawPackGlyph, TYPED_SHAPES } from '../typed/draw.js';
+import { drawPackGlyph, TYPED_SHAPES, maxOf } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Hardware, Circuits & Industrial Automation Pack (umlimator/hw) ----------
@@ -791,7 +791,7 @@ function indLadderLayout(model, view, { pos = {} } = {}) {
   const colX = [];
   if (!down) {
     let curX = padX;
-    const maxCols = Math.max(0, ...sizedRows.map(r => r.length));
+    const maxCols = maxOf(sizedRows.map(r => r.length), 0);
     for (let c = 0; c < maxCols; c++) {
       colX.push(curX);
       curX += (colMaxW.get(c) || 84) + gapX;

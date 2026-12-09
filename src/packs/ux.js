@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { PRIMITIVES, drawPackGlyph, maxOf } from '../typed/draw.js';
 
 /* ---------- UX & Information Architecture Pack (umlimator/ux) ----------
    Two semantic diagram types:
@@ -435,8 +435,8 @@ function uxWireframeLayout(model, view, { pos = {} } = {}) {
   let cursorMain = 40;
   sortedRanks.forEach((rk, ri) => {
     const ids = byRank.get(rk);
-    const maxW = Math.max(...ids.map(id => sized.get(id).w));
-    const maxH = Math.max(...ids.map(id => sized.get(id).h));
+    const maxW = maxOf(ids.map(id => sized.get(id).w), 120);
+    const maxH = maxOf(ids.map(id => sized.get(id).h), 60);
     let cursorCross = 40;
     ids.forEach((id, ci) => {
       const s = sized.get(id);
@@ -787,7 +787,7 @@ const UX_SITEMAP = registerDiagramType('ux.sitemap', {
       const u = UX_CLAMP(t, 0, 1), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxD = Math.max(1, ...nodes.map(n => n.depth || 0));
+      const maxD = Math.max(1, maxOf(nodes.map(n => n.depth || 0), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         const d = n ? (n.depth || 0) / maxD : 0;

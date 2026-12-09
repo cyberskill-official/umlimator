@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { brLines, esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES } from '../typed/draw.js';
+import { PRIMITIVES, minOf, maxOf, safeNum, safePin } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Computer Science & Formal Methods Pack (umlimator/cs) ----------
@@ -720,12 +720,12 @@ function csRailroadLayout(model, view, { pos = {} } = {}) {
       aria: `${CSP_WORD('Terminal', n)} ${CSP_NAME(n)}`,
     };
     const sz = SHAPE['cs-railroad-node'].size(d);
-    const pin = pos[id];
-    const lane = p.lane != null ? CSP_NUM(p.lane, 0) : 0;
+    const pin = safePin(pos[id], -200, 200);
+    const lane = safeNum(p.lane, 0, -20, 20);
     const autoX = down ? padX + lane * 140 : cursor;
     const autoY = down ? cursor : padY + lane * 68;
-    const x = Array.isArray(pin) ? padX + pin[0] * 120 : autoX;
-    const y = Array.isArray(pin) ? padY + pin[1] * 64 : autoY;
+    const x = Array.isArray(pin) ? padX + pin[0] * 120 : pin ? pin.x : autoX;
+    const y = Array.isArray(pin) ? padY + pin[1] * 64 : pin ? pin.y : autoY;
     cursor += (down ? sz.h : sz.w) + gap;
     return { ...d, ...sz, x: r2(x), y: r2(y), col: down ? lane : idx, row: down ? idx : lane };
   });
@@ -924,10 +924,10 @@ function csMemoryLayout(model, view, { pos = {} } = {}) {
     kids.forEach((kid, ri) => { byteOff = placeItem(kid, ci, ri, byteOff, ri); });
     const regNodes = nodes.slice(startIdx);
     if (regNodes.length) {
-      const bx0 = Math.min(...regNodes.map(x => x.x)) - 54;
-      const by0 = Math.min(...regNodes.map(x => x.y)) - 30;
-      const bx1 = Math.max(...regNodes.map(x => x.x + x.w)) + 16;
-      const by1 = Math.max(...regNodes.map(x => x.y + x.h)) + 16;
+      const bx0 = minOf(regNodes.map(x => x.x), 54) - 54;
+      const by0 = minOf(regNodes.map(x => x.y), 30) - 30;
+      const bx1 = maxOf(regNodes.map(x => x.x + x.w), 200) + 16;
+      const by1 = maxOf(regNodes.map(x => x.y + x.h), 120) + 16;
       families.push({ id: rid, label: CSP_NAME(r), title: CSP_NAME(r), nodeIds: kids, x: r2(bx0), y: r2(by0), w: r2(bx1 - bx0), h: r2(by1 - by0), aria: `${CSP_WORD('Region', r)} ${CSP_NAME(r)}` });
     }
   });
@@ -1381,8 +1381,8 @@ function csKmapLayout(model, view, { pos = {} } = {}) {
     if (n.type === 'cs.Implicant') impNodes.push(id);
     else cellNodes.push(id);
   });
-  const maxRow = Math.max(1, ...cellNodes.map(id => CSP_NUM(CSP_P(I.N.get(id)).row, 0)));
-  const maxCol = Math.max(1, ...cellNodes.map(id => CSP_NUM(CSP_P(I.N.get(id)).col, 0)));
+  const maxRow = Math.max(1, maxOf(cellNodes.map(id => safeNum(CSP_P(I.N.get(id)).row, 0, 0, 15)), 1));
+  const maxCol = Math.max(1, maxOf(cellNodes.map(id => safeNum(CSP_P(I.N.get(id)).col, 0, 0, 15)), 1));
   const rows = (maxRow >= 2 || cellNodes.length > 8) ? 4 : 2;
   const cols = (maxCol >= 2 || cellNodes.length > 4) ? 4 : 2;
   const cw = 54, ch = 46, gap = 4, padX = 76, padY = 64;
@@ -1419,10 +1419,10 @@ function csKmapLayout(model, view, { pos = {} } = {}) {
     nodes.push({ ...d0, ...sz, x: r2(x), y: r2(y), col: down ? idx : cols + 1, row: down ? rows + 1 : idx });
     const cov = CSP_ARR(p.cells).map(ref => (Array.isArray(ref) ? cellMap.get(`${ref[0]},${ref[1]}`) : cellMap.get(String(ref)))).filter(Boolean);
     if (cov.length) {
-      const lx0 = Math.min(...cov.map(z => z.x)) + 3 + (idx % 2) * 2;
-      const ly0 = Math.min(...cov.map(z => z.y)) + 3 + (idx % 2) * 2;
-      const lx1 = Math.max(...cov.map(z => z.x + z.w)) - 3 - (idx % 2) * 2;
-      const ly1 = Math.max(...cov.map(z => z.y + z.h)) - 3 - (idx % 2) * 2;
+      const lx0 = minOf(cov.map(z => z.x), 0) + 3 + (idx % 2) * 2;
+      const ly0 = minOf(cov.map(z => z.y), 0) + 3 + (idx % 2) * 2;
+      const lx1 = maxOf(cov.map(z => z.x + z.w), 40) - 3 - (idx % 2) * 2;
+      const ly1 = maxOf(cov.map(z => z.y + z.h), 40) - 3 - (idx % 2) * 2;
       loops.push({ x: r2(lx0), y: r2(ly0), w: r2(lx1 - lx0), h: r2(ly1 - ly0), tone });
     }
   });

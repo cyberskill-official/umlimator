@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2, portsOn } from '../draw/shapes.js';
-import { PRIMITIVES, TYPED_SHAPES } from '../typed/draw.js';
+import { PRIMITIVES, TYPED_SHAPES, minOf, maxOf, safeNum, resolveOverlaps } from '../typed/draw.js';
 
 /* ---------- Quantitative & BI Charts Pack (umlimator/charts) ----------
    Registers 8 chart diagram types:
@@ -267,7 +267,7 @@ SHAPE['chart-dot'] = {
       + `<path d="${outer}" class="n-mask"/>`
       + `<path d="${outer}" class="n-body" fill="${fill}" stroke="${col}" stroke-width="1.8"/>`
       + accent
-      + (n.showLabel ? `<text x="${r2(cx)}" y="${r2(cy - r - 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 9.5px var(--um-sans, sans-serif)">${esc(fit(elName(n), 9.5, Math.max(48, n.w + 28)))}</text>` : '')
+      + (n.showLabel ? `<text x="${r2(cx)}" y="${r2(cy - r - 14 < 12 ? cy + r + 12 : cy - r - 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 9.5px var(--um-sans, sans-serif)">${esc(fit(elName(n), 9.5, Math.max(48, n.w + 28)))}</text>` : '')
       + `</g>`;
   },
 };
@@ -306,18 +306,23 @@ function chSankeyGeo({ model, view, pos }) {
   }
   const inSum = new Map(), outSum = new Map();
   flows.forEach(e => {
-    const v = Math.max(0.1, Number(CH_P(e).value) || 1);
+    const rawV = Number(CH_P(e).value);
+    const v = safeNum(rawV > 0 ? rawV : 1, 1, 0.1, 1e9);
     outSum.set(e.from, (outSum.get(e.from) || 0) + v);
     inSum.set(e.to, (inSum.get(e.to) || 0) + v);
   });
-  const valOf = id => Math.max(inSum.get(id) || 0, outSum.get(id) || 0, Number(CH_P(I.at.get(id)).value) || 10);
+  const valOf = id => {
+    const rawN = Number(CH_P(I.at.get(id)).value);
+    const nv = safeNum(rawN > 0 ? rawN : 10, 10, 0.1, 1e9);
+    return Math.max(inSum.get(id) || 0, outSum.get(id) || 0, nv);
+  };
   const cols = [...new Set(shown.map(id => colMap.get(id) ?? 0))].sort((a, b) => a - b);
   const byCol = new Map(cols.map(c => [c, []]));
   shown.forEach(id => byCol.get(colMap.get(id) ?? 0).push(id));
   const ord = chOrd(shown, pos);
   cols.forEach(c => byCol.get(c).sort(ord));
 
-  const maxColSum = Math.max(1, ...cols.map(c => byCol.get(c).reduce((s, id) => s + valOf(id), 0)));
+  const maxColSum = Math.max(1, maxOf(cols.map(c => byCol.get(c).reduce((s, id) => s + valOf(id), 0)), 1));
   const down = view.direction === 'down';
   const spanPx = 280, scale = spanPx / maxColSum, nodeThick = 24, colStep = 190, pad = 28;
   const nodes = [], order = [];
@@ -342,7 +347,8 @@ function chSankeyGeo({ model, view, pos }) {
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const outOff = new Map(nodes.map(n => [n.id, 0])), inOff = new Map(nodes.map(n => [n.id, 0]));
   const ribbons = flows.map((e, _i) => {
-    const s = byId[e.from], t = byId[e.to], v = Math.max(0.1, Number(CH_P(e).value) || 1);
+    const rawV = Number(CH_P(e).value);
+    const s = byId[e.from], t = byId[e.to], v = safeNum(rawV > 0 ? rawV : 1, 1, 0.1, 1e9);
     const thick = Math.max(4, v * scale);
     const so = outOff.get(e.from) || 0, ti = inOff.get(e.to) || 0;
     outOff.set(e.from, so + thick); inOff.set(e.to, ti + thick);
@@ -361,8 +367,8 @@ function chSankeyGeo({ model, view, pos }) {
     const d = `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}V${r2(y2 + t2)}C${mx} ${r2(y2 + t2)} ${mx} ${r2(y1 + t1)} ${x1} ${r2(y1 + t1)}Z`;
     return { d, w: thick, col: s.colorVar, targetCol: t.colorVar, label: `${elName(s)} → ${elName(t)}: ${r2(v)}`, valText: String(r2(v)), lx: mx, ly: r2((y1 + y2 + (t1 + t2) / 2) / 2), p1: [x1, r2(y1 + t1 / 2)], p2: [x2, r2(y2 + t2 / 2)], down: false };
   });
-  const maxX = Math.max(360, ...nodes.map(n => n.x + n.w)) + 110;
-  const maxY = Math.max(240, ...nodes.map(n => n.y + n.h)) + 40;
+  const maxX = Math.max(360, maxOf(nodes.map(n => n.x + n.w), 360)) + 110;
+  const maxY = Math.max(240, maxOf(nodes.map(n => n.y + n.h), 240)) + 40;
   const bounds = { x: 0, y: 0, w: r2(maxX), h: r2(maxY) };
   const legend = [chLeg('<path d="M2 5C10 5 18 11 26 11" fill="none" stroke="var(--um-cyan)" stroke-width="5" opacity="0.5"/>', 'Flow ribbon', 'Width proportional to flow magnitude')];
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
@@ -420,7 +426,7 @@ registerDiagramType('chart.sankey', {
       if (!svg) return;
       const u = chM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], sk = geo && geo.sankey;
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -453,7 +459,7 @@ function chBarGeo({ model, view, pos }) {
     if (CH_OBJ(p.values)) return Object.values(p.values).reduce((s, x) => s + (Number(x) || 0), 0);
     return Number.isFinite(Number(p.value)) ? Number(p.value) : 0;
   });
-  const maxVal = Math.max(1, ...values.map(v => Math.abs(v)));
+  const maxVal = Math.max(1, maxOf(values.map(v => Math.abs(v)), 1));
   const count = Math.max(1, shown.length);
   const slotLen = Math.max(26, ((horiz ? plotH : plotW) - (count - 1) * stepGap) / count);
   const nodes = [], ticks = [], order = [];
@@ -574,8 +580,8 @@ function chLineGeo({ model, view, pos }) {
     return { id, n, series: String(p.series || 'default'), xv, yv };
   });
   const xs = pts.map(p => p.xv), ys = pts.map(p => p.yv);
-  const xMin = xs.length ? Math.min(...xs) : 0, xMax = xs.length ? Math.max(...xs) : 1;
-  const yMin = ys.length ? Math.min(0, ...ys) : 0, yMax = ys.length ? Math.max(1, ...ys) : 1;
+  const xMin = xs.length ? minOf(xs, 0) : 0, xMax = xs.length ? maxOf(xs, 1) : 1;
+  const yMin = ys.length ? Math.min(0, minOf(ys, 0)) : 0, yMax = ys.length ? Math.max(1, maxOf(ys, 1)) : 1;
   const xSpan = xMax - xMin || 1, ySpan = yMax - yMin || 1;
   const nodes = [], order = [], bySeries = new Map();
   pts.forEach((pt, i) => {
@@ -663,8 +669,8 @@ registerDiagramType('chart.line', {
       if (!svg) return;
       const u = chM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], lc = geo && geo.lineChart;
-      const minX = lc ? lc.padL : Math.min(0, ...nodes.map(n => n.x || 0));
-      const spanX = lc ? Math.max(1, lc.plotW) : Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const minX = lc ? lc.padL : Math.min(0, minOf(nodes.map(n => n.x || 0), 0));
+      const spanX = lc ? Math.max(1, lc.plotW) : Math.max(1, maxOf(nodes.map(n => (n.x || 0) - minX), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.chart-line-axes path[stroke-width="2"]').forEach(p => {
         if (reset) {
@@ -698,7 +704,7 @@ registerDiagramType('chart.line', {
 function chScatterGeo({ model, view, pos }) {
   const I = chIdx(model), shown = [...new Set(CH_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
   shown.sort(chOrd(shown, pos));
-  const padL = 56, padT = 28, plotW = 360, plotH = 240;
+  const padL = 56, padT = 40, plotW = 360, plotH = 240;
   const pts = shown.map((id, i) => {
     const n = I.at.get(id), p = CH_P(n);
     return {
@@ -710,9 +716,9 @@ function chScatterGeo({ model, view, pos }) {
     };
   });
   const xs = pts.map(p => p.xv), ys = pts.map(p => p.yv);
-  const xMin = xs.length ? Math.min(0, ...xs) : 0, xMax = xs.length ? Math.max(1, ...xs) : 100;
-  const yMin = ys.length ? Math.min(0, ...ys) : 0, yMax = ys.length ? Math.max(1, ...ys) : 100;
-  const maxSz = Math.max(1, ...pts.map(p => p.sz)), cats = [...new Set(pts.map(p => p.cat))];
+  const xMin = xs.length ? Math.min(0, minOf(xs, 0)) : 0, xMax = xs.length ? Math.max(1, maxOf(xs, 1)) : 100;
+  const yMin = ys.length ? Math.min(0, minOf(ys, 0)) : 0, yMax = ys.length ? Math.max(1, maxOf(ys, 1)) : 100;
+  const maxSz = Math.max(1, maxOf(pts.map(p => p.sz), 1)), cats = [...new Set(pts.map(p => p.cat))];
   const SCATTER_SHAPES = ['circle', 'square', 'diamond', 'triangle'];
   const hasBubbles = pts.some(q => q.sz !== 8);
   const nodes = [], placed = [];
@@ -736,10 +742,14 @@ function chScatterGeo({ model, view, pos }) {
       aria: `${chWord('Bubble', pt.n)} ${elName(pt.n)} at (${pt.xv}, ${pt.yv})${pt.sz !== 8 ? `, size ${pt.sz}` : ''}`,
     });
   });
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { resolveOverlaps(nodes, 4); break; }
+  }
   const meanCx = placed.length ? placed.reduce((s, p) => s + p.cx, 0) / placed.length : padL + plotW / 2;
   const meanCy = placed.length ? placed.reduce((s, p) => s + p.cy, 0) / placed.length : padT + plotH / 2;
-  const maxX = Math.max(padL + plotW + 40, ...nodes.map(n => n.x + n.w + 20));
-  const maxY = Math.max(padT + plotH + 40, ...nodes.map(n => n.y + n.h + 20));
+  const maxX = Math.max(padL + plotW + 40, maxOf(nodes.map(n => n.x + n.w + 20), padL + plotW + 40));
+  const maxY = Math.max(padT + plotH + 40, maxOf(nodes.map(n => n.y + n.h + 20), padT + plotH + 40));
   const bounds = { x: 0, y: 0, w: r2(maxX), h: r2(maxY) };
   const legend = cats.map((c, i) => {
     const mk = SCATTER_SHAPES[i % SCATTER_SHAPES.length];
@@ -832,7 +842,7 @@ function chHeatmapGeo({ model, view, pos }) {
     };
   });
   const rows = [...new Set(cells.map(c => c.row))], cols = [...new Set(cells.map(c => c.col))];
-  const vals = cells.map(c => c.val), minV = vals.length ? Math.min(...vals) : 0, maxV = vals.length ? Math.max(...vals) : 1;
+  const vals = cells.map(c => c.val), minV = vals.length ? minOf(vals, 0) : 0, maxV = vals.length ? maxOf(vals, 1) : 1;
   const cellW = 76, cellH = 42, padL = 96, padT = 38, gap = 2;
   const nodes = [];
   cells.forEach((c, _idx) => {
@@ -925,7 +935,7 @@ registerDiagramType('chart.heatmap', {
       const u = chM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxDiag = Math.max(1, ...nodes.map(n => (n.row || 0) + (n.col || 0)));
+      const maxDiag = Math.max(1, maxOf(nodes.map(n => (n.row || 0) + (n.col || 0)), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         if (reset || !n) {
@@ -978,8 +988,8 @@ function chTreemapGeo({ model, view, pos }) {
     seen.add(id);
     const ks = children.get(id) || [];
     if (ks.length) return Math.max(1, ks.reduce((s, k) => s + valOf(k, seen), 0));
-    const v = Number(CH_P(I.at.get(id)).value);
-    return Number.isFinite(v) && v > 0 ? v : 10;
+    const v = CH_P(I.at.get(id)).value;
+    return safeNum(v, 10, 1e-3, 1e6);
   };
   const nodes = [], families = [], order = [];
   const totalW = 480, totalH = 280, pad = 20;
@@ -1085,7 +1095,7 @@ function chWaterfallGeo({ model, view, pos }) {
   let running = 0;
   const steps = shown.map(id => {
     const n = I.at.get(id), p = CH_P(n), kind = String(p.kind || '').toLowerCase();
-    const raw = Number(p.value) || 0;
+    const raw = safeNum(p.value, 0, -1e6, 1e6);
     if (kind === 'start') { running = raw; return { id, n, kind: 'start', lo: Math.min(0, raw), hi: Math.max(0, raw), val: raw }; }
     if (kind === 'total' || kind === 'subtotal') { return { id, n, kind, lo: Math.min(0, running), hi: Math.max(0, running), val: running }; }
     const delta = kind === 'decrease' && raw > 0 ? -raw : raw;
@@ -1093,7 +1103,7 @@ function chWaterfallGeo({ model, view, pos }) {
     running += delta;
     return { id, n, kind: delta >= 0 ? 'increase' : 'decrease', lo: Math.min(prev, running), hi: Math.max(prev, running), val: delta };
   });
-  const minY = Math.min(0, ...steps.map(s => s.lo)), maxY = Math.max(1, ...steps.map(s => s.hi));
+  const minY = Math.min(0, minOf(steps.map(s => s.lo), 0)), maxY = Math.max(1, maxOf(steps.map(s => s.hi), 1));
   const span = maxY - minY || 1;
   const padL = 56, padT = 30, barW = 52, gap = 18, plotH = 200;
   const yOf = v => padT + plotH - ((v - minY) / span) * plotH;
@@ -1858,7 +1868,7 @@ function CH_P4_boxStats(p) {
           const density = s.reduce((acc, sv) => acc + Math.exp(-0.5 * ((kv - sv) / bw) ** 2), 0);
           pts.push([kv, density]);
         }
-        const maxD = Math.max(1e-6, ...pts.map(x => x[1]));
+        const maxD = Math.max(1e-6, maxOf(pts.map(x => x[1]), 1));
         kde = pts.map(([kv, d]) => [kv, d / maxD]);
       }
       return { min, q1, median, q3, max, outliers, kde };
@@ -1886,10 +1896,10 @@ function CH_P4_boxplotGeo({ model, view, pos }) {
   const items = shown.map(id => {
     const n = I.at.get(id), st = CH_P4_boxStats(CH_P(n));
     const allV = [st.min, st.max, ...st.outliers];
-    return { id, n, st, lo: Math.min(...allV), hi: Math.max(...allV) };
+    return { id, n, st, lo: minOf(allV, 0), hi: maxOf(allV, 100) };
   });
-  const scaleMin = items.length ? Math.min(0, ...items.map(it => it.lo)) : 0;
-  const scaleMax = items.length ? Math.max(100, ...items.map(it => it.hi)) : 100;
+  const scaleMin = items.length ? Math.min(0, minOf(items.map(it => it.lo), 0)) : 0;
+  const scaleMax = items.length ? Math.max(100, maxOf(items.map(it => it.hi), 100)) : 100;
   const padL = 56, padT = 28, slotW = 76, gap = 16, plotH = 200;
   const plotW = 360, rowH = 52, rowGap = 12;
   const nodes = items.map((it, i) => {
@@ -2029,7 +2039,7 @@ function CH_P4_paretoGeo({ model, view, pos }) {
   const horiz = view && view.direction === 'down';
   const vals = shown.map(id => Math.max(0, CH_P4_NUM(CH_P(I.at.get(id)).value, 10)));
   const total = Math.max(1e-6, CH_P4_SUM(vals));
-  const maxVal = Math.max(1, ...vals);
+  const maxVal = Math.max(1, maxOf(vals, 1));
   const padL = horiz ? 112 : 56, padT = 32, plotW = 360, plotH = 200, gap = 14;
   const count = Math.max(1, shown.length);
   const slotLen = Math.max(28, ((horiz ? plotH : plotW) - (count - 1) * gap) / count);
@@ -2288,7 +2298,7 @@ registerDiagramType('chart.sunburst', {
         return;
       }
       const arcs = [...svg.querySelectorAll('.chart-sunburst-arc')];
-      const maxD = Math.max(1, ...arcs.map(a => Number(a.getAttribute('data-depth')) || 0));
+      const maxD = Math.max(1, maxOf(arcs.map(a => Number(a.getAttribute('data-depth')) || 0), 1));
       arcs.forEach(el => {
         const d = Number(el.getAttribute('data-depth')) || 0;
         const f = chM_clamp01((u - (d / (maxD + 1)) * 0.55) / 0.4);
@@ -2337,7 +2347,7 @@ function CH_P4_chordGeo({ model, view, pos }) {
     if (e.to !== e.from) totals.set(e.to, (totals.get(e.to) || 0) + v);
   });
   shown.forEach(id => { if (!totals.get(id)) totals.set(id, Math.max(1, CH_P4_NUM(CH_P(I.at.get(id)).value, 10))); });
-  const grand = Math.max(1e-6, CH_P4_SUM([...totals.values()]));
+  const grand = Math.max(1e-6, CH_P4_SUM(Array.from(totals.values())));
   const down = view && view.direction === 'down';
   const cx = down ? 260 : 256, cy = down ? 230 : 186, rOut = 114, rIn = 96;
   const padAng = shown.length > 1 ? 0.06 : 0;
@@ -2532,7 +2542,7 @@ function CH_P4_bulletGeo({ model, view, pos }) {
     const target = Math.max(0, CH_P4_NUM(p.target, 80));
     const prev = p.prev != null ? Math.max(0, CH_P4_NUM(p.prev, actual * 0.75)) : null;
     const rawR = Array.isArray(p.ranges) && p.ranges.length >= 3 ? p.ranges.map(v => Math.max(0, Number(v) || 0)) : [50, 80, 100];
-    const max = Math.max(1, actual, target, ...rawR, CH_P4_NUM(p.max, 0));
+    const max = Math.max(1, actual, target, maxOf(rawR, 100), CH_P4_NUM(p.max, 0));
     return { id, n, bullet: { actual, target, prev, ranges: [rawR[0], Math.max(rawR[0], rawR[1]), Math.max(rawR[1], rawR[2])], max } };
   });
   const padL = 24, padT = 24, rowW = 420, rowH = 52, gap = 12, colW = 92, colH = 210;
@@ -2683,7 +2693,7 @@ function CH_P4_slopeGeo({ model, view, pos }) {
     return { id, n, before, after, delta: after - before };
   });
   const allV = items.flatMap(it => [it.before, it.after]);
-  const vMin = allV.length ? Math.min(0, ...allV) : 0, vMax = allV.length ? Math.max(10, ...allV) : 100;
+  const vMin = allV.length ? Math.min(0, minOf(allV, 0)) : 0, vMax = allV.length ? Math.max(10, maxOf(allV, 10)) : 100;
   const span = vMax - vMin || 1;
   const ax1 = 136, ax2 = 340, padT = 36, plotH = 210;
   const yOf = v => padT + plotH - ((v - vMin) / span) * plotH;
@@ -2830,13 +2840,13 @@ function CH_P4_bumpGeo({ model, view, pos }) {
   const series = shown.map((id, i) => {
     const n = I.at.get(id), p = CH_P(n);
     const ranks = Array.isArray(p.ranks) && p.ranks.length
-      ? p.ranks.map(v => Math.max(1, Math.round(Number(v) || (i + 1))))
-      : periods.map((pk, pi) => (CH_OBJ(p.ranks) && p.ranks[pk] != null ? Math.max(1, Math.round(Number(p.ranks[pk]))) : ((i + pi) % Math.max(1, shown.length)) + 1));
+      ? p.ranks.map(v => Math.round(safeNum(Number(v) || (i + 1), i + 1, 1, 100)))
+      : periods.map((pk, pi) => (CH_OBJ(p.ranks) && p.ranks[pk] != null ? Math.round(safeNum(Number(p.ranks[pk]) || (i + 1), i + 1, 1, 100)) : ((i + pi) % Math.max(1, shown.length)) + 1));
     return { id, n, ranks, col: chColor(i) };
   });
-  const nPeriods = Math.max(2, ...series.map(s => s.ranks.length));
+  const nPeriods = Math.max(2, maxOf(series.map(s => s.ranks.length), 2));
   const pLabels = Array.from({ length: nPeriods }, (_, i) => periods[i] || `P${i + 1}`);
-  const maxRank = Math.max(1, ...series.flatMap(s => s.ranks));
+  const maxRank = Math.max(1, maxOf(series.flatMap(s => s.ranks), 1));
   const padL = 48, padT = 40, colStep = 86, rowStep = 44;
   const xAt = pi => (down ? padL + (pi * rowStep) : padL + pi * colStep);
   const yAt = rk => (down ? padT + (rk - 1) * colStep : padT + (rk - 1) * rowStep);
@@ -2947,7 +2957,7 @@ registerDiagramType('chart.bump', {
         chM_sty(p, 'strokeDashoffset', String(r2(len * (1 - u))));
       });
       const pts = [...svg.querySelectorAll('.chart-bump-pt')];
-      const maxP = Math.max(1, ...pts.map(pt => Number(pt.getAttribute('data-period')) || 0));
+      const maxP = Math.max(1, maxOf(pts.map(pt => Number(pt.getAttribute('data-period')) || 0), 1));
       pts.forEach(pt => {
         const pi = Number(pt.getAttribute('data-period')) || 0;
         chM_sty(pt, 'opacity', String(r2(chM_clamp01((u - (pi / (maxP + 1)) * 0.7) / 0.25))));
@@ -2990,7 +3000,7 @@ function CH_P4_dumbbellGeo({ model, view, pos }) {
     return { id, n, start, end };
   });
   const allV = items.flatMap(it => [it.start, it.end]);
-  const vMin = allV.length ? Math.min(0, ...allV) : 0, vMax = allV.length ? Math.max(100, ...allV) : 100;
+  const vMin = allV.length ? Math.min(0, minOf(allV, 0)) : 0, vMax = allV.length ? Math.max(100, maxOf(allV, 100)) : 100;
   const padL = 24, padT = 28, rowW = 420, rowH = 42, gap = 10, colW = 76, colH = 210;
   const nodes = items.map((it, i) => {
     const col = chColor(i);

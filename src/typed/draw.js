@@ -1,5 +1,5 @@
 import { TYPED, kindWord } from '../core/registry.js';
-import { brLines, esc, fit, textW, widest } from '../core/text.js';
+import { brLines, esc, fit, textW, widest, linesW, EDGE_BREAK, EDGE_LH } from '../core/text.js';
 import { trimLine } from '../draw/lines.js';
 import { SHAPE, boxOut, drawnPts, num, portsOn, r2 } from '../draw/shapes.js';
 import { hasKey } from '../map/kinds.js';
@@ -795,4 +795,168 @@ function railroadTurn(x0, y0, x1, y1, r = 10) {
 const TYPED_SHAPES = Object.freeze({ gatePath, pidSymbol, arcSlice, sparkPath, railroadTurn });
 TYPED.shapes = TYPED_SHAPES;
 
-export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph, TYPED_SHAPES };
+function minOf(arr, fallback = 0) {
+  if (!Array.isArray(arr) || !arr.length) return fallback;
+  let m = Infinity;
+  for (let i = 0; i < arr.length; i++) {
+    const v = Number(arr[i]);
+    if (Number.isFinite(v) && v < m) m = v;
+  }
+  return m === Infinity ? fallback : m;
+}
+
+function maxOf(arr, fallback = 0) {
+  if (!Array.isArray(arr) || !arr.length) return fallback;
+  let m = -Infinity;
+  for (let i = 0; i < arr.length; i++) {
+    const v = Number(arr[i]);
+    if (Number.isFinite(v) && v > m) m = v;
+  }
+  return m === -Infinity ? fallback : m;
+}
+
+function safeNum(v, fallback = 0, lo = -1e5, hi = 1e5) {
+  if (v === null || v === undefined || v === '') return fallback;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return n < lo ? lo : n > hi ? hi : n;
+}
+
+function safePin(raw, lo = -1e4, hi = 1e4) {
+  if (!raw) return null;
+  if (Array.isArray(raw)) {
+    const x = Number(raw[0]), y = Number(raw[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return [x < lo ? lo : x > hi ? hi : x, y < lo ? lo : y > hi ? hi : y];
+  }
+  if (typeof raw === 'object') {
+    const x = Number(raw.x), y = Number(raw.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    return { x: x < lo ? lo : x > hi ? hi : x, y: y < lo ? lo : y > hi ? hi : y };
+  }
+  return null;
+}
+
+function tdSegHitsBox(a, b, r) {
+  if (!(Math.max(a[0], b[0]) > r.x && Math.min(a[0], b[0]) < r.x + r.w && Math.max(a[1], b[1]) > r.y && Math.min(a[1], b[1]) < r.y + r.h)) return false;
+  if (a[0] === b[0] || a[1] === b[1]) return true;
+  let t0 = 0, t1 = 1;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  for (const [p, q] of [[-dx, a[0] - r.x], [dx, r.x + r.w - a[0]], [-dy, a[1] - r.y], [dy, r.y + r.h - a[1]]]) {
+    const t = q / p;
+    if (p < 0) { if (t > t0) t0 = t; } else if (t < t1) t1 = t;
+  }
+  return t0 < t1;
+}
+
+function tdBoxesHit(a, b, pad = 2) {
+  return a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+}
+
+function placeEdgeLabel(e, nodes, edges, bounds) {
+  if (!e || e.lbl || e.label == null || String(e.label).trim() === '') return null;
+  const pts = Array.isArray(e.pts) ? e.pts : [];
+  if (pts.length < 2) return null;
+  const text = String(e.label).trim();
+  const lines = text.split(EDGE_BREAK);
+  const w = Math.max(24, Math.ceil(linesW(lines, 11)) + 14);
+  const h = Math.max(18, 10 + lines.length * EDGE_LH);
+
+  const segs = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len > 1) segs.push({ a, b, len });
+  }
+  if (!segs.length) return null;
+  segs.sort((u, v) => v.len - u.len);
+
+  const boxNodes = Array.isArray(nodes) ? nodes.filter(n => n && !n.holder && n.shape !== 'sec-boundary' && n.w > 0 && n.h > 0) : [];
+  const otherEdges = Array.isArray(edges) ? edges.filter(x => x && x !== e) : [];
+  const cands = [];
+  for (let si = 0; si < Math.min(3, segs.length); si++) {
+    const { a, b, len } = segs[si];
+    const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+    const nx = -uy, ny = ux;
+    const fracSet = len >= w + 24 ? [0.5, 0.35, 0.65, 0.25, 0.75] : [0.5, 0.3, 0.7];
+    const offSet = [0, -16, 16, -26, 26, -38, 38, -52, 52];
+    for (const off of offSet) {
+      for (const frac of fracSet) {
+        const cx = a[0] + (b[0] - a[0]) * frac + nx * off;
+        const cy = a[1] + (b[1] - a[1]) * frac + ny * off;
+        const cand = { x: r2(cx - w / 2), y: r2(cy - h / 2), w, h, text };
+        const Lcheck = { x: cand.x - 1, y: cand.y - 1, w: cand.w + 2, h: cand.h + 2 };
+        let otherEdgeHits = 0, labelHits = 0, nodeHits = 0, ownHit = 0;
+        for (const oe of otherEdges) {
+          const ops = oe.pts || [];
+          for (let k = 1; k < ops.length; k++) {
+            if (tdSegHitsBox(ops[k - 1], ops[k], { x: cand.x + 1, y: cand.y + 1, w: cand.w - 2, h: cand.h - 2 })) { otherEdgeHits++; break; }
+          }
+          if (oe.lbl && tdBoxesHit(Lcheck, oe.lbl, 2)) labelHits++;
+        }
+        for (const bn of boxNodes) {
+          if (tdBoxesHit(Lcheck, bn, 2)) nodeHits++;
+        }
+        if (Math.abs(off) > 0) {
+          for (let k = 1; k < pts.length; k++) {
+            if (tdSegHitsBox(pts[k - 1], pts[k], { x: cand.x + 1, y: cand.y + 1, w: cand.w - 2, h: cand.h - 2 })) { ownHit++; break; }
+          }
+        }
+        const score = otherEdgeHits * 100 + labelHits * 60 + nodeHits * 10 + ownHit * 4 + Math.abs(off) * 0.1 + Math.abs(frac - 0.5) * 2;
+        cands.push({ cand, score, cleanHard: otherEdgeHits === 0 && labelHits === 0 });
+      }
+    }
+  }
+  cands.sort((u, v) => (u.cleanHard !== v.cleanHard ? (u.cleanHard ? -1 : 1) : u.score - v.score));
+  const best = cands[0] ? cands[0].cand : { x: r2((pts[0][0] + pts[1][0]) / 2 - w / 2), y: r2((pts[0][1] + pts[1][1]) / 2 - h / 2), w, h, text };
+  e.lbl = best;
+  if (bounds && Number.isFinite(bounds.x) && Number.isFinite(bounds.y) && Number.isFinite(bounds.w) && Number.isFinite(bounds.h)) {
+    const x0 = Math.min(bounds.x, best.x - 12);
+    const y0 = Math.min(bounds.y, best.y - 12);
+    const x1 = Math.max(bounds.x + bounds.w, best.x + best.w + 12);
+    const y1 = Math.max(bounds.y + bounds.h, best.y + best.h + 12);
+    bounds.x = r2(x0);
+    bounds.y = r2(y0);
+    bounds.w = r2(x1 - x0);
+    bounds.h = r2(y1 - y0);
+  }
+  return best;
+}
+
+function resolveOverlaps(nodes, pad = 12, { axis = 'both', maxPasses = 28, filter = null } = {}) {
+  const list = Array.isArray(nodes) ? nodes.filter(n => n && !n.holder && n.shape !== 'sec-boundary' && n.w > 0 && n.h > 0 && (!filter || filter(n))) : [];
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let moved = false;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j];
+        if (a.owner === b.id || b.owner === a.id) continue;
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad;
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad;
+        if (ox > 0 && oy > 0) {
+          moved = true;
+          const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+          const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+          let dirX = bcx - acx, dirY = bcy - acy;
+          if (Math.abs(dirX) < 1e-3 && Math.abs(dirY) < 1e-3) { dirX = (j % 2 ? 1 : -1); dirY = 1; }
+          const moveX = axis === 'x' || (axis === 'both' && ox <= oy);
+          if (moveX) {
+            const sx = dirX >= 0 ? 1 : -1;
+            const shift = ox / 2 + 0.5;
+            a.x = r2(a.x - sx * shift);
+            b.x = r2(b.x + sx * shift);
+          } else {
+            const sy = dirY >= 0 ? 1 : -1;
+            const shift = oy / 2 + 0.5;
+            a.y = r2(a.y - sy * shift);
+            b.y = r2(b.y + sy * shift);
+          }
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  return list;
+}
+
+export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps };

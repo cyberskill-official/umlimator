@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { ENDS, brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { ENDS, brLines, PRIMITIVES, drawPackGlyph, minOf, maxOf, placeEdgeLabel } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Process, Lean & Formal Workflow Pack (umlimator/proc) ----------
@@ -368,7 +368,7 @@ function PROC_vsmGeo({ model, view, pos, memo }) {
   const streamNodes = [...g.nodes]
     .filter(n => n.type === 'vsm.Process' || n.type === 'vsm.Inventory' || n.type === 'vsm.Supermarket')
     .sort((a, b) => a.x - b.x || a.y - b.y);
-  const maxY = Math.max(120, ...g.nodes.map(n => n.y + n.h));
+  const maxY = Math.max(120, maxOf(g.nodes.map(n => n.y + n.h), 120));
   const totalVa = streamNodes.reduce((s, n) => s + (n.type === 'vsm.Process' ? (n.vaSec || 0) : 0), 0);
   const totalNvaDays = streamNodes.reduce((s, n) => s + (n.type !== 'vsm.Process' ? (n.waitDays || 0) : 0), 0);
   const totalLtSec = totalVa + totalNvaDays * 86400;
@@ -491,8 +491,8 @@ registerDiagramType('lean.vsm', {
       if (!svg) return;
       const u = PROC_M_CLAMP01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
-      const minX = Math.min(0, ...nodes.map(n => n.x || 0));
-      const spanX = Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const minX = Math.min(0, minOf(nodes.map(n => n.x || 0), 0));
+      const spanX = Math.max(1, maxOf(nodes.map(n => (n.x || 0) - minX), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -620,7 +620,7 @@ function PROC_dmnGeo({ model, view, pos, memo }) {
     [...cols.map((_, ci) => (ci === 0 ? '>= 700' : 'true')), dp.output || 'Approve'],
     [...cols.map((_, ci) => (ci === 0 ? '< 700' : '-')), 'Review'],
   ];
-  const maxY = Math.max(120, ...g.nodes.map(n => n.y + n.h));
+  const maxY = Math.max(120, maxOf(g.nodes.map(n => n.y + n.h), 120));
   const tbl = decNode ? {
     x: r2(g.bounds.x + 12),
     y: r2(maxY + 24),
@@ -1024,7 +1024,7 @@ function PROC_sipocGeo({ model, view, pos }) {
     const bx = down ? padX - 8 : padX + cIdx * colW + 4;
     const by = down ? padY + cIdx * rowH - 8 : 16;
     const bw = down ? Math.max(220, list.length * colW + 16) : colW - 8;
-    const bh = down ? rowH - 4 : Math.max(140, (list.length ? Math.max(...list.map(x => x.y + x.h)) + 16 : 140));
+    const bh = down ? rowH - 4 : Math.max(140, (list.length ? maxOf(list.map(x => x.y + x.h), 140) + 16 : 140));
     colBoxes.push({ letter, title, tok, x: r2(bx), y: r2(by), w: r2(bw), h: r2(bh), down });
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
@@ -1043,8 +1043,8 @@ function PROC_sipocGeo({ model, view, pos }) {
       aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
-  const maxX = Math.max(920, ...colBoxes.map(b => b.x + b.w), ...nodes.map(n => n.x + n.w)) + 20;
-  const maxY = Math.max(240, ...colBoxes.map(b => b.y + b.h), ...nodes.map(n => n.y + n.h)) + 20;
+  const maxX = Math.max(920, maxOf(colBoxes.map(b => b.x + b.w), 0), maxOf(nodes.map(n => n.x + n.w), 0)) + 20;
+  const maxY = Math.max(240, maxOf(colBoxes.map(b => b.y + b.h), 0), maxOf(nodes.map(n => n.y + n.h), 0)) + 20;
   const bounds = { x: 0, y: 0, w: r2(maxX), h: r2(maxY) };
   const legend = [
     PROC_LEG('<path d="M2 2H22L26 8L22 14H2L6 8Z" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'SIPOC Column', 'Synchronized S-I-P-O-C stages'),
@@ -1664,47 +1664,68 @@ function PROC_idef0Geo({ model, view, pos }) {
     nodes.push({ ...d, ...sz, x, y, col: pin ? pin[0] : idx, row: pin ? pin[1] : 0 });
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
-  const edges = rawEdges.map(e => {
+  const metaEdges = rawEdges.map(e => {
     const s = byId[e.from], t = byId[e.to], lw = PROC_LINE_WORD('Input Arrow', e);
     const lbl = PROC_HAS(e.label) ? String(e.label).trim() : undefined;
-    let fs = 'R', ts = 'L', p1 = [s.x + s.w, s.y + s.h / 2], p2 = [t.x, t.y + t.h / 2];
+    let fs = 'R', ts = 'L';
     if (e.type === 'idef0.ControlArrow' || s.type === 'idef0.Control') {
       fs = s.isFunc ? 'R' : 'B'; ts = 'T';
-      p1 = s.isFunc ? [s.x + s.w, s.y + s.h / 2] : [s.x + s.w / 2, s.y + s.h];
-      p2 = [t.x + t.w / 2, t.y];
     } else if (e.type === 'idef0.MechanismArrow' || s.type === 'idef0.Mechanism') {
       fs = 'T'; ts = 'B';
-      p1 = [s.x + s.w / 2, s.y];
-      p2 = [t.x + t.w / 2, t.y + t.h];
     } else if (e.type === 'idef0.OutputArrow' || t.type === 'idef0.Output') {
       fs = 'R'; ts = 'L';
-      p1 = [s.x + s.w, s.y + s.h / 2];
-      p2 = [t.x, t.y + t.h / 2];
     }
-    p1 = [r2(p1[0]), r2(p1[1])];
-    p2 = [r2(p2[0]), r2(p2[1])];
+    return { e, s, t, fs, ts, lw, lbl };
+  });
+  const outFace = new Map(), inFace = new Map();
+  metaEdges.forEach(m => {
+    const ok = `${m.s.id}:${m.fs}`, ik = `${m.t.id}:${m.ts}`;
+    if (!outFace.has(ok)) outFace.set(ok, []);
+    outFace.get(ok).push(m);
+    if (!inFace.has(ik)) inFace.set(ik, []);
+    inFace.get(ik).push(m);
+  });
+  const idCmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  outFace.forEach((arr, key) => {
+    const side = key.slice(-1);
+    const vert = side === 'L' || side === 'R';
+    arr.sort((a, b) => (vert ? (a.t.y + a.t.h / 2) - (b.t.y + b.t.h / 2) : (a.t.x + a.t.w / 2) - (b.t.x + b.t.w / 2)) || idCmp(a.e.id, b.e.id));
+  });
+  inFace.forEach((arr, key) => {
+    const side = key.slice(-1);
+    const vert = side === 'L' || side === 'R';
+    arr.sort((a, b) => (vert ? (a.s.y + a.s.h / 2) - (b.s.y + b.s.h / 2) : (a.s.x + a.s.w / 2) - (b.s.x + b.s.w / 2)) || idCmp(a.e.id, b.e.id));
+  });
+  const edges = metaEdges.map(({ e, s, t, fs, ts, lw, lbl }) => {
+    const oGrp = outFace.get(`${s.id}:${fs}`) || [], iGrp = inFace.get(`${t.id}:${ts}`) || [];
+    const oi = Math.max(0, oGrp.findIndex(x => x.e === e)), ii = Math.max(0, iGrp.findIndex(x => x.e === e));
+    const oPorts = SHAPE['proc-idef0'].ports(s, fs, Math.max(1, oGrp.length));
+    const iPorts = SHAPE['proc-idef0'].ports(t, ts, Math.max(1, iGrp.length));
+    const p1 = oPorts[oi] ? [r2(oPorts[oi][0]), r2(oPorts[oi][1])] : [r2(s.x + s.w), r2(s.y + s.h / 2)];
+    const p2 = iPorts[ii] ? [r2(iPorts[ii][0]), r2(iPorts[ii][1])] : [r2(t.x), r2(t.y + t.h / 2)];
+    const staggerIdx = iGrp.length > 1 ? ii - (iGrp.length - 1) / 2 : (oGrp.length > 1 ? oi - (oGrp.length - 1) / 2 : 0);
     let pts;
     if (fs === 'R' && ts === 'L') {
-      const mx = r2((p1[0] + p2[0]) / 2);
+      const mx = r2((p1[0] + p2[0]) / 2 + staggerIdx * 8);
       pts = Math.abs(p1[1] - p2[1]) < 2 ? [p1, p2] : [p1, [mx, p1[1]], [mx, p2[1]], p2];
     } else if ((fs === 'B' && ts === 'T') || (fs === 'T' && ts === 'B')) {
-      const my = r2((p1[1] + p2[1]) / 2);
+      const my = r2((p1[1] + p2[1]) / 2 + staggerIdx * 8);
       pts = Math.abs(p1[0] - p2[0]) < 2 ? [p1, p2] : [p1, [p1[0], my], [p2[0], my], p2];
     } else {
-      pts = [p1, [p2[0], p1[1]], p2];
+      const elbow = fs === 'R' && ts === 'T' ? r2(p2[0] + staggerIdx * 6) : p2[0];
+      pts = [p1, [elbow, p1[1]], ...(elbow !== p2[0] ? [[elbow, r2(p2[1] - 12)], [p2[0], r2(p2[1] - 12)]] : []), p2];
     }
-    const lwPx = lbl ? Math.ceil(textW(lbl, 10) + 10) : 0;
-    const lMid = pts.length === 4 ? [pts[1][0], (pts[1][1] + pts[2][1]) / 2] : [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
-    const lblBox = lbl ? { text: lbl, x: r2(lMid[0] - lwPx / 2), y: r2(lMid[1] - 9), w: lwPx, h: 18 } : undefined;
     return {
       id: e.id, _id: e.id, type: e.type || 'idef0.InputArrow', from: e.from, to: e.to, s, t, fs, ts, p1, p2, pts,
-      label: lbl, ...(lblBox ? { lbl: lblBox } : {}), end: { from: 'none', to: 'arrow' },
+      label: lbl, end: { from: 'none', to: 'arrow' },
       aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
+  edges.forEach(e => (e.pts || []).forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
   const bounds = nodes.length ? { x: r2(x0 - 24), y: r2(y0 - 24), w: r2(x1 - x0 + 48), h: r2(y1 - y0 + 48) } : { x: 0, y: 0, w: 480, h: 320 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const legend = [
     PROC_LEG('<rect x="3" y="2" width="22" height="12" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'A-Node Box', 'Stepped diagonal IDEF0 function'),
     PROC_LEG('<path d="M2 8H10M14 2V6M14 10V14M18 8H26" stroke="var(--um-muted)" stroke-width="1.4"/>', 'ICOM Sides', 'Left Input, Top Control, Bottom Mech, Right Output'),

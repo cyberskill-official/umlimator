@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { ENDS, brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { ENDS, brLines, PRIMITIVES, drawPackGlyph, minOf, maxOf, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Modern Data & Eventing Pack (umlimator/data) ----------
@@ -251,7 +251,7 @@ SHAPE['dt-card'] = {
     const accent = n.accentVar || stroke;
     const out = dtCardOut(n, 0);
     const isDiamond = n.prim === 'diamond';
-    const leftPad = isDiamond ? x + w / 2 : DT_CARD.padX + (n.prim === 'hex' || n.prim === 'chevron' ? 12 : n.prim === 'stadium' ? 6 : 0);
+    const leftPad = DT_CARD.padX + (n.prim === 'hex' || n.prim === 'chevron' ? 12 : n.prim === 'stadium' ? 6 : 0);
     const rightPad = DT_CARD.padX + (n.prim === 'hex' || n.prim === 'chevron' ? 12 : n.prim === 'stadium' ? 6 : 0);
     const max = isDiamond ? 86 : Math.max(40, w - (n.stickySquare ? 28 : leftPad + rightPad));
     let ty = y + P.padTop;
@@ -278,7 +278,7 @@ SHAPE['dt-card'] = {
       parts.push(`<rect x="${r2(x + (n.prim === 'chevron' ? 11 : 1))}" y="${r2(y + 6)}" width="3" height="${r2(Math.max(8, h - 12))}" rx="1.5" fill="${accent}" class="n-accent"/>`);
     }
     if (!isDiamond && (P.tag || P.badge)) {
-      const tagX = n.stickySquare ? x + 12 : leftPad;
+      const tagX = n.stickySquare ? x + 12 : x + leftPad;
       const tagMax = max - (P.bw ? P.bw + 6 : 0) - (n.glyph || n.dualGear ? 16 : 0);
       if (P.tag) parts.push(`<text x="${r2(tagX)}" y="${r2(ty + 9.5)}" class="c-st" fill="${n.stickySquare ? accent : 'var(--um-muted)'}" style="font:700 9px var(--um-mono, monospace)">${esc(fit(P.tag, 9, Math.max(24, tagMax)))}</text>`);
       if (P.badge) {
@@ -289,19 +289,19 @@ SHAPE['dt-card'] = {
       ty += DT_CARD.slh + 2;
     }
     P.ls.forEach((l, i) => {
-      const tx = isDiamond ? x + w / 2 : n.stickySquare ? x + 12 : leftPad;
+      const tx = isDiamond ? x + w / 2 : n.stickySquare ? x + 12 : x + leftPad;
       const anchor = isDiamond ? ' text-anchor="middle"' : '';
       parts.push(`<text x="${r2(tx)}" y="${r2(ty + 11.5)}"${anchor} class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 ${n.stickySquare ? 11.5 : DT_CARD.px}px var(--um-sans, sans-serif)">${esc(fit(l, n.stickySquare ? 11.5 : DT_CARD.px, max - (!isDiamond && !P.tag && !P.badge && n.glyph ? 14 : 0)))}</text>`);
       ty += n.stickySquare ? 14 : DT_CARD.lh;
     });
     if (P.sub) {
-      const sx = isDiamond ? x + w / 2 : n.stickySquare ? x + 12 : leftPad;
+      const sx = isDiamond ? x + w / 2 : n.stickySquare ? x + 12 : x + leftPad;
       parts.push(`<text x="${r2(sx)}" y="${r2(ty + 10.5)}"${isDiamond ? ' text-anchor="middle"' : ''} class="c-sub" fill="var(--um-muted)" style="font:400 ${DT_CARD.sub}px var(--um-sans, sans-serif)">${esc(fit(P.sub, DT_CARD.sub, max))}</text>`);
     }
     if (n.refineBars) {
       const by = y + h - 13;
       for (let b = 0; b < n.refineBars; b++) {
-        parts.push(`<rect x="${r2(leftPad + b * 14)}" y="${r2(by)}" width="10" height="3.5" rx="1.75" fill="${accent}" class="n-accent"/>`);
+        parts.push(`<rect x="${r2(x + leftPad + b * 14)}" y="${r2(by)}" width="10" height="3.5" rx="1.75" fill="${accent}" class="n-accent"/>`);
       }
     }
     return `<g class="node dt-card" data-id="${esc(n.id)}" data-shape="dt-card" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">${parts.join('')}</g>`;
@@ -1014,6 +1014,10 @@ function dtEmGeo({ model, view, pos }) {
     nodes.push({ ...d, ...sz, x, y });
     order.push(id);
   });
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { resolveOverlaps(nodes, 8, { axis: 'x' }); i = nodes.length; break; }
+  }
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
   const routedEdges = edges.map(e => {
     const s = byId[e.from], t = byId[e.to], lw = dtLineWord('Produces', e);
@@ -1029,7 +1033,7 @@ function dtEmGeo({ model, view, pos }) {
       end: { from: 'none', to: 'arrow' }, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
-  const maxX = Math.max(400, ...nodes.map(n => n.x + n.w)) + 24;
+  const maxX = Math.max(400, maxOf(nodes.map(n => n.x + n.w), 400)) + 24;
   const maxY = startY + bandNames.length * rowH + 16;
   const bands = bandNames.map((title, i) => ({ title, x: 16, y: startY + i * rowH, w: maxX - 16, h: rowH - 6 }));
   const bounds = { x: 0, y: 0, w: r2(maxX + 16), h: r2(maxY + 12) };
@@ -1093,7 +1097,7 @@ registerDiagramType('data.event-modeling', {
       const u = dtM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         if (reset) {
@@ -1214,8 +1218,8 @@ registerDiagramType('data.event-storming', {
       if (!svg) return;
       const u = dtM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
-      const minX = Math.min(0, ...nodes.map(n => n.x || 0));
-      const spanX = Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const minX = Math.min(0, minOf(nodes.map(n => n.x || 0), 0));
+      const spanX = Math.max(1, maxOf(nodes.map(n => (n.x || 0) - minX), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -1321,13 +1325,13 @@ function dtP4DimParts(n) {
   const head = 32;
   const subH = DT_HAS(n.grain) ? 14 : 0;
   const rl = 16;
-  const mw = Math.max(0, widest(rows, r => textW(r.mark, 8.5)));
-  const nw = Math.max(48, widest(rows, r => textW(r.name, 10.5)));
-  const tw = Math.max(0, widest(rows, r => textW(r.dtype, 9.5)));
+  const mw = Math.max(0, widest(rows, r => textW(r.mark, 8.5) * 1.2));
+  const nw = Math.max(48, widest(rows, r => textW(r.name, 10.5) * 1.24));
+  const tw = Math.max(0, widest(rows, r => textW(r.dtype, 9.5) * 1.24));
   const lead = mw ? mw + 8 : 0;
-  const headW = textW(elName(n), 12) + textW(n.tag || '', 8.5) + 46;
-  const bodyW = 24 + lead + nw + (tw ? 10 + tw : 0);
-  const w = Math.ceil(DT_P4_CLAMP(Math.max(176, headW, bodyW, DT_HAS(n.grain) ? textW(n.grain, 9.5) + 28 : 0), 176, 310));
+  const headW = textW(elName(n), 12) + textW(n.tag || '', 8.5) * 1.2 + 48;
+  const bodyW = 28 + lead + nw + (tw ? 14 + tw : 0);
+  const w = Math.ceil(DT_P4_CLAMP(Math.max(176, headW, bodyW, DT_HAS(n.grain) ? textW(n.grain, 9.5) * 1.2 + 32 : 0), 176, 360));
   const h = Math.ceil(head + subH + (rows.length ? 8 + rows.length * rl : 18));
   return { rows, head, subH, rl, mw, lead, tw, w, h };
 }
@@ -1360,9 +1364,9 @@ SHAPE['dt-p4-dim'] = {
         const mc = r.pk ? 'var(--um-amber)' : r.fk ? 'var(--um-cyan)' : r.measure ? 'var(--um-green)' : 'var(--um-muted)';
         parts.push(`<text x="${r2(x + 12)}" y="${r2(ry)}" fill="${mc}" style="font:700 8.5px var(--um-mono, monospace)">${esc(r.mark)}</text>`);
       }
-      parts.push(`<text x="${r2(x + 12 + P.lead)}" y="${r2(ry)}" class="c-row" fill="var(--um-text)" style="font:${r.pk ? 600 : 400} 10.5px var(--um-mono, monospace)">${esc(fit(r.name, 10.5, Math.max(24, w - 24 - P.lead - (P.tw ? P.tw + 10 : 0))))}</text>`);
+      parts.push(`<text x="${r2(x + 12 + P.lead)}" y="${r2(ry)}" class="c-row" fill="var(--um-text)" style="font:${r.pk ? 600 : 400} 10.5px var(--um-mono, monospace)">${esc(fit(r.name, 10.5, Math.max(24, (w - 28 - P.lead - (P.tw ? P.tw + 14 : 0)) / 1.24)))}</text>`);
       if (r.dtype) {
-        parts.push(`<text x="${r2(x + w - 12)}" y="${r2(ry)}" text-anchor="end" fill="var(--um-muted)" style="font:400 9.5px var(--um-mono, monospace)">${esc(fit(r.dtype, 9.5, 86))}</text>`);
+        parts.push(`<text x="${r2(x + w - 12)}" y="${r2(ry)}" text-anchor="end" fill="var(--um-muted)" style="font:400 9.5px var(--um-mono, monospace)">${esc(fit(r.dtype, 9.5, 96 / 1.24))}</text>`);
       }
     });
     return `<g class="node dt-p4-dim" data-id="${esc(n.id)}" data-shape="dt-p4-dim" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">${parts.join('')}</g>`;
@@ -2302,7 +2306,8 @@ const DT_P4_QP_RULES = {
 SHAPE['dt-p4-qplan'] = {
   size(n) {
     const sub = DT_HAS(n.sub) ? 14 : 0;
-    const w = Math.ceil(DT_P4_CLAMP(Math.max(164, textW(elName(n), 12) + 34, textW(n.sub || '', 10) + 30, textW(n.costLabel || '', 9.5) + 46), 164, 280));
+    const topW = textW(n.tag || 'OP', 8.5) + (n.costLabel ? textW(n.costLabel, 8.5) + 18 : 0) + 28;
+    const w = Math.ceil(DT_P4_CLAMP(Math.max(164, topW, textW(elName(n), 12) + 34, textW(n.sub || '', 10) + 30), 164, 320));
     return { w, h: 52 + sub + 12 };
   },
   out: boxOut(7),
@@ -2314,11 +2319,14 @@ SHAPE['dt-p4-qplan'] = {
     const fill = n.fillVar || 'color-mix(in srgb, var(--um-cyan) 10%, var(--um-panel))';
     const pct = DT_P4_CLAMP(Number(n.costPct || 0), 0.04, 1);
     const barW = Math.max(8, (w - 24) * pct);
+    const tagStr = n.tag || 'OP';
+    const tagW = Math.ceil(textW(tagStr, 8.5));
+    const costMaxW = Math.max(24, w - 28 - tagW - 8);
     const parts = [
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="7" class="n-mask"/>`,
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="7" class="n-body" fill="${fill}" stroke="${tok}" stroke-width="${n.isHot ? '2' : '1.4'}"/>`,
-      `<text x="${r2(x + 12)}" y="${r2(y + 15)}" class="c-st" fill="${tok}" style="font:700 8.5px var(--um-mono, monospace)">${esc(n.tag || 'OP')}</text>`,
-      `<text x="${r2(x + w - 12)}" y="${r2(y + 15)}" text-anchor="end" fill="var(--um-muted)" style="font:600 8.5px var(--um-mono, monospace)">${esc(n.costLabel || '')}</text>`,
+      `<text x="${r2(x + 12)}" y="${r2(y + 15)}" class="c-st" fill="${tok}" style="font:700 8.5px var(--um-mono, monospace)">${esc(tagStr)}</text>`,
+      `<text x="${r2(x + w - 12)}" y="${r2(y + 15)}" text-anchor="end" fill="var(--um-muted)" style="font:600 8.5px var(--um-mono, monospace)">${esc(n.costLabel ? fit(n.costLabel, 8.5, costMaxW) : '')}</text>`,
       `<text x="${r2(x + 12)}" y="${r2(y + 32)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 12px var(--um-sans, sans-serif)">${esc(fit(elName(n), 12, w - 24))}</text>`,
     ];
     if (DT_HAS(n.sub)) {
@@ -2336,7 +2344,7 @@ function dtP4QpGeo({ model, view, pos, memo }) {
   const I = dtIdx(model), shown = [...new Set(DT_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
   const shownSet = new Set(shown), P = id => (DT_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : [0, 0]);
   const costs = shown.map(id => Math.max(0, Number(DT_P(I.at.get(id)).cost) || 0));
-  const maxCost = Math.max(1, ...costs);
+  const maxCost = Math.max(1, maxOf(costs, 1));
   const nodes = shown.map(id => {
     const n = I.at.get(id), p = DT_P(n), m = DT_P4_QP_TOK[n.type] || DT_P4_QP_TOK['qp.SeqScan'];
     const cost = Math.max(0, Number(p.cost) || 0);

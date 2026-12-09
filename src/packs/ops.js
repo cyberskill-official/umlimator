@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph, minOf, maxOf, safeNum, placeEdgeLabel } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 import { laneBands, laneRows } from '../layout/lanes.js';
 
@@ -149,7 +149,7 @@ function opM_dagDepths(nodes, edges) {
     });
     if (!ch) break;
   }
-  const maxD = Math.max(1, ...depth.values());
+  const maxD = Math.max(1, maxOf(Array.from(depth.values()), 1));
   return { depth, inDeg, outDeg, maxD };
 }
 function opM_forkJoinScrub(svg, geo, t) {
@@ -638,8 +638,8 @@ registerDiagramType('ops.service-blueprint', {
       if (!svg) return;
       const u = opM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
-      const minX = Math.min(0, ...nodes.map(n => n.x || 0));
-      const spanX = Math.max(1, ...nodes.map(n => (n.x || 0) - minX));
+      const minX = Math.min(0, minOf(nodes.map(n => n.x || 0), 0));
+      const spanX = Math.max(1, maxOf(nodes.map(n => (n.x || 0) - minX), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -685,15 +685,15 @@ function opSolveCpm(ids, edges, durOf) {
   const es = new Map(), ef = new Map();
   (hasCycle ? ids : order).forEach(id => {
     const ps = preds.get(id) || [];
-    const s = ps.length ? Math.max(0, ...ps.map(p => (ef.get(p.from) ?? 0) + p.lag)) : 0;
+    const s = ps.length ? Math.max(0, maxOf(ps.map(p => (ef.get(p.from) ?? 0) + p.lag), 0)) : 0;
     es.set(id, s);
     ef.set(id, s + Math.max(0, durOf(id)));
   });
-  const projectEnd = Math.max(0, ...[...ef.values()]);
+  const projectEnd = Math.max(0, maxOf(Array.from(ef.values()), 0));
   const ls = new Map(), lf = new Map();
   (hasCycle ? [...ids].reverse() : [...order].reverse()).forEach(id => {
     const ss = succs.get(id) || [];
-    const f = ss.length ? Math.min(...ss.map(s => (ls.get(s.to) ?? projectEnd) - s.lag)) : projectEnd;
+    const f = ss.length ? minOf(ss.map(s => (ls.get(s.to) ?? projectEnd) - s.lag), projectEnd) : projectEnd;
     lf.set(id, f);
     ls.set(id, f - Math.max(0, durOf(id)));
   });
@@ -730,7 +730,7 @@ function opGanttGeo({ model, view, pos }) {
   const durOf = id => {
     const n = I.at.get(id), p = OP_P(n);
     if (n.type === 'ops.Milestone') return 0;
-    return Number.isFinite(Number(p.duration)) ? Math.max(1, Number(p.duration)) : 2;
+    return safeNum(p.duration, 2, 0.25, 365);
   };
   const cpm = opSolveCpm(shown, edges, durOf);
   const ord = (a, b) => {
@@ -739,8 +739,8 @@ function opGanttGeo({ model, view, pos }) {
     return shown.indexOf(a) - shown.indexOf(b);
   };
   const ordered = [...shown].sort(ord);
-  const startOf = id => (Number.isFinite(Number(OP_P(I.at.get(id)).start)) ? Number(OP_P(I.at.get(id)).start) : (cpm.es.get(id) ?? 0));
-  const maxT = Math.max(10, ...ordered.map(id => startOf(id) + durOf(id)));
+  const startOf = id => safeNum(OP_P(I.at.get(id)).start, cpm.es.get(id) ?? 0, 0, 365);
+  const maxT = Math.max(10, maxOf(ordered.map(id => startOf(id) + durOf(id)), 10));
   const padL = 176, padT = 44, rowH = 34, barH = 22, unitW = Math.max(18, Math.min(36, 440 / maxT));
   const nodes = [], rowLabels = [];
   ordered.forEach((id, r) => {
@@ -751,18 +751,41 @@ function opGanttGeo({ model, view, pos }) {
     const y = padT + r * rowH + (rowH - barH) / 2;
     nodes.push({
       id, label: elName(n), type: n.type || 'ops.Task', k: 'backend', shape: 'ops-gantt-bar',
-      milestone: ms, critical: crit, progress: Number(p.progress) || 0,
+      milestone: ms, critical: crit, progress: safeNum(p.progress, 0, 0, 100),
       x: r2(x), y: r2(y), w: r2(w), h: barH, col: Math.round(st), row: r,
       aria: `${opWord('Task', n)} ${elName(n)}, start ${st}, duration ${dur}${crit ? ', critical path' : ''}`,
     });
     rowLabels.push({ x: 16, y: r2(y + barH / 2 + 4), text: elName(n), crit });
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
-  const depEdges = edges.map(e => {
+  const outOf = new Map(), inOf = new Map();
+  edges.forEach(e => {
+    if (!outOf.has(e.from)) outOf.set(e.from, []);
+    outOf.get(e.from).push(e.id);
+    if (!inOf.has(e.to)) inOf.set(e.to, []);
+    inOf.get(e.to).push(e.id);
+  });
+  outOf.forEach(arr => arr.sort((a, b) => byId[edges.find(x => x.id === a).to].y - byId[edges.find(x => x.id === b).to].y));
+  inOf.forEach(arr => arr.sort((a, b) => byId[edges.find(x => x.id === a).from].y - byId[edges.find(x => x.id === b).from].y));
+  const depEdges = edges.map((e, ei) => {
     const s = byId[e.from], t = byId[e.to], lw = opLineWord('Dependency', e), lbl = OP_HAS(e.label) ? String(e.label) : undefined;
-    const p1 = [s.x + s.w, s.y + s.h / 2], p2 = [t.x, t.y + t.h / 2];
-    const midX = r2(Math.min(p2[0] - 8, p1[0] + 10));
-    const pts = p2[0] >= p1[0] + 12 ? [p1, [midX, p1[1]], [midX, p2[1]], p2] : [p1, [p1[0] + 10, p1[1]], [p1[0] + 10, (p1[1] + p2[1]) / 2], [p2[0] - 10, (p1[1] + p2[1]) / 2], [p2[0] - 10, p2[1]], p2];
+    const oList = outOf.get(e.from) || [e.id], iList = inOf.get(e.to) || [e.id];
+    const oi = Math.max(0, oList.indexOf(e.id)), ii = Math.max(0, iList.indexOf(e.id));
+    const syFrac = oList.length <= 1 ? 0.5 : 0.25 + 0.5 * (oi / (oList.length - 1));
+    const tyFrac = iList.length <= 1 ? 0.5 : 0.25 + 0.5 * (ii / (iList.length - 1));
+    const p1 = [r2(s.x + s.w), r2(s.y + s.h * syFrac)], p2 = [r2(t.x), r2(t.y + t.h * tyFrac)];
+    let pts;
+    if (p2[0] >= p1[0] + 16) {
+      const span = p2[0] - p1[0];
+      const baseMid = Math.min(p2[0] - 8, p1[0] + 12);
+      const midX = r2(Math.max(p1[0] + 6, Math.min(p2[0] - 6, baseMid + (oi - (oList.length - 1) / 2) * Math.min(6, span / Math.max(1, oList.length + 1)))));
+      pts = [p1, [midX, p1[1]], [midX, p2[1]], p2];
+    } else {
+      const outX = r2(p1[0] + 8 + oi * 7 + (ei % 2) * 3);
+      const inX = r2(p2[0] - 8 - ii * 7 - (ei % 2) * 3);
+      const midY = r2((p1[1] + p2[1]) / 2 + (oi - ii) * 3);
+      pts = [p1, [outX, p1[1]], [outX, midY], [inX, midY], [inX, p2[1]], p2];
+    }
     return {
       id: e.id, _id: e.id, type: e.type || 'ops.Dependency', from: e.from, to: e.to, s, t, fs: 'R', ts: 'L', p1, p2, pts,
       label: lbl,
@@ -773,6 +796,7 @@ function opGanttGeo({ model, view, pos }) {
   const chartW = padL + Math.ceil(maxT) * unitW + 40;
   const chartH = padT + Math.max(1, ordered.length) * rowH + 24;
   const bounds = { x: 0, y: 0, w: r2(chartW), h: r2(chartH) };
+  depEdges.forEach(e => placeEdgeLabel(e, nodes, depEdges, bounds));
   const legend = [
     opLeg('<rect x="3" y="3" width="22" height="10" rx="3" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-width="1.4"/>', 'Critical path', 'Zero float/slack tasks'),
     opLeg('<rect x="3" y="3" width="22" height="10" rx="3" fill="var(--um-cyan-f)" stroke="var(--um-cyan)" stroke-width="1.4"/>', 'Task', 'Scheduled work item'),
@@ -1021,7 +1045,7 @@ registerDiagramType('ops.schedule-network', {
       const u = opM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const projEnd = Math.max(1, ...nodes.map(n => n.ef || 0));
+      const projEnd = Math.max(1, maxOf(nodes.map(n => n.ef || 0), 1));
       const curT = u * projEnd;
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -1265,7 +1289,7 @@ registerDiagramType('ops.kanban', {
       const u = opM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         if (reset) { el.classList.remove('um-wave'); opM_sty(el, 'opacity', '1'); return; }

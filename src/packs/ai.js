@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines, PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph, maxOf } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- AI & ML Systems Pack (umlimator/ai) ----------
@@ -1355,7 +1355,7 @@ function AI_EVAL_GEO({ model, view, pos }) {
   const bestByBench = new Map();
   benches.forEach(b => {
     const scores = cellNodes.filter(c => c.bench === b).map(c => c.score);
-    bestByBench.set(b, scores.length ? Math.max(...scores) : 0);
+    bestByBench.set(b, scores.length ? maxOf(scores, 0) : 0);
   });
   const padL = 136, padT = 56, cellW = 152, cellH = 58, gapX = 12, gapY = 12;
   const occ = new Set(), nodes = [], order = [];

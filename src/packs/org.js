@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { PRIMITIVES, drawPackGlyph, maxOf, placeEdgeLabel } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Org & Hierarchy Pack (umlimator/org) ----------
@@ -81,7 +81,7 @@ function orgM_depthScrub(svg, geo, t, byCol = false) {
   const u = orgM_clamp01(t), reset = u >= 0.999;
   const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
   const byId = new Map(nodes.map(n => [n.id, n]));
-  const maxD = Math.max(1, ...nodes.map(n => (byCol ? (n.col || 0) : (n.row || 0))));
+  const maxD = Math.max(1, maxOf(nodes.map(n => (byCol ? (n.col || 0) : (n.row || 0))), 1));
   svg.querySelectorAll('.family').forEach((el, i) => {
     const f = reset ? 1 : orgM_clamp01((u - i * 0.08) / 0.45);
     orgM_sty(el, 'opacity', String(r2(reset ? 1 : 0.28 + 0.72 * f)));
@@ -236,14 +236,14 @@ const ORG_SHAPES = {
       const hasBadge = isPerson || isRole;
       const tx = hasBadge ? r2(n.x + 42) : r2(n.x + n.w / 2);
       const anchor = hasBadge ? 'start' : 'middle';
-      const maxTw = hasBadge ? n.w - 50 : n.w - 18;
+      const maxTw = (hasBadge ? n.w - 50 : n.w - 18) - (n.assistant ? 34 : 0);
       const badge = isPerson
         ? `<circle cx="${r2(n.x + 23)}" cy="${r2(n.y + n.h / 2)}" r="12" fill="color-mix(in srgb, ${stripe} 20%, var(--um-panel))" stroke="${stripe}" stroke-width="1.4"/><text x="${r2(n.x + 23)}" y="${r2(n.y + n.h / 2 + 3.5)}" text-anchor="middle" fill="${stripe}" style="font:700 9.5px var(--um-mono, monospace)">${esc(oInitials(n.label))}</text>`
         : isRole
           ? `<rect x="${r2(n.x + 11)}" y="${r2(n.y + n.h / 2 - 11)}" width="22" height="22" rx="6" fill="color-mix(in srgb, ${stripe} 18%, var(--um-panel))" stroke="${stripe}" stroke-width="1.2"/>${drawPackGlyph('stakeholder', n.x + 14, n.y + n.h / 2 - 8, 16, { color: stripe })}`
           : '';
       const stripeEl = `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${stripe}" stroke="none"/>`;
-      const asstTag = n.assistant ? `<rect x="${r2(n.x + n.w - 36)}" y="${r2(n.y - 7)}" width="30" height="13" rx="6.5" fill="var(--um-panel)" stroke="var(--um-amber)"/><text x="${r2(n.x + n.w - 21)}" y="${r2(n.y + 2)}" text-anchor="middle" fill="var(--um-amber)" style="font:700 7.5px var(--um-mono, monospace)">ASST</text>` : '';
+      const asstTag = n.assistant ? `<rect x="${r2(n.x + n.w - 36)}" y="${r2(n.y + 4)}" width="30" height="13" rx="6.5" fill="color-mix(in srgb, var(--um-amber) 14%, var(--um-panel))" stroke="var(--um-amber)"/><text x="${r2(n.x + n.w - 21)}" y="${r2(n.y + 13)}" text-anchor="middle" fill="var(--um-amber)" style="font:700 7.5px var(--um-mono, monospace)">ASST</text>` : '';
       const role = n.role ? `<text x="${tx}" y="${r2(n.y + 41)}" text-anchor="${anchor}" class="n-sub" fill="var(--um-muted)" style="font:500 10.5px var(--um-sans, sans-serif)">${esc(fit(n.role, 10.5, maxTw))}</text>` : '';
       return `<g class="node org-card" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${bg}" stroke="${tone}"${n.treeKind === 'root' ? ' stroke-width="2"' : ''}/>`
@@ -601,13 +601,25 @@ function orgTreeLayout(model, view, { pos = {} } = {}) {
     nodes.push(placed);
     let kStart = bandStart + Math.max(0, (mySpan - n._kids.reduce((s, k, i) => s + span.get(k) + (i ? gx : 0), 0)) / 2);
     const nextLvl = levelOffset + (down ? n.h + gy : n.w + gy);
-    n._kids.forEach(k => {
+    const kCount = n._kids.length;
+    const childPlacements = n._kids.map((k, ki) => {
       const child = place(k, kStart, nextLvl);
-      const pts = down
-        ? [[r2(placed.x + placed.w / 2), r2(placed.y + placed.h)], [r2(placed.x + placed.w / 2), r2(placed.y + placed.h + gy / 2)], [r2(child.x + child.w / 2), r2(placed.y + placed.h + gy / 2)], [r2(child.x + child.w / 2), r2(child.y)]]
-        : [[r2(placed.x + placed.w), r2(placed.y + placed.h / 2)], [r2(placed.x + placed.w + gy / 2), r2(placed.y + placed.h / 2)], [r2(placed.x + placed.w + gy / 2), r2(child.y + child.h / 2)], [r2(child.x), r2(child.y + child.h / 2)]];
-      edges.push({ id: `${id}->${k}`, type: 'org.Branch', from: id, to: k, pts, end: { from: 'none', to: 'arrow' } });
+      const frac = kCount <= 1 ? 0.5 : 0.2 + 0.6 * (ki / (kCount - 1));
+      const pCoord = down ? r2(placed.x + placed.w * frac) : r2(placed.y + placed.h * frac);
+      const cCoord = down ? r2(child.x + child.w / 2) : r2(child.y + child.h / 2);
       kStart += span.get(k) + gx;
+      return { k, ki, child, pCoord, cCoord, dist: Math.abs(cCoord - pCoord) };
+    });
+    const orderByOuter = [...childPlacements].sort((a, b) => b.dist - a.dist || a.ki - b.ki);
+    const rankOf = new Map(orderByOuter.map((cp, ri) => [cp.ki, ri]));
+    childPlacements.forEach(({ k, ki, child, pCoord }) => {
+      const rk = rankOf.get(ki) ?? ki;
+      const bFrac = kCount <= 1 ? 0.5 : 0.22 + 0.56 * (rk / (kCount - 1));
+      const bend = down ? r2(placed.y + placed.h + gy * bFrac) : r2(placed.x + placed.w + gy * bFrac);
+      const pts = down
+        ? [[pCoord, r2(placed.y + placed.h)], [pCoord, bend], [r2(child.x + child.w / 2), bend], [r2(child.x + child.w / 2), r2(child.y)]]
+        : [[r2(placed.x + placed.w), pCoord], [bend, pCoord], [bend, r2(child.y + child.h / 2)], [r2(child.x), r2(child.y + child.h / 2)]];
+      edges.push({ id: `${id}->${k}`, type: 'org.Branch', from: id, to: k, pts, end: { from: 'none', to: 'arrow' } });
     });
     return placed;
   };
@@ -665,6 +677,7 @@ function orgTreeLayout(model, view, { pos = {} } = {}) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
   const bounds = nodes.length ? { x: r2(x0 - 24), y: r2(y0 - 24), w: r2(x1 - x0 + 48), h: r2(y1 - y0 + 48) } : { x: 0, y: 0, w: 320, h: 200 };
+  finalEdges.forEach(e => placeEdgeLabel(e, nodes, finalEdges, bounds));
   const geo = {
     nodes,
     edges: finalEdges,
@@ -758,7 +771,7 @@ function orgNestedLayout(model, view, { pos = {} } = {}) {
     if (p && I.on.has(p) && p !== id) kids.get(p).push(id);
     else roots.push(id);
   });
-  const pad = 18, head = 28, gap = 16;
+  const pad = 18, head = 28, gap = I.lines.some(e => O_HAS(e.label)) ? 80 : 16;
   const boxes = new Map();
   const seen = new Set();
   const measure = (id, depth) => {
@@ -773,7 +786,7 @@ function orgNestedLayout(model, view, { pos = {} } = {}) {
     ks.forEach(k => measure(k, depth + 1));
     let w = 0, h = 0;
     if (down) {
-      w = Math.max(180, ...ks.map(k => boxes.get(k).w)) + 2 * pad;
+      w = Math.max(180, maxOf(ks.map(k => boxes.get(k).w), 180)) + 2 * pad;
       h = head + ks.reduce((s, k, i) => s + boxes.get(k).h + (i ? gap : 0), 0) + pad;
     } else {
       const cols = Math.min(3, ks.length);
@@ -837,14 +850,33 @@ function orgNestedLayout(model, view, { pos = {} } = {}) {
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
   families.forEach(f => { byId[f.id] = f; });
+  const clipBox = (n, ux, uy) => {
+    const hw = Math.max(1, n.w / 2), hh = Math.max(1, n.h / 2);
+    const sx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity;
+    const sy = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity;
+    const k = Math.min(sx, sy);
+    return [r2(n.x + hw + ux * k), r2(n.y + hh + uy * k)];
+  };
   const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
     const s = byId[e.from], t = byId[e.to];
-    const pts = [[r2(s.x + s.w / 2), r2(s.y + s.h / 2)], [r2(t.x + t.w / 2), r2(t.y + t.h / 2)]];
-    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[1], fs: 'R', ts: 'L', pts, label: O_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: oEAria(e, s.label, t.label) };
+    const ax = s.x + s.w / 2, ay = s.y + s.h / 2, bx = t.x + t.w / 2, by = t.y + t.h / 2;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const ux = (bx - ax) / len, uy = (by - ay) / len;
+    const pts = s === t ? [[r2(s.x + s.w), r2(ay)], [r2(s.x + s.w + 20), r2(ay)], [r2(s.x + s.w + 20), r2(s.y - 14)], [r2(ax), r2(s.y)]] : [clipBox(s, ux, uy), clipBox(t, -ux, -uy)];
+    const fs = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? 'R' : 'L') : (uy >= 0 ? 'B' : 'T');
+    const ts = fs === 'R' ? 'L' : fs === 'L' ? 'R' : fs === 'B' ? 'T' : 'B';
+    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[pts.length - 1], fs, ts, pts, label: O_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: oEAria(e, s.label, t.label) };
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   [...nodes, ...families].forEach(b => { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
   const bounds = Number.isFinite(x0) ? { x: r2(x0 - 24), y: r2(y0 - 24), w: r2(x1 - x0 + 48), h: r2(y1 - y0 + 48) } : { x: 0, y: 0, w: 320, h: 220 };
+  const hdrObs = families.flatMap(f => [
+    { x: f.x, y: f.y, w: f.w, h: 28 },
+    { x: f.x, y: f.y + f.h - 4, w: f.w, h: 8 },
+    { x: f.x - 4, y: f.y, w: 8, h: f.h },
+    { x: f.x + f.w - 4, y: f.y, w: 8, h: f.h },
+  ]);
+  edges.forEach(e => placeEdgeLabel(e, [...nodes, ...hdrObs], edges, bounds));
   const geo = {
     nodes,
     edges,

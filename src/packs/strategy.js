@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { PRIMITIVES, drawPackGlyph, minOf, maxOf, placeEdgeLabel, resolveOverlaps } from '../typed/draw.js';
 
 /* ---------- Strategy & Product Pack (umlimator/strategy) ----------
    Ten semantic diagram types (+ 1 backward-compatible alias):
@@ -343,6 +343,26 @@ function sLinePts(a, b) {
   return [clip(a, dx / len, dy / len), clip(b, -dx / len, -dy / len)];
 }
 
+function sFixOverlaps(nodes, pad = 6, axis = 'both') {
+  let hit = false;
+  for (let i = 0; !hit && i < nodes.length; i++) {
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = nodes[i], b = nodes[j];
+      if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { hit = true; break; }
+    }
+  }
+  if (!hit) return;
+  const orig = nodes.map(n => ({ ox: n.x, oy: n.y }));
+  resolveOverlaps(nodes, pad, { axis });
+  nodes.forEach((n, i) => {
+    const dx = n.x - orig[i].ox, dy = n.y - orig[i].oy;
+    if (n.mx != null) n.mx = r2(n.mx + dx);
+    if (n.my != null) n.my = r2(n.my + dy);
+    if (n.lx != null) n.lx = r2(n.lx + dx);
+    if (n.ly != null) n.ly = r2(n.ly + dy);
+  });
+}
+
 function sFinishGeo(nodes, rawEdges, model, view, extra = {}) {
   const grid = sGrid(model, view);
   const byId = idTable();
@@ -355,9 +375,6 @@ function sFinishGeo(nodes, rawEdges, model, view, extra = {}) {
       const p1 = pts[0], p2 = pts[pts.length - 1];
       const fs = Math.abs(p2[0] - p1[0]) >= Math.abs(p2[1] - p1[1]) ? (p2[0] >= p1[0] ? 'R' : 'L') : (p2[1] >= p1[1] ? 'B' : 'T');
       const ts = fs === 'R' ? 'L' : fs === 'L' ? 'R' : fs === 'B' ? 'T' : 'B';
-      const lbl = S_HAS(e.label)
-        ? { x: r2((p1[0] + p2[0]) / 2 - textW(e.label, 10) / 2 - 4), y: r2((p1[1] + p2[1]) / 2 - 9), w: Math.ceil(textW(e.label, 10) + 8), h: 18, text: String(e.label) }
-        : undefined;
       return {
         ...e,
         _id: e.id,
@@ -368,7 +385,6 @@ function sFinishGeo(nodes, rawEdges, model, view, extra = {}) {
         fs,
         ts,
         pts,
-        ...(lbl ? { lbl } : {}),
         end: e.end || { from: 'none', to: 'arrow' },
         aria: e.aria || sEAria(e, s.label, t.label),
       };
@@ -380,11 +396,13 @@ function sFinishGeo(nodes, rawEdges, model, view, extra = {}) {
   };
   nodes.forEach(n => grow(n.x, n.y, n.w, n.h));
   (extra.families || []).forEach(f => grow(f.x, f.y, f.w, f.h));
+  edges.forEach(e => (e.pts || []).forEach(p => grow(p[0], p[1], 0, 0)));
   if (extra.bounds) grow(extra.bounds.x, extra.bounds.y, extra.bounds.w, extra.bounds.h);
   const pad = extra.pad ?? 28;
   const bounds = Number.isFinite(x0)
     ? { x: r2(x0 - pad), y: r2(y0 - pad), w: r2(Math.max(120, x1 - x0 + 2 * pad)), h: r2(Math.max(80, y1 - y0 + 2 * pad)) }
     : { x: 0, y: 0, w: 480, h: 320 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const geo = {
     nodes,
     edges,
@@ -715,6 +733,7 @@ function wardleyLayout(model, view, { pos = {} } = {}) {
     const sz = SHAPE['strat-marker'].size(base);
     return { ...base, ...sz, x: r2(px - 12), y: r2(py - sz.h / 2), mx: px, my: py };
   });
+  sFixOverlaps(nodes, 6);
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
   const rawEdges = I.lines.map(e => {
     const evo = e.type === 'strat.Evolution';
@@ -949,10 +968,37 @@ function quadrantLayout(model, view, { pos = {} } = {}) {
     const sz = SHAPE['strat-marker'].size(base);
     return { ...base, ...sz, x: r2(px - rad - 4), y: r2(py - sz.h / 2), mx: px, my: py };
   });
+  sFixOverlaps(nodes, 6);
   const qById = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const segAabbHits = (a, b, r, p = 2) => (
+    Math.max(a[0], b[0]) > r.x - p && Math.min(a[0], b[0]) < r.x + r.w + p &&
+    Math.max(a[1], b[1]) > r.y - p && Math.min(a[1], b[1]) < r.y + r.h + p
+  );
+  const qHits = (pts, s, t) => nodes.some(o => o !== s && o !== t && pts.some((_, i) => i > 0 && segAabbHits(pts[i - 1], pts[i], o, 2)));
   const rawEdges = I.lines.map(e => {
     const s = qById[e.from], t = qById[e.to];
-    const pts = s && t ? sClipPts(s.mx, s.my, (s.radius || 7) + 1, t.mx, t.my, (t.radius || 7) + 1) : undefined;
+    let pts = s && t ? sClipPts(s.mx, s.my, (s.radius || 7) + 1, t.mx, t.my, (t.radius || 7) + 1) : undefined;
+    if (pts && s && t) {
+      const steps = Math.max(2, Math.ceil(Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) / 32));
+      const straight = Array.from({ length: steps + 1 }, (_, k) => {
+        const u = k / steps;
+        return [r2(pts[0][0] + (pts[1][0] - pts[0][0]) * u), r2(pts[0][1] + (pts[1][1] - pts[0][1]) * u)];
+      });
+      if (!qHits(straight, s, t)) {
+        pts = straight;
+      } else {
+        const dx = t.mx - s.mx, dy = t.my - s.my, len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len, mx = (s.mx + t.mx) / 2, my = (s.my + t.my) / 2;
+        for (const bow of [42, -42, 68, -68, 96, -96, 128, -128, 160, -160, 200, -200]) {
+          const cx = mx + nx * bow, cy = my + ny * bow;
+          const curve = Array.from({ length: 13 }, (_, k) => {
+            const u = k / 12, m = 1 - u;
+            return [r2(m * m * pts[0][0] + 2 * m * u * cx + u * u * pts[1][0]), r2(m * m * pts[0][1] + 2 * m * u * cy + u * u * pts[1][1])];
+          });
+          if (!qHits(curve, s, t)) { pts = curve; break; }
+        }
+      }
+    }
     return {
       id: e.id,
       type: e.type || 'strat.Move',
@@ -1090,11 +1136,12 @@ const RADAR_RULES = {
 function radarLayout(model, view, { pos = {} } = {}) {
   const I = sIndex(model, view);
   const down = view.direction === 'down';
-  const cx = 320, cy = 260, R = 175;
+  const cx = 320, cy = 260;
   const axes = I.ids.map(id => I.N.get(id)).filter(n => n.type === 'strat.Axis');
   const series = I.ids.map(id => I.N.get(id)).filter(n => n.type === 'strat.Series' || (n.type !== 'strat.Axis' && n.type !== 'uml.Comment'));
   const axisList = axes.length ? axes : ['Speed', 'Reliability', 'Security', 'Cost', 'UX'].map((label, i) => ({ id: `axis-${i}`, label, props: { max: 100 } }));
   const N = Math.max(3, axisList.length);
+  const R = Math.max(175, N * 16);
   const rot = down ? 0 : -Math.PI / 2;
   const nodes = [];
   axes.forEach((ax, i) => {
@@ -1138,6 +1185,7 @@ function radarLayout(model, view, { pos = {} } = {}) {
   I.ids.map(id => I.N.get(id)).filter(n => n.type === 'uml.Comment').forEach((c, idx) => {
     nodes.push({ id: c.id, label: sName(c), type: c.type, k: 'file', shape: 'strat-card', tone: 'var(--um-slate)', w: 140, h: 42, x: 24, y: 24 + idx * 54, col: 0, row: 0, aria: `${sNKind(c)} ${sName(c)}` });
   });
+  sFixOverlaps(nodes, 6);
   const rawEdges = I.lines.map(e => ({ id: e.id, type: e.type, from: e.from, to: e.to, label: e.label }));
   return sFinishGeo(nodes, rawEdges, model, view, {
     bounds: { x: cx - R - 80, y: cy - R - 50, w: 2 * R + 240, h: 2 * R + 100 },
@@ -1255,10 +1303,11 @@ const POLAR_RULES = {
 function polarLayout(model, view, { pos = {} } = {}) {
   const I = sIndex(model, view);
   const down = view.direction === 'down';
-  const cx = 320, cy = 260, R = 170;
   const items = I.ids.map(id => I.N.get(id)).filter(n => n.type !== 'uml.Comment');
-  const maxVal = Math.max(1, ...items.map(n => S_NUM(S_P(n).max, S_NUM(S_P(n).value, 100))));
+  const maxVal = Math.max(1, maxOf(items.map(n => S_NUM(S_P(n).max, S_NUM(S_P(n).value, 100))), 1));
   const N = Math.max(1, items.length);
+  const R = Math.max(170, N * 16);
+  const cx = 320, cy = 260;
   const rot = down ? 0 : -Math.PI / 2;
   const stems = [];
   const nodes = items.map((n, i) => {
@@ -1285,6 +1334,7 @@ function polarLayout(model, view, { pos = {} } = {}) {
   I.ids.map(id => I.N.get(id)).filter(n => n.type === 'uml.Comment').forEach((c, idx) => {
     nodes.push({ id: c.id, label: sName(c), type: c.type, k: 'file', shape: 'strat-card', tone: 'var(--um-slate)', w: 140, h: 40, x: 20, y: 20 + idx * 50, col: 0, row: 0, aria: `${sNKind(c)} ${sName(c)}` });
   });
+  sFixOverlaps(nodes, 6);
   const pById = Object.fromEntries(nodes.map(n => [n.id, n]));
   const rawEdges = I.lines.map(e => {
     const s = pById[e.from], t = pById[e.to];
@@ -1420,10 +1470,10 @@ function journeyLayout(model, view, { pos = {} } = {}) {
       const raw = I.N.get(n.id);
       return (S_P(raw).stage === sg.id || raw.parent === sg.id);
     });
-    const x = kids.length ? Math.min(...kids.map(k => k.x)) - 10 : baseX + i * stepPitch;
-    const y = kids.length ? Math.min(...kids.map(k => k.y)) - 34 : baseY;
-    const maxX = kids.length ? Math.max(...kids.map(k => k.x + k.w)) + 10 : x + 150;
-    const maxY = kids.length ? Math.max(...kids.map(k => k.y + k.h)) + 10 : y + 90;
+    const x = kids.length ? minOf(kids.map(k => k.x), baseX + i * stepPitch) - 10 : baseX + i * stepPitch;
+    const y = kids.length ? minOf(kids.map(k => k.y), baseY) - 34 : baseY;
+    const maxX = kids.length ? maxOf(kids.map(k => k.x + k.w), x + 150) + 10 : x + 150;
+    const maxY = kids.length ? maxOf(kids.map(k => k.y + k.h), y + 90) + 10 : y + 90;
     families.push({ id: sg.id, label: sName(sg), title: sName(sg), shape: 'strat-stage-chevron', tone: sTone(S_P(sg).tone, i), nodeIds: kids.map(k => k.id), x: r2(x), y: r2(y), w: r2(maxX - x), h: r2(maxY - y) });
   });
   const rawEdges = I.lines.length
@@ -1527,8 +1577,8 @@ const STRAT_JOURNEY = registerDiagramType('strat.journey', {
       if (!svg) return;
       const u = stratM_clamp01(t), reset = u >= 0.999;
       const j = geo && geo.journey, nodes = (geo && geo.nodes) || [];
-      const minP = j && j.down ? Math.min(0, ...nodes.map(n => n.y || 0)) : ((j && j.minX) || 0);
-      const span = j && j.down ? Math.max(1, ...nodes.map(n => (n.y || 0) - minP)) : Math.max(1, ((j && j.maxX) || 360) - minP);
+      const minP = j && j.down ? Math.min(0, minOf(nodes.map(n => n.y || 0), 0)) : ((j && j.minX) || 0);
+      const span = j && j.down ? Math.max(1, maxOf(nodes.map(n => (n.y || 0) - minP), 1)) : Math.max(1, ((j && j.maxX) || 360) - minP);
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.journey-curve path[stroke-width="2.4"]').forEach(p => {
         if (reset) { stratM_sty(p, 'strokeDasharray', ''); stratM_sty(p, 'strokeDashoffset', ''); stratM_sty(p, 'opacity', ''); return; }
@@ -1582,7 +1632,7 @@ function storyMapLayout(model, view, { pos = {} } = {}) {
   acts.forEach((a, i) => {
     const pin = Array.isArray(pos[a.id]) ? pos[a.id] : null;
     const kids = tasks.filter(t => t.parent === a.id);
-    const c0 = pin ? pin[0] : (kids.length ? Math.min(...kids.map(k => colIdx.get(k.id) ?? i)) : i);
+    const c0 = pin ? pin[0] : (kids.length ? minOf(kids.map(k => colIdx.get(k.id) ?? i), i) : i);
     const span = Math.max(1, kids.length);
     const w = span * colW - 14, h = 40;
     const x = down ? padX : padX + c0 * colW, y = down ? padY + c0 * rowH : padY;
@@ -1600,7 +1650,7 @@ function storyMapLayout(model, view, { pos = {} } = {}) {
   relNames.forEach((rName, ri) => {
     releaseY.set(rName, curY);
     const inRel = stories.filter(s => (S_P(s).release || 'Release 1') === rName);
-    const maxPerCol = Math.max(1, ...cols.map(c => inRel.filter(s => (s.parent || S_P(s).task) === c.id).length));
+    const maxPerCol = Math.max(1, maxOf(cols.map(c => inRel.filter(s => (s.parent || S_P(s).task) === c.id).length), 1));
     const laneH = maxPerCol * rowH + 16;
     cutLines.push({ name: rName, y: curY - 10, h: laneH, ri });
     const slotCounts = new Map();
@@ -1617,6 +1667,7 @@ function storyMapLayout(model, view, { pos = {} } = {}) {
     });
     curY += maxPerCol * rowH + 20;
   });
+  sFixOverlaps(nodes, 6, 'y');
   return sFinishGeo(nodes, I.lines.map(e => ({ id: e.id, type: e.type, from: e.from, to: e.to, label: e.label })), model, view, {
     bounds: { x: 20, y: padY - 10, w: Math.max(400, padX + cols.length * colW), h: Math.max(240, curY - padY + 20) },
     legend: [
@@ -1699,8 +1750,8 @@ const STRAT_STORY_MAP = registerDiagramType('strat.story-map', {
       if (!svg) return;
       const u = stratM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
-      const maxRow = Math.max(1, ...nodes.map(n => n.row || 0));
-      const maxCol = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxRow = Math.max(1, maxOf(nodes.map(n => n.row || 0), 1));
+      const maxCol = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -1755,7 +1806,7 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
       nodes.push({ ...base, ...sz, x: r2(lx - sz.w / 2), y: r2(ly - sz.h / 2) });
     });
   } else if (mode === 'pyramid' || mode === 'funnel') {
-    const maxW = 420, minW = 130, tierH = 48, gap = 10;
+    const maxW = 420, minW = 130, tierH = 48, gap = I.lines.length ? 26 : 10;
     const topY = 48;
     const tiersInfo = items.map((n, i) => {
       const pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
@@ -1785,7 +1836,7 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
     }
   } else {
     // causal loop / flywheel
-    const rx = down ? 140 : 190, ry = down ? 170 : 130;
+    const rx = Math.max(down ? 140 : 190, N * 26), ry = Math.max(down ? 170 : 130, N * 20);
     items.forEach((n, i) => {
       const pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
       const ang = (2 * Math.PI * i) / N - Math.PI / 2;
@@ -1797,6 +1848,7 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
       nodes.push({ ...base, ...sz, x: r2(nx - sz.w / 2), y: r2(ny - sz.h / 2), lx: r2(nx), ly: r2(ny), ang });
     });
     bg.rx = rx; bg.ry = ry;
+    sFixOverlaps(nodes, 6);
   }
 
   const rawList = I.lines.length
@@ -1805,7 +1857,9 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
       ? items.map((n, i) => ({ id: `loop-${i}`, type: 'strat.Reinforce', from: n.id, to: items[(i + 1) % items.length].id }))
       : [];
   const lById = Object.fromEntries(nodes.map(n => [n.id, n]));
-  let negCount = 0;
+  const idxOf = new Map(nodes.map((n, i) => [n.id, i]));
+  const trapRight = nd => r2(nd.x + nd.w / 2 + ((nd.wTop ?? nd.w) + (nd.wBot ?? nd.w)) / 4);
+  let negCount = 0, fbSlot = 0;
   const rawEdges = rawList.map(e => {
     const s = lById[e.from], t = lById[e.to], ep = S_P(e);
     if (mode === 'loop' && s && t && s !== t) {
@@ -1817,12 +1871,21 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
       const [p0, p1] = sClipPts(sx, sy, 14, tx, ty, 14);
       const pol = ep.polarity || (e.type === 'strat.Balance' ? '-' : '+');
       if (pol === '-') negCount++;
-      bg.polarities.push({ x: r2((bx + p1[0]) / 2), y: r2((by + p1[1]) / 2), text: String(pol) });
+      bg.polarities.push({ x: r2(bx * 0.22 + p1[0] * 0.78 + (vx / vl) * 10), y: r2(by * 0.22 + p1[1] * 0.78 + (vy / vl) * 10), text: String(pol) });
       if (ep.delay === true) {
         const dx = p1[0] - bx, dy = p1[1] - by, dl = Math.hypot(dx, dy) || 1;
         bg.delays.push({ x: r2(bx), y: r2(by), ux: -dy / dl, uy: dx / dl });
       }
       return { id: e.id, type: e.type, from: e.from, to: e.to, label: e.label, pts: [p0, [bx, by], p1] };
+    }
+    if ((mode === 'pyramid' || mode === 'funnel') && s && t && s !== t) {
+      const si = idxOf.get(s.id) ?? -1, ti = idxOf.get(t.id) ?? -1;
+      if (si >= 0 && ti === si + 1 && s.y + s.h <= t.y) {
+        return { id: e.id, type: e.type, from: e.from, to: e.to, label: e.label, pts: [[r2(s.x + s.w / 2), r2(s.y + s.h)], [r2(t.x + t.w / 2), r2(t.y)]] };
+      }
+      const sideX = r2(cx + 210 + 36 + fbSlot++ * 28);
+      const syMid = r2(s.y + s.h / 2), tyMid = r2(t.y + t.h / 2);
+      return { id: e.id, type: e.type, from: e.from, to: e.to, label: e.label, pts: [[trapRight(s), syMid], [sideX, syMid], [sideX, tyMid], [trapRight(t), tyMid]] };
     }
     return { id: e.id, type: e.type, from: e.from, to: e.to, label: e.label };
   });
@@ -2128,10 +2191,12 @@ const stratP4_liveNodes = (I) => I.ids.filter(id => !isGone(I.N.get(id)));
 
 const STRAT_P4_SHAPES = {
   'strat-p4-driver': {
-    size: n => ({
-      w: Math.max(152, Math.min(240, Math.ceil(Math.max(textW(n.label, 12), textW(n.metric || '', 10)) + 34))),
-      h: n.metric ? 56 : 42,
-    }),
+    size: n => {
+      const badgeW = n.delta ? 52 : 0;
+      const w = Math.max(156, Math.min(256, Math.ceil(Math.max(textW(n.label, 12) + 34, textW(n.metric || '', 10) + 34, badgeW + 40))));
+      const h = n.delta ? (n.metric ? 66 : 52) : (n.metric ? 56 : 42);
+      return { w, h };
+    },
     out: (n, d = 0) => (n.isRoot ? STRAT_P4_CHAMFER.out(n, d) : boxOut(8)(n, d)),
     face: n => [n.y, n.y + n.h],
     inset: (n, side, t) => (n.isRoot ? STRAT_P4_CHAMFER.inset(n, side, t) : 0),
@@ -2143,13 +2208,14 @@ const STRAT_P4_SHAPES = {
       const badge = n.delta
         ? `<rect x="${r2(n.x + n.w - 48)}" y="${r2(n.y + 5)}" width="42" height="14" rx="7" class="n-det n-accent" fill="color-mix(in srgb, ${tone} 20%, var(--um-panel))" stroke="${tone}" stroke-width="1"/><text x="${r2(n.x + n.w - 27)}" y="${r2(n.y + 15)}" text-anchor="middle" fill="${tone}" style="font:700 8.5px var(--um-mono, monospace)">${esc(fit(n.delta, 8.5, 38))}</text>`
         : `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+      const labelY = n.delta ? n.y + 34 : n.y + (n.metric ? 23 : n.h / 2 + 4);
       const metric = n.metric
-        ? `<text x="${cx}" y="${r2(n.y + 42)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:600 10px var(--um-mono, monospace)">${esc(fit(n.metric, 10, n.w - 18))}</text>`
+        ? `<text x="${cx}" y="${r2(n.delta ? n.y + 53 : n.y + 42)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:600 10px var(--um-mono, monospace)">${esc(fit(n.metric, 10, n.w - 18))}</text>`
         : '';
       return `<g class="node strat-p4-driver" data-id="${esc(n.id)}" data-shape="strat-p4-driver" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="${n.isRoot ? '2' : '1.5'}"/>`
         + badge
-        + `<text x="${cx}" y="${r2(n.y + (n.metric ? 23 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:${n.isRoot ? 700 : 600} 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - (n.delta ? 58 : 22)))}</text>`
+        + `<text x="${cx}" y="${r2(labelY)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:${n.isRoot ? 700 : 600} 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 22))}</text>`
         + metric + `</g>`;
     },
   },
@@ -2300,9 +2366,9 @@ function stratP4_canvasLayout(model, view, { pos = {} } = {}) {
   });
 
   const colW = 192, rowH = 148, padX = 32, padY = 32;
-  const maxStackTop = Math.max(1, ...blocks.filter(b => b.cy < 2).map(b => b.items.length));
+  const maxStackTop = Math.max(1, maxOf(blocks.filter(b => b.cy < 2).map(b => b.items.length), 1));
   const topRowH = Math.max(136, 36 + Math.ceil(maxStackTop / 1) * 56);
-  const botMax = Math.max(1, ...blocks.filter(b => b.cy === 2).map(b => b.items.length));
+  const botMax = Math.max(1, maxOf(blocks.filter(b => b.cy === 2).map(b => b.items.length), 1));
   const botRowH = Math.max(122, 36 + Math.ceil(botMax / 2) * 56);
   const unitH = Math.max(rowH, topRowH);
 
@@ -2359,8 +2425,8 @@ function stratP4_canvasLayout(model, view, { pos = {} } = {}) {
     aria: stratP4_eAria(e, 'Dependency', sName(I.N.get(e.from) || { id: e.from }), sName(I.N.get(e.to) || { id: e.to })),
   }));
 
-  const maxX = Math.max(...rects.map(b => b.x + b.w));
-  const maxY = Math.max(...rects.map(b => b.y + b.h));
+  const maxX = maxOf(rects.map(b => b.x + b.w), padX + 400);
+  const maxY = maxOf(rects.map(b => b.y + b.h), padY + 300);
   return sFinishGeo(nodes, rawEdges, model, view, {
     bounds: { x: padX, y: padY, w: r2(maxX - padX), h: r2(maxY - padY) },
     legend: [
@@ -2704,7 +2770,7 @@ const STRAT_P4_DRIVER_TREE = registerDiagramType('strat.driver-tree', {
       if (!svg) return;
       const u = stratM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [];
-      const maxD = Math.max(1, ...nodes.map(n => n.depth || 0));
+      const maxD = Math.max(1, maxOf(nodes.map(n => n.depth || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -2774,7 +2840,7 @@ function stratP4_roadmapLayout(model, view, { pos = {} } = {}) {
 
   const colW = 200, headH = 38, laneLabelW = 132, padX = 32, padY = 32;
   const laneHeights = laneList.map((_, li) => {
-    const maxStack = Math.max(1, ...horizons.map((__, hi) => (cellItems.get(`${li}|${hi}`) || []).length));
+    const maxStack = Math.max(1, maxOf(horizons.map((__, hi) => (cellItems.get(`${li}|${hi}`) || []).length), 1));
     return Math.max(82, 24 + maxStack * 56);
   });
 
@@ -3003,6 +3069,7 @@ function stratP4_vpcLayout(model, view, { pos = {} } = {}) {
   placeList(zones.gain, cx - 122, cy - 102, 116, 'var(--um-green)', 2, 0, 'gain');
   placeList(zones.pain, cx - 122, cy + 28, 116, 'var(--um-rose)', 2, 2, 'pain');
   placeList(zones.job, cx + 16, cy - 36, 118, 'var(--um-violet)', 3, 1, 'job');
+  sFixOverlaps(nodes, 6, 'y');
 
   const rawEdges = I.lines.map(e => ({
     id: e.id,
@@ -3154,7 +3221,7 @@ function stratP4_matrixLayout(model, view, { pos = {} } = {}) {
   const down = view.direction === 'down';
   const cols = S_CLAMP(Math.round(S_NUM(vp.cols, 3)), 2, 5);
   const rows = S_CLAMP(Math.round(S_NUM(vp.rows, 3)), 2, 5);
-  const cellW = 176, cellH = 128, padL = 72, padT = 52;
+  const cellW = 176, cellH = 128, padL = 96, padT = 52;
   const cells = new Map();
   ids.forEach((id, idx) => {
     const n = I.N.get(id), p = S_P(n), pin = Array.isArray(pos[id]) ? pos[id] : null;
@@ -3196,6 +3263,7 @@ function stratP4_matrixLayout(model, view, { pos = {} } = {}) {
       });
     });
   });
+  sFixOverlaps(nodes, 6, 'y');
 
   const rawEdges = I.lines.map(e => ({
     id: e.id,
@@ -3210,7 +3278,7 @@ function stratP4_matrixLayout(model, view, { pos = {} } = {}) {
   const xLabs = Array.isArray(vp.colLabels) ? vp.colLabels : ['Low', 'Medium', 'High', 'Very High', 'Max'].slice(0, cols);
   const yLabs = Array.isArray(vp.rowLabels) ? vp.rowLabels : ['High', 'Medium', 'Low', 'Min', 'Base'].slice(0, rows);
   return sFinishGeo(nodes, rawEdges, model, view, {
-    bounds: { x: padL - 28, y: padT - 16, w: cols * cellW + 44, h: rows * cellH + 44 },
+    bounds: { x: padL - 76, y: padT - 16, w: cols * cellW + 96, h: rows * cellH + 44 },
     legend: [sLegend('Matrix item', `${cols}×${rows} strategy grid`, '<rect x="3" y="2" width="22" height="12" rx="2" fill="var(--um-panel)" stroke="var(--um-cyan)"/><path d="M10 2v12M18 2v12M3 8h22" stroke="var(--um-border)" stroke-width="1"/>')],
     data: { matrixNM: { cols, rows, cellW, cellH, padL, padT, xLabs, yLabs, xLabel: labelOr(vp.xLabel, 'Competitive Strength / Impact →'), yLabel: labelOr(vp.yLabel, 'Market Attractiveness / Effort ↑') } },
   });
@@ -3232,10 +3300,10 @@ function stratP4_matrixDraw(g) {
     `<text x="${r2(mx.padL + (c + 0.5) * mx.cellW)}" y="${r2(mx.padT - 8)}" text-anchor="middle" fill="var(--um-muted)" style="font:700 10.5px var(--um-sans, sans-serif)">${esc(String(l))}</text>`
   ).join('');
   const rowHdrs = mx.yLabs.map((l, r) =>
-    `<text x="${r2(mx.padL - 8)}" y="${r2(mx.padT + (r + 0.5) * mx.cellH + 4)}" text-anchor="end" fill="var(--um-muted)" style="font:700 10.5px var(--um-sans, sans-serif)">${esc(String(l))}</text>`
+    `<text x="${r2(mx.padL - 10)}" y="${r2(mx.padT + (r + 0.5) * mx.cellH + 4)}" text-anchor="end" fill="var(--um-muted)" style="font:700 10.5px var(--um-sans, sans-serif)">${esc(String(l))}</text>`
   ).join('');
   const axX = `<text x="${r2(mx.padL + (mx.cols * mx.cellW) / 2)}" y="${r2(mx.padT + mx.rows * mx.cellH + 20)}" text-anchor="middle" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)">${esc(mx.xLabel)}</text>`;
-  const axY = `<text x="${r2(mx.padL - 44)}" y="${r2(mx.padT + (mx.rows * mx.cellH) / 2)}" text-anchor="middle" transform="rotate(-90 ${r2(mx.padL - 44)} ${r2(mx.padT + (mx.rows * mx.cellH) / 2)})" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)">${esc(mx.yLabel)}</text>`;
+  const axY = `<text x="${r2(mx.padL - 68)}" y="${r2(mx.padT + (mx.rows * mx.cellH) / 2)}" text-anchor="middle" transform="rotate(-90 ${r2(mx.padL - 68)} ${r2(mx.padT + (mx.rows * mx.cellH) / 2)})" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)">${esc(mx.yLabel)}</text>`;
   return { under: `<g class="matrix-nm-grid">${cells.join('')}${colHdrs}${rowHdrs}${axX}${axY}</g>`, over: '' };
 }
 
@@ -3607,15 +3675,15 @@ function stratP4_empathyDraw(g) {
   if (!em) return { under: '', over: '' };
   const { padX, padY, quadW, quadH, trayH, cx, cy } = em;
   const quads = [
-    [padX, padY, quadW, quadH, 'Says', 'var(--um-cyan)'],
-    [cx, padY, quadW, quadH, 'Thinks', 'var(--um-violet)'],
-    [padX, cy, quadW, quadH, 'Does', 'var(--um-amber)'],
-    [cx, cy, quadW, quadH, 'Feels', 'var(--um-green)'],
-    [padX, padY + quadH * 2 + 12, quadW, trayH, 'Pains', 'var(--um-rose)'],
-    [cx, padY + quadH * 2 + 12, quadW, trayH, 'Gains', 'var(--um-green)'],
-  ].map(([x, y, w, h, title, tone]) =>
+    [padX, padY, quadW, quadH, 'Says', 'var(--um-cyan)', false],
+    [cx, padY, quadW, quadH, 'Thinks', 'var(--um-violet)', true],
+    [padX, cy, quadW, quadH, 'Does', 'var(--um-amber)', false],
+    [cx, cy, quadW, quadH, 'Feels', 'var(--um-green)', true],
+    [padX, padY + quadH * 2 + 12, quadW, trayH, 'Pains', 'var(--um-rose)', false],
+    [cx, padY + quadH * 2 + 12, quadW, trayH, 'Gains', 'var(--um-green)', true],
+  ].map(([x, y, w, h, title, tone, rightAlign]) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="color-mix(in srgb, ${tone} 6%, var(--um-panel))" stroke="var(--um-border-2)"/>`
-    + `<text x="${Number(x) + 12}" y="${Number(y) + 20}" fill="${tone}" style="font:700 11px var(--um-sans, sans-serif)">${title}</text>`
+    + `<text x="${rightAlign ? Number(x) + Number(w) - 12 : Number(x) + 12}" y="${Number(y) + 20}"${rightAlign ? ' text-anchor="end"' : ''} fill="${tone}" style="font:700 11px var(--um-sans, sans-serif)">${title}</text>`
   ).join('');
   return { under: `<g class="empathy-grid">${quads}</g>`, over: '' };
 }
@@ -3859,7 +3927,7 @@ function stratP4_featureLayout(model, view, { pos = {} } = {}) {
   const products = ids.map(id => I.N.get(id)).filter(n => n.type === 'strat.Product');
   const features = ids.map(id => I.N.get(id)).filter(n => n.type !== 'strat.Product' && n.type !== 'uml.Comment');
   const colList = products.length ? products : [{ id: '_ours', label: 'Our Product', props: { isOurs: true } }];
-  const featW = 200, colW = 136, rowH = 44, headH = 52, padX = 32, padY = 32;
+  const featW = 200, colW = 136, rowH = 52, headH = 52, padX = 32, padY = 32;
   const nodes = [];
 
   colList.forEach((pr, ci) => {

@@ -451,6 +451,7 @@ const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES,
     'VIEW_GEO', 'VIEW_PAINT', 'extraEnds', 'geometryKey', 'goneLines', 'layoutTyped', 'typedLines',
     'brLines', 'endLabels', 'ENDS', 'goneIn', 'liveLine', 'liveOf', 'tdBoxGrid',
     'PRIMITIVES', 'PACK_GLYPHS', 'drawPackGlyph', 'TYPED_SHAPES',
+    'minOf', 'maxOf', 'safeNum', 'safePin', 'placeEdgeLabel', 'resolveOverlaps',
   ];
   const src = [
     PACK_CORE_BIND,
@@ -466,7 +467,7 @@ const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES,
 }
 
 const TYPED_BIND = `import { _typed } from './_typed.js';
-const { VIEW_GEO, VIEW_PAINT, extraEnds, geometryKey, goneLines, layoutTyped, typedLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph, TYPED_SHAPES } = _typed;`;
+const { VIEW_GEO, VIEW_PAINT, extraEnds, geometryKey, goneLines, layoutTyped, typedLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps } = _typed;`;
 
 // 13. lib/packs/uml.js (UML 15 + er, flowchart, dfd, mindmap; exports _uml for sysml/c4/bpmn/cloud)
 {

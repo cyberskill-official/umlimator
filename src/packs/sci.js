@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, ENDS, drawPackGlyph, TYPED_SHAPES } from '../typed/draw.js';
+import { PRIMITIVES, ENDS, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Scientific & Engineering Pack (umlimator/sci) ----------
@@ -562,14 +562,20 @@ function axoLayout(model, view, { pos = {} } = {}) {
   const cx = 320, baseY = 340, layerPitch = 84;
   const isoX = (ix, iy) => (ix - iy) * 76;
   const isoY = (ix, iy, iz) => (ix + iy) * 38 - iz * layerPitch;
+  const cFixOverlaps = (list, pad = 10) => {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { resolveOverlaps(list, pad); return; }
+    }
+  };
   const nodes = items.map((n, i) => {
-    const p = C_P(n), pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
-    const ix = C_NUM(p.ix, pin ? pin[0] : (i % 2) * 1.4);
-    const iy = C_NUM(p.iy, pin ? pin[1] : 0);
-    const iz = C_NUM(p.iz ?? p.elevation ?? p.tier, Math.floor(i / 2));
-    const px = down ? cx + isoX(ix, iy) : cx + iz * 224 + isoX(ix, iy) * 0.5;
-    const py = down ? baseY + isoY(ix, iy, iz) : 200 + isoY(ix, iy, 0);
-    const w = C_NUM(p.width, 156), h = C_NUM(p.height, 64);
+    const p = C_P(n), pin = safePin(pos[n.id], -50, 50);
+    const ix = safeNum(p.ix, Array.isArray(pin) ? pin[0] : (i % 2) * 1.4, -20, 20);
+    const iy = safeNum(p.iy, Array.isArray(pin) ? pin[1] : 0, -20, 20);
+    const iz = safeNum(p.iz ?? p.elevation ?? p.tier, Math.floor(i / 2), -20, 20);
+    const px = (down ? cx + isoX(ix, iy) : cx + iz * 224 + isoX(ix, iy) * 0.5) + (!Array.isArray(pin) && pin ? pin.x : 0);
+    const py = (down ? baseY + isoY(ix, iy, iz) : 200 + isoY(ix, iy, 0)) + (!Array.isArray(pin) && pin ? pin.y : 0);
+    const w = safeNum(p.width, 156, 60, 480), h = safeNum(p.height, 64, 32, 320);
     return {
       id: n.id,
       label: cName(n),
@@ -586,6 +592,7 @@ function axoLayout(model, view, { pos = {} } = {}) {
       aria: `${cNKind(n)} ${cName(n)} at tier ${iz}`,
     };
   });
+  cFixOverlaps(nodes, 10);
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
   const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
@@ -596,6 +603,7 @@ function axoLayout(model, view, { pos = {} } = {}) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
   const bounds = nodes.length ? { x: r2(x0 - 32), y: r2(y0 - 32), w: r2(x1 - x0 + 64), h: r2(y1 - y0 + 78) } : { x: 0, y: 0, w: 360, h: 280 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const shadow = nodes.length
     ? { x: r2(x0 - 6), y: r2(y1 - 8), w: r2(x1 - x0 + 12), h: 22 }
     : null;
@@ -696,7 +704,7 @@ const SCI_AXONOMETRIC = registerDiagramType('sci.axonometric', {
       const u = sciM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       const byId = new Map(nodes.map(n => [n.id, n]));
-      const maxRow = Math.max(1, ...nodes.map(n => n.row || 0));
+      const maxRow = Math.max(1, maxOf(nodes.map(n => n.row || 0), 1));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
         if (reset || !n) { sciM_sty(el, 'opacity', '1'); sciM_sty(el, 'transform', ''); return; }
@@ -729,8 +737,8 @@ function explodedLayout(model, view, { pos = {} } = {}) {
   const dxStep = down ? 40 : 156, dyStep = down ? 96 : -36;
   const fastenerIds = new Set(I.lines.filter(e => e.type === 'sci.Fastener').flatMap(e => [e.from, e.to]));
   const nodes = parts.map((n, i) => {
-    const p = C_P(n), pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
-    const off = pin ? pin[0] : C_NUM(p.offset, i);
+    const p = C_P(n), pin = safePin(pos[n.id], -50, 50);
+    const off = Array.isArray(pin) ? pin[0] : safeNum(p.offset, i, -30, 30);
     const d = {
       id: n.id,
       label: cName(n),
@@ -741,14 +749,18 @@ function explodedLayout(model, view, { pos = {} } = {}) {
       shape: 'sci-part',
       tone: cTone(p.tone, i),
       col: off,
-      row: pin ? pin[1] : 0,
+      row: Array.isArray(pin) ? pin[1] : 0,
       aria: `${cNKind(n)} ${cName(n)} (part ${i + 1})`,
     };
     const sz = SHAPE['sci-part'].size(d);
-    const x = baseX + off * dxStep;
-    const y = baseY + off * dyStep + (down ? 0 : 120) + (pin ? pin[1] * 24 : 0);
+    const x = baseX + off * dxStep + (!Array.isArray(pin) && pin ? pin.x : 0);
+    const y = baseY + off * dyStep + (down ? 0 : 120) + (Array.isArray(pin) ? pin[1] * 24 : pin ? pin.y : 0);
     return { ...d, ...sz, x: r2(x), y: r2(y) };
   });
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { resolveOverlaps(nodes, 10); i = nodes.length; break; }
+  }
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
   const rawEdges = I.lines.length
@@ -776,6 +788,7 @@ function explodedLayout(model, view, { pos = {} } = {}) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
   const bounds = nodes.length ? { x: r2(x0 - 28), y: r2(y0 - 28), w: r2(x1 - x0 + 56), h: r2(y1 - y0 + 56) } : { x: 0, y: 0, w: 360, h: 240 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const axisLine = nodes.length >= 2
     ? { x1: r2(nodes[0].x + nodes[0].w / 2), y1: r2(nodes[0].y + nodes[0].h / 2), x2: r2(nodes[nodes.length - 1].x + nodes[nodes.length - 1].w / 2), y2: r2(nodes[nodes.length - 1].y + nodes[nodes.length - 1].h / 2) }
     : null;
@@ -1332,7 +1345,7 @@ function SCI_P4_netLayout(model, view, { pos = {} } = {}) {
     if (deg.has(e.from)) deg.set(e.from, deg.get(e.from) + w);
     if (deg.has(e.to)) deg.set(e.to, deg.get(e.to) + w);
   });
-  const maxDeg = Math.max(1, ...deg.values());
+  const maxDeg = Math.max(1, maxOf(Array.from(deg.values()), 1));
 
   // Group nodes into communities by parent cluster or props.cluster
   const commOrder = [];
@@ -1355,7 +1368,7 @@ function SCI_P4_netLayout(model, view, { pos = {} } = {}) {
       const cent = Math.max(0, Math.min(1, C_NUM(C_P(n).centrality, deg.get(n.id) / maxDeg)));
       return Math.round(24 + cent * 14);
     });
-    const maxDiam = radii.length ? Math.max(...radii) * 2 : 68;
+    const maxDiam = radii.length ? maxOf(radii, 34) * 2 : 68;
     const gap = 18;
     const ringN = members.length > 2 ? members.length - 1 : Math.max(1, members.length);
     const fullCircle = members.length > 5;
@@ -1369,7 +1382,7 @@ function SCI_P4_netLayout(model, view, { pos = {} } = {}) {
     const commR = orbitR + maxDiam / 2 + 28;
     return { ck, members, radii, fullCircle, span, ringN, orbitR, commR };
   });
-  const maxCommR = commSpecs.length ? Math.max(140, ...commSpecs.map(c => c.commR)) : 140;
+  const maxCommR = commSpecs.length ? Math.max(140, maxOf(commSpecs.map(c => c.commR), 140)) : 140;
   let commCursor = basePad;
   commSpecs.forEach((spec, ci) => {
     const { ck, members, radii, fullCircle, span, ringN, orbitR, commR } = spec;
@@ -1423,10 +1436,10 @@ function SCI_P4_netLayout(model, view, { pos = {} } = {}) {
   const families = boxes.map((b, bi) => {
     const kids = b.nodeIds.map(id => byId[id]).filter(Boolean);
     if (!kids.length) return { ...b, x: 24, y: 24, w: 120, h: 90 };
-    const x0 = Math.min(...kids.map(k => k.x)) - 22;
-    const y0 = Math.min(...kids.map(k => k.y)) - 30;
-    const x1 = Math.max(...kids.map(k => k.x + k.w)) + 22;
-    const y1 = Math.max(...kids.map(k => k.y + k.h)) + 20;
+    const x0 = minOf(kids.map(k => k.x), 24) - 22;
+    const y0 = minOf(kids.map(k => k.y), 24) - 30;
+    const x1 = maxOf(kids.map(k => k.x + k.w), 120) + 22;
+    const y1 = maxOf(kids.map(k => k.y + k.h), 90) + 20;
     return { ...b, tone: SCI_P4_tone(C_P(I.N.get(b.id)).tone, bi), x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) };
   });
 
@@ -1436,10 +1449,10 @@ function SCI_P4_netLayout(model, view, { pos = {} } = {}) {
     if (ck === '__default' || boxIds.has(ck)) return;
     const kids = nodes.filter(n => n.clusterKey === ck);
     if (kids.length < 2) return;
-    const x0 = Math.min(...kids.map(k => k.x)) - 18;
-    const y0 = Math.min(...kids.map(k => k.y)) - 26;
-    const x1 = Math.max(...kids.map(k => k.x + k.w)) + 18;
-    const y1 = Math.max(...kids.map(k => k.y + k.h)) + 16;
+    const x0 = minOf(kids.map(k => k.x), 24) - 18;
+    const y0 = minOf(kids.map(k => k.y), 24) - 26;
+    const x1 = maxOf(kids.map(k => k.x + k.w), 120) + 18;
+    const y1 = maxOf(kids.map(k => k.y + k.h), 90) + 16;
     extraHulls.push({ id: ck, label: ck, tone: SCI_P4_tone(null, ci), x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) });
   });
 
@@ -1623,7 +1636,7 @@ function SCI_P4_phyloLayout(model, view, { pos = {} } = {}) {
     let lo = Infinity, hi = -Infinity;
     kids.forEach(k => {
       const kn = I.N.get(k);
-      const bl = Math.max(0.05, C_NUM(C_P(kn).branchLength, 0.2));
+      const bl = safeNum(C_P(kn).branchLength, 0.2, 0.05, 100);
       const [a, b] = walk(k, d + 1, dist + bl);
       lo = Math.min(lo, a);
       hi = Math.max(hi, b);
@@ -1635,7 +1648,7 @@ function SCI_P4_phyloLayout(model, view, { pos = {} } = {}) {
   roots.forEach(r => walk(r, 0, 0));
   items.forEach(n => { if (!depthMap.has(n.id)) walk(n.id, 0, 0); });
 
-  const maxDist = Math.max(0.2, ...distMap.values());
+  const maxDist = Math.max(0.2, maxOf(Array.from(distMap.values()), 0.2));
   const pxScale = Math.round(340 / maxDist);
   const leafGap = down ? 136 : 54;
   const baseX = 56, baseY = 48;
@@ -1648,7 +1661,7 @@ function SCI_P4_phyloLayout(model, view, { pos = {} } = {}) {
     const midSlot = (lo + hi) / 2;
     const d = depthMap.get(n.id) || 0;
     const dist = distMap.get(n.id) || 0;
-    const pin = C_OBJ(pos) && Array.isArray(pos[n.id]) ? pos[n.id] : null;
+    const pin = C_OBJ(pos) ? safePin(pos[n.id], -200, 200) : null;
     const dim = {
       id: n.id,
       label: cName(n),
@@ -1662,17 +1675,17 @@ function SCI_P4_phyloLayout(model, view, { pos = {} } = {}) {
       aria: `${SCI_P4_word(isClade ? 'Clade' : 'Taxon', n)} ${cName(n)}`,
     };
     const sz = SHAPE['sci-p4-phylo-node'].size(dim);
-    const x = pin
+    const x = Array.isArray(pin)
       ? baseX + pin[0] * 120
       : down
         ? baseX + midSlot * leafGap
         : baseX + Math.max(d * 88, dist * pxScale);
-    const y = pin
+    const y = Array.isArray(pin)
       ? baseY + pin[1] * 64
       : down
         ? baseY + Math.max(d * 88, dist * pxScale)
         : baseY + midSlot * leafGap;
-    return { ...dim, ...sz, x: r2(x), y: r2(y), col: pin ? pin[0] : d, row: pin ? pin[1] : Math.round(midSlot) };
+    return { ...dim, ...sz, x: r2(x), y: r2(y), col: Array.isArray(pin) ? pin[0] : d, row: Array.isArray(pin) ? pin[1] : Math.round(midSlot) };
   });
 
   const byId = idTable();
@@ -1813,7 +1826,7 @@ registerDiagramType('sci.phylo', {
       const u = sciM_clamp01(t), reset = u >= 0.999;
       if (reset) { SCI_P4_resetMotion(svg); return; }
       const nodes = (geo && geo.nodes) || [];
-      const maxD = Math.max(1, ...nodes.map(n => n.depth || 0));
+      const maxD = Math.max(1, maxOf(nodes.map(n => n.depth || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -2310,8 +2323,8 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
   const vp = C_P(view);
   const xDom = Array.isArray(vp.xDomain) && vp.xDomain.length === 2 ? vp.xDomain : [-4, 4];
   const yDom = Array.isArray(vp.yDomain) && vp.yDomain.length === 2 ? vp.yDomain : [-2.5, 2.5];
-  const xMin = C_NUM(xDom[0], -4), xMax = C_NUM(xDom[1], 4);
-  const yMin = C_NUM(yDom[0], -2.5), yMax = C_NUM(yDom[1], 2.5);
+  const xMin = safeNum(xDom[0], -4, -1e4, 1e4), xMax = Math.max(xMin + 1e-3, safeNum(xDom[1], 4, -1e4, 1e4));
+  const yMin = safeNum(yDom[0], -2.5, -1e4, 1e4), yMax = Math.max(yMin + 1e-3, safeNum(yDom[1], 2.5, -1e4, 1e4));
   const plotX = 56, plotY = 32, plotW = 360, plotH = 240;
   const mapX = vx => plotX + ((vx - xMin) / Math.max(1e-6, xMax - xMin)) * plotW;
   const mapY = vy => plotY + plotH - ((vy - yMin) / Math.max(1e-6, yMax - yMin)) * plotH;
@@ -2325,9 +2338,10 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
     const n = I.N.get(id), p = C_P(n);
     if (n.type === 'uml.Comment') return;
     const tone = SCI_P4_tone(p.tone, i);
-    const pin = C_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : null;
+    const pin0 = C_OBJ(pos) ? safePin(pos[id], -64, 64) : null;
+    const pin = !pin0 ? null : Array.isArray(pin0) ? pin0 : [pin0.x, pin0.y];
     if (n.type === 'sci.PlotPoint') {
-      const vx = C_NUM(p.x, 0), vy = C_NUM(p.y, 0);
+      const vx = safeNum(p.x, 0, -1e4, 1e4), vy = safeNum(p.y, 0, -1e4, 1e4);
       const d = {
         id, label: cName(n), type: 'sci.PlotPoint', k: 'frontend', shape: 'sci-p4-plot-node',
         isPoint: true, pointKind: p.kind || 'root', tone,
@@ -2335,8 +2349,10 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
         aria: `${SCI_P4_word('Plot point', n)} ${cName(n)}`,
       };
       const sz = SHAPE['sci-p4-plot-node'].size(d);
-      const px = pin ? plotX + pin[0] * 80 : mapX(vx);
-      const py = pin ? plotY + pin[1] * 60 : mapY(vy);
+      const rawPx = pin ? plotX + pin[0] * 80 : mapX(vx);
+      const rawPy = pin ? plotY + pin[1] * 60 : mapY(vy);
+      const px = Math.max(plotX - 24, Math.min(plotX + plotW + 24, rawPx));
+      const py = Math.max(plotY - 24, Math.min(plotY + plotH + 24, rawPy));
       nodes.push({ ...d, ...sz, x: r2(px - sz.w / 2), y: r2(py - sz.h / 2) });
       return;
     }
@@ -2360,7 +2376,7 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
     } else {
       const samples = [];
       const steps = 48;
-      const amp = C_NUM(p.amp, 1), freq = C_NUM(p.freq, 1), shift = C_NUM(p.shift, 0);
+      const amp = safeNum(p.amp, 1, -100, 100), freq = safeNum(p.freq, 1, -100, 100), shift = safeNum(p.shift, 0, -1e4, 1e4);
       for (let s = 0; s <= steps; s++) {
         const xv = xMin + (s / steps) * (xMax - xMin);
         const yv = SCI_P4_evalFn(p.fn, xv, amp, freq, shift);
@@ -2394,6 +2410,10 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
     legendIdx++;
     nodes.push({ ...d, ...sz, x: r2(lx), y: r2(ly) });
   });
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j];
+    if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) { resolveOverlaps(nodes, 10); i = nodes.length; break; }
+  }
 
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
@@ -2409,8 +2429,8 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
     };
   });
 
-  const rightEdge = Math.max(plotX + plotW + 24, ...nodes.map(n => n.x + n.w + 24));
-  const botEdge = Math.max(plotY + plotH + 36, ...nodes.map(n => n.y + n.h + 24));
+  const rightEdge = Math.max(plotX + plotW + 24, maxOf(nodes.map(n => n.x + n.w + 24), plotX + plotW + 24));
+  const botEdge = Math.max(plotY + plotH + 36, maxOf(nodes.map(n => n.y + n.h + 24), plotY + plotH + 36));
   const bounds = { x: 0, y: 0, w: r2(rightEdge), h: r2(botEdge) };
 
   return cSnapGeo({
@@ -2796,7 +2816,7 @@ registerDiagramType('sci.genogram', {
       const u = sciM_clamp01(t), reset = u >= 0.999;
       if (reset) { SCI_P4_resetMotion(svg); return; }
       const nodes = (geo && geo.nodes) || [];
-      const maxG = Math.max(1, ...nodes.map(n => n.generation || 0));
+      const maxG = Math.max(1, maxOf(nodes.map(n => n.generation || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));

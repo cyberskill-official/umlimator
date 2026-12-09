@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines, PRIMITIVES, drawPackGlyph, TYPED_SHAPES } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph, TYPED_SHAPES, maxOf, safeNum, safePin, placeEdgeLabel } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Security & Cloud Infrastructure Pack (umlimator/sec) ----------
@@ -894,13 +894,25 @@ function secRackGeo({ model, view, pos }) {
   let cursor = 24;
   cabList.forEach((cid, ci) => {
     const cn = cid === '__rack' ? null : I.at.get(cid);
-    const totalU = cn && Number.isFinite(SEC_P(cn).totalU) && SEC_P(cn).totalU > 0 ? Math.min(48, Math.floor(SEC_P(cn).totalU)) : 16;
+    const totalU = cn && Number.isFinite(Number(SEC_P(cn).totalU)) && Number(SEC_P(cn).totalU) > 0 ? Math.round(safeNum(SEC_P(cn).totalU, 16, 4, 48)) : 16;
     const devs = byCab.get(cid) || [];
-    const maxNeedU = devs.reduce((m, did) => {
-      const p = SEC_P(I.at.get(did)), u0 = Number.isFinite(p.uStart) ? p.uStart : 1, uh = Number.isFinite(p.uHeight) && p.uHeight > 0 ? p.uHeight : 2;
-      return Math.max(m, u0 + uh - 1);
-    }, 0);
-    const uCount = Math.max(totalU, maxNeedU);
+    const usedU = new Set();
+    let nextAutoU = 1;
+    const devPlacements = devs.map((did, di) => {
+      const dn = I.at.get(did), dp = SEC_P(dn);
+      const uh = Math.round(safeNum(dp.uHeight, 2, 1, 16));
+      let uStart = Math.round(safeNum(dp.uStart, nextAutoU, 1, 64));
+      const isFree = u0 => {
+        for (let u = u0; u < u0 + uh; u++) if (usedU.has(u)) return false;
+        return true;
+      };
+      while (!isFree(uStart) && uStart + uh - 1 < 80) uStart++;
+      for (let u = uStart; u < uStart + uh; u++) usedU.add(u);
+      nextAutoU = Math.max(nextAutoU, uStart + uh);
+      return { did, di, dn, dp, uh, uStart };
+    });
+    const maxNeedU = devPlacements.reduce((m, d) => Math.max(m, d.uStart + d.uh - 1), 0);
+    const uCount = Math.min(80, Math.max(totalU, maxNeedU));
     const fx = down ? 24 : cursor, fy = down ? cursor : 24;
     const fw = cabW + 2 * padX, fh = headH + uCount * unitH + 14;
     if (cn) {
@@ -913,12 +925,7 @@ function secRackGeo({ model, view, pos }) {
       order.push(cid);
     }
     rails.push({ x: fx + padX, y: fy + headH, w: cabW, h: uCount * unitH, uCount, unitH });
-    let nextAutoU = 1;
-    devs.forEach((did, di) => {
-      const dn = I.at.get(did), dp = SEC_P(dn);
-      const uh = Number.isFinite(dp.uHeight) && dp.uHeight > 0 ? dp.uHeight : 2;
-      const uStart = Number.isFinite(dp.uStart) && dp.uStart >= 1 ? dp.uStart : nextAutoU;
-      nextAutoU = Math.max(nextAutoU, uStart + uh);
+    devPlacements.forEach(({ did, di, dn, dp, uh, uStart }) => {
       // U1 is bottom-most in standard EIA-310 rack elevation
       const topSlot = uCount - (uStart + uh - 1);
       const ny = fy + headH + Math.max(0, topSlot) * unitH + 1;
@@ -937,8 +944,9 @@ function secRackGeo({ model, view, pos }) {
     cursor += (down ? fh : fw) + cabGap;
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
+  const cabRight = families.length ? maxOf(families.map(f => f.x + f.w), 0) : 0;
   const links = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && byId[e.from] && byId[e.to] && e.from !== e.to).map((e, i) => {
-    const s = byId[e.from], t = byId[e.to], xR = Math.max(s.x + s.w, t.x + t.w) + 16 + (i % 4) * 6;
+    const s = byId[e.from], t = byId[e.to], xR = Math.max(s.x + s.w, t.x + t.w, cabRight) + 46 + (i % 4) * 12;
     const lw = secLineWord('Rack Link', e);
     const lbl = [SEC_HAS(e.label) ? e.label : '', SEC_P(e).speed].filter(SEC_HAS).join(' ') || undefined;
     return {
@@ -949,7 +957,10 @@ function secRackGeo({ model, view, pos }) {
       end: { from: 'none', to: 'none' }, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
-  const bounds = { x: 0, y: 0, w: r2((down ? cabW + 2 * padX + 56 : cursor) + 36), h: r2((down ? cursor : Math.max(240, ...rails.map(r => r.y + r.h + 24)))) };
+  const maxLinkX = links.length ? maxOf(links.flatMap(l => (l.pts || []).map(p => p[0])), 0) + 28 : 0;
+  const bounds = { x: 0, y: 0, w: r2(Math.max((down ? cabW + 2 * padX + 56 : cursor) + 36, maxLinkX)), h: r2((down ? cursor : Math.max(240, maxOf(rails.map(r => r.y + r.h + 24), 240)))) };
+  const cabObstacles = families.map(f => ({ ...f, shape: 'rack-cab' }));
+  links.forEach(e => placeEdgeLabel(e, [...nodes, ...cabObstacles], links, bounds));
   const legend = Object.entries(SEC_RACK_TOK).slice(0, 5).map(([k, tok]) => secLeg(`<rect x="3" y="3" width="22" height="10" rx="2" fill="color-mix(in srgb, var(${tok}) 18%, var(--um-panel))" stroke="var(${tok})" stroke-width="1.4"/>`, k[0].toUpperCase() + k.slice(1), `Rack hardware: ${k}`));
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return secSnapGeo({ nodes, edges: links, groups: [], families, lanes: [], byId, bounds, map: false, slots, legend, order: [...order, ...links.map(l => l.id)], rack: { rails } }, secGridVal(model, view));
@@ -1104,13 +1115,12 @@ function SEC_P4_viewObj(model, view) {
 }
 
 function SEC_P4_pinOf(view, pos, id) {
-  if (SEC_OBJ(view && view.layout) && Object.hasOwn(view.layout, id) && Array.isArray(view.layout[id]) && view.layout[id].length >= 2) {
-    return view.layout[id];
-  }
-  if (SEC_OBJ(pos) && Object.hasOwn(pos, id) && Array.isArray(pos[id]) && pos[id].length >= 2) {
-    return pos[id];
-  }
-  return null;
+  const raw = (SEC_OBJ(view && view.layout) && Object.hasOwn(view.layout, id) && view.layout[id])
+    || (SEC_OBJ(pos) && Object.hasOwn(pos, id) && pos[id]);
+  if (!raw) return null;
+  const sp = safePin(raw, -64, 64);
+  if (!sp) return null;
+  return Array.isArray(sp) ? sp : [sp.x, sp.y];
 }
 
 function SEC_P4_hasCycle(nodeIds, edges) {
@@ -1227,7 +1237,7 @@ function SEC_P4_mTreeScrub(svg, geo, t, hotPred) {
     });
     if (!ch) break;
   }
-  const maxD = Math.max(1, ...depth.values());
+  const maxD = Math.max(1, maxOf(Array.from(depth.values()), 1));
   svg.querySelectorAll('.node[data-id]').forEach(el => {
     const id = el.getAttribute('data-id'), n = byId.get(id);
     if (reset) {
@@ -1261,9 +1271,9 @@ function SEC_P4_mTreeScrub(svg, geo, t, hotPred) {
 function SEC_P4_gateParts(n) {
   const name = elName(n);
   const gate = String(n.gateKind || 'AND').toUpperCase();
-  const sub = SEC_HAS(n.sub) ? fit(String(n.sub), 9.5, 96) : '';
-  const w = Math.max(96, Math.min(168, Math.ceil(Math.max(textW(gate, 10), textW(name, 11), sub ? textW(sub, 9.5) : 0) + 46)));
-  const h = sub ? 64 : 54;
+  const sub = SEC_HAS(n.sub) ? fit(String(n.sub), 9.5, 112) : '';
+  const w = Math.max(108, Math.min(184, Math.ceil(Math.max(textW(gate, 9.5), textW(name, 10.5), sub ? textW(sub, 9.5) : 0) + 46)));
+  const h = sub ? 70 : 58;
   return { name, gate, sub, w, h };
 }
 
@@ -1294,20 +1304,22 @@ SHAPE['sec-p4-gate'] = {
     const accent = n.accentVar || stroke;
     const out = TYPED_SHAPES.gatePath(P.gate, x, y, w, h);
     const inner = TYPED_SHAPES.gatePath(P.gate, x + 4, y + 4, Math.max(12, w - 8), Math.max(12, h - 8));
-    const cx = r2(x + w * 0.44), cy = r2(y + h / 2);
+    const cx = r2(x + w * 0.44);
+    const gateY = r2(P.sub ? y + 19 : y + 22);
+    const nameY = r2(P.sub ? y + 38 : y + 41);
     const parts = [
       `<path d="${out}" class="n-mask"/>`,
       `<path d="${out}" class="n-body" fill="${fill}" stroke="${stroke}"/>`,
       `<path d="${inner}" class="n-accent" fill="none" stroke="${accent}" stroke-width="1.2" opacity="0.65"/>`,
-      `<text x="${cx}" y="${r2(cy - (P.sub ? 4 : -3.5))}" text-anchor="middle" class="c-st" fill="${accent}" style="font:700 10px var(--um-mono, monospace)">${esc(P.gate)}</text>`,
+      `<text x="${cx}" y="${gateY}" text-anchor="middle" class="c-st" fill="${accent}" style="font:700 9.5px var(--um-mono, monospace)">${esc(P.gate)}</text>`,
     ];
     if (P.name && P.name !== P.gate && P.name !== n.id) {
-      parts.push(`<text x="${cx}" y="${r2(cy + (P.sub ? 8 : 13))}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(fit(P.name, 10.5, w - 34))}</text>`);
+      parts.push(`<text x="${cx}" y="${nameY}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10.5px var(--um-sans, sans-serif)">${esc(fit(P.name, 10.5, w - 34))}</text>`);
     } else {
-      parts.push(`<text x="${cx}" y="${r2(cy + 13)}" text-anchor="middle" class="c-name" fill="var(--um-muted)" data-o="${esc(n.id)}" style="font:500 9px var(--um-mono, monospace)">${esc(fit(P.name, 9, w - 34))}</text>`);
+      parts.push(`<text x="${cx}" y="${nameY}" text-anchor="middle" class="c-name" fill="var(--um-muted)" data-o="${esc(n.id)}" style="font:500 9px var(--um-mono, monospace)">${esc(fit(P.name, 9, w - 34))}</text>`);
     }
     if (P.sub) {
-      parts.push(`<text x="${cx}" y="${r2(y + h - 8)}" text-anchor="middle" class="c-sub" fill="var(--um-muted)" style="font:500 9px var(--um-mono, monospace)">${esc(P.sub)}</text>`);
+      parts.push(`<text x="${cx}" y="${r2(y + h - 9)}" text-anchor="middle" class="c-sub" fill="var(--um-muted)" style="font:500 9px var(--um-mono, monospace)">${esc(P.sub)}</text>`);
     }
     return `<g class="node sec-p4-gate" data-id="${esc(n.id)}" data-shape="sec-p4-gate" tabindex="-1" role="img" aria-label="${esc(n.aria || P.name)}">${parts.join('')}</g>`;
   },
@@ -1724,7 +1736,8 @@ function SEC_P4_attackMatrixGeo({ model, view, pos }) {
       col = pin[0]; row = pin[1];
       x = r2(b.x + (col - b.col) * (cellW + colGap));
       y = r2(b.y + (row - b.row) * (cellH + rowGap));
-      while (occupied.has(`${x},${y}`)) { y += cellH + rowGap; }
+      let occGuard = 0;
+      while (occupied.has(`${x},${y}`) && occGuard++ < 200) { y += cellH + rowGap; }
     }
     occupied.add(`${x},${y}`);
     const p = b.p, n = b.n;
@@ -1821,7 +1834,7 @@ registerDiagramType('sec.attack-matrix', {
       if (!svg) return;
       const u = secM_clamp01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
-      const maxC = Math.max(1, ...nodes.map(n => n.col || 0));
+      const maxC = Math.max(1, maxOf(nodes.map(n => n.col || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));
@@ -2060,7 +2073,7 @@ function SEC_P4_bowtieGeo({ model, view, pos }) {
   const down = view.direction === 'down';
   const stageW = [164, 138, 152, 138, 164], stageH = [58, 60, 74, 60, 58];
   const colGap = 48, rowGap = 22, padX = 28, padY = 28;
-  const maxRows = Math.max(1, ...cols.map(c => c.length));
+  const maxRows = Math.max(1, maxOf(cols.map(c => c.length), 1));
   const spanH = maxRows * 68 + Math.max(0, maxRows - 1) * rowGap;
   const colX = [];
   let cx = padX;
@@ -2084,7 +2097,8 @@ function SEC_P4_bowtieGeo({ model, view, pos }) {
         col = pin[0]; row = pin[1];
         x = r2(ax + (col - autoCol) * 44);
         y = r2(ay + (row - autoRow) * (h + rowGap));
-        while (occupied.has(`${x},${y}`)) { y += h + rowGap; }
+        let occGuard = 0;
+        while (occupied.has(`${x},${y}`) && occGuard++ < 200) { y += h + rowGap; }
       }
       occupied.add(`${x},${y}`);
       const effRaw = typeof p.effectiveness === 'number' ? p.effectiveness : 0.85;
@@ -2308,7 +2322,8 @@ function SEC_P4_authFlowGeo({ model, view, pos }) {
       col = pin[0]; row = pin[1];
       x = r2(ax + (col - autoCol) * 44);
       y = r2(ay + (row - autoRow) * 18);
-      while (occupied.has(`${x},${y}`)) { x += w + colGap; }
+      let occGuard = 0;
+      while (occupied.has(`${x},${y}`) && occGuard++ < 200) { x += w + colGap; }
     }
     occupied.add(`${x},${y}`);
     curX = r2(ax + w + colGap);
@@ -2316,7 +2331,7 @@ function SEC_P4_authFlowGeo({ model, view, pos }) {
     order.push(id);
   });
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
-  const maxHeadBot = Math.max(padY + headH, ...nodes.map(n => n.y + n.h));
+  const maxHeadBot = Math.max(padY + headH, maxOf(nodes.map(n => n.y + n.h), padY + headH));
   const stemStartY = maxHeadBot + 10;
   const rawEdges = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && shownSet.has(e.from) && shownSet.has(e.to) && byId[e.from] && byId[e.to]);
   const edges = rawEdges.map((e, idx) => {
@@ -2341,7 +2356,7 @@ function SEC_P4_authFlowGeo({ model, view, pos }) {
   });
   const stemEndY = stemStartY + Math.max(60, rawEdges.length * msgStep + 34);
   const stems = nodes.map(n => ({ id: n.id, x: r2(n.x + n.w / 2), y1: r2(n.y + n.h), y2: r2(stemEndY), tok: n.accentVar || 'var(--um-border-2)' }));
-  const maxX = Math.max(420, ...nodes.map(n => n.x + n.w + padX), ...edges.flatMap(e => e.pts.map(pt => pt[0] + 40)));
+  const maxX = Math.max(420, maxOf(nodes.map(n => n.x + n.w + padX), 420), maxOf(edges.flatMap(e => e.pts.map(pt => pt[0] + 40)), 420));
   const legend = [
     secLeg('<path d="M2 8H20" stroke="var(--um-green)" stroke-width="1.5"/><path d="M18 4L25 8L18 12Z" fill="var(--um-green)"/>', 'Token Exchange', 'Signed OAuth2 / OIDC / SAML token grant'),
     secLeg('<path d="M2 8H20" stroke="var(--um-violet)" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M18 4L25 8L18 12" fill="none" stroke="var(--um-violet)" stroke-width="1.4"/>', 'Redirect', 'HTTP 302 user-agent redirect'),
@@ -2519,7 +2534,13 @@ function SEC_P4_eventTreeGeo({ model, view, pos }) {
   orderRoots.forEach(assignY);
   shown.forEach(id => { if (!visited.has(id)) assignY(id); });
   const down = view.direction === 'down';
-  const nodeW = 152, nodeH = 54, colGap = 68, rowGap = 24, padX = 28, padY = 48;
+  let maxLblW = 0;
+  rawEdges.forEach(e => {
+    const p = SEC_P(e);
+    const lt = [SEC_HAS(e.label) ? e.label : '', p.prob != null ? `(${p.prob})` : ''].filter(SEC_HAS).join(' ');
+    if (lt) maxLblW = Math.max(maxLblW, textW(lt, 10) + 12);
+  });
+  const nodeW = 152, nodeH = 54, colGap = Math.max(96, Math.ceil(maxLblW + 28)), rowGap = 28, padX = 28, padY = 48;
   const nodes = [], order = [];
   const occupied = new Set();
   shown.forEach(id => {
@@ -2534,7 +2555,8 @@ function SEC_P4_eventTreeGeo({ model, view, pos }) {
       col = pin[0]; row = pin[1];
       x = r2(ax + (col - autoCol) * 44);
       y = r2(ay + (row - autoRow) * (nodeH + rowGap));
-      while (occupied.has(`${x},${y}`)) { y += nodeH + rowGap; }
+      let occGuard = 0;
+      while (occupied.has(`${x},${y}`) && occGuard++ < 200) { y += nodeH + rowGap; }
     }
     occupied.add(`${x},${y}`);
     const etaKind = nt === 'rel.Outcome' ? 'outcome' : nt === 'rel.InitiatingEvent' ? 'init' : 'branch';
@@ -2587,7 +2609,8 @@ function SEC_P4_eventTreeGeo({ model, view, pos }) {
       const last = pts[pts.length - 1], prev = pts[pts.length - 2];
       const cx = down ? last[0] : (prev[0] + last[0]) / 2;
       const cy = down ? (prev[1] + last[1]) / 2 : last[1] - 13;
-      return { x: r2(cx - lw2 / 2), y: r2(cy - lh2 / 2), w: lw2, h: lh2, text: lblText };
+      const lx = down ? r2(cx - lw2 / 2) : r2(Math.min(Math.max(prev[0] + 6, cx - lw2 / 2), t.x - lw2 - 8));
+      return { x: lx, y: r2(cy - lh2 / 2), w: lw2, h: lh2, text: lblText };
     })() : undefined;
     return {
       id: e.id, _id: e.id, type: e.type || 'rel.BranchPath', from: e.from, to: e.to, s, t, fs, ts,
@@ -2600,7 +2623,7 @@ function SEC_P4_eventTreeGeo({ model, view, pos }) {
   });
   let maxX = 420, maxY = 220;
   nodes.forEach(n => { maxX = Math.max(maxX, n.x + n.w + padX); maxY = Math.max(maxY, n.y + n.h + 28); });
-  const maxD = Math.max(0, ...depth.values());
+  const maxD = Math.max(0, maxOf(Array.from(depth.values()), 0));
   const headers = [];
   if (!down) {
     for (let d = 0; d <= maxD; d++) {

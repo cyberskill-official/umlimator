@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, drawPackGlyph, TYPED_SHAPES } from '../typed/draw.js';
+import { PRIMITIVES, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Analysis & SysML v2 Pack (umlimator/sysml2) ----------
@@ -179,10 +179,14 @@ const Y_DIAMOND = PRIMITIVES.diamond();
 /* ---- Shared Shapes ---- */
 const Y_SHAPES = {
   'ed-card': {
-    size: n => ({
-      w: Math.max(132, n.w || Math.min(224, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 10)) + 28))),
-      h: Math.max(38, n.h || (n.sub ? 54 : 40)),
-    }),
+    size: n => {
+      const defW = Math.min(224, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 10)) + 28));
+      const defH = n.sub ? 54 : 40;
+      return {
+        w: Math.max(132, safeNum(n.w, defW, 132, 640)),
+        h: Math.max(38, safeNum(n.h, defH, 38, 480)),
+      };
+    },
     out: (n, d = 0) => {
       if (n.edKind === 'effect') return Y_CHEVRON.out(n, d);
       if (n.edKind === 'timeline') return Y_SPLIT.out(n, d);
@@ -246,7 +250,7 @@ const Y_SHAPES = {
     },
   },
   'ed-sticky': {
-    size: n => ({ w: Math.max(114, n.w || 156), h: Math.max(66, n.h || 84) }),
+    size: n => ({ w: Math.max(114, safeNum(n.w, 156, 114, 640)), h: Math.max(66, safeNum(n.h, 84, 66, 480)) }),
     out: (n, d = 0) => Y_STICKY.out(n, d),
     face: n => Y_STICKY.face(n),
     inset: (n, side, t) => Y_STICKY.inset(n, side, t),
@@ -424,6 +428,7 @@ function timelineLayout(model, view, { pos = {} } = {}) {
   const bounds = nodes.length
     ? { x: r2(Math.min(20, x0 - 24)), y: r2(Math.min(20, y0 - 24)), w: r2(Math.max(360, x1 - Math.min(20, x0 - 24) + 32)), h: r2(Math.max(260, y1 - Math.min(20, y0 - 24) + 32)) }
     : { x: 0, y: 0, w: 420, h: 280 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   return ySnapGeo({
     nodes,
     edges,
@@ -555,11 +560,12 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
   const cats = I.ids.map(id => I.N.get(id)).filter(n => n.type === 'ed.Category');
   const causes = I.ids.map(id => I.N.get(id)).filter(n => n !== effect && n.type !== 'ed.Category' && n.type !== 'uml.Comment');
   const pairs = Math.max(1, Math.ceil(cats.length / 2));
-  const spineStart = 180, spineY = 230, spineX = 320, ribGap = 175, spineEnd = spineStart + pairs * ribGap + 60;
+  const maxCauseW = maxOf(causes.map(c => textW(yName(c), 11) + 48), 175);
+  const spineStart = 180, spineY = 230, spineX = 320, ribGap = Math.max(175, Math.min(240, maxCauseW)), spineEnd = spineStart + pairs * ribGap + 60;
   const nodes = [];
   const ribs = [];
 
-  const pinOf = id => (Y_OBJ(pos) && Object.hasOwn(pos, id) ? pos[id] : null);
+  const pinOf = id => (Y_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null);
   if (effect) {
     const d = { id: effect.id, label: yName(effect), type: effect.type || 'ed.Effect', k: 'file', shape: 'ed-card', edKind: 'effect', tone: 'var(--um-rose)', col: down ? 1 : pairs, row: down ? pairs : 1, aria: `${yNKind(effect)} ${yName(effect)}` };
     const sz = { ...SHAPE['ed-card'].size(d), h: 48 };
@@ -624,16 +630,109 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
     nodes.push({ ...d, ...sz, x: r2(px), y: r2(py) });
   });
 
+  const hasOverlap = list => {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) return true;
+    }
+    return false;
+  };
+  if (hasOverlap(nodes)) resolveOverlaps(nodes, 8, { axis: 'y' });
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
-  const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
+  const segHitsBox = (a, b, r, pad = 3) => {
+    const rx0 = r.x - pad, ry0 = r.y - pad, rx1 = r.x + r.w + pad, ry1 = r.y + r.h + pad;
+    if (Math.max(a[0], b[0]) <= rx0 || Math.min(a[0], b[0]) >= rx1 || Math.max(a[1], b[1]) <= ry0 || Math.min(a[1], b[1]) >= ry1) return false;
+    if (Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6) return true;
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - rx0], [dx, rx1 - a[0]], [-dy, a[1] - ry0], [dy, ry1 - a[1]]]) {
+      const t = q / p;
+      if (p < 0) { if (t > t0) t0 = t; } else if (t < t1) t1 = t;
+    }
+    return t0 < t1;
+  };
+  const hitsOther = (pts, s, t) => {
+    for (const o of nodes) {
+      if (o === s || o === t) continue;
+      for (let i = 1; i < pts.length; i++) {
+        if (segHitsBox(pts[i - 1], pts[i], o, 3)) return true;
+      }
+    }
+    return false;
+  };
+  const validLines = I.lines.filter(e => byId[e.from] && byId[e.to]);
+  const inTo = new Map();
+  validLines.forEach(e => {
+    if (!inTo.has(e.to)) inTo.set(e.to, []);
+    inTo.get(e.to).push(e.id);
+  });
+  inTo.forEach((arr, tid) => {
+    const t = byId[tid], tCx = t.x + t.w / 2, tCy = t.y + t.h / 2;
+    arr.sort((a, b) => {
+      const ea = validLines.find(x => x.id === a), eb = validLines.find(x => x.id === b);
+      const sa = byId[ea.from], sb = byId[eb.from];
+      if (!down) {
+        const aTop = sa.y + sa.h / 2 < tCy, bTop = sb.y + sb.h / 2 < tCy;
+        if (aTop !== bTop) return aTop ? -1 : 1;
+        return aTop ? ((sb.x + sb.w / 2) - (sa.x + sa.w / 2)) : ((sa.x + sa.w / 2) - (sb.x + sb.w / 2));
+      }
+      const aLeft = sa.x + sa.w / 2 < tCx, bLeft = sb.x + sb.w / 2 < tCx;
+      if (aLeft !== bLeft) return aLeft ? -1 : 1;
+      return aLeft ? ((sb.y + sb.h / 2) - (sa.y + sa.h / 2)) : ((sa.y + sa.h / 2) - (sb.y + sb.h / 2));
+    });
+  });
+  const nMinY = minOf(nodes.map(n => n.y), 40), nMaxY = maxOf(nodes.map(n => n.y + n.h), 320);
+  const nMinX = minOf(nodes.map(n => n.x), 40), nMaxX = maxOf(nodes.map(n => n.x + n.w), 500);
+  const edges = validLines.map((e, ei) => {
     const s = byId[e.from], t = byId[e.to];
-    const pts = [[r2(s.x + s.w / 2), r2(s.y + s.h / 2)], [r2(t.x + t.w / 2), r2(t.y + t.h / 2)]];
-    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[1], fs: 'R', ts: 'L', pts, label: Y_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: yEAria(e, s.label, t.label) };
+    const inList = inTo.get(e.to) || [e.id];
+    const slotIdx = Math.max(0, inList.indexOf(e.id));
+    const slotFrac = (slotIdx + 1) / (inList.length + 1);
+    const candidates = [];
+    if (!down) {
+      const sCx = r2(s.x + s.w / 2);
+      const tEntryY = r2(t.y + 8 + slotFrac * Math.max(8, t.h - 16));
+      const syFace = s.y + s.h <= t.y ? r2(s.y + s.h) : s.y >= t.y + t.h ? r2(s.y) : r2(s.y + s.h / 2);
+      const goRight = sCx <= t.x;
+      const txFace = goRight ? r2(t.x) : r2(t.x + t.w);
+      // 1) Spine corridor directly into target face
+      if (syFace !== r2(s.y + s.h / 2)) {
+        candidates.push([[sCx, syFace], [sCx, tEntryY], [txFace, tEntryY]]);
+      } else {
+        const mx = r2(s.x + s.w + 14 + (ei % 4) * 8);
+        candidates.push([[r2(s.x + s.w), syFace], [mx, syFace], [mx, tEntryY], [txFace, tEntryY]]);
+      }
+      // 2) Outer top/bottom detour corridors
+      const topY = r2(nMinY - 22 - ei * 14);
+      const botY = r2(nMaxY + 22 + ei * 14);
+      const xIn = goRight ? r2(t.x - 16 - (ei % 3) * 8) : r2(t.x + t.w + 16 + (ei % 3) * 8);
+      candidates.push([[sCx, r2(s.y)], [sCx, topY], [xIn, topY], [xIn, tEntryY], [txFace, tEntryY]]);
+      candidates.push([[sCx, r2(s.y + s.h)], [sCx, botY], [xIn, botY], [xIn, tEntryY], [txFace, tEntryY]]);
+    } else {
+      const sCy = r2(s.y + s.h / 2);
+      const tEntryX = r2(t.x + 8 + slotFrac * Math.max(8, t.w - 16));
+      const sxFace = s.x + s.w <= t.x ? r2(s.x + s.w) : s.x >= t.x + t.w ? r2(s.x) : r2(s.x + s.w / 2);
+      const goDown = sCy <= t.y;
+      const tyFace = goDown ? r2(t.y) : r2(t.y + t.h);
+      if (sxFace !== r2(s.x + s.w / 2)) {
+        candidates.push([[sxFace, sCy], [tEntryX, sCy], [tEntryX, tyFace]]);
+      }
+      const leftX = r2(nMinX - 22 - ei * 14);
+      const rightX = r2(nMaxX + 22 + ei * 14);
+      const yIn = goDown ? r2(t.y - 16 - (ei % 3) * 8) : r2(t.y + t.h + 16 + (ei % 3) * 8);
+      candidates.push([[r2(s.x), sCy], [leftX, sCy], [leftX, yIn], [tEntryX, yIn], [tEntryX, tyFace]]);
+      candidates.push([[r2(s.x + s.w), sCy], [rightX, sCy], [rightX, yIn], [tEntryX, yIn], [tEntryX, tyFace]]);
+    }
+    const pts = candidates.find(c => !hitsOther(c, s, t)) || candidates[candidates.length - 1] || [[r2(s.x + s.w / 2), r2(s.y + s.h / 2)], [r2(t.x + t.w / 2), r2(t.y + t.h / 2)]];
+    const p1 = pts[0], p2 = pts[pts.length - 1];
+    return { ...e, _id: e.id, s, t, p1, p2, fs: down ? 'B' : 'R', ts: down ? 'T' : 'L', pts, label: Y_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: yEAria(e, s.label, t.label) };
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
+  edges.forEach(e => (e.pts || []).forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
   const bounds = nodes.length ? { x: r2(x0 - 24), y: r2(y0 - 24), w: r2(x1 - x0 + 48), h: r2(y1 - y0 + 48) } : { x: 0, y: 0, w: 480, h: 320 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const spine = down ? { x1: spineX, y1: spineStart, x2: spineX, y2: spineEnd } : { x1: spineStart, y1: spineY, x2: spineEnd, y2: spineY };
   return ySnapGeo({
     nodes,
@@ -738,40 +837,63 @@ function freeformLayout(model, view, { pos = {} } = {}) {
   const frameSet = new Set(frames);
   const items = I.ids.filter(id => !frameSet.has(id));
   const nodes = items.map((id, i) => {
-    const n = I.N.get(id), p = Y_P(n), pin = Y_OBJ(pos) && Object.hasOwn(pos, id) && Array.isArray(pos[id]) ? pos[id] : null;
+    const n = I.N.get(id), p = Y_P(n), pin = Y_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null;
     const isCard = n.type === 'ed.Card';
     const shape = isCard ? 'ed-card' : 'ed-sticky';
     const d = {
       id, label: yName(n), type: n.type || 'ed.Sticky', k: 'file', shape,
       ...(isCard ? { edKind: 'window' } : { stickyTone: p.tone, stickyIdx: i }),
-      tone: yTone(p.tone, i), w: p.w, h: p.h, aria: `${yNKind(n)} ${yName(n)}`,
+      tone: yTone(p.tone, i), w: safeNum(p.w, undefined, 96, 600), h: safeNum(p.h, undefined, 48, 480), aria: `${yNKind(n)} ${yName(n)}`,
     };
     const sz = SHAPE[shape].size(d);
-    const col = pin ? pin[0] : (down ? Math.floor(i / 3) : i % 3);
-    const row = pin ? pin[1] : (down ? i % 3 : Math.floor(i / 3));
-    const x = pin ? Y_NUM(p.x, 40) + (pin[0] || 0) * 24 : Y_NUM(p.x, 40 + col * 190);
-    const y = pin ? Y_NUM(p.y, 40) + (pin[1] || 0) * 24 : Y_NUM(p.y, 40 + row * 120);
+    const col = Array.isArray(pin) ? pin[0] : (down ? Math.floor(i / 3) : i % 3);
+    const row = Array.isArray(pin) ? pin[1] : (down ? i % 3 : Math.floor(i / 3));
+    const px = safeNum(p.x, undefined, -1e4, 1e4);
+    const py = safeNum(p.y, undefined, -1e4, 1e4);
+    const x = Array.isArray(pin) ? (px ?? 40) + pin[0] * 24 : (pin ? pin.x : (px ?? 40 + col * 190));
+    const y = Array.isArray(pin) ? (py ?? 40) + pin[1] * 24 : (pin ? pin.y : (py ?? 40 + row * 120));
     return { ...d, ...sz, x: r2(x), y: r2(y), col, row };
   });
+  const hasFFOverlap = list => {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) return true;
+    }
+    return false;
+  };
+  if (hasFFOverlap(nodes)) resolveOverlaps(nodes, 10);
   const families = frames.map((fid, i) => {
     const f = I.N.get(fid), kids = nodes.filter(n => I.N.get(n.id).parent === fid);
-    const x = kids.length ? Math.min(...kids.map(k => k.x)) - 16 : 24 + i * 220;
-    const y = kids.length ? Math.min(...kids.map(k => k.y)) - 32 : 24;
-    const maxX = kids.length ? Math.max(...kids.map(k => k.x + k.w)) + 16 : x + 200;
-    const maxY = kids.length ? Math.max(...kids.map(k => k.y + k.h)) + 16 : y + 160;
+    const x = kids.length ? minOf(kids.map(k => k.x), 24) - 16 : 24 + i * 220;
+    const y = kids.length ? minOf(kids.map(k => k.y), 24) - 32 : 24;
+    const maxX = kids.length ? maxOf(kids.map(k => k.x + k.w), x + 200) + 16 : x + 200;
+    const maxY = kids.length ? maxOf(kids.map(k => k.y + k.h), y + 160) + 16 : y + 160;
     return { id: fid, label: yName(f), title: yName(f), shape: 'ed-frame', nodeIds: kids.map(k => k.id), x: r2(x), y: r2(y), w: r2(maxX - x), h: r2(maxY - y) };
   });
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
   families.forEach(f => { byId[f.id] = f; });
+  const clipBox = (n, ux, uy) => {
+    const hw = Math.max(1, n.w / 2), hh = Math.max(1, n.h / 2);
+    const sx = Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : Infinity;
+    const sy = Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : Infinity;
+    const k = Math.min(sx, sy);
+    return [r2(n.x + hw + ux * k), r2(n.y + hh + uy * k)];
+  };
   const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
     const s = byId[e.from], t = byId[e.to];
-    const pts = [[r2(s.x + s.w / 2), r2(s.y + s.h / 2)], [r2(t.x + t.w / 2), r2(t.y + t.h / 2)]];
-    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[1], fs: 'R', ts: 'L', pts, label: Y_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: yEAria(e, s.label, t.label) };
+    const ax = s.x + s.w / 2, ay = s.y + s.h / 2, bx = t.x + t.w / 2, by = t.y + t.h / 2;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const ux = (bx - ax) / len, uy = (by - ay) / len;
+    const pts = s === t ? [[r2(s.x + s.w), r2(ay)], [r2(s.x + s.w + 22), r2(ay)], [r2(s.x + s.w + 22), r2(s.y - 16)], [r2(ax), r2(s.y)]] : [clipBox(s, ux, uy), clipBox(t, -ux, -uy)];
+    const fs = Math.abs(ux) >= Math.abs(uy) ? (ux >= 0 ? 'R' : 'L') : (uy >= 0 ? 'B' : 'T');
+    const ts = fs === 'R' ? 'L' : fs === 'L' ? 'R' : fs === 'B' ? 'T' : 'B';
+    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[pts.length - 1], fs, ts, pts, label: Y_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: yEAria(e, s.label, t.label) };
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   [...nodes, ...families].forEach(b => { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); });
   const bounds = Number.isFinite(x0) ? { x: r2(x0 - 24), y: r2(y0 - 24), w: r2(x1 - x0 + 48), h: r2(y1 - y0 + 48) } : { x: 0, y: 0, w: 420, h: 280 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   return ySnapGeo({
     nodes,
     edges,
@@ -1668,8 +1790,8 @@ SHAPE['sysml2-p4-st'] = {
     if (n.stKind === 'initial' || n.stKind === 'final') return { w: 36, h: 36 };
     if (n.stKind === 'decision') return { w: 52, h: 46 };
     const rows = SYSML2_P4_ARR(n.compRows);
-    const maxLine = Math.max(textW(n.label, 12.5), textW('«state»', 9.5), ...rows.map(r => textW(r, 10)));
-    return { w: Math.max(146, Math.min(264, Math.ceil(maxLine + 28))), h: 46 + (rows.length ? 10 + rows.length * 15 : 0) };
+    const maxLine = Math.max(textW(n.label, 12.5), textW('«state»', 9.5) * 1.2, ...rows.map(r => textW(r, 10) * 1.24));
+    return { w: Math.max(146, Math.min(290, Math.ceil(maxLine + 28))), h: 46 + (rows.length ? 10 + rows.length * 15 : 0) };
   },
   out: (n, d = 0) => (n.stKind === 'initial' || n.stKind === 'final' ? SYSML2_P4_CIRC_OUT(n, d) : n.stKind === 'decision' ? SYSML2_P4_PRIM_DIAMOND.out(n, d) : boxOut(14)(n, d)),
   face: n => [n.y, n.y + n.h],
@@ -2596,7 +2718,10 @@ function SYSML2_P4_SEQ_LAYOUT(model, view, { pos = {} } = {}) {
   const fragSet = new Set(frags);
   const lifelines = shown.filter(id => !fragSet.has(id));
   const down = view.direction === 'down';
-  const P = id => (SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) && Array.isArray(pos[id]) ? pos[id] : null);
+  const P = id => {
+    const raw = SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null;
+    return !raw ? null : Array.isArray(raw) ? raw : [raw.x, raw.y];
+  };
   lifelines.sort((a, b) => {
     const pa = P(a), pb = P(b);
     if (pa && pb && pa[0] !== pb[0]) return pa[0] - pb[0];
@@ -2621,7 +2746,7 @@ function SYSML2_P4_SEQ_LAYOUT(model, view, { pos = {} } = {}) {
   });
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
-  const maxHeadBot = nodes.length ? Math.max(...nodes.map(n => n.y + n.h)) : topY + 48;
+  const maxHeadBot = nodes.length ? maxOf(nodes.map(n => n.y + n.h), topY + 48) : topY + 48;
   const firstMsgY = maxHeadBot + 36;
   const stems = nodes.map(n => ({
     id: n.id, x: r2(n.x + n.w / 2), y1: r2(n.y + n.h), y2: r2(firstMsgY + msgSpanH), tone: n.tone,
@@ -2655,10 +2780,10 @@ function SYSML2_P4_SEQ_LAYOUT(model, view, { pos = {} } = {}) {
     const fn = I.at.get(fid), fp = SYSML2_P4_P(fn);
     const cov = SYSML2_P4_ARR(fp.covers).filter(id => byId[id]).map(id => byId[id]);
     const targets = cov.length ? cov : nodes;
-    const fx = targets.length ? Math.min(...targets.map(n => n.x)) - 14 : 24;
-    const fx2 = targets.length ? Math.max(...targets.map(n => n.x + n.w)) + 14 : 360;
-    const m0 = Math.max(0, SYSML2_P4_NUM(fp.fromMsg, 0));
-    const m1 = Math.max(m0, SYSML2_P4_NUM(fp.toMsg, Math.max(0, edges.length - 1)));
+    const fx = targets.length ? minOf(targets.map(n => n.x), 24) - 14 : 24;
+    const fx2 = targets.length ? maxOf(targets.map(n => n.x + n.w), 360) + 14 : 360;
+    const m0 = Math.round(safeNum(fp.fromMsg, 0, 0, Math.max(0, edges.length)));
+    const m1 = Math.max(m0, Math.round(safeNum(fp.toMsg, Math.max(0, edges.length - 1), m0, Math.max(m0, edges.length))));
     const fy = r2(firstMsgY + m0 * msgStep - 28 - idx * 4);
     const fy2 = r2(firstMsgY + m1 * msgStep + 20 + idx * 4);
     const op = SYSML2_P4_HAS(fp.operator) ? String(fp.operator) : 'loop';
@@ -2807,7 +2932,10 @@ function SYSML2_P4_GRID_LAYOUT(model, view, { pos = {} } = {}) {
   const rowsList = shown.filter(id => I.at.get(id).type !== 'sysml2.ColItem');
   const colsList = shown.filter(id => I.at.get(id).type === 'sysml2.ColItem');
   const down = view.direction === 'down';
-  const P = id => (SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) && Array.isArray(pos[id]) ? pos[id] : null);
+  const P = id => {
+    const raw = SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null;
+    return !raw ? null : Array.isArray(raw) ? raw : [raw.x, raw.y];
+  };
   const ord = (a, b) => {
     const pa = P(a), pb = P(b);
     if (pa && pb) return (pa[1] - pb[1]) || (pa[0] - pb[0]);
@@ -3007,7 +3135,10 @@ function SYSML2_P4_BR_LAYOUT(model, view, { pos = {} } = {}) {
       parentOf.set(e.to, e.from);
     }
   });
-  const P = id => (SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) && Array.isArray(pos[id]) ? pos[id] : null);
+  const P = id => {
+    const raw = SYSML2_P4_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null;
+    return !raw ? null : Array.isArray(raw) ? raw : [raw.x, raw.y];
+  };
   const ord = (a, b) => {
     const pa = P(a), pb = P(b);
     if (pa && pb) return (pa[1] - pb[1]) || (pa[0] - pb[0]);
@@ -3033,7 +3164,8 @@ function SYSML2_P4_BR_LAYOUT(model, view, { pos = {} } = {}) {
     const n = I.at.get(item.id), p = SYSML2_P4_P(n), t = n.type || '';
     const [st, glyph, tok, isDef] = Object.hasOwn(SYSML2_P4_BR_META, t) ? SYSML2_P4_BR_META[t] : ['pkg', 'capability', '--um-cyan', false];
     const pin = P(item.id);
-    const x = r2(baseX + (pin ? pin[0] : item.depth) * indentW);
+    const indent = pin ? Math.max(0, Math.min(12, pin[0])) : item.depth;
+    const x = r2(baseX + indent * indentW);
     const y = r2(baseY + idx * (rowH + rowGap));
     const sub = SYSML2_P4_HAS(p.reqId) ? String(p.reqId) : SYSML2_P4_HAS(p.type) ? `: ${p.type}` : SYSML2_P4_HAS(p.mult) ? `[${p.mult}]` : '';
     const node = {
@@ -3051,8 +3183,8 @@ function SYSML2_P4_BR_LAYOUT(model, view, { pos = {} } = {}) {
   });
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
-  const maxX = nodes.length ? Math.max(...nodes.map(n => n.x + n.w)) : baseX + rowW;
-  const maxY = nodes.length ? Math.max(...nodes.map(n => n.y + n.h)) : baseY + rowH;
+  const maxX = nodes.length ? maxOf(nodes.map(n => n.x + n.w), baseX + rowW) : baseX + rowW;
+  const maxY = nodes.length ? maxOf(nodes.map(n => n.y + n.h), baseY + rowH) : baseY + rowH;
   const frame = { x: 16, y: 16, w: r2(maxX + 16 - 16), h: r2(maxY + 16 - 16), title: labelOr(view.title, 'Model Browser') };
   const bounds = { x: 0, y: 0, w: r2(frame.x + frame.w + 16), h: r2(frame.y + frame.h + 16) };
   const legend = [
@@ -3133,7 +3265,7 @@ const SYSML2_P4_BROWSER = registerDiagramType('sysml2.browser', {
       if (!svg) return;
       const u = SYSML2_P4_CLAMP01(t), reset = u >= 0.999;
       const nodes = (geo && geo.nodes) || [];
-      const maxD = Math.max(1, ...nodes.map(n => n.depth || 0));
+      const maxD = Math.max(1, maxOf(nodes.map(n => n.depth || 0), 1));
       const byId = new Map(nodes.map(n => [n.id, n]));
       svg.querySelectorAll('.node[data-id]').forEach(el => {
         const n = byId.get(el.getAttribute('data-id'));

@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { PRIMITIVES, drawPackGlyph } from '../typed/draw.js';
+import { PRIMITIVES, drawPackGlyph, maxOf, safeNum, safePin, placeEdgeLabel } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- Protocol & Hardware Pack (umlimator/tech) ----------
@@ -434,7 +434,27 @@ function gitLayout(model, view, { pos = {} } = {}) {
   const rawEdges = I.lines.length
     ? I.lines
     : commits.slice(1).map((c, i) => ({ id: `git-${i}`, type: 'tech.Parent', from: commits[i].id, to: c.id }));
-  const edges = rawEdges.filter(e => byId[e.from] && byId[e.to]).map(e => {
+  const segHitsBox = (a, b, r, pad = 3) => {
+    const rx0 = r.x - pad, ry0 = r.y - pad, rx1 = r.x + r.w + pad, ry1 = r.y + r.h + pad;
+    if (Math.max(a[0], b[0]) <= rx0 || Math.min(a[0], b[0]) >= rx1 || Math.max(a[1], b[1]) <= ry0 || Math.min(a[1], b[1]) >= ry1) return false;
+    if (Math.abs(a[0] - b[0]) < 1e-6 || Math.abs(a[1] - b[1]) < 1e-6) return true;
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [P, Q] of [[-dx, a[0] - rx0], [dx, rx1 - a[0]], [-dy, a[1] - ry0], [dy, ry1 - a[1]]]) {
+      const t = Q / P;
+      if (P < 0) { if (t > t0) t0 = t; } else if (t < t1) t1 = t;
+    }
+    return t0 < t1;
+  };
+  const hitsNode = (pts, s, t) => nodes.some(o => o !== s && o !== t && pts.some((_, k) => k > 0 && segHitsBox(pts[k - 1], pts[k], o, 3)));
+  const cubicPts = (ax, ay, c1x, c1y, c2x, c2y, bx, by) => Array.from({ length: 9 }, (_, k) => {
+    const u = k / 8, mu = 1 - u;
+    return [
+      r2(mu * mu * mu * ax + 3 * mu * mu * u * c1x + 3 * mu * u * u * c2x + u * u * u * bx),
+      r2(mu * mu * mu * ay + 3 * mu * mu * u * c1y + 3 * mu * u * u * c2y + u * u * u * by),
+    ];
+  });
+  const edges = rawEdges.filter(e => byId[e.from] && byId[e.to]).map((e, ei) => {
     const s = byId[e.from], t = byId[e.to];
     const rebase = e.type === 'tech.Rebase';
     const merge = e.type === 'tech.Merge';
@@ -446,15 +466,38 @@ function gitLayout(model, view, { pos = {} } = {}) {
     let pts;
     if (!diffLane) {
       pts = [[x0, y0], [x1, y1]];
+      if (hitsNode(pts, s, t)) {
+        for (const off of [28, -28, 44, -44]) {
+          const cand = down
+            ? [[x0, y0], [r2(x0 + off), r2(y0 + 18)], [r2(x1 + off), r2(y1 - 18)], [x1, y1]]
+            : [[x0, y0], [r2(x0 + 18), r2(y0 - off)], [r2(x1 - 18), r2(y1 - off)], [x1, y1]];
+          if (!hitsNode(cand, s, t)) { pts = cand; break; }
+        }
+      }
     } else {
       const c1 = down ? [x0, (y0 + y1) / 2] : [(x0 + x1) / 2, y0];
       const c2 = down ? [x1, (y0 + y1) / 2] : [(x0 + x1) / 2, y1];
-      pts = Array.from({ length: 9 }, (_, k) => {
-        const u = k / 8, mu = 1 - u;
-        const bx = mu * mu * mu * x0 + 3 * mu * mu * u * c1[0] + 3 * mu * u * u * c2[0] + u * u * u * x1;
-        const by = mu * mu * mu * y0 + 3 * mu * mu * u * c1[1] + 3 * mu * u * u * c2[1] + u * u * u * y1;
-        return [r2(bx), r2(by)];
-      });
+      pts = cubicPts(x0, y0, c1[0], c1[1], c2[0], c2[1], x1, y1);
+      if (hitsNode(pts, s, t)) {
+        const cands = down
+          ? [
+            // delayed turn along source rail past intermediate nodes
+            ...(y1 - 68 > y0 + 12 ? [[[x0, y0], ...cubicPts(x0, Math.max(y0, y1 - 74), x0, (Math.max(y0, y1 - 74) + y1) / 2, x1, (Math.max(y0, y1 - 74) + y1) / 2, x1, y1)]] : []),
+            // early turn onto target rail
+            ...(y0 + 68 < y1 - 12 ? [[...cubicPts(x0, y0, x0, (y0 + Math.min(y1, y0 + 74)) / 2, x1, (y0 + Math.min(y1, y0 + 74)) / 2, x1, Math.min(y1, y0 + 74)), [x1, y1]]] : []),
+            [[x0, y0], [r2(x0 + 30 + ei * 8), y0], [r2(x0 + 30 + ei * 8), y1], [x1, y1]],
+          ]
+          : [
+            // delayed turn: stay on source branch rail until close to target commit (ideal for merges)
+            ...(x1 - 68 > x0 + 12 ? [[[x0, y0], ...cubicPts(Math.max(x0, x1 - 74), y0, (Math.max(x0, x1 - 74) + x1) / 2, y0, (Math.max(x0, x1 - 74) + x1) / 2, y1, x1, y1)]] : []),
+            // early turn: branch immediately from source onto target branch rail
+            ...(x0 + 68 < x1 - 12 ? [[...cubicPts(x0, y0, (x0 + Math.min(x1, x0 + 74)) / 2, y0, (x0 + Math.min(x1, x0 + 74)) / 2, y1, Math.min(x1, x0 + 74), y1), [x1, y1]]] : []),
+            // tight elbow just left of target into outer channel
+            [[x0, y0], [r2(Math.max(x0 + 12, tcx - 24)), y0], [r2(Math.max(x0 + 12, tcx - 24)), y1], [x1, y1]],
+          ];
+        const clean = cands.find(c => !hitsNode(c, s, t));
+        if (clean) pts = clean;
+      }
     }
     return {
       ...e,
@@ -474,7 +517,9 @@ function gitLayout(model, view, { pos = {} } = {}) {
   });
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   nodes.forEach(n => { x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y); x1 = Math.max(x1, n.x + n.w); y1 = Math.max(y1, n.y + n.h); });
+  edges.forEach(e => (e.pts || []).forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
   const bounds = nodes.length ? { x: r2(x0 - 80), y: r2(y0 - 32), w: r2(x1 - x0 + 110), h: r2(y1 - y0 + 64) } : { x: 0, y: 0, w: 360, h: 200 };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const geo = {
     nodes,
     edges,
@@ -876,9 +921,14 @@ function packetLayout(model, view, { pos = {} } = {}) {
   const placements = [];
   I.ids.forEach((id, idx) => {
     const n = I.N.get(id), p = T_P(n);
-    const bits = Math.max(1, Math.round(T_NUM(p.bits, 8)));
-    const startBit = p.offset != null && Number.isFinite(p.offset) ? Math.max(0, Math.round(p.offset)) : cursor;
-    cursor = Math.max(cursor, startBit + bits);
+    const bits = Math.round(safeNum(p.bits, 8, 1, 256));
+    let startBit = p.offset != null && Number.isFinite(Number(p.offset)) ? Math.round(safeNum(p.offset, cursor, 0, 2048)) : cursor;
+    const clashes = sb => {
+      const r0 = Math.floor(sb / bitsPerRow), c0 = sb % bitsPerRow, d0 = Math.min(bits, bitsPerRow - c0);
+      return placements.some(pl => pl.row === r0 && c0 < pl.bitCol + pl.drawBits && pl.bitCol < c0 + d0);
+    };
+    while (clashes(startBit) && startBit < 2048) startBit++;
+    cursor = Math.min(2048, Math.max(cursor, startBit + bits));
     const row = Math.floor(startBit / bitsPerRow);
     const bitCol = startBit % bitsPerRow;
     const drawBits = Math.min(bits, bitsPerRow - bitCol);
@@ -886,9 +936,9 @@ function packetLayout(model, view, { pos = {} } = {}) {
     const autoY = down ? padY + bitCol * bitW : padY + row * rowH;
     const w = down ? 116 : drawBits * bitW;
     const h = down ? drawBits * bitW : 44;
-    const pin = pos[id];
-    const x = Array.isArray(pin) ? autoX + (pin[0] || 0) * 18 : pin && Number.isFinite(pin.x) ? pin.x : autoX;
-    const y = Array.isArray(pin) ? autoY + (pin[1] || 0) * 16 : pin && Number.isFinite(pin.y) ? pin.y : autoY;
+    const pin = safePin(pos[id], -200, 200);
+    const x = Array.isArray(pin) ? autoX + pin[0] * 18 : pin ? pin.x : autoX;
+    const y = Array.isArray(pin) ? autoY + pin[1] * 16 : pin ? pin.y : autoY;
     const d = {
       id, label: tName(n), bits, offset: startBit, type: n.type || 'tech.Field', k: 'file', shape: 'tech-bit',
       alt: idx % 2 === 1,
@@ -897,20 +947,50 @@ function packetLayout(model, view, { pos = {} } = {}) {
       aria: `${tNKind(n)} ${tName(n)}, ${bits} bits at offset ${startBit}`,
     };
     nodes.push(d);
-    placements.push({ row, startBit, bits });
+    placements.push({ row, bitCol, drawBits, startBit, bits });
   });
-  const totalRows = Math.max(1, ...placements.map(pl => Math.floor(pl.startBit / bitsPerRow) + 1));
+  const totalRows = Math.max(1, maxOf(placements.map(pl => Math.floor(pl.startBit / bitsPerRow) + 1), 1));
   const byId = idTable();
   nodes.forEach(n => { byId[n.id] = n; });
-  const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
+  const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map((e, ei) => {
     const s = byId[e.from], t = byId[e.to];
-    const pts = [[r2(s.x + s.w / 2), r2(s.y + s.h / 2)], [r2(t.x + t.w / 2), r2(t.y + t.h / 2)]];
-    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[1], fs: 'R', ts: 'L', pts, label: T_HAS(e.label) ? String(e.label).trim() : undefined, end: { from: 'none', to: 'arrow' }, aria: tEAria(e, s.label, t.label) };
+    const lbl = T_HAS(e.label) ? String(e.label).trim() : undefined;
+    let pts, fs, ts;
+    if (!down) {
+      const sTop = Math.abs(s.y - padY) < 4, tTop = Math.abs(t.y - padY) < 4;
+      const lastY = padY + (totalRows - 1) * rowH;
+      const sBot = Math.abs(s.y - lastY) < 4, tBot = Math.abs(t.y - lastY) < 4;
+      const sCx = r2(s.x + s.w / 2), tCx = r2(t.x + t.w / 2);
+      if (sTop && tTop) {
+        const yBus = r2(padY - 38 - (ei % 4) * 18);
+        pts = [[sCx, r2(s.y)], [sCx, yBus], [tCx, yBus], [tCx, r2(t.y)]];
+        fs = 'T'; ts = 'T';
+      } else if (sBot && tBot) {
+        const yBus = r2(padY + totalRows * rowH + 14 + (ei % 4) * 18);
+        pts = [[sCx, r2(s.y + s.h)], [sCx, yBus], [tCx, yBus], [tCx, r2(t.y + t.h)]];
+        fs = 'B'; ts = 'B';
+      } else {
+        const xBus = r2(padX + bitsPerRow * bitW + 22 + (ei % 4) * 18);
+        const sy = r2(s.y + s.h / 2), ty = r2(t.y + t.h / 2);
+        pts = [[r2(s.x + s.w), sy], [xBus, sy], [xBus, ty], [r2(t.x + t.w), ty]];
+        fs = 'R'; ts = 'R';
+      }
+    } else {
+      const sCx = r2(s.x + s.w), sy = r2(s.y + s.h / 2);
+      const tCx = r2(t.x + t.w), ty = r2(t.y + t.h / 2);
+      const xBus = r2(Math.max(sCx, tCx) + 22 + (ei % 4) * 18);
+      pts = [[sCx, sy], [xBus, sy], [xBus, ty], [tCx, ty]];
+      fs = 'R'; ts = 'R';
+    }
+    return { ...e, _id: e.id, s, t, p1: pts[0], p2: pts[pts.length - 1], fs, ts, pts, label: lbl, end: { from: 'none', to: 'arrow' }, aria: tEAria(e, s.label, t.label) };
   });
+  let x0 = 16, y0 = 16;
   let x1 = down ? padX + totalRows * colW + 24 : padX + bitsPerRow * bitW + 24;
   let y1 = down ? padY + bitsPerRow * bitW + 24 : padY + totalRows * rowH + 24;
-  nodes.forEach(n => { x1 = Math.max(x1, n.x + n.w + 24); y1 = Math.max(y1, n.y + n.h + 24); });
-  const bounds = { x: 16, y: 16, w: r2(x1 - 16), h: r2(y1 - 16) };
+  nodes.forEach(n => { x0 = Math.min(x0, n.x - 16); y0 = Math.min(y0, n.y - 16); x1 = Math.max(x1, n.x + n.w + 24); y1 = Math.max(y1, n.y + n.h + 24); });
+  edges.forEach(e => (e.pts || []).forEach(p => { x0 = Math.min(x0, p[0] - 18); y0 = Math.min(y0, p[1] - 18); x1 = Math.max(x1, p[0] + 18); y1 = Math.max(y1, p[1] + 18); }));
+  const bounds = { x: r2(x0), y: r2(y0), w: r2(x1 - x0), h: r2(y1 - y0) };
+  edges.forEach(e => placeEdgeLabel(e, nodes, edges, bounds));
   const geo = {
     nodes,
     edges,
@@ -1044,16 +1124,16 @@ function wavedromLayout(model, view, { pos = {} } = {}) {
   const down = view?.direction === 'down';
   const tickW = 44, laneH = down ? 64 : 48, labelW = 140, padX = 28, padY = 40;
   const sigs = I.ids.map(id => I.N.get(id)).filter(n => n.type !== 'uml.Comment');
-  const maxTicks = Math.max(4, ...sigs.map(s => expandWave(T_P(s).wave || '01').length));
+  const maxTicks = Math.max(4, maxOf(sigs.map(s => expandWave(T_P(s).wave || '01').length), 4));
   const nodes = [];
   const waves = [];
   sigs.forEach((s, idx) => {
     const p = T_P(s), tokens = expandWave(p.wave || 'p..'), data = T_ARR(p.data);
     const autoY = padY + idx * laneH;
-    const pin = pos[s.id];
-    const x = Array.isArray(pin) ? padX + (pin[0] || 0) * 24 : pin && Number.isFinite(pin.x) ? pin.x : padX;
-    const y = Array.isArray(pin) ? r2(autoY + 4 + (pin[1] || 0) * 16) : pin && Number.isFinite(pin.y) ? pin.y : r2(autoY + 4);
-    const waveY = Array.isArray(pin) ? r2(autoY + (pin[1] || 0) * 16) : pin && Number.isFinite(pin.y) ? pin.y - 4 : autoY;
+    const pin = safePin(pos[s.id], -500, 500);
+    const x = Array.isArray(pin) ? padX + pin[0] * 24 : pin ? pin.x : padX;
+    const y = Array.isArray(pin) ? r2(autoY + 4 + pin[1] * 16) : pin ? pin.y : r2(autoY + 4);
+    const waveY = Array.isArray(pin) ? r2(autoY + pin[1] * 16) : pin ? pin.y - 4 : autoY;
     const tone = tTone(p.tone, idx);
     nodes.push({
       id: s.id, label: tName(s), type: s.type || 'tech.Signal', k: 'file', shape: 'tech-card', waveSignal: true, tone,
@@ -1067,8 +1147,8 @@ function wavedromLayout(model, view, { pos = {} } = {}) {
   const edges = I.lines.filter(e => byId[e.from] && byId[e.to]).map(e => {
     const s = byId[e.from], t = byId[e.to], ep = T_P(e);
     const sw = waves.find(w => w.id === s.id), tw = waves.find(w => w.id === t.id);
-    const x1 = r2((sw ? sw.startX : padX + labelW) + T_NUM(ep.fromTick, 1) * tickW);
-    const x2 = r2((tw ? tw.startX : padX + labelW) + T_NUM(ep.toTick, 2) * tickW);
+    const x1 = r2((sw ? sw.startX : padX + labelW) + safeNum(ep.fromTick, 1, 0, maxTicks) * tickW);
+    const x2 = r2((tw ? tw.startX : padX + labelW) + safeNum(ep.toTick, 2, 0, maxTicks) * tickW);
     const y1 = r2(s.y + s.h / 2), y2 = r2(t.y + t.h / 2);
     const midX = r2(Math.max(x1, x2) + (Math.abs(x2 - x1) < 8 ? 22 : 0));
     const pts = Math.abs(x2 - x1) < 8

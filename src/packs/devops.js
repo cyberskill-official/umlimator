@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines, PRIMITIVES, drawPackGlyph, TYPED_SHAPES } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph, TYPED_SHAPES, maxOf } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- DevOps, Mesh, Consensus & Observability Pack (umlimator/devops) ----------
@@ -1356,7 +1356,7 @@ function DEVOPS_blastGeo({ model, view, pos, memo }) {
   const origin = g.nodes.find(n => n.type === 'blast.Origin') || g.nodes[0];
   const cx = origin ? origin.x + origin.w / 2 : g.bounds.x + g.bounds.w / 2;
   const cy = origin ? origin.y + origin.h / 2 : g.bounds.y + g.bounds.h / 2;
-  const maxR = Math.max(120, ...g.nodes.map(n => Math.hypot(n.x + n.w / 2 - cx, n.y + n.h / 2 - cy) + 26));
+  const maxR = Math.max(120, maxOf(g.nodes.map(n => Math.hypot(n.x + n.w / 2 - cx, n.y + n.h / 2 - cy) + 26), 120));
   const rings = [
     { r: Math.round(maxR * 0.36), tok: '--um-rose', label: 'Tier 0' },
     { r: Math.round(maxR * 0.68), tok: '--um-orange', label: 'Tier 1' },
