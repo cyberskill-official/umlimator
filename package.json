@@ -42,7 +42,16 @@
     "./org": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/org.js" },
     "./tech": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/tech.js" },
     "./sci": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/sci.js" },
-    "./sysml2": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/sysml2.js" }
+    "./sysml2": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/sysml2.js" },
+    "./ai": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/ai.js" },
+    "./fin": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/fin.js" },
+    "./cloudext": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/cloudext.js" },
+    "./devops": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/devops.js" },
+    "./proc": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/proc.js" },
+    "./charts2": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/charts2.js" },
+    "./ux": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/ux.js" },
+    "./cs": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/cs.js" },
+    "./hw": { "types": "./lib/umlimator.d.ts", "default": "./lib/packs/hw.js" }
   },
   "files": ["lib/", "LICENSE", "THIRD_PARTY_NOTICES.md", "RELEASE_NOTES.md"],
   "scripts": { "test": "node --test --test-skip-pattern=\"\\(timed\\)\" && node --test --test-concurrency=1 --test-name-pattern=\"\\(timed\\)\"", "build": "node tools/build.mjs", "version:bump": "node tools/bump-version.mjs", "version:check": "node tools/bump-version.mjs --check" },

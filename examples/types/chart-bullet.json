@@ -1,0 +1,65 @@
+{
+ "schemaVersion": 2,
+ "title": "Q4 executive KPI bullet gauges",
+ "root": "bullet",
+ "nodes": [
+  {
+   "id": "arr",
+   "type": "chart.Metric",
+   "label": "Net ARR ($M)",
+   "props": {
+    "actual": 88,
+    "target": 82,
+    "prev": 70,
+    "ranges": [50, 75, 100]
+   }
+  },
+  {
+   "id": "nrr",
+   "type": "chart.Metric",
+   "label": "Net Retention %",
+   "props": {
+    "actual": 116,
+    "target": 120,
+    "prev": 108,
+    "ranges": [95, 115, 130]
+   }
+  },
+  {
+   "id": "slo",
+   "type": "chart.Metric",
+   "label": "Availability %",
+   "props": {
+    "actual": 99.6,
+    "target": 99.5,
+    "prev": 99.1,
+    "ranges": [98, 99.2, 100]
+   }
+  },
+  {
+   "id": "csat",
+   "type": "chart.Metric",
+   "label": "CSAT Score",
+   "props": {
+    "actual": 74,
+    "target": 85,
+    "prev": 68,
+    "ranges": [55, 78, 100]
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "bullet",
+   "title": "Executive KPI scorecard",
+   "diagram": "chart.bullet",
+   "nodeIds": [
+    "arr",
+    "nrr",
+    "slo",
+    "csat"
+   ]
+  }
+ ]
+}

@@ -55,7 +55,7 @@ test('examples/README.md tells the truth about the bench: the layout score reads
 // in tests/cloud.test.mjs), so each legacy file carries the number of its lines that read the showcase, and that number only
 // falls: a new read in a legacy file fails as one in a new file does, and a read moved to tests/fixtures/ lowers it here.
 const ALLOWED = ['tests/showcase.test.mjs', 'tests/gallery.test.mjs', 'tests/types.test.mjs', 'tests/docs.test.mjs',
-  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs'];
+  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs', 'tests/primitives-motion.test.mjs'];
 const LEGACY_READS = {
   'tests/activity.html': 2, 'tests/activity.test.mjs': 4, 'tests/aids.test.mjs': 2, 'tests/apply.test.mjs': 8,
   'tests/blocks.test.mjs': 5, 'tests/bpmn-xml.test.mjs': 1, 'tests/bpmn.html': 2, 'tests/bpmn.test.mjs': 1,

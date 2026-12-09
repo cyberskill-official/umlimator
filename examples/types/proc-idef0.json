@@ -1,0 +1,115 @@
+{
+ "schemaVersion": 2,
+ "title": "CNC machining IDEF0 functional model",
+ "root": "idef0",
+ "nodes": [
+  {
+   "id": "in_stock",
+   "type": "idef0.Input",
+   "label": "Raw Alloy Billet"
+  },
+  {
+   "id": "ctrl_cad",
+   "type": "idef0.Control",
+   "label": "ISO-2768 Tolerance"
+  },
+  {
+   "id": "mech_cnc",
+   "type": "idef0.Mechanism",
+   "label": "5-Axis CNC Mill"
+  },
+  {
+   "id": "a1",
+   "type": "idef0.Function",
+   "label": "Machine Housing",
+   "props": {
+    "nodeNumber": "A1"
+   }
+  },
+  {
+   "id": "ctrl_qa",
+   "type": "idef0.Control",
+   "label": "Inspection Plan"
+  },
+  {
+   "id": "mech_cmm",
+   "type": "idef0.Mechanism",
+   "label": "CMM Probe"
+  },
+  {
+   "id": "a2",
+   "type": "idef0.Function",
+   "label": "Inspect & Certify",
+   "props": {
+    "nodeNumber": "A2"
+   }
+  },
+  {
+   "id": "out_part",
+   "type": "idef0.Output",
+   "label": "Certified Rotor Hub"
+  }
+ ],
+ "edges": [
+  {
+   "id": "id1",
+   "type": "idef0.InputArrow",
+   "from": "in_stock",
+   "to": "a1"
+  },
+  {
+   "id": "id2",
+   "type": "idef0.ControlArrow",
+   "from": "ctrl_cad",
+   "to": "a1"
+  },
+  {
+   "id": "id3",
+   "type": "idef0.MechanismArrow",
+   "from": "mech_cnc",
+   "to": "a1"
+  },
+  {
+   "id": "id4",
+   "type": "idef0.OutputArrow",
+   "from": "a1",
+   "to": "a2",
+   "label": "Machined Blank"
+  },
+  {
+   "id": "id5",
+   "type": "idef0.ControlArrow",
+   "from": "ctrl_qa",
+   "to": "a2"
+  },
+  {
+   "id": "id6",
+   "type": "idef0.MechanismArrow",
+   "from": "mech_cmm",
+   "to": "a2"
+  },
+  {
+   "id": "id7",
+   "type": "idef0.OutputArrow",
+   "from": "a2",
+   "to": "out_part"
+  }
+ ],
+ "views": [
+  {
+   "id": "idef0",
+   "title": "CNC machining IDEF0 ICOM",
+   "diagram": "proc.idef0",
+   "nodeIds": [
+    "in_stock",
+    "ctrl_cad",
+    "mech_cnc",
+    "a1",
+    "ctrl_qa",
+    "mech_cmm",
+    "a2",
+    "out_part"
+   ]
+  }
+ ]
+}

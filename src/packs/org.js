@@ -18,8 +18,13 @@ const O_HAS = x => x != null && String(x).trim() !== '';
 const O_P = x => (O_OBJ(x && x.props) ? x.props : {});
 const oName = elName;
 const oPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
-const oNKind = n => (n && n.type ? kindWord(n.type) : 'Element');
-const oEKind = e => (e && e.type ? kindWord(e.type) : 'Line');
+const oNKind = n => (n && typeof n.type === 'string' && n.type.includes('.') ? kindWord(n.type) : 'Element');
+const oEKind = e => (e && typeof e.type === 'string' && e.type.includes('.') ? kindWord(e.type) : 'Line');
+const ORG_P4_eAria = (e, untypedL, sL, tL) => {
+  const k = e && typeof e.type === 'string' && e.type.includes('.') ? kindWord(e.type) : untypedL;
+  const lbl = e && typeof e.label === 'string' && e.label.trim() ? ` ${e.label.trim()}` : '';
+  return `${k}${lbl} from ${sL} to ${tL}`;
+};
 const oEAria = (e, sL, tL) => {
   const lbl = e && typeof e.label === 'string' && e.label.trim() ? ` ${e.label.trim()}` : '';
   return `${oEKind(e)}${lbl} from ${sL} to ${tL}`;
@@ -454,6 +459,7 @@ function orgChartValidate(model, view) {
 const ORG_CHART = registerDiagramType('org.chart', {
   title: 'org chart',
   pack: 'org',
+  untypedLine: 'Line',
   elements: [
     { type: 'org.Person', label: 'Person' },
     { type: 'org.Role', label: 'Role' },
@@ -474,6 +480,10 @@ const ORG_CHART = registerDiagramType('org.chart', {
   layout: orgChartLayout,
   validate: orgChartValidate,
   rules: ORG_CHART_RULES,
+  word: (model, id) => {
+    const n = oIndex(model, null).N.get(id);
+    return n ? oNKind(n) : null;
+  },
   describe: (model, viewId) => {
     const V = oView(model, viewId);
     if (!V) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
@@ -698,12 +708,17 @@ function orgTreeValidate(model, view) {
 const ORG_TREE = registerDiagramType('org.tree', {
   title: 'N-ary balanced tree',
   pack: 'org',
+  untypedLine: 'Line',
   elements: [{ type: 'org.Node', label: 'Node' }, { type: 'uml.Comment', label: 'Comment' }],
   lines: [{ type: 'org.Branch', label: 'Branch' }, { type: 'uml.CommentLink', label: 'Comment link' }],
   props: { 'org.Node': [{ key: 'subtitle', label: 'Subtitle', kind: 'text' }] },
   layout: { run: orgTreeLayout, rank: false },
   validate: orgTreeValidate,
   rules: TREE_RULES,
+  word: (model, id) => {
+    const n = oIndex(model, null).N.get(id);
+    return n ? oNKind(n) : null;
+  },
   describe: (model, viewId) => {
     const V = oView(model, viewId);
     if (!V) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
@@ -867,6 +882,7 @@ function orgNestedValidate(model, view) {
 const ORG_NESTED = registerDiagramType('org.nested', {
   title: 'nested concentric scopes',
   pack: 'org',
+  untypedLine: 'Line',
   elements: [
     { type: 'org.Scope', label: 'Scope' },
     { type: 'org.Member', label: 'Member' },
@@ -877,6 +893,10 @@ const ORG_NESTED = registerDiagramType('org.nested', {
   layout: { run: orgNestedLayout, rank: false },
   validate: orgNestedValidate,
   rules: NESTED_RULES,
+  word: (model, id) => {
+    const n = oIndex(model, null).N.get(id);
+    return n ? oNKind(n) : null;
+  },
   describe: (model, viewId) => {
     const V = oView(model, viewId);
     if (!V) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
@@ -898,4 +918,458 @@ const ORG_NESTED = registerDiagramType('org.nested', {
   edits: makeOrgEdits('org.Member', 'org.Link'),
 });
 
-export { ORG_CHART, ORG_TREE, ORG_NESTED };
+/* ============================================================================
+   Phase 4 Extensions (prefix ORG_P4_ / orgP4_):
+   4. ed.concept-map  — Novak Concept Map (Labeled Proposition Graph)
+   5. ed.argument-map — Toulmin Argument / Claim-Evidence Map
+   ============================================================================ */
+const ORG_P4_CONCEPT_RULES = {
+  'concept-linking-phrase': 'Novak concept map propositions should carry a linking phrase label',
+  'concept-focus': 'a concept map should contain at least 2 concepts',
+};
+const ORG_P4_ARG_RULES = {
+  'argument-cycle': 'argument support and objection chains must not form a cycle',
+  'argument-evidence': 'a claim should be supported by at least one reason or evidence node',
+};
+
+const ORG_P4_FOLDED = PRIMITIVES.foldedDoc({ fold: 12 });
+const ORG_P4_CLAIM_CHAMFER = PRIMITIVES.chamferRect({ ch: 10, corners: 'all' });
+
+const ORG_P4_SHAPES = {
+  'org-p4-concept': {
+    size: n => ({
+      w: Math.max(128, Math.min(230, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 9.5)) + (n.focus ? 42 : 34)))),
+      h: n.sub ? 50 : 38,
+    }),
+    out: (n, d = 0) => ORG_STADIUM.out(n, d),
+    face: n => ORG_STADIUM.face(n),
+    inset: (n, side, t) => ORG_STADIUM.inset(n, side, t),
+    draw(n) {
+      const tone = n.tone || 'var(--um-cyan)';
+      const bg = `color-mix(in srgb, ${tone} ${n.focus ? 18 : 11}%, var(--um-panel))`;
+      const dOut = ORG_STADIUM.out(n, 0);
+      const cx = r2(n.x + n.w / 2);
+      const innerRing = n.focus
+        ? `<path d="${ORG_STADIUM.out({ x: n.x + 3.5, y: n.y + 3.5, w: Math.max(8, n.w - 7), h: Math.max(8, n.h - 7) }, 0)}" class="n-det n-accent" fill="none" stroke="${tone}" stroke-width="1.3"/>`
+        : `<circle cx="${r2(n.x + 14)}" cy="${r2(n.y + n.h / 2)}" r="3.5" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+      const sub = n.sub
+        ? `<text x="${cx}" y="${r2(n.y + 37)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.sub, 9.5, n.w - 28))}</text>`
+        : '';
+      return `<g class="node org-p4-concept" data-id="${esc(n.id)}" data-shape="org-p4-concept" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+        + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="${n.focus ? '2' : '1.5'}"/>`
+        + innerRing
+        + `<text x="${cx}" y="${r2(n.y + (n.sub ? 21 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:${n.focus ? 700 : 600} 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 34))}</text>`
+        + sub + `</g>`;
+    },
+  },
+  'org-p4-argument': {
+    size: n => ({
+      w: Math.max(152, Math.min(256, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 9.5)) + 44))),
+      h: n.sub ? 56 : 42,
+    }),
+    out: (n, d = 0) => {
+      if (n.argKind === 'claim') return ORG_P4_CLAIM_CHAMFER.out(n, d);
+      if (n.argKind === 'evidence') return ORG_P4_FOLDED.out(n, d);
+      return boxOut(8)(n, d);
+    },
+    face: n => [n.y, n.y + n.h],
+    inset: (n, side, t) => {
+      if (n.argKind === 'claim') return ORG_P4_CLAIM_CHAMFER.inset(n, side, t);
+      if (n.argKind === 'evidence') return ORG_P4_FOLDED.inset(n, side, t);
+      return 0;
+    },
+    draw(n) {
+      const tone = n.tone || 'var(--um-cyan)';
+      const bg = `color-mix(in srgb, ${tone} 12%, var(--um-panel))`;
+      const dOut = ORG_P4_SHAPES['org-p4-argument'].out(n, 0);
+      const isObj = n.argKind === 'objection';
+      const isEv = n.argKind === 'evidence';
+      const cx = r2(n.x + n.w / 2);
+      let accent = '';
+      if (isEv) {
+        accent = ORG_P4_FOLDED.det(n, tone, bg);
+      } else {
+        const badgeTxt = n.argKind === 'claim' ? 'CLAIM' : isObj ? '-' : '+';
+        const bw = n.argKind === 'claim' ? 38 : 16;
+        accent = `<rect x="${r2(n.x + 8)}" y="${r2(n.y + 6)}" width="${bw}" height="14" rx="7" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+          + `<text x="${r2(n.x + 8 + bw / 2)}" y="${r2(n.y + 16)}" text-anchor="middle" fill="var(--um-panel)" style="font:700 8.5px var(--um-mono, monospace)">${badgeTxt}</text>`;
+      }
+      const tx = isEv ? cx : r2(n.x + (n.argKind === 'claim' ? 52 : 30));
+      const anchor = isEv ? 'middle' : 'start';
+      const maxTw = isEv ? n.w - 28 : n.w - (n.argKind === 'claim' ? 60 : 38);
+      const sub = n.sub
+        ? `<text x="${tx}" y="${r2(n.y + 42)}" text-anchor="${anchor}" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.sub, 9.5, maxTw))}</text>`
+        : '';
+      return `<g class="node org-p4-argument" data-id="${esc(n.id)}" data-shape="org-p4-argument" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
+        + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="${n.argKind === 'claim' ? '2' : '1.5'}"${isObj ? ' stroke-dasharray="5 3"' : ''}/>`
+        + accent
+        + `<text x="${tx}" y="${r2(n.y + (n.sub ? 22 : n.h / 2 + 4))}" text-anchor="${anchor}" class="n-label" fill="var(--um-text)" style="font:${n.argKind === 'claim' ? 700 : 600} 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, maxTw))}</text>`
+        + sub + `</g>`;
+    },
+  },
+};
+for (const [k, S] of Object.entries(ORG_P4_SHAPES)) {
+  S.ports = (n, side, c = 1) => portsOn(S, n, side, c);
+  SHAPE[k] = S;
+}
+
+function orgP4_conceptLayout({ model, view, pos, memo }) {
+  const I = oIndex(model, view);
+  const P = id => (O_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [0, 0]);
+  const nodes = I.ids.map((id, i) => {
+    const n = I.N.get(id), p = O_P(n);
+    const focus = n.type === 'ed.FocusQuestion' || p.focus === true;
+    const tone = focus ? 'var(--um-violet)' : oTone(p.tone, i);
+    const kind = n.type && String(n.type).includes('.') ? oNKind(n) : 'Concept';
+    const d = {
+      id,
+      label: oName(n),
+      sub: O_HAS(p.domain) ? String(p.domain) : O_HAS(p.question) ? String(p.question) : undefined,
+      focus,
+      type: n.type || 'ed.Concept',
+      k: 'file',
+      shape: 'org-p4-concept',
+      tone,
+      col: P(id)[0],
+      row: P(id)[1],
+      aria: `${kind} ${oName(n)}${focus ? ', focus concept' : ''}`,
+    };
+    return { ...d, ...SHAPE['org-p4-concept'].size(d) };
+  });
+  const edges = I.lines.map(e => {
+    const cross = e.type === 'ed.CrossLink' || O_P(e).crossLink === true;
+    const isComment = e.type === 'uml.CommentLink';
+    const sL = oName(I.N.get(e.from) || { id: e.from });
+    const tL = oName(I.N.get(e.to) || { id: e.to });
+    const lbl = O_HAS(e.label) ? String(e.label).trim() : undefined;
+    return {
+      id: e.id,
+      _id: e.id,
+      type: e.type || 'ed.Proposition',
+      from: e.from,
+      to: e.to,
+      label: lbl,
+      style: cross ? 'dashed' : e.style,
+      end: isComment ? { from: 'none', to: 'none', dashed: true } : cross ? { from: 'none', to: 'arrow', dashed: true } : { from: 'none', to: 'arrow' },
+      aria: ORG_P4_eAria(e, 'Proposition', sL, tL),
+    };
+  });
+  const g = layoutTyped({
+    nodes,
+    edges,
+    direction: view.direction === 'right' ? 'right' : 'down',
+    gap: 54,
+    rgap: 72,
+    labelGaps: true,
+    repair: false,
+    reroute: false,
+  }, memo);
+  const out = {
+    ...g,
+    groups: [],
+    order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)],
+    slots: g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) })),
+    legend: [
+      oLegend('Focus / Concept', 'Novak concept capsule', '<rect x="3" y="3" width="22" height="10" rx="5" fill="var(--um-violet-f)" stroke="var(--um-violet)"/>'),
+      oLegend('Proposition', 'labeled linking phrase', '<path d="M2 8H24M19 4L25 8L19 12" fill="none" stroke="var(--um-muted)" stroke-width="1.5"/>'),
+      oLegend('Cross-link', 'cross-domain proposition', '<path d="M2 8H24M19 4L25 8L19 12" fill="none" stroke="var(--um-violet)" stroke-dasharray="3 2" stroke-width="1.5"/>'),
+    ],
+  };
+  return oSnapGeo(out, oGrid(model, view));
+}
+
+function orgP4_conceptValidate(model, view) {
+  const out = [], I = oIndex(model, view);
+  if (I.ids.length < 2) {
+    out.push({ level: 'warning', rule: 'concept-focus', path: 'view.nodeIds', ids: I.ids, message: `concept-focus: concept map has ${I.ids.length} concept(s); 2+ recommended` });
+  }
+  I.lines.forEach(e => {
+    if (e.type !== 'uml.CommentLink' && !O_HAS(e.label)) {
+      out.push({ level: 'warning', rule: 'concept-linking-phrase', path: I.path.get(e.id) || 'edge', ids: [e.id], message: `concept-linking-phrase: edge ${e.id} lacks a linking phrase label` });
+    }
+  });
+  return out;
+}
+
+const ORG_P4_CONCEPT_MAP = registerDiagramType('ed.concept-map', {
+  title: 'Novak concept map',
+  pack: 'org',
+  untyped: 'Concept',
+  untypedLine: 'Proposition',
+  elements: [
+    { type: 'ed.FocusQuestion', label: 'Focus concept' },
+    { type: 'ed.Concept', label: 'Concept' },
+    { type: 'ed.Note', label: 'Note' },
+    { type: 'uml.Comment', label: 'Comment' },
+  ],
+  lines: [
+    { type: 'ed.Proposition', label: 'Proposition' },
+    { type: 'ed.CrossLink', label: 'Cross-link' },
+    { type: 'uml.CommentLink', label: 'Comment link' },
+  ],
+  props: {
+    'ed.FocusQuestion': [{ key: 'domain', label: 'Domain', kind: 'text' }, { key: 'question', label: 'Focus question', kind: 'text' }],
+    'ed.Concept': [{ key: 'domain', label: 'Domain', kind: 'text' }, { key: 'focus', label: 'Focus', kind: 'bool' }],
+  },
+  layout: orgP4_conceptLayout,
+  validate: orgP4_conceptValidate,
+  rules: ORG_P4_CONCEPT_RULES,
+  word: (model, id) => {
+    const n = oIndex(model, null).N.get(id);
+    return n ? (n.type && String(n.type).includes('.') ? oNKind(n) : 'Concept') : null;
+  },
+  rows: (model, view, id) => {
+    const n = oIndex(model, oView(model, view)).N.get(id);
+    if (!n) return [];
+    const p = O_P(n);
+    return [p.domain ? `Domain: ${p.domain}` : '', p.question ? `Focus: ${p.question}` : ''].filter(Boolean);
+  },
+  text: (model, view, id) => {
+    const I = oIndex(model, oView(model, view));
+    const e = I.E.get(id);
+    return e ? `${oName(I.N.get(e.from) || { id: e.from })} ${O_HAS(e.label) ? e.label : '->'} ${oName(I.N.get(e.to) || { id: e.to })}` : '';
+  },
+  describe: (model, viewId) => {
+    const V = oView(model, viewId);
+    if (!V) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
+    const I = oIndex(model, V);
+    return [
+      `${labelOr(V.title, V.id)}: a Novak concept map of ${oPlural(I.ids.length, 'concept')} and ${oPlural(I.lines.length, 'proposition')}.`,
+      ...I.ids.map(id => {
+        const n = I.N.get(id);
+        return `${oName(n)} (${(n.type && String(n.type).includes('.') ? oNKind(n) : 'Concept').toLowerCase()}).`;
+      }),
+    ].join('\n');
+  },
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return orgM_enter(svg, opts, 440); },
+    interact: orgM_focusInteract,
+    scrub(svg, geo, t) { orgM_depthScrub(svg, geo, t, false); },
+    story(model, viewId) {
+      const V = oView(model, viewId);
+      if (!V) return null;
+      const I = oIndex(model, V);
+      if (!I.ids.length) return null;
+      return [{
+        id: `concept-${V.id}`,
+        title: `${labelOr(V.title, V.id)}: propositions`,
+        steps: I.lines.length
+          ? I.lines.map((e, idx) => ({
+            view: V.id,
+            select: e.from,
+            highlight: [e.from, e.to, e.id],
+            tour: [e.from, e.to],
+            caption: `${idx + 1}. ${oName(I.N.get(e.from) || { id: e.from })} ${O_HAS(e.label) ? e.label : 'relates to'} ${oName(I.N.get(e.to) || { id: e.to })}.`,
+            duration: 950,
+          }))
+          : I.ids.map((id, idx) => ({ view: V.id, select: id, highlight: [id], caption: `${idx + 1}. ${oName(I.N.get(id))}.`, duration: 850 })),
+      }];
+    },
+  },
+  edits: makeOrgEdits('ed.Concept', 'ed.Proposition'),
+});
+
+function orgP4_argumentLayout({ model, view, pos, memo }) {
+  const I = oIndex(model, view);
+  const P = id => (O_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [0, 0]);
+  const nodes = I.ids.map((id, i) => {
+    const n = I.N.get(id), p = O_P(n);
+    const t = String(n.type || '');
+    const argKind = t === 'ed.Claim' ? 'claim'
+      : (t === 'ed.Objection' || t === 'ed.Rebuttal' || p.stance === 'against' || p.stance === '-') ? 'objection'
+        : t === 'ed.Evidence' ? 'evidence'
+          : 'reason';
+    const tone = argKind === 'claim' ? 'var(--um-violet)'
+      : argKind === 'objection' ? 'var(--um-rose)'
+        : argKind === 'evidence' ? 'var(--um-cyan)'
+          : p.tone ? oTone(p.tone, i) : 'var(--um-green)';
+    const kind = n.type && String(n.type).includes('.') ? oNKind(n) : 'Claim';
+    const sub = O_HAS(p.source) ? String(p.source) : O_HAS(p.citation) ? String(p.citation) : O_HAS(p.warrant) ? String(p.warrant) : undefined;
+    const d = {
+      id,
+      label: oName(n),
+      sub,
+      argKind,
+      type: n.type || 'ed.Claim',
+      k: 'file',
+      shape: 'org-p4-argument',
+      tone,
+      col: P(id)[0],
+      row: P(id)[1],
+      aria: `${kind} ${oName(n)}${argKind === 'objection' ? ', objection' : argKind === 'reason' ? ', supporting reason' : ''}`,
+    };
+    return { ...d, ...SHAPE['org-p4-argument'].size(d) };
+  });
+  const edges = I.lines.map(e => {
+    const t = String(e.type || '');
+    const isObj = t === 'ed.Objects' || t === 'ed.Rebuts' || O_P(e).stance === '-';
+    const isSup = t === 'ed.Supports' || O_P(e).stance === '+';
+    const isCite = t === 'ed.Cites';
+    const isComment = t === 'uml.CommentLink';
+    const sL = oName(I.N.get(e.from) || { id: e.from });
+    const tL = oName(I.N.get(e.to) || { id: e.to });
+    const lbl = O_HAS(e.label) ? String(e.label).trim() : isObj ? '-' : isSup ? '+' : isCite ? 'cites' : undefined;
+    return {
+      id: e.id,
+      _id: e.id,
+      type: e.type || 'ed.Supports',
+      from: e.from,
+      to: e.to,
+      label: lbl,
+      style: isObj ? 'security' : isSup ? 'added' : e.style,
+      end: isComment ? { from: 'none', to: 'none', dashed: true } : isObj ? { from: 'none', to: 'arrow', dashed: true } : isCite ? { from: 'none', to: 'open', dashed: 'dot' } : { from: 'none', to: 'arrow' },
+      aria: ORG_P4_eAria(e, 'Support', sL, tL),
+    };
+  });
+  const g = layoutTyped({
+    nodes,
+    edges,
+    direction: view.direction === 'right' ? 'right' : 'down',
+    gap: 50,
+    rgap: 66,
+    labelGaps: true,
+    repair: false,
+    reroute: false,
+  }, memo);
+  const out = {
+    ...g,
+    groups: [],
+    order: [...g.nodes.map(n => n.id), ...g.edges.map(e => e.id)],
+    slots: g.nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) })),
+    legend: [
+      oLegend('Claim', 'central thesis', '<rect x="3" y="3" width="22" height="10" rx="2" fill="var(--um-violet-f)" stroke="var(--um-violet)" stroke-width="1.8"/>'),
+      oLegend('Reason (+)', 'supporting premise', '<rect x="3" y="3" width="22" height="10" rx="3" fill="var(--um-green-f)" stroke="var(--um-green)"/>'),
+      oLegend('Objection (-)', 'rebuttal or counter-claim', '<rect x="3" y="3" width="22" height="10" rx="3" fill="var(--um-rose-f)" stroke="var(--um-rose)" stroke-dasharray="3 2"/>'),
+      oLegend('Evidence', 'citation or backing', '<path d="M5 2h13l4 4v8H5z" fill="var(--um-cyan-f)" stroke="var(--um-cyan)"/>'),
+    ],
+  };
+  return oSnapGeo(out, oGrid(model, view));
+}
+
+function orgP4_argumentValidate(model, view) {
+  const out = [], I = oIndex(model, view);
+  const adj = new Map();
+  const supported = new Set();
+  I.lines.forEach(e => {
+    if (e.type !== 'uml.CommentLink') {
+      if (!adj.has(e.from)) adj.set(e.from, []);
+      adj.get(e.from).push([e.to, e]);
+      supported.add(e.to);
+      supported.add(e.from);
+    }
+  });
+  const st = new Map();
+  for (const id of I.ids) {
+    if (st.has(id)) continue;
+    const stack = [[id, 0]];
+    st.set(id, 1);
+    while (stack.length) {
+      const top = stack[stack.length - 1], list = adj.get(top[0]) || [];
+      if (top[1] >= list.length) { st.set(top[0], 2); stack.pop(); continue; }
+      const [nxt, e] = list[top[1]++];
+      if (st.get(nxt) === 1) {
+        out.push({ level: 'error', rule: 'argument-cycle', path: I.path.get(e.id) || 'edge', ids: [e.id, top[0], nxt], message: `argument-cycle: circular reasoning detected at ${oName(I.N.get(nxt))}` });
+      } else if (!st.has(nxt)) {
+        st.set(nxt, 1);
+        stack.push([nxt, 0]);
+      }
+    }
+  }
+  const claims = I.ids.filter(id => I.N.get(id).type === 'ed.Claim');
+  if (claims.length && I.lines.length) {
+    claims.forEach(id => {
+      if (!supported.has(id)) {
+        out.push({ level: 'warning', rule: 'argument-evidence', path: I.path.get(id) || 'node', ids: [id], message: `argument-evidence: claim ${oName(I.N.get(id))} has no supporting reason or evidence` });
+      }
+    });
+  }
+  return out;
+}
+
+const ORG_P4_ARGUMENT_MAP = registerDiagramType('ed.argument-map', {
+  title: 'Toulmin argument map',
+  pack: 'org',
+  untyped: 'Claim',
+  untypedLine: 'Support',
+  elements: [
+    { type: 'ed.Claim', label: 'Claim' },
+    { type: 'ed.Reason', label: 'Reason (+)' },
+    { type: 'ed.Objection', label: 'Objection (-)' },
+    { type: 'ed.Rebuttal', label: 'Rebuttal (-)' },
+    { type: 'ed.Evidence', label: 'Evidence' },
+    { type: 'uml.Comment', label: 'Comment' },
+  ],
+  lines: [
+    { type: 'ed.Supports', label: 'Supports (+)' },
+    { type: 'ed.Objects', label: 'Objects (-)' },
+    { type: 'ed.Rebuts', label: 'Rebuts (-)' },
+    { type: 'ed.Cites', label: 'Cites' },
+    { type: 'uml.CommentLink', label: 'Comment link' },
+  ],
+  props: {
+    'ed.Claim': [{ key: 'warrant', label: 'Warrant', kind: 'text' }],
+    'ed.Evidence': [{ key: 'source', label: 'Source / citation', kind: 'text' }],
+    'ed.Reason': [{ key: 'warrant', label: 'Warrant', kind: 'text' }],
+  },
+  layout: orgP4_argumentLayout,
+  validate: orgP4_argumentValidate,
+  rules: ORG_P4_ARG_RULES,
+  word: (model, id) => {
+    const n = oIndex(model, null).N.get(id);
+    return n ? (n.type && String(n.type).includes('.') ? oNKind(n) : 'Claim') : null;
+  },
+  rows: (model, view, id) => {
+    const n = oIndex(model, oView(model, view)).N.get(id);
+    if (!n) return [];
+    const p = O_P(n);
+    return [p.warrant ? `Warrant: ${p.warrant}` : '', p.source ? `Source: ${p.source}` : '', p.citation ? `Citation: ${p.citation}` : ''].filter(Boolean);
+  },
+  text: (model, view, id) => {
+    const I = oIndex(model, oView(model, view));
+    const e = I.E.get(id);
+    return e ? `${oName(I.N.get(e.from) || { id: e.from })} -> ${oName(I.N.get(e.to) || { id: e.to })}` : '';
+  },
+  describe: (model, viewId) => {
+    const V = oView(model, viewId);
+    if (!V) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
+    const I = oIndex(model, V);
+    return [
+      `${labelOr(V.title, V.id)}: an argument map of ${oPlural(I.ids.length, 'statement')} and ${oPlural(I.lines.length, 'relation')}.`,
+      ...I.ids.map(id => {
+        const n = I.N.get(id);
+        return `${oName(n)} (${(n.type && String(n.type).includes('.') ? oNKind(n) : 'Claim').toLowerCase()}).`;
+      }),
+    ].join('\n');
+  },
+  motion: {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) { return orgM_enter(svg, opts, 440); },
+    interact: orgM_focusInteract,
+    scrub(svg, geo, t) { orgM_depthScrub(svg, geo, t, false); },
+    story(model, viewId) {
+      const V = oView(model, viewId);
+      if (!V) return null;
+      const I = oIndex(model, V);
+      if (!I.ids.length) return null;
+      return [{
+        id: `argument-${V.id}`,
+        title: `${labelOr(V.title, V.id)}: argument chain`,
+        steps: I.ids.map((id, idx) => {
+          const n = I.N.get(id);
+          const k = n.type && String(n.type).includes('.') ? oNKind(n) : 'Claim';
+          return {
+            view: V.id,
+            select: id,
+            highlight: [id],
+            caption: `${idx + 1}. ${k}: ${oName(n)}.`,
+            duration: 900,
+          };
+        }),
+      }];
+    },
+  },
+  edits: makeOrgEdits('ed.Reason', 'ed.Supports'),
+});
+
+export { ORG_CHART, ORG_TREE, ORG_NESTED, ORG_P4_CONCEPT_MAP, ORG_P4_ARGUMENT_MAP };

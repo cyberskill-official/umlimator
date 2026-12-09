@@ -1,0 +1,115 @@
+{
+ "schemaVersion": 2,
+ "title": "Attack tree (AND / OR threat decomposition)",
+ "root": "attack-tree",
+ "nodes": [
+  {
+   "id": "goal",
+   "type": "sec.ThreatGoal",
+   "label": "Exfiltrate Customer PII",
+   "props": {
+    "likelihood": "high"
+   }
+  },
+  {
+   "id": "or1",
+   "type": "sec.OrGate",
+   "label": "Gain DB Access"
+  },
+  {
+   "id": "and1",
+   "type": "sec.AndGate",
+   "label": "Abuse Admin Session"
+  },
+  {
+   "id": "s1",
+   "type": "sec.AttackStep",
+   "label": "SQL Injection on Search",
+   "props": {
+    "likelihood": "medium",
+    "cost": "2k",
+    "feasible": true
+   }
+  },
+  {
+   "id": "s2",
+   "type": "sec.AttackStep",
+   "label": "Phish Ops Engineer",
+   "props": {
+    "likelihood": "high",
+    "cost": "1k",
+    "feasible": true
+   }
+  },
+  {
+   "id": "s3",
+   "type": "sec.AttackStep",
+   "label": "Bypass Hardware MFA",
+   "props": {
+    "likelihood": "low",
+    "cost": "25k",
+    "feasible": false
+   }
+  },
+  {
+   "id": "c1",
+   "type": "sec.Countermeasure",
+   "label": "Parameterized Queries + WAF"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sec.Decomposes",
+   "from": "goal",
+   "to": "or1"
+  },
+  {
+   "id": "e2",
+   "type": "sec.Decomposes",
+   "from": "or1",
+   "to": "s1"
+  },
+  {
+   "id": "e3",
+   "type": "sec.Decomposes",
+   "from": "or1",
+   "to": "and1"
+  },
+  {
+   "id": "e4",
+   "type": "sec.Requires",
+   "from": "and1",
+   "to": "s2"
+  },
+  {
+   "id": "e5",
+   "type": "sec.Requires",
+   "from": "and1",
+   "to": "s3"
+  },
+  {
+   "id": "e6",
+   "type": "sec.Mitigates",
+   "from": "c1",
+   "to": "s1",
+   "label": "blocks"
+  }
+ ],
+ "views": [
+  {
+   "id": "attack-tree",
+   "title": "Attack tree (AND / OR threat decomposition)",
+   "diagram": "sec.attack-tree",
+   "nodeIds": [
+    "goal",
+    "or1",
+    "and1",
+    "s1",
+    "s2",
+    "s3",
+    "c1"
+   ]
+  }
+ ]
+}

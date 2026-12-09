@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 2,
+ "title": "Platform Now / Next / Later Roadmap",
+ "root": "roadmap",
+ "nodes": [
+  { "id": "t_core", "type": "strat.Theme", "label": "Core Engine", "props": { "tone": "cyan" } },
+  { "id": "t_collab", "type": "strat.Theme", "label": "Collaboration", "props": { "tone": "violet" } },
+  { "id": "i1", "type": "strat.Initiative", "label": "SVG Export API", "parent": "t_core", "props": { "horizon": "Now", "status": "In Progress" } },
+  { "id": "i2", "type": "strat.Initiative", "label": "Pack Registry v2", "parent": "t_core", "props": { "horizon": "Next", "status": "Planned" } },
+  { "id": "i3", "type": "strat.Milestone", "label": "GA v4.0", "parent": "t_core", "props": { "horizon": "Later", "status": "Target" } },
+  { "id": "i4", "type": "strat.Initiative", "label": "Live Review Comments", "parent": "t_collab", "props": { "horizon": "Now", "status": "Beta" } },
+  { "id": "i5", "type": "strat.Initiative", "label": "PR Diff Overlays", "parent": "t_collab", "props": { "horizon": "Next", "status": "Scoping" } },
+  { "id": "i6", "type": "strat.Initiative", "label": "Org Atlas Sync", "parent": "t_collab", "props": { "horizon": "Later", "status": "Discovery" } }
+ ],
+ "edges": [
+  { "id": "d1", "type": "strat.Dependency", "from": "i1", "to": "i2" },
+  { "id": "d2", "type": "strat.Dependency", "from": "i2", "to": "i3" },
+  { "id": "d3", "type": "strat.Dependency", "from": "i4", "to": "i5" },
+  { "id": "d4", "type": "strat.Dependency", "from": "i5", "to": "i6" }
+ ],
+ "views": [
+  {
+   "id": "roadmap",
+   "title": "Now / Next / Later Product Roadmap",
+   "diagram": "strat.roadmap",
+   "nodeIds": ["t_core", "t_collab", "i1", "i2", "i3", "i4", "i5", "i6"]
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "schemaVersion": 2,
+ "title": "Net Revenue Retention Driver Tree",
+ "root": "driver-tree",
+ "nodes": [
+  { "id": "nrr", "type": "strat.Kpi", "label": "Net ARR", "props": { "value": "$12.4M", "delta": "+18%", "operator": "+" } },
+  { "id": "new_arr", "type": "strat.Driver", "label": "New Logo ARR", "props": { "value": "$3.8M", "delta": "+22%", "operator": "×" } },
+  { "id": "exp_arr", "type": "strat.Driver", "label": "Expansion ARR", "props": { "value": "$8.6M", "delta": "+15%", "operator": "×" } },
+  { "id": "leads", "type": "strat.Lever", "label": "Qualified Leads", "props": { "value": "4,200", "delta": "+12%" } },
+  { "id": "win_rate", "type": "strat.Lever", "label": "Win Rate", "props": { "value": "24%", "delta": "+3pp" } },
+  { "id": "seats", "type": "strat.Lever", "label": "Seat Growth", "props": { "value": "1.35x", "delta": "+9%" } },
+  { "id": "retain", "type": "strat.Lever", "label": "Gross Retention", "props": { "value": "94%", "delta": "+2pp" } }
+ ],
+ "edges": [
+  { "id": "e1", "type": "strat.Formula", "from": "nrr", "to": "new_arr" },
+  { "id": "e2", "type": "strat.Formula", "from": "nrr", "to": "exp_arr" },
+  { "id": "e3", "type": "strat.Formula", "from": "new_arr", "to": "leads" },
+  { "id": "e4", "type": "strat.Formula", "from": "new_arr", "to": "win_rate" },
+  { "id": "e5", "type": "strat.Formula", "from": "exp_arr", "to": "seats" },
+  { "id": "e6", "type": "strat.Formula", "from": "exp_arr", "to": "retain" }
+ ],
+ "views": [
+  {
+   "id": "driver-tree",
+   "title": "ARR KPI Driver Tree",
+   "diagram": "strat.driver-tree",
+   "nodeIds": ["nrr", "new_arr", "exp_arr", "leads", "win_rate", "seats", "retain"]
+  }
+ ]
+}

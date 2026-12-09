@@ -1,0 +1,130 @@
+{
+ "schemaVersion": 2,
+ "title": "Event tree analysis (ETA)",
+ "root": "event-tree",
+ "nodes": [
+  {
+   "id": "init",
+   "type": "rel.InitiatingEvent",
+   "label": "Pipe Leak",
+   "props": {
+    "freq": "1e-2/yr"
+   }
+  },
+  {
+   "id": "b1",
+   "type": "rel.BarrierBranch",
+   "label": "Gas Detector",
+   "props": {
+    "prob": 0.99
+   }
+  },
+  {
+   "id": "b2",
+   "type": "rel.BarrierBranch",
+   "label": "ESD Valve",
+   "props": {
+    "prob": 0.95
+   }
+  },
+  {
+   "id": "o1",
+   "type": "rel.Outcome",
+   "label": "Safe Shutdown",
+   "props": {
+    "severity": "safe",
+    "prob": 0.0094
+   }
+  },
+  {
+   "id": "o2",
+   "type": "rel.Outcome",
+   "label": "Contained Release",
+   "props": {
+    "severity": "minor",
+    "prob": 0.0005
+   }
+  },
+  {
+   "id": "o3",
+   "type": "rel.Outcome",
+   "label": "Unmitigated Vapor Cloud",
+   "props": {
+    "severity": "catastrophic",
+    "prob": 0.0001
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "type": "rel.BranchPath",
+   "from": "init",
+   "to": "b1",
+   "label": "Detected",
+   "props": {
+    "branch": "success",
+    "prob": 0.99
+   }
+  },
+  {
+   "id": "p2",
+   "type": "rel.BranchPath",
+   "from": "init",
+   "to": "b2",
+   "label": "Missed",
+   "props": {
+    "branch": "failure",
+    "prob": 0.01
+   }
+  },
+  {
+   "id": "p3",
+   "type": "rel.BranchPath",
+   "from": "b1",
+   "to": "o1",
+   "label": "Trip OK",
+   "props": {
+    "branch": "success",
+    "prob": 0.95
+   }
+  },
+  {
+   "id": "p4",
+   "type": "rel.BranchPath",
+   "from": "b1",
+   "to": "o2",
+   "label": "Valve Stuck",
+   "props": {
+    "branch": "failure",
+    "prob": 0.05
+   }
+  },
+  {
+   "id": "p5",
+   "type": "rel.BranchPath",
+   "from": "b2",
+   "to": "o3",
+   "label": "Escalates",
+   "props": {
+    "branch": "failure",
+    "prob": 1.0
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "event-tree",
+   "title": "Event tree analysis (ETA)",
+   "diagram": "rel.event-tree",
+   "nodeIds": [
+    "init",
+    "b1",
+    "b2",
+    "o1",
+    "o2",
+    "o3"
+   ]
+  }
+ ]
+}

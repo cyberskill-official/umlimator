@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Charging Handshake Sequence View",
+ "root": "sequence",
+ "nodes": [
+  {
+   "id": "driver",
+   "type": "sysml2.ActorLifeline",
+   "label": "Driver"
+  },
+  {
+   "id": "evse",
+   "type": "sysml2.PartLifeline",
+   "label": "ChargerEVSE"
+  },
+  {
+   "id": "obc",
+   "type": "sysml2.PartLifeline",
+   "label": "OnboardCharger"
+  },
+  {
+   "id": "bms",
+   "type": "sysml2.PartLifeline",
+   "label": "BatteryBMS"
+  },
+  {
+   "id": "frag",
+   "type": "sysml2.CombinedFragment",
+   "label": "while SOC < 80%",
+   "props": {
+    "operator": "loop",
+    "covers": ["evse", "obc", "bms"],
+    "fromMsg": 1,
+    "toMsg": 2
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "m1",
+   "type": "sysml2.Message",
+   "from": "driver",
+   "to": "evse",
+   "label": "plugInCable()",
+   "props": {
+    "sort": "sync"
+   }
+  },
+  {
+   "id": "m2",
+   "type": "sysml2.Message",
+   "from": "evse",
+   "to": "obc",
+   "label": "offerPower(11kW)",
+   "props": {
+    "sort": "async"
+   }
+  },
+  {
+   "id": "m3",
+   "type": "sysml2.Message",
+   "from": "obc",
+   "to": "bms",
+   "label": "deliverDC()",
+   "props": {
+    "sort": "sync"
+   }
+  },
+  {
+   "id": "m4",
+   "type": "sysml2.Message",
+   "from": "bms",
+   "to": "evse",
+   "label": "chargeComplete",
+   "props": {
+    "sort": "reply"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "sequence",
+   "title": "EV Charging Handshake Sequence",
+   "diagram": "sysml2.sequence",
+   "nodeIds": ["driver", "evse", "obc", "bms", "frag"]
+  }
+ ]
+}

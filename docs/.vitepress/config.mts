@@ -92,7 +92,7 @@ function plain(md) {
 
 export default defineConfig({
   title: 'umlimator',
-  description: 'Layered architecture maps and 88 diagram types you can click through, from one JSON model.',
+  description: 'Layered architecture maps and 187 diagram types you can click through, from one JSON model.',
   lang: 'en',
   base: BASE,
   cleanUrls: false,

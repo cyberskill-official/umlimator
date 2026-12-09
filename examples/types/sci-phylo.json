@@ -1,0 +1,124 @@
+{
+ "schemaVersion": 2,
+ "title": "Primate phylogenetic cladogram",
+ "root": "phylo",
+ "nodes": [
+  {
+   "id": "root",
+   "type": "sci.Clade",
+   "label": "Primates",
+   "props": {
+    "branchLength": 0.0,
+    "bootstrap": 100
+   }
+  },
+  {
+   "id": "c_hominid",
+   "type": "sci.Clade",
+   "label": "Hominidae",
+   "props": {
+    "branchLength": 0.14,
+    "bootstrap": 98
+   }
+  },
+  {
+   "id": "c_pan_homo",
+   "type": "sci.Clade",
+   "label": "Hominini",
+   "props": {
+    "branchLength": 0.12,
+    "bootstrap": 94
+   }
+  },
+  {
+   "id": "t_homo",
+   "type": "sci.Taxon",
+   "label": "Homo sapiens",
+   "props": {
+    "branchLength": 0.09,
+    "group": "Hominini"
+   }
+  },
+  {
+   "id": "t_pan",
+   "type": "sci.Taxon",
+   "label": "Pan troglodytes",
+   "props": {
+    "branchLength": 0.11,
+    "group": "Hominini"
+   }
+  },
+  {
+   "id": "t_gorilla",
+   "type": "sci.Taxon",
+   "label": "Gorilla gorilla",
+   "props": {
+    "branchLength": 0.16,
+    "group": "Hominidae"
+   }
+  },
+  {
+   "id": "t_lemur",
+   "type": "sci.Taxon",
+   "label": "Lemur catta",
+   "props": {
+    "branchLength": 0.34,
+    "group": "Outgroup"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "b1",
+   "type": "sci.Evolution",
+   "from": "root",
+   "to": "c_hominid"
+  },
+  {
+   "id": "b2",
+   "type": "sci.Evolution",
+   "from": "root",
+   "to": "t_lemur"
+  },
+  {
+   "id": "b3",
+   "type": "sci.Evolution",
+   "from": "c_hominid",
+   "to": "c_pan_homo"
+  },
+  {
+   "id": "b4",
+   "type": "sci.Evolution",
+   "from": "c_hominid",
+   "to": "t_gorilla"
+  },
+  {
+   "id": "b5",
+   "type": "sci.Evolution",
+   "from": "c_pan_homo",
+   "to": "t_homo"
+  },
+  {
+   "id": "b6",
+   "type": "sci.Evolution",
+   "from": "c_pan_homo",
+   "to": "t_pan"
+  }
+ ],
+ "views": [
+  {
+   "id": "phylo",
+   "title": "Primate evolutionary tree",
+   "diagram": "sci.phylo",
+   "nodeIds": [
+    "root",
+    "c_hominid",
+    "c_pan_homo",
+    "t_homo",
+    "t_pan",
+    "t_gorilla",
+    "t_lemur"
+   ]
+  }
+ ]
+}

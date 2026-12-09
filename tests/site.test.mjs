@@ -16,11 +16,11 @@ import { types as galleryTypes } from '../tools/gallery.mjs';
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const notes = readdirSync(new URL('docs/diagrams/conformance/', root)).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
 
-test('all 82 explicit type pages (covering 88 registered types + alias) have conformance notes, and the 28 MOVED examples match theirs', () => {
+test('all 181 explicit type pages (covering 187 registered types + alias) have conformance notes, and the 28 MOVED examples match theirs', () => {
   const allTypes = galleryTypes().map(t => t.id).sort();
-  assert.equal(allTypes.length, 82);
-  assert.equal(notes.length, 83);
-  assert.deepEqual([...allTypes, 'strat-loop-venn-pyramid'].sort(), notes, 'a conformance note for each of the 82 explicit type pages plus the compatibility alias');
+  assert.equal(allTypes.length, 181);
+  assert.equal(notes.length, 182);
+  assert.deepEqual([...allTypes, 'strat-loop-venn-pyramid'].sort(), notes, 'a conformance note for each of the 181 explicit type pages plus the compatibility alias');
   const legacy = [...typeIds()].sort();
   assert.equal(legacy.length, 28);
   const want = {}; // conformance slug -> its example
@@ -93,9 +93,9 @@ test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, l
   }
 });
 
-test('README and docs/index list all 88 diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
+test('README and docs/index list all 187 diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
   for (const p of ['README.md', 'docs/index.md'])
-    assert.match(read(p).replace(/\s+/g, ' '), /88 diagram types\W[^.]*information flow/, p);
+    assert.match(read(p).replace(/\s+/g, ' '), /187 diagram types\W[^.]*information flow/, p);
   assert.match(read('examples/README.md').replace(/\s+/g, ' '), /28 diagram types\W[^.]*information flow/);
 });
 

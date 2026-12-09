@@ -1,0 +1,22 @@
+{
+ "schemaVersion": 2,
+ "title": "Regional revenue Marimekko",
+ "root": "marimekko",
+ "nodes": [
+  { "id": "t1", "type": "chart.Tile", "label": "Enterprise", "props": { "column": "North America", "row": "Enterprise", "value": 120 } },
+  { "id": "t2", "type": "chart.Tile", "label": "Mid-Market", "props": { "column": "North America", "row": "Mid-Market", "value": 80 } },
+  { "id": "t3", "type": "chart.Tile", "label": "Enterprise", "props": { "column": "Europe", "row": "Enterprise", "value": 65 } },
+  { "id": "t4", "type": "chart.Tile", "label": "Mid-Market", "props": { "column": "Europe", "row": "Mid-Market", "value": 55 } },
+  { "id": "t5", "type": "chart.Tile", "label": "Enterprise", "props": { "column": "APAC", "row": "Enterprise", "value": 35 } },
+  { "id": "t6", "type": "chart.Tile", "label": "Mid-Market", "props": { "column": "APAC", "row": "Mid-Market", "value": 45 } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "marimekko",
+   "title": "Revenue mix by region",
+   "diagram": "chart.marimekko",
+   "nodeIds": ["t1", "t2", "t3", "t4", "t5", "t6"]
+  }
+ ]
+}

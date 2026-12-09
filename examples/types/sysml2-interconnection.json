@@ -1,0 +1,94 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Battery Interconnection View",
+ "root": "interconnection",
+ "nodes": [
+  {
+   "id": "sys",
+   "type": "sysml2.Package",
+   "label": "BatterySubsystem"
+  },
+  {
+   "id": "bms",
+   "type": "sysml2.Part",
+   "label": "BMSController",
+   "parent": "sys",
+   "props": {
+    "type": "ControlUnit"
+   }
+  },
+  {
+   "id": "p_out",
+   "type": "sysml2.Port",
+   "label": "gateCmd",
+   "parent": "sys",
+   "props": {
+    "dir": "out",
+    "item": "GateSignal"
+   }
+  },
+  {
+   "id": "pack",
+   "type": "sysml2.Part",
+   "label": "CellModulePack",
+   "parent": "sys",
+   "props": {
+    "type": "HVPack"
+   }
+  },
+  {
+   "id": "p_in",
+   "type": "sysml2.Port",
+   "label": "hvFeed",
+   "parent": "sys",
+   "props": {
+    "dir": "in",
+    "item": "DCPower"
+   }
+  },
+  {
+   "id": "iface",
+   "type": "sysml2.Interface",
+   "label": "CANBusLink",
+   "parent": "sys"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sysml2.Binding",
+   "from": "bms",
+   "to": "p_out",
+   "label": "="
+  },
+  {
+   "id": "e2",
+   "type": "sysml2.Flow",
+   "from": "p_out",
+   "to": "p_in",
+   "label": "ContactorCmd"
+  },
+  {
+   "id": "e3",
+   "type": "sysml2.Flow",
+   "from": "p_in",
+   "to": "pack",
+   "label": "400V DC"
+  },
+  {
+   "id": "e4",
+   "type": "sysml2.InterfaceConn",
+   "from": "bms",
+   "to": "iface",
+   "label": "telemetry"
+  }
+ ],
+ "views": [
+  {
+   "id": "interconnection",
+   "title": "Battery Subsystem Interconnection",
+   "diagram": "sysml2.interconnection",
+   "nodeIds": ["sys", "bms", "p_out", "pack", "p_in", "iface"]
+  }
+ ]
+}

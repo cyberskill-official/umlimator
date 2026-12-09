@@ -1,0 +1,110 @@
+{
+ "schemaVersion": 2,
+ "title": "SQL physical query execution plan",
+ "root": "query-plan",
+ "nodes": [
+  {
+   "id": "scan_orders",
+   "type": "qp.SeqScan",
+   "label": "Scan orders",
+   "props": {
+    "relation": "orders",
+    "filter": "status = 'PAID'",
+    "rows": 48000,
+    "cost": 1420
+   }
+  },
+  {
+   "id": "scan_cust",
+   "type": "qp.IndexScan",
+   "label": "Index customers",
+   "props": {
+    "relation": "idx_cust_tier",
+    "filter": "tier = 'PRO'",
+    "rows": 3200,
+    "cost": 185
+   }
+  },
+  {
+   "id": "join_oc",
+   "type": "qp.HashJoin",
+   "label": "Hash Join",
+   "props": {
+    "filter": "orders.cid = customers.id",
+    "rows": 9400,
+    "cost": 1850
+   }
+  },
+  {
+   "id": "agg_rev",
+   "type": "qp.Aggregate",
+   "label": "GroupAggregate",
+   "props": {
+    "filter": "SUM(total) BY region",
+    "rows": 12,
+    "cost": 1980
+   }
+  },
+  {
+   "id": "lim_top",
+   "type": "qp.Limit",
+   "label": "Limit 10",
+   "props": {
+    "rows": 10,
+    "cost": 1990
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "qp1",
+   "type": "qp.TupleFlow",
+   "from": "scan_orders",
+   "to": "join_oc",
+   "props": {
+    "rows": 48000
+   }
+  },
+  {
+   "id": "qp2",
+   "type": "qp.TupleFlow",
+   "from": "scan_cust",
+   "to": "join_oc",
+   "props": {
+    "rows": 3200
+   }
+  },
+  {
+   "id": "qp3",
+   "type": "qp.TupleFlow",
+   "from": "join_oc",
+   "to": "agg_rev",
+   "props": {
+    "rows": 9400
+   }
+  },
+  {
+   "id": "qp4",
+   "type": "qp.TupleFlow",
+   "from": "agg_rev",
+   "to": "lim_top",
+   "props": {
+    "rows": 12
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "query-plan",
+   "title": "Physical SQL query plan",
+   "diagram": "data.query-plan",
+   "nodeIds": [
+    "scan_orders",
+    "scan_cust",
+    "join_oc",
+    "agg_rev",
+    "lim_top"
+   ]
+  }
+ ]
+}

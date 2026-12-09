@@ -32,9 +32,27 @@ test('Regression: original diagram types respect scrub() computed opacity/transf
   const dir = mkdtempSync(join(tmpdir(), 'um-reg-waapi-'));
   let browser;
   try {
+    const mPath = join(dir, 'uml-state-machine.json');
     const htmlPath = join(dir, 'uml-state-machine.html');
+    writeFileSync(mPath, JSON.stringify({
+      schemaVersion: 2,
+      title: 'State Machine Probe',
+      root: 'sm',
+      nodes: [
+        { id: 'init', type: 'uml.Pseudostate', label: 'Start', props: { kind: 'initial' } },
+        { id: 'idle', type: 'uml.State', label: 'Idle', props: { entry: 'resetTimer()' } },
+        { id: 'busy', type: 'uml.State', label: 'Busy', props: { do: 'process()' } },
+        { id: 'done', type: 'uml.FinalState', label: 'Done' },
+      ],
+      edges: [
+        { id: 't1', type: 'uml.Transition', from: 'init', to: 'idle' },
+        { id: 't2', type: 'uml.Transition', from: 'idle', to: 'busy', props: { trigger: 'start' } },
+        { id: 't3', type: 'uml.Transition', from: 'busy', to: 'done', props: { trigger: 'finish' } },
+      ],
+      views: [{ id: 'sm', title: 'State Machine', diagram: 'uml.state-machine', nodeIds: ['init', 'idle', 'busy', 'done'] }],
+    }));
     execFileSync('python3', [
-      'umlimator.py', 'render', join(ROOT, 'examples/types/uml-state-machine.json'), '--out', htmlPath, '--no-check',
+      'umlimator.py', 'render', mPath, '--out', htmlPath, '--no-check',
     ], { cwd: ROOT, stdio: 'pipe' });
 
     browser = await playwrightChromium.launch({ headless: true });
@@ -137,9 +155,26 @@ test('Regression: sci.exploded Explode slider matches SCI_EXPLODED.motion.scrub 
   const dir = mkdtempSync(join(tmpdir(), 'um-reg-exploded-'));
   let browser;
   try {
+    const mPath = join(dir, 'sci-exploded.json');
     const htmlPath = join(dir, 'sci-exploded.html');
+    writeFileSync(mPath, JSON.stringify({
+      schemaVersion: 2,
+      title: 'Exploded Probe',
+      root: 'ex',
+      nodes: [
+        { id: 'asm', type: 'sci.Assembly', label: 'Motor Hub' },
+        { id: 'p1', type: 'sci.Part', label: 'Housing', parent: 'asm', props: { offset: 0 } },
+        { id: 'p2', type: 'sci.Part', label: 'Rotor', parent: 'asm', props: { offset: 1 } },
+        { id: 'p3', type: 'sci.Part', label: 'Endcap', parent: 'asm', props: { offset: 2 } },
+      ],
+      edges: [
+        { id: 'ax1', type: 'sci.ExplodeAxis', from: 'p1', to: 'p2' },
+        { id: 'ax2', type: 'sci.ExplodeAxis', from: 'p2', to: 'p3' },
+      ],
+      views: [{ id: 'ex', title: 'Exploded', diagram: 'sci.exploded', nodeIds: ['asm', 'p1', 'p2', 'p3'] }],
+    }));
     execFileSync('python3', [
-      'umlimator.py', 'render', join(ROOT, 'examples/types/sci-exploded.json'), '--out', htmlPath, '--no-check',
+      'umlimator.py', 'render', mPath, '--out', htmlPath, '--no-check',
     ], { cwd: ROOT, stdio: 'pipe' });
 
     browser = await playwrightChromium.launch({ headless: true });

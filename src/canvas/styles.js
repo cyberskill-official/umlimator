@@ -456,7 +456,7 @@ const STYLES = `
   .stage:not(.um-still) svg .node { transition: transform .2s ease; }
   .stage:not(.um-still) svg .node.um-lift:hover { transform: translateY(-2px); }
   .stage:not(.um-still) svg .tour-packet { opacity: .9; }
-  .stage.um-still svg :is(.node, .edge-g, .family, .n-accent, .um-trip) { animation: none !important; transition: none !important; }
+  .stage.um-still svg :is(.node, .edge-g, .family, .n-accent, .um-trip, .um-attack-edge) { animation: none !important; transition: none !important; }
   .stage.um-seeking svg :is(.node, .edge-g, .e-lab, .n-accent, .family-box) { transition: none !important; }
   svg.um-has-crosshair .rbac-cell:not(.um-rc-hot), svg.um-has-crosshair .chart-rect:not(.um-rc-hot) { opacity: .45; }
   svg .um-rc-hot { opacity: 1; }
@@ -467,8 +467,8 @@ const STYLES = `
   svg .um-playhead-cap { fill: var(--um-accent); stroke: var(--um-mask); stroke-width: 1.5; pointer-events: none; }
   svg .edge-g.um-trace-hot .edge, svg .um-trace-hot { stroke: var(--um-accent) !important; stroke-width: 2.8 !important; opacity: 1 !important; }
   svg .node.um-trace-hot :is(.n-body, rect, path) { stroke: var(--um-accent); stroke-width: 2.2; }
-  svg .um-attack-edge { stroke: var(--um-rose) !important; stroke-width: 2.4 !important; stroke-dasharray: 6 4; opacity: 1 !important; }
-  .stage:not(.um-still) svg .um-attack-edge { animation: um-stroke-flow calc(1.1s / var(--um-speed, 1)) linear infinite; }
+  svg .edge-g.um-attack-edge .edge, svg .um-attack-edge { stroke: var(--um-rose) !important; stroke-width: 2.4 !important; stroke-dasharray: 6 4; opacity: 1 !important; }
+  .stage:not(.um-still) svg .edge-g.um-attack-edge .edge, .stage:not(.um-still) svg .um-attack-edge { animation: um-stroke-flow calc(1.1s / var(--um-speed, 1)) linear infinite; }
   .um-motion-ctl { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; padding: 4px 8px; border-radius: 10px; background: var(--um-panel); border: 1px solid var(--um-border-2); box-shadow: var(--um-shadow); color: var(--um-text); font: 600 11.5px/1.2 var(--um-sans, sans-serif); }
   .um-motion-ctl .um-mc-lbl { color: var(--um-muted); font: 700 10px var(--um-mono, monospace); letter-spacing: .06em; text-transform: uppercase; padding: 0 2px; }
   .um-motion-ctl button { min-height: 24px; padding: 0 8px; border: 1px solid var(--um-border-2); border-radius: 7px; background: var(--um-bg-2); color: var(--um-text); font: 600 11.5px var(--um-sans, sans-serif); cursor: pointer; }

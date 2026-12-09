@@ -1,0 +1,129 @@
+{
+ "schemaVersion": 2,
+ "title": "Cloudflare Edge & Workers",
+ "root": "cf-edge",
+ "nodes": [
+  {
+   "id": "usr",
+   "type": "cf.Client",
+   "label": "Global Eyeballs"
+  },
+  {
+   "id": "pop",
+   "type": "cf.EdgePOP",
+   "label": "Cloudflare Global POP",
+   "props": {
+    "colo": "Global"
+   }
+  },
+  {
+   "id": "waf",
+   "type": "cf.WAF",
+   "label": "Zero-Trust WAF",
+   "parent": "pop"
+  },
+  {
+   "id": "wrk",
+   "type": "cf.Worker",
+   "label": "Edge API Worker",
+   "parent": "pop",
+   "props": {
+    "route": "/api/*",
+    "colo": "SJC"
+   }
+  },
+  {
+   "id": "do",
+   "type": "cf.DurableObject",
+   "label": "Session DO",
+   "parent": "pop",
+   "props": {
+    "binding": "SESSIONS"
+   }
+  },
+  {
+   "id": "r2",
+   "type": "cf.R2",
+   "label": "Assets R2",
+   "parent": "pop",
+   "props": {
+    "binding": "ASSETS"
+   }
+  },
+  {
+   "id": "tun",
+   "type": "cf.Tunnel",
+   "label": "Cloudflared Tunnel",
+   "parent": "pop"
+  },
+  {
+   "id": "org",
+   "type": "cf.Origin",
+   "label": "Core Origin API",
+   "props": {
+    "tier": "private"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cf.Routes",
+   "from": "usr",
+   "to": "waf",
+   "label": "HTTPS/3"
+  },
+  {
+   "id": "e2",
+   "type": "cf.Invokes",
+   "from": "waf",
+   "to": "wrk",
+   "label": "allow"
+  },
+  {
+   "id": "e3",
+   "type": "cf.Writes",
+   "from": "wrk",
+   "to": "do",
+   "label": "state"
+  },
+  {
+   "id": "e4",
+   "type": "cf.Reads",
+   "from": "wrk",
+   "to": "r2",
+   "label": "objects"
+  },
+  {
+   "id": "e5",
+   "type": "cf.Invokes",
+   "from": "wrk",
+   "to": "tun",
+   "label": "fallback"
+  },
+  {
+   "id": "e6",
+   "type": "cf.TunnelsTo",
+   "from": "tun",
+   "to": "org",
+   "label": "QUIC"
+  }
+ ],
+ "views": [
+  {
+   "id": "cf-edge",
+   "title": "Cloudflare Workers edge flow",
+   "diagram": "cloud.cloudflare",
+   "nodeIds": [
+    "usr",
+    "pop",
+    "waf",
+    "wrk",
+    "do",
+    "r2",
+    "tun",
+    "org"
+   ]
+  }
+ ]
+}

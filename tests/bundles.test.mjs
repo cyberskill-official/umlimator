@@ -13,11 +13,13 @@ const SUBPATHS = [
   '.', './all', './core', './layout', './map', './analysis', './canvas', './page',
   './io', './sync', './uml', './sysml', './c4', './bpmn', './cloud', './data',
   './editorial', './ea', './sec', './charts', './ops', './strategy', './org',
-  './tech', './sci', './sysml2', './theme.css', './schema.json',
+  './tech', './sci', './sysml2',
+  './ai', './fin', './cloudext', './devops', './proc', './charts2', './ux', './cs', './hw',
+  './theme.css', './schema.json',
   './element', './markdown-it', './remark',
 ];
 
-const EXPECTED_88_TYPES = [
+const EXPECTED_187_TYPES = [
   'map',
   'uml.class', 'uml.object', 'uml.package', 'uml.sequence', 'uml.communication',
   'uml.use-case', 'uml.activity', 'uml.state-machine', 'uml.interaction-overview',
@@ -37,6 +39,27 @@ const EXPECTED_88_TYPES = [
   'tech.git-graph', 'tech.dependency', 'tech.packet', 'tech.wavedrom', 'tech.wireviz',
   'sci.sbgn', 'sci.axonometric', 'sci.exploded',
   'ed.timeline', 'ed.fishbone', 'ed.freeform', 'sysml.v2',
+  // Phase 4 (99 new explicit types)
+  'ai.agent-graph', 'ai.rag-pipeline', 'ai.nn-arch', 'ai.mlops', 'ai.context-budget', 'ai.eval-chart',
+  'fin.entity-tree', 'fin.fund-flow',
+  'sysml2.general', 'sysml2.interconnection', 'sys.stock-flow', 'sysml2.action-flow', 'sysml2.state-transition',
+  'sysml2.sequence', 'sysml2.grid', 'sysml2.browser', 'sys.queuing',
+  'cloud.oci', 'cloud.cloudflare', 'cloud.alibaba', 'cloud.cncf', 'cloud.hybrid', 'infra.floorplan',
+  'devops.cicd', 'devops.traffic-mesh', 'dist.consensus', 'dist.streaming', 'devops.telemetry', 'devops.blast-radius',
+  'sec.attack-tree', 'sec.attack-matrix', 'rel.fault-tree', 'sec.bowtie', 'sec.auth-flow', 'rel.event-tree',
+  'sec.privacy-flow', 'sec.compliance-map',
+  'data.dimensional', 'data.lineage', 'data.ontology', 'data.chen-er', 'data.vault', 'data.query-plan',
+  'lean.vsm', 'proc.dmn', 'proc.petri-net', 'proc.sipoc', 'proc.cmmn', 'proc.epc', 'proc.idef0',
+  'chart.donut', 'chart.boxplot', 'chart.pareto', 'chart.sunburst', 'chart.chord', 'chart.bullet',
+  'chart.slope', 'chart.bump', 'chart.dumbbell',
+  'chart.ridgeline', 'chart.upset', 'chart.calendar', 'chart.candlestick', 'chart.parallel',
+  'chart.marimekko', 'chart.alluvial', 'chart.forest', 'chart.hexmap',
+  'strat.canvas', 'strat.driver-tree', 'strat.roadmap', 'strat.vpc', 'strat.matrix-2x2', 'strat.five-forces',
+  'strat.empathy-map', 'strat.double-diamond', 'strat.feature-matrix',
+  'ux.wireframe', 'ux.sitemap', 'ed.concept-map', 'ed.argument-map',
+  'cs.automata', 'cs.railroad', 'cs.memory', 'cs.data-struct', 'cs.ast', 'cs.kmap', 'cs.statechart',
+  'hw.logic-gates', 'hw.schematic', 'ind.pid', 'ind.ladder', 'ind.fluid',
+  'sci.network-graph', 'sci.phylo', 'math.markov', 'sci.chem', 'sci.math-plot', 'sci.genogram',
 ];
 
 test('umlimator/core is zero-dep ESM with valid gzip-9 output and no network calls', () => {
@@ -71,7 +94,7 @@ test('umlimator/core throws descriptive Error on sync layout before map/layout l
     assert.equal(g.nodes.length, 2);
     const g2 = core.layout(m, 'v');
     assert.equal(g2.nodes.length, 2);
-    for (const d of ['ea.archimate', 'sec.threat-model', 'data.medallion', 'chart.sankey', 'ops.kanban', 'strat.wardley', 'strat.causal-loop', 'strat.venn', 'strat.pyramid', 'strat.funnel', 'strat.loop-venn-pyramid', 'org.chart', 'tech.git-graph', 'sci.sbgn', 'sysml.v2', 'uml.class', 'sysml.requirement', 'c4.context', 'bpmn', 'aws']) {
+    for (const d of ['ea.archimate', 'sec.threat-model', 'data.medallion', 'chart.sankey', 'ops.kanban', 'strat.wardley', 'strat.causal-loop', 'strat.venn', 'strat.pyramid', 'strat.funnel', 'strat.loop-venn-pyramid', 'org.chart', 'tech.git-graph', 'sci.sbgn', 'sysml.v2', 'uml.class', 'sysml.requirement', 'c4.context', 'bpmn', 'aws', 'ai.agent-graph', 'ai.eval-chart', 'fin.entity-tree', 'cloud.oci', 'infra.floorplan', 'devops.cicd', 'lean.vsm', 'chart.ridgeline', 'ux.wireframe', 'ed.concept-map', 'cs.automata', 'hw.logic-gates']) {
       await core.loadDiagramPack(d);
       assert.ok(core.diagramOf({ diagram: d }), 'pack loaded for ' + d);
     }
@@ -79,13 +102,13 @@ test('umlimator/core throws descriptive Error on sync layout before map/layout l
   execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: ROOT, stdio: 'pipe' });
 });
 
-test('lib/umlimator-all.js exposes all 88 diagram types (+ alias), 7 Mermaid writers, I/O, sync, diagnose, splitView, layoutAsync, and overlay wiring', async () => {
+test('lib/umlimator-all.js exposes all 187 diagram types (+ alias), 7 Mermaid writers, I/O, sync, diagnose, splitView, layoutAsync, and overlay wiring', async () => {
   const all = await import('../lib/umlimator-all.js');
   const { diagramOf } = await import('data:text/javascript;base64,' + Buffer.from(
     readFileSync(new URL('../lib/umlimator-all.js', import.meta.url), 'utf8') + '\nexport { diagramOf };\n',
   ).toString('base64'));
-  assert.equal(EXPECTED_88_TYPES.length, 88);
-  for (const t of [...EXPECTED_88_TYPES, 'strat.loop-venn-pyramid']) {
+  assert.equal(EXPECTED_187_TYPES.length, 187);
+  for (const t of [...EXPECTED_187_TYPES, 'strat.loop-venn-pyramid']) {
     assert.ok(diagramOf({ diagram: t }), `missing registered diagram type ${t}`);
   }
   const requiredExports = [
@@ -137,13 +160,13 @@ test('tools/wcag-audit.mjs passes WCAG 2.2 AA & AAA primary text across all 6 sk
   assert.ok(out.results.every(r => r.aa && r.aaaPrimaryText));
 });
 
-test('lib/umlimator.schema.json is draft 2020-12 covering schemaVersion 1|2|3, v3 fields, and 88+ diagram types', () => {
+test('lib/umlimator.schema.json is draft 2020-12 covering schemaVersion 1|2|3, v3 fields, and 187+ diagram types', () => {
   const schema = JSON.parse(readFileSync(`${ROOT}lib/umlimator.schema.json`, 'utf8'));
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
   assert.deepEqual(schema.properties.schemaVersion.enum, [1, 2, 3]);
   for (const k of ['brand', 'grid', 'layoutEngine', 'budget', 'skin', 'collab', 'policy']) {
     assert.ok(schema.properties[k], `schema missing v3 root property ${k}`);
   }
-  assert.ok(schema.$defs.view.properties.diagram.examples.length >= 88);
+  assert.ok(schema.$defs.view.properties.diagram.examples.length >= 187);
   execFileSync(process.execPath, ['tools/generate-schema.mjs', '--check'], { cwd: ROOT, stdio: 'pipe' });
 });

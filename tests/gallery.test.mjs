@@ -37,14 +37,14 @@ test('the committed Diagrams and atlas pages and the sidebar are what tools/gall
     const pages = readdirSync(new URL(d, root)).map(f => `${d}${f}`).sort();
     assert.deepEqual(pages, Object.keys(written).filter(p => p.startsWith(d)).sort(), `${d} holds only the pages the tool writes`);
   }
-  assert.equal(Object.keys(written).filter(p => p.startsWith('docs/types/')).length, 82 + 1 + 1, 'the 82 explicit type pages, compatibility alias page, and their index: the map has no page of its own');
+  assert.equal(Object.keys(written).filter(p => p.startsWith('docs/types/')).length, 181 + 1 + 1, 'the 181 explicit type pages, compatibility alias page, and their index: the map has no page of its own');
   assert.equal(Object.keys(written).filter(p => p.startsWith('docs/atlas/')).length, atlases().length + 1, 'each atlas and their index');
   // the old split pages are gone: no gallery, no conformance pages, no examples index, no redirect
   for (const old of ['docs/gallery', 'docs/conformance', 'docs/examples.md', 'docs/types.md', 'docs/guide', 'docs/.vitepress/gallery.json', 'examples/index.html'])
     assert.ok(!existsSync(new URL(old, root)), `${old} is gone`);
 });
 
-test('the sidebar is one, in reading order: Start, Diagrams (all 82 across 12 domains), Maps and atlases (the atlases last), Use it, Reference, Compliance & governance', () => {
+test('the sidebar is one, in reading order: Start, Diagrams (all 181 across 12 domains), Maps and atlases (the atlases last), Use it, Reference, Compliance & governance', () => {
   const config = read('docs/.vitepress/config.mts'), bar = json('docs/.vitepress/sidebar.json');
   assert.match(config, /export const sidebar = JSON\.parse\(readFileSync\(new URL\('\.\/sidebar\.json', import\.meta\.url\)/);
   assert.match(config, /^\s*sidebar,$/m, 'one sidebar for every page');
@@ -57,9 +57,9 @@ test('the sidebar is one, in reading order: Start, Diagrams (all 82 across 12 do
   assert.deepEqual(flat(bar[2].items).slice(-1 - atlases().length), ['/atlas/', ...atlases().map(A => `/atlas/${A.page}`)]);
 });
 
-test('the Diagrams page has a card for each of the 82 explicit type pages (88 types), by 12 domains in order, each opening the type\'s page, and none for the map', () => {
+test('the Diagrams page has a card for each of the 181 explicit type pages (187 types), by 12 domains in order, each opening the type\'s page, and none for the map', () => {
   const T = types(), fams = allFamilies();
-  assert.equal(T.length, 82);
+  assert.equal(T.length, 181);
   assert.equal(fams.length, 12);
   const want = T.map(t => t.id), got = [...html.matchAll(/<article class="ex-card" id="type-([\w-]+)"/g)].map(m => m[1]);
   assert.deepEqual(got, want);
@@ -293,7 +293,20 @@ test('the examples\' README links only files that exist, and \'Not shown\' names
   const notShown = readme.split('\n').find(l => l.startsWith('Not shown')); assert.ok(notShown);
   const models = [...readdirSync(new URL('examples/', root)).filter(f => f.endsWith('.json') && !f.startsWith('.')).map(f => `examples/${f}`),
     ...readdirSync(new URL('examples/types/', root)).filter(f => f.endsWith('.json') && !f.startsWith('.')).map(f => `examples/types/${f}`)];
-  const sets = (m, key, value) => { let hit = false; JSON.parse(read(m), (k, v) => { if (k === key && (value === undefined || JSON.stringify(v) === value)) hit = true; return v; }); return hit; };
+  const sets = (m, key, value) => {
+    const walk = x => {
+      if (Array.isArray(x)) return x.some(walk);
+      if (x && typeof x === 'object') {
+        for (const [k, v] of Object.entries(x)) {
+          if (k === 'props') continue;
+          if (k === key && (value === undefined || JSON.stringify(v) === value)) return true;
+          if (walk(v)) return true;
+        }
+      }
+      return false;
+    };
+    return walk(JSON.parse(read(m)));
+  };
   const said = [...notShown.matchAll(/`(\w+)(?:: ([^`]+))?`/g)].map(([, k, v]) => [k, v]).filter(([k]) => k !== 'nodes' && k !== 'lanes');
   assert.ok(said.length > 8, said.length);
   assert.deepEqual(said.flatMap(([k, v]) => models.filter(m => sets(m, k, v)).map(m => `${k}${v ? ': ' + v : ''} in ${m}`)), []);

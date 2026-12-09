@@ -122,10 +122,10 @@ ${links([['Open', `./${t.id}.html`, true], ['PDF', `types/${t.id}.pdf`], ['Model
       : `<div class="ex-grid">\n${f.types.map(id => card(inv.find(t => t.id === id))).join('\n')}\n</div>`;
     return `## ${f.name} {#${f.id}}\n\n${f.text}\n\n${body}`;
   }).join('\n\n');
-  return `${front('Diagram types', 'All 88 diagram types across 82 type pages umlimator draws besides its maps, each with a live example.')}
+  return `${front('Diagram types', 'All 187 diagram types across 181 type pages umlimator draws besides its maps, each with a live example.')}
 # Diagram types
 
-umlimator draws 88 diagram types (across 82 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 187 diagram types (across 181 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`charts2\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`, \`ai\`, \`fin\`, \`cloudext\`, \`devops\`, \`proc\`, \`ux\`, \`cs\`, \`hw\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
 
 <nav class="ex-jump" aria-label="Diagram types"><ul>
 ${nav}
@@ -295,7 +295,7 @@ export function sidebar() {
   const type = id => ({ text: inv.find(t => t.id === id).name, link: `/types/${id}` });
   return [
     { text: 'Start', items: items(D.start) },
-    { text: 'Diagrams', items: [{ text: 'All 82 type pages (88 types)', link: '/types/' },
+    { text: 'Diagrams', items: [{ text: 'All 181 type pages (187 types)', link: '/types/' },
       ...allFamilies().map(f => f.types.length === 1 ? type(f.types[0]) : { text: f.name, collapsed: true, items: f.types.map(type) })] },
     { text: 'Maps and atlases', items: [...items(D.maps), { text: 'Atlases', link: '/atlas/' }, ...atlases().map(A => ({ text: A.name, link: `/atlas/${A.page}` }))] },
     { text: 'Use it', items: items(D.use) },

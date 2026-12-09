@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates lib/umlimator.schema.json (JSON Schema draft 2020-12) covering schemaVersion 1|2|3,
-// all 88 registered diagram types (+ strat.loop-venn-pyramid alias = 89 entries), and v3 fields (brand, grid, layoutEngine, budget, skin, collab, policy).
+// all 187 registered diagram types (+ strat.loop-venn-pyramid alias = 188 entries), and v3 fields (brand, grid, layoutEngine, budget, skin, collab, policy).
 // Zero external dependencies.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { isMain } from './main.mjs';
@@ -140,7 +140,7 @@ export function selfCheckSchema(schema) {
   }
   const diag = schema.$defs?.view?.properties?.diagram;
   const count = Array.isArray(diag?.examples) ? diag.examples.length : 0;
-  if (count < 88) issues.push(`expected >= 88 diagram types in schema, got ${count}`);
+  if (count < 187) issues.push(`expected >= 187 diagram types in schema, got ${count}`);
 
   // Basic structural validation of all examples/*.json against required root keys & types
   for (const f of readdirSync(new URL('examples/', ROOT)).filter(x => x.endsWith('.json'))) {

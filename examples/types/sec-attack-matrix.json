@@ -1,0 +1,122 @@
+{
+ "schemaVersion": 2,
+ "title": "MITRE ATT&CK matrix coverage",
+ "root": "attack-matrix",
+ "nodes": [
+  {
+   "id": "ta1",
+   "type": "sec.Tactic",
+   "label": "Initial Access",
+   "props": {
+    "tacticId": "TA0001",
+    "order": 1
+   }
+  },
+  {
+   "id": "ta2",
+   "type": "sec.Tactic",
+   "label": "Execution",
+   "props": {
+    "tacticId": "TA0002",
+    "order": 2
+   }
+  },
+  {
+   "id": "ta3",
+   "type": "sec.Tactic",
+   "label": "Credential Access",
+   "props": {
+    "tacticId": "TA0006",
+    "order": 3
+   }
+  },
+  {
+   "id": "t1",
+   "type": "sec.Technique",
+   "label": "Exploit Public App",
+   "parent": "ta1",
+   "props": {
+    "techniqueId": "T1190",
+    "coverage": "covered",
+    "detections": 6
+   }
+  },
+  {
+   "id": "t2",
+   "type": "sec.Technique",
+   "label": "Valid Accounts",
+   "parent": "ta1",
+   "props": {
+    "techniqueId": "T1078",
+    "coverage": "partial",
+    "detections": 2
+   }
+  },
+  {
+   "id": "t3",
+   "type": "sec.Technique",
+   "label": "Command Interpreter",
+   "parent": "ta2",
+   "props": {
+    "techniqueId": "T1059",
+    "coverage": "covered",
+    "detections": 8
+   }
+  },
+  {
+   "id": "t4",
+   "type": "sec.SubTechnique",
+   "label": "Unix Shell",
+   "parent": "ta2",
+   "props": {
+    "techniqueId": "T1059.004",
+    "coverage": "partial",
+    "detections": 3
+   }
+  },
+  {
+   "id": "t5",
+   "type": "sec.Technique",
+   "label": "OS Credential Dumping",
+   "parent": "ta3",
+   "props": {
+    "techniqueId": "T1003",
+    "coverage": "gap",
+    "detections": 0
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "k1",
+   "type": "sec.KillChain",
+   "from": "t1",
+   "to": "t3",
+   "label": "RCE"
+  },
+  {
+   "id": "k2",
+   "type": "sec.KillChain",
+   "from": "t3",
+   "to": "t5",
+   "label": "dump creds"
+  }
+ ],
+ "views": [
+  {
+   "id": "attack-matrix",
+   "title": "MITRE ATT&CK matrix coverage",
+   "diagram": "sec.attack-matrix",
+   "nodeIds": [
+    "ta1",
+    "ta2",
+    "ta3",
+    "t1",
+    "t2",
+    "t3",
+    "t4",
+    "t5"
+   ]
+  }
+ ]
+}

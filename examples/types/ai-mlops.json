@@ -1,0 +1,66 @@
+{
+ "schemaVersion": 2,
+ "title": "Continuous training & MLOps serving pipeline",
+ "root": "mlops",
+ "nodes": [
+  {
+   "id": "fs",
+   "type": "ai.FeatureStore",
+   "label": "Online Feature Store",
+   "props": { "cadence": "Streaming", "metric": "99.9% fresh" }
+  },
+  {
+   "id": "train",
+   "type": "ai.TrainStage",
+   "label": "Distributed Fine-Tune",
+   "props": { "framework": "PyTorch", "metric": "loss 0.41" }
+  },
+  {
+   "id": "eval",
+   "type": "ai.EvalStage",
+   "label": "Offline Benchmark",
+   "props": { "metric": "AUC 0.94", "threshold": 0.9 }
+  },
+  {
+   "id": "gate",
+   "type": "ai.ModelGate",
+   "label": "Safety & Quality Gate",
+   "props": { "threshold": 0.92, "metric": "pass >= 0.92" }
+  },
+  {
+   "id": "reg",
+   "type": "ai.Registry",
+   "label": "Model Registry",
+   "props": { "version": "v2.4.1" }
+  },
+  {
+   "id": "srv",
+   "type": "ai.ServingEndpoint",
+   "label": "vLLM Inference Cluster",
+   "props": { "env": "prod", "slo": "42ms p95" }
+  },
+  {
+   "id": "mon",
+   "type": "ai.Monitor",
+   "label": "Drift & Eval Monitor",
+   "props": { "metric": "PSI 0.04" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "ai.PipelineEdge", "from": "fs", "to": "train", "label": "snapshot" },
+  { "id": "e2", "type": "ai.PipelineEdge", "from": "train", "to": "eval", "label": "checkpoint" },
+  { "id": "e3", "type": "ai.PipelineEdge", "from": "eval", "to": "gate", "label": "metrics" },
+  { "id": "e4", "type": "ai.Promote", "from": "gate", "to": "reg", "label": "register" },
+  { "id": "e5", "type": "ai.Promote", "from": "reg", "to": "srv", "label": "canary 10%" },
+  { "id": "e6", "type": "ai.PipelineEdge", "from": "srv", "to": "mon", "label": "telemetry" },
+  { "id": "e7", "type": "ai.DriftFeedback", "from": "mon", "to": "train", "label": "retrain" }
+ ],
+ "views": [
+  {
+   "id": "mlops",
+   "title": "Continuous training & MLOps serving",
+   "diagram": "ai.mlops",
+   "nodeIds": ["fs", "train", "eval", "gate", "reg", "srv", "mon"]
+  }
+ ]
+}

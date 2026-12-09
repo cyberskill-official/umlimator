@@ -1,0 +1,78 @@
+{
+ "schemaVersion": 2,
+ "title": "Cross-region traffic chord flow",
+ "root": "chord",
+ "nodes": [
+  {
+   "id": "us-east",
+   "type": "chart.Entity",
+   "label": "US-East"
+  },
+  {
+   "id": "eu-west",
+   "type": "chart.Entity",
+   "label": "EU-West"
+  },
+  {
+   "id": "ap-south",
+   "type": "chart.Entity",
+   "label": "AP-South"
+  },
+  {
+   "id": "us-west",
+   "type": "chart.Entity",
+   "label": "US-West"
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "chart.Chord",
+   "from": "us-east",
+   "to": "eu-west",
+   "props": {
+    "value": 42
+   }
+  },
+  {
+   "id": "c2",
+   "type": "chart.Chord",
+   "from": "eu-west",
+   "to": "ap-south",
+   "props": {
+    "value": 28
+   }
+  },
+  {
+   "id": "c3",
+   "type": "chart.Chord",
+   "from": "us-west",
+   "to": "us-east",
+   "props": {
+    "value": 35
+   }
+  },
+  {
+   "id": "c4",
+   "type": "chart.Chord",
+   "from": "ap-south",
+   "to": "us-west",
+   "props": {
+    "value": 18
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "chord",
+   "title": "Inter-region replication traffic",
+   "diagram": "chart.chord",
+   "nodeIds": [
+    "us-east",
+    "eu-west",
+    "ap-south",
+    "us-west"
+   ]
+  }
+ ]
+}

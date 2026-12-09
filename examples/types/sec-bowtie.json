@@ -1,0 +1,147 @@
+{
+ "schemaVersion": 2,
+ "title": "Bow-Tie risk & barrier analysis",
+ "root": "bowtie",
+ "nodes": [
+  {
+   "id": "th1",
+   "type": "sec.ThreatSource",
+   "label": "Credential Stuffing",
+   "props": {
+    "likelihood": "high"
+   }
+  },
+  {
+   "id": "th2",
+   "type": "sec.ThreatSource",
+   "label": "Leaked API Key",
+   "props": {
+    "likelihood": "medium"
+   }
+  },
+  {
+   "id": "pb1",
+   "type": "sec.PreventiveBarrier",
+   "label": "Adaptive MFA + Rate Limit",
+   "props": {
+    "effectiveness": 0.92
+   }
+  },
+  {
+   "id": "pb2",
+   "type": "sec.PreventiveBarrier",
+   "label": "Secret Scanning CI Gate",
+   "props": {
+    "effectiveness": 0.65
+   }
+  },
+  {
+   "id": "knot",
+   "type": "sec.HazardKnot",
+   "label": "Unauthorized Prod Access",
+   "props": {
+    "rate": "1e-3/yr"
+   }
+  },
+  {
+   "id": "rb1",
+   "type": "sec.RecoveryBarrier",
+   "label": "Anomaly Auto-Revoke",
+   "props": {
+    "effectiveness": 0.88
+   }
+  },
+  {
+   "id": "rb2",
+   "type": "sec.RecoveryBarrier",
+   "label": "KMS Envelope Isolation",
+   "props": {
+    "effectiveness": 0.82
+   }
+  },
+  {
+   "id": "co1",
+   "type": "sec.Consequence",
+   "label": "Customer Data Breach",
+   "props": {
+    "severity": "critical"
+   }
+  },
+  {
+   "id": "co2",
+   "type": "sec.Consequence",
+   "label": "Service Disruption",
+   "props": {
+    "severity": "high"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sec.EscalationPath",
+   "from": "th1",
+   "to": "pb1"
+  },
+  {
+   "id": "e2",
+   "type": "sec.EscalationPath",
+   "from": "th2",
+   "to": "pb2"
+  },
+  {
+   "id": "e3",
+   "type": "sec.EscalationPath",
+   "from": "pb1",
+   "to": "knot"
+  },
+  {
+   "id": "e4",
+   "type": "sec.EscalationPath",
+   "from": "pb2",
+   "to": "knot"
+  },
+  {
+   "id": "e5",
+   "type": "sec.ConsequencePath",
+   "from": "knot",
+   "to": "rb1"
+  },
+  {
+   "id": "e6",
+   "type": "sec.ConsequencePath",
+   "from": "knot",
+   "to": "rb2"
+  },
+  {
+   "id": "e7",
+   "type": "sec.ConsequencePath",
+   "from": "rb1",
+   "to": "co1"
+  },
+  {
+   "id": "e8",
+   "type": "sec.ConsequencePath",
+   "from": "rb2",
+   "to": "co2"
+  }
+ ],
+ "views": [
+  {
+   "id": "bowtie",
+   "title": "Bow-Tie risk & barrier analysis",
+   "diagram": "sec.bowtie",
+   "nodeIds": [
+    "th1",
+    "th2",
+    "pb1",
+    "pb2",
+    "knot",
+    "rb1",
+    "rb2",
+    "co1",
+    "co2"
+   ]
+  }
+ ]
+}

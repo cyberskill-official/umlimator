@@ -1,0 +1,57 @@
+{
+ "schemaVersion": 2,
+ "title": "Onboarding time reduction dumbbell chart",
+ "root": "dumbbell",
+ "nodes": [
+  {
+   "id": "ent",
+   "type": "chart.Range",
+   "label": "Enterprise",
+   "props": {
+    "start": 88,
+    "end": 36
+   }
+  },
+  {
+   "id": "mid",
+   "type": "chart.Range",
+   "label": "Mid-Market",
+   "props": {
+    "start": 62,
+    "end": 24
+   }
+  },
+  {
+   "id": "smb",
+   "type": "chart.Range",
+   "label": "Self-Serve",
+   "props": {
+    "start": 28,
+    "end": 12
+   }
+  },
+  {
+   "id": "partner",
+   "type": "chart.Range",
+   "label": "Partner",
+   "props": {
+    "start": 45,
+    "end": 74
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "dumbbell",
+   "title": "Onboarding duration (days)",
+   "diagram": "chart.dumbbell",
+   "nodeIds": [
+    "ent",
+    "mid",
+    "smb",
+    "partner"
+   ]
+  }
+ ]
+}

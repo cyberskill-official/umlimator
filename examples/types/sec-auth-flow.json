@@ -1,0 +1,95 @@
+{
+ "schemaVersion": 2,
+ "title": "Auth / OAuth2 / OIDC protocol flow",
+ "root": "auth-flow",
+ "nodes": [
+  {
+   "id": "ua",
+   "type": "sec.UserAgent",
+   "label": "Browser"
+  },
+  {
+   "id": "app",
+   "type": "sec.ClientApp",
+   "label": "Web SPA",
+   "props": {
+    "clientType": "public",
+    "pkce": true,
+    "grant": "AuthCode"
+   }
+  },
+  {
+   "id": "idp",
+   "type": "sec.AuthServer",
+   "label": "OIDC Provider",
+   "props": {
+    "protocol": "OIDC"
+   }
+  },
+  {
+   "id": "api",
+   "type": "sec.ResourceAPI",
+   "label": "Orders API"
+  }
+ ],
+ "edges": [
+  {
+   "id": "m1",
+   "type": "sec.AuthMessage",
+   "from": "ua",
+   "to": "app",
+   "label": "Click Sign In"
+  },
+  {
+   "id": "m2",
+   "type": "sec.Redirect",
+   "from": "app",
+   "to": "idp",
+   "label": "/authorize + PKCE",
+   "props": {
+    "tls": true
+   }
+  },
+  {
+   "id": "m3",
+   "type": "sec.Redirect",
+   "from": "idp",
+   "to": "app",
+   "label": "302 code",
+   "props": {
+    "tls": true
+   }
+  },
+  {
+   "id": "m4",
+   "type": "sec.TokenExchange",
+   "from": "app",
+   "to": "idp",
+   "label": "POST /token + verifier",
+   "props": {
+    "tls": true,
+    "scope": "orders:read"
+   }
+  },
+  {
+   "id": "m5",
+   "type": "sec.AuthMessage",
+   "from": "app",
+   "to": "api",
+   "label": "Bearer JWT"
+  }
+ ],
+ "views": [
+  {
+   "id": "auth-flow",
+   "title": "Auth / OAuth2 / OIDC protocol flow",
+   "diagram": "sec.auth-flow",
+   "nodeIds": [
+    "ua",
+    "app",
+    "idp",
+    "api"
+   ]
+  }
+ ]
+}

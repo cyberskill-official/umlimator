@@ -1,0 +1,95 @@
+{
+ "schemaVersion": 2,
+ "title": "Observability & golden signals",
+ "root": "otel-slo",
+ "nodes": [
+  {
+   "id": "svc",
+   "type": "tel.Service",
+   "label": "Checkout API",
+   "props": {
+    "slo": "99.9%",
+    "latencyMs": 142,
+    "errorRate": 0.04
+   }
+  },
+  {
+   "id": "col",
+   "type": "tel.Collector",
+   "label": "OTel Collector",
+   "props": {
+    "slo": "OTLP",
+    "series": [14, 16, 15, 22, 19, 28, 25, 30]
+   }
+  },
+  {
+   "id": "met",
+   "type": "tel.Metrics",
+   "label": "P99 Latency",
+   "props": {
+    "slo": "<200ms",
+    "latencyMs": 142,
+    "series": [88, 94, 102, 118, 110, 145, 138, 142]
+   }
+  },
+  {
+   "id": "alr",
+   "type": "tel.AlertRule",
+   "label": "Burn-Rate Alert",
+   "props": {
+    "threshold": "p99 > 200ms",
+    "status": "warn",
+    "series": [2, 3, 2, 4, 6, 8, 7, 9]
+   }
+  },
+  {
+   "id": "pag",
+   "type": "tel.Pager",
+   "label": "On-Call SRE"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "tel.Emits",
+   "from": "svc",
+   "to": "col",
+   "label": "gRPC"
+  },
+  {
+   "id": "e2",
+   "type": "tel.Collects",
+   "from": "col",
+   "to": "met",
+   "label": "PromQL"
+  },
+  {
+   "id": "e3",
+   "type": "tel.Evaluates",
+   "from": "met",
+   "to": "alr",
+   "label": "5m window"
+  },
+  {
+   "id": "e4",
+   "type": "tel.Triggers",
+   "from": "alr",
+   "to": "pag",
+   "label": "page"
+  }
+ ],
+ "views": [
+  {
+   "id": "otel-slo",
+   "title": "Golden signals & SLO alerting",
+   "diagram": "devops.telemetry",
+   "nodeIds": [
+    "svc",
+    "col",
+    "met",
+    "alr",
+    "pag"
+   ]
+  }
+ ]
+}

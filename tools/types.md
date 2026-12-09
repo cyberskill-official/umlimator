@@ -915,3 +915,1020 @@
 | `SysmlV2LineType` | `sysml2.Satisfy`, `sysml2.Verify`, `sysml2.Specialize`, `sysml2.Redefine`, `sysml2.Connect`, `uml.CommentLink` |
 | `sysml2.RequirementDef` | `reqId`, `kerml` |
 | `sysml2.PartDef` | `kerml` |
+
+## ai-agent-graph
+
+`diagram: 'ai.agent-graph'`.
+
+| Type | Values |
+|---|---|
+| `AiAgentElementType` | `ai.Supervisor`, `ai.Agent`, `ai.Tool`, `ai.Memory`, `ai.Guardrail`, `ai.Router`, `ai.Crew` |
+| `AiAgentLineType` | `ai.Delegate`, `ai.ToolCall`, `ai.MemoryRead`, `ai.GuardCheck`, `ai.Handoff` |
+| `AiAgentProps` | `role`, `model`, `scope`, `mode`, `provider` |
+
+## ai-rag-pipeline
+
+`diagram: 'ai.rag-pipeline'`.
+
+| Type | Values |
+|---|---|
+| `AiRagElementType` | `ai.Source`, `ai.Chunker`, `ai.Embedder`, `ai.VectorDB`, `ai.Reranker`, `ai.LLM`, `ai.Cache`, `ai.PipelineStage` |
+| `AiRagLineType` | `ai.Ingest`, `ai.Embed`, `ai.Retrieve`, `ai.Rerank`, `ai.Prompt`, `ai.Flow` |
+| `AiRagProps` | `dim`, `topK`, `chunkSize`, `model`, `metric`, `index`, `format` |
+
+## ai-nn-arch
+
+`diagram: 'ai.nn-arch'`.
+
+| Type | Values |
+|---|---|
+| `AiNnElementType` | `ai.InputTensor`, `ai.Embedding`, `ai.Attention`, `ai.MLP`, `ai.Norm`, `ai.Residual`, `ai.OutputHead`, `ai.Block` |
+| `AiNnLineType` | `ai.TensorFlow`, `ai.ResidualSkip`, `ai.HeadSplit` |
+| `AiNnProps` | `shape`, `heads`, `params` |
+
+## ai-mlops
+
+`diagram: 'ai.mlops'`.
+
+| Type | Values |
+|---|---|
+| `AiMlopsElementType` | `ai.FeatureStore`, `ai.Dataset`, `ai.TrainStage`, `ai.EvalStage`, `ai.ModelGate`, `ai.Registry`, `ai.ServingEndpoint`, `ai.Monitor`, `ai.StageGroup` |
+| `AiMlopsLineType` | `ai.PipelineEdge`, `ai.Promote`, `ai.DriftFeedback` |
+| `AiMlopsProps` | `metric`, `threshold`, `version`, `cadence`, `slo` |
+
+## ai-context-budget
+
+`diagram: 'ai.context-budget'`.
+
+| Type | Values |
+|---|---|
+| `AiBudgetElementType` | `ai.BudgetSegment` |
+| `AiBudgetCategory` | `system`, `rag`, `tools`, `history`, `output`, `free` |
+| `AiBudgetProps` | `category`, `tokens`, `beforeTokens`; view `props.limit` |
+
+## ai-eval-chart
+
+`diagram: 'ai.eval-chart'`.
+
+| Type | Values |
+|---|---|
+| `AiEvalElementType` | `ai.EvalScore`, `ai.EvalModel`, `ai.EvalBenchmark` |
+| `AiEvalProps` | `model`, `benchmark`, `score`, `ciLow`, `ciHigh`, `passAtK` |
+
+## fin-entity-tree
+
+`diagram: 'fin.entity-tree'`.
+
+| Type | Values |
+|---|---|
+| `FinEntityElementType` | `fin.HoldCo`, `fin.OpCo`, `fin.Subsidiary`, `fin.SPV`, `fin.Trust`, `fin.Branch`, `fin.Jurisdiction` |
+| `FinEntityLineType` | `fin.Owns`, `fin.Controls`, `fin.Fiduciary` |
+| `FinEntityProps` | `jurisdiction`, `equity`, `entityForm`, `pct` (on `fin.Owns`) |
+
+## fin-fund-flow
+
+`diagram: 'fin.fund-flow'`.
+
+| Type | Values |
+|---|---|
+| `FinFundElementType` | `fin.Payer`, `fin.Merchant`, `fin.PSP`, `fin.Escrow`, `fin.Ledger`, `fin.ClearingHouse`, `fin.Bank`, `fin.Rail` |
+| `FinFundLineType` | `fin.Payment`, `fin.Settlement`, `fin.FeeSplit`, `fin.Reconcile` |
+| `FinFundProps` | `rail`, `currency`, `settlement`, `amount`, `fee` |
+
+## sysml2-general
+
+`diagram: 'sysml2.general'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2GeneralElementType` | `sysml2.PartDef`, `sysml2.PartUsage`, `sysml2.Attribute`, `sysml2.Port`, `sysml2.Requirement`, `sysml2.ActionDef`, `sysml2.ItemDef`, `sysml2.Package` |
+| `Sysml2GeneralLineType` | `sysml2.Specialize`, `sysml2.Subset`, `sysml2.Redefine`, `sysml2.Composite`, `sysml2.Satisfy` |
+| `sysml2.PartDef` | `attributes` |
+| `sysml2.Attribute` | `valueType` |
+| `sysml2.Requirement` | `reqId` |
+
+## sysml2-interconnection
+
+`diagram: 'sysml2.interconnection'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2InterconnectionElementType` | `sysml2.Part`, `sysml2.Port`, `sysml2.Interface`, `sysml2.Item`, `sysml2.Package` |
+| `Sysml2InterconnectionLineType` | `sysml2.Flow`, `sysml2.Binding`, `sysml2.InterfaceConn`, `sysml2.Allocation` |
+| `sysml2.Port` | `dir`, `item` |
+| `sysml2.Part` | `type` |
+
+## sys-stock-flow
+
+`diagram: 'sys.stock-flow'`.
+
+| Type | Values |
+|---|---|
+| `SysStockFlowElementType` | `sys.Stock`, `sys.FlowValve`, `sys.Auxiliary`, `sys.SourceSink`, `sys.LoopMarker` |
+| `SysStockFlowLineType` | `sys.MaterialFlow`, `sys.InfoLink`, `sys.DelayLink` |
+| `sys.Stock` | `initial`, `unit`, `level` |
+| `sys.FlowValve` | `rate` |
+| `sys.LoopMarker` | `polarity` |
+| `sys.InfoLink` | `polarity` |
+
+## sysml2-action-flow
+
+`diagram: 'sysml2.action-flow'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2ActionFlowElementType` | `sysml2.StartNode`, `sysml2.Action`, `sysml2.Decision`, `sysml2.ForkJoin`, `sysml2.Pin`, `sysml2.DoneNode`, `sysml2.Partition` |
+| `Sysml2ActionFlowLineType` | `sysml2.Succession`, `sysml2.ItemFlow`, `sysml2.ControlFlow` |
+| `sysml2.Action` | `duration`, `guard` |
+
+## sysml2-state-transition
+
+`diagram: 'sysml2.state-transition'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2StateTransitionElementType` | `sysml2.InitialState`, `sysml2.State`, `sysml2.CompositeState`, `sysml2.Decision`, `sysml2.FinalState` |
+| `Sysml2StateTransitionLineType` | `sysml2.Transition`, `sysml2.Exhibits` |
+| `sysml2.State` | `entry`, `do`, `exit` |
+| `sysml2.Transition` | `trigger`, `guard`, `effect` |
+
+## sysml2-sequence
+
+`diagram: 'sysml2.sequence'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2SequenceElementType` | `sysml2.PartLifeline`, `sysml2.ActorLifeline`, `sysml2.CombinedFragment` |
+| `Sysml2SequenceLineType` | `sysml2.Message` |
+| `sysml2.Message` | `sort` |
+| `sysml2.CombinedFragment` | `operator`, `covers`, `fromMsg`, `toMsg` |
+
+## sysml2-grid
+
+`diagram: 'sysml2.grid'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2GridElementType` | `sysml2.RowItem`, `sysml2.ColItem` |
+| `Sysml2GridLineType` | `sysml2.Satisfy`, `sysml2.Verify`, `sysml2.Allocate` |
+| `sysml2.RowItem` | `kind`, `reqId` |
+| `sysml2.ColItem` | `kind` |
+
+## sysml2-browser
+
+`diagram: 'sysml2.browser'`.
+
+| Type | Values |
+|---|---|
+| `Sysml2BrowserElementType` | `sysml2.Package`, `sysml2.PartDef`, `sysml2.PartUsage`, `sysml2.Port`, `sysml2.Attribute`, `sysml2.Action`, `sysml2.Requirement` |
+| `Sysml2BrowserLineType` | `sysml2.Contains` |
+| `sysml2.PartUsage` | `type`, `mult` |
+| `sysml2.Requirement` | `reqId` |
+
+## sys-queuing
+
+`diagram: 'sys.queuing'`.
+
+| Type | Values |
+|---|---|
+| `SysQueuingElementType` | `sys.Arrival`, `sys.Queue`, `sys.Server`, `sys.Router`, `sys.Sink` |
+| `SysQueuingLineType` | `sys.ArrivalFlow`, `sys.ServiceFlow`, `sys.RouteFlow`, `sys.FeedbackFlow` |
+| `sys.Arrival` | `rate` |
+| `sys.Queue` | `rho`, `discipline` |
+| `sys.Server` | `mu`, `servers`, `rho` |
+| `sys.RouteFlow` | `prob` |
+
+## cloud-oci
+
+`diagram: 'cloud.oci'`.
+
+| Type | Values |
+|---|---|
+| `OciElementType` | `oci.Tenancy`, `oci.Compartment`, `oci.VCN`, `oci.Subnet`, `oci.DRG`, `oci.LoadBalancer`, `oci.OKE`, `oci.AutonomousDB`, `oci.Compute`, `oci.ObjectStorage`, `oci.Gateway`, `oci.Service` |
+| `OciLineType` | `oci.RoutesTo`, `oci.Peering`, `oci.Connects`, `oci.Stores` |
+| `OciProps` | `cidr`, `tier` (`public`, `private`, `db`), `region`, `shape`, `ad`, `workload` (`OLTP`, `DW`, `JSON`) |
+
+## cloud-cloudflare
+
+`diagram: 'cloud.cloudflare'`.
+
+| Type | Values |
+|---|---|
+| `CloudflareElementType` | `cf.EdgePOP`, `cf.ZeroTrust`, `cf.WAF`, `cf.Worker`, `cf.DurableObject`, `cf.KV`, `cf.R2`, `cf.D1`, `cf.Queue`, `cf.Tunnel`, `cf.Origin`, `cf.Client` |
+| `CloudflareLineType` | `cf.Routes`, `cf.Invokes`, `cf.Reads`, `cf.Writes`, `cf.TunnelsTo` |
+| `CloudflareProps` | `colo`, `route`, `binding`, `tier` |
+
+## cloud-alibaba
+
+`diagram: 'cloud.alibaba'`.
+
+| Type | Values |
+|---|---|
+| `AlibabaElementType` | `ali.Region`, `ali.VPC`, `ali.VSwitch`, `ali.SLB`, `ali.ECS`, `ali.ACK`, `ali.PolarDB`, `ali.OSS`, `ali.RocketMQ`, `ali.NAT`, `ali.Service` |
+| `AlibabaLineType` | `ali.RoutesTo`, `ali.Connects`, `ali.Publishes`, `ali.Stores` |
+| `AlibabaProps` | `region`, `zone`, `cidr`, `spec` |
+
+## cloud-cncf
+
+`diagram: 'cloud.cncf'`.
+
+| Type | Values |
+|---|---|
+| `CncfElementType` | `cncf.Layer`, `cncf.Cluster`, `cncf.Ingress`, `cncf.Mesh`, `cncf.Runtime`, `cncf.Observability`, `cncf.Storage`, `cncf.Messaging`, `cncf.GitOps`, `cncf.Project` |
+| `CncfLineType` | `cncf.RoutesTo`, `cncf.Scrapes`, `cncf.Schedules`, `cncf.Deploys`, `cncf.Persists` |
+| `CncfProps` | `maturity` (`graduated`, `incubating`, `sandbox`), `project`, `layer` |
+
+## cloud-hybrid
+
+`diagram: 'cloud.hybrid'`.
+
+| Type | Values |
+|---|---|
+| `HybridElementType` | `hybrid.OnPremDC`, `hybrid.CloudZone`, `hybrid.Interconnect`, `hybrid.BGPPeer`, `hybrid.DNS`, `hybrid.Gateway`, `hybrid.Workload`, `hybrid.Database` |
+| `HybridLineType` | `hybrid.DirectLink`, `hybrid.Replicates`, `hybrid.BGP`, `hybrid.Failover`, `hybrid.RoutesTo` |
+| `HybridProps` | `provider`, `bandwidth`, `sla`, `asn`, `redundant` |
+
+## infra-floorplan
+
+`diagram: 'infra.floorplan'`.
+
+| Type | Values |
+|---|---|
+| `FloorplanElementType` | `dc.Room`, `dc.Aisle`, `dc.RackRow`, `dc.Rack`, `dc.CRAC`, `dc.PDU`, `dc.UPS`, `dc.Door` |
+| `FloorplanLineType` | `dc.Airflow`, `dc.PowerFeed`, `dc.FiberTrunk` |
+| `FloorplanProps` | `widthM`, `depthM`, `aisle` (`cold`, `hot`), `racks`, `kw`, `tons` |
+
+## devops-cicd
+
+`diagram: 'devops.cicd'`.
+
+| Type | Values |
+|---|---|
+| `CicdElementType` | `cicd.Stage`, `cicd.Trigger`, `cicd.Build`, `cicd.Test`, `cicd.Scan`, `cicd.Gate`, `cicd.Artifact`, `cicd.Environment` |
+| `CicdLineType` | `cicd.Next`, `cicd.Promotes`, `cicd.Publishes`, `cicd.Rollback` |
+| `CicdProps` | `duration`, `status` (`pass`, `warn`, `fail`, `pending`), `gateKind` (`manual`, `canary`, `policy`), `env` (`dev`, `staging`, `prod`), `version` |
+
+## devops-traffic-mesh
+
+`diagram: 'devops.traffic-mesh'`.
+
+| Type | Values |
+|---|---|
+| `TrafficMeshElementType` | `mesh.Ingress`, `mesh.Splitter`, `mesh.Service`, `mesh.Pod`, `mesh.Shadow` |
+| `TrafficMeshLineType` | `mesh.Routes`, `mesh.Split`, `mesh.Mirror` |
+| `TrafficMeshProps` | `version`, `weight`, `replicas`, `slo` |
+
+## dist-consensus
+
+`diagram: 'dist.consensus'`.
+
+| Type | Values |
+|---|---|
+| `ConsensusElementType` | `cons.Cluster`, `cons.Leader`, `cons.Follower`, `cons.Candidate`, `cons.Client` |
+| `ConsensusLineType` | `cons.AppendEntries`, `cons.RequestVote`, `cons.Heartbeat`, `cons.ClientWrite` |
+| `ConsensusProps` | `term`, `role` (`leader`, `follower`, `candidate`), `commitIndex`, `log` |
+
+## dist-streaming
+
+`diagram: 'dist.streaming'`.
+
+| Type | Values |
+|---|---|
+| `StreamingElementType` | `stream.Producer`, `stream.Topic`, `stream.Partition`, `stream.ConsumerGroup`, `stream.Consumer` |
+| `StreamingLineType` | `stream.Produces`, `stream.Assigns`, `stream.Consumes`, `stream.DLQ` |
+| `StreamingProps` | `partitions`, `offset`, `lag`, `key`, `group` |
+
+## devops-telemetry
+
+`diagram: 'devops.telemetry'`.
+
+| Type | Values |
+|---|---|
+| `TelemetryElementType` | `tel.Service`, `tel.Collector`, `tel.Metrics`, `tel.Logs`, `tel.Traces`, `tel.AlertRule`, `tel.Pager` |
+| `TelemetryLineType` | `tel.Emits`, `tel.Collects`, `tel.Evaluates`, `tel.Triggers` |
+| `TelemetryProps` | `series`, `slo`, `threshold`, `latencyMs`, `errorRate`, `status` (`ok`, `warn`, `firing`) |
+
+## devops-blast-radius
+
+`diagram: 'devops.blast-radius'`.
+
+| Type | Values |
+|---|---|
+| `BlastRadiusElementType` | `blast.Origin`, `blast.DirectDep`, `blast.Cascading`, `blast.CircuitBreaker`, `blast.Fallback` |
+| `BlastRadiusLineType` | `blast.Propagates`, `blast.Isolates`, `blast.Degrades`, `blast.FallbacksTo` |
+| `BlastRadiusProps` | `tier`, `severity` (`sev1`, `sev2`, `sev3`), `tripped`, `impactPct` |
+
+## sec-attack-tree
+
+`diagram: 'sec.attack-tree'`.
+
+| Type | Values |
+|---|---|
+| `SecAttackTreeElementType` | `sec.ThreatGoal`, `sec.AndGate`, `sec.OrGate`, `sec.AttackStep`, `sec.Countermeasure` |
+| `SecAttackTreeLineType` | `sec.Decomposes`, `sec.Requires`, `sec.Mitigates` |
+| `SecAttackTreeProps` | `likelihood` (`low`, `medium`, `high`, `critical`), `cost`, `feasible` |
+
+## sec-attack-matrix
+
+`diagram: 'sec.attack-matrix'`.
+
+| Type | Values |
+|---|---|
+| `SecAttackMatrixElementType` | `sec.Tactic`, `sec.Technique`, `sec.SubTechnique` |
+| `SecAttackMatrixLineType` | `sec.KillChain`, `sec.Detects` |
+| `SecAttackMatrixProps` | `tacticId`, `order`, `techniqueId`, `coverage` (`covered`, `partial`, `gap`), `detections` |
+
+## rel-fault-tree
+
+`diagram: 'rel.fault-tree'`.
+
+| Type | Values |
+|---|---|
+| `RelFaultTreeElementType` | `rel.TopEvent`, `rel.IntermediateEvent`, `rel.Gate`, `rel.BasicEvent`, `rel.UndevelopedEvent`, `rel.HouseEvent` |
+| `RelFaultTreeLineType` | `rel.FaultInput`, `rel.Conditioning` |
+| `RelFaultTreeProps` | `gate` (`AND`, `OR`, `NAND`, `NOR`, `XOR`, `INHIBIT`, `PRIORITY-AND`), `p` (`0..1`), `state` (`TRUE`, `FALSE`) |
+
+## sec-bowtie
+
+`diagram: 'sec.bowtie'`.
+
+| Type | Values |
+|---|---|
+| `SecBowtieElementType` | `sec.ThreatSource`, `sec.PreventiveBarrier`, `sec.HazardKnot`, `sec.RecoveryBarrier`, `sec.Consequence` |
+| `SecBowtieLineType` | `sec.EscalationPath`, `sec.ConsequencePath` |
+| `SecBowtieProps` | `effectiveness` (`0..1`), `likelihood`, `severity`, `rate` |
+
+## sec-auth-flow
+
+`diagram: 'sec.auth-flow'`.
+
+| Type | Values |
+|---|---|
+| `SecAuthFlowElementType` | `sec.UserAgent`, `sec.ClientApp`, `sec.AuthServer`, `sec.ResourceAPI` |
+| `SecAuthFlowLineType` | `sec.AuthMessage`, `sec.TokenExchange`, `sec.Redirect` |
+| `SecAuthFlowProps` | `clientType` (`public`, `confidential`), `pkce`, `grant`, `protocol` (`OIDC`, `OAuth2`, `SAML`), `tls`, `scope` |
+
+## rel-event-tree
+
+`diagram: 'rel.event-tree'`.
+
+| Type | Values |
+|---|---|
+| `RelEventTreeElementType` | `rel.InitiatingEvent`, `rel.BarrierBranch`, `rel.Outcome` |
+| `RelEventTreeLineType` | `rel.BranchPath` |
+| `RelEventTreeProps` | `freq`, `severity` (`safe`, `minor`, `major`, `catastrophic`), `branch` (`success`, `failure`), `prob` (`0..1`) |
+
+## sec-privacy-flow
+
+`diagram: 'sec.privacy-flow'`.
+
+| Type | Values |
+|---|---|
+| `SecPrivacyFlowElementType` | `sec.ResidencyZone`, `sec.RetentionZone`, `sec.DataSubject`, `sec.ConsentGate`, `sec.Processor`, `sec.Anonymizer`, `sec.PIIVault` |
+| `SecPrivacyFlowLineType` | `sec.PIIFlow`, `sec.AnonymizedFlow`, `sec.CrossBorderTransfer` |
+| `SecPrivacyFlowProps` | `region`, `retention`, `piiClass` (`special`, `pii`, `anon`), `lawfulBasis`, `safeguard` (`SCC`, `Adequacy`, `BCR`), `encrypted` |
+
+## sec-compliance-map
+
+`diagram: 'sec.compliance-map'`.
+
+| Type | Values |
+|---|---|
+| `SecComplianceMapElementType` | `sec.Framework`, `sec.FrameworkControl`, `sec.NormalizedControl`, `sec.Evidence` |
+| `SecComplianceMapLineType` | `sec.MapsTo`, `sec.Evidences` |
+| `SecComplianceMapProps` | `version`, `controlId`, `status` (`verified`, `in-progress`, `gap`), `owner`, `artifactType`, `collectedAt` |
+
+## data-dimensional
+
+`diagram: 'data.dimensional'`.
+
+| Type | Values |
+|---|---|
+| `DimElementType` | `data.Schema`, `data.FactTable`, `data.DimensionTable`, `data.OutriggerTable`, `data.BridgeTable` |
+| `DimLineType` | `data.FactJoin`, `data.SnowflakeJoin`, `data.BridgeJoin` |
+| `DimProps` | `grain` (`data.FactTable`), `scd` (`1`/`2`/`3`/`6` on `data.DimensionTable`), column `primaryKey`, `foreignKey`, `measure` |
+
+## data-lineage
+
+`diagram: 'data.lineage'`.
+
+| Type | Values |
+|---|---|
+| `LineageElementType` | `data.SourceDataset`, `data.TransformJob`, `data.TargetDataset`, `data.MetricAsset` |
+| `LineageLineType` | `data.ColumnLineage`, `data.TableLineage`, `data.MetricFeed` |
+| `LineageProps` | `engine`, `model`, `fromColumn`, `toColumn`, `mappings: [{ from, to }]` |
+
+## data-ontology
+
+`diagram: 'data.ontology'`.
+
+| Type | Values |
+|---|---|
+| `OwlElementType` | `owl.Class`, `owl.Individual`, `owl.Datatype`, `owl.Literal`, `owl.Restriction` |
+| `OwlLineType` | `owl.SubClassOf`, `owl.ObjectProperty`, `owl.DatatypeProperty`, `owl.RdfType`, `owl.EquivalentClass` |
+| `OwlProps` | `prefix`, `iri`, `cardinality` |
+
+## data-chen-er
+
+`diagram: 'data.chen-er'`.
+
+| Type | Values |
+|---|---|
+| `ChenElementType` | `chen.Entity`, `chen.WeakEntity`, `chen.Relationship`, `chen.IdentifyingRelationship`, `chen.Attribute`, `chen.KeyAttribute`, `chen.MultivaluedAttribute`, `chen.DerivedAttribute` |
+| `ChenLineType` | `chen.Link`, `chen.TotalParticipation`, `chen.AttrLink` |
+| `ChenProps` | `cardinality` (`1`, `N`, `M`) |
+
+## data-vault
+
+`diagram: 'data.vault'`.
+
+| Type | Values |
+|---|---|
+| `VaultElementType` | `dv.Hub`, `dv.Link`, `dv.Satellite`, `dv.PointInTime`, `dv.Bridge`, `dv.Stage` |
+| `VaultLineType` | `dv.HubLink`, `dv.SatelliteOf`, `dv.StageLoad` |
+| `VaultProps` | `businessKey`, `temporal`, column `hashKey`, `temporal` |
+
+## data-query-plan
+
+`diagram: 'data.query-plan'`.
+
+| Type | Values |
+|---|---|
+| `QueryPlanElementType` | `qp.SeqScan`, `qp.IndexScan`, `qp.HashJoin`, `qp.MergeJoin`, `qp.NestedLoop`, `qp.Sort`, `qp.Aggregate`, `qp.Limit`, `qp.Exchange` |
+| `QueryPlanLineType` | `qp.TupleFlow`, `qp.Broadcast` |
+| `QueryPlanProps` | `cost`, `rows`, `relation`, `filter` |
+
+## lean-vsm
+
+`diagram: 'lean.vsm'`.
+
+| Type | Values |
+|---|---|
+| `VsmElementType` | `vsm.Supplier`, `vsm.Customer`, `vsm.ProductionControl`, `vsm.Process`, `vsm.Inventory`, `vsm.Supermarket`, `vsm.Ship` |
+| `VsmLineType` | `vsm.PushFlow`, `vsm.PullFlow`, `vsm.InfoFlow`, `vsm.ElectronicInfo` |
+| `VsmProps` | `ct`, `co`, `uptime`, `operators`, `qty`, `waitDays`, `schedule` |
+
+## proc-dmn
+
+`diagram: 'proc.dmn'`.
+
+| Type | Values |
+|---|---|
+| `DmnElementType` | `dmn.Decision`, `dmn.InputData`, `dmn.KnowledgeSource`, `dmn.BusinessKnowledgeModel`, `dmn.TextAnnotation` |
+| `DmnLineType` | `dmn.InformationRequirement`, `dmn.KnowledgeRequirement`, `dmn.AuthorityRequirement` |
+| `DmnProps` | `hitPolicy` (`U`/`F`/`P`/`A`/`C`/`R`/`O`), `output`, `inputs`, `rules`, `source` |
+
+## proc-petri-net
+
+`diagram: 'proc.petri-net'`.
+
+| Type | Values |
+|---|---|
+| `PetriElementType` | `petri.Place`, `petri.SinkPlace`, `petri.Transition`, `petri.TimedTransition` |
+| `PetriLineType` | `petri.Arc`, `petri.InhibitorArc`, `petri.ResetArc` |
+| `PetriProps` | `tokens` (integer >= 0), `weight` |
+
+## proc-sipoc
+
+`diagram: 'proc.sipoc'`.
+
+| Type | Values |
+|---|---|
+| `SipocElementType` | `sipoc.Supplier`, `sipoc.Input`, `sipoc.Process`, `sipoc.Output`, `sipoc.Customer` |
+| `SipocLineType` | `sipoc.Flow`, `sipoc.Feedback` |
+| `SipocProps` | `spec` |
+
+## proc-cmmn
+
+`diagram: 'proc.cmmn'`.
+
+| Type | Values |
+|---|---|
+| `CmmnElementType` | `cmmn.CasePlanModel`, `cmmn.Stage`, `cmmn.HumanTask`, `cmmn.ProcessTask`, `cmmn.CaseTask`, `cmmn.Milestone`, `cmmn.EventListener` |
+| `CmmnLineType` | `cmmn.EntrySentry`, `cmmn.ExitSentry`, `cmmn.Discretionary`, `cmmn.OnPart` |
+| `CmmnProps` | `role`, `discretionary`, `condition` |
+
+## proc-epc
+
+`diagram: 'proc.epc'`.
+
+| Type | Values |
+|---|---|
+| `EpcElementType` | `epc.Event`, `epc.Function`, `epc.And`, `epc.Or`, `epc.Xor`, `epc.OrgUnit`, `epc.DataObject` |
+| `EpcLineType` | `epc.ControlFlow`, `epc.OrgAssign`, `epc.DataLink` |
+| `EpcProps` | `system` |
+
+## proc-idef0
+
+`diagram: 'proc.idef0'`.
+
+| Type | Values |
+|---|---|
+| `Idef0ElementType` | `idef0.Function`, `idef0.Input`, `idef0.Control`, `idef0.Mechanism`, `idef0.Output` |
+| `Idef0LineType` | `idef0.InputArrow`, `idef0.ControlArrow`, `idef0.MechanismArrow`, `idef0.OutputArrow`, `idef0.CallArrow` |
+| `Idef0Props` | `nodeNumber` (e.g. `A1`, `A2`) |
+
+## chart-donut
+
+`diagram: 'chart.donut'`.
+
+| Type | Values |
+|---|---|
+| `ChartDonutElementType` | `chart.Slice`, `chart.Gauge` |
+| `ChartDonutLineType` | none |
+| `chart.Slice` | `value`, `category`, `variant` |
+
+## chart-boxplot
+
+`diagram: 'chart.boxplot'`.
+
+| Type | Values |
+|---|---|
+| `ChartBoxplotElementType` | `chart.Distribution` |
+| `ChartBoxplotLineType` | none |
+| `chart.Distribution` | `min`, `q1`, `median`, `q3`, `max`, `outliers`, `violin`, `samples` |
+
+## chart-pareto
+
+`diagram: 'chart.pareto'`.
+
+| Type | Values |
+|---|---|
+| `ChartParetoElementType` | `chart.Category` |
+| `ChartParetoLineType` | none |
+| `chart.Category` | `value` |
+
+## chart-sunburst
+
+`diagram: 'chart.sunburst'`.
+
+| Type | Values |
+|---|---|
+| `ChartSunburstElementType` | `chart.Sector`, `chart.Root` |
+| `ChartSunburstLineType` | none |
+| `chart.Sector` | `value` |
+
+## chart-chord
+
+`diagram: 'chart.chord'`.
+
+| Type | Values |
+|---|---|
+| `ChartChordElementType` | `chart.Entity` |
+| `ChartChordLineType` | `chart.Chord` |
+| `chart.Entity` | `value` |
+| `chart.Chord` | `value` |
+
+## chart-bullet
+
+`diagram: 'chart.bullet'`.
+
+| Type | Values |
+|---|---|
+| `ChartBulletElementType` | `chart.Metric` |
+| `ChartBulletLineType` | none |
+| `chart.Metric` | `actual`, `target`, `prev`, `ranges` |
+
+## chart-slope
+
+`diagram: 'chart.slope'`.
+
+| Type | Values |
+|---|---|
+| `ChartSlopeElementType` | `chart.Slope` |
+| `ChartSlopeLineType` | none |
+| `chart.Slope` | `before`, `after` |
+
+## chart-bump
+
+`diagram: 'chart.bump'`.
+
+| Type | Values |
+|---|---|
+| `ChartBumpElementType` | `chart.Series`, `chart.Point` |
+| `ChartBumpLineType` | none |
+| `chart.Series` | `ranks` |
+
+## chart-dumbbell
+
+`diagram: 'chart.dumbbell'`.
+
+| Type | Values |
+|---|---|
+| `ChartDumbbellElementType` | `chart.Range` |
+| `ChartDumbbellLineType` | none |
+| `chart.Range` | `start`, `end` |
+
+## chart-ridgeline
+
+`diagram: 'chart.ridgeline'`.
+
+| Type | Values |
+|---|---|
+| `ChartRidgelineElementType` | `chart.Ridge` |
+| `ChartRidgelineLineType` | none |
+| `chart.Ridge` | `values`, `peak`, `group` |
+
+## chart-upset
+
+`diagram: 'chart.upset'`.
+
+| Type | Values |
+|---|---|
+| `ChartUpsetElementType` | `chart.Set`, `chart.Intersection` |
+| `ChartUpsetLineType` | none |
+| `chart.Set` | `size` |
+| `chart.Intersection` | `sets`, `size` |
+
+## chart-calendar
+
+`diagram: 'chart.calendar'`.
+
+| Type | Values |
+|---|---|
+| `ChartCalendarElementType` | `chart.Day` |
+| `ChartCalendarLineType` | none |
+| `chart.Day` | `date`, `value`, `week`, `day` |
+
+## chart-candlestick
+
+`diagram: 'chart.candlestick'`.
+
+| Type | Values |
+|---|---|
+| `ChartCandlestickElementType` | `chart.Candle` |
+| `ChartCandlestickLineType` | none |
+| `chart.Candle` | `open`, `high`, `low`, `close`, `volume` |
+
+## chart-parallel
+
+`diagram: 'chart.parallel'`.
+
+| Type | Values |
+|---|---|
+| `ChartParallelElementType` | `chart.Axis`, `chart.Series` |
+| `ChartParallelLineType` | none |
+| `chart.Axis` | `min`, `max`, `unit` |
+| `chart.Series` | `values`, `highlight` |
+
+## chart-marimekko
+
+`diagram: 'chart.marimekko'`.
+
+| Type | Values |
+|---|---|
+| `ChartMarimekkoElementType` | `chart.Column`, `chart.Tile` |
+| `ChartMarimekkoLineType` | none |
+| `chart.Tile` | `column`, `row`, `value` |
+
+## chart-alluvial
+
+`diagram: 'chart.alluvial'`.
+
+| Type | Values |
+|---|---|
+| `ChartAlluvialElementType` | `chart.Stage` |
+| `ChartAlluvialLineType` | `chart.Flow` |
+| `chart.Stage` | `step`, `cohort`, `value` |
+| `chart.Flow` | `value` |
+
+## chart-forest
+
+`diagram: 'chart.forest'`.
+
+| Type | Values |
+|---|---|
+| `ChartForestElementType` | `chart.Study`, `chart.Summary` |
+| `ChartForestLineType` | none |
+| `chart.Study` | `effect`, `ciLow`, `ciHigh`, `weight` |
+| `chart.Summary` | `effect`, `ciLow`, `ciHigh` |
+
+## chart-hexmap
+
+`diagram: 'chart.hexmap'`.
+
+| Type | Values |
+|---|---|
+| `ChartHexmapElementType` | `chart.Hex` |
+| `ChartHexmapLineType` | none |
+| `chart.Hex` | `q`, `r`, `code`, `value`, `cluster` |
+
+## strat-canvas
+
+`diagram: 'strat.canvas'`.
+
+| Type | Values |
+|---|---|
+| `StratCanvasElementType` | `strat.CanvasItem`, `strat.Sticky`, `uml.Comment` |
+| `StratCanvasLineType` | `strat.Dependency`, `uml.CommentLink` |
+| `StratCanvasProps` | `block` (`kp`/`ka`/`kr`/`vp`/`cr`/`ch`/`cs`/`cost`/`rev`), `tone`, `metric`, `mode` (`lean` on view) |
+
+## strat-driver-tree
+
+`diagram: 'strat.driver-tree'`.
+
+| Type | Values |
+|---|---|
+| `StratDriverElementType` | `strat.Kpi`, `strat.Driver`, `strat.Lever`, `uml.Comment` |
+| `StratDriverLineType` | `strat.Formula`, `uml.CommentLink` |
+| `StratDriverProps` | `value`, `delta`, `operator` (`+`, `-`, `*`, `×`, `/`, `=`) |
+
+## strat-roadmap
+
+`diagram: 'strat.roadmap'`.
+
+| Type | Values |
+|---|---|
+| `StratRoadmapElementType` | `strat.Theme`, `strat.Initiative`, `strat.Milestone`, `uml.Comment` |
+| `StratRoadmapLineType` | `strat.Dependency`, `uml.CommentLink` |
+| `StratRoadmapProps` | `horizon`, `status`, `owner`, `horizons` (array on view props) |
+
+## strat-vpc
+
+`diagram: 'strat.vpc'`.
+
+| Type | Values |
+|---|---|
+| `StratVpcElementType` | `strat.Product`, `strat.GainCreator`, `strat.PainReliever`, `strat.Job`, `strat.Gain`, `strat.Pain`, `uml.Comment` |
+| `StratVpcLineType` | `strat.Fit`, `uml.CommentLink` |
+| `StratVpcProps` | `zone`, `tone` |
+
+## strat-matrix-2x2
+
+`diagram: 'strat.matrix-2x2'`.
+
+| Type | Values |
+|---|---|
+| `StratMatrixElementType` | `strat.Item`, `strat.Sticky`, `uml.Comment` |
+| `StratMatrixLineType` | `strat.Move`, `uml.CommentLink` |
+| `StratMatrixProps` | `col`, `row`, `score`, `tone`; view `cols`, `rows`, `colLabels`, `rowLabels`, `xLabel`, `yLabel` |
+
+## strat-five-forces
+
+`diagram: 'strat.five-forces'`.
+
+| Type | Values |
+|---|---|
+| `StratForcesElementType` | `strat.Rivalry`, `strat.Force`, `uml.Comment` |
+| `StratForcesLineType` | `strat.Pressure`, `uml.CommentLink` |
+| `StratForcesProps` | `force` (`rivalry`/`entrants`/`buyers`/`suppliers`/`substitutes`), `intensity` (`1..5`), `summary` |
+
+## strat-empathy-map
+
+`diagram: 'strat.empathy-map'`.
+
+| Type | Values |
+|---|---|
+| `StratEmpathyElementType` | `strat.Persona`, `strat.Insight`, `uml.Comment` |
+| `StratEmpathyLineType` | `strat.Relation`, `uml.CommentLink` |
+| `StratEmpathyProps` | `quadrant` (`says`/`thinks`/`does`/`feels`/`pains`/`gains`), `tone` |
+
+## strat-double-diamond
+
+`diagram: 'strat.double-diamond'`.
+
+| Type | Values |
+|---|---|
+| `StratDiamondElementType` | `strat.Phase`, `strat.Deliverable`, `strat.Gate`, `uml.Comment` |
+| `StratDiamondLineType` | `strat.Flow`, `uml.CommentLink` |
+| `StratDiamondProps` | `phase` (`discover`/`define`/`develop`/`deliver`), `deliverable`, `tone` |
+
+## strat-feature-matrix
+
+`diagram: 'strat.feature-matrix'`.
+
+| Type | Values |
+|---|---|
+| `StratFeatureElementType` | `strat.Product`, `strat.Feature`, `uml.Comment` |
+| `StratFeatureLineType` | `strat.Compare`, `uml.CommentLink` |
+| `StratFeatureProps` | `isOurs`, `price` on `strat.Product`; `category`, `scores` (`full`/`partial`/`none` map) on `strat.Feature` |
+
+## ux-wireframe
+
+`diagram: 'ux.wireframe'`.
+
+| Type | Values |
+|---|---|
+| `UxWireframeElementType` | `ux.Screen`, `ux.Modal`, `ux.Drawer`, `uml.Comment` |
+| `UxWireframeLineType` | `ux.Transition`, `ux.Click`, `ux.Redirect`, `uml.CommentLink` |
+| `UxWireframeProps` | `url`, `cta`, `blocks` (array of skeleton block types), `tone` |
+
+## ux-sitemap
+
+`diagram: 'ux.sitemap'`.
+
+| Type | Values |
+|---|---|
+| `UxSitemapElementType` | `ux.Home`, `ux.Section`, `ux.Page`, `ux.Modal`, `ux.Redirect`, `uml.Comment` |
+| `UxSitemapLineType` | `ux.NavLink`, `ux.Redirect`, `uml.CommentLink` |
+| `UxSitemapProps` | `slug`, `auth` (boolean), `tone` |
+
+## ed-concept-map
+
+`diagram: 'ed.concept-map'`.
+
+| Type | Values |
+|---|---|
+| `EdConceptElementType` | `ed.FocusQuestion`, `ed.Concept`, `ed.Note`, `uml.Comment` |
+| `EdConceptLineType` | `ed.Proposition`, `ed.CrossLink`, `uml.CommentLink` |
+| `EdConceptProps` | `domain`, `question`, `focus` (boolean), `crossLink` (boolean on edge) |
+
+## ed-argument-map
+
+`diagram: 'ed.argument-map'`.
+
+| Type | Values |
+|---|---|
+| `EdArgumentElementType` | `ed.Claim`, `ed.Reason`, `ed.Objection`, `ed.Rebuttal`, `ed.Evidence`, `uml.Comment` |
+| `EdArgumentLineType` | `ed.Supports`, `ed.Objects`, `ed.Rebuts`, `ed.Cites`, `uml.CommentLink` |
+| `EdArgumentProps` | `warrant`, `source`, `citation`, `stance` (`+`/`-`) |
+
+## cs-automata
+
+`diagram: 'cs.automata'`.
+
+| Type | Values |
+|---|---|
+| `CsAutomataElementType` | `cs.StartState`, `cs.State`, `cs.AcceptState`, `cs.RejectState`, `uml.Comment` |
+| `CsAutomataLineType` | `cs.Transition`, `cs.EpsilonTransition`, `uml.CommentLink` |
+| `cs.State` | `initial`, `accepting`, `tone` |
+| `cs.Transition` | `symbol` |
+
+## cs-railroad
+
+`diagram: 'cs.railroad'`.
+
+| Type | Values |
+|---|---|
+| `CsRailroadElementType` | `cs.Start`, `cs.Terminal`, `cs.NonTerminal`, `cs.End`, `uml.Comment` |
+| `CsRailroadLineType` | `cs.Sequence`, `cs.Branch`, `cs.Loop`, `uml.CommentLink` |
+| `cs.Terminal` | `lane`, `tone` |
+
+## cs-memory
+
+`diagram: 'cs.memory'`.
+
+| Type | Values |
+|---|---|
+| `CsMemoryElementType` | `cs.Region`, `cs.Frame`, `cs.Field`, `cs.Padding`, `cs.HeapBlock`, `uml.Comment` |
+| `CsMemoryLineType` | `cs.Pointer`, `cs.References`, `uml.CommentLink` |
+| `cs.Field` | `offset`, `size`, `address`, `pointer` |
+
+## cs-data-struct
+
+`diagram: 'cs.data-struct'`.
+
+| Type | Values |
+|---|---|
+| `CsDataStructElementType` | `cs.ListNode`, `cs.BTreeNode`, `cs.TrieNode`, `cs.NullPtr`, `uml.Comment` |
+| `CsDataStructLineType` | `cs.Pointer`, `cs.Child`, `uml.CommentLink` |
+| `cs.ListNode` | `nextNull`, `index` |
+| `cs.BTreeNode` | `keys` |
+
+## cs-ast
+
+`diagram: 'cs.ast'`.
+
+| Type | Values |
+|---|---|
+| `CsAstElementType` | `cs.Statement`, `cs.Expression`, `cs.Operator`, `cs.Identifier`, `cs.Literal`, `uml.Comment` |
+| `CsAstLineType` | `cs.Child`, `cs.Left`, `cs.Right`, `uml.CommentLink` |
+| `cs.Operator` | `span`, `tone` |
+
+## cs-kmap
+
+`diagram: 'cs.kmap'`.
+
+| Type | Values |
+|---|---|
+| `CsKmapElementType` | `cs.Cell`, `cs.Implicant`, `uml.Comment` |
+| `CsKmapLineType` | `cs.Covers`, `uml.CommentLink` |
+| `cs.Cell` | `row`, `col`, `minterm`, `value` |
+| `cs.Implicant` | `cells` |
+
+## cs-statechart
+
+`diagram: 'cs.statechart'`.
+
+| Type | Values |
+|---|---|
+| `CsStatechartElementType` | `cs.Superstate`, `cs.Region`, `cs.State`, `cs.Initial`, `cs.ShallowHistory`, `cs.DeepHistory`, `cs.Final`, `uml.Comment` |
+| `CsStatechartLineType` | `cs.Transition`, `uml.CommentLink` |
+| `cs.State` | `entry`, `do`, `exit` |
+
+## hw-logic-gates
+
+`diagram: 'hw.logic-gates'`.
+
+| Type | Values |
+|---|---|
+| `HwLogicGatesElementType` | `hw.Input`, `hw.AndGate`, `hw.OrGate`, `hw.NandGate`, `hw.NorGate`, `hw.XorGate`, `hw.NotGate`, `hw.FlipFlop`, `hw.Output`, `uml.Comment` |
+| `HwLogicGatesLineType` | `hw.Wire`, `hw.Bus`, `hw.Clock`, `uml.CommentLink` |
+| `hw.AndGate` | `level`, `kind` |
+
+## hw-schematic
+
+`diagram: 'hw.schematic'`.
+
+| Type | Values |
+|---|---|
+| `HwSchematicElementType` | `hw.VCC`, `hw.Resistor`, `hw.Capacitor`, `hw.Inductor`, `hw.Diode`, `hw.IC`, `hw.GND`, `uml.Comment` |
+| `HwSchematicLineType` | `hw.Net`, `hw.PowerNet`, `uml.CommentLink` |
+| `hw.Resistor` | `value` |
+
+## ind-pid
+
+`diagram: 'ind.pid'`.
+
+| Type | Values |
+|---|---|
+| `IndPidElementType` | `ind.Vessel`, `ind.Pump`, `ind.Valve`, `ind.HeatExchanger`, `ind.Instrument`, `ind.Sensor`, `uml.Comment` |
+| `IndPidLineType` | `ind.ProcessPipe`, `ind.SignalLine`, `ind.PneumaticLine`, `uml.CommentLink` |
+| `ind.Instrument` | `tag` |
+
+## ind-ladder
+
+`diagram: 'ind.ladder'`.
+
+| Type | Values |
+|---|---|
+| `IndLadderElementType` | `ind.NOContact`, `ind.NCContact`, `ind.Timer`, `ind.Coil`, `ind.ResetCoil`, `uml.Comment` |
+| `IndLadderLineType` | `ind.RungWire`, `ind.BranchWire`, `uml.CommentLink` |
+| `ind.NOContact` | `rung`, `address` |
+
+## ind-fluid
+
+`diagram: 'ind.fluid'`.
+
+| Type | Values |
+|---|---|
+| `IndFluidElementType` | `ind.PumpSource`, `ind.Reservoir`, `ind.SpoolValve`, `ind.ReliefValve`, `ind.Cylinder`, `uml.Comment` |
+| `IndFluidLineType` | `ind.SupplyLine`, `ind.ReturnLine`, `ind.PilotLine`, `uml.CommentLink` |
+| `ind.SpoolValve` | `ports`, `pressure` |
+
+## sci-network-graph
+
+`diagram: 'sci.network-graph'`.
+
+| Type | Values |
+|---|---|
+| `SciNetworkGraphElementType` | `sci.Cluster`, `sci.NetNode`, `uml.Comment` |
+| `SciNetworkGraphLineType` | `sci.WeightedEdge`, `uml.CommentLink` |
+| `sci.NetNode` | `centrality`, `cluster`, `tone` |
+| `sci.WeightedEdge` | `weight`, `directed`, `shortestPath` |
+
+## sci-phylo
+
+`diagram: 'sci.phylo'`.
+
+| Type | Values |
+|---|---|
+| `SciPhyloElementType` | `sci.Clade`, `sci.Taxon`, `uml.Comment` |
+| `SciPhyloLineType` | `sci.Evolution`, `uml.CommentLink` |
+| `sci.Clade` | `branchLength`, `bootstrap`, `tone` |
+| `sci.Taxon` | `branchLength`, `group`, `tone` |
+
+## math-markov
+
+`diagram: 'math.markov'`.
+
+| Type | Values |
+|---|---|
+| `MathMarkovElementType` | `math.MarkovState`, `uml.Comment` |
+| `MathMarkovLineType` | `math.Transition`, `uml.CommentLink` |
+| `math.MarkovState` | `stationary`, `initial`, `absorbing`, `tone` |
+| `math.Transition` | `prob` |
+
+## sci-chem
+
+`diagram: 'sci.chem'`.
+
+| Type | Values |
+|---|---|
+| `SciChemElementType` | `sci.Molecule`, `sci.Reagent`, `sci.LabStep`, `uml.Comment` |
+| `SciChemLineType` | `sci.Reaction`, `sci.SideProduct`, `uml.CommentLink` |
+| `sci.Molecule` | `formula`, `ring`, `stoich`, `tone` |
+| `sci.Reaction` | `catalyst`, `temp`, `solvent`, `yield`, `reversible` |
+
+## sci-math-plot
+
+`diagram: 'sci.math-plot'`.
+
+| Type | Values |
+|---|---|
+| `SciMathPlotElementType` | `sci.FunctionCurve`, `sci.PlotPoint`, `sci.VectorField`, `uml.Comment` |
+| `SciMathPlotLineType` | `sci.Tangent`, `uml.CommentLink` |
+| `sci.FunctionCurve` | `fn`, `amp`, `freq`, `shift`, `shadeIntegral`, `tone` |
+| `sci.PlotPoint` | `x`, `y`, `kind`, `tone` |
+| `sci.VectorField` | `field`, `tone` |
+
+## sci-genogram
+
+`diagram: 'sci.genogram'`.
+
+| Type | Values |
+|---|---|
+| `SciGenogramElementType` | `sci.Person`, `sci.Pregnancy`, `uml.Comment` |
+| `SciGenogramLineType` | `sci.Union`, `sci.ParentChild`, `uml.CommentLink` |
+| `sci.Person` | `sex`, `age`, `deceased`, `proband`, `affected`, `condition`, `generation`, `tone` |
+| `sci.Union` | `status`, `year` |

@@ -1,0 +1,102 @@
+{
+ "schemaVersion": 2,
+ "title": "Motor start/stop PLC ladder logic",
+ "root": "ladder",
+ "nodes": [
+  {
+   "id": "start",
+   "type": "ind.NOContact",
+   "label": "START",
+   "props": {
+    "rung": 0,
+    "address": "I0.0"
+   }
+  },
+  {
+   "id": "stop",
+   "type": "ind.NCContact",
+   "label": "E_STOP",
+   "props": {
+    "rung": 0,
+    "address": "I0.1"
+   }
+  },
+  {
+   "id": "motor",
+   "type": "ind.Coil",
+   "label": "MOTOR",
+   "props": {
+    "rung": 0,
+    "address": "Q0.0"
+   }
+  },
+  {
+   "id": "aux",
+   "type": "ind.NOContact",
+   "label": "MOTOR_RUN",
+   "props": {
+    "rung": 1,
+    "address": "Q0.0"
+   }
+  },
+  {
+   "id": "ton1",
+   "type": "ind.Timer",
+   "label": "WARMUP",
+   "props": {
+    "rung": 1,
+    "address": "T4:0 (2s)"
+   }
+  },
+  {
+   "id": "ready",
+   "type": "ind.Coil",
+   "label": "READY_LED",
+   "props": {
+    "rung": 1,
+    "address": "Q0.1"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "w1",
+   "type": "ind.RungWire",
+   "from": "start",
+   "to": "stop"
+  },
+  {
+   "id": "w2",
+   "type": "ind.RungWire",
+   "from": "stop",
+   "to": "motor"
+  },
+  {
+   "id": "w3",
+   "type": "ind.RungWire",
+   "from": "aux",
+   "to": "ton1"
+  },
+  {
+   "id": "w4",
+   "type": "ind.RungWire",
+   "from": "ton1",
+   "to": "ready"
+  }
+ ],
+ "views": [
+  {
+   "id": "ladder",
+   "title": "Start/stop latch & timer",
+   "diagram": "ind.ladder",
+   "nodeIds": [
+    "start",
+    "stop",
+    "motor",
+    "aux",
+    "ton1",
+    "ready"
+   ]
+  }
+ ]
+}

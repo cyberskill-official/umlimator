@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 2,
+ "title": "SaaS Subscription Business Model Canvas",
+ "root": "canvas",
+ "nodes": [
+  { "id": "kp1", "type": "strat.CanvasItem", "label": "Cloud Infra (AWS/CF)", "props": { "block": "kp", "tone": "violet" } },
+  { "id": "kp2", "type": "strat.CanvasItem", "label": "Stripe Billing", "props": { "block": "kp", "tone": "violet" } },
+  { "id": "ka1", "type": "strat.CanvasItem", "label": "Platform R&D", "props": { "block": "ka", "tone": "cyan" } },
+  { "id": "kr1", "type": "strat.CanvasItem", "label": "Diagram Engine IP", "props": { "block": "kr", "tone": "cyan" } },
+  { "id": "vp1", "type": "strat.CanvasItem", "label": "Instant Architecture Maps", "props": { "block": "vp", "tone": "green" } },
+  { "id": "vp2", "type": "strat.CanvasItem", "label": "Zero-Dep Deterministic SVG", "props": { "block": "vp", "tone": "green" } },
+  { "id": "cr1", "type": "strat.CanvasItem", "label": "Self-Serve PLG", "props": { "block": "cr", "tone": "amber" } },
+  { "id": "ch1", "type": "strat.CanvasItem", "label": "CLI & GitHub Action", "props": { "block": "ch", "tone": "amber" } },
+  { "id": "cs1", "type": "strat.CanvasItem", "label": "Staff Architects", "props": { "block": "cs", "tone": "rose" } },
+  { "id": "cs2", "type": "strat.CanvasItem", "label": "Platform Teams", "props": { "block": "cs", "tone": "rose" } },
+  { "id": "cost1", "type": "strat.CanvasItem", "label": "Engineering & Support", "props": { "block": "cost", "tone": "slate" } },
+  { "id": "rev1", "type": "strat.CanvasItem", "label": "Team & Enterprise Seats", "props": { "block": "rev", "tone": "green" } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "canvas",
+   "title": "SaaS Business Model Canvas",
+   "diagram": "strat.canvas",
+   "nodeIds": ["kp1", "kp2", "ka1", "kr1", "vp1", "vp2", "cr1", "ch1", "cs1", "cs2", "cost1", "rev1"]
+  }
+ ]
+}

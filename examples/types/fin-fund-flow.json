@@ -1,0 +1,58 @@
+{
+ "schemaVersion": 2,
+ "title": "Card & instant ACH payment clearing fund flow",
+ "root": "fund-flow",
+ "nodes": [
+  {
+   "id": "payer",
+   "type": "fin.Payer",
+   "label": "Buyer Account",
+   "props": { "currency": "USD", "country": "US" }
+  },
+  {
+   "id": "psp",
+   "type": "fin.PSP",
+   "label": "Payment Gateway",
+   "props": { "rail": "Card/ACH", "settlement": "T+1" }
+  },
+  {
+   "id": "escrow",
+   "type": "fin.Escrow",
+   "label": "Custody Escrow",
+   "props": { "rail": "FBO", "settlement": "Held" }
+  },
+  {
+   "id": "ach",
+   "type": "fin.ClearingHouse",
+   "label": "FedNow Clearing",
+   "props": { "rail": "FedNow", "settlement": "Instant" }
+  },
+  {
+   "id": "merch",
+   "type": "fin.Merchant",
+   "label": "Merchant Settlement",
+   "props": { "currency": "USD" }
+  },
+  {
+   "id": "ledger",
+   "type": "fin.Ledger",
+   "label": "Platform Fee Ledger",
+   "props": { "currency": "USD" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "fin.Payment", "from": "payer", "to": "psp", "props": { "amount": 250, "currency": "USD" } },
+  { "id": "e2", "type": "fin.Settlement", "from": "psp", "to": "escrow", "label": "authorize" },
+  { "id": "e3", "type": "fin.Settlement", "from": "escrow", "to": "ach", "label": "net clear" },
+  { "id": "e4", "type": "fin.Settlement", "from": "ach", "to": "merch", "props": { "amount": 243, "currency": "USD" } },
+  { "id": "e5", "type": "fin.FeeSplit", "from": "escrow", "to": "ledger", "props": { "amount": 7, "currency": "USD", "fee": "2.8%" } }
+ ],
+ "views": [
+  {
+   "id": "fund-flow",
+   "title": "Card & instant ACH payment clearing",
+   "diagram": "fin.fund-flow",
+   "nodeIds": ["payer", "psp", "escrow", "ach", "merch", "ledger"]
+  }
+ ]
+}

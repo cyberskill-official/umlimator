@@ -1,0 +1,24 @@
+{
+ "schemaVersion": 2,
+ "title": "SaaS Billing Checkout Wireframe Flow",
+ "root": "wireframe",
+ "nodes": [
+  { "id": "s1", "type": "ux.Screen", "label": "Plan Pricing", "props": { "url": "/pricing", "cta": "Select Pro", "blocks": ["nav", "cards"] } },
+  { "id": "s2", "type": "ux.Screen", "label": "Payment Details", "props": { "url": "/checkout", "cta": "Pay $29/mo", "blocks": ["nav", "input Card Number", "input Billing Zip"] } },
+  { "id": "s3", "type": "ux.Modal", "label": "3DS Verification", "props": { "url": "3ds-challenge", "cta": "Approve", "blocks": ["input OTP Code"] } },
+  { "id": "s4", "type": "ux.Screen", "label": "Workspace Ready", "props": { "url": "/app/welcome", "cta": "Open Studio", "blocks": ["header", "checklist"] } }
+ ],
+ "edges": [
+  { "id": "t1", "type": "ux.Transition", "from": "s1", "to": "s2", "label": "Select Pro" },
+  { "id": "t2", "type": "ux.Click", "from": "s2", "to": "s3", "label": "Submit Card" },
+  { "id": "t3", "type": "ux.Transition", "from": "s3", "to": "s4", "label": "Verified" }
+ ],
+ "views": [
+  {
+   "id": "wireframe",
+   "title": "Checkout Screen Flow",
+   "diagram": "ux.wireframe",
+   "nodeIds": ["s1", "s2", "s3", "s4"]
+  }
+ ]
+}

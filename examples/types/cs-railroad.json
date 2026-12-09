@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 2,
+ "title": "JSON array EBNF grammar",
+ "root": "railroad",
+ "nodes": [
+  {
+   "id": "s",
+   "type": "cs.Start",
+   "label": "Start"
+  },
+  {
+   "id": "lb",
+   "type": "cs.Terminal",
+   "label": "'['",
+   "props": {
+    "lane": 0
+   }
+  },
+  {
+   "id": "val",
+   "type": "cs.NonTerminal",
+   "label": "value",
+   "props": {
+    "lane": 0
+   }
+  },
+  {
+   "id": "comma",
+   "type": "cs.Terminal",
+   "label": "','",
+   "props": {
+    "lane": 1
+   }
+  },
+  {
+   "id": "rb",
+   "type": "cs.Terminal",
+   "label": "']'",
+   "props": {
+    "lane": 0
+   }
+  },
+  {
+   "id": "e",
+   "type": "cs.End",
+   "label": "End"
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "cs.Sequence",
+   "from": "s",
+   "to": "lb"
+  },
+  {
+   "id": "r2",
+   "type": "cs.Sequence",
+   "from": "lb",
+   "to": "val"
+  },
+  {
+   "id": "r3",
+   "type": "cs.Loop",
+   "from": "val",
+   "to": "comma",
+   "label": "repeat"
+  },
+  {
+   "id": "r4",
+   "type": "cs.Sequence",
+   "from": "val",
+   "to": "rb"
+  },
+  {
+   "id": "r5",
+   "type": "cs.Sequence",
+   "from": "rb",
+   "to": "e"
+  }
+ ],
+ "views": [
+  {
+   "id": "railroad",
+   "title": "JSON array grammar",
+   "diagram": "cs.railroad",
+   "nodeIds": [
+    "s",
+    "lb",
+    "val",
+    "comma",
+    "rb",
+    "e"
+   ]
+  }
+ ]
+}

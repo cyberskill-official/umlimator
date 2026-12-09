@@ -1,0 +1,116 @@
+{
+ "schemaVersion": 2,
+ "title": "CI/CD pipeline & gates",
+ "root": "cicd-pipe",
+ "nodes": [
+  {
+   "id": "trg",
+   "type": "cicd.Trigger",
+   "label": "Main Push"
+  },
+  {
+   "id": "bld",
+   "type": "cicd.Build",
+   "label": "Build Container",
+   "props": {
+    "duration": "2m10s",
+    "status": "pass"
+   }
+  },
+  {
+   "id": "tst",
+   "type": "cicd.Test",
+   "label": "Integration Suite",
+   "props": {
+    "duration": "4m05s",
+    "status": "pass"
+   }
+  },
+  {
+   "id": "scn",
+   "type": "cicd.Scan",
+   "label": "SBOM & Trivy",
+   "props": {
+    "duration": "45s",
+    "status": "pass"
+   }
+  },
+  {
+   "id": "gate",
+   "type": "cicd.Gate",
+   "label": "Release Gate",
+   "props": {
+    "gateKind": "canary",
+    "status": "pass"
+   }
+  },
+  {
+   "id": "prd",
+   "type": "cicd.Environment",
+   "label": "Production",
+   "props": {
+    "env": "prod",
+    "version": "v2.4.1"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cicd.Next",
+   "from": "trg",
+   "to": "bld",
+   "label": "sha"
+  },
+  {
+   "id": "e2",
+   "type": "cicd.Next",
+   "from": "bld",
+   "to": "tst",
+   "label": "image"
+  },
+  {
+   "id": "e3",
+   "type": "cicd.Next",
+   "from": "tst",
+   "to": "scn",
+   "label": "attest"
+  },
+  {
+   "id": "e4",
+   "type": "cicd.Next",
+   "from": "scn",
+   "to": "gate",
+   "label": "signed"
+  },
+  {
+   "id": "e5",
+   "type": "cicd.Promotes",
+   "from": "gate",
+   "to": "prd",
+   "label": "deploy"
+  },
+  {
+   "id": "e6",
+   "type": "cicd.Rollback",
+   "from": "prd",
+   "to": "gate",
+   "label": "revert"
+  }
+ ],
+ "views": [
+  {
+   "id": "cicd-pipe",
+   "title": "Production release pipeline",
+   "diagram": "devops.cicd",
+   "nodeIds": [
+    "trg",
+    "bld",
+    "tst",
+    "scn",
+    "gate",
+    "prd"
+   ]
+  }
+ ]
+}

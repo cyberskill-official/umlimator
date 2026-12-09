@@ -1,0 +1,113 @@
+{
+ "schemaVersion": 2,
+ "title": "Orthogonal Harel statechart",
+ "root": "statechart",
+ "nodes": [
+  {
+   "id": "active",
+   "type": "cs.Superstate",
+   "label": "Active Session"
+  },
+  {
+   "id": "r1",
+   "type": "cs.Region",
+   "label": "Transport",
+   "parent": "active"
+  },
+  {
+   "id": "r2",
+   "type": "cs.Region",
+   "label": "Heartbeat",
+   "parent": "active"
+  },
+  {
+   "id": "init",
+   "type": "cs.Initial",
+   "label": "Start",
+   "parent": "r1"
+  },
+  {
+   "id": "conn",
+   "type": "cs.State",
+   "label": "Connected",
+   "parent": "r1",
+   "props": {
+    "entry": "openSocket()",
+    "do": "stream()"
+   }
+  },
+  {
+   "id": "hist",
+   "type": "cs.ShallowHistory",
+   "label": "History",
+   "parent": "r1"
+  },
+  {
+   "id": "idle",
+   "type": "cs.State",
+   "label": "Ping Idle",
+   "parent": "r2",
+   "props": {
+    "do": "wait(30s)"
+   }
+  },
+  {
+   "id": "ack",
+   "type": "cs.State",
+   "label": "Pong Ack",
+   "parent": "r2"
+  },
+  {
+   "id": "done",
+   "type": "cs.Final",
+   "label": "Closed"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cs.Transition",
+   "from": "init",
+   "to": "conn"
+  },
+  {
+   "id": "e2",
+   "type": "cs.Transition",
+   "from": "hist",
+   "to": "conn",
+   "label": "resume"
+  },
+  {
+   "id": "e3",
+   "type": "cs.Transition",
+   "from": "idle",
+   "to": "ack",
+   "label": "tick"
+  },
+  {
+   "id": "e4",
+   "type": "cs.Transition",
+   "from": "conn",
+   "to": "done",
+   "label": "close"
+  }
+ ],
+ "views": [
+  {
+   "id": "statechart",
+   "title": "Parallel regions & history",
+   "diagram": "cs.statechart",
+   "nodeIds": [
+    "active",
+    "r1",
+    "r2",
+    "init",
+    "conn",
+    "hist",
+    "idle",
+    "ack",
+    "done"
+   ]
+  }
+ ]
+}

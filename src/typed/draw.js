@@ -634,6 +634,25 @@ const PACK_GLYPHS = Object.freeze({
   fastener: '<path d="M4 3h8l-1 3H5zM6 6v7.5M10 6v7.5M5.5 8.5h5M5.5 11h5"/>',
   catalyst: '<path d="M2 11l6.5-5"/><circle cx="10.8" cy="4.8" r="2.2"/><path d="M8.5 11.5h5"/>',
   pin: '<circle cx="6.5" cy="8" r="2.5"/><path d="M9 8h5"/>',
+  // Phase 4 (18)
+  'ai.agent': '<circle cx="8" cy="5.2" r="2.2"/><path d="M8 7.4v2.6M4.2 13.2a3.8 2.8 0 0 1 7.6 0"/><circle cx="3" cy="4" r="1.2"/><circle cx="13" cy="4" r="1.2"/><path d="M4.1 4.5l1.8.6M11.9 4.5l-1.8.6"/>',
+  'ai.vector': '<path d="M3 13V3M3 13h10"/><path d="M3 13l8.5-8.5M8.5 4.5h3v3"/><path d="M3 13l5-2.5M6.5 9.2l1.5 1.3-1.3 1.5"/>',
+  'ai.tensor': '<rect x="2.5" y="4.5" width="8.5" height="8.5" rx="1"/><path d="M5.3 4.5v8.5M8.2 4.5v8.5M2.5 7.3h8.5M2.5 10.2h8.5M5 4.5l2.2-2.2h6.3v8.5l-2.5 2.2"/>',
+  'ai.eval': '<path d="M2.5 13.5h11"/><rect x="3.5" y="8" width="2.2" height="5.5"/><rect x="6.9" y="5" width="2.2" height="8.5"/><rect x="10.3" y="6.8" width="2.2" height="6.7"/><path d="M4 4.5l2-2 2 2"/>',
+  'cloud.oci': '<path d="M4.5 12.5h7a3 3 0 0 0 .4-5.97A4 4 0 0 0 4.3 5.7 2.8 2.8 0 0 0 4.5 12.5z"/><rect x="5.5" y="8" width="5" height="2.4" rx="1.2"/>',
+  'cloud.cloudflare': '<path d="M4 12.2h8.2a2.6 2.6 0 0 0 .3-5.18A3.6 3.6 0 0 0 5.5 6.2 2.5 2.5 0 0 0 4 12.2z"/><path d="M2 10h2M12.5 6l1.5-1.2M13 8.5h1.5"/>',
+  'cloud.alibaba': '<path d="M5 4.5H3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2M11 4.5h2a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-2"/><path d="M5.5 8h5"/><circle cx="8" cy="8" r="1" fill="currentColor"/>',
+  'cloud.cncf': '<circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1.5"/><path d="M8 2v2M8 12v2M2 8h2M12 8h2M3.8 3.8l1.4 1.4M10.8 10.8l1.4 1.4M12.2 3.8l-1.4 1.4M5.2 10.8l-1.4 1.4"/>',
+  'devops.pipeline': '<path d="M2 5h4l2 3-2 3H2l2-3zM8 5h4l2 3-2 3H8l2-3z"/>',
+  'sec.mitre': '<rect x="2.5" y="2.5" width="11" height="11" rx="1.2"/><path d="M2.5 6.2h11M2.5 9.8h11M6.2 2.5v11M9.8 2.5v11"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/>',
+  'rel.andGate': '<path d="M2 5.5h2.5M2 10.5h2.5M11.5 8H14M4.5 3.5h3.5a4.5 4.5 0 0 1 0 9H4.5z"/>',
+  'rel.orGate': '<path d="M2 5.5h3M2 10.5h3M12 8h2M4 3.5c1.8 2.5 1.8 6.5 0 9h3c2.5 0 4.2-1.8 5-4.5-.8-2.7-2.5-4.5-5-4.5z"/>',
+  'proc.petri': '<circle cx="5.5" cy="8" r="3.5"/><circle cx="5.5" cy="8" r="1" fill="currentColor"/><path d="M9 8h2.5"/><rect x="11.5" y="3.5" width="2" height="9" fill="currentColor"/>',
+  'ux.browser': '<rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M2 5.8h12"/><circle cx="4" cy="4.1" r=".5" fill="currentColor"/><circle cx="5.8" cy="4.1" r=".5" fill="currentColor"/><path d="M4 8.2h4v3.2H4zM9.8 8.2H12M9.8 10.6H12"/>',
+  'hw.andGate': '<path d="M2 5.5h2.5M2 10.5h2.5M11.8 8H14M4.5 3.5h3.3a4.5 4.5 0 0 1 0 9H4.5z"/><circle cx="8" cy="8" r=".7" fill="currentColor"/>',
+  'hw.orGate': '<path d="M2 5.5h2.5M2 10.5h2.5M12.2 8H14M3.8 3.5c1.6 2.5 1.6 6.5 0 9h3.2c2.6 0 4.3-1.8 5.2-4.5-.9-2.7-2.6-4.5-5.2-4.5z"/>',
+  'ind.valve': '<path d="M2.5 5l11 6V5l-11 6zM8 8V3.5M5.5 3.5h5"/>',
+  'ind.pump': '<circle cx="7.5" cy="8.5" r="4.2"/><path d="M7.5 4.3H14v2.5M4.5 12.7l-1.5 1.5h9l-1.5-1.5"/>',
 });
 
 function tdIconDataSrc(raw) {
@@ -661,4 +680,119 @@ function drawPackGlyph(id, x, y, size = 16, opts = {}) {
   return `<svg x="${r2(nx)}" y="${r2(ny)}" width="${r2(sz)}" height="${r2(sz)}" viewBox="0 0 16 16" fill="none" stroke="${esc(color)}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${clsAttr}>${PACK_GLYPHS[key]}</svg>`;
 }
 
-export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph };
+const tdCircPath = (cx, cy, r) => `M${r2(cx - r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx + r)} ${r2(cy)}A${r2(r)} ${r2(r)} 0 1 0 ${r2(cx - r)} ${r2(cy)}Z`;
+
+function gatePath(kind, x, y, w, h) {
+  const gx = num(x), gy = num(y), gw = Math.max(8, num(w || 48)), gh = Math.max(8, num(h || 32));
+  const k = String(kind ?? 'AND').trim().toUpperCase().replace(/[_\s]+/g, '-');
+  const neg = k === 'NAND' || k === 'NOR' || k === 'XNOR' || k === 'NOT';
+  const br = neg ? tdClamp(Math.min(gw, gh) * 0.12, 2.5, 5) : 0;
+  const bx1 = gx + gw - br * 2;
+  const bub = neg ? tdCircPath(bx1 + br, gy + gh / 2, br) : '';
+  if (k === 'NOT' || k === 'BUF' || k === 'BUFFER') {
+    return `M${r2(gx)} ${r2(gy)}L${r2(bx1)} ${r2(gy + gh / 2)}L${r2(gx)} ${r2(gy + gh)}Z${bub}`;
+  }
+  if (k === 'INHIBIT') {
+    const p = Math.min(gw * 0.25, gh * 0.35);
+    return `M${r2(gx + p)} ${r2(gy)}H${r2(gx + gw - p)}L${r2(gx + gw)} ${r2(gy + gh / 2)}L${r2(gx + gw - p)} ${r2(gy + gh)}H${r2(gx + p)}L${r2(gx)} ${r2(gy + gh / 2)}Z`;
+  }
+  if (k === 'OR' || k === 'NOR' || k === 'XOR' || k === 'XNOR') {
+    const isXor = k === 'XOR' || k === 'XNOR';
+    const x0 = isXor ? gx + Math.max(4, gw * 0.12) : gx;
+    const span = Math.max(4, bx1 - x0);
+    const cin = Math.max(3, span * 0.22);
+    const body = `M${r2(x0)} ${r2(gy)}Q${r2(x0 + span * 0.55)} ${r2(gy)} ${r2(bx1)} ${r2(gy + gh / 2)}Q${r2(x0 + span * 0.55)} ${r2(gy + gh)} ${r2(x0)} ${r2(gy + gh)}Q${r2(x0 + cin)} ${r2(gy + gh / 2)} ${r2(x0)} ${r2(gy)}Z`;
+    const xorArc = isXor ? `M${r2(gx)} ${r2(gy)}Q${r2(gx + cin)} ${r2(gy + gh / 2)} ${r2(gx)} ${r2(gy + gh)}` : '';
+    return `${xorArc}${body}${bub}`;
+  }
+  const rad = Math.min(gh / 2, Math.max(2, (bx1 - gx) * 0.6));
+  const fx = Math.max(gx + 1, bx1 - rad);
+  const body = `M${r2(gx)} ${r2(gy)}H${r2(fx)}A${r2(rad)} ${r2(gh / 2)} 0 0 1 ${r2(fx)} ${r2(gy + gh)}H${r2(gx)}Z`;
+  const pand = k === 'PRIORITY-AND' || k === 'PAND' ? `M${r2(gx)} ${r2(gy + gh * 0.72)}H${r2(bx1 - rad * 0.2)}` : '';
+  return `${body}${pand}${bub}`;
+}
+
+function pidSymbol(kind, x, y, r = 16) {
+  const cx = num(x), cy = num(y), rad = Math.max(4, num(r || 16));
+  const k = String(kind ?? 'valve').trim().toLowerCase().replace(/[_\s]+/g, '-');
+  if (k === 'centrifugal-pump' || k === 'pump') {
+    const cr = rad * 0.72;
+    return `${tdCircPath(cx, cy, cr)}M${r2(cx)} ${r2(cy - cr)}H${r2(cx + rad)}V${r2(cy - rad * 0.3)}M${r2(cx - rad * 0.55)} ${r2(cy + rad * 0.65)}L${r2(cx - rad * 0.8)} ${r2(cy + rad)}H${r2(cx + rad * 0.8)}L${r2(cx + rad * 0.55)} ${r2(cy + rad * 0.65)}`;
+  }
+  if (k === 'vessel' || k === 'tank') {
+    const vw = rad * 0.65, vh = rad * 0.55, ry = rad * 0.42;
+    return `M${r2(cx - vw)} ${r2(cy - vh)}A${r2(vw)} ${r2(ry)} 0 0 1 ${r2(cx + vw)} ${r2(cy - vh)}V${r2(cy + vh)}A${r2(vw)} ${r2(ry)} 0 0 1 ${r2(cx - vw)} ${r2(cy + vh)}Z`;
+  }
+  if (k === 'heat-exchanger' || k === 'exchanger') {
+    const cr = rad * 0.82;
+    return `${tdCircPath(cx, cy, cr)}M${r2(cx - cr)} ${r2(cy)}H${r2(cx - rad * 0.4)}L${r2(cx - rad * 0.15)} ${r2(cy - rad * 0.4)}L${r2(cx + rad * 0.15)} ${r2(cy + rad * 0.4)}L${r2(cx + rad * 0.4)} ${r2(cy)}H${r2(cx + cr)}`;
+  }
+  if (k === 'sensor') {
+    const cr = rad * 0.72;
+    return `${tdCircPath(cx, cy, cr)}M${r2(cx - rad)} ${r2(cy)}H${r2(cx + rad)}M${r2(cx)} ${r2(cy - rad)}V${r2(cy + rad)}`;
+  }
+  if (k === 'transmitter') {
+    const cr = rad * 0.78;
+    return `${tdCircPath(cx, cy, cr)}M${r2(cx - cr)} ${r2(cy)}H${r2(cx + cr)}M${r2(cx)} ${r2(cy + cr)}V${r2(cy + rad * 1.15)}`;
+  }
+  const dy = rad * 0.65;
+  return `M${r2(cx - rad)} ${r2(cy - dy)}L${r2(cx + rad)} ${r2(cy + dy)}V${r2(cy - dy)}L${r2(cx - rad)} ${r2(cy + dy)}ZM${r2(cx)} ${r2(cy)}V${r2(cy - rad * 0.85)}M${r2(cx - rad * 0.45)} ${r2(cy - rad * 0.85)}H${r2(cx + rad * 0.45)}`;
+}
+
+function arcSlice(cx, cy, rIn, rOut, a0, a1) {
+  const x = num(cx), y = num(cy), ri = Math.max(0, num(rIn)), ro = Math.max(ri + 0.5, num(rOut || 24));
+  const s0 = num(a0), s1 = num(a1), span = s1 - s0;
+  if (Math.abs(span) < 1e-6) return '';
+  if (Math.abs(span) >= Math.PI * 2 - 1e-4) {
+    const outer = tdCircPath(x, y, ro);
+    return ri > 0.01 ? `${outer}${tdCircPath(x, y, ri)}` : outer;
+  }
+  const pt = (r, a) => [x + r * Math.cos(a), y + r * Math.sin(a)];
+  const p0 = pt(ro, s0), p1 = pt(ro, s1);
+  const large = Math.abs(span) > Math.PI ? 1 : 0, sweep = span >= 0 ? 1 : 0;
+  if (ri <= 0.01) {
+    return `M${r2(x)} ${r2(y)}L${r2(p0[0])} ${r2(p0[1])}A${r2(ro)} ${r2(ro)} 0 ${large} ${sweep} ${r2(p1[0])} ${r2(p1[1])}Z`;
+  }
+  const q1 = pt(ri, s1), q0 = pt(ri, s0);
+  return `M${r2(p0[0])} ${r2(p0[1])}A${r2(ro)} ${r2(ro)} 0 ${large} ${sweep} ${r2(p1[0])} ${r2(p1[1])}L${r2(q1[0])} ${r2(q1[1])}A${r2(ri)} ${r2(ri)} 0 ${large} ${sweep ? 0 : 1} ${r2(q0[0])} ${r2(q0[1])}Z`;
+}
+
+function sparkPath(pts, x, y, w, h) {
+  if (!Array.isArray(pts) || !pts.length) return '';
+  const bx = num(x), by = num(y), bw = Math.max(1, num(w || 64)), bh = Math.max(1, num(h || 24));
+  const pairs = Array.isArray(pts[0]);
+  const coords = pairs
+    ? pts.filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(+p[0]) && Number.isFinite(+p[1])).map(p => [+p[0], +p[1]])
+    : pts.filter(v => Number.isFinite(+v)).map((v, i) => [i, +v]);
+  if (!coords.length) return '';
+  if (coords.length === 1) return `M${r2(bx)} ${r2(by + bh / 2)}H${r2(bx + bw)}`;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [px, py] of coords) {
+    if (px < minX) minX = px;
+    if (px > maxX) maxX = px;
+    if (py < minY) minY = py;
+    if (py > maxY) maxY = py;
+  }
+  const spanX = maxX - minX || 1, spanY = maxY - minY || 1;
+  return 'M' + coords.map(([px, py]) => {
+    const sx = bx + ((px - minX) / spanX) * bw;
+    const sy = by + bh - ((py - minY) / spanY) * bh;
+    return `${r2(sx)} ${r2(sy)}`;
+  }).join('L');
+}
+
+function railroadTurn(x0, y0, x1, y1, r = 10) {
+  const ax = num(x0), ay = num(y0), bx = num(x1), by = num(y1);
+  const dx = bx - ax, dy = by - ay;
+  if (Math.abs(dy) < 0.5) return `M${r2(ax)} ${r2(ay)}H${r2(bx)}`;
+  if (Math.abs(dx) < 0.5) return `M${r2(ax)} ${r2(ay)}V${r2(by)}`;
+  const rad = tdClamp(num(r || 10), 1, Math.min(Math.abs(dx) / 2, Math.abs(dy) / 2));
+  const sx = Math.sign(dx), sy = Math.sign(dy), mx = (ax + bx) / 2;
+  const sw1 = sx * sy > 0 ? 1 : 0, sw2 = sw1 ? 0 : 1;
+  return `M${r2(ax)} ${r2(ay)}H${r2(mx - sx * rad)}A${r2(rad)} ${r2(rad)} 0 0 ${sw1} ${r2(mx)} ${r2(ay + sy * rad)}V${r2(by - sy * rad)}A${r2(rad)} ${r2(rad)} 0 0 ${sw2} ${r2(mx + sx * rad)} ${r2(by)}H${r2(bx)}`;
+}
+
+const TYPED_SHAPES = Object.freeze({ gatePath, pidSymbol, arcSlice, sparkPath, railroadTurn });
+TYPED.shapes = TYPED_SHAPES;
+
+export { brLines, endLabels, ENDS, goneIn, liveLine, liveOf, tdBoxGrid, PRIMITIVES, PACK_GLYPHS, drawPackGlyph, TYPED_SHAPES };

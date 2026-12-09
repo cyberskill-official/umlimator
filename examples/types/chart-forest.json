@@ -1,0 +1,21 @@
+{
+ "schemaVersion": 2,
+ "title": "Meta-analysis forest plot",
+ "root": "forest",
+ "nodes": [
+  { "id": "s1", "type": "chart.Study", "label": "Chen et al. 2022", "props": { "effect": 0.42, "ciLow": 0.14, "ciHigh": 0.7, "weight": 22 } },
+  { "id": "s2", "type": "chart.Study", "label": "Patel et al. 2023", "props": { "effect": 0.28, "ciLow": -0.04, "ciHigh": 0.6, "weight": 18 } },
+  { "id": "s3", "type": "chart.Study", "label": "Garcia et al. 2024", "props": { "effect": 0.56, "ciLow": 0.31, "ciHigh": 0.81, "weight": 34 } },
+  { "id": "s4", "type": "chart.Study", "label": "Kim et al. 2025", "props": { "effect": 0.35, "ciLow": 0.08, "ciHigh": 0.62, "weight": 26 } },
+  { "id": "sum", "type": "chart.Summary", "label": "Pooled Effect", "props": { "effect": 0.42, "ciLow": 0.26, "ciHigh": 0.58 } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "forest",
+   "title": "Treatment effect synthesis",
+   "diagram": "chart.forest",
+   "nodeIds": ["s1", "s2", "s3", "s4", "sum"]
+  }
+ ]
+}

@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 2,
+ "title": "RC low-pass filter & LED driver",
+ "root": "schematic",
+ "nodes": [
+  {
+   "id": "vcc",
+   "type": "hw.VCC",
+   "label": "5V"
+  },
+  {
+   "id": "r1",
+   "type": "hw.Resistor",
+   "label": "R1",
+   "props": {
+    "value": "1kΩ"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "hw.Capacitor",
+   "label": "C1",
+   "props": {
+    "value": "100nF"
+   }
+  },
+  {
+   "id": "d1",
+   "type": "hw.Diode",
+   "label": "D1",
+   "props": {
+    "value": "LED"
+   }
+  },
+  {
+   "id": "gnd",
+   "type": "hw.GND",
+   "label": "GND"
+  }
+ ],
+ "edges": [
+  {
+   "id": "n1",
+   "type": "hw.PowerNet",
+   "from": "vcc",
+   "to": "r1"
+  },
+  {
+   "id": "n2",
+   "type": "hw.Net",
+   "from": "r1",
+   "to": "c1",
+   "label": "Vout"
+  },
+  {
+   "id": "n3",
+   "type": "hw.Net",
+   "from": "r1",
+   "to": "d1"
+  },
+  {
+   "id": "n4",
+   "type": "hw.Net",
+   "from": "c1",
+   "to": "gnd"
+  },
+  {
+   "id": "n5",
+   "type": "hw.Net",
+   "from": "d1",
+   "to": "gnd"
+  }
+ ],
+ "views": [
+  {
+   "id": "schematic",
+   "title": "RC filter & LED schematic",
+   "diagram": "hw.schematic",
+   "nodeIds": [
+    "vcc",
+    "r1",
+    "c1",
+    "d1",
+    "gnd"
+   ]
+  }
+ ]
+}

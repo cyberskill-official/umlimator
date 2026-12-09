@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 2,
+ "title": "Modular Monolith Architecture Argument Map",
+ "root": "argument-map",
+ "nodes": [
+  { "id": "claim", "type": "ed.Claim", "label": "Adopt Modular Monolith First", "props": { "warrant": "Match team topology before splitting" } },
+  { "id": "r1", "type": "ed.Reason", "label": "Zero Network Serialization", "props": { "warrant": "In-process calls keep p99 low" } },
+  { "id": "r2", "type": "ed.Reason", "label": "Atomic Schema Migrations" },
+  { "id": "o1", "type": "ed.Objection", "label": "Independent Scaling Limits" },
+  { "id": "ev1", "type": "ed.Evidence", "label": "DORA 2025 Deployment Study", "props": { "source": "DORA Report §4.2" } },
+  { "id": "reb1", "type": "ed.Rebuttal", "label": "Extract Hot Modules Later" }
+ ],
+ "edges": [
+  { "id": "e1", "type": "ed.Supports", "from": "r1", "to": "claim" },
+  { "id": "e2", "type": "ed.Supports", "from": "r2", "to": "claim" },
+  { "id": "e3", "type": "ed.Objects", "from": "o1", "to": "claim" },
+  { "id": "e4", "type": "ed.Cites", "from": "ev1", "to": "r1" },
+  { "id": "e5", "type": "ed.Rebuts", "from": "reb1", "to": "o1" }
+ ],
+ "views": [
+  {
+   "id": "argument-map",
+   "title": "Architecture Decision Argument Map",
+   "diagram": "ed.argument-map",
+   "nodeIds": ["claim", "r1", "r2", "o1", "ev1", "reb1"]
+  }
+ ]
+}

@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "Harmonic wave and vector field plot",
+ "root": "math-plot",
+ "nodes": [
+  {
+   "id": "f1",
+   "type": "sci.FunctionCurve",
+   "label": "f(x) = 1.6 sin(x)",
+   "props": {
+    "fn": "sin",
+    "amp": 1.6,
+    "freq": 1,
+    "shadeIntegral": [
+     0,
+     3.14
+    ],
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "g1",
+   "type": "sci.FunctionCurve",
+   "label": "g(x) = 1.2 exp(-x^2)",
+   "props": {
+    "fn": "gauss",
+    "amp": 1.2,
+    "freq": 0.6,
+    "tone": "green"
+   }
+  },
+  {
+   "id": "vf",
+   "type": "sci.VectorField",
+   "label": "F(x,y) = (-y, x)",
+   "props": {
+    "field": "rotation",
+    "tone": "violet"
+   }
+  },
+  {
+   "id": "p_root",
+   "type": "sci.PlotPoint",
+   "label": "(3.14, 0)",
+   "props": {
+    "x": 3.14,
+    "y": 0,
+    "kind": "root",
+    "tone": "rose"
+   }
+  },
+  {
+   "id": "p_max",
+   "type": "sci.PlotPoint",
+   "label": "(1.57, 1.6)",
+   "props": {
+    "x": 1.57,
+    "y": 1.6,
+    "kind": "max",
+    "tone": "amber"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "math-plot",
+   "title": "Analytical curves & vector field",
+   "diagram": "sci.math-plot",
+   "props": {
+    "xDomain": [
+     -4,
+     4
+    ],
+    "yDomain": [
+     -2.5,
+     2.5
+    ]
+   },
+   "nodeIds": [
+    "f1",
+    "g1",
+    "vf",
+    "p_root",
+    "p_max"
+   ]
+  }
+ ]
+}

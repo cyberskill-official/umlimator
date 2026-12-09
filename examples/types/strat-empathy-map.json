@@ -1,0 +1,23 @@
+{
+ "schemaVersion": 2,
+ "title": "Staff Architect Empathy Map",
+ "root": "empathy-map",
+ "nodes": [
+  { "id": "p0", "type": "strat.Persona", "label": "Staff Architect" },
+  { "id": "s1", "type": "strat.Insight", "label": "Need single source of truth", "props": { "quadrant": "says" } },
+  { "id": "t1", "type": "strat.Insight", "label": "Wiki diagrams drift fast", "props": { "quadrant": "thinks" } },
+  { "id": "d1", "type": "strat.Insight", "label": "Reviews PRs & RFCs daily", "props": { "quadrant": "does" } },
+  { "id": "f1", "type": "strat.Insight", "label": "Overwhelmed before audits", "props": { "quadrant": "feels" } },
+  { "id": "pn1", "type": "strat.Insight", "label": "Manual SVG redraws", "props": { "quadrant": "pains" } },
+  { "id": "gn1", "type": "strat.Insight", "label": "CI-verified architecture", "props": { "quadrant": "gains" } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "empathy-map",
+   "title": "Staff Architect Empathy Map",
+   "diagram": "strat.empathy-map",
+   "nodeIds": ["p0", "s1", "t1", "d1", "f1", "pn1", "gn1"]
+  }
+ ]
+}

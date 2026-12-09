@@ -1,6 +1,6 @@
 # Typed diagrams
 
-`umlimator/all` draws 88 diagram types across 82 type pages (12 unified domains, plus the `strat.loop-venn-pyramid` compatibility alias) in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
+`umlimator/all` draws 187 diagram types across 181 type pages (12 unified domains, plus the `strat.loop-venn-pyramid` compatibility alias) in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
 
 ## umlimator/all
 
@@ -154,7 +154,7 @@ function loadDiagramPack(diagramType: string): Promise<unknown>;
 function loadSubsystem(kind: 'layout' | 'map' | 'analysis' | 'canvas' | 'page' | 'io' | 'sync' | `packs/${string}` | (string & {})): Promise<unknown>;
 ```
 
-`umlimator/core` loads only the core engine (`< 80 KB` gzip) and fetches diagram packs on demand via `loadDiagramPack(diagramType)` or explicit subpath imports (`umlimator/ea`, `umlimator/sec`, `umlimator/data`, `umlimator/charts`, `umlimator/ops`, `umlimator/strategy`, `umlimator/org`, `umlimator/tech`, `umlimator/sci`, `umlimator/sysml2`).
+`umlimator/core` loads only the core engine (`< 80 KB` gzip) and fetches diagram packs on demand via `loadDiagramPack(diagramType)` or explicit subpath imports (`umlimator/ea`, `umlimator/sec`, `umlimator/data`, `umlimator/charts`, `umlimator/charts2`, `umlimator/ops`, `umlimator/strategy`, `umlimator/org`, `umlimator/tech`, `umlimator/sci`, `umlimator/sysml2`, `umlimator/ai`, `umlimator/fin`, `umlimator/cloudext`, `umlimator/devops`, `umlimator/proc`, `umlimator/ux`, `umlimator/cs`, `umlimator/hw`).
 
 ## See also
 

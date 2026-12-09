@@ -1,0 +1,100 @@
+{
+ "schemaVersion": 2,
+ "title": "Loan underwriting DMN decision",
+ "root": "dmn",
+ "nodes": [
+  {
+   "id": "in_score",
+   "type": "dmn.InputData",
+   "label": "Credit Score"
+  },
+  {
+   "id": "in_dti",
+   "type": "dmn.InputData",
+   "label": "Debt-to-Income"
+  },
+  {
+   "id": "bkm_risk",
+   "type": "dmn.BusinessKnowledgeModel",
+   "label": "Risk Tier Table"
+  },
+  {
+   "id": "ks_policy",
+   "type": "dmn.KnowledgeSource",
+   "label": "Underwriting Policy",
+   "props": {
+    "source": "Risk Committee"
+   }
+  },
+  {
+   "id": "dec_loan",
+   "type": "dmn.Decision",
+   "label": "Loan Approval",
+   "props": {
+    "hitPolicy": "F",
+    "output": "Eligibility",
+    "inputs": [
+     "Credit Score",
+     "Debt-to-Income"
+    ],
+    "rules": [
+     [
+      ">= 720",
+      "<= 0.35",
+      "Approve"
+     ],
+     [
+      "[640..719]",
+      "<= 0.42",
+      "Manual Review"
+     ],
+     [
+      "< 640",
+      "-",
+      "Decline"
+     ]
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "d1",
+   "type": "dmn.InformationRequirement",
+   "from": "in_score",
+   "to": "dec_loan"
+  },
+  {
+   "id": "d2",
+   "type": "dmn.InformationRequirement",
+   "from": "in_dti",
+   "to": "dec_loan"
+  },
+  {
+   "id": "d3",
+   "type": "dmn.KnowledgeRequirement",
+   "from": "bkm_risk",
+   "to": "dec_loan"
+  },
+  {
+   "id": "d4",
+   "type": "dmn.AuthorityRequirement",
+   "from": "ks_policy",
+   "to": "dec_loan"
+  }
+ ],
+ "views": [
+  {
+   "id": "dmn",
+   "title": "Loan underwriting DRD & table",
+   "diagram": "proc.dmn",
+   "nodeIds": [
+    "in_score",
+    "in_dti",
+    "bkm_risk",
+    "ks_policy",
+    "dec_loan"
+   ]
+  }
+ ]
+}

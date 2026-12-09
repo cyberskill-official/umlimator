@@ -1,0 +1,149 @@
+{
+ "schemaVersion": 2,
+ "title": "Customer order Data Vault 2.0 ensemble",
+ "root": "vault",
+ "nodes": [
+  {
+   "id": "hub_cust",
+   "type": "dv.Hub",
+   "label": "hub_customer",
+   "props": {
+    "businessKey": "customer_id"
+   },
+   "members": [
+    {
+     "id": "hc_hk",
+     "type": "data.Column",
+     "label": "customer_hk",
+     "props": {
+      "dataType": "char(32)",
+      "hashKey": true
+     }
+    },
+    {
+     "id": "hc_bk",
+     "type": "data.Column",
+     "label": "customer_id",
+     "props": {
+      "dataType": "varchar(64)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "hub_prod",
+   "type": "dv.Hub",
+   "label": "hub_product",
+   "props": {
+    "businessKey": "sku"
+   },
+   "members": [
+    {
+     "id": "hp_hk",
+     "type": "data.Column",
+     "label": "product_hk",
+     "props": {
+      "dataType": "char(32)",
+      "hashKey": true
+     }
+    },
+    {
+     "id": "hp_bk",
+     "type": "data.Column",
+     "label": "sku",
+     "props": {
+      "dataType": "varchar(32)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "lnk_order",
+   "type": "dv.Link",
+   "label": "lnk_order_item",
+   "members": [
+    {
+     "id": "lo_hk",
+     "type": "data.Column",
+     "label": "order_item_lk",
+     "props": {
+      "dataType": "char(32)",
+      "hashKey": true
+     }
+    },
+    {
+     "id": "lo_ts",
+     "type": "data.Column",
+     "label": "load_dts",
+     "props": {
+      "dataType": "timestamp",
+      "temporal": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "sat_cust",
+   "type": "dv.Satellite",
+   "label": "sat_customer_profile",
+   "props": {
+    "temporal": "load_dts"
+   },
+   "members": [
+    {
+     "id": "sc_dts",
+     "type": "data.Column",
+     "label": "load_dts",
+     "props": {
+      "dataType": "timestamp",
+      "temporal": true
+     }
+    },
+    {
+     "id": "sc_nm",
+     "type": "data.Column",
+     "label": "full_name",
+     "props": {
+      "dataType": "varchar(120)"
+     }
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "dv1",
+   "type": "dv.HubLink",
+   "from": "hub_cust",
+   "to": "lnk_order",
+   "label": "customer_hk"
+  },
+  {
+   "id": "dv2",
+   "type": "dv.HubLink",
+   "from": "hub_prod",
+   "to": "lnk_order",
+   "label": "product_hk"
+  },
+  {
+   "id": "dv3",
+   "type": "dv.SatelliteOf",
+   "from": "hub_cust",
+   "to": "sat_cust",
+   "label": "describes"
+  }
+ ],
+ "views": [
+  {
+   "id": "vault",
+   "title": "Data Vault 2.0 ensemble",
+   "diagram": "data.vault",
+   "nodeIds": [
+    "hub_cust",
+    "hub_prod",
+    "lnk_order",
+    "sat_cust"
+   ]
+  }
+ ]
+}

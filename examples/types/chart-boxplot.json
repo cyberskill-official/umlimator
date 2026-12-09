@@ -1,0 +1,75 @@
+{
+ "schemaVersion": 2,
+ "title": "Service latency distribution boxplot",
+ "root": "boxplot",
+ "nodes": [
+  {
+   "id": "auth",
+   "type": "chart.Distribution",
+   "label": "Auth API",
+   "props": {
+    "min": 12,
+    "q1": 22,
+    "median": 34,
+    "q3": 48,
+    "max": 72,
+    "outliers": [86, 94],
+    "violin": true
+   }
+  },
+  {
+   "id": "search",
+   "type": "chart.Distribution",
+   "label": "Search",
+   "props": {
+    "min": 18,
+    "q1": 35,
+    "median": 54,
+    "q3": 76,
+    "max": 102,
+    "outliers": [118],
+    "violin": true
+   }
+  },
+  {
+   "id": "checkout",
+   "type": "chart.Distribution",
+   "label": "Checkout",
+   "props": {
+    "min": 28,
+    "q1": 44,
+    "median": 62,
+    "q3": 84,
+    "max": 110,
+    "outliers": [126]
+   }
+  },
+  {
+   "id": "edge",
+   "type": "chart.Distribution",
+   "label": "Edge Cache",
+   "props": {
+    "min": 4,
+    "q1": 9,
+    "median": 14,
+    "q3": 21,
+    "max": 34,
+    "outliers": [46]
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "boxplot",
+   "title": "API latency (ms)",
+   "diagram": "chart.boxplot",
+   "nodeIds": [
+    "auth",
+    "search",
+    "checkout",
+    "edge"
+   ]
+  }
+ ]
+}

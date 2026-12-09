@@ -1,0 +1,203 @@
+{
+ "schemaVersion": 2,
+ "title": "Retail star and snowflake dimensional schema",
+ "root": "dimensional",
+ "nodes": [
+  {
+   "id": "fact_sales",
+   "type": "data.FactTable",
+   "label": "fact_sales",
+   "props": {
+    "grain": "1 row per order line"
+   },
+   "members": [
+    {
+     "id": "fs_sk",
+     "type": "data.Column",
+     "label": "date_key",
+     "props": {
+      "dataType": "int",
+      "foreignKey": true
+     }
+    },
+    {
+     "id": "fs_ck",
+     "type": "data.Column",
+     "label": "customer_key",
+     "props": {
+      "dataType": "bigint",
+      "foreignKey": true
+     }
+    },
+    {
+     "id": "fs_pk",
+     "type": "data.Column",
+     "label": "product_key",
+     "props": {
+      "dataType": "bigint",
+      "foreignKey": true
+     }
+    },
+    {
+     "id": "fs_amt",
+     "type": "data.Column",
+     "label": "net_amount",
+     "props": {
+      "dataType": "numeric(12,2)",
+      "measure": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "dim_date",
+   "type": "data.DimensionTable",
+   "label": "dim_date",
+   "props": {
+    "scd": "1"
+   },
+   "members": [
+    {
+     "id": "dd_pk",
+     "type": "data.Column",
+     "label": "date_key",
+     "props": {
+      "dataType": "int",
+      "primaryKey": true
+     }
+    },
+    {
+     "id": "dd_cal",
+     "type": "data.Column",
+     "label": "fiscal_quarter",
+     "props": {
+      "dataType": "varchar(12)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dim_customer",
+   "type": "data.DimensionTable",
+   "label": "dim_customer",
+   "props": {
+    "scd": "2"
+   },
+   "members": [
+    {
+     "id": "dc_pk",
+     "type": "data.Column",
+     "label": "customer_key",
+     "props": {
+      "dataType": "bigint",
+      "primaryKey": true
+     }
+    },
+    {
+     "id": "dc_seg",
+     "type": "data.Column",
+     "label": "segment",
+     "props": {
+      "dataType": "varchar(32)"
+     }
+    }
+   ]
+  },
+  {
+   "id": "dim_product",
+   "type": "data.DimensionTable",
+   "label": "dim_product",
+   "props": {
+    "scd": "2"
+   },
+   "members": [
+    {
+     "id": "dp_pk",
+     "type": "data.Column",
+     "label": "product_key",
+     "props": {
+      "dataType": "bigint",
+      "primaryKey": true
+     }
+    },
+    {
+     "id": "dp_cat",
+     "type": "data.Column",
+     "label": "category_key",
+     "props": {
+      "dataType": "int",
+      "foreignKey": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "out_category",
+   "type": "data.OutriggerTable",
+   "label": "dim_category",
+   "members": [
+    {
+     "id": "oc_pk",
+     "type": "data.Column",
+     "label": "category_key",
+     "props": {
+      "dataType": "int",
+      "primaryKey": true
+     }
+    },
+    {
+     "id": "oc_dept",
+     "type": "data.Column",
+     "label": "department",
+     "props": {
+      "dataType": "varchar(48)"
+     }
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "j_date",
+   "type": "data.FactJoin",
+   "from": "fact_sales",
+   "to": "dim_date",
+   "label": "date_key"
+  },
+  {
+   "id": "j_cust",
+   "type": "data.FactJoin",
+   "from": "fact_sales",
+   "to": "dim_customer",
+   "label": "customer_key"
+  },
+  {
+   "id": "j_prod",
+   "type": "data.FactJoin",
+   "from": "fact_sales",
+   "to": "dim_product",
+   "label": "product_key"
+  },
+  {
+   "id": "j_cat",
+   "type": "data.SnowflakeJoin",
+   "from": "dim_product",
+   "to": "out_category",
+   "label": "category_key"
+  }
+ ],
+ "views": [
+  {
+   "id": "dimensional",
+   "title": "Retail star & snowflake schema",
+   "diagram": "data.dimensional",
+   "nodeIds": [
+    "fact_sales",
+    "dim_date",
+    "dim_customer",
+    "dim_product",
+    "out_category"
+   ]
+  }
+ ]
+}

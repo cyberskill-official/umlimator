@@ -1,0 +1,31 @@
+{
+ "schemaVersion": 2,
+ "title": "3x3 GE-McKinsey Portfolio Matrix",
+ "root": "matrix-2x2",
+ "nodes": [
+  { "id": "m1", "type": "strat.Item", "label": "Core Cloud API", "props": { "col": 2, "row": 0, "score": "Invest", "tone": "green" } },
+  { "id": "m2", "type": "strat.Item", "label": "AI Copilot", "props": { "col": 2, "row": 1, "score": "Scale", "tone": "cyan" } },
+  { "id": "m3", "type": "strat.Item", "label": "Edge Gateway", "props": { "col": 1, "row": 0, "score": "Grow", "tone": "violet" } },
+  { "id": "m4", "type": "strat.Item", "label": "Batch ETL", "props": { "col": 1, "row": 1, "score": "Hold", "tone": "amber" } },
+  { "id": "m5", "type": "strat.Item", "label": "On-Prem Installer", "props": { "col": 0, "row": 2, "score": "Sunset", "tone": "rose" } }
+ ],
+ "edges": [
+  { "id": "e1", "type": "strat.Move", "from": "m4", "to": "m2", "label": "modernize" }
+ ],
+ "views": [
+  {
+   "id": "matrix-2x2",
+   "title": "3x3 Strategy Matrix",
+   "diagram": "strat.matrix-2x2",
+   "nodeIds": ["m1", "m2", "m3", "m4", "m5"],
+   "props": {
+    "cols": 3,
+    "rows": 3,
+    "xLabel": "Competitive Strength →",
+    "yLabel": "Market Attractiveness ↑",
+    "colLabels": ["Low", "Medium", "Strong"],
+    "rowLabels": ["High", "Medium", "Low"]
+   }
+  }
+ ]
+}

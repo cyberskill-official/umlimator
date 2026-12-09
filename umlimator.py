@@ -70,14 +70,37 @@ PACK_FOR_TYPE = {
     "strat.causal-loop": "strategy", "strat.venn": "strategy",
     "strat.pyramid": "strategy", "strat.funnel": "strategy",
     "strat.loop-venn-pyramid": "strategy",
+    # Phase 4 overrides
+    "ai.eval-chart": "ai",
+    "ed.concept-map": "org",
+    "ed.argument-map": "org",
+    "infra.floorplan": "cloudext",
+    "chart.ridgeline": "charts2",
+    "chart.upset": "charts2",
+    "chart.calendar": "charts2",
+    "chart.candlestick": "charts2",
+    "chart.parallel": "charts2",
+    "chart.marimekko": "charts2",
+    "chart.alluvial": "charts2",
+    "chart.forest": "charts2",
+    "chart.hexmap": "charts2",
 }
 PACK_BY_PREFIX = {
     "uml": "uml", "sysml": "sysml", "c4": "c4", "ea": "ea", "sec": "sec", "infra": "sec",
     "data": "data", "chart": "charts", "ops": "ops", "strat": "strategy", "org": "org",
     "tech": "tech", "sci": "sci", "ed": "sysml2",
+    # Phase 4
+    "ai": "ai", "fin": "fin", "sysml2": "sysml2", "sys": "sysml2",
+    "cloud": "cloudext", "devops": "devops", "dist": "devops", "rel": "sec",
+    "lean": "proc", "proc": "proc", "ux": "ux", "cs": "cs", "hw": "hw",
+    "ind": "hw", "math": "sci",
 }
 PACK_DEPS = {"sysml": ["uml"], "c4": ["uml"], "bpmn": ["uml"], "cloud": ["uml"]}
-ALL_PACK_ORDER = ["uml", "sysml", "c4", "bpmn", "cloud", "ea", "sec", "data", "charts", "ops", "strategy", "org", "tech", "sci", "sysml2"]
+ALL_PACK_ORDER = [
+    "uml", "sysml", "c4", "bpmn", "cloud",
+    "ea", "sec", "data", "charts", "ops", "strategy", "org", "tech", "sci", "sysml2",
+    "ai", "fin", "cloudext", "devops", "proc", "charts2", "ux", "cs", "hw",
+]
 EDITORIAL_SKINS = ("editorial-light", "editorial-dark", "executive-slide", "sketchy-handdrawn", "terminal-cli", "blueprint-cad")
 _CHUNK_IMPORT_RE = re.compile(r"""import\s*\{[^}]*\}\s*from\s*['"](?:\.\.?/)*(?:umlimator-[^'"]+|(?:packs/)?(?:_typed|uml))\.js['"]\s*;?""")
 _CHUNK_EXPORT_RE = re.compile(r"""\s*export\s*(?:\{[^}]*\}|const\s+pack\s*=\s*"[^"]+")\s*;?\s*$""")
@@ -2336,9 +2359,13 @@ def cmd_record(a):
 # (bench/models/a8.json, layout-flow.md section 13, question 2), so a default import lays out as before
 FLOW_TYPES = ("map", "c4.context", "c4.container", "c4.component", "c4.dynamic", "c4.landscape", "flowchart", "dfd", "uml.activity",
               "uml.interaction-overview", "uml.use-case", "bpmn", "aws", "azure", "gcp",
-              "data.dp-integration", "data.event-storming", "data.medallion", "ea.arch-delta", "ea.it-state",
-              "infra.k8s", "infra.network", "ops.procedure", "ops.schedule-network", "ops.service-blueprint", "ops.swimlane",
-              "sec.threat-model")
+              "cloud.alibaba", "cloud.cloudflare", "cloud.cncf", "cloud.hybrid", "cloud.oci",
+              "data.dimensional", "data.dp-integration", "data.event-storming", "data.lineage", "data.medallion", "data.vault",
+              "devops.blast-radius", "devops.cicd", "devops.telemetry", "devops.traffic-mesh",
+              "dist.consensus", "dist.streaming", "ea.arch-delta", "ea.it-state",
+              "infra.floorplan", "infra.k8s", "infra.network", "lean.vsm",
+              "ops.procedure", "ops.schedule-network", "ops.service-blueprint", "ops.swimlane",
+              "proc.epc", "rel.fault-tree", "sec.attack-tree", "sec.compliance-map", "sec.privacy-flow", "sec.threat-model")
 
 
 def arranged(m):

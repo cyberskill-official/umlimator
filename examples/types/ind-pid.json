@@ -1,0 +1,95 @@
+{
+ "schemaVersion": 2,
+ "title": "Reactor feed flow control loop",
+ "root": "pid",
+ "nodes": [
+  {
+   "id": "tk1",
+   "type": "ind.Vessel",
+   "label": "Feed Tank",
+   "props": {
+    "tag": "TK-100"
+   }
+  },
+  {
+   "id": "p1",
+   "type": "ind.Pump",
+   "label": "Feed Pump",
+   "props": {
+    "tag": "P-101"
+   }
+  },
+  {
+   "id": "ft1",
+   "type": "ind.Instrument",
+   "label": "Flow Tx",
+   "props": {
+    "tag": "FIC-202"
+   }
+  },
+  {
+   "id": "fv1",
+   "type": "ind.Valve",
+   "label": "Control Valve",
+   "props": {
+    "tag": "FV-202"
+   }
+  },
+  {
+   "id": "hx1",
+   "type": "ind.HeatExchanger",
+   "label": "Preheater",
+   "props": {
+    "tag": "E-105"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "l1",
+   "type": "ind.ProcessPipe",
+   "from": "tk1",
+   "to": "p1"
+  },
+  {
+   "id": "l2",
+   "type": "ind.ProcessPipe",
+   "from": "p1",
+   "to": "fv1"
+  },
+  {
+   "id": "l3",
+   "type": "ind.ProcessPipe",
+   "from": "fv1",
+   "to": "hx1"
+  },
+  {
+   "id": "l4",
+   "type": "ind.SignalLine",
+   "from": "p1",
+   "to": "ft1",
+   "label": "4-20mA"
+  },
+  {
+   "id": "l5",
+   "type": "ind.PneumaticLine",
+   "from": "ft1",
+   "to": "fv1",
+   "label": "3-15psi"
+  }
+ ],
+ "views": [
+  {
+   "id": "pid",
+   "title": "ISA-5.1 flow control P&ID",
+   "diagram": "ind.pid",
+   "nodeIds": [
+    "tk1",
+    "p1",
+    "ft1",
+    "fv1",
+    "hx1"
+   ]
+  }
+ ]
+}

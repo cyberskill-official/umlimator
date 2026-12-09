@@ -10,7 +10,7 @@ import { hit } from '../layout/layered.js';
 import { edgeRefIds } from '../map/api.js';
 import { badgesOf, boxTitleW, mapTabs, tabW, toneOf } from '../map/cards.js';
 import { warn } from '../core/warn.js';
-import { diagramOf, idTable } from '../core/registry.js';
+import { CONTROLS_FOR_TYPE, diagramOf, idTable } from '../core/registry.js';
 import { copyOf, isTypedModel, normalizeGrid, unreadable, labelOr } from '../core/model.js';
 import { mapContext } from '../map/context.js';
 import { canon, jsonText } from '../map/diff.js';
@@ -158,11 +158,12 @@ export function render(container, model, options = {}) {
     const T = v && isTypedModel(current) && dId !== 'map' ? diagramOf(v) : null;
     const def = typeof diagramOf.defaultMotionFor === 'function' ? diagramOf.defaultMotionFor(dId) : { archetype: 'packet-flow', controls: [] };
     const tm = T && T.motion ? T.motion : null;
+    const regCtl = typeof CONTROLS_FOR_TYPE !== 'undefined' && Object.hasOwn(CONTROLS_FOR_TYPE, dId) ? CONTROLS_FOR_TYPE[dId] : null;
     return {
       dId,
       T,
       archetype: (tm && tm.archetype) || def.archetype,
-      controls: (tm && tm.controls) || def.controls,
+      controls: (tm && tm.controls) || regCtl || def.controls || null,
       tm,
     };
   };
@@ -519,6 +520,7 @@ export function render(container, model, options = {}) {
   function mountMotionControls(s, g, spec) {
     if (isStatic() || P.noMotionCtl || P.tourAt != null || P.smooth === true || P.tour === false || P.openHint === false || options.controls === false) return;
     const mctl = q('.mctl'); if (!mctl) return;
+    const stillOn = () => isStatic() || stage.classList.contains('um-still') || Boolean(s && s.closest && s.closest('.um-still'));
     const dId = spec.dId;
     const mkBar = html => {
       const el = h(`<div class="um-motion-ctl" role="group" aria-label="Diagram controls">${html}</div>`);
@@ -531,7 +533,7 @@ export function render(container, model, options = {}) {
         bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ad === mode)));
         const t = mode === 'before' ? 0 : mode === 'after' ? 1 : 0.5;
         seek(t);
-        if (spec.tm && typeof spec.tm.simulate === 'function') { try { spec.tm.simulate(s, g, { mode }); } catch {} }
+        if (spec.tm && typeof spec.tm.simulate === 'function') { try { spec.tm.simulate(s, g, { mode, still: stillOn(), speed: speedNow() }); } catch {} }
       };
       bar.addEventListener('click', e => { const b = e.target.closest('[data-ad]'); if (b) apply(b.dataset.ad); });
     } else if (dId === 'strat.wardley') {
@@ -590,7 +592,7 @@ export function render(container, model, options = {}) {
         val.textContent = `${idx + 1}/${Math.max(1, nodes.length)}`;
         const t = nodes.length > 1 ? idx / (nodes.length - 1) : 1;
         if (spec.tm && typeof spec.tm.simulate === 'function') {
-          try { spec.tm.simulate(s, g, { step: idx, index: idx, t }); } catch { seek(t); }
+          try { spec.tm.simulate(s, g, { step: idx, index: idx, t, still: stillOn(), speed: speedNow() }); } catch { seek(t); }
         } else {
           seek(t);
         }
@@ -621,6 +623,88 @@ export function render(container, model, options = {}) {
       });
     } else if (dId === 'tech.wireviz') {
       mkBar(`<span class="um-mc-lbl">Continuity</span><span class="um-mc-val" style="width:auto">Click pin</span>`);
+    } else if (Array.isArray(spec.controls) && spec.controls.length) {
+      const ctls = [...new Set(spec.controls.filter(c => c === 'trace' || c === 'fault' || c === 'compare'))];
+      if (!ctls.length) return;
+      const parts = [];
+      if (ctls.includes('trace')) parts.push('<button type="button" data-umctl="trace" aria-pressed="false">Trace</button>');
+      if (ctls.includes('fault')) parts.push('<button type="button" data-umctl="fault" aria-pressed="false">Inject Fault</button>');
+      if (ctls.includes('compare')) parts.push('<button type="button" data-ad="before" aria-pressed="false">Before</button><button type="button" data-ad="after" aria-pressed="true">After</button>');
+      const bar = mkBar(parts.join(''));
+      const simHandles = new Map();
+      const cancelSim = mode => {
+        const hnd = simHandles.get(mode);
+        if (!hnd) return;
+        simHandles.delete(mode);
+        if (typeof hnd.cancel === 'function') {
+          try { hnd.cancel(); } catch {}
+        } else if (typeof hnd.stop === 'function') {
+          try { hnd.stop(); } catch {}
+        } else if (Array.isArray(hnd)) {
+          hnd.forEach(a => { try { a && typeof a.cancel === 'function' && a.cancel(); } catch {} });
+        }
+      };
+      customStops.push(() => {
+        for (const mode of [...simHandles.keys()]) cancelSim(mode);
+      });
+      const sim = (mode, active) => {
+        cancelSim(mode);
+        if (spec.tm && typeof spec.tm.simulate === 'function') {
+          try {
+            const res = spec.tm.simulate(s, g, { mode, active, still: stillOn(), speed: speedNow() });
+            if (active && res && (typeof res.cancel === 'function' || typeof res.stop === 'function' || Array.isArray(res))) {
+              simHandles.set(mode, res);
+            }
+            return true;
+          } catch {}
+        }
+        return false;
+      };
+      const traceBtn = bar.querySelector('[data-umctl="trace"]');
+      if (traceBtn) {
+        traceBtn.addEventListener('click', () => {
+          const on = traceBtn.getAttribute('aria-pressed') !== 'true';
+          traceBtn.setAttribute('aria-pressed', String(on));
+          if (!sim('trace', on)) {
+            const edgeEls = [...s.querySelectorAll('.edge-g')];
+            if (edgeEls.length) {
+              edgeEls.forEach(eg => eg.classList.toggle('um-trace-hot', on));
+              s.querySelectorAll('.node').forEach(el => el.classList.toggle('um-trace-hot', on));
+            } else {
+              seek(on ? 0.65 : 1);
+            }
+          }
+        });
+      }
+      const faultBtn = bar.querySelector('[data-umctl="fault"]');
+      if (faultBtn) {
+        faultBtn.addEventListener('click', () => {
+          const on = faultBtn.getAttribute('aria-pressed') !== 'true';
+          faultBtn.setAttribute('aria-pressed', String(on));
+          if (!sim('fault', on)) {
+            const faultNodes = new Set((g.nodes || []).filter(n => /fault|fail|error|critical|hazard|threat|alarm|breaker|valve/i.test(String(ctx.nodeIn(n.id, cur)?.type || n.kind || n.label || ''))).map(n => n.id));
+            s.querySelectorAll('.edge-g').forEach(eg => {
+              const hitFault = !faultNodes.size || faultNodes.has(eg.dataset.from) || faultNodes.has(eg.dataset.to);
+              eg.classList.toggle('um-attack-edge', on && hitFault);
+            });
+            s.querySelectorAll('.node').forEach((el, idx) => {
+              const hitFault = faultNodes.size ? faultNodes.has(el.dataset.id) : idx === 0;
+              el.classList.toggle('um-wave', on && hitFault);
+            });
+          }
+        });
+      }
+      const adBtns = [...bar.querySelectorAll('[data-ad]')];
+      if (adBtns.length) {
+        bar.addEventListener('click', e => {
+          const b = e.target && e.target.closest && e.target.closest('[data-ad]');
+          if (!b) return;
+          const mode = b.dataset.ad;
+          adBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.ad === mode)));
+          seek(mode === 'before' ? 0 : 1);
+          sim(mode, true);
+        });
+      }
     }
   }
   function mountMotion(vid) {

@@ -1,0 +1,150 @@
+{
+ "schemaVersion": 2,
+ "title": "Incident triage Six Sigma SIPOC",
+ "root": "sipoc",
+ "nodes": [
+  {
+   "id": "s1",
+   "type": "sipoc.Supplier",
+   "label": "Monitoring & APM",
+   "props": {
+    "spec": "Prometheus"
+   }
+  },
+  {
+   "id": "s2",
+   "type": "sipoc.Supplier",
+   "label": "Support Desk",
+   "props": {
+    "spec": "Zendesk"
+   }
+  },
+  {
+   "id": "i1",
+   "type": "sipoc.Input",
+   "label": "Pager Alert",
+   "props": {
+    "spec": "SEV1/SEV2"
+   }
+  },
+  {
+   "id": "i2",
+   "type": "sipoc.Input",
+   "label": "Customer Ticket",
+   "props": {
+    "spec": "Repro steps"
+   }
+  },
+  {
+   "id": "p1",
+   "type": "sipoc.Process",
+   "label": "Triage & Mitigate",
+   "props": {
+    "spec": "Ack <= 5m"
+   }
+  },
+  {
+   "id": "p2",
+   "type": "sipoc.Process",
+   "label": "Root-Cause Fix",
+   "props": {
+    "spec": "MTTR <= 45m"
+   }
+  },
+  {
+   "id": "o1",
+   "type": "sipoc.Output",
+   "label": "Restored Service",
+   "props": {
+    "spec": "99.95% SLO"
+   }
+  },
+  {
+   "id": "o2",
+   "type": "sipoc.Output",
+   "label": "Postmortem RCA",
+   "props": {
+    "spec": "Within 48h"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "sipoc.Customer",
+   "label": "End Users"
+  },
+  {
+   "id": "c2",
+   "type": "sipoc.Customer",
+   "label": "Engineering Leadership"
+  }
+ ],
+ "edges": [
+  {
+   "id": "sp1",
+   "type": "sipoc.Flow",
+   "from": "s1",
+   "to": "i1"
+  },
+  {
+   "id": "sp2",
+   "type": "sipoc.Flow",
+   "from": "s2",
+   "to": "i2"
+  },
+  {
+   "id": "sp3",
+   "type": "sipoc.Flow",
+   "from": "i1",
+   "to": "p1"
+  },
+  {
+   "id": "sp4",
+   "type": "sipoc.Flow",
+   "from": "i2",
+   "to": "p2"
+  },
+  {
+   "id": "sp5",
+   "type": "sipoc.Flow",
+   "from": "p1",
+   "to": "o1"
+  },
+  {
+   "id": "sp6",
+   "type": "sipoc.Flow",
+   "from": "p2",
+   "to": "o2"
+  },
+  {
+   "id": "sp7",
+   "type": "sipoc.Flow",
+   "from": "o1",
+   "to": "c1"
+  },
+  {
+   "id": "sp8",
+   "type": "sipoc.Flow",
+   "from": "o2",
+   "to": "c2"
+  }
+ ],
+ "views": [
+  {
+   "id": "sipoc",
+   "title": "Incident triage SIPOC",
+   "diagram": "proc.sipoc",
+   "nodeIds": [
+    "s1",
+    "s2",
+    "i1",
+    "i2",
+    "p1",
+    "p2",
+    "o1",
+    "o2",
+    "c1",
+    "c2"
+   ]
+  }
+ ]
+}

@@ -239,7 +239,106 @@
   "ed-timeline": "An editorial timeline tracking Core Alpha, Enterprise Beta and v3 GA Release",
   "ed-fishbone": "An Ishikawa fishbone diagram analyzing P95 Latency Spike across Machine, Method and Data causes",
   "ed-freeform": "A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card",
-  "sysml-v2": "A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest"
+  "sysml-v2": "A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest",
+  "ai-agent-graph": "A multi-agent orchestration graph linking Planner Supervisor, PII & Policy Guard, Research Agent, Code Agent, Web & Docs Search tool and Episodic Memory",
+  "ai-rag-pipeline": "A RAG retrieval pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer",
+  "ai-nn-arch": "A transformer neural network architecture showing Token IDs, Token + RoPE Embed, Grouped-Query Attention, SwiGLU FFN, RMSNorm, residual skip and LM Logits Head",
+  "ai-mlops": "An MLOps pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety & Quality Gate, Model Registry and vLLM Inference Cluster",
+  "ai-context-budget": "A 128k context window token budget bar partitioning System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom",
+  "ai-eval-chart": "An LLM evaluation benchmark matrix comparing Model Alpha and Model Beta on SWE-bench, GPQA Diamond and MATH-500 with confidence whiskers",
+  "fin-entity-tree": "A corporate ownership tree rooted at Apex Global Holdings owning Apex Payments Inc. (100%), Apex Europe S.a.r.l. (85%), Apex Safeguard Trust SPV and APAC Clearing Branch",
+  "fin-fund-flow": "A payment clearing fund flow from Buyer Account through Payment Gateway, Custody Escrow and FedNow Clearing to Merchant Settlement and Platform Fee Ledger",
+  "sysml2-general": "A SysML v2 general view inside EVPowertrain showing ElectricDrive and TractionInverter PartDefs with attribute compartments, frontAxleDrive PartUsage, hvBusPort and PeakPowerReq",
+  "sysml2-interconnection": "A SysML v2 interconnection view inside BatterySubsystem wiring BMSController and CellModulePack through directional gateCmd and hvFeed ports and CANBusLink",
+  "sys-stock-flow": "A System Dynamics stock and flow model of Finished Inventory with Production Rate and Shipment Rate hourglass valves, Raw Supply and Customer Demand clouds and Balancing Loop B1",
+  "sysml2-action-flow": "A SysML v2 action flow inside Perception branching at TTC < 1.5s? through a parallel fork to Apply Hydraulic Brake and Trigger HUD Alert",
+  "sysml2-state-transition": "A SysML v2 state transition view from Initial through SafeMode into composite NominalOps (PayloadActive and Downlink) with entry/do/exit compartments",
+  "sysml2-sequence": "A SysML v2 sequence view of EV charging across Driver, ChargerEVSE, OnboardCharger and BatteryBMS with a loop combined fragment",
+  "sysml2-grid": "A SysML v2 traceability grid mapping requirements and actions across BrakeController, CoolingLoop and TrackHILTest with satisfy, verify and allocate cell markers",
+  "sysml2-browser": "A SysML v2 model tree browser for VehicleArchitecture showing indented ChassisDef, curbMass, rearAxle, torqueOut, distributeTorque and CrashSafety rows",
+  "sys-queuing": "An M/M/c queuing network from API Requests (lambda=180) through Ingress Buffer, Workers (mu=75, c=3), Cache Hit? router and DB Queue with retry feedback",
+  "cloud-oci": "Oracle Cloud Infrastructure diagram showing Tenancy, Compartment, VCN subnets, Edge LB, OKE Cluster, Autonomous DB and DRG.",
+  "cloud-cloudflare": "Cloudflare Edge architecture diagram with Global POP, Zero-Trust WAF, Worker, Durable Object, R2 bucket and Origin Tunnel.",
+  "cloud-alibaba": "Alibaba Cloud diagram showing Region, VPC, vSwitch, Ingress SLB, ACK Cluster, PolarDB and RocketMQ.",
+  "cloud-cncf": "CNCF cloud-native stack diagram grouping Envoy, Linkerd, containerd, Prometheus and etcd by layer.",
+  "cloud-hybrid": "Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and Equinix Fabric.",
+  "infra-floorplan": "Data center floorplan with double-line room walls, mantrap door swing arc, CRAC cooling, cold aisle, rack row and PDU.",
+  "devops-cicd": "CI/CD pipeline diagram with Build, Test, Scan chevron stages, Canary Release Gate, Production and Rollback arc.",
+  "devops-traffic-mesh": "Traffic split mesh diagram showing 90/10 Canary routing split and Shadow mirror.",
+  "dist-consensus": "Raft distributed consensus diagram with Leader crown, Term 3 log slot strips and Follower nodes.",
+  "dist-streaming": "Event streaming diagram showing Topic partition offset lanes and Consumer Group lag badges.",
+  "devops-telemetry": "Observability telemetry diagram with inline sparkline charts, SLO threshold line, alert rule and on-call pager.",
+  "devops-blast-radius": "Incident blast radius diagram with concentric impact rings, circuit breaker shield and fallback cache.",
+  "sec-attack-tree": "An attack tree for Exfiltrate Customer PII with OrGate Gain DB Access, AndGate Abuse Admin Session, SQL Injection, Phish Ops Engineer, Bypass Hardware MFA and a mitigating WAF countermeasure",
+  "sec-attack-matrix": "A MITRE ATT&CK matrix across Initial Access, Execution and Credential Access tactics with covered, partial and gap technique cells joined by a kill chain",
+  "rel-fault-tree": "An IEC 61025 fault tree for Loss of Braking Power with AND and OR logic gates, Sensor Drift basic event, CAN Bus Fault diamond and Emergency Mode house event",
+  "sec-bowtie": "A Bow-Tie risk diagram for Unauthorized Prod Access with two threat sources, preventive barriers, central hazard knot, recovery barriers and two consequences",
+  "sec-auth-flow": "An OIDC PKCE sequence flow across Browser, Web SPA, OIDC Provider and Orders API with numbered redirects, token exchange and bearer JWT calls",
+  "rel-event-tree": "An event tree starting at Pipe Leak and branching across Gas Detector and ESD Valve safety barriers to Safe Shutdown, Contained Release and Unmitigated Vapor Cloud outcomes",
+  "sec-privacy-flow": "A GDPR PII data flow from EU Customer into an EU-Central residency boundary holding Consent Gate, Checkout Service, PII Scrubber and Encrypted PII Vault",
+  "sec-compliance-map": "A compliance crosswalk mapping SOC 2 CC6.1 and ISO/IEC 27001 A.8.2 into SSO + Hardware MFA verified by IdP MFA Policy Export evidence",
+  "data-dimensional": "A dimensional star and snowflake schema centered on fact_sales joined to dim_date, dim_customer, dim_product, and normalized dim_category outrigger",
+  "data-lineage": "A column-level data lineage graph with curved column-to-column splines connecting raw_orders through stg_orders dbt transform into mart_daily_revenue and Net Revenue KPI",
+  "data-ontology": "An RDF and OWL ontology connecting Agent, Customer, Order, PaidOrder restriction, individual ada_lovelace, and xsd:string datatype",
+  "data-chen-er": "A classic Chen ER diagram with STUDENT, COURSE, double-border weak entity SECTION, ENROLLS_IN and HAS_SECTION diamonds, and key-underlined attribute ovals",
+  "data-vault": "A Data Vault 2.0 ensemble joining H-badged hub_customer and hub_product into L-badged lnk_order_item with S-badged temporal sat_customer_profile",
+  "data-query-plan": "A physical SQL query plan DAG with proportional cost bars from SeqScan orders and IndexScan idx_cust_tier through HashJoin and GroupAggregate to Limit 10",
+  "lean-vsm": "A Rother & Shook Lean Value Stream Map showing Stamping and Weld & Coat data boxes, Raw Coils and WIP Buffer inventory triangles, EDI info flows, and bottom VA/NVA sawtooth timeline ladder",
+  "proc-dmn": "A loan underwriting DMN Decision Requirements Diagram above a First-hit (F) Decision Table grid with Credit Score and Debt-to-Income columns",
+  "proc-petri-net": "A Petri net with marked circular Places showing discrete token dots, Hold Flag inhibitor arc, solid Allocate Stock transition bar, and Dispatch timed transition",
+  "proc-sipoc": "A five-column Six Sigma SIPOC diagram across Supplier, Input, Process, Output, and Customer columns for incident triage",
+  "proc-cmmn": "A CMMN Claim Adjudication Case folder frame containing Docs Uploaded event listener, Verify Coverage, Adjuster Review, discretionary Fraud Investigation, and Claim Settled milestone",
+  "proc-epc": "An Event-Driven Process Chain alternating hexagonal Events and stadium Functions through a circular XOR connector with Accounts Payable org unit",
+  "proc-idef0": "An IDEF0 functional diagram stepping diagonally across A1 Machine Housing and A2 Inspect & Certify with strict Left Input, Top Control, Bottom Mechanism, and Right Output arrows",
+  "chart-donut": "A donut chart breaking down $100k monthly cloud spend across Compute (48%), Object Storage (24%), Egress & CDN (16%), and Observability (12%)",
+  "chart-boxplot": "A boxplot and violin distribution chart comparing API latency in milliseconds across Auth API, Search, Checkout, and Edge Cache",
+  "chart-pareto": "A Pareto chart ranking incident root causes with sorted frequency bars, cumulative percentage curve, and 80% cutoff line",
+  "chart-sunburst": "A hierarchical radial sunburst chart breaking down ARR across Americas and EMEA regions and their customer segments",
+  "chart-chord": "A circular chord flow diagram showing inter-region replication traffic ribbons between US-East, EU-West, AP-South, and US-West",
+  "chart-bullet": "A Stephen Few bullet KPI gauge scorecard showing Net ARR, Net Retention, Availability, and CSAT against targets and qualitative bands",
+  "chart-slope": "A two-point slope graph comparing 2025 vs 2026 authentication method adoption across SSO Login, Passkey MFA, API Keys, and Basic Auth",
+  "chart-bump": "A multi-period rank bump chart tracking TypeScript, Python, Go, and Rust rankings from Q1 to Q4",
+  "chart-dumbbell": "A dumbbell range comparison chart showing onboarding duration shifts across Enterprise, Mid-Market, Self-Serve, and Partner tiers",
+  "chart-ridgeline": "A ridgeline density chart comparing Q1 Baseline through Q4 Steady State latency distributions with overlapping filled curves",
+  "chart-upset": "An UpSet set-intersection matrix pairing horizontal set bars for SSO, Audit, API, and RBAC with top intersection bars and connected membership dots",
+  "chart-calendar": "A calendar heatmap grid across January and February weekdays shaded by deployment frequency",
+  "chart-candlestick": "A six-session OHLC candlestick chart showing bullish and bearish candles, wicks, volume bars, and a moving-average line",
+  "chart-parallel": "A parallel coordinates plot tracing Edge, Balanced, and Batch tiers across Throughput, P99 Latency, Memory, and Cost axes",
+  "chart-marimekko": "A Marimekko mosaic chart sizing North America, Europe, and APAC column widths and Enterprise vs Mid-Market segment heights by revenue",
+  "chart-alluvial": "An alluvial cohort flow chart joining Acquisition, Activation, and Retention stages with proportional tapered ribbons",
+  "chart-forest": "A meta-analysis forest plot showing four studies with weight-scaled squares, 95% CI whiskers, null line, and a pooled summary diamond",
+  "chart-hexmap": "A hexbin tile grid map of eight global POP regions arranged on axial coordinates and shaded by traffic tier",
+  "strat-canvas": "SaaS subscription Business Model Canvas with 9 blocks and color-coded sticky notes",
+  "strat-driver-tree": "Net Revenue Retention KPI driver tree decomposing Net ARR through arithmetic operator nodes",
+  "strat-roadmap": "Platform Now, Next and Later roadmap across Core Engine and Collaboration swimlanes",
+  "strat-vpc": "Developer platform Value Proposition Canvas pairing Value Map square with Customer Profile circle",
+  "strat-matrix-2x2": "3x3 GE-McKinsey strategy portfolio matrix with initiatives and modernization move arrow",
+  "strat-five-forces": "Porter's Five Forces diagram showing four competitive pressures converging on Industry Rivalry",
+  "strat-empathy-map": "Staff Architect empathy map with central persona silhouette, four quadrants and Pains/Gains tray",
+  "strat-double-diamond": "Checkout redesign Double Diamond diagram across Discover, Define, Develop and Deliver",
+  "strat-feature-matrix": "Competitive feature comparison matrix with Harvey Ball capability badges",
+  "ux-wireframe": "Low-fidelity UI wireframe screen flow for SaaS billing checkout and 3DS verification",
+  "ux-sitemap": "Developer portal information architecture sitemap with URL slugs and auth lock badges",
+  "ed-concept-map": "Distributed consistency Novak concept map with linking phrases and cross-link proposition",
+  "ed-argument-map": "Toulmin argument map weighing supporting reasons, evidence, objections and rebuttals",
+  "cs-automata": "An even-zeroes binary DFA showing start state q0 with incoming start arrow, odd state q1, accepting state q2 with double ring, and epsilon transition",
+  "cs-railroad": "A JSON array EBNF railroad syntax diagram with Start and End double-bars, stadium terminals '[', ',', ']', non-terminal value, and curved repeat loop",
+  "cs-memory": "A C struct stack frame and heap arena layout showing hex addresses 0x00..0x08, hatched 7-byte padding slot, and pointer dereferencing a 64-byte heap block",
+  "cs-data-struct": "A singly-linked list of three split [val|next] nodes ending in a null-ground slash alongside a sorted B-tree root node [10|24|42]",
+  "cs-ast": "A balanced Reingold-Tilford abstract syntax tree for total = qty * 2 with circular operator nodes and stadium identifier and literal leaves",
+  "cs-kmap": "A 3-variable Gray-coded Karnaugh map with 00, 01, 11, 10 headers, minterm cells m0..m7, and a dashed prime implicant loop for F = C",
+  "cs-statechart": "A Harel statechart for Active Session split by dashed orthogonal Transport and Heartbeat regions containing a shallow history (H) circle and entry/do actions",
+  "hw-logic-gates": "A digital logic circuit combining DATA_A and VALID_B inputs through ANSI AND, INV, and OR gates and a D flip-flop with clock triangle to OUT_Q",
+  "hw-schematic": "An electronic circuit schematic showing a 5V VCC rail, zigzag resistor R1 (1kOhm), capacitor C1 (100nF), diode D1, and 3-bar GND reference",
+  "ind-pid": "An ISA-5.1 piping and instrumentation diagram connecting Feed Tank TK-100, Pump P-101, Flow Controller FIC-202, Control Valve FV-202, and Preheater E-105",
+  "ind-ladder": "A two-rung PLC ladder logic diagram between L1 and L2 power rails with NO contact START, NC contact E_STOP, TON warmup timer, and MOTOR/READY_LED coils",
+  "ind-fluid": "An ISO 1219 hydraulic clamp circuit connecting Oil Tank, 160-bar Pump, Relief Valve, 4/2 Solenoid Spool Valve, and Clamp Cylinder actuator",
+  "sci-network-graph": "Weighted protein interaction network graph with Signaling Hub and Metabolic Module clusters, centrality rings and weighted edges",
+  "sci-phylo": "Primate phylogenetic cladogram showing internal clade nodes with bootstrap percentages, orthogonal branches and evolutionary scale bar",
+  "math-markov": "Three-state weather Markov chain with Sunny, Cloudy and Rainy circular states, transition probabilities, self-loops and stationary distribution bars",
+  "sci-chem": "Suzuki-Miyaura cross-coupling chemical reaction flow with skeletal ring structures, stoichiometry badges, Pd catalyst conditions and 92% yield pill",
+  "sci-math-plot": "Cartesian mathematical coordinate plot showing sine and Gaussian curves, shaded integral, rotational vector field arrows and marked root and maximum points",
+  "sci-genogram": "Three-generation clinical family genogram showing square male, circle female, triangle pregnancy, deceased strike, divorce bar, condition quadrants and proband arrow"
  },
  "atlases": {
   "about": "The Atlas section: whole businesses modelled as one multi-view model each, many diagram types joined by cards that open them, in this order. Each entry: file (examples/<file>.json), page (docs/atlas/<page>.md), name, text (HTML), alt (the root view's still), description (the docs page's), stories ([title, story id]) and views (a text per view of the model, in the model's order).",
@@ -336,7 +435,14 @@
     "ea-archimate",
     "ea-capability-map",
     "ea-it-state",
-    "ea-arch-delta"
+    "ea-arch-delta",
+    "ai-agent-graph",
+    "ai-rag-pipeline",
+    "ai-nn-arch",
+    "ai-mlops",
+    "ai-context-budget",
+    "fin-entity-tree",
+    "fin-fund-flow"
    ]
   },
   {
@@ -397,7 +503,16 @@
     "sysml-block-definition",
     "sysml-internal-block",
     "sysml-parametric",
-    "sysml-v2"
+    "sysml-v2",
+    "sysml2-general",
+    "sysml2-interconnection",
+    "sys-stock-flow",
+    "sysml2-action-flow",
+    "sysml2-state-transition",
+    "sysml2-sequence",
+    "sysml2-grid",
+    "sysml2-browser",
+    "sys-queuing"
    ]
   },
   {
@@ -410,7 +525,19 @@
     "azure",
     "infra-k8s",
     "infra-network",
-    "infra-rack"
+    "infra-rack",
+    "cloud-oci",
+    "cloud-cloudflare",
+    "cloud-alibaba",
+    "cloud-cncf",
+    "cloud-hybrid",
+    "infra-floorplan",
+    "devops-cicd",
+    "devops-traffic-mesh",
+    "dist-consensus",
+    "dist-streaming",
+    "devops-telemetry",
+    "devops-blast-radius"
    ]
   },
   {
@@ -420,7 +547,15 @@
    "types": [
     "sec-threat-model",
     "ea-control-stack",
-    "ea-rbac-matrix"
+    "ea-rbac-matrix",
+    "sec-attack-tree",
+    "sec-attack-matrix",
+    "rel-fault-tree",
+    "sec-bowtie",
+    "sec-auth-flow",
+    "rel-event-tree",
+    "sec-privacy-flow",
+    "sec-compliance-map"
    ]
   },
   {
@@ -434,7 +569,13 @@
     "data-medallion",
     "data-dp-integration",
     "data-event-modeling",
-    "data-event-storming"
+    "data-event-storming",
+    "data-dimensional",
+    "data-lineage",
+    "data-ontology",
+    "data-chen-er",
+    "data-vault",
+    "data-query-plan"
    ]
   },
   {
@@ -449,7 +590,14 @@
     "ops-procedure",
     "ops-gantt",
     "ops-schedule-network",
-    "ops-kanban"
+    "ops-kanban",
+    "lean-vsm",
+    "proc-dmn",
+    "proc-petri-net",
+    "proc-sipoc",
+    "proc-cmmn",
+    "proc-epc",
+    "proc-idef0"
    ]
   },
   {
@@ -466,7 +614,26 @@
     "chart-waterfall",
     "chart-unit-grid",
     "strat-radar",
-    "strat-polar"
+    "strat-polar",
+    "ai-eval-chart",
+    "chart-donut",
+    "chart-boxplot",
+    "chart-pareto",
+    "chart-sunburst",
+    "chart-chord",
+    "chart-bullet",
+    "chart-slope",
+    "chart-bump",
+    "chart-dumbbell",
+    "chart-ridgeline",
+    "chart-upset",
+    "chart-calendar",
+    "chart-candlestick",
+    "chart-parallel",
+    "chart-marimekko",
+    "chart-alluvial",
+    "chart-forest",
+    "chart-hexmap"
    ]
   },
   {
@@ -481,7 +648,18 @@
     "strat-causal-loop",
     "strat-venn",
     "strat-pyramid",
-    "strat-funnel"
+    "strat-funnel",
+    "strat-canvas",
+    "strat-driver-tree",
+    "strat-roadmap",
+    "strat-vpc",
+    "strat-matrix-2x2",
+    "strat-five-forces",
+    "strat-empathy-map",
+    "strat-double-diamond",
+    "strat-feature-matrix",
+    "ux-wireframe",
+    "ux-sitemap"
    ]
   },
   {
@@ -495,7 +673,9 @@
     "mindmap",
     "ed-timeline",
     "ed-fishbone",
-    "ed-freeform"
+    "ed-freeform",
+    "ed-concept-map",
+    "ed-argument-map"
    ]
   },
   {
@@ -507,7 +687,14 @@
      "name": "Software Code",
      "types": [
       "tech-git-graph",
-      "tech-dependency"
+      "tech-dependency",
+      "cs-automata",
+      "cs-railroad",
+      "cs-memory",
+      "cs-data-struct",
+      "cs-ast",
+      "cs-kmap",
+      "cs-statechart"
      ]
     },
     {
@@ -515,16 +702,33 @@
      "types": [
       "tech-packet",
       "tech-wavedrom",
-      "tech-wireviz"
+      "tech-wireviz",
+      "hw-logic-gates",
+      "hw-schematic",
+      "ind-pid",
+      "ind-ladder",
+      "ind-fluid"
      ]
     }
    ],
    "types": [
     "tech-git-graph",
     "tech-dependency",
+    "cs-automata",
+    "cs-railroad",
+    "cs-memory",
+    "cs-data-struct",
+    "cs-ast",
+    "cs-kmap",
+    "cs-statechart",
     "tech-packet",
     "tech-wavedrom",
-    "tech-wireviz"
+    "tech-wireviz",
+    "hw-logic-gates",
+    "hw-schematic",
+    "ind-pid",
+    "ind-ladder",
+    "ind-fluid"
    ]
   },
   {
@@ -534,7 +738,13 @@
    "types": [
     "sci-sbgn",
     "sci-axonometric",
-    "sci-exploded"
+    "sci-exploded",
+    "sci-network-graph",
+    "sci-phylo",
+    "math-markov",
+    "sci-chem",
+    "sci-math-plot",
+    "sci-genogram"
    ]
   }
  ],
@@ -1267,6 +1477,1294 @@
     "SysML v2 Package holding PartDef, PartUsage, RequirementDef and VerificationCase",
     "KerML textual snippets validated for SysML v2 keywords",
     "Specialize (:>), Satisfy and Verify traceability relationships"
+   ]
+  },
+  "ai-agent-graph": {
+   "name": "Multi-agent graph",
+   "text": "Multi-agent orchestration graphs with supervisors, sub-agents, tools, memory and guardrails.",
+   "title": "Multi-agent orchestration graph",
+   "intro": "A multi-agent research and code synthesis graph showing Planner Supervisor, PII & Policy Guard, an Execution Crew of Research and Code Agents, Web & Docs Search tool and Episodic Memory.",
+   "main": "agent-graph",
+   "alternatives": [],
+   "shows": [
+    "Chamfered Supervisor ring, stadium Agent cards and Execution Crew container",
+    "Elongated hex Tool, cylinder Episodic Memory and wavy-boundary Policy Guardrail",
+    "Delegation, tool call, memory read and guard check edges with trace controls"
+   ]
+  },
+  "ai-rag-pipeline": {
+   "name": "RAG pipeline",
+   "text": "Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking.",
+   "title": "RAG & vector retrieval pipeline",
+   "intro": "An enterprise RAG pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer.",
+   "main": "rag-pipeline",
+   "alternatives": [],
+   "shows": [
+    "Folded document Source, chevron Chunker and Dense Embedder stages",
+    "Cylinder Vector Index with top-k and cosine metric tags",
+    "Cross-encoder Reranker and stadium LLM generator with trace flow"
+   ]
+  },
+  "ai-nn-arch": {
+   "name": "Neural architecture",
+   "text": "Neural network and transformer architectures with 3D tensor slabs, attention heads and residual skips.",
+   "title": "Neural network architecture",
+   "intro": "A transformer decoder block tracing Token IDs through Token + RoPE Embed, Grouped-Query Attention (32 heads), SwiGLU FFN, RMSNorm and a residual skip connection to LM Logits Head.",
+   "main": "nn-arch",
+   "alternatives": [],
+   "shows": [
+    "3D isometric tensor slabs displaying [B, L, D] tensor shape badges",
+    "Multi-head attention split indicator inside the Transformer Layer block",
+    "Dashed residual skip arc bypassing attention and FFN into RMSNorm"
+   ]
+  },
+  "ai-mlops": {
+   "name": "MLOps pipeline",
+   "text": "Continuous training, model evaluation gates, registry promotion and drift monitoring loops.",
+   "title": "MLOps training & deployment pipeline",
+   "intro": "A continuous training and serving pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety & Quality Gate, Model Registry and vLLM Inference Cluster with drift feedback.",
+   "main": "mlops",
+   "alternatives": [],
+   "shows": [
+    "Feature store cylinder, chevron train/eval stages and diamond promotion gate",
+    "Model registry and chamfered vLLM Inference Cluster with SLO tags",
+    "Dashed drift feedback loop from monitor back to fine-tuning"
+   ]
+  },
+  "ai-context-budget": {
+   "name": "Context token budget",
+   "text": "Proportional context window token allocation bars with ceiling capacity markers.",
+   "title": "Context window & token budget",
+   "intro": "A 128k context window budget breaking down System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom against the window ceiling.",
+   "main": "context-budget",
+   "alternatives": [],
+   "shows": [
+    "Proportional category slices sized by token count and percentage",
+    "Ceiling capacity line comparing total allocated tokens to 128k limit",
+    "Before/after compare motion controls showing prompt budget shifts"
+   ]
+  },
+  "ai-eval-chart": {
+   "name": "LLM eval matrix",
+   "text": "Models by benchmarks evaluation matrices with confidence whiskers and top-score markers.",
+   "title": "LLM evaluation benchmark matrix",
+   "intro": "A frontier LLM benchmark matrix comparing Model Alpha and Model Beta across SWE-bench, GPQA Diamond and MATH-500 with 95% confidence whiskers and best-in-column stars.",
+   "main": "eval-chart",
+   "alternatives": [],
+   "shows": [
+    "Models by benchmarks grid with proportional score bars and pass@1 tags",
+    "Inline 95% confidence interval whiskers across score bars",
+    "Star badges highlighting the leading model on each benchmark"
+   ]
+  },
+  "fin-entity-tree": {
+   "name": "Entity ownership tree",
+   "text": "Corporate ownership hierarchies with HoldCos, OpCos, SPVs, jurisdictions and equity percentages.",
+   "title": "Corporate ownership & legal entity tree",
+   "intro": "A global FinTech corporate tree rooted at Apex Global Holdings (US-DE) owning Apex Payments Inc. (100%), Apex Europe S.a.r.l. (85%), Apex Safeguard Trust SPV and APAC Clearing Branch.",
+   "main": "entity-tree",
+   "alternatives": [],
+   "shows": [
+    "Distinct chamfered HoldCo, beveled OpCo/Subsidiary and double-walled SPV shapes",
+    "Equity ownership percentages and jurisdiction badges on each entity",
+    "Validated cycle-free ownership hierarchy and 100% equity cap check"
+   ]
+  },
+  "fin-fund-flow": {
+   "name": "Fund flow",
+   "text": "Payment clearing and settlement flows across payers, PSPs, escrow ledgers and clearing houses.",
+   "title": "Payment clearing & fund flow",
+   "intro": "A card and instant ACH clearing flow tracing $250 USD from Buyer Account through Payment Gateway, Custody Escrow and FedNow Clearing to Merchant Settlement and a 2.8% Platform Fee Ledger.",
+   "main": "fund-flow",
+   "alternatives": [],
+   "shows": [
+    "Actor silhouettes for Buyer and Merchant with stadium PSP Gateway",
+    "Double-walled Custody Escrow and Platform Fee Ledger accounts",
+    "Settlement and dashed fee-split edges with ISO currency and trace controls"
+   ]
+  },
+  "sysml2-general": {
+   "name": "SysML v2 General View",
+   "text": "KerML part definitions, usages, attributes, ports and requirements with specialization and satisfaction.",
+   "title": "SysML v2 general view",
+   "intro": "An EV powertrain SysML v2 general view showing ElectricDrive and TractionInverter definitions, frontAxleDrive usage, hvBusPort and PeakPowerReq.",
+   "main": "general",
+   "alternatives": [],
+   "shows": [
+    "Sharp-cornered PartDef blocks with attribute compartments vs rounded PartUsage blocks",
+    "Package container enclosing definitions, usages, ports and requirements",
+    "Composite, Specialize (:>) and Satisfy traceability connectors"
+   ]
+  },
+  "sysml2-interconnection": {
+   "name": "SysML v2 Interconnection View",
+   "text": "Nested part frames with directional boundary ports and item/interface flows.",
+   "title": "SysML v2 interconnection view",
+   "intro": "A battery subsystem interconnection view linking BMSController and CellModulePack through directional out/in ports and a CANBusLink interface.",
+   "main": "interconnection",
+   "alternatives": [],
+   "shows": [
+    "Nested BatterySubsystem frame enclosing parts, directional ports and interfaces",
+    "Directional out and in port cards with flow direction badges",
+    "Binding (=), directed item Flow and InterfaceConn connectors"
+   ]
+  },
+  "sys-stock-flow": {
+   "name": "System Dynamics Stock & Flow",
+   "text": "System Dynamics double-walled stock reservoirs, hourglass flow valves, cloud sources/sinks and causal +/- links.",
+   "title": "System Dynamics stock & flow",
+   "intro": "A supply chain stock-and-flow loop tracking Finished Inventory between Production Rate and Shipment Rate valves with a balancing feedback loop.",
+   "main": "stock-flow",
+   "alternatives": [],
+   "shows": [
+    "Double-walled Finished Inventory stock reservoir with proportional level gauge",
+    "Hourglass Production Rate and Shipment Rate flow valves on heavy material pipes",
+    "Wavy Source/Sink clouds, Inventory Gap auxiliary and Balancing Loop marker with +/- causal links"
+   ]
+  },
+  "sysml2-action-flow": {
+   "name": "SysML v2 Action Flow View",
+   "text": "SysML v2 action execution flows with partitions, decision gateways, fork/join bars and parameter pins.",
+   "title": "SysML v2 action flow view",
+   "intro": "An autonomous braking action flow inside a Perception partition branching at TTC < 1.5s? through a parallel fork to hydraulic braking and HUD alert.",
+   "main": "action-flow",
+   "alternatives": [],
+   "shows": [
+    "Perception partition frame containing StartNode, Action and Decision gateway",
+    "Parallel ForkJoin synchronization bar fanning out to two concurrent actions",
+    "Succession and dashed ItemFlow connectors terminating at DoneNode"
+   ]
+  },
+  "sysml2-state-transition": {
+   "name": "SysML v2 State Transition View",
+   "text": "Operational state machines with entry/do/exit compartments, composite states and guarded transitions.",
+   "title": "SysML v2 state transition view",
+   "intro": "A satellite state transition diagram moving from SafeMode into a composite NominalOps frame holding PayloadActive and Downlink states.",
+   "main": "state-transition",
+   "alternatives": [],
+   "shows": [
+    "InitialState and FinalState pseudostates flanking operational states",
+    "Rounded State blocks with entry, do and exit action compartments",
+    "Composite NominalOps frame and trigger [guard] / effect transition labels"
+   ]
+  },
+  "sysml2-sequence": {
+   "name": "SysML v2 Sequence View",
+   "text": "Part and actor lifelines with activation bars, sync/async/reply messages and combined loop/alt fragments.",
+   "title": "SysML v2 sequence view",
+   "intro": "An EV charging handshake sequence between Driver, ChargerEVSE, OnboardCharger and BatteryBMS wrapped in a while SOC < 80% loop fragment.",
+   "main": "sequence",
+   "alternatives": [],
+   "shows": [
+    "ActorLifeline and PartLifeline headers with dashed vertical axes",
+    "Synchronous, asynchronous and dashed reply messages with activation bars",
+    "Pentagon-tabbed loop CombinedFragment framing iterative charging messages"
+   ]
+  },
+  "sysml2-grid": {
+   "name": "SysML v2 Grid / Matrix View",
+   "text": "Row-by-column traceability matrix displaying satisfy, verify and allocate relationship glyphs.",
+   "title": "SysML v2 grid / matrix view",
+   "intro": "A powertrain traceability matrix mapping Stopping Distance, Thermal Ceiling and Regen Torque against BrakeController, CoolingLoop and TrackHILTest.",
+   "main": "grid",
+   "alternatives": [],
+   "shows": [
+    "Row and column header cards tagged with req, action, part and verif stereotypes",
+    "Crisp matrix cells rendering satisfy (check), verify (dot) and allocate (arrow) glyphs",
+    "Interactive row/column crosshair focus across mapped requirement pairs"
+   ]
+  },
+  "sysml2-browser": {
+   "name": "SysML v2 Model Tree Browser",
+   "text": "Collapsible-style indented KerML model explorer showing packages, part definitions, usages, ports and attributes.",
+   "title": "SysML v2 model tree browser",
+   "intro": "A vehicle architecture model browser expanding from VehicleArchitecture through ChassisDef, curbMass, rearAxle and torqueOut to actions and requirements.",
+   "main": "browser",
+   "alternatives": [],
+   "shows": [
+    "Indented tree rows with orthogonal parent-child elbow connectors",
+    "KerML kind icons and colored stereotype pills (pkg, part def, part, port, attr, req)",
+    "Type and multiplicity annotations aligned along the right gutter"
+   ]
+  },
+  "sys-queuing": {
+   "name": "Queuing Network (M/M/c)",
+   "text": "Open-fronted buffered queues, circular server nodes (mu), probabilistic routers and overload fault simulation.",
+   "title": "Queuing network (M/M/c)",
+   "intro": "An API checkout queuing network routing 180 req/s arrivals through an Ingress Buffer, 3-server Workers pool and Cache Hit? router to HTTP 200 or DB Queue.",
+   "main": "queuing",
+   "alternatives": [],
+   "shows": [
+    "Open-fronted FIFO and M/M/1 queue buffers with vertical slot bars and utilization gauges",
+    "Circular Workers server node (mu=75 c=3) with radial utilization arc",
+    "Arrival chevron, probabilistic Router diamond, feedback retry loop and Fault simulation"
+   ]
+  },
+  "cloud-oci": {
+   "name": "OCI architecture",
+   "text": "Oracle Cloud tenancy, compartments, VCN subnets, OKE and Autonomous DB.",
+   "title": "Oracle Cloud (OCI) architecture",
+   "intro": "A production OCI compartment hosting a VCN with public and private subnets, Edge LB, OKE cluster, Autonomous DB and DRG FastConnect.",
+   "main": "oci-arch",
+   "alternatives": [],
+   "shows": [
+    "Nested OCI Tenancy, Compartment, VCN and public/private Subnet boundaries",
+    "DRG, Load Balancer, OKE Cluster and Autonomous DB cards with OCI glyphs",
+    "Tier badges, IPv4 CIDR annotations and validated compartment placement"
+   ]
+  },
+  "cloud-cloudflare": {
+   "name": "Cloudflare Edge",
+   "text": "Edge POPs, Zero-Trust WAF, Workers, Durable Objects, R2/D1 and Tunnel.",
+   "title": "Cloudflare Edge & Workers",
+   "intro": "A global Cloudflare Edge POP flow routing eyeball requests through Zero-Trust WAF and an Edge API Worker to Durable Objects, R2 and an Origin Tunnel.",
+   "main": "cf-edge",
+   "alternatives": [],
+   "shows": [
+    "Cloudflare Global POP zone enclosing WAF, Worker, Durable Object, R2 and Tunnel",
+    "Distinct shield, chamfer, double-wall and cylinder shapes with Cloudflare glyphs",
+    "QUIC Tunnel fallback routing to private Core Origin API"
+   ]
+  },
+  "cloud-alibaba": {
+   "name": "Alibaba Cloud",
+   "text": "Alibaba Cloud regions, VPCs, vSwitches, SLB, ACK, PolarDB and RocketMQ.",
+   "title": "Alibaba Cloud architecture",
+   "intro": "A cn-hangzhou VPC and vSwitch topology connecting Ingress SLB to an ACK Kubernetes cluster, PolarDB MySQL and RocketMQ events.",
+   "main": "ali-prod",
+   "alternatives": [],
+   "shows": [
+    "Region, VPC and vSwitch nested boundaries with IPv4 CIDR headers",
+    "SLB ingress, ACK cluster, PolarDB cylinder and RocketMQ messaging cards",
+    "Availability zone badges and validated VPC nesting"
+   ]
+  },
+  "cloud-cncf": {
+   "name": "CNCF stack",
+   "text": "CNCF cloud-native layers with Envoy, Linkerd, containerd, Prometheus and etcd.",
+   "title": "CNCF cloud-native stack",
+   "intro": "A clustered CNCF production platform spanning Ingress & Service Mesh and Runtime & Storage layers with project maturity pills.",
+   "main": "cncf-stack",
+   "alternatives": [],
+   "shows": [
+    "Clustered CNCF layers separating Ingress/Mesh from Runtime and Storage",
+    "Project cards for Envoy, Linkerd, containerd, Prometheus and etcd with CNCF glyphs",
+    "Graduated maturity badges and Prometheus scrape / etcd persistence edges"
+   ]
+  },
+  "cloud-hybrid": {
+   "name": "Hybrid interconnect",
+   "text": "On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP.",
+   "title": "Hybrid & multi-cloud interconnect",
+   "intro": "An on-premises data center peering via eBGP and redundant 10Gbps Equinix Fabric links into a multi-cloud Transit Gateway, API and replica database.",
+   "main": "hybrid-net",
+   "alternatives": [],
+   "shows": [
+    "Double-wall On-Premises DC and multi-cloud region zone boundaries",
+    "BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill",
+    "Redundant dual-rail direct link geometry across cloud boundaries"
+   ]
+  },
+  "infra-floorplan": {
+   "name": "DC floorplan",
+   "text": "Architectural data center room walls, door swings, cold/hot aisles, racks, CRAC and PDU.",
+   "title": "Facility & datacenter floorplan",
+   "intro": "A 24m x 16m data hall showing double-line room walls, mantrap door swing arc, CRAC cooling supply, cold aisle containment, rack row and PDU feed.",
+   "main": "dc-floor",
+   "alternatives": [],
+   "shows": [
+    "Architectural double-line Data Hall room perimeter with dimension ticks",
+    "Mantrap door swing arc, CRAC cooling unit and cold aisle airflow corridor",
+    "Compute rack row bay partitions fed by A+B PDU power distribution"
+   ]
+  },
+  "devops-cicd": {
+   "name": "CI/CD pipeline",
+   "text": "CI/CD build, test, security scan stages, approval gates and rollback paths.",
+   "title": "CI/CD pipeline & gates",
+   "intro": "A production release pipeline from Main Push through Build Container, Integration Suite, SBOM & Trivy scan and Canary Release Gate to Production.",
+   "main": "cicd-pipe",
+   "alternatives": [],
+   "shows": [
+    "Chevron Build, Test and Scan stages with pipeline glyphs and duration badges",
+    "Diamond Release Gate guarding Promotion to Production",
+    "Dashed Rollback arc from Production back to the Release Gate"
+   ]
+  },
+  "devops-traffic-mesh": {
+   "name": "Traffic split mesh",
+   "text": "Canary, blue/green weighted traffic splitting and shadow mirroring.",
+   "title": "Canary & traffic split mesh",
+   "intro": "An Envoy ingress VirtualService splitting 90% traffic to Checkout Stable and 10% to Checkout Canary while mirroring shadow requests.",
+   "main": "canary-mesh",
+   "alternatives": [],
+   "shows": [
+    "Ingress and VirtualService Splitter routing weighted 90% and 10% backend splits",
+    "Proportional traffic gauge bars inside Stable and Canary service cards",
+    "Dashed async Shadow traffic mirror and interactive Trace mode"
+   ]
+  },
+  "dist-consensus": {
+   "name": "Distributed consensus",
+   "text": "Raft / Paxos leader, followers, term badges and replicated commit log strips.",
+   "title": "Distributed consensus (Raft / Paxos)",
+   "intro": "A 3-node Raft quorum in Term 3 replicating client writes from Leader raft-node-1 to Followers with commit index bars.",
+   "main": "raft-cluster",
+   "alternatives": [],
+   "shows": [
+    "Leader node with crown accent, dashed halo ring and Term 3 badge",
+    "Per-node replicated log slot strips with committed index bar",
+    "ClientWrite and AppendEntries edges with interactive Fault partition simulation"
+   ]
+  },
+  "dist-streaming": {
+   "name": "Event streaming",
+   "text": "Partitioned streaming topics, offset lanes, producers and consumer group lag.",
+   "title": "Event streaming partitions & consumers",
+   "intro": "An orders.events topic with P0 and P1 offset lanes fed by Order Service and consumed by billing-workers consumer instances.",
+   "main": "kafka-stream",
+   "alternatives": [],
+   "shows": [
+    "Topic frame enclosing Partition P0 and P1 offset block lanes",
+    "Consumer Group boundary with per-consumer lag counter badges",
+    "Keyed Produces and parallel Consumes edges across partitions"
+   ]
+  },
+  "devops-telemetry": {
+   "name": "Golden signals",
+   "text": "Observability telemetry collectors, sparkline metrics, SLO thresholds and paging.",
+   "title": "Observability & golden signals",
+   "intro": "Checkout API emitting OpenTelemetry signals through OTel Collector into P99 Latency sparklines, a Burn-Rate Alert rule and On-Call SRE pager.",
+   "main": "otel-slo",
+   "alternatives": [],
+   "shows": [
+    "Inline sparkline charts with dashed SLO threshold rules inside metric cards",
+    "End-to-end telemetry flow from Service through Collector to AlertRule and Pager",
+    "Interactive Fault simulation highlighting threshold breach and paging"
+   ]
+  },
+  "devops-blast-radius": {
+   "name": "Blast radius",
+   "text": "Concentric incident failure propagation rings, circuit breakers and fallbacks.",
+   "title": "Incident blast radius & failure propagation",
+   "intro": "A Primary DB Pool SEV-1 incident radiating across Tier 1 Orders API and Tier 2 Storefront Cart while halted by Catalog Breaker and Read-Only Cache.",
+   "main": "blast-map",
+   "alternatives": [],
+   "shows": [
+    "Concentric Tier 0, Tier 1 and Tier 2 dashed impact rings around Primary DB Pool",
+    "Severity and impact percentage badges across origin, direct and cascading nodes",
+    "Shield Circuit Breaker bulkhead and Fallback isolation with Trace and Fault modes"
+   ]
+  },
+  "sec-attack-tree": {
+   "name": "Attack tree",
+   "text": "AND/OR threat decomposition trees with exploit leaves and countermeasures.",
+   "title": "Attack tree (AND / OR threat decomposition)",
+   "intro": "An adversary attack tree decomposing Customer PII exfiltration across OR and AND gates, exploit steps with likelihood and cost tags, and a mitigating countermeasure.",
+   "main": "attack-tree",
+   "alternatives": [],
+   "shows": [
+    "Root ThreatGoal shield card with likelihood indicator",
+    "Boolean AND and OR gate symbols rendered via TYPED_SHAPES.gatePath",
+    "Leaf AttackStep cards with likelihood and cost tags",
+    "Countermeasure linked by dashed Mitigates edge"
+   ]
+  },
+  "sec-attack-matrix": {
+   "name": "MITRE ATT&CK matrix",
+   "text": "Columnar MITRE ATT&CK tactic matrix with technique coverage and kill chains.",
+   "title": "MITRE ATT&CK matrix coverage",
+   "intro": "A MITRE ATT&CK detection coverage matrix across Initial Access, Execution and Credential Access tactics with covered, partial and gap technique cells linked by a kill chain.",
+   "main": "attack-matrix",
+   "alternatives": [],
+   "shows": [
+    "Tactic header columns ordered by ATT&CK tactic ID",
+    "Technique and SubTechnique heatmap cells color-coded by coverage (covered, partial, gap)",
+    "Detection rule counts and kill-chain progression arrows across tactics"
+   ]
+  },
+  "rel-fault-tree": {
+   "name": "Fault tree (FTA)",
+   "text": "IEC 61025 fault tree analysis with boolean gates and basic/house events.",
+   "title": "Fault tree analysis (FTA)",
+   "intro": "An IEC 61025 fault tree tracing Loss of Braking Power through AND and OR gates to circular basic events, diamond undeveloped events and a house external event.",
+   "main": "fault-tree",
+   "alternatives": [],
+   "shows": [
+    "TopEvent and IntermediateEvent cards with failure probabilities",
+    "IEC 61025 AND and OR logic gates via TYPED_SHAPES.gatePath",
+    "Circle BasicEvent, Diamond UndevelopedEvent and HouseEvent shapes"
+   ]
+  },
+  "sec-bowtie": {
+   "name": "Bow-Tie risk",
+   "text": "Symmetrical threat-barrier-hazard-recovery-consequence Bow-Tie analysis.",
+   "title": "Bow-Tie risk & barrier analysis",
+   "intro": "A Bow-Tie risk model for Unauthorized Prod Access showing threat sources, preventive barriers with effectiveness meters, central hazard knot, recovery barriers and consequences.",
+   "main": "bowtie",
+   "alternatives": [],
+   "shows": [
+    "Symmetrical five-stage Bow-Tie silhouette pinching at the central HazardKnot",
+    "PreventiveBarrier and RecoveryBarrier cards with effectiveness gauges",
+    "ThreatSource causes on the left wing and Consequence impacts on the right wing"
+   ]
+  },
+  "sec-auth-flow": {
+   "name": "Auth protocol flow",
+   "text": "OAuth2, OIDC and SAML authentication sequence flows with PKCE and token grants.",
+   "title": "Auth / OAuth2 / OIDC protocol flow",
+   "intro": "An OIDC authorization code flow with PKCE across Browser, Web SPA, OIDC Provider and Orders API lifelines showing redirects, token exchange and bearer JWT access.",
+   "main": "auth-flow",
+   "alternatives": [],
+   "shows": [
+    "Distinct UserAgent, ClientApp, AuthServer and ResourceAPI lifeline heads",
+    "Dashed vertical lifeline stems with activation bars",
+    "Numbered AuthMessage, Redirect and TokenExchange protocol arrows"
+   ]
+  },
+  "rel-event-tree": {
+   "name": "Event tree (ETA)",
+   "text": "Horizontal binary event tree analysis across safety barriers to outcomes.",
+   "title": "Event tree analysis (ETA)",
+   "intro": "An Event Tree Analysis starting from a Pipe Leak initiating event and branching across Gas Detector and ESD Valve safety barriers to severity-tagged outcomes.",
+   "main": "event-tree",
+   "alternatives": [],
+   "shows": [
+    "InitiatingEvent on the left with annual occurrence frequency",
+    "Binary Success (upper green) and Failure (lower rose) safety barrier branches",
+    "Outcome stadium leaves labeled with severity and path probability"
+   ]
+  },
+  "sec-privacy-flow": {
+   "name": "Privacy & PII flow",
+   "text": "GDPR privacy and PII data flows with residency zones, consent and anonymization.",
+   "title": "Privacy & PII data flow / GDPR",
+   "intro": "A GDPR PII lifecycle flow from EU Customer through Consent Gate, Checkout Service, PII Scrubber anonymizer and Encrypted PII Vault inside an EU-Central residency zone.",
+   "main": "privacy-flow",
+   "alternatives": [],
+   "shows": [
+    "Wavy ResidencyZone boundary tagged with region and retention window",
+    "DataSubject, ConsentGate, Processor, Anonymizer and PIIVault shapes",
+    "PIIFlow edges carrying GDPR lawfulBasis and AnonymizedFlow output"
+   ]
+  },
+  "sec-compliance-map": {
+   "name": "Compliance crosswalk",
+   "text": "Compliance framework control crosswalks bridging standards and audit evidence.",
+   "title": "Compliance control crosswalk",
+   "intro": "A compliance crosswalk mapping SOC 2 Type II (CC6.1) and ISO/IEC 27001 (A.8.2) clauses into a verified NormalizedControl backed by an audit Evidence artifact.",
+   "main": "compliance-map",
+   "alternatives": [],
+   "shows": [
+    "Framework boundary frames enclosing SOC 2 and ISO 27001 controls",
+    "NormalizedControl card with verified audit status and owner",
+    "Folded-corner Evidence artifact linked via Evidences edge"
+   ]
+  },
+  "data-dimensional": {
+   "name": "Dimensional star & snowflake",
+   "text": "Warehouse Fact, Dimension, Outrigger, and Bridge schemas with crow's-foot joins.",
+   "title": "Dimensional star & snowflake schema",
+   "intro": "A retail warehouse star and snowflake schema centering on fact_sales joined to dim_date, dim_customer, dim_product, and normalized dim_category outrigger.",
+   "main": "dimensional",
+   "alternatives": [],
+   "shows": [
+    "Central FactTable with grain tag, foreign keys, and quantitative measure rows",
+    "Conformed DimensionTable and snowflake OutriggerTable cards with SCD metadata",
+    "Crow's-foot FactJoin and dashed SnowflakeJoin connectors"
+   ]
+  },
+  "data-lineage": {
+   "name": "Column-level data lineage",
+   "text": "Upstream sources, SQL/dbt transforms, targets, and column-to-column curved splines.",
+   "title": "Column-level data lineage",
+   "intro": "A column-level revenue lineage graph tracing raw_orders through stg_orders dbt transformations into mart_daily_revenue and Net Revenue KPI.",
+   "main": "lineage",
+   "alternatives": [],
+   "shows": [
+    "Source, TransformJob, Target, and MetricAsset cards with column port dots",
+    "Curved cubic-Bezier column-to-column lineage splines between mapped columns",
+    "Interactive upstream-to-downstream column trace motion controls"
+   ]
+  },
+  "data-ontology": {
+   "name": "RDF / OWL ontology",
+   "text": "Semantic knowledge graphs with owl:Class ovals, restrictions, and RDF predicates.",
+   "title": "Knowledge graph & OWL ontology",
+   "intro": "A commerce OWL ontology modeling Agent, Customer, Order, PaidOrder restriction, named individual ada_lovelace, and xsd:string literal range.",
+   "main": "ontology",
+   "alternatives": [],
+   "shows": [
+    "owl:Class stadium nodes with IRI prefix tags and owl:Restriction cardinality badges",
+    "Hollow-triangle rdfs:subClassOf inheritance and labeled ObjectProperty predicates",
+    "Dashed rdf:type and DatatypeProperty connections to literal ranges"
+   ]
+  },
+  "data-chen-er": {
+   "name": "Classic Chen ER",
+   "text": "Chen entity-relationship diagrams with weak entities, diamonds, and attribute ovals.",
+   "title": "Classic Chen ER notation",
+   "intro": "A classic Chen ER university schema with STUDENT, COURSE, double-border weak entity SECTION, relationship diamonds, and key-underlined attribute ovals.",
+   "main": "chen-er",
+   "alternatives": [],
+   "shows": [
+    "Single-border strong Entities and double-border WeakEntity rectangles",
+    "Single and identifying double-border Relationship diamonds with 1/N/M cardinalities",
+    "Key-underlined, double-ring multivalued, and dashed derived Attribute ovals"
+   ]
+  },
+  "data-vault": {
+   "name": "Data Vault 2.0",
+   "text": "Hub, Link, Satellite, PIT, and Bridge ensemble models with hash and temporal keys.",
+   "title": "Data Vault 2.0 (Hub / Link / Satellite)",
+   "intro": "A Data Vault 2.0 customer-order ensemble joining hub_customer and hub_product through lnk_order_item with temporal sat_customer_profile.",
+   "main": "vault",
+   "alternatives": [],
+   "shows": [
+    "Color-coded H (Hub), L (Link), and S (Satellite) stereotype badges",
+    "Hash key (HK) and temporal load_dts (TS) member rows",
+    "One-to-many HubLink crow's-foot joins and dashed SatelliteOf attachments"
+   ]
+  },
+  "data-query-plan": {
+   "name": "SQL query execution plan",
+   "text": "Physical execution DAGs for scans, joins, aggregates, and proportional operator cost bars.",
+   "title": "SQL physical query execution plan",
+   "intro": "A physical SQL query plan joining filtered orders SeqScan and idx_cust_tier IndexScan via HashJoin into GroupAggregate and Limit 10.",
+   "main": "query-plan",
+   "alternatives": [],
+   "shows": [
+    "Physical operator cards (SeqScan, IndexScan, HashJoin, Aggregate, Limit)",
+    "Proportional cost meter bars highlighting bottleneck operators",
+    "Estimated row-count TupleFlow edges and interactive trace controls"
+   ]
+  },
+  "lean-vsm": {
+   "name": "Lean Value Stream Map",
+   "text": "Rother & Shook VSM with C/T & C/O data boxes, inventory triangles, and VA/NVA ladder.",
+   "title": "Lean Value Stream Mapping (VSM)",
+   "intro": "A current-state Lean Value Stream Map tracking steel coils through Stamping and Weld & Coat with inventory buffers, EDI info flows, and VA/NVA timeline ladder.",
+   "main": "vsm",
+   "alternatives": [],
+   "shows": [
+    "Process boxes with attached C/T, C/O, uptime, and operator count Data Boxes",
+    "Inventory triangles with NVA wait days and sawtooth Supplier/Customer roofs",
+    "Bottom sawtooth Lead-Time vs Value-Added timeline ladder with VA% summary"
+   ]
+  },
+  "proc-dmn": {
+   "name": "DMN decision & table",
+   "text": "DMN Decision Requirements Diagrams paired with Hit-Policy decision table grids.",
+   "title": "DMN decision requirements & decision table",
+   "intro": "A loan underwriting DMN model linking Credit Score, Debt-to-Income, Risk Tier Table BKM, and Underwriting Policy to a First-hit (F) Decision Table.",
+   "main": "dmn",
+   "alternatives": [],
+   "shows": [
+    "DRD nodes for Decision, InputData, BusinessKnowledgeModel, and KnowledgeSource",
+    "Information, Knowledge, and Authority requirement connectors",
+    "Integrated bottom Hit-Policy Decision Table grid with numbered rule rows"
+   ]
+  },
+  "proc-petri-net": {
+   "name": "Petri net",
+   "text": "Bipartite Place/Transition nets with discrete token dots, timed bars, and inhibitor arcs.",
+   "title": "Petri net (places, transitions & tokens)",
+   "intro": "An order fulfillment Petri net modeling Orders Ready tokens, Hold Flag inhibitor arc, Allocate Stock transition, Packed place, and Dispatch timed transition.",
+   "main": "petri-net",
+   "alternatives": [],
+   "shows": [
+    "Circular Places rendering discrete token dots and double-ring SinkPlace",
+    "Thick solid Transition bars and hollow-accented TimedTransition nodes",
+    "Bipartite validation and hollow-circle InhibitorArc markers"
+   ]
+  },
+  "proc-sipoc": {
+   "name": "Six Sigma SIPOC",
+   "text": "Synchronized 5-column Supplier-Input-Process-Output-Customer process scope diagrams.",
+   "title": "Six Sigma SIPOC diagram",
+   "intro": "An incident triage Six Sigma SIPOC map aligning Monitoring and Support suppliers across Pager Alerts, Triage/Fix processes, Restored Service outputs, and Users.",
+   "main": "sipoc",
+   "alternatives": [],
+   "shows": [
+    "Five synchronized vertical S-I-P-O-C columns with chevron header banners",
+    "Stage cards carrying CTQ specification and SLA subtitles",
+    "Cross-column handoff flows validated for forward SIPOC progression"
+   ]
+  },
+  "proc-cmmn": {
+   "name": "Case management (CMMN)",
+   "text": "CMMN CasePlanModel folder frames, stages, discretionary tasks, and entry/exit sentries.",
+   "title": "Case management (CMMN)",
+   "intro": "An insurance claim adjudication CMMN case plan inside a CasePlanModel folder frame with Docs Uploaded listener, discretionary Fraud Investigation, and Claim Settled milestone.",
+   "main": "cmmn",
+   "alternatives": [],
+   "shows": [
+    "CasePlanModel folder-tab container holding tasks, listeners, and milestones",
+    "Hollow EntrySentry and filled ExitSentry diamond criteria markers",
+    "Dashed Discretionary task border and connector styling"
+   ]
+  },
+  "proc-epc": {
+   "name": "Event-Driven Process Chain",
+   "text": "Alternating hexagonal Events, stadium Functions, and circular AND/OR/XOR connectors.",
+   "title": "Event-Driven Process Chain (EPC)",
+   "intro": "An invoice processing EPC chain alternating hexagonal Events and stadium Functions across an XOR match connector with Accounts Payable org assignment.",
+   "main": "epc",
+   "alternatives": [],
+   "shows": [
+    "Elongated hexagonal Event triggers and rounded stadium Function nodes",
+    "Circular logical connector nodes displaying AND, OR, and XOR operators",
+    "Alternating control-flow validation and dashed OrgUnit association"
+   ]
+  },
+  "proc-idef0": {
+   "name": "IDEF0 (ICOM)",
+   "text": "Stepped diagonal A-node Function boxes with strict 4-side Input/Control/Output/Mechanism routing.",
+   "title": "IDEF0 functional modeling (ICOM)",
+   "intro": "A CNC machining IDEF0 model stepping diagonally from A1 Machine Housing to A2 Inspect & Certify with left Inputs, top Controls, bottom Mechanisms, and right Outputs.",
+   "main": "idef0",
+   "alternatives": [],
+   "shows": [
+    "Stepped diagonal Function boxes numbered A1 and A2",
+    "Strict 4-side ICOM routing: Left Input, Top Control, Bottom Mechanism, Right Output",
+    "IDEF0 node-number and ICOM side completeness validation"
+   ]
+  },
+  "chart-donut": {
+   "name": "Donut & gauge",
+   "text": "Donut, pie, and semi-circle gauge charts.",
+   "title": "Donut / Pie / Semi-Circle Gauge",
+   "intro": "Monthly cloud infrastructure spend partitioned across Compute, Storage, Egress and Observability slices.",
+   "main": "donut",
+   "alternatives": [],
+   "shows": [
+    "Proportional arcSlice ring slices starting at 12 o'clock",
+    "Center KPI total readout inside the donut hole",
+    "Leader lines linking each slice to its percentage callout card"
+   ]
+  },
+  "chart-boxplot": {
+   "name": "Boxplot & violin",
+   "text": "Box-and-whisker and violin KDE distribution plots.",
+   "title": "Boxplot & Violin Distribution",
+   "intro": "Service latency distributions across Auth API, Search, Checkout and Edge Cache with IQR boxes, whiskers, medians and outliers.",
+   "main": "boxplot",
+   "alternatives": [],
+   "shows": [
+    "Min-max whiskers, Q1-Q3 IQR box and Q2 median bar per service",
+    "Optional symmetric violin KDE density envelope behind boxes",
+    "Plotted outlier dots beyond whisker fences on a shared axis"
+   ]
+  },
+  "chart-pareto": {
+   "name": "Pareto chart",
+   "text": "Sorted frequency bars paired with cumulative percentage curve.",
+   "title": "Pareto Chart (Sorted Bars + Cumulative %)",
+   "intro": "Production incident root causes ranked descending with cumulative percentage curve and 80% vital-few cutoff.",
+   "main": "pareto",
+   "alternatives": [],
+   "shows": [
+    "Descending frequency bars distinguishing vital-few drivers",
+    "Dual-axis cumulative percentage polyline from 0% to 100%",
+    "Dashed 80% Pareto threshold guide line across the plot"
+   ]
+  },
+  "chart-sunburst": {
+   "name": "Sunburst",
+   "text": "Hierarchical radial sunburst ring charts.",
+   "title": "Hierarchical Radial Sunburst",
+   "intro": "Annual recurring revenue partitioned radially by region and customer segment from core to outer rings.",
+   "main": "sunburst",
+   "alternatives": [],
+   "shows": [
+    "Concentric arcSlice rings radiating from root regions outward",
+    "Parent-to-child angular proportion preservation",
+    "Depth-tagged sector callout cards aligned beside the ring"
+   ]
+  },
+  "chart-chord": {
+   "name": "Chord flow",
+   "text": "Circular chord diagrams for bilateral flows.",
+   "title": "Circular Chord Flow Diagram",
+   "intro": "Cross-region replication traffic across US-East, EU-West, AP-South and US-West connected by weighted Bezier ribbons.",
+   "main": "chord",
+   "alternatives": [],
+   "shows": [
+    "Outer perimeter arcSlice segments scaled by total entity flow",
+    "Cubic-Bezier weighted interior chord ribbons linking pairs",
+    "Non-overlapping entity callout cards with leader ticks"
+   ]
+  },
+  "chart-bullet": {
+   "name": "Bullet gauge",
+   "text": "Stephen Few bullet KPI gauges with qualitative bands.",
+   "title": "Stephen Few Bullet KPI Gauge",
+   "intro": "Executive Q4 KPI scorecard benchmarking actual performance against targets and qualitative Poor/Satisfactory/Good bands.",
+   "main": "bullet",
+   "alternatives": [],
+   "shows": [
+    "Three-tier qualitative background bands (Poor, Satisfactory, Good)",
+    "Thick actual performance bar anchored at zero baseline",
+    "Perpendicular target tick marker and before/after compare mode"
+   ]
+  },
+  "chart-slope": {
+   "name": "Slope graph",
+   "text": "Two-point before-vs-after slope comparison graphs.",
+   "title": "Two-Point Slope Graph",
+   "intro": "Authentication method adoption shift from 2025 to 2026 showing upward Passkey/SSO gains and legacy decline.",
+   "main": "slope",
+   "alternatives": [],
+   "shows": [
+    "Left and right vertical period axes with labeled baselines",
+    "Polarity-colored slope segments indicating gain vs decline",
+    "De-overlapped endpoint delta badges on the right axis"
+   ]
+  },
+  "chart-bump": {
+   "name": "Bump chart",
+   "text": "Multi-period rank trajectory bump charts.",
+   "title": "Multi-Period Rank Bump Chart",
+   "intro": "Quarterly language ranking trajectories from Q1 through Q4 showing smooth S-curve rank swaps.",
+   "main": "bump",
+   "alternatives": [],
+   "shows": [
+    "Period column grid lines from Q1 to Q4 with #1 rank at top",
+    "Smooth cubic-Bezier S-curve rank trajectory ribbons",
+    "Numbered circular rank markers and final rank badges"
+   ]
+  },
+  "chart-dumbbell": {
+   "name": "Dumbbell range",
+   "text": "Dumbbell dot range and delta comparison charts.",
+   "title": "Dumbbell / Dot Range Comparison",
+   "intro": "Customer onboarding duration reduction across Enterprise, Mid-Market, Self-Serve and Partner tiers.",
+   "main": "dumbbell",
+   "alternatives": [],
+   "shows": [
+    "Hollow start baseline dot and filled end dot per category",
+    "Polarity-colored gap connector bar joining start and end",
+    "Direct numeric delta readout aligned at row end"
+   ]
+  },
+  "chart-ridgeline": {
+   "name": "Ridgeline plot",
+   "text": "Staggered overlapping density curves comparing distributions across cohorts or periods.",
+   "title": "Ridgeline density chart",
+   "intro": "A latency distribution ridgeline across four quarters showing modal latency shifting downward from Q1 Baseline to Q4 Steady State.",
+   "main": "ridgeline",
+   "alternatives": [],
+   "shows": [
+    "Staggered overlapping filled density ridges from Q1 Baseline to Q4 Steady State",
+    "Peak crest accent stroke and peak marker dot on each ridge curve",
+    "Percentage domain grid lines and baseline reference ticks"
+   ]
+  },
+  "chart-upset": {
+   "name": "UpSet intersection matrix",
+   "text": "Set-membership dot matrix paired with marginal set-size and intersection-cardinality bars.",
+   "title": "UpSet set-intersection chart",
+   "intro": "An UpSet chart analyzing enterprise feature overlaps across SSO Auth, Audit Log, GraphQL API, and RBAC Policy.",
+   "main": "upset",
+   "alternatives": [],
+   "shows": [
+    "Left horizontal set-size bars for SSO Auth, Audit Log, GraphQL API, and RBAC Policy",
+    "Top vertical cardinality bars for each multi-set intersection",
+    "Connected membership dots linking active sets in the bottom matrix"
+   ]
+  },
+  "chart-calendar": {
+   "name": "Calendar heatmap",
+   "text": "Seven-row weekday by week-column calendar grid shaded by quantized daily intensity.",
+   "title": "Calendar heatmap grid",
+   "intro": "A release cadence heatmap spanning January and February weekdays with quantized intensity tiers and peak day indicators.",
+   "main": "calendar",
+   "alternatives": [],
+   "shows": [
+    "Month headers (Jan, Feb) and Sun-Sat weekday gutter labels",
+    "Quantized day cells shaded by deployment count",
+    "Peak activity marker dots on high-frequency release days"
+   ]
+  },
+  "chart-candlestick": {
+   "name": "Candlestick chart",
+   "text": "Financial OHLC candlestick chart with high/low wicks, bull/bear bodies, volume bars, and moving average.",
+   "title": "OHLC candlestick chart",
+   "intro": "A six-session market OHLC candlestick chart showing bullish and bearish bodies, high-low wicks, volume bars, and a 3-period moving average.",
+   "main": "candlestick",
+   "alternatives": [],
+   "shows": [
+    "Bullish green and bearish rose Open-Close candle bodies",
+    "High-Low vertical wicks and price reference gridlines",
+    "Bottom session volume bars and dashed moving-average trend curve"
+   ]
+  },
+  "chart-parallel": {
+   "name": "Parallel coordinates",
+   "text": "Multi-variate parallel vertical dimension axes crossed by series trajectories.",
+   "title": "Parallel coordinates plot",
+   "intro": "A compute tier comparison plotting Edge, Balanced, and Batch profiles across Throughput, P99 Latency, Memory, and Cost axes.",
+   "main": "parallel",
+   "alternatives": [],
+   "shows": [
+    "Vertical scaled axes for Throughput, P99 Latency, Memory, and Cost",
+    "Polyline trajectories connecting each tier's dimension values",
+    "Right-hand series legend cards with highlighted Edge Tier path"
+   ]
+  },
+  "chart-marimekko": {
+   "name": "Marimekko mosaic",
+   "text": "Two-dimensional mosaic chart where column width and segment height encode proportional totals.",
+   "title": "Marimekko mosaic chart",
+   "intro": "A regional revenue mix Marimekko mosaic comparing Enterprise and Mid-Market shares across North America, Europe, and APAC.",
+   "main": "marimekko",
+   "alternatives": [],
+   "shows": [
+    "Variable-width columns proportional to North America, Europe, and APAC totals",
+    "Variable-height stacked segment tiles with percentage and value readouts",
+    "Column percentage headers along the top mosaic edge"
+   ]
+  },
+  "chart-alluvial": {
+   "name": "Alluvial flow",
+   "text": "Multi-stage cohort flow columns joined by smoothly tapered width-preserving ribbon bands.",
+   "title": "Alluvial flow chart",
+   "intro": "A user cohort lifecycle alluvial tracking Organic and Paid Search cohorts through Active Trial or Bounced into Pro Plan and Free Tier.",
+   "main": "alluvial",
+   "alternatives": [],
+   "shows": [
+    "Three sequential stage columns (Stage 1 to Stage 3) with proportional bar heights",
+    "Smoothly tapered cubic-Bezier ribbons preserving cohort flow quantities",
+    "Inline flow magnitude labels on wider cohort bands"
+   ]
+  },
+  "chart-forest": {
+   "name": "Forest plot",
+   "text": "Meta-analysis forest plot with study confidence whiskers, weight-scaled squares, null line, and pooled diamond.",
+   "title": "Meta-analysis forest plot",
+   "intro": "A treatment effect synthesis across four clinical studies with 95% confidence intervals and a pooled summary diamond.",
+   "main": "forest",
+   "alternatives": [],
+   "shows": [
+    "Study table labels and formatted effect [CI] readouts",
+    "Weight-scaled study effect squares with horizontal 95% CI whiskers",
+    "Vertical dashed null reference line and bottom pooled summary diamond"
+   ]
+  },
+  "chart-hexmap": {
+   "name": "Hexbin tile map",
+   "text": "Tessellated axial (q, r) hexagonal tile grid colored by metric intensity tier.",
+   "title": "Hexbin tile grid map",
+   "intro": "A global POP traffic hexbin map arranging eight regional edge nodes in tessellated axial coordinates tinted by traffic volume.",
+   "main": "hexmap",
+   "alternatives": [],
+   "shows": [
+    "Tessellated regular hexagons positioned by axial (q, r) coordinates",
+    "Region code and metric value labels inside each hex tile",
+    "Tiered accent borders and fills from baseline to hotspot traffic"
+   ]
+  },
+  "strat-canvas": {
+   "name": "Business / Lean Canvas",
+   "text": "Asymmetric 9-block Business Model and Lean Canvas boards with sticky notes.",
+   "title": "Business Model / Lean Canvas",
+   "intro": "A SaaS platform Business Model Canvas organizing Key Partners, Activities, Resources, Value Propositions, Customer Relationships, Channels, Segments, Cost Structure and Revenue Streams.",
+   "main": "canvas",
+   "alternatives": [],
+   "shows": [
+    "Canonical 9-block asymmetric BMC/Lean grid layout",
+    "Color-coded sticky notes placed inside each canvas block",
+    "Distinct Cost Structure and Revenue Streams bottom bands"
+   ]
+  },
+  "strat-driver-tree": {
+   "name": "KPI driver tree",
+   "text": "Arithmetic KPI and metric decomposition trees with baseline and target deltas.",
+   "title": "KPI / Metric Driver Tree",
+   "intro": "A Net Revenue Retention driver tree decomposing Net ARR through arithmetic operator junctions into New Logo ARR, Expansion ARR and operational leaf levers.",
+   "main": "driver-tree",
+   "alternatives": [],
+   "shows": [
+    "Chamfered root KPI card with value and delta badge",
+    "Arithmetic operator junctions (+, x) linking parent drivers to leaf levers",
+    "Balanced horizontal decomposition from Net ARR to leaf metrics"
+   ]
+  },
+  "strat-roadmap": {
+   "name": "Product roadmap",
+   "text": "Now / Next / Later theme swimlane roadmaps with cross-horizon dependencies.",
+   "title": "Now / Next / Later Product Roadmap",
+   "intro": "A platform engineering roadmap spanning Core Engine and Collaboration theme swimlanes across Now, Next and Later horizons with milestone diamonds and red-yarn dependencies.",
+   "main": "roadmap",
+   "alternatives": [],
+   "shows": [
+    "Now, Next and Later horizon columns with theme swimlanes",
+    "Rounded initiative pills and GA milestone diamond marker",
+    "Dashed red-yarn dependency edges between initiatives"
+   ]
+  },
+  "strat-vpc": {
+   "name": "Value Proposition Canvas",
+   "text": "Osterwalder Value Map square paired with circular Customer Profile and fit bridge.",
+   "title": "Value Proposition Canvas",
+   "intro": "A developer platform Value Proposition Canvas pairing Products, Gain Creators and Pain Relievers on the square Value Map with Customer Jobs, Gains and Pains on the circular profile.",
+   "main": "vpc",
+   "alternatives": [],
+   "shows": [
+    "Left square Value Map partitioned into Products, Gain Creators and Pain Relievers",
+    "Right circular Customer Profile partitioned into Jobs, Gains and Pains",
+    "Center FIT bridge linking matching value creators and customer needs"
+   ]
+  },
+  "strat-matrix-2x2": {
+   "name": "N x M strategy matrix",
+   "text": "Configurable N x M strategic portfolio matrices such as GE-McKinsey and Effort/Impact.",
+   "title": "Configurable N x M Strategy Matrix",
+   "intro": "A 3x3 GE-McKinsey portfolio matrix mapping platform initiatives across Competitive Strength and Market Attractiveness with a modernization move arrow.",
+   "main": "matrix-2x2",
+   "alternatives": [],
+   "shows": [
+    "Configurable 3x3 grid with custom column and row labels",
+    "Sticky items stacked cleanly inside target priority cells",
+    "Strategic Move arrow from Batch ETL toward AI Copilot"
+   ]
+  },
+  "strat-five-forces": {
+   "name": "Porter's Five Forces",
+   "text": "Symmetrical N/S/W/E competitive force convergence around Industry Rivalry.",
+   "title": "Porter's Five Forces",
+   "intro": "A competitive analysis of cloud developer tools showing New Entrants, Substitutes, Suppliers and Buyers converging onto central Industry Rivalry with 1..5 pressure gauges.",
+   "main": "five-forces",
+   "alternatives": [],
+   "shows": [
+    "Central beveled octagon for Industry Rivalry",
+    "Four surrounding N/S/W/E competitive forces with 1..5 pressure bars",
+    "Inward pressure arrows labeled with competitive drivers"
+   ]
+  },
+  "strat-empathy-map": {
+   "name": "Empathy map",
+   "text": "Four-quadrant empathy maps around a central persona silhouette plus Pains and Gains.",
+   "title": "User Empathy Map",
+   "intro": "A Staff Architect empathy map centering a persona silhouette surrounded by Says, Thinks, Does and Feels quadrants above a Pains and Gains split tray.",
+   "main": "empathy-map",
+   "alternatives": [],
+   "shows": [
+    "Central persona actor silhouette at the quadrant intersection",
+    "Four radial Says, Thinks, Does and Feels quadrants holding sticky notes",
+    "Bottom split Pains and Gains tray highlighting user friction and outcomes"
+   ]
+  },
+  "strat-double-diamond": {
+   "name": "Double Diamond",
+   "text": "Design Thinking Double Diamond diverge-converge process diagrams.",
+   "title": "Design Thinking Double Diamond",
+   "intro": "A checkout redesign Double Diamond tracing Discover, Define, Develop and Deliver phases across twin diverging and converging diamond polygons.",
+   "main": "double-diamond",
+   "alternatives": [],
+   "shows": [
+    "Twin adjoining diamond polygons for problem space and solution space",
+    "Phase deliverable pills and diamond synthesis gates across all four quarters",
+    "Sequential Flow arrows from Discover through Deliver"
+   ]
+  },
+  "strat-feature-matrix": {
+   "name": "Feature matrix",
+   "text": "Competitive feature comparison matrices with Harvey Ball support badges.",
+   "title": "Competitive Feature Comparison Matrix",
+   "intro": "A competitive comparison matrix contrasting Umlimator against CanvasCloud and DrawLegacy across core runtime, design and workflow capabilities.",
+   "main": "feature-matrix",
+   "alternatives": [],
+   "shows": [
+    "Highlighted Our Product column contrasted against competitor columns",
+    "Feature category rows with vector Full, Partial and None Harvey Ball badges",
+    "Interactive Before/After comparison toggle highlighting differentiators"
+   ]
+  },
+  "ux-wireframe": {
+   "name": "UI wireframe flow",
+   "text": "Low-fidelity UI wireframe browser frames connected by user click transitions.",
+   "title": "Low-Fidelity UI Wireframe & Screen Flow",
+   "intro": "A SaaS checkout wireframe flow from Plan Pricing through Payment Details and 3DS Verification modal to Workspace Ready.",
+   "main": "wireframe",
+   "alternatives": [],
+   "shows": [
+    "Browser window wireframe cards with URL bars and skeleton UI blocks",
+    "Highlighted CTA button hotspots inside each screen",
+    "Labeled click and redirect transition arrows between screens and modals"
+   ]
+  },
+  "ux-sitemap": {
+   "name": "IA sitemap",
+   "text": "Hierarchical information architecture sitemaps with URL slugs and auth badges.",
+   "title": "Information Architecture / Sitemap",
+   "intro": "A developer portal information architecture tree rooted at Home and branching into Docs, Pricing and auth-protected Console pages.",
+   "main": "sitemap",
+   "alternatives": [],
+   "shows": [
+    "Layered N-ary IA tree rooted at Home with orthogonal branch elbows",
+    "URL slug badges on Home, Section, Page and Modal nodes",
+    "Auth lock glyphs marking protected Console and Billing routes"
+   ]
+  },
+  "ed-concept-map": {
+   "name": "Novak concept map",
+   "text": "Hierarchical Novak concept maps with labeled linking phrases and cross-links.",
+   "title": "Novak Concept Map",
+   "intro": "A distributed consistency Novak concept map linking Distributed Consistency to Quorum Consensus, Network Partitions, Raft Log and Read Availability.",
+   "main": "concept-map",
+   "alternatives": [],
+   "shows": [
+    "Double-ringed FocusQuestion capsule for the central concept",
+    "Solid hierarchical Proposition edges with explicit linking phrases",
+    "Dashed CrossLink edge connecting Network Partitions to Read Availability"
+   ]
+  },
+  "ed-argument-map": {
+   "name": "Toulmin argument map",
+   "text": "Toulmin claim-evidence argument maps with supporting reasons and objections.",
+   "title": "Toulmin Argument / Claim-Evidence Map",
+   "intro": "An architectural decision argument map evaluating Modular Monolith adoption with supporting reasons, empirical evidence, an objection and a rebuttal.",
+   "main": "argument-map",
+   "alternatives": [],
+   "shows": [
+    "Chamfered CLAIM thesis card at the root of the reasoning tree",
+    "Solid green (+) Reason cards versus dashed rose (-) Objection and Rebuttal cards",
+    "Folded-document Evidence card citing the DORA deployment report"
+   ]
+  },
+  "cs-automata": {
+   "name": "Finite automata",
+   "text": "Deterministic and non-deterministic finite automata (DFA/NFA/PDA/Turing) with accepting rings.",
+   "title": "Finite automata (DFA / NFA)",
+   "intro": "An even-zeroes binary DFA showing start state q0, odd-parity state q1, accepting state q2, and epsilon transitions.",
+   "main": "automata",
+   "alternatives": [],
+   "shows": [
+    "Incoming start arrow and double-ring accepting states",
+    "Circular state nodes with labeled symbol and epsilon transitions",
+    "Interactive input acceptance trace and state-transition motion"
+   ]
+  },
+  "cs-railroad": {
+   "name": "Railroad grammar",
+   "text": "EBNF syntax railroad diagrams with stadium terminals, non-terminals, and curved turnouts.",
+   "title": "Railroad syntax diagram",
+   "intro": "A JSON array EBNF grammar diagram with start/end double-bars, terminal tokens, non-terminal rule value, and a repeat loop.",
+   "main": "railroad",
+   "alternatives": [],
+   "shows": [
+    "Double-bar Start and End markers framing the grammar track",
+    "Stadium-shaped terminal pills and square non-terminal rule references",
+    "Smooth curved railroadTurn loop and branch rails"
+   ]
+  },
+  "cs-memory": {
+   "name": "Memory layout",
+   "text": "Hex-addressed stack frames, struct alignment padding, and heap pointer layouts.",
+   "title": "Memory layout & alignment",
+   "intro": "A C struct stack frame showing u8 tag, hatched 7-byte alignment padding, and a pointer dereferencing a 64-byte heap block.",
+   "main": "memory",
+   "alternatives": [],
+   "shows": [
+    "Hex address gutter and byte-span badges per field",
+    "Diagonally hatched padding slot showing struct alignment slack",
+    "Pointer edge connecting stack pointer field to heap allocation"
+   ]
+  },
+  "cs-data-struct": {
+   "name": "Data structures",
+   "text": "Partitioned linked list, B-tree, trie, and heap node diagrams with null-ground slashes.",
+   "title": "Data structures (List / B-Tree / Trie)",
+   "intro": "A singly-linked list with a null-terminated tail alongside a sorted B-tree root node.",
+   "main": "data-struct",
+   "alternatives": [],
+   "shows": [
+    "Split [val|next] list cells with pointer dots and null-ground slash",
+    "Multi-key partitioned B-tree node with child pointer slots",
+    "Ascending B-tree key order validation"
+   ]
+  },
+  "cs-ast": {
+   "name": "Abstract syntax tree",
+   "text": "Balanced Reingold-Tilford abstract syntax trees with operator circles and source spans.",
+   "title": "Abstract syntax tree (AST)",
+   "intro": "A balanced AST for total = qty * 2 with circular operator nodes, stadium identifier/literal leaves, and source spans.",
+   "main": "ast",
+   "alternatives": [],
+   "shows": [
+    "Circular operator nodes (=, *) and rounded identifier/literal leaves",
+    "Balanced Reingold-Tilford tree spacing with source span tags",
+    "Acyclic syntax tree validation"
+   ]
+  },
+  "cs-kmap": {
+   "name": "Karnaugh map",
+   "text": "Gray-coded 2/3/4-variable Karnaugh map grids with dashed prime implicant loops.",
+   "title": "Karnaugh map (K-map)",
+   "intro": "A 3-variable Gray-coded truth table highlighting minterms 1, 3, 5, 7 and prime implicant loop F = C.",
+   "main": "kmap",
+   "alternatives": [],
+   "shows": [
+    "Gray-coded column headers (00, 01, 11, 10) and variable diagonal",
+    "Truth cells labeled with minterm indices and 0/1/X values",
+    "Dashed prime implicant loop enclosing covered minterms"
+   ]
+  },
+  "cs-statechart": {
+   "name": "Harel statechart",
+   "text": "Hierarchical statecharts with dashed orthogonal parallel regions and (H)/(H*) history circles.",
+   "title": "Harel statechart",
+   "intro": "An Active Session superstate split into Transport and Heartbeat orthogonal regions with a shallow history pseudostate.",
+   "main": "statechart",
+   "alternatives": [],
+   "shows": [
+    "Nested superstate enclosing dashed orthogonal parallel regions",
+    "Shallow history (H), initial, and final pseudostates",
+    "State entry and do activity compartments"
+   ]
+  },
+  "hw-logic-gates": {
+   "name": "Digital logic circuit",
+   "text": "IEEE/ANSI logic gate schematics with flip-flop clock triangles and logic level indicators.",
+   "title": "Digital logic circuit",
+   "intro": "A gated D flip-flop circuit combining Input pins, AND/NOT/OR ANSI gates, and a D flip-flop register.",
+   "main": "logic-gates",
+   "alternatives": [],
+   "shows": [
+    "IEEE/ANSI gate geometry for AND, OR, and NOT gates",
+    "D flip-flop block with D, Q, Q' pins and clock triangle",
+    "Binary logic level badges (0/1) on inputs and gates"
+   ]
+  },
+  "hw-schematic": {
+   "name": "Electronic schematic",
+   "text": "Electronic circuit schematics with zigzag resistors, capacitors, inductors, diodes, and VCC/GND rails.",
+   "title": "Electronic circuit schematic",
+   "intro": "An RC low-pass filter and LED driver connecting a 5V VCC rail through resistor R1, capacitor C1, and diode D1 to GND.",
+   "main": "schematic",
+   "alternatives": [],
+   "shows": [
+    "IEEE zigzag resistor, parallel-plate capacitor, and diode symbols",
+    "VCC power rail and 3-bar GND ground reference symbols",
+    "Component value labels (1kOhm, 100nF) on passive parts"
+   ]
+  },
+  "ind-pid": {
+   "name": "P&ID (ISA-5.1)",
+   "text": "Process piping and instrumentation diagrams with vessels, pumps, valves, and ISA loop bubbles.",
+   "title": "P&ID (Piping & Instrumentation)",
+   "intro": "An ISA-5.1 reactor feed flow control loop with Feed Tank, Pump, FIC-202 controller, Control Valve, and Preheater.",
+   "main": "pid",
+   "alternatives": [],
+   "shows": [
+    "ISA-5.1 vessel, pump, valve, and heat-exchanger symbols",
+    "Solid process pipes and dashed 4-20mA / 3-15psi instrument signal lines",
+    "Fault simulation highlighting alarm instrumentation and valve"
+   ]
+  },
+  "ind-ladder": {
+   "name": "PLC ladder logic",
+   "text": "Vertical L1/L2 power rails with horizontal rungs of NO/NC contacts, timers, and output coils.",
+   "title": "PLC ladder logic",
+   "intro": "A two-rung motor start/stop latch and warmup timer ladder program with I0.0/I0.1 contacts, TON timer, and Q0.0/Q0.1 coils.",
+   "main": "ladder",
+   "alternatives": [],
+   "shows": [
+    "L1 and L2 vertical power rails framing horizontal logic rungs",
+    "NO -| |-, NC -|/|-, TON timer block, and output coil -( )- symbols",
+    "PLC I/O addresses (I0.0, I0.1, T4:0, Q0.0, Q0.1)"
+   ]
+  },
+  "ind-fluid": {
+   "name": "Fluid power circuit",
+   "text": "ISO 1219 hydraulic and pneumatic circuits with spool valves, cylinders, pumps, and relief valves.",
+   "title": "Hydraulic & pneumatic circuit",
+   "intro": "An ISO 1219 hydraulic clamp circuit with reservoir, 160-bar pump, relief valve, 4/2 solenoid spool valve, and cylinder actuator.",
+   "main": "fluid",
+   "alternatives": [],
+   "shows": [
+    "ISO 1219 4/2 directional spool valve and piston cylinder symbols",
+    "Supply lines, pilot lines, pump source, and oil tank reservoir",
+    "Fault simulation highlighting pressure relief path"
+   ]
+  },
+  "sci-network-graph": {
+   "name": "Network graph",
+   "text": "Weighted community network graphs with degree/centrality-scaled nodes and hulls.",
+   "title": "Weighted network graph",
+   "intro": "A protein interaction network across Signaling Hub and Metabolic Module clusters, showing centrality-scaled hub halos and weighted directed edges.",
+   "main": "network-graph",
+   "alternatives": [],
+   "shows": [
+    "Community hulls grouping Signaling Hub and Metabolic Module nodes",
+    "Degree and centrality-scaled circular nodes with outer percentage arcs",
+    "Weighted directed edges highlighting shortest-path signaling bridges"
+   ]
+  },
+  "sci-phylo": {
+   "name": "Phylogenetic tree",
+   "text": "Evolutionary cladograms with branch lengths, bootstrap values and scale bars.",
+   "title": "Phylogenetic cladogram",
+   "intro": "A primate evolutionary cladogram branching from Primates through Hominidae and Hominini to modern species with bootstrap percentages and a substitution scale bar.",
+   "main": "phylo",
+   "alternatives": [],
+   "shows": [
+    "Internal Clade divergence nodes displaying bootstrap support values",
+    "Orthogonal evolutionary branches scaled by branchLength",
+    "Bottom substitution scale bar and terminal Taxon species pills"
+   ]
+  },
+  "math-markov": {
+   "name": "Markov chain",
+   "text": "Discrete Markov chain transition graphs with self-loops and stationary distributions.",
+   "title": "Markov chain transition graph",
+   "intro": "A three-state weather Markov chain (Sunny, Cloudy, Rainy) showing self-loops, bowed transition probabilities and a stationary distribution bar strip.",
+   "main": "markov",
+   "alternatives": [],
+   "shows": [
+    "Circular MarkovState vertices with initial marker and steady-state arc rings",
+    "Bowed bidirectional transition arcs and self-loops with probability labels",
+    "Stationary distribution bar panel and interactive trace simulation"
+   ]
+  },
+  "sci-chem": {
+   "name": "Chemical reaction",
+   "text": "Chemical synthesis pathways with skeletal rings, catalyst conditions and yield pills.",
+   "title": "Chemical reaction flow",
+   "intro": "A Suzuki-Miyaura cross-coupling synthesis converting Bromobenzene and Furan-2-boronic acid into 2-Phenylfuran with Pd catalyst, temperature and 92% yield.",
+   "main": "chem",
+   "alternatives": [],
+   "shows": [
+    "Self-contained skeletal benzene, furan and cyclohexane ring SVG geometry",
+    "Stoichiometry badges and chemical formulas on reactants and product",
+    "Reaction arrow annotated with catalyst, temperature, solvent and yield pill"
+   ]
+  },
+  "sci-math-plot": {
+   "name": "Math plot",
+   "text": "Cartesian mathematical plots with analytical curves, shaded integrals and vector fields.",
+   "title": "Mathematical plot & vector field",
+   "intro": "A Cartesian coordinate plot overlaying f(x) = 1.6 sin(x) with a shaded integral, g(x) = 1.2 exp(-x^2), a rotational vector field and marked root/extremum points.",
+   "main": "math-plot",
+   "alternatives": [],
+   "shows": [
+    "Cartesian X/Y axes with gridlines and numeric domain tick marks",
+    "Analytical f(x) and g(x) curves with shaded definite integral region",
+    "Rotational vector field arrows and marked root/extremum PlotPoint nodes"
+   ]
+  },
+  "sci-genogram": {
+   "name": "Family genogram",
+   "text": "Clinical family genograms with sex symbols, condition quadrants, deceased strikes and union bars.",
+   "title": "Clinical family genogram",
+   "intro": "A three-generation clinical genogram showing Square male, Circle female, Triangle pregnancy, deceased strike, marriage/divorce bars, condition quadrants and proband arrow.",
+   "main": "genogram",
+   "alternatives": [],
+   "shows": [
+    "Standard Square male, Circle female and Triangle pregnancy symbols with ages",
+    "Deceased diagonal strike, quadrant condition fills and proband index arrow",
+    "Horizontal marriage and double-slash divorce bars with orthogonal parent-child drops"
    ]
   }
  }

@@ -1,0 +1,56 @@
+{
+ "schemaVersion": 2,
+ "title": "Framework adoption rank bump chart",
+ "root": "bump",
+ "nodes": [
+  {
+   "id": "ts",
+   "type": "chart.Series",
+   "label": "TypeScript",
+   "props": {
+    "ranks": [3, 2, 1, 1]
+   }
+  },
+  {
+   "id": "py",
+   "type": "chart.Series",
+   "label": "Python",
+   "props": {
+    "ranks": [1, 1, 2, 2]
+   }
+  },
+  {
+   "id": "go",
+   "type": "chart.Series",
+   "label": "Go",
+   "props": {
+    "ranks": [4, 3, 3, 3]
+   }
+  },
+  {
+   "id": "rust",
+   "type": "chart.Series",
+   "label": "Rust",
+   "props": {
+    "ranks": [2, 4, 4, 4]
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "bump",
+   "title": "Language ranking across quarters",
+   "diagram": "chart.bump",
+   "nodeIds": [
+    "ts",
+    "py",
+    "go",
+    "rust"
+   ],
+   "props": {
+    "periods": ["Q1", "Q2", "Q3", "Q4"]
+   }
+  }
+ ]
+}

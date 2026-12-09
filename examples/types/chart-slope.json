@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 2,
+ "title": "Adoption shift slope graph",
+ "root": "slope",
+ "nodes": [
+  {
+   "id": "sso",
+   "type": "chart.Slope",
+   "label": "SSO Login",
+   "props": {
+    "before": 52,
+    "after": 84
+   }
+  },
+  {
+   "id": "mfa",
+   "type": "chart.Slope",
+   "label": "Passkey MFA",
+   "props": {
+    "before": 24,
+    "after": 68
+   }
+  },
+  {
+   "id": "api",
+   "type": "chart.Slope",
+   "label": "API Keys",
+   "props": {
+    "before": 78,
+    "after": 62
+   }
+  },
+  {
+   "id": "legacy",
+   "type": "chart.Slope",
+   "label": "Basic Auth",
+   "props": {
+    "before": 44,
+    "after": 12
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "slope",
+   "title": "Auth method adoption (2025 vs 2026)",
+   "diagram": "chart.slope",
+   "nodeIds": [
+    "sso",
+    "mfa",
+    "api",
+    "legacy"
+   ],
+   "props": {
+    "leftLabel": "2025",
+    "rightLabel": "2026"
+   }
+  }
+ ]
+}

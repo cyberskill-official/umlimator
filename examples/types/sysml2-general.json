@@ -1,0 +1,89 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 EV Powertrain General View",
+ "root": "general",
+ "nodes": [
+  {
+   "id": "pkg",
+   "type": "sysml2.Package",
+   "label": "EVPowertrain"
+  },
+  {
+   "id": "vdef",
+   "type": "sysml2.PartDef",
+   "label": "ElectricDrive",
+   "parent": "pkg",
+   "props": {
+    "attributes": ["voltage : Real", "maxTorque : TorqueValue"]
+   }
+  },
+  {
+   "id": "invdef",
+   "type": "sysml2.PartDef",
+   "label": "TractionInverter",
+   "parent": "pkg",
+   "props": {
+    "attributes": ["efficiency : Real", "switchFreq : Frequency"]
+   }
+  },
+  {
+   "id": "front",
+   "type": "sysml2.PartUsage",
+   "label": "frontAxleDrive",
+   "parent": "pkg"
+  },
+  {
+   "id": "hvport",
+   "type": "sysml2.Port",
+   "label": "hvBusPort",
+   "parent": "pkg"
+  },
+  {
+   "id": "req",
+   "type": "sysml2.Requirement",
+   "label": "PeakPowerReq",
+   "parent": "pkg",
+   "props": {
+    "reqId": "REQ-204"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sysml2.Composite",
+   "from": "vdef",
+   "to": "invdef",
+   "label": "inverter"
+  },
+  {
+   "id": "e2",
+   "type": "sysml2.Specialize",
+   "from": "front",
+   "to": "vdef",
+   "label": ":>"
+  },
+  {
+   "id": "e3",
+   "type": "sysml2.Composite",
+   "from": "vdef",
+   "to": "hvport",
+   "label": "dcIn"
+  },
+  {
+   "id": "e4",
+   "type": "sysml2.Satisfy",
+   "from": "vdef",
+   "to": "req",
+   "label": "satisfy"
+  }
+ ],
+ "views": [
+  {
+   "id": "general",
+   "title": "EV Powertrain General View",
+   "diagram": "sysml2.general",
+   "nodeIds": ["pkg", "vdef", "invdef", "front", "hvport", "req"]
+  }
+ ]
+}

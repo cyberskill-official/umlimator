@@ -1,0 +1,107 @@
+{
+ "schemaVersion": 2,
+ "title": "M/M/c Checkout API Queuing Network",
+ "root": "queuing",
+ "nodes": [
+  {
+   "id": "arr",
+   "type": "sys.Arrival",
+   "label": "API Requests",
+   "props": {
+    "rate": 180
+   }
+  },
+  {
+   "id": "q1",
+   "type": "sys.Queue",
+   "label": "Ingress Buffer",
+   "props": {
+    "rho": 0.72,
+    "discipline": "FIFO"
+   }
+  },
+  {
+   "id": "srv1",
+   "type": "sys.Server",
+   "label": "Workers",
+   "props": {
+    "mu": 75,
+    "servers": 3,
+    "rho": 0.8
+   }
+  },
+  {
+   "id": "rtr",
+   "type": "sys.Router",
+   "label": "Cache Hit?"
+  },
+  {
+   "id": "q2",
+   "type": "sys.Queue",
+   "label": "DB Queue",
+   "props": {
+    "rho": 0.88,
+    "discipline": "M/M/1"
+   }
+  },
+  {
+   "id": "sink",
+   "type": "sys.Sink",
+   "label": "HTTP 200"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sys.ArrivalFlow",
+   "from": "arr",
+   "to": "q1",
+   "label": "180 req/s"
+  },
+  {
+   "id": "e2",
+   "type": "sys.ServiceFlow",
+   "from": "q1",
+   "to": "srv1"
+  },
+  {
+   "id": "e3",
+   "type": "sys.RouteFlow",
+   "from": "srv1",
+   "to": "rtr"
+  },
+  {
+   "id": "e4",
+   "type": "sys.RouteFlow",
+   "from": "rtr",
+   "to": "sink",
+   "props": {
+    "prob": 0.7
+   }
+  },
+  {
+   "id": "e5",
+   "type": "sys.RouteFlow",
+   "from": "rtr",
+   "to": "q2",
+   "props": {
+    "prob": 0.3
+   }
+  },
+  {
+   "id": "e6",
+   "type": "sys.FeedbackFlow",
+   "from": "q2",
+   "to": "srv1",
+   "label": "retry"
+  }
+ ],
+ "views": [
+  {
+   "id": "queuing",
+   "title": "API Worker & DB Queuing Network",
+   "diagram": "sys.queuing",
+   "nodeIds": ["arr", "q1", "srv1", "rtr", "q2", "sink"]
+  }
+ ]
+}

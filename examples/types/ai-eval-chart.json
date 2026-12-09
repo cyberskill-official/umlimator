@@ -1,0 +1,52 @@
+{
+ "schemaVersion": 2,
+ "title": "Frontier LLM benchmark evaluation matrix",
+ "root": "eval-chart",
+ "nodes": [
+  {
+   "id": "m1-swe",
+   "type": "ai.EvalScore",
+   "label": "SWE-bench",
+   "props": { "model": "Model Alpha", "benchmark": "SWE-bench", "score": 72.4, "ciLow": 69.8, "ciHigh": 75.0, "passAtK": "pass@1" }
+  },
+  {
+   "id": "m1-gpqa",
+   "type": "ai.EvalScore",
+   "label": "GPQA Diamond",
+   "props": { "model": "Model Alpha", "benchmark": "GPQA Diamond", "score": 68.2, "ciLow": 64.5, "ciHigh": 71.9, "passAtK": "pass@1" }
+  },
+  {
+   "id": "m1-math",
+   "type": "ai.EvalScore",
+   "label": "MATH-500",
+   "props": { "model": "Model Alpha", "benchmark": "MATH-500", "score": 91.6, "ciLow": 89.2, "ciHigh": 94.0, "passAtK": "pass@1" }
+  },
+  {
+   "id": "m2-swe",
+   "type": "ai.EvalScore",
+   "label": "SWE-bench",
+   "props": { "model": "Model Beta", "benchmark": "SWE-bench", "score": 64.8, "ciLow": 62.0, "ciHigh": 67.6, "passAtK": "pass@1" }
+  },
+  {
+   "id": "m2-gpqa",
+   "type": "ai.EvalScore",
+   "label": "GPQA Diamond",
+   "props": { "model": "Model Beta", "benchmark": "GPQA Diamond", "score": 73.1, "ciLow": 69.5, "ciHigh": 76.7, "passAtK": "pass@1" }
+  },
+  {
+   "id": "m2-math",
+   "type": "ai.EvalScore",
+   "label": "MATH-500",
+   "props": { "model": "Model Beta", "benchmark": "MATH-500", "score": 88.4, "ciLow": 85.8, "ciHigh": 91.0, "passAtK": "pass@1" }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "eval-chart",
+   "title": "Frontier LLM benchmark evaluation matrix",
+   "diagram": "ai.eval-chart",
+   "nodeIds": ["m1-swe", "m1-gpqa", "m1-math", "m2-swe", "m2-gpqa", "m2-math"]
+  }
+ ]
+}

@@ -69,6 +69,15 @@ import '../src/packs/org.js';
 import '../src/packs/tech.js';
 import '../src/packs/sci.js';
 import '../src/packs/sysml2.js';
+import '../src/packs/ai.js';
+import '../src/packs/fin.js';
+import '../src/packs/cloudext.js';
+import '../src/packs/devops.js';
+import '../src/packs/proc.js';
+import '../src/packs/charts2.js';
+import '../src/packs/ux.js';
+import '../src/packs/cs.js';
+import '../src/packs/hw.js';
 import { allFamilies, types as galleryTypes } from '../tools/gallery.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -110,7 +119,7 @@ function withMutedWarn(fn) {
 
 const ALL_EXPLICIT_TYPES = galleryTypes().map(t => t.id);
 
-const ALL_89_DIAGRAMS = [
+const ALL_188_DIAGRAMS = [
   'map',
   'uml.class', 'uml.object', 'uml.package', 'uml.sequence', 'uml.communication',
   'uml.use-case', 'uml.activity', 'uml.state-machine', 'uml.interaction-overview',
@@ -130,6 +139,27 @@ const ALL_89_DIAGRAMS = [
   'tech.git-graph', 'tech.dependency', 'tech.packet', 'tech.wavedrom', 'tech.wireviz',
   'sci.sbgn', 'sci.axonometric', 'sci.exploded',
   'ed.timeline', 'ed.fishbone', 'ed.freeform', 'sysml.v2',
+  // Phase 4 (99 new explicit types)
+  'ai.agent-graph', 'ai.rag-pipeline', 'ai.nn-arch', 'ai.mlops', 'ai.context-budget', 'ai.eval-chart',
+  'fin.entity-tree', 'fin.fund-flow',
+  'sysml2.general', 'sysml2.interconnection', 'sys.stock-flow', 'sysml2.action-flow', 'sysml2.state-transition',
+  'sysml2.sequence', 'sysml2.grid', 'sysml2.browser', 'sys.queuing',
+  'cloud.oci', 'cloud.cloudflare', 'cloud.alibaba', 'cloud.cncf', 'cloud.hybrid', 'infra.floorplan',
+  'devops.cicd', 'devops.traffic-mesh', 'dist.consensus', 'dist.streaming', 'devops.telemetry', 'devops.blast-radius',
+  'sec.attack-tree', 'sec.attack-matrix', 'rel.fault-tree', 'sec.bowtie', 'sec.auth-flow', 'rel.event-tree',
+  'sec.privacy-flow', 'sec.compliance-map',
+  'data.dimensional', 'data.lineage', 'data.ontology', 'data.chen-er', 'data.vault', 'data.query-plan',
+  'lean.vsm', 'proc.dmn', 'proc.petri-net', 'proc.sipoc', 'proc.cmmn', 'proc.epc', 'proc.idef0',
+  'chart.donut', 'chart.boxplot', 'chart.pareto', 'chart.sunburst', 'chart.chord', 'chart.bullet',
+  'chart.slope', 'chart.bump', 'chart.dumbbell',
+  'chart.ridgeline', 'chart.upset', 'chart.calendar', 'chart.candlestick', 'chart.parallel',
+  'chart.marimekko', 'chart.alluvial', 'chart.forest', 'chart.hexmap',
+  'strat.canvas', 'strat.driver-tree', 'strat.roadmap', 'strat.vpc', 'strat.matrix-2x2', 'strat.five-forces',
+  'strat.empathy-map', 'strat.double-diamond', 'strat.feature-matrix',
+  'ux.wireframe', 'ux.sitemap', 'ed.concept-map', 'ed.argument-map',
+  'cs.automata', 'cs.railroad', 'cs.memory', 'cs.data-struct', 'cs.ast', 'cs.kmap', 'cs.statechart',
+  'hw.logic-gates', 'hw.schematic', 'ind.pid', 'ind.ladder', 'ind.fluid',
+  'sci.network-graph', 'sci.phylo', 'math.markov', 'sci.chem', 'sci.math-plot', 'sci.genogram',
 ];
 
 const EXPECTED_18_PRIMITIVES = [
@@ -180,7 +210,7 @@ test('R1: zero literal colors, zero Date.now/Math.random in renderers/packs, zer
     }
   }
 
-  // Rendered SVGs across all 82 explicit type pages + alias + examples/*.json
+  // Rendered SVGs across all 181 explicit type pages + alias + examples/*.json
   const exampleModels = [
     ...ALL_EXPLICIT_TYPES.map(id => `examples/types/${id}.json`),
     'examples/types/strat-loop-venn-pyramid.json',
@@ -300,8 +330,8 @@ test('Phase 1: PACK_GLYPHS (>= 42) and drawPackGlyph sanitize data:image/ URLs, 
   }
 });
 
-test('Phase 1: all 82 explicit type pages render .n-body and .n-accent (and .n-mask where non-transparent) plus anti-box checks', () => {
-  assert.equal(ALL_EXPLICIT_TYPES.length, 82);
+test('Phase 1: all 181 explicit type pages render .n-body and .n-accent (and .n-mask where non-transparent) plus anti-box checks', () => {
+  assert.equal(ALL_EXPLICIT_TYPES.length, 181);
   const byType = {};
 
   withMutedWarn(() => {
@@ -371,7 +401,7 @@ test('Phase 1: all 82 explicit type pages render .n-body and .n-accent (and .n-m
    3. Phase 2: 12-Domain Taxonomy & Split Strategy Types
    ============================================================================ */
 
-test('Phase 2: tools/gallery.json and docs/.vitepress/sidebar.json organize all 82 type pages across the 12 unified domains', () => {
+test('Phase 2: tools/gallery.json and docs/.vitepress/sidebar.json organize all 181 type pages across the 12 unified domains', () => {
   const fams = allFamilies();
   assert.equal(fams.length, 12);
   assert.deepEqual(fams.map(f => f.id), EXPECTED_12_DOMAINS);
@@ -392,7 +422,7 @@ test('Phase 2: tools/gallery.json and docs/.vitepress/sidebar.json organize all 
     fams.flatMap(f => f.types.map(id => `/types/${id}`)),
     'sidebar Diagrams links match 12 domains in order',
   );
-  assert.equal(new Set(sidebarLinks).size, 82);
+  assert.equal(new Set(sidebarLinks).size, 181);
 });
 
 test('Phase 2: strat.causal-loop, strat.venn, strat.pyramid, strat.funnel render independently AND strat.loop-venn-pyramid alias resolves all 4 modes', () => {
@@ -440,11 +470,11 @@ test('Phase 2: strat.causal-loop, strat.venn, strat.pyramid, strat.funnel render
    4. Phase 3: motion SPI, 8 Archetypes, autoStoriesFor, Virtual Clock & Record
    ============================================================================ */
 
-test('Phase 3: all 89 registered diagram entries declare an explicit motion.archetype in the 8 valid archetypes', () => {
-  assert.equal(ALL_89_DIAGRAMS.length, 89);
+test('Phase 3: all 188 registered diagram entries declare an explicit motion.archetype in the 8 valid archetypes', () => {
+  assert.equal(ALL_188_DIAGRAMS.length, 188);
   assert.deepEqual([...MOTION_ARCHETYPES].sort(), [...EXPECTED_8_ARCHETYPES].sort());
 
-  for (const id of ALL_89_DIAGRAMS) {
+  for (const id of ALL_188_DIAGRAMS) {
     const T = diagramOf({ diagram: id });
     assert.ok(T, `missing diagramOf(${id})`);
     assert.ok(T.motion && typeof T.motion === 'object', `${id} missing motion descriptor`);
@@ -624,7 +654,7 @@ test('Phase 3 (CLI): umlimator.py record --smooth --fps 30 --format mp4 emits MP
   }
 });
 
-test('Phase 3: scrub(svg, geo, 1) leaves clean resting state and simulate/interact execute cleanly across all 89 diagram types', () => {
+test('Phase 3: scrub(svg, geo, 1) leaves clean resting state and simulate/interact execute cleanly across all 188 diagram types', () => {
   const VOID_TAGS = new Set(['path', 'rect', 'line', 'circle', 'ellipse', 'polygon', 'polyline', 'image', 'use']);
   const parseSvg = html => {
     const root = new MiniSvgEl('root');
@@ -762,9 +792,16 @@ test('Phase 3: scrub(svg, geo, 1) leaves clean resting state and simulate/intera
     ...ALL_EXPLICIT_TYPES.map(id => `examples/types/${id}.json`),
     'examples/types/strat-loop-venn-pyramid.json',
     'examples/bookshop-c4.json',
-    'examples/umlimator-atlas.json',
   ];
   const viewByDiagram = new Map();
+  viewByDiagram.set('map', {
+    m: {
+      nodes: [{ id: 'a', label: 'Web' }, { id: 'b', label: 'API' }],
+      edges: [{ id: 'e1', from: 'a', to: 'b', label: 'calls' }],
+      views: [{ id: 'overview', title: 'Overview', nodeIds: ['a', 'b'] }],
+    },
+    vid: 'overview',
+  });
   for (const rel of sampleFiles) {
     const m = JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));
     for (const v of (m.views || []).filter(x => x && x.id)) {
@@ -772,11 +809,11 @@ test('Phase 3: scrub(svg, geo, 1) leaves clean resting state and simulate/intera
       if (!viewByDiagram.has(dId)) viewByDiagram.set(dId, { m, vid: v.id });
     }
   }
-  assert.deepEqual(ALL_89_DIAGRAMS.filter(d => !viewByDiagram.has(d)), [], 'every registered diagram type has a fixture view');
+  assert.deepEqual(ALL_188_DIAGRAMS.filter(d => !viewByDiagram.has(d)), [], 'every registered diagram type has a fixture view');
 
   const dirty = [];
   withMutedWarn(() => {
-    for (const dId of ALL_89_DIAGRAMS) {
+    for (const dId of ALL_188_DIAGRAMS) {
       const { m, vid } = viewByDiagram.get(dId);
       const T = diagramOf({ diagram: dId });
       assert.equal(typeof T.motion?.scrub, 'function', `${dId} missing motion.scrub`);

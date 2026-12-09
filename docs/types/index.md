@@ -1,6 +1,6 @@
 ---
 title: "Diagram types"
-description: "All 88 diagram types across 82 type pages umlimator draws besides its maps, each with a live example."
+description: "All 187 diagram types across 181 type pages umlimator draws besides its maps, each with a live example."
 aside: false
 pageClass: gallery-page
 ---
@@ -9,21 +9,21 @@ pageClass: gallery-page
 
 # Diagram types
 
-umlimator draws 88 diagram types (across 82 type pages, plus the backward-compatible [`strat.loop-venn-pyramid` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 10 modular packs (`ea`, `sec`, `data`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 187 diagram types (across 181 type pages, plus the backward-compatible [`strat.loop-venn-pyramid` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
 
 <nav class="ex-jump" aria-label="Diagram types"><ul>
-<li><b>Software &amp; Enterprise Architecture</b> <a href="./c4.html">C4</a> <a href="./ea-archimate.html">ArchiMate 3.2</a> <a href="./ea-capability-map.html">Capability map</a> <a href="./ea-it-state.html">IT current-state</a> <a href="./ea-arch-delta.html">Architecture delta</a></li>
+<li><b>Software &amp; Enterprise Architecture</b> <a href="./c4.html">C4</a> <a href="./ea-archimate.html">ArchiMate 3.2</a> <a href="./ea-capability-map.html">Capability map</a> <a href="./ea-it-state.html">IT current-state</a> <a href="./ea-arch-delta.html">Architecture delta</a> <a href="./ai-agent-graph.html">Multi-agent graph</a> <a href="./ai-rag-pipeline.html">RAG pipeline</a> <a href="./ai-nn-arch.html">Neural architecture</a> <a href="./ai-mlops.html">MLOps pipeline</a> <a href="./ai-context-budget.html">Context token budget</a> <a href="./fin-entity-tree.html">Entity ownership tree</a> <a href="./fin-fund-flow.html">Fund flow</a></li>
 <li><b>UML (Unified Modeling Language)</b> <a href="./uml-class.html">Class</a> <a href="./uml-object.html">Object</a> <a href="./uml-package.html">Package</a> <a href="./uml-composite-structure.html">Composite structure</a> <a href="./uml-component.html">Component</a> <a href="./uml-deployment.html">Deployment</a> <a href="./uml-profile.html">Profile</a> <a href="./uml-use-case.html">Use case</a> <a href="./uml-activity.html">Activity</a> <a href="./uml-state-machine.html">State machine</a> <a href="./uml-sequence.html">Sequence</a> <a href="./uml-communication.html">Communication</a> <a href="./uml-interaction-overview.html">Interaction overview</a> <a href="./uml-timing.html">Timing</a> <a href="./uml-information-flow.html">Information flow</a></li>
-<li><b>Systems Engineering (SysML)</b> <a href="./sysml-requirement.html">Requirement</a> <a href="./sysml-block-definition.html">Block definition</a> <a href="./sysml-internal-block.html">Internal block</a> <a href="./sysml-parametric.html">Parametric</a> <a href="./sysml-v2.html">SysML v2</a></li>
-<li><b>Cloud, Infrastructure &amp; Network</b> <a href="./aws.html">AWS</a> <a href="./gcp.html">Google Cloud</a> <a href="./azure.html">Azure</a> <a href="./infra-k8s.html">Kubernetes</a> <a href="./infra-network.html">Network &amp; VPC</a> <a href="./infra-rack.html">Rack elevation</a></li>
-<li><b>Security, Risk &amp; Governance</b> <a href="./sec-threat-model.html">Threat model</a> <a href="./ea-control-stack.html">Control stack</a> <a href="./ea-rbac-matrix.html">RBAC matrix</a></li>
-<li><b>Data, Modeling &amp; Eventing</b> <a href="./er.html">Conceptual &amp; logical ER</a> <a href="./data-db-schema.html">Physical SQL schema</a> <a href="./dfd.html">Data flow</a> <a href="./data-medallion.html">Lakehouse medallion</a> <a href="./data-dp-integration.html">Data product hub</a> <a href="./data-event-modeling.html">Event modeling</a> <a href="./data-event-storming.html">Event storming</a></li>
-<li><b>Process, Operations &amp; Delivery</b> <a href="./bpmn.html">BPMN</a> <a href="./flowchart.html">Flowchart</a> <a href="./ops-swimlane.html">Swimlanes</a> <a href="./ops-service-blueprint.html">Service blueprint</a> <a href="./ops-procedure.html">Procedure / SOP</a> <a href="./ops-gantt.html">Gantt</a> <a href="./ops-schedule-network.html">PERT / CPM</a> <a href="./ops-kanban.html">Kanban</a></li>
-<li><b>Quantitative &amp; BI Charts</b> <a href="./chart-sankey.html">Sankey</a> <a href="./chart-bar.html">Bar chart</a> <a href="./chart-line.html">Line chart</a> <a href="./chart-scatter.html">Scatter &amp; bubble</a> <a href="./chart-heatmap.html">Heatmap</a> <a href="./chart-treemap.html">Treemap</a> <a href="./chart-waterfall.html">Waterfall</a> <a href="./chart-unit-grid.html">Unit grid</a> <a href="./strat-radar.html">Radar chart</a> <a href="./strat-polar.html">Polar lollipop</a></li>
-<li><b>Strategy, Product &amp; Frameworks</b> <a href="./strat-wardley.html">Wardley map</a> <a href="./strat-quadrant.html">Quadrant matrix</a> <a href="./strat-journey.html">User journey</a> <a href="./strat-story-map.html">Story map</a> <a href="./strat-causal-loop.html">Causal loop</a> <a href="./strat-venn.html">Venn diagram</a> <a href="./strat-pyramid.html">Pyramid diagram</a> <a href="./strat-funnel.html">Conversion funnel</a></li>
-<li><b>Organization, Thinking &amp; Editorial</b> <a href="./org-chart.html">Org chart</a> <a href="./org-tree.html">Balanced tree</a> <a href="./org-nested.html">Nested scopes</a> <a href="./mindmap.html">Mindmap</a> <a href="./ed-timeline.html">Timeline</a> <a href="./ed-fishbone.html">Fishbone</a> <a href="./ed-freeform.html">Freeform whiteboard</a></li>
-<li><b>Code, Protocols &amp; Hardware</b> <a href="./tech-git-graph.html">Git graph</a> <a href="./tech-dependency.html">Dependency graph</a> <a href="./tech-packet.html">Packet bitfield</a> <a href="./tech-wavedrom.html">Digital waveform</a> <a href="./tech-wireviz.html">WireViz harness</a></li>
-<li><b>Science, Bio &amp; 3D Technical</b> <a href="./sci-sbgn.html">SBGN pathway</a> <a href="./sci-axonometric.html">Axonometric stack</a> <a href="./sci-exploded.html">Exploded view</a></li>
+<li><b>Systems Engineering (SysML)</b> <a href="./sysml-requirement.html">Requirement</a> <a href="./sysml-block-definition.html">Block definition</a> <a href="./sysml-internal-block.html">Internal block</a> <a href="./sysml-parametric.html">Parametric</a> <a href="./sysml-v2.html">SysML v2</a> <a href="./sysml2-general.html">SysML v2 General View</a> <a href="./sysml2-interconnection.html">SysML v2 Interconnection View</a> <a href="./sys-stock-flow.html">System Dynamics Stock &amp; Flow</a> <a href="./sysml2-action-flow.html">SysML v2 Action Flow View</a> <a href="./sysml2-state-transition.html">SysML v2 State Transition View</a> <a href="./sysml2-sequence.html">SysML v2 Sequence View</a> <a href="./sysml2-grid.html">SysML v2 Grid / Matrix View</a> <a href="./sysml2-browser.html">SysML v2 Model Tree Browser</a> <a href="./sys-queuing.html">Queuing Network (M/M/c)</a></li>
+<li><b>Cloud, Infrastructure &amp; Network</b> <a href="./aws.html">AWS</a> <a href="./gcp.html">Google Cloud</a> <a href="./azure.html">Azure</a> <a href="./infra-k8s.html">Kubernetes</a> <a href="./infra-network.html">Network &amp; VPC</a> <a href="./infra-rack.html">Rack elevation</a> <a href="./cloud-oci.html">OCI architecture</a> <a href="./cloud-cloudflare.html">Cloudflare Edge</a> <a href="./cloud-alibaba.html">Alibaba Cloud</a> <a href="./cloud-cncf.html">CNCF stack</a> <a href="./cloud-hybrid.html">Hybrid interconnect</a> <a href="./infra-floorplan.html">DC floorplan</a> <a href="./devops-cicd.html">CI/CD pipeline</a> <a href="./devops-traffic-mesh.html">Traffic split mesh</a> <a href="./dist-consensus.html">Distributed consensus</a> <a href="./dist-streaming.html">Event streaming</a> <a href="./devops-telemetry.html">Golden signals</a> <a href="./devops-blast-radius.html">Blast radius</a></li>
+<li><b>Security, Risk &amp; Governance</b> <a href="./sec-threat-model.html">Threat model</a> <a href="./ea-control-stack.html">Control stack</a> <a href="./ea-rbac-matrix.html">RBAC matrix</a> <a href="./sec-attack-tree.html">Attack tree</a> <a href="./sec-attack-matrix.html">MITRE ATT&amp;CK matrix</a> <a href="./rel-fault-tree.html">Fault tree (FTA)</a> <a href="./sec-bowtie.html">Bow-Tie risk</a> <a href="./sec-auth-flow.html">Auth protocol flow</a> <a href="./rel-event-tree.html">Event tree (ETA)</a> <a href="./sec-privacy-flow.html">Privacy &amp; PII flow</a> <a href="./sec-compliance-map.html">Compliance crosswalk</a></li>
+<li><b>Data, Modeling &amp; Eventing</b> <a href="./er.html">Conceptual &amp; logical ER</a> <a href="./data-db-schema.html">Physical SQL schema</a> <a href="./dfd.html">Data flow</a> <a href="./data-medallion.html">Lakehouse medallion</a> <a href="./data-dp-integration.html">Data product hub</a> <a href="./data-event-modeling.html">Event modeling</a> <a href="./data-event-storming.html">Event storming</a> <a href="./data-dimensional.html">Dimensional star &amp; snowflake</a> <a href="./data-lineage.html">Column-level data lineage</a> <a href="./data-ontology.html">RDF / OWL ontology</a> <a href="./data-chen-er.html">Classic Chen ER</a> <a href="./data-vault.html">Data Vault 2.0</a> <a href="./data-query-plan.html">SQL query execution plan</a></li>
+<li><b>Process, Operations &amp; Delivery</b> <a href="./bpmn.html">BPMN</a> <a href="./flowchart.html">Flowchart</a> <a href="./ops-swimlane.html">Swimlanes</a> <a href="./ops-service-blueprint.html">Service blueprint</a> <a href="./ops-procedure.html">Procedure / SOP</a> <a href="./ops-gantt.html">Gantt</a> <a href="./ops-schedule-network.html">PERT / CPM</a> <a href="./ops-kanban.html">Kanban</a> <a href="./lean-vsm.html">Lean Value Stream Map</a> <a href="./proc-dmn.html">DMN decision &amp; table</a> <a href="./proc-petri-net.html">Petri net</a> <a href="./proc-sipoc.html">Six Sigma SIPOC</a> <a href="./proc-cmmn.html">Case management (CMMN)</a> <a href="./proc-epc.html">Event-Driven Process Chain</a> <a href="./proc-idef0.html">IDEF0 (ICOM)</a></li>
+<li><b>Quantitative &amp; BI Charts</b> <a href="./chart-sankey.html">Sankey</a> <a href="./chart-bar.html">Bar chart</a> <a href="./chart-line.html">Line chart</a> <a href="./chart-scatter.html">Scatter &amp; bubble</a> <a href="./chart-heatmap.html">Heatmap</a> <a href="./chart-treemap.html">Treemap</a> <a href="./chart-waterfall.html">Waterfall</a> <a href="./chart-unit-grid.html">Unit grid</a> <a href="./strat-radar.html">Radar chart</a> <a href="./strat-polar.html">Polar lollipop</a> <a href="./ai-eval-chart.html">LLM eval matrix</a> <a href="./chart-donut.html">Donut &amp; gauge</a> <a href="./chart-boxplot.html">Boxplot &amp; violin</a> <a href="./chart-pareto.html">Pareto chart</a> <a href="./chart-sunburst.html">Sunburst</a> <a href="./chart-chord.html">Chord flow</a> <a href="./chart-bullet.html">Bullet gauge</a> <a href="./chart-slope.html">Slope graph</a> <a href="./chart-bump.html">Bump chart</a> <a href="./chart-dumbbell.html">Dumbbell range</a> <a href="./chart-ridgeline.html">Ridgeline plot</a> <a href="./chart-upset.html">UpSet intersection matrix</a> <a href="./chart-calendar.html">Calendar heatmap</a> <a href="./chart-candlestick.html">Candlestick chart</a> <a href="./chart-parallel.html">Parallel coordinates</a> <a href="./chart-marimekko.html">Marimekko mosaic</a> <a href="./chart-alluvial.html">Alluvial flow</a> <a href="./chart-forest.html">Forest plot</a> <a href="./chart-hexmap.html">Hexbin tile map</a></li>
+<li><b>Strategy, Product &amp; Frameworks</b> <a href="./strat-wardley.html">Wardley map</a> <a href="./strat-quadrant.html">Quadrant matrix</a> <a href="./strat-journey.html">User journey</a> <a href="./strat-story-map.html">Story map</a> <a href="./strat-causal-loop.html">Causal loop</a> <a href="./strat-venn.html">Venn diagram</a> <a href="./strat-pyramid.html">Pyramid diagram</a> <a href="./strat-funnel.html">Conversion funnel</a> <a href="./strat-canvas.html">Business / Lean Canvas</a> <a href="./strat-driver-tree.html">KPI driver tree</a> <a href="./strat-roadmap.html">Product roadmap</a> <a href="./strat-vpc.html">Value Proposition Canvas</a> <a href="./strat-matrix-2x2.html">N x M strategy matrix</a> <a href="./strat-five-forces.html">Porter's Five Forces</a> <a href="./strat-empathy-map.html">Empathy map</a> <a href="./strat-double-diamond.html">Double Diamond</a> <a href="./strat-feature-matrix.html">Feature matrix</a> <a href="./ux-wireframe.html">UI wireframe flow</a> <a href="./ux-sitemap.html">IA sitemap</a></li>
+<li><b>Organization, Thinking &amp; Editorial</b> <a href="./org-chart.html">Org chart</a> <a href="./org-tree.html">Balanced tree</a> <a href="./org-nested.html">Nested scopes</a> <a href="./mindmap.html">Mindmap</a> <a href="./ed-timeline.html">Timeline</a> <a href="./ed-fishbone.html">Fishbone</a> <a href="./ed-freeform.html">Freeform whiteboard</a> <a href="./ed-concept-map.html">Novak concept map</a> <a href="./ed-argument-map.html">Toulmin argument map</a></li>
+<li><b>Code, Protocols &amp; Hardware</b> <a href="./tech-git-graph.html">Git graph</a> <a href="./tech-dependency.html">Dependency graph</a> <a href="./cs-automata.html">Finite automata</a> <a href="./cs-railroad.html">Railroad grammar</a> <a href="./cs-memory.html">Memory layout</a> <a href="./cs-data-struct.html">Data structures</a> <a href="./cs-ast.html">Abstract syntax tree</a> <a href="./cs-kmap.html">Karnaugh map</a> <a href="./cs-statechart.html">Harel statechart</a> <a href="./tech-packet.html">Packet bitfield</a> <a href="./tech-wavedrom.html">Digital waveform</a> <a href="./tech-wireviz.html">WireViz harness</a> <a href="./hw-logic-gates.html">Digital logic circuit</a> <a href="./hw-schematic.html">Electronic schematic</a> <a href="./ind-pid.html">P&amp;ID (ISA-5.1)</a> <a href="./ind-ladder.html">PLC ladder logic</a> <a href="./ind-fluid.html">Fluid power circuit</a></li>
+<li><b>Science, Bio &amp; 3D Technical</b> <a href="./sci-sbgn.html">SBGN pathway</a> <a href="./sci-axonometric.html">Axonometric stack</a> <a href="./sci-exploded.html">Exploded view</a> <a href="./sci-network-graph.html">Network graph</a> <a href="./sci-phylo.html">Phylogenetic tree</a> <a href="./math-markov.html">Markov chain</a> <a href="./sci-chem.html">Chemical reaction</a> <a href="./sci-math-plot.html">Math plot</a> <a href="./sci-genogram.html">Family genogram</a></li>
 </ul></nav>
 
 ## Software & Enterprise Architecture {#software-enterprise-architecture}
@@ -70,6 +70,62 @@ Layered [maps](../atlas/bookshop.md#view-overview) (atlas/docs), C4 architecture
 <ul class="ex-shows-short"><li>System, service and data nodes tagged by delta state (decommission, modernize, introduce, retain)</li><li>Transition phases (before, transition, after)</li><li>Delta flows showing retired, new and retained edges</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-arch-delta.html#view=arch-delta" target="_self">Modernization delta</a></p>
 <div class="ex-links"><a href="./ea-arch-delta.html">Open<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.pdf" target="_self">PDF<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.json" target="_self">Model<span class="visually-hidden"> (Architecture delta)</span></a></div>
+</article>
+<article class="ex-card" id="type-ai-agent-graph">
+<a class="ex-still" href="./ai-agent-graph.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-agent-graph/agent-graph.png'" alt="A multi-agent orchestration graph linking Planner Supervisor, PII &amp; Policy Guard, Research Agent, Code Agent, Web &amp; Docs Search tool and Episodic Memory" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-agent-graph.html">Multi-agent graph</a></h3>
+<p>Multi-agent orchestration graphs with supervisors, sub-agents, tools, memory and guardrails.</p>
+<ul class="ex-shows-short"><li>Chamfered Supervisor ring, stadium Agent cards and Execution Crew container</li><li>Elongated hex Tool, cylinder Episodic Memory and wavy-boundary Policy Guardrail</li><li>Delegation, tool call, memory read and guard check edges with trace controls</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-agent-graph.html#view=agent-graph" target="_self">Multi-agent research &amp; code synthesis</a></p>
+<div class="ex-links"><a href="./ai-agent-graph.html">Open<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/umlimator/examples/types/ai-agent-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/umlimator/examples/types/ai-agent-graph.json" target="_self">Model<span class="visually-hidden"> (Multi-agent graph)</span></a></div>
+</article>
+<article class="ex-card" id="type-ai-rag-pipeline">
+<a class="ex-still" href="./ai-rag-pipeline.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-rag-pipeline/rag-pipeline.png'" alt="A RAG retrieval pipeline connecting Confluence &amp; PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-rag-pipeline.html">RAG pipeline</a></h3>
+<p>Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking.</p>
+<ul class="ex-shows-short"><li>Folded document Source, chevron Chunker and Dense Embedder stages</li><li>Cylinder Vector Index with top-k and cosine metric tags</li><li>Cross-encoder Reranker and stadium LLM generator with trace flow</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-rag-pipeline.html#view=rag-pipeline" target="_self">Enterprise RAG &amp; hybrid reranking</a></p>
+<div class="ex-links"><a href="./ai-rag-pipeline.html">Open<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/umlimator/examples/types/ai-rag-pipeline.pdf" target="_self">PDF<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/umlimator/examples/types/ai-rag-pipeline.json" target="_self">Model<span class="visually-hidden"> (RAG pipeline)</span></a></div>
+</article>
+<article class="ex-card" id="type-ai-nn-arch">
+<a class="ex-still" href="./ai-nn-arch.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-nn-arch/nn-arch.png'" alt="A transformer neural network architecture showing Token IDs, Token + RoPE Embed, Grouped-Query Attention, SwiGLU FFN, RMSNorm, residual skip and LM Logits Head" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-nn-arch.html">Neural architecture</a></h3>
+<p>Neural network and transformer architectures with 3D tensor slabs, attention heads and residual skips.</p>
+<ul class="ex-shows-short"><li>3D isometric tensor slabs displaying [B, L, D] tensor shape badges</li><li>Multi-head attention split indicator inside the Transformer Layer block</li><li>Dashed residual skip arc bypassing attention and FFN into RMSNorm</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-nn-arch.html#view=nn-arch" target="_self">Transformer decoder block forward pass</a></p>
+<div class="ex-links"><a href="./ai-nn-arch.html">Open<span class="visually-hidden"> (Neural architecture)</span></a><a href="/umlimator/examples/types/ai-nn-arch.pdf" target="_self">PDF<span class="visually-hidden"> (Neural architecture)</span></a><a href="/umlimator/examples/types/ai-nn-arch.json" target="_self">Model<span class="visually-hidden"> (Neural architecture)</span></a></div>
+</article>
+<article class="ex-card" id="type-ai-mlops">
+<a class="ex-still" href="./ai-mlops.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-mlops/mlops.png'" alt="An MLOps pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety &amp; Quality Gate, Model Registry and vLLM Inference Cluster" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-mlops.html">MLOps pipeline</a></h3>
+<p>Continuous training, model evaluation gates, registry promotion and drift monitoring loops.</p>
+<ul class="ex-shows-short"><li>Feature store cylinder, chevron train/eval stages and diamond promotion gate</li><li>Model registry and chamfered vLLM Inference Cluster with SLO tags</li><li>Dashed drift feedback loop from monitor back to fine-tuning</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-mlops.html#view=mlops" target="_self">Continuous training &amp; MLOps serving</a></p>
+<div class="ex-links"><a href="./ai-mlops.html">Open<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/umlimator/examples/types/ai-mlops.pdf" target="_self">PDF<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/umlimator/examples/types/ai-mlops.json" target="_self">Model<span class="visually-hidden"> (MLOps pipeline)</span></a></div>
+</article>
+<article class="ex-card" id="type-ai-context-budget">
+<a class="ex-still" href="./ai-context-budget.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-context-budget/context-budget.png'" alt="A 128k context window token budget bar partitioning System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-context-budget.html">Context token budget</a></h3>
+<p>Proportional context window token allocation bars with ceiling capacity markers.</p>
+<ul class="ex-shows-short"><li>Proportional category slices sized by token count and percentage</li><li>Ceiling capacity line comparing total allocated tokens to 128k limit</li><li>Before/after compare motion controls showing prompt budget shifts</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-context-budget.html#view=context-budget" target="_self">128k context window token allocation</a></p>
+<div class="ex-links"><a href="./ai-context-budget.html">Open<span class="visually-hidden"> (Context token budget)</span></a><a href="/umlimator/examples/types/ai-context-budget.pdf" target="_self">PDF<span class="visually-hidden"> (Context token budget)</span></a><a href="/umlimator/examples/types/ai-context-budget.json" target="_self">Model<span class="visually-hidden"> (Context token budget)</span></a></div>
+</article>
+<article class="ex-card" id="type-fin-entity-tree">
+<a class="ex-still" href="./fin-entity-tree.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/fin-entity-tree/entity-tree.png'" alt="A corporate ownership tree rooted at Apex Global Holdings owning Apex Payments Inc. (100%), Apex Europe S.a.r.l. (85%), Apex Safeguard Trust SPV and APAC Clearing Branch" loading="lazy" width="640" height="320"></a>
+<h3><a href="./fin-entity-tree.html">Entity ownership tree</a></h3>
+<p>Corporate ownership hierarchies with HoldCos, OpCos, SPVs, jurisdictions and equity percentages.</p>
+<ul class="ex-shows-short"><li>Distinct chamfered HoldCo, beveled OpCo/Subsidiary and double-walled SPV shapes</li><li>Equity ownership percentages and jurisdiction badges on each entity</li><li>Validated cycle-free ownership hierarchy and 100% equity cap check</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/fin-entity-tree.html#view=entity-tree" target="_self">Global FinTech corporate ownership tree</a></p>
+<div class="ex-links"><a href="./fin-entity-tree.html">Open<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/umlimator/examples/types/fin-entity-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/umlimator/examples/types/fin-entity-tree.json" target="_self">Model<span class="visually-hidden"> (Entity ownership tree)</span></a></div>
+</article>
+<article class="ex-card" id="type-fin-fund-flow">
+<a class="ex-still" href="./fin-fund-flow.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/fin-fund-flow/fund-flow.png'" alt="A payment clearing fund flow from Buyer Account through Payment Gateway, Custody Escrow and FedNow Clearing to Merchant Settlement and Platform Fee Ledger" loading="lazy" width="640" height="320"></a>
+<h3><a href="./fin-fund-flow.html">Fund flow</a></h3>
+<p>Payment clearing and settlement flows across payers, PSPs, escrow ledgers and clearing houses.</p>
+<ul class="ex-shows-short"><li>Actor silhouettes for Buyer and Merchant with stadium PSP Gateway</li><li>Double-walled Custody Escrow and Platform Fee Ledger accounts</li><li>Settlement and dashed fee-split edges with ISO currency and trace controls</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/fin-fund-flow.html#view=fund-flow" target="_self">Card &amp; instant ACH payment clearing</a></p>
+<div class="ex-links"><a href="./fin-fund-flow.html">Open<span class="visually-hidden"> (Fund flow)</span></a><a href="/umlimator/examples/types/fin-fund-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Fund flow)</span></a><a href="/umlimator/examples/types/fin-fund-flow.json" target="_self">Model<span class="visually-hidden"> (Fund flow)</span></a></div>
 </article>
 </div>
 
@@ -252,6 +308,78 @@ SysML v1.7 requirements, block definition, internal block and parametric diagram
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml-v2.html#view=sysmlv2" target="_self">SysML v2 traceability</a></p>
 <div class="ex-links"><a href="./sysml-v2.html">Open<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.json" target="_self">Model<span class="visually-hidden"> (SysML v2)</span></a></div>
 </article>
+<article class="ex-card" id="type-sysml2-general">
+<a class="ex-still" href="./sysml2-general.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-general/general.png'" alt="A SysML v2 general view inside EVPowertrain showing ElectricDrive and TractionInverter PartDefs with attribute compartments, frontAxleDrive PartUsage, hvBusPort and PeakPowerReq" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-general.html">SysML v2 General View</a></h3>
+<p>KerML part definitions, usages, attributes, ports and requirements with specialization and satisfaction.</p>
+<ul class="ex-shows-short"><li>Sharp-cornered PartDef blocks with attribute compartments vs rounded PartUsage blocks</li><li>Package container enclosing definitions, usages, ports and requirements</li><li>Composite, Specialize (:&gt;) and Satisfy traceability connectors</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-general.html#view=general" target="_self">EV Powertrain General View</a></p>
+<div class="ex-links"><a href="./sysml2-general.html">Open<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/umlimator/examples/types/sysml2-general.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/umlimator/examples/types/sysml2-general.json" target="_self">Model<span class="visually-hidden"> (SysML v2 General View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-interconnection">
+<a class="ex-still" href="./sysml2-interconnection.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-interconnection/interconnection.png'" alt="A SysML v2 interconnection view inside BatterySubsystem wiring BMSController and CellModulePack through directional gateCmd and hvFeed ports and CANBusLink" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-interconnection.html">SysML v2 Interconnection View</a></h3>
+<p>Nested part frames with directional boundary ports and item/interface flows.</p>
+<ul class="ex-shows-short"><li>Nested BatterySubsystem frame enclosing parts, directional ports and interfaces</li><li>Directional out and in port cards with flow direction badges</li><li>Binding (=), directed item Flow and InterfaceConn connectors</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-interconnection.html#view=interconnection" target="_self">Battery Subsystem Interconnection</a></p>
+<div class="ex-links"><a href="./sysml2-interconnection.html">Open<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/umlimator/examples/types/sysml2-interconnection.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/umlimator/examples/types/sysml2-interconnection.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sys-stock-flow">
+<a class="ex-still" href="./sys-stock-flow.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sys-stock-flow/stock-flow.png'" alt="A System Dynamics stock and flow model of Finished Inventory with Production Rate and Shipment Rate hourglass valves, Raw Supply and Customer Demand clouds and Balancing Loop B1" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sys-stock-flow.html">System Dynamics Stock &amp; Flow</a></h3>
+<p>System Dynamics double-walled stock reservoirs, hourglass flow valves, cloud sources/sinks and causal +/- links.</p>
+<ul class="ex-shows-short"><li>Double-walled Finished Inventory stock reservoir with proportional level gauge</li><li>Hourglass Production Rate and Shipment Rate flow valves on heavy material pipes</li><li>Wavy Source/Sink clouds, Inventory Gap auxiliary and Balancing Loop marker with +/- causal links</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sys-stock-flow.html#view=stock-flow" target="_self">Supply Chain Stock &amp; Flow</a></p>
+<div class="ex-links"><a href="./sys-stock-flow.html">Open<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/umlimator/examples/types/sys-stock-flow.pdf" target="_self">PDF<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/umlimator/examples/types/sys-stock-flow.json" target="_self">Model<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-action-flow">
+<a class="ex-still" href="./sysml2-action-flow.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-action-flow/action-flow.png'" alt="A SysML v2 action flow inside Perception branching at TTC &lt; 1.5s? through a parallel fork to Apply Hydraulic Brake and Trigger HUD Alert" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-action-flow.html">SysML v2 Action Flow View</a></h3>
+<p>SysML v2 action execution flows with partitions, decision gateways, fork/join bars and parameter pins.</p>
+<ul class="ex-shows-short"><li>Perception partition frame containing StartNode, Action and Decision gateway</li><li>Parallel ForkJoin synchronization bar fanning out to two concurrent actions</li><li>Succession and dashed ItemFlow connectors terminating at DoneNode</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-action-flow.html#view=action-flow" target="_self">Autonomous Braking Action Flow</a></p>
+<div class="ex-links"><a href="./sysml2-action-flow.html">Open<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/umlimator/examples/types/sysml2-action-flow.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/umlimator/examples/types/sysml2-action-flow.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-state-transition">
+<a class="ex-still" href="./sysml2-state-transition.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-state-transition/state-transition.png'" alt="A SysML v2 state transition view from Initial through SafeMode into composite NominalOps (PayloadActive and Downlink) with entry/do/exit compartments" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-state-transition.html">SysML v2 State Transition View</a></h3>
+<p>Operational state machines with entry/do/exit compartments, composite states and guarded transitions.</p>
+<ul class="ex-shows-short"><li>InitialState and FinalState pseudostates flanking operational states</li><li>Rounded State blocks with entry, do and exit action compartments</li><li>Composite NominalOps frame and trigger [guard] / effect transition labels</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-state-transition.html#view=state-transition" target="_self">Satellite Operational States</a></p>
+<div class="ex-links"><a href="./sysml2-state-transition.html">Open<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/umlimator/examples/types/sysml2-state-transition.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/umlimator/examples/types/sysml2-state-transition.json" target="_self">Model<span class="visually-hidden"> (SysML v2 State Transition View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-sequence">
+<a class="ex-still" href="./sysml2-sequence.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-sequence/sequence.png'" alt="A SysML v2 sequence view of EV charging across Driver, ChargerEVSE, OnboardCharger and BatteryBMS with a loop combined fragment" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-sequence.html">SysML v2 Sequence View</a></h3>
+<p>Part and actor lifelines with activation bars, sync/async/reply messages and combined loop/alt fragments.</p>
+<ul class="ex-shows-short"><li>ActorLifeline and PartLifeline headers with dashed vertical axes</li><li>Synchronous, asynchronous and dashed reply messages with activation bars</li><li>Pentagon-tabbed loop CombinedFragment framing iterative charging messages</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-sequence.html#view=sequence" target="_self">EV Charging Handshake Sequence</a></p>
+<div class="ex-links"><a href="./sysml2-sequence.html">Open<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/umlimator/examples/types/sysml2-sequence.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/umlimator/examples/types/sysml2-sequence.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Sequence View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-grid">
+<a class="ex-still" href="./sysml2-grid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-grid/grid.png'" alt="A SysML v2 traceability grid mapping requirements and actions across BrakeController, CoolingLoop and TrackHILTest with satisfy, verify and allocate cell markers" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-grid.html">SysML v2 Grid / Matrix View</a></h3>
+<p>Row-by-column traceability matrix displaying satisfy, verify and allocate relationship glyphs.</p>
+<ul class="ex-shows-short"><li>Row and column header cards tagged with req, action, part and verif stereotypes</li><li>Crisp matrix cells rendering satisfy (check), verify (dot) and allocate (arrow) glyphs</li><li>Interactive row/column crosshair focus across mapped requirement pairs</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-grid.html#view=grid" target="_self">Powertrain Traceability Matrix</a></p>
+<div class="ex-links"><a href="./sysml2-grid.html">Open<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/umlimator/examples/types/sysml2-grid.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/umlimator/examples/types/sysml2-grid.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a></div>
+</article>
+<article class="ex-card" id="type-sysml2-browser">
+<a class="ex-still" href="./sysml2-browser.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sysml2-browser/browser.png'" alt="A SysML v2 model tree browser for VehicleArchitecture showing indented ChassisDef, curbMass, rearAxle, torqueOut, distributeTorque and CrashSafety rows" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sysml2-browser.html">SysML v2 Model Tree Browser</a></h3>
+<p>Collapsible-style indented KerML model explorer showing packages, part definitions, usages, ports and attributes.</p>
+<ul class="ex-shows-short"><li>Indented tree rows with orthogonal parent-child elbow connectors</li><li>KerML kind icons and colored stereotype pills (pkg, part def, part, port, attr, req)</li><li>Type and multiplicity annotations aligned along the right gutter</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sysml2-browser.html#view=browser" target="_self">Vehicle Model Explorer</a></p>
+<div class="ex-links"><a href="./sysml2-browser.html">Open<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/umlimator/examples/types/sysml2-browser.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/umlimator/examples/types/sysml2-browser.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a></div>
+</article>
+<article class="ex-card" id="type-sys-queuing">
+<a class="ex-still" href="./sys-queuing.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sys-queuing/queuing.png'" alt="An M/M/c queuing network from API Requests (lambda=180) through Ingress Buffer, Workers (mu=75, c=3), Cache Hit? router and DB Queue with retry feedback" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sys-queuing.html">Queuing Network (M/M/c)</a></h3>
+<p>Open-fronted buffered queues, circular server nodes (mu), probabilistic routers and overload fault simulation.</p>
+<ul class="ex-shows-short"><li>Open-fronted FIFO and M/M/1 queue buffers with vertical slot bars and utilization gauges</li><li>Circular Workers server node (mu=75 c=3) with radial utilization arc</li><li>Arrival chevron, probabilistic Router diamond, feedback retry loop and Fault simulation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sys-queuing.html#view=queuing" target="_self">API Worker &amp; DB Queuing Network</a></p>
+<div class="ex-links"><a href="./sys-queuing.html">Open<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/umlimator/examples/types/sys-queuing.pdf" target="_self">PDF<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/umlimator/examples/types/sys-queuing.json" target="_self">Model<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a></div>
+</article>
 </div>
 
 ## Cloud, Infrastructure & Network {#cloud-infra-network}
@@ -307,6 +435,102 @@ AWS, Google Cloud and Azure architectures (with vendor service icons when fetche
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/infra-rack.html#view=rack" target="_self">Rack A1 elevation</a></p>
 <div class="ex-links"><a href="./infra-rack.html">Open<span class="visually-hidden"> (Rack elevation)</span></a><a href="/umlimator/examples/types/infra-rack.pdf" target="_self">PDF<span class="visually-hidden"> (Rack elevation)</span></a><a href="/umlimator/examples/types/infra-rack.json" target="_self">Model<span class="visually-hidden"> (Rack elevation)</span></a></div>
 </article>
+<article class="ex-card" id="type-cloud-oci">
+<a class="ex-still" href="./cloud-oci.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cloud-oci/oci-arch.png'" alt="Oracle Cloud Infrastructure diagram showing Tenancy, Compartment, VCN subnets, Edge LB, OKE Cluster, Autonomous DB and DRG." loading="lazy" width="640" height="320"></a>
+<h3><a href="./cloud-oci.html">OCI architecture</a></h3>
+<p>Oracle Cloud tenancy, compartments, VCN subnets, OKE and Autonomous DB.</p>
+<ul class="ex-shows-short"><li>Nested OCI Tenancy, Compartment, VCN and public/private Subnet boundaries</li><li>DRG, Load Balancer, OKE Cluster and Autonomous DB cards with OCI glyphs</li><li>Tier badges, IPv4 CIDR annotations and validated compartment placement</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cloud-oci.html#view=oci-arch" target="_self">OCI production compartment</a></p>
+<div class="ex-links"><a href="./cloud-oci.html">Open<span class="visually-hidden"> (OCI architecture)</span></a><a href="/umlimator/examples/types/cloud-oci.pdf" target="_self">PDF<span class="visually-hidden"> (OCI architecture)</span></a><a href="/umlimator/examples/types/cloud-oci.json" target="_self">Model<span class="visually-hidden"> (OCI architecture)</span></a></div>
+</article>
+<article class="ex-card" id="type-cloud-cloudflare">
+<a class="ex-still" href="./cloud-cloudflare.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cloud-cloudflare/cf-edge.png'" alt="Cloudflare Edge architecture diagram with Global POP, Zero-Trust WAF, Worker, Durable Object, R2 bucket and Origin Tunnel." loading="lazy" width="640" height="320"></a>
+<h3><a href="./cloud-cloudflare.html">Cloudflare Edge</a></h3>
+<p>Edge POPs, Zero-Trust WAF, Workers, Durable Objects, R2/D1 and Tunnel.</p>
+<ul class="ex-shows-short"><li>Cloudflare Global POP zone enclosing WAF, Worker, Durable Object, R2 and Tunnel</li><li>Distinct shield, chamfer, double-wall and cylinder shapes with Cloudflare glyphs</li><li>QUIC Tunnel fallback routing to private Core Origin API</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cloud-cloudflare.html#view=cf-edge" target="_self">Cloudflare Workers edge flow</a></p>
+<div class="ex-links"><a href="./cloud-cloudflare.html">Open<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/umlimator/examples/types/cloud-cloudflare.pdf" target="_self">PDF<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/umlimator/examples/types/cloud-cloudflare.json" target="_self">Model<span class="visually-hidden"> (Cloudflare Edge)</span></a></div>
+</article>
+<article class="ex-card" id="type-cloud-alibaba">
+<a class="ex-still" href="./cloud-alibaba.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cloud-alibaba/ali-prod.png'" alt="Alibaba Cloud diagram showing Region, VPC, vSwitch, Ingress SLB, ACK Cluster, PolarDB and RocketMQ." loading="lazy" width="640" height="320"></a>
+<h3><a href="./cloud-alibaba.html">Alibaba Cloud</a></h3>
+<p>Alibaba Cloud regions, VPCs, vSwitches, SLB, ACK, PolarDB and RocketMQ.</p>
+<ul class="ex-shows-short"><li>Region, VPC and vSwitch nested boundaries with IPv4 CIDR headers</li><li>SLB ingress, ACK cluster, PolarDB cylinder and RocketMQ messaging cards</li><li>Availability zone badges and validated VPC nesting</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cloud-alibaba.html#view=ali-prod" target="_self">Alibaba Cloud production VPC</a></p>
+<div class="ex-links"><a href="./cloud-alibaba.html">Open<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/umlimator/examples/types/cloud-alibaba.pdf" target="_self">PDF<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/umlimator/examples/types/cloud-alibaba.json" target="_self">Model<span class="visually-hidden"> (Alibaba Cloud)</span></a></div>
+</article>
+<article class="ex-card" id="type-cloud-cncf">
+<a class="ex-still" href="./cloud-cncf.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cloud-cncf/cncf-stack.png'" alt="CNCF cloud-native stack diagram grouping Envoy, Linkerd, containerd, Prometheus and etcd by layer." loading="lazy" width="640" height="320"></a>
+<h3><a href="./cloud-cncf.html">CNCF stack</a></h3>
+<p>CNCF cloud-native layers with Envoy, Linkerd, containerd, Prometheus and etcd.</p>
+<ul class="ex-shows-short"><li>Clustered CNCF layers separating Ingress/Mesh from Runtime and Storage</li><li>Project cards for Envoy, Linkerd, containerd, Prometheus and etcd with CNCF glyphs</li><li>Graduated maturity badges and Prometheus scrape / etcd persistence edges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cloud-cncf.html#view=cncf-stack" target="_self">CNCF cloud-native stack</a></p>
+<div class="ex-links"><a href="./cloud-cncf.html">Open<span class="visually-hidden"> (CNCF stack)</span></a><a href="/umlimator/examples/types/cloud-cncf.pdf" target="_self">PDF<span class="visually-hidden"> (CNCF stack)</span></a><a href="/umlimator/examples/types/cloud-cncf.json" target="_self">Model<span class="visually-hidden"> (CNCF stack)</span></a></div>
+</article>
+<article class="ex-card" id="type-cloud-hybrid">
+<a class="ex-still" href="./cloud-hybrid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cloud-hybrid/hybrid-net.png'" alt="Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and Equinix Fabric." loading="lazy" width="640" height="320"></a>
+<h3><a href="./cloud-hybrid.html">Hybrid interconnect</a></h3>
+<p>On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP.</p>
+<ul class="ex-shows-short"><li>Double-wall On-Premises DC and multi-cloud region zone boundaries</li><li>BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill</li><li>Redundant dual-rail direct link geometry across cloud boundaries</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cloud-hybrid.html#view=hybrid-net" target="_self">Hybrid multi-cloud interconnect</a></p>
+<div class="ex-links"><a href="./cloud-hybrid.html">Open<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/umlimator/examples/types/cloud-hybrid.pdf" target="_self">PDF<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/umlimator/examples/types/cloud-hybrid.json" target="_self">Model<span class="visually-hidden"> (Hybrid interconnect)</span></a></div>
+</article>
+<article class="ex-card" id="type-infra-floorplan">
+<a class="ex-still" href="./infra-floorplan.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/infra-floorplan/dc-floor.png'" alt="Data center floorplan with double-line room walls, mantrap door swing arc, CRAC cooling, cold aisle, rack row and PDU." loading="lazy" width="640" height="320"></a>
+<h3><a href="./infra-floorplan.html">DC floorplan</a></h3>
+<p>Architectural data center room walls, door swings, cold/hot aisles, racks, CRAC and PDU.</p>
+<ul class="ex-shows-short"><li>Architectural double-line Data Hall room perimeter with dimension ticks</li><li>Mantrap door swing arc, CRAC cooling unit and cold aisle airflow corridor</li><li>Compute rack row bay partitions fed by A+B PDU power distribution</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/infra-floorplan.html#view=dc-floor" target="_self">Data hall floorplan</a></p>
+<div class="ex-links"><a href="./infra-floorplan.html">Open<span class="visually-hidden"> (DC floorplan)</span></a><a href="/umlimator/examples/types/infra-floorplan.pdf" target="_self">PDF<span class="visually-hidden"> (DC floorplan)</span></a><a href="/umlimator/examples/types/infra-floorplan.json" target="_self">Model<span class="visually-hidden"> (DC floorplan)</span></a></div>
+</article>
+<article class="ex-card" id="type-devops-cicd">
+<a class="ex-still" href="./devops-cicd.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/devops-cicd/cicd-pipe.png'" alt="CI/CD pipeline diagram with Build, Test, Scan chevron stages, Canary Release Gate, Production and Rollback arc." loading="lazy" width="640" height="320"></a>
+<h3><a href="./devops-cicd.html">CI/CD pipeline</a></h3>
+<p>CI/CD build, test, security scan stages, approval gates and rollback paths.</p>
+<ul class="ex-shows-short"><li>Chevron Build, Test and Scan stages with pipeline glyphs and duration badges</li><li>Diamond Release Gate guarding Promotion to Production</li><li>Dashed Rollback arc from Production back to the Release Gate</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/devops-cicd.html#view=cicd-pipe" target="_self">Production release pipeline</a></p>
+<div class="ex-links"><a href="./devops-cicd.html">Open<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/umlimator/examples/types/devops-cicd.pdf" target="_self">PDF<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/umlimator/examples/types/devops-cicd.json" target="_self">Model<span class="visually-hidden"> (CI/CD pipeline)</span></a></div>
+</article>
+<article class="ex-card" id="type-devops-traffic-mesh">
+<a class="ex-still" href="./devops-traffic-mesh.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/devops-traffic-mesh/canary-mesh.png'" alt="Traffic split mesh diagram showing 90/10 Canary routing split and Shadow mirror." loading="lazy" width="640" height="320"></a>
+<h3><a href="./devops-traffic-mesh.html">Traffic split mesh</a></h3>
+<p>Canary, blue/green weighted traffic splitting and shadow mirroring.</p>
+<ul class="ex-shows-short"><li>Ingress and VirtualService Splitter routing weighted 90% and 10% backend splits</li><li>Proportional traffic gauge bars inside Stable and Canary service cards</li><li>Dashed async Shadow traffic mirror and interactive Trace mode</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/devops-traffic-mesh.html#view=canary-mesh" target="_self">Canary 90/10 traffic split</a></p>
+<div class="ex-links"><a href="./devops-traffic-mesh.html">Open<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/umlimator/examples/types/devops-traffic-mesh.pdf" target="_self">PDF<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/umlimator/examples/types/devops-traffic-mesh.json" target="_self">Model<span class="visually-hidden"> (Traffic split mesh)</span></a></div>
+</article>
+<article class="ex-card" id="type-dist-consensus">
+<a class="ex-still" href="./dist-consensus.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/dist-consensus/raft-cluster.png'" alt="Raft distributed consensus diagram with Leader crown, Term 3 log slot strips and Follower nodes." loading="lazy" width="640" height="320"></a>
+<h3><a href="./dist-consensus.html">Distributed consensus</a></h3>
+<p>Raft / Paxos leader, followers, term badges and replicated commit log strips.</p>
+<ul class="ex-shows-short"><li>Leader node with crown accent, dashed halo ring and Term 3 badge</li><li>Per-node replicated log slot strips with committed index bar</li><li>ClientWrite and AppendEntries edges with interactive Fault partition simulation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/dist-consensus.html#view=raft-cluster" target="_self">Raft log replication (Term 3)</a></p>
+<div class="ex-links"><a href="./dist-consensus.html">Open<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/umlimator/examples/types/dist-consensus.pdf" target="_self">PDF<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/umlimator/examples/types/dist-consensus.json" target="_self">Model<span class="visually-hidden"> (Distributed consensus)</span></a></div>
+</article>
+<article class="ex-card" id="type-dist-streaming">
+<a class="ex-still" href="./dist-streaming.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/dist-streaming/kafka-stream.png'" alt="Event streaming diagram showing Topic partition offset lanes and Consumer Group lag badges." loading="lazy" width="640" height="320"></a>
+<h3><a href="./dist-streaming.html">Event streaming</a></h3>
+<p>Partitioned streaming topics, offset lanes, producers and consumer group lag.</p>
+<ul class="ex-shows-short"><li>Topic frame enclosing Partition P0 and P1 offset block lanes</li><li>Consumer Group boundary with per-consumer lag counter badges</li><li>Keyed Produces and parallel Consumes edges across partitions</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/dist-streaming.html#view=kafka-stream" target="_self">Partitioned streaming consumers</a></p>
+<div class="ex-links"><a href="./dist-streaming.html">Open<span class="visually-hidden"> (Event streaming)</span></a><a href="/umlimator/examples/types/dist-streaming.pdf" target="_self">PDF<span class="visually-hidden"> (Event streaming)</span></a><a href="/umlimator/examples/types/dist-streaming.json" target="_self">Model<span class="visually-hidden"> (Event streaming)</span></a></div>
+</article>
+<article class="ex-card" id="type-devops-telemetry">
+<a class="ex-still" href="./devops-telemetry.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/devops-telemetry/otel-slo.png'" alt="Observability telemetry diagram with inline sparkline charts, SLO threshold line, alert rule and on-call pager." loading="lazy" width="640" height="320"></a>
+<h3><a href="./devops-telemetry.html">Golden signals</a></h3>
+<p>Observability telemetry collectors, sparkline metrics, SLO thresholds and paging.</p>
+<ul class="ex-shows-short"><li>Inline sparkline charts with dashed SLO threshold rules inside metric cards</li><li>End-to-end telemetry flow from Service through Collector to AlertRule and Pager</li><li>Interactive Fault simulation highlighting threshold breach and paging</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/devops-telemetry.html#view=otel-slo" target="_self">Golden signals &amp; SLO alerting</a></p>
+<div class="ex-links"><a href="./devops-telemetry.html">Open<span class="visually-hidden"> (Golden signals)</span></a><a href="/umlimator/examples/types/devops-telemetry.pdf" target="_self">PDF<span class="visually-hidden"> (Golden signals)</span></a><a href="/umlimator/examples/types/devops-telemetry.json" target="_self">Model<span class="visually-hidden"> (Golden signals)</span></a></div>
+</article>
+<article class="ex-card" id="type-devops-blast-radius">
+<a class="ex-still" href="./devops-blast-radius.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/devops-blast-radius/blast-map.png'" alt="Incident blast radius diagram with concentric impact rings, circuit breaker shield and fallback cache." loading="lazy" width="640" height="320"></a>
+<h3><a href="./devops-blast-radius.html">Blast radius</a></h3>
+<p>Concentric incident failure propagation rings, circuit breakers and fallbacks.</p>
+<ul class="ex-shows-short"><li>Concentric Tier 0, Tier 1 and Tier 2 dashed impact rings around Primary DB Pool</li><li>Severity and impact percentage badges across origin, direct and cascading nodes</li><li>Shield Circuit Breaker bulkhead and Fallback isolation with Trace and Fault modes</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/devops-blast-radius.html#view=blast-map" target="_self">DB pool incident blast radius</a></p>
+<div class="ex-links"><a href="./devops-blast-radius.html">Open<span class="visually-hidden"> (Blast radius)</span></a><a href="/umlimator/examples/types/devops-blast-radius.pdf" target="_self">PDF<span class="visually-hidden"> (Blast radius)</span></a><a href="/umlimator/examples/types/devops-blast-radius.json" target="_self">Model<span class="visually-hidden"> (Blast radius)</span></a></div>
+</article>
 </div>
 
 ## Security, Risk & Governance {#security-risk-governance}
@@ -337,6 +561,70 @@ STRIDE threat models, layered compliance control stacks and role-based access ma
 <ul class="ex-shows-short"><li>Subjects (roles) and classified resources arranged as matrix axes</li><li>Permission cells showing allow/deny effects and action badges</li><li>Resource classification badges (Internal, Restricted)</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/ea-rbac-matrix.html#view=rbac-matrix" target="_self">RBAC access matrix</a></p>
 <div class="ex-links"><a href="./ea-rbac-matrix.html">Open<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.json" target="_self">Model<span class="visually-hidden"> (RBAC matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-attack-tree">
+<a class="ex-still" href="./sec-attack-tree.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-attack-tree/attack-tree.png'" alt="An attack tree for Exfiltrate Customer PII with OrGate Gain DB Access, AndGate Abuse Admin Session, SQL Injection, Phish Ops Engineer, Bypass Hardware MFA and a mitigating WAF countermeasure" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-attack-tree.html">Attack tree</a></h3>
+<p>AND/OR threat decomposition trees with exploit leaves and countermeasures.</p>
+<ul class="ex-shows-short"><li>Root ThreatGoal shield card with likelihood indicator</li><li>Boolean AND and OR gate symbols rendered via TYPED_SHAPES.gatePath</li><li>Leaf AttackStep cards with likelihood and cost tags</li><li><a href="./sec-attack-tree.html#shows">1 more</a></li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-attack-tree.html#view=attack-tree" target="_self">Attack tree (AND / OR threat decomposition)</a></p>
+<div class="ex-links"><a href="./sec-attack-tree.html">Open<span class="visually-hidden"> (Attack tree)</span></a><a href="/umlimator/examples/types/sec-attack-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Attack tree)</span></a><a href="/umlimator/examples/types/sec-attack-tree.json" target="_self">Model<span class="visually-hidden"> (Attack tree)</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-attack-matrix">
+<a class="ex-still" href="./sec-attack-matrix.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-attack-matrix/attack-matrix.png'" alt="A MITRE ATT&amp;CK matrix across Initial Access, Execution and Credential Access tactics with covered, partial and gap technique cells joined by a kill chain" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-attack-matrix.html">MITRE ATT&amp;CK matrix</a></h3>
+<p>Columnar MITRE ATT&amp;CK tactic matrix with technique coverage and kill chains.</p>
+<ul class="ex-shows-short"><li>Tactic header columns ordered by ATT&amp;CK tactic ID</li><li>Technique and SubTechnique heatmap cells color-coded by coverage (covered, partial, gap)</li><li>Detection rule counts and kill-chain progression arrows across tactics</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-attack-matrix.html#view=attack-matrix" target="_self">MITRE ATT&amp;CK matrix coverage</a></p>
+<div class="ex-links"><a href="./sec-attack-matrix.html">Open<span class="visually-hidden"> (MITRE ATT&amp;CK matrix)</span></a><a href="/umlimator/examples/types/sec-attack-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (MITRE ATT&amp;CK matrix)</span></a><a href="/umlimator/examples/types/sec-attack-matrix.json" target="_self">Model<span class="visually-hidden"> (MITRE ATT&amp;CK matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-rel-fault-tree">
+<a class="ex-still" href="./rel-fault-tree.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/rel-fault-tree/fault-tree.png'" alt="An IEC 61025 fault tree for Loss of Braking Power with AND and OR logic gates, Sensor Drift basic event, CAN Bus Fault diamond and Emergency Mode house event" loading="lazy" width="640" height="320"></a>
+<h3><a href="./rel-fault-tree.html">Fault tree (FTA)</a></h3>
+<p>IEC 61025 fault tree analysis with boolean gates and basic/house events.</p>
+<ul class="ex-shows-short"><li>TopEvent and IntermediateEvent cards with failure probabilities</li><li>IEC 61025 AND and OR logic gates via TYPED_SHAPES.gatePath</li><li>Circle BasicEvent, Diamond UndevelopedEvent and HouseEvent shapes</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/rel-fault-tree.html#view=fault-tree" target="_self">Fault tree analysis (FTA)</a></p>
+<div class="ex-links"><a href="./rel-fault-tree.html">Open<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/umlimator/examples/types/rel-fault-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/umlimator/examples/types/rel-fault-tree.json" target="_self">Model<span class="visually-hidden"> (Fault tree (FTA))</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-bowtie">
+<a class="ex-still" href="./sec-bowtie.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-bowtie/bowtie.png'" alt="A Bow-Tie risk diagram for Unauthorized Prod Access with two threat sources, preventive barriers, central hazard knot, recovery barriers and two consequences" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-bowtie.html">Bow-Tie risk</a></h3>
+<p>Symmetrical threat-barrier-hazard-recovery-consequence Bow-Tie analysis.</p>
+<ul class="ex-shows-short"><li>Symmetrical five-stage Bow-Tie silhouette pinching at the central HazardKnot</li><li>PreventiveBarrier and RecoveryBarrier cards with effectiveness gauges</li><li>ThreatSource causes on the left wing and Consequence impacts on the right wing</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-bowtie.html#view=bowtie" target="_self">Bow-Tie risk &amp; barrier analysis</a></p>
+<div class="ex-links"><a href="./sec-bowtie.html">Open<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/umlimator/examples/types/sec-bowtie.pdf" target="_self">PDF<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/umlimator/examples/types/sec-bowtie.json" target="_self">Model<span class="visually-hidden"> (Bow-Tie risk)</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-auth-flow">
+<a class="ex-still" href="./sec-auth-flow.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-auth-flow/auth-flow.png'" alt="An OIDC PKCE sequence flow across Browser, Web SPA, OIDC Provider and Orders API with numbered redirects, token exchange and bearer JWT calls" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-auth-flow.html">Auth protocol flow</a></h3>
+<p>OAuth2, OIDC and SAML authentication sequence flows with PKCE and token grants.</p>
+<ul class="ex-shows-short"><li>Distinct UserAgent, ClientApp, AuthServer and ResourceAPI lifeline heads</li><li>Dashed vertical lifeline stems with activation bars</li><li>Numbered AuthMessage, Redirect and TokenExchange protocol arrows</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-auth-flow.html#view=auth-flow" target="_self">Auth / OAuth2 / OIDC protocol flow</a></p>
+<div class="ex-links"><a href="./sec-auth-flow.html">Open<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/umlimator/examples/types/sec-auth-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/umlimator/examples/types/sec-auth-flow.json" target="_self">Model<span class="visually-hidden"> (Auth protocol flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-rel-event-tree">
+<a class="ex-still" href="./rel-event-tree.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/rel-event-tree/event-tree.png'" alt="An event tree starting at Pipe Leak and branching across Gas Detector and ESD Valve safety barriers to Safe Shutdown, Contained Release and Unmitigated Vapor Cloud outcomes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./rel-event-tree.html">Event tree (ETA)</a></h3>
+<p>Horizontal binary event tree analysis across safety barriers to outcomes.</p>
+<ul class="ex-shows-short"><li>InitiatingEvent on the left with annual occurrence frequency</li><li>Binary Success (upper green) and Failure (lower rose) safety barrier branches</li><li>Outcome stadium leaves labeled with severity and path probability</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/rel-event-tree.html#view=event-tree" target="_self">Event tree analysis (ETA)</a></p>
+<div class="ex-links"><a href="./rel-event-tree.html">Open<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/umlimator/examples/types/rel-event-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/umlimator/examples/types/rel-event-tree.json" target="_self">Model<span class="visually-hidden"> (Event tree (ETA))</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-privacy-flow">
+<a class="ex-still" href="./sec-privacy-flow.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-privacy-flow/privacy-flow.png'" alt="A GDPR PII data flow from EU Customer into an EU-Central residency boundary holding Consent Gate, Checkout Service, PII Scrubber and Encrypted PII Vault" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-privacy-flow.html">Privacy &amp; PII flow</a></h3>
+<p>GDPR privacy and PII data flows with residency zones, consent and anonymization.</p>
+<ul class="ex-shows-short"><li>Wavy ResidencyZone boundary tagged with region and retention window</li><li>DataSubject, ConsentGate, Processor, Anonymizer and PIIVault shapes</li><li>PIIFlow edges carrying GDPR lawfulBasis and AnonymizedFlow output</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-privacy-flow.html#view=privacy-flow" target="_self">Privacy &amp; PII data flow / GDPR</a></p>
+<div class="ex-links"><a href="./sec-privacy-flow.html">Open<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/umlimator/examples/types/sec-privacy-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/umlimator/examples/types/sec-privacy-flow.json" target="_self">Model<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-sec-compliance-map">
+<a class="ex-still" href="./sec-compliance-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sec-compliance-map/compliance-map.png'" alt="A compliance crosswalk mapping SOC 2 CC6.1 and ISO/IEC 27001 A.8.2 into SSO + Hardware MFA verified by IdP MFA Policy Export evidence" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sec-compliance-map.html">Compliance crosswalk</a></h3>
+<p>Compliance framework control crosswalks bridging standards and audit evidence.</p>
+<ul class="ex-shows-short"><li>Framework boundary frames enclosing SOC 2 and ISO 27001 controls</li><li>NormalizedControl card with verified audit status and owner</li><li>Folded-corner Evidence artifact linked via Evidences edge</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sec-compliance-map.html#view=compliance-map" target="_self">Compliance control crosswalk</a></p>
+<div class="ex-links"><a href="./sec-compliance-map.html">Open<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/umlimator/examples/types/sec-compliance-map.pdf" target="_self">PDF<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/umlimator/examples/types/sec-compliance-map.json" target="_self">Model<span class="visually-hidden"> (Compliance crosswalk)</span></a></div>
 </article>
 </div>
 
@@ -400,6 +688,54 @@ Conceptual & logical Crow's Foot ER models (`er`), physical SQL DDL schemas (`da
 <ul class="ex-shows-short"><li>BoundedContext box containing classic Event Storming sticky roles</li><li>Causal flow from Actor -&gt; Command -&gt; Aggregate -&gt; DomainEvent -&gt; Policy -&gt; Command</li><li>Color-coded semantic stickies using var(--um-*) skin tokens</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/data-event-storming.html#view=event-storming" target="_self">Billing event storming</a></p>
 <div class="ex-links"><a href="./data-event-storming.html">Open<span class="visually-hidden"> (Event storming)</span></a><a href="/umlimator/examples/types/data-event-storming.pdf" target="_self">PDF<span class="visually-hidden"> (Event storming)</span></a><a href="/umlimator/examples/types/data-event-storming.json" target="_self">Model<span class="visually-hidden"> (Event storming)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-dimensional">
+<a class="ex-still" href="./data-dimensional.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-dimensional/dimensional.png'" alt="A dimensional star and snowflake schema centered on fact_sales joined to dim_date, dim_customer, dim_product, and normalized dim_category outrigger" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-dimensional.html">Dimensional star &amp; snowflake</a></h3>
+<p>Warehouse Fact, Dimension, Outrigger, and Bridge schemas with crow's-foot joins.</p>
+<ul class="ex-shows-short"><li>Central FactTable with grain tag, foreign keys, and quantitative measure rows</li><li>Conformed DimensionTable and snowflake OutriggerTable cards with SCD metadata</li><li>Crow's-foot FactJoin and dashed SnowflakeJoin connectors</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-dimensional.html#view=dimensional" target="_self">Retail star &amp; snowflake schema</a></p>
+<div class="ex-links"><a href="./data-dimensional.html">Open<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/umlimator/examples/types/data-dimensional.pdf" target="_self">PDF<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/umlimator/examples/types/data-dimensional.json" target="_self">Model<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-lineage">
+<a class="ex-still" href="./data-lineage.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-lineage/lineage.png'" alt="A column-level data lineage graph with curved column-to-column splines connecting raw_orders through stg_orders dbt transform into mart_daily_revenue and Net Revenue KPI" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-lineage.html">Column-level data lineage</a></h3>
+<p>Upstream sources, SQL/dbt transforms, targets, and column-to-column curved splines.</p>
+<ul class="ex-shows-short"><li>Source, TransformJob, Target, and MetricAsset cards with column port dots</li><li>Curved cubic-Bezier column-to-column lineage splines between mapped columns</li><li>Interactive upstream-to-downstream column trace motion controls</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-lineage.html#view=lineage" target="_self">Column-level revenue lineage</a></p>
+<div class="ex-links"><a href="./data-lineage.html">Open<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/umlimator/examples/types/data-lineage.pdf" target="_self">PDF<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/umlimator/examples/types/data-lineage.json" target="_self">Model<span class="visually-hidden"> (Column-level data lineage)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-ontology">
+<a class="ex-still" href="./data-ontology.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-ontology/ontology.png'" alt="An RDF and OWL ontology connecting Agent, Customer, Order, PaidOrder restriction, individual ada_lovelace, and xsd:string datatype" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-ontology.html">RDF / OWL ontology</a></h3>
+<p>Semantic knowledge graphs with owl:Class ovals, restrictions, and RDF predicates.</p>
+<ul class="ex-shows-short"><li>owl:Class stadium nodes with IRI prefix tags and owl:Restriction cardinality badges</li><li>Hollow-triangle rdfs:subClassOf inheritance and labeled ObjectProperty predicates</li><li>Dashed rdf:type and DatatypeProperty connections to literal ranges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-ontology.html#view=ontology" target="_self">Commerce OWL ontology</a></p>
+<div class="ex-links"><a href="./data-ontology.html">Open<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/umlimator/examples/types/data-ontology.pdf" target="_self">PDF<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/umlimator/examples/types/data-ontology.json" target="_self">Model<span class="visually-hidden"> (RDF / OWL ontology)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-chen-er">
+<a class="ex-still" href="./data-chen-er.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-chen-er/chen-er.png'" alt="A classic Chen ER diagram with STUDENT, COURSE, double-border weak entity SECTION, ENROLLS_IN and HAS_SECTION diamonds, and key-underlined attribute ovals" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-chen-er.html">Classic Chen ER</a></h3>
+<p>Chen entity-relationship diagrams with weak entities, diamonds, and attribute ovals.</p>
+<ul class="ex-shows-short"><li>Single-border strong Entities and double-border WeakEntity rectangles</li><li>Single and identifying double-border Relationship diamonds with 1/N/M cardinalities</li><li>Key-underlined, double-ring multivalued, and dashed derived Attribute ovals</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-chen-er.html#view=chen-er" target="_self">University Chen ER diagram</a></p>
+<div class="ex-links"><a href="./data-chen-er.html">Open<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/umlimator/examples/types/data-chen-er.pdf" target="_self">PDF<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/umlimator/examples/types/data-chen-er.json" target="_self">Model<span class="visually-hidden"> (Classic Chen ER)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-vault">
+<a class="ex-still" href="./data-vault.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-vault/vault.png'" alt="A Data Vault 2.0 ensemble joining H-badged hub_customer and hub_product into L-badged lnk_order_item with S-badged temporal sat_customer_profile" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-vault.html">Data Vault 2.0</a></h3>
+<p>Hub, Link, Satellite, PIT, and Bridge ensemble models with hash and temporal keys.</p>
+<ul class="ex-shows-short"><li>Color-coded H (Hub), L (Link), and S (Satellite) stereotype badges</li><li>Hash key (HK) and temporal load_dts (TS) member rows</li><li>One-to-many HubLink crow's-foot joins and dashed SatelliteOf attachments</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-vault.html#view=vault" target="_self">Data Vault 2.0 ensemble</a></p>
+<div class="ex-links"><a href="./data-vault.html">Open<span class="visually-hidden"> (Data Vault 2.0)</span></a><a href="/umlimator/examples/types/data-vault.pdf" target="_self">PDF<span class="visually-hidden"> (Data Vault 2.0)</span></a><a href="/umlimator/examples/types/data-vault.json" target="_self">Model<span class="visually-hidden"> (Data Vault 2.0)</span></a></div>
+</article>
+<article class="ex-card" id="type-data-query-plan">
+<a class="ex-still" href="./data-query-plan.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/data-query-plan/query-plan.png'" alt="A physical SQL query plan DAG with proportional cost bars from SeqScan orders and IndexScan idx_cust_tier through HashJoin and GroupAggregate to Limit 10" loading="lazy" width="640" height="320"></a>
+<h3><a href="./data-query-plan.html">SQL query execution plan</a></h3>
+<p>Physical execution DAGs for scans, joins, aggregates, and proportional operator cost bars.</p>
+<ul class="ex-shows-short"><li>Physical operator cards (SeqScan, IndexScan, HashJoin, Aggregate, Limit)</li><li>Proportional cost meter bars highlighting bottleneck operators</li><li>Estimated row-count TupleFlow edges and interactive trace controls</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/data-query-plan.html#view=query-plan" target="_self">Physical SQL query plan</a></p>
+<div class="ex-links"><a href="./data-query-plan.html">Open<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/umlimator/examples/types/data-query-plan.pdf" target="_self">PDF<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/umlimator/examples/types/data-query-plan.json" target="_self">Model<span class="visually-hidden"> (SQL query execution plan)</span></a></div>
 </article>
 </div>
 
@@ -471,6 +807,62 @@ BPMN 2.0.2 processes, flowcharts, cross-functional swimlanes, service blueprints
 <ul class="ex-shows-short"><li>Ordered columns with WIP limit enforcement (2/3)</li><li>Cards showing priority, assignee, story points and blocked reason</li><li>Related link connecting sprint tasks</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/ops-kanban.html#view=kanban" target="_self">Sprint board</a></p>
 <div class="ex-links"><a href="./ops-kanban.html">Open<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.pdf" target="_self">PDF<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.json" target="_self">Model<span class="visually-hidden"> (Kanban)</span></a></div>
+</article>
+<article class="ex-card" id="type-lean-vsm">
+<a class="ex-still" href="./lean-vsm.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/lean-vsm/vsm.png'" alt="A Rother &amp; Shook Lean Value Stream Map showing Stamping and Weld &amp; Coat data boxes, Raw Coils and WIP Buffer inventory triangles, EDI info flows, and bottom VA/NVA sawtooth timeline ladder" loading="lazy" width="640" height="320"></a>
+<h3><a href="./lean-vsm.html">Lean Value Stream Map</a></h3>
+<p>Rother &amp; Shook VSM with C/T &amp; C/O data boxes, inventory triangles, and VA/NVA ladder.</p>
+<ul class="ex-shows-short"><li>Process boxes with attached C/T, C/O, uptime, and operator count Data Boxes</li><li>Inventory triangles with NVA wait days and sawtooth Supplier/Customer roofs</li><li>Bottom sawtooth Lead-Time vs Value-Added timeline ladder with VA% summary</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/lean-vsm.html#view=vsm" target="_self">Current-state Value Stream Map</a></p>
+<div class="ex-links"><a href="./lean-vsm.html">Open<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/umlimator/examples/types/lean-vsm.pdf" target="_self">PDF<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/umlimator/examples/types/lean-vsm.json" target="_self">Model<span class="visually-hidden"> (Lean Value Stream Map)</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-dmn">
+<a class="ex-still" href="./proc-dmn.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-dmn/dmn.png'" alt="A loan underwriting DMN Decision Requirements Diagram above a First-hit (F) Decision Table grid with Credit Score and Debt-to-Income columns" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-dmn.html">DMN decision &amp; table</a></h3>
+<p>DMN Decision Requirements Diagrams paired with Hit-Policy decision table grids.</p>
+<ul class="ex-shows-short"><li>DRD nodes for Decision, InputData, BusinessKnowledgeModel, and KnowledgeSource</li><li>Information, Knowledge, and Authority requirement connectors</li><li>Integrated bottom Hit-Policy Decision Table grid with numbered rule rows</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-dmn.html#view=dmn" target="_self">Loan underwriting DRD &amp; table</a></p>
+<div class="ex-links"><a href="./proc-dmn.html">Open<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/umlimator/examples/types/proc-dmn.pdf" target="_self">PDF<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/umlimator/examples/types/proc-dmn.json" target="_self">Model<span class="visually-hidden"> (DMN decision &amp; table)</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-petri-net">
+<a class="ex-still" href="./proc-petri-net.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-petri-net/petri-net.png'" alt="A Petri net with marked circular Places showing discrete token dots, Hold Flag inhibitor arc, solid Allocate Stock transition bar, and Dispatch timed transition" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-petri-net.html">Petri net</a></h3>
+<p>Bipartite Place/Transition nets with discrete token dots, timed bars, and inhibitor arcs.</p>
+<ul class="ex-shows-short"><li>Circular Places rendering discrete token dots and double-ring SinkPlace</li><li>Thick solid Transition bars and hollow-accented TimedTransition nodes</li><li>Bipartite validation and hollow-circle InhibitorArc markers</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-petri-net.html#view=petri-net" target="_self">Order fulfillment Petri net</a></p>
+<div class="ex-links"><a href="./proc-petri-net.html">Open<span class="visually-hidden"> (Petri net)</span></a><a href="/umlimator/examples/types/proc-petri-net.pdf" target="_self">PDF<span class="visually-hidden"> (Petri net)</span></a><a href="/umlimator/examples/types/proc-petri-net.json" target="_self">Model<span class="visually-hidden"> (Petri net)</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-sipoc">
+<a class="ex-still" href="./proc-sipoc.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-sipoc/sipoc.png'" alt="A five-column Six Sigma SIPOC diagram across Supplier, Input, Process, Output, and Customer columns for incident triage" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-sipoc.html">Six Sigma SIPOC</a></h3>
+<p>Synchronized 5-column Supplier-Input-Process-Output-Customer process scope diagrams.</p>
+<ul class="ex-shows-short"><li>Five synchronized vertical S-I-P-O-C columns with chevron header banners</li><li>Stage cards carrying CTQ specification and SLA subtitles</li><li>Cross-column handoff flows validated for forward SIPOC progression</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-sipoc.html#view=sipoc" target="_self">Incident triage SIPOC</a></p>
+<div class="ex-links"><a href="./proc-sipoc.html">Open<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/umlimator/examples/types/proc-sipoc.pdf" target="_self">PDF<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/umlimator/examples/types/proc-sipoc.json" target="_self">Model<span class="visually-hidden"> (Six Sigma SIPOC)</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-cmmn">
+<a class="ex-still" href="./proc-cmmn.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-cmmn/cmmn.png'" alt="A CMMN Claim Adjudication Case folder frame containing Docs Uploaded event listener, Verify Coverage, Adjuster Review, discretionary Fraud Investigation, and Claim Settled milestone" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-cmmn.html">Case management (CMMN)</a></h3>
+<p>CMMN CasePlanModel folder frames, stages, discretionary tasks, and entry/exit sentries.</p>
+<ul class="ex-shows-short"><li>CasePlanModel folder-tab container holding tasks, listeners, and milestones</li><li>Hollow EntrySentry and filled ExitSentry diamond criteria markers</li><li>Dashed Discretionary task border and connector styling</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-cmmn.html#view=cmmn" target="_self">Insurance claim CMMN model</a></p>
+<div class="ex-links"><a href="./proc-cmmn.html">Open<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/umlimator/examples/types/proc-cmmn.pdf" target="_self">PDF<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/umlimator/examples/types/proc-cmmn.json" target="_self">Model<span class="visually-hidden"> (Case management (CMMN))</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-epc">
+<a class="ex-still" href="./proc-epc.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-epc/epc.png'" alt="An Event-Driven Process Chain alternating hexagonal Events and stadium Functions through a circular XOR connector with Accounts Payable org unit" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-epc.html">Event-Driven Process Chain</a></h3>
+<p>Alternating hexagonal Events, stadium Functions, and circular AND/OR/XOR connectors.</p>
+<ul class="ex-shows-short"><li>Elongated hexagonal Event triggers and rounded stadium Function nodes</li><li>Circular logical connector nodes displaying AND, OR, and XOR operators</li><li>Alternating control-flow validation and dashed OrgUnit association</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-epc.html#view=epc" target="_self">Invoice processing EPC chain</a></p>
+<div class="ex-links"><a href="./proc-epc.html">Open<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/umlimator/examples/types/proc-epc.pdf" target="_self">PDF<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/umlimator/examples/types/proc-epc.json" target="_self">Model<span class="visually-hidden"> (Event-Driven Process Chain)</span></a></div>
+</article>
+<article class="ex-card" id="type-proc-idef0">
+<a class="ex-still" href="./proc-idef0.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/proc-idef0/idef0.png'" alt="An IDEF0 functional diagram stepping diagonally across A1 Machine Housing and A2 Inspect &amp; Certify with strict Left Input, Top Control, Bottom Mechanism, and Right Output arrows" loading="lazy" width="640" height="320"></a>
+<h3><a href="./proc-idef0.html">IDEF0 (ICOM)</a></h3>
+<p>Stepped diagonal A-node Function boxes with strict 4-side Input/Control/Output/Mechanism routing.</p>
+<ul class="ex-shows-short"><li>Stepped diagonal Function boxes numbered A1 and A2</li><li>Strict 4-side ICOM routing: Left Input, Top Control, Bottom Mechanism, Right Output</li><li>IDEF0 node-number and ICOM side completeness validation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/proc-idef0.html#view=idef0" target="_self">CNC machining IDEF0 ICOM</a></p>
+<div class="ex-links"><a href="./proc-idef0.html">Open<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/umlimator/examples/types/proc-idef0.pdf" target="_self">PDF<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/umlimator/examples/types/proc-idef0.json" target="_self">Model<span class="visually-hidden"> (IDEF0 (ICOM))</span></a></div>
 </article>
 </div>
 
@@ -559,6 +951,158 @@ Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall, unit-grid,
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-polar.html#view=polar" target="_self">Readiness polar chart</a></p>
 <div class="ex-links"><a href="./strat-polar.html">Open<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.pdf" target="_self">PDF<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.json" target="_self">Model<span class="visually-hidden"> (Polar lollipop)</span></a></div>
 </article>
+<article class="ex-card" id="type-ai-eval-chart">
+<a class="ex-still" href="./ai-eval-chart.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ai-eval-chart/eval-chart.png'" alt="An LLM evaluation benchmark matrix comparing Model Alpha and Model Beta on SWE-bench, GPQA Diamond and MATH-500 with confidence whiskers" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ai-eval-chart.html">LLM eval matrix</a></h3>
+<p>Models by benchmarks evaluation matrices with confidence whiskers and top-score markers.</p>
+<ul class="ex-shows-short"><li>Models by benchmarks grid with proportional score bars and pass@1 tags</li><li>Inline 95% confidence interval whiskers across score bars</li><li>Star badges highlighting the leading model on each benchmark</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ai-eval-chart.html#view=eval-chart" target="_self">Frontier LLM benchmark evaluation matrix</a></p>
+<div class="ex-links"><a href="./ai-eval-chart.html">Open<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/umlimator/examples/types/ai-eval-chart.pdf" target="_self">PDF<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/umlimator/examples/types/ai-eval-chart.json" target="_self">Model<span class="visually-hidden"> (LLM eval matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-donut">
+<a class="ex-still" href="./chart-donut.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-donut/donut.png'" alt="A donut chart breaking down $100k monthly cloud spend across Compute (48%), Object Storage (24%), Egress &amp; CDN (16%), and Observability (12%)" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-donut.html">Donut &amp; gauge</a></h3>
+<p>Donut, pie, and semi-circle gauge charts.</p>
+<ul class="ex-shows-short"><li>Proportional arcSlice ring slices starting at 12 o'clock</li><li>Center KPI total readout inside the donut hole</li><li>Leader lines linking each slice to its percentage callout card</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-donut.html#view=donut" target="_self">Cloud spend breakdown</a></p>
+<div class="ex-links"><a href="./chart-donut.html">Open<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/umlimator/examples/types/chart-donut.pdf" target="_self">PDF<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/umlimator/examples/types/chart-donut.json" target="_self">Model<span class="visually-hidden"> (Donut &amp; gauge)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-boxplot">
+<a class="ex-still" href="./chart-boxplot.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-boxplot/boxplot.png'" alt="A boxplot and violin distribution chart comparing API latency in milliseconds across Auth API, Search, Checkout, and Edge Cache" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-boxplot.html">Boxplot &amp; violin</a></h3>
+<p>Box-and-whisker and violin KDE distribution plots.</p>
+<ul class="ex-shows-short"><li>Min-max whiskers, Q1-Q3 IQR box and Q2 median bar per service</li><li>Optional symmetric violin KDE density envelope behind boxes</li><li>Plotted outlier dots beyond whisker fences on a shared axis</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-boxplot.html#view=boxplot" target="_self">API latency (ms)</a></p>
+<div class="ex-links"><a href="./chart-boxplot.html">Open<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/umlimator/examples/types/chart-boxplot.pdf" target="_self">PDF<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/umlimator/examples/types/chart-boxplot.json" target="_self">Model<span class="visually-hidden"> (Boxplot &amp; violin)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-pareto">
+<a class="ex-still" href="./chart-pareto.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-pareto/pareto.png'" alt="A Pareto chart ranking incident root causes with sorted frequency bars, cumulative percentage curve, and 80% cutoff line" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-pareto.html">Pareto chart</a></h3>
+<p>Sorted frequency bars paired with cumulative percentage curve.</p>
+<ul class="ex-shows-short"><li>Descending frequency bars distinguishing vital-few drivers</li><li>Dual-axis cumulative percentage polyline from 0% to 100%</li><li>Dashed 80% Pareto threshold guide line across the plot</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-pareto.html#view=pareto" target="_self">Incident root causes</a></p>
+<div class="ex-links"><a href="./chart-pareto.html">Open<span class="visually-hidden"> (Pareto chart)</span></a><a href="/umlimator/examples/types/chart-pareto.pdf" target="_self">PDF<span class="visually-hidden"> (Pareto chart)</span></a><a href="/umlimator/examples/types/chart-pareto.json" target="_self">Model<span class="visually-hidden"> (Pareto chart)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-sunburst">
+<a class="ex-still" href="./chart-sunburst.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-sunburst/sunburst.png'" alt="A hierarchical radial sunburst chart breaking down ARR across Americas and EMEA regions and their customer segments" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-sunburst.html">Sunburst</a></h3>
+<p>Hierarchical radial sunburst ring charts.</p>
+<ul class="ex-shows-short"><li>Concentric arcSlice rings radiating from root regions outward</li><li>Parent-to-child angular proportion preservation</li><li>Depth-tagged sector callout cards aligned beside the ring</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-sunburst.html#view=sunburst" target="_self">ARR by region and segment</a></p>
+<div class="ex-links"><a href="./chart-sunburst.html">Open<span class="visually-hidden"> (Sunburst)</span></a><a href="/umlimator/examples/types/chart-sunburst.pdf" target="_self">PDF<span class="visually-hidden"> (Sunburst)</span></a><a href="/umlimator/examples/types/chart-sunburst.json" target="_self">Model<span class="visually-hidden"> (Sunburst)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-chord">
+<a class="ex-still" href="./chart-chord.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-chord/chord.png'" alt="A circular chord flow diagram showing inter-region replication traffic ribbons between US-East, EU-West, AP-South, and US-West" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-chord.html">Chord flow</a></h3>
+<p>Circular chord diagrams for bilateral flows.</p>
+<ul class="ex-shows-short"><li>Outer perimeter arcSlice segments scaled by total entity flow</li><li>Cubic-Bezier weighted interior chord ribbons linking pairs</li><li>Non-overlapping entity callout cards with leader ticks</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-chord.html#view=chord" target="_self">Inter-region replication traffic</a></p>
+<div class="ex-links"><a href="./chart-chord.html">Open<span class="visually-hidden"> (Chord flow)</span></a><a href="/umlimator/examples/types/chart-chord.pdf" target="_self">PDF<span class="visually-hidden"> (Chord flow)</span></a><a href="/umlimator/examples/types/chart-chord.json" target="_self">Model<span class="visually-hidden"> (Chord flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-bullet">
+<a class="ex-still" href="./chart-bullet.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-bullet/bullet.png'" alt="A Stephen Few bullet KPI gauge scorecard showing Net ARR, Net Retention, Availability, and CSAT against targets and qualitative bands" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-bullet.html">Bullet gauge</a></h3>
+<p>Stephen Few bullet KPI gauges with qualitative bands.</p>
+<ul class="ex-shows-short"><li>Three-tier qualitative background bands (Poor, Satisfactory, Good)</li><li>Thick actual performance bar anchored at zero baseline</li><li>Perpendicular target tick marker and before/after compare mode</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-bullet.html#view=bullet" target="_self">Executive KPI scorecard</a></p>
+<div class="ex-links"><a href="./chart-bullet.html">Open<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/umlimator/examples/types/chart-bullet.pdf" target="_self">PDF<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/umlimator/examples/types/chart-bullet.json" target="_self">Model<span class="visually-hidden"> (Bullet gauge)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-slope">
+<a class="ex-still" href="./chart-slope.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-slope/slope.png'" alt="A two-point slope graph comparing 2025 vs 2026 authentication method adoption across SSO Login, Passkey MFA, API Keys, and Basic Auth" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-slope.html">Slope graph</a></h3>
+<p>Two-point before-vs-after slope comparison graphs.</p>
+<ul class="ex-shows-short"><li>Left and right vertical period axes with labeled baselines</li><li>Polarity-colored slope segments indicating gain vs decline</li><li>De-overlapped endpoint delta badges on the right axis</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-slope.html#view=slope" target="_self">Auth method adoption (2025 vs 2026)</a></p>
+<div class="ex-links"><a href="./chart-slope.html">Open<span class="visually-hidden"> (Slope graph)</span></a><a href="/umlimator/examples/types/chart-slope.pdf" target="_self">PDF<span class="visually-hidden"> (Slope graph)</span></a><a href="/umlimator/examples/types/chart-slope.json" target="_self">Model<span class="visually-hidden"> (Slope graph)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-bump">
+<a class="ex-still" href="./chart-bump.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-bump/bump.png'" alt="A multi-period rank bump chart tracking TypeScript, Python, Go, and Rust rankings from Q1 to Q4" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-bump.html">Bump chart</a></h3>
+<p>Multi-period rank trajectory bump charts.</p>
+<ul class="ex-shows-short"><li>Period column grid lines from Q1 to Q4 with #1 rank at top</li><li>Smooth cubic-Bezier S-curve rank trajectory ribbons</li><li>Numbered circular rank markers and final rank badges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-bump.html#view=bump" target="_self">Language ranking across quarters</a></p>
+<div class="ex-links"><a href="./chart-bump.html">Open<span class="visually-hidden"> (Bump chart)</span></a><a href="/umlimator/examples/types/chart-bump.pdf" target="_self">PDF<span class="visually-hidden"> (Bump chart)</span></a><a href="/umlimator/examples/types/chart-bump.json" target="_self">Model<span class="visually-hidden"> (Bump chart)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-dumbbell">
+<a class="ex-still" href="./chart-dumbbell.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-dumbbell/dumbbell.png'" alt="A dumbbell range comparison chart showing onboarding duration shifts across Enterprise, Mid-Market, Self-Serve, and Partner tiers" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-dumbbell.html">Dumbbell range</a></h3>
+<p>Dumbbell dot range and delta comparison charts.</p>
+<ul class="ex-shows-short"><li>Hollow start baseline dot and filled end dot per category</li><li>Polarity-colored gap connector bar joining start and end</li><li>Direct numeric delta readout aligned at row end</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-dumbbell.html#view=dumbbell" target="_self">Onboarding duration (days)</a></p>
+<div class="ex-links"><a href="./chart-dumbbell.html">Open<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/umlimator/examples/types/chart-dumbbell.pdf" target="_self">PDF<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/umlimator/examples/types/chart-dumbbell.json" target="_self">Model<span class="visually-hidden"> (Dumbbell range)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-ridgeline">
+<a class="ex-still" href="./chart-ridgeline.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-ridgeline/ridgeline.png'" alt="A ridgeline density chart comparing Q1 Baseline through Q4 Steady State latency distributions with overlapping filled curves" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-ridgeline.html">Ridgeline plot</a></h3>
+<p>Staggered overlapping density curves comparing distributions across cohorts or periods.</p>
+<ul class="ex-shows-short"><li>Staggered overlapping filled density ridges from Q1 Baseline to Q4 Steady State</li><li>Peak crest accent stroke and peak marker dot on each ridge curve</li><li>Percentage domain grid lines and baseline reference ticks</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-ridgeline.html#view=ridgeline" target="_self">Latency shift ridgeline</a></p>
+<div class="ex-links"><a href="./chart-ridgeline.html">Open<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/umlimator/examples/types/chart-ridgeline.pdf" target="_self">PDF<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/umlimator/examples/types/chart-ridgeline.json" target="_self">Model<span class="visually-hidden"> (Ridgeline plot)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-upset">
+<a class="ex-still" href="./chart-upset.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-upset/upset.png'" alt="An UpSet set-intersection matrix pairing horizontal set bars for SSO, Audit, API, and RBAC with top intersection bars and connected membership dots" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-upset.html">UpSet intersection matrix</a></h3>
+<p>Set-membership dot matrix paired with marginal set-size and intersection-cardinality bars.</p>
+<ul class="ex-shows-short"><li>Left horizontal set-size bars for SSO Auth, Audit Log, GraphQL API, and RBAC Policy</li><li>Top vertical cardinality bars for each multi-set intersection</li><li>Connected membership dots linking active sets in the bottom matrix</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-upset.html#view=upset" target="_self">Enterprise feature overlaps</a></p>
+<div class="ex-links"><a href="./chart-upset.html">Open<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/umlimator/examples/types/chart-upset.pdf" target="_self">PDF<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/umlimator/examples/types/chart-upset.json" target="_self">Model<span class="visually-hidden"> (UpSet intersection matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-calendar">
+<a class="ex-still" href="./chart-calendar.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-calendar/calendar.png'" alt="A calendar heatmap grid across January and February weekdays shaded by deployment frequency" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-calendar.html">Calendar heatmap</a></h3>
+<p>Seven-row weekday by week-column calendar grid shaded by quantized daily intensity.</p>
+<ul class="ex-shows-short"><li>Month headers (Jan, Feb) and Sun-Sat weekday gutter labels</li><li>Quantized day cells shaded by deployment count</li><li>Peak activity marker dots on high-frequency release days</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-calendar.html#view=calendar" target="_self">Release cadence heatmap</a></p>
+<div class="ex-links"><a href="./chart-calendar.html">Open<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/umlimator/examples/types/chart-calendar.pdf" target="_self">PDF<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/umlimator/examples/types/chart-calendar.json" target="_self">Model<span class="visually-hidden"> (Calendar heatmap)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-candlestick">
+<a class="ex-still" href="./chart-candlestick.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-candlestick/candlestick.png'" alt="A six-session OHLC candlestick chart showing bullish and bearish candles, wicks, volume bars, and a moving-average line" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-candlestick.html">Candlestick chart</a></h3>
+<p>Financial OHLC candlestick chart with high/low wicks, bull/bear bodies, volume bars, and moving average.</p>
+<ul class="ex-shows-short"><li>Bullish green and bearish rose Open-Close candle bodies</li><li>High-Low vertical wicks and price reference gridlines</li><li>Bottom session volume bars and dashed moving-average trend curve</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-candlestick.html#view=candlestick" target="_self">Market OHLC price action</a></p>
+<div class="ex-links"><a href="./chart-candlestick.html">Open<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/umlimator/examples/types/chart-candlestick.pdf" target="_self">PDF<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/umlimator/examples/types/chart-candlestick.json" target="_self">Model<span class="visually-hidden"> (Candlestick chart)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-parallel">
+<a class="ex-still" href="./chart-parallel.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-parallel/parallel.png'" alt="A parallel coordinates plot tracing Edge, Balanced, and Batch tiers across Throughput, P99 Latency, Memory, and Cost axes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-parallel.html">Parallel coordinates</a></h3>
+<p>Multi-variate parallel vertical dimension axes crossed by series trajectories.</p>
+<ul class="ex-shows-short"><li>Vertical scaled axes for Throughput, P99 Latency, Memory, and Cost</li><li>Polyline trajectories connecting each tier's dimension values</li><li>Right-hand series legend cards with highlighted Edge Tier path</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-parallel.html#view=parallel" target="_self">Compute tier trade-offs</a></p>
+<div class="ex-links"><a href="./chart-parallel.html">Open<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/umlimator/examples/types/chart-parallel.pdf" target="_self">PDF<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/umlimator/examples/types/chart-parallel.json" target="_self">Model<span class="visually-hidden"> (Parallel coordinates)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-marimekko">
+<a class="ex-still" href="./chart-marimekko.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-marimekko/marimekko.png'" alt="A Marimekko mosaic chart sizing North America, Europe, and APAC column widths and Enterprise vs Mid-Market segment heights by revenue" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-marimekko.html">Marimekko mosaic</a></h3>
+<p>Two-dimensional mosaic chart where column width and segment height encode proportional totals.</p>
+<ul class="ex-shows-short"><li>Variable-width columns proportional to North America, Europe, and APAC totals</li><li>Variable-height stacked segment tiles with percentage and value readouts</li><li>Column percentage headers along the top mosaic edge</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-marimekko.html#view=marimekko" target="_self">Revenue mix by region</a></p>
+<div class="ex-links"><a href="./chart-marimekko.html">Open<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/umlimator/examples/types/chart-marimekko.pdf" target="_self">PDF<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/umlimator/examples/types/chart-marimekko.json" target="_self">Model<span class="visually-hidden"> (Marimekko mosaic)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-alluvial">
+<a class="ex-still" href="./chart-alluvial.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-alluvial/alluvial.png'" alt="An alluvial cohort flow chart joining Acquisition, Activation, and Retention stages with proportional tapered ribbons" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-alluvial.html">Alluvial flow</a></h3>
+<p>Multi-stage cohort flow columns joined by smoothly tapered width-preserving ribbon bands.</p>
+<ul class="ex-shows-short"><li>Three sequential stage columns (Stage 1 to Stage 3) with proportional bar heights</li><li>Smoothly tapered cubic-Bezier ribbons preserving cohort flow quantities</li><li>Inline flow magnitude labels on wider cohort bands</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-alluvial.html#view=alluvial" target="_self">Cohort lifecycle alluvial</a></p>
+<div class="ex-links"><a href="./chart-alluvial.html">Open<span class="visually-hidden"> (Alluvial flow)</span></a><a href="/umlimator/examples/types/chart-alluvial.pdf" target="_self">PDF<span class="visually-hidden"> (Alluvial flow)</span></a><a href="/umlimator/examples/types/chart-alluvial.json" target="_self">Model<span class="visually-hidden"> (Alluvial flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-forest">
+<a class="ex-still" href="./chart-forest.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-forest/forest.png'" alt="A meta-analysis forest plot showing four studies with weight-scaled squares, 95% CI whiskers, null line, and a pooled summary diamond" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-forest.html">Forest plot</a></h3>
+<p>Meta-analysis forest plot with study confidence whiskers, weight-scaled squares, null line, and pooled diamond.</p>
+<ul class="ex-shows-short"><li>Study table labels and formatted effect [CI] readouts</li><li>Weight-scaled study effect squares with horizontal 95% CI whiskers</li><li>Vertical dashed null reference line and bottom pooled summary diamond</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-forest.html#view=forest" target="_self">Treatment effect synthesis</a></p>
+<div class="ex-links"><a href="./chart-forest.html">Open<span class="visually-hidden"> (Forest plot)</span></a><a href="/umlimator/examples/types/chart-forest.pdf" target="_self">PDF<span class="visually-hidden"> (Forest plot)</span></a><a href="/umlimator/examples/types/chart-forest.json" target="_self">Model<span class="visually-hidden"> (Forest plot)</span></a></div>
+</article>
+<article class="ex-card" id="type-chart-hexmap">
+<a class="ex-still" href="./chart-hexmap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/chart-hexmap/hexmap.png'" alt="A hexbin tile grid map of eight global POP regions arranged on axial coordinates and shaded by traffic tier" loading="lazy" width="640" height="320"></a>
+<h3><a href="./chart-hexmap.html">Hexbin tile map</a></h3>
+<p>Tessellated axial (q, r) hexagonal tile grid colored by metric intensity tier.</p>
+<ul class="ex-shows-short"><li>Tessellated regular hexagons positioned by axial (q, r) coordinates</li><li>Region code and metric value labels inside each hex tile</li><li>Tiered accent borders and fills from baseline to hotspot traffic</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/chart-hexmap.html#view=hexmap" target="_self">Global POP traffic hexmap</a></p>
+<div class="ex-links"><a href="./chart-hexmap.html">Open<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/umlimator/examples/types/chart-hexmap.pdf" target="_self">PDF<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/umlimator/examples/types/chart-hexmap.json" target="_self">Model<span class="visually-hidden"> (Hexbin tile map)</span></a></div>
+</article>
 </div>
 
 ## Strategy, Product & Frameworks {#strategy-product-frameworks}
@@ -630,6 +1174,94 @@ Wardley maps, 2x2 quadrants, user journeys, user story maps, causal loops, Venn 
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-funnel.html#view=funnel" target="_self">Bookshop checkout funnel</a></p>
 <div class="ex-links"><a href="./strat-funnel.html">Open<span class="visually-hidden"> (Conversion funnel)</span></a><a href="/umlimator/examples/types/strat-funnel.pdf" target="_self">PDF<span class="visually-hidden"> (Conversion funnel)</span></a><a href="/umlimator/examples/types/strat-funnel.json" target="_self">Model<span class="visually-hidden"> (Conversion funnel)</span></a></div>
 </article>
+<article class="ex-card" id="type-strat-canvas">
+<a class="ex-still" href="./strat-canvas.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-canvas/canvas.png'" alt="SaaS subscription Business Model Canvas with 9 blocks and color-coded sticky notes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-canvas.html">Business / Lean Canvas</a></h3>
+<p>Asymmetric 9-block Business Model and Lean Canvas boards with sticky notes.</p>
+<ul class="ex-shows-short"><li>Canonical 9-block asymmetric BMC/Lean grid layout</li><li>Color-coded sticky notes placed inside each canvas block</li><li>Distinct Cost Structure and Revenue Streams bottom bands</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-canvas.html#view=canvas" target="_self">SaaS Business Model Canvas</a></p>
+<div class="ex-links"><a href="./strat-canvas.html">Open<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/umlimator/examples/types/strat-canvas.pdf" target="_self">PDF<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/umlimator/examples/types/strat-canvas.json" target="_self">Model<span class="visually-hidden"> (Business / Lean Canvas)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-driver-tree">
+<a class="ex-still" href="./strat-driver-tree.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-driver-tree/driver-tree.png'" alt="Net Revenue Retention KPI driver tree decomposing Net ARR through arithmetic operator nodes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-driver-tree.html">KPI driver tree</a></h3>
+<p>Arithmetic KPI and metric decomposition trees with baseline and target deltas.</p>
+<ul class="ex-shows-short"><li>Chamfered root KPI card with value and delta badge</li><li>Arithmetic operator junctions (+, x) linking parent drivers to leaf levers</li><li>Balanced horizontal decomposition from Net ARR to leaf metrics</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-driver-tree.html#view=driver-tree" target="_self">ARR KPI Driver Tree</a></p>
+<div class="ex-links"><a href="./strat-driver-tree.html">Open<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/umlimator/examples/types/strat-driver-tree.pdf" target="_self">PDF<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/umlimator/examples/types/strat-driver-tree.json" target="_self">Model<span class="visually-hidden"> (KPI driver tree)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-roadmap">
+<a class="ex-still" href="./strat-roadmap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-roadmap/roadmap.png'" alt="Platform Now, Next and Later roadmap across Core Engine and Collaboration swimlanes" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-roadmap.html">Product roadmap</a></h3>
+<p>Now / Next / Later theme swimlane roadmaps with cross-horizon dependencies.</p>
+<ul class="ex-shows-short"><li>Now, Next and Later horizon columns with theme swimlanes</li><li>Rounded initiative pills and GA milestone diamond marker</li><li>Dashed red-yarn dependency edges between initiatives</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-roadmap.html#view=roadmap" target="_self">Now / Next / Later Product Roadmap</a></p>
+<div class="ex-links"><a href="./strat-roadmap.html">Open<span class="visually-hidden"> (Product roadmap)</span></a><a href="/umlimator/examples/types/strat-roadmap.pdf" target="_self">PDF<span class="visually-hidden"> (Product roadmap)</span></a><a href="/umlimator/examples/types/strat-roadmap.json" target="_self">Model<span class="visually-hidden"> (Product roadmap)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-vpc">
+<a class="ex-still" href="./strat-vpc.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-vpc/vpc.png'" alt="Developer platform Value Proposition Canvas pairing Value Map square with Customer Profile circle" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-vpc.html">Value Proposition Canvas</a></h3>
+<p>Osterwalder Value Map square paired with circular Customer Profile and fit bridge.</p>
+<ul class="ex-shows-short"><li>Left square Value Map partitioned into Products, Gain Creators and Pain Relievers</li><li>Right circular Customer Profile partitioned into Jobs, Gains and Pains</li><li>Center FIT bridge linking matching value creators and customer needs</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-vpc.html#view=vpc" target="_self">Value Proposition Canvas</a></p>
+<div class="ex-links"><a href="./strat-vpc.html">Open<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/umlimator/examples/types/strat-vpc.pdf" target="_self">PDF<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/umlimator/examples/types/strat-vpc.json" target="_self">Model<span class="visually-hidden"> (Value Proposition Canvas)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-matrix-2x2">
+<a class="ex-still" href="./strat-matrix-2x2.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-matrix-2x2/matrix-2x2.png'" alt="3x3 GE-McKinsey strategy portfolio matrix with initiatives and modernization move arrow" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-matrix-2x2.html">N x M strategy matrix</a></h3>
+<p>Configurable N x M strategic portfolio matrices such as GE-McKinsey and Effort/Impact.</p>
+<ul class="ex-shows-short"><li>Configurable 3x3 grid with custom column and row labels</li><li>Sticky items stacked cleanly inside target priority cells</li><li>Strategic Move arrow from Batch ETL toward AI Copilot</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-matrix-2x2.html#view=matrix-2x2" target="_self">3x3 Strategy Matrix</a></p>
+<div class="ex-links"><a href="./strat-matrix-2x2.html">Open<span class="visually-hidden"> (N x M strategy matrix)</span></a><a href="/umlimator/examples/types/strat-matrix-2x2.pdf" target="_self">PDF<span class="visually-hidden"> (N x M strategy matrix)</span></a><a href="/umlimator/examples/types/strat-matrix-2x2.json" target="_self">Model<span class="visually-hidden"> (N x M strategy matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-five-forces">
+<a class="ex-still" href="./strat-five-forces.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-five-forces/five-forces.png'" alt="Porter's Five Forces diagram showing four competitive pressures converging on Industry Rivalry" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-five-forces.html">Porter's Five Forces</a></h3>
+<p>Symmetrical N/S/W/E competitive force convergence around Industry Rivalry.</p>
+<ul class="ex-shows-short"><li>Central beveled octagon for Industry Rivalry</li><li>Four surrounding N/S/W/E competitive forces with 1..5 pressure bars</li><li>Inward pressure arrows labeled with competitive drivers</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-five-forces.html#view=five-forces" target="_self">Porter's Five Forces</a></p>
+<div class="ex-links"><a href="./strat-five-forces.html">Open<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/umlimator/examples/types/strat-five-forces.pdf" target="_self">PDF<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/umlimator/examples/types/strat-five-forces.json" target="_self">Model<span class="visually-hidden"> (Porter's Five Forces)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-empathy-map">
+<a class="ex-still" href="./strat-empathy-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-empathy-map/empathy-map.png'" alt="Staff Architect empathy map with central persona silhouette, four quadrants and Pains/Gains tray" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-empathy-map.html">Empathy map</a></h3>
+<p>Four-quadrant empathy maps around a central persona silhouette plus Pains and Gains.</p>
+<ul class="ex-shows-short"><li>Central persona actor silhouette at the quadrant intersection</li><li>Four radial Says, Thinks, Does and Feels quadrants holding sticky notes</li><li>Bottom split Pains and Gains tray highlighting user friction and outcomes</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-empathy-map.html#view=empathy-map" target="_self">Staff Architect Empathy Map</a></p>
+<div class="ex-links"><a href="./strat-empathy-map.html">Open<span class="visually-hidden"> (Empathy map)</span></a><a href="/umlimator/examples/types/strat-empathy-map.pdf" target="_self">PDF<span class="visually-hidden"> (Empathy map)</span></a><a href="/umlimator/examples/types/strat-empathy-map.json" target="_self">Model<span class="visually-hidden"> (Empathy map)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-double-diamond">
+<a class="ex-still" href="./strat-double-diamond.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-double-diamond/double-diamond.png'" alt="Checkout redesign Double Diamond diagram across Discover, Define, Develop and Deliver" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-double-diamond.html">Double Diamond</a></h3>
+<p>Design Thinking Double Diamond diverge-converge process diagrams.</p>
+<ul class="ex-shows-short"><li>Twin adjoining diamond polygons for problem space and solution space</li><li>Phase deliverable pills and diamond synthesis gates across all four quarters</li><li>Sequential Flow arrows from Discover through Deliver</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-double-diamond.html#view=double-diamond" target="_self">Design Thinking Double Diamond</a></p>
+<div class="ex-links"><a href="./strat-double-diamond.html">Open<span class="visually-hidden"> (Double Diamond)</span></a><a href="/umlimator/examples/types/strat-double-diamond.pdf" target="_self">PDF<span class="visually-hidden"> (Double Diamond)</span></a><a href="/umlimator/examples/types/strat-double-diamond.json" target="_self">Model<span class="visually-hidden"> (Double Diamond)</span></a></div>
+</article>
+<article class="ex-card" id="type-strat-feature-matrix">
+<a class="ex-still" href="./strat-feature-matrix.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/strat-feature-matrix/feature-matrix.png'" alt="Competitive feature comparison matrix with Harvey Ball capability badges" loading="lazy" width="640" height="320"></a>
+<h3><a href="./strat-feature-matrix.html">Feature matrix</a></h3>
+<p>Competitive feature comparison matrices with Harvey Ball support badges.</p>
+<ul class="ex-shows-short"><li>Highlighted Our Product column contrasted against competitor columns</li><li>Feature category rows with vector Full, Partial and None Harvey Ball badges</li><li>Interactive Before/After comparison toggle highlighting differentiators</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/strat-feature-matrix.html#view=feature-matrix" target="_self">Competitive Feature Comparison</a></p>
+<div class="ex-links"><a href="./strat-feature-matrix.html">Open<span class="visually-hidden"> (Feature matrix)</span></a><a href="/umlimator/examples/types/strat-feature-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (Feature matrix)</span></a><a href="/umlimator/examples/types/strat-feature-matrix.json" target="_self">Model<span class="visually-hidden"> (Feature matrix)</span></a></div>
+</article>
+<article class="ex-card" id="type-ux-wireframe">
+<a class="ex-still" href="./ux-wireframe.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ux-wireframe/wireframe.png'" alt="Low-fidelity UI wireframe screen flow for SaaS billing checkout and 3DS verification" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ux-wireframe.html">UI wireframe flow</a></h3>
+<p>Low-fidelity UI wireframe browser frames connected by user click transitions.</p>
+<ul class="ex-shows-short"><li>Browser window wireframe cards with URL bars and skeleton UI blocks</li><li>Highlighted CTA button hotspots inside each screen</li><li>Labeled click and redirect transition arrows between screens and modals</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ux-wireframe.html#view=wireframe" target="_self">Checkout Screen Flow</a></p>
+<div class="ex-links"><a href="./ux-wireframe.html">Open<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/umlimator/examples/types/ux-wireframe.pdf" target="_self">PDF<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/umlimator/examples/types/ux-wireframe.json" target="_self">Model<span class="visually-hidden"> (UI wireframe flow)</span></a></div>
+</article>
+<article class="ex-card" id="type-ux-sitemap">
+<a class="ex-still" href="./ux-sitemap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ux-sitemap/sitemap.png'" alt="Developer portal information architecture sitemap with URL slugs and auth lock badges" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ux-sitemap.html">IA sitemap</a></h3>
+<p>Hierarchical information architecture sitemaps with URL slugs and auth badges.</p>
+<ul class="ex-shows-short"><li>Layered N-ary IA tree rooted at Home with orthogonal branch elbows</li><li>URL slug badges on Home, Section, Page and Modal nodes</li><li>Auth lock glyphs marking protected Console and Billing routes</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ux-sitemap.html#view=sitemap" target="_self">Developer Portal Sitemap</a></p>
+<div class="ex-links"><a href="./ux-sitemap.html">Open<span class="visually-hidden"> (IA sitemap)</span></a><a href="/umlimator/examples/types/ux-sitemap.pdf" target="_self">PDF<span class="visually-hidden"> (IA sitemap)</span></a><a href="/umlimator/examples/types/ux-sitemap.json" target="_self">Model<span class="visually-hidden"> (IA sitemap)</span></a></div>
+</article>
 </div>
 
 ## Organization, Thinking & Editorial {#organization-thinking-editorial}
@@ -693,6 +1325,22 @@ Org charts, N-ary balanced trees, nested concentric scopes, mindmaps, editorial 
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-freeform.html#view=freeform" target="_self">Architecture whiteboard</a></p>
 <div class="ex-links"><a href="./ed-freeform.html">Open<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.pdf" target="_self">PDF<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.json" target="_self">Model<span class="visually-hidden"> (Freeform whiteboard)</span></a></div>
 </article>
+<article class="ex-card" id="type-ed-concept-map">
+<a class="ex-still" href="./ed-concept-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-concept-map/concept-map.png'" alt="Distributed consistency Novak concept map with linking phrases and cross-link proposition" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ed-concept-map.html">Novak concept map</a></h3>
+<p>Hierarchical Novak concept maps with labeled linking phrases and cross-links.</p>
+<ul class="ex-shows-short"><li>Double-ringed FocusQuestion capsule for the central concept</li><li>Solid hierarchical Proposition edges with explicit linking phrases</li><li>Dashed CrossLink edge connecting Network Partitions to Read Availability</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-concept-map.html#view=concept-map" target="_self">Distributed Consistency Concept Map</a></p>
+<div class="ex-links"><a href="./ed-concept-map.html">Open<span class="visually-hidden"> (Novak concept map)</span></a><a href="/umlimator/examples/types/ed-concept-map.pdf" target="_self">PDF<span class="visually-hidden"> (Novak concept map)</span></a><a href="/umlimator/examples/types/ed-concept-map.json" target="_self">Model<span class="visually-hidden"> (Novak concept map)</span></a></div>
+</article>
+<article class="ex-card" id="type-ed-argument-map">
+<a class="ex-still" href="./ed-argument-map.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ed-argument-map/argument-map.png'" alt="Toulmin argument map weighing supporting reasons, evidence, objections and rebuttals" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ed-argument-map.html">Toulmin argument map</a></h3>
+<p>Toulmin claim-evidence argument maps with supporting reasons and objections.</p>
+<ul class="ex-shows-short"><li>Chamfered CLAIM thesis card at the root of the reasoning tree</li><li>Solid green (+) Reason cards versus dashed rose (-) Objection and Rebuttal cards</li><li>Folded-document Evidence card citing the DORA deployment report</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ed-argument-map.html#view=argument-map" target="_self">Architecture Decision Argument Map</a></p>
+<div class="ex-links"><a href="./ed-argument-map.html">Open<span class="visually-hidden"> (Toulmin argument map)</span></a><a href="/umlimator/examples/types/ed-argument-map.pdf" target="_self">PDF<span class="visually-hidden"> (Toulmin argument map)</span></a><a href="/umlimator/examples/types/ed-argument-map.json" target="_self">Model<span class="visually-hidden"> (Toulmin argument map)</span></a></div>
+</article>
 </div>
 
 ## Code, Protocols & Hardware {#code-protocols-hardware}
@@ -717,6 +1365,62 @@ Software Code (git commit graphs, module dependency graphs) and Hardware & Proto
 <ul class="ex-shows-short"><li>Package and Module nodes grouped by architectural layer</li><li>Directed Imports edges with acyclic and fan-in checks</li><li>Top-down layering from app through engine to core</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/tech-dependency.html#view=dependency" target="_self">Module dependencies</a></p>
 <div class="ex-links"><a href="./tech-dependency.html">Open<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.pdf" target="_self">PDF<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.json" target="_self">Model<span class="visually-hidden"> (Dependency graph)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-automata">
+<a class="ex-still" href="./cs-automata.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-automata/automata.png'" alt="An even-zeroes binary DFA showing start state q0 with incoming start arrow, odd state q1, accepting state q2 with double ring, and epsilon transition" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-automata.html">Finite automata</a></h3>
+<p>Deterministic and non-deterministic finite automata (DFA/NFA/PDA/Turing) with accepting rings.</p>
+<ul class="ex-shows-short"><li>Incoming start arrow and double-ring accepting states</li><li>Circular state nodes with labeled symbol and epsilon transitions</li><li>Interactive input acceptance trace and state-transition motion</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-automata.html#view=automata" target="_self">Even-zeroes DFA</a></p>
+<div class="ex-links"><a href="./cs-automata.html">Open<span class="visually-hidden"> (Finite automata)</span></a><a href="/umlimator/examples/types/cs-automata.pdf" target="_self">PDF<span class="visually-hidden"> (Finite automata)</span></a><a href="/umlimator/examples/types/cs-automata.json" target="_self">Model<span class="visually-hidden"> (Finite automata)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-railroad">
+<a class="ex-still" href="./cs-railroad.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-railroad/railroad.png'" alt="A JSON array EBNF railroad syntax diagram with Start and End double-bars, stadium terminals '[', ',', ']', non-terminal value, and curved repeat loop" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-railroad.html">Railroad grammar</a></h3>
+<p>EBNF syntax railroad diagrams with stadium terminals, non-terminals, and curved turnouts.</p>
+<ul class="ex-shows-short"><li>Double-bar Start and End markers framing the grammar track</li><li>Stadium-shaped terminal pills and square non-terminal rule references</li><li>Smooth curved railroadTurn loop and branch rails</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-railroad.html#view=railroad" target="_self">JSON array grammar</a></p>
+<div class="ex-links"><a href="./cs-railroad.html">Open<span class="visually-hidden"> (Railroad grammar)</span></a><a href="/umlimator/examples/types/cs-railroad.pdf" target="_self">PDF<span class="visually-hidden"> (Railroad grammar)</span></a><a href="/umlimator/examples/types/cs-railroad.json" target="_self">Model<span class="visually-hidden"> (Railroad grammar)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-memory">
+<a class="ex-still" href="./cs-memory.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-memory/memory.png'" alt="A C struct stack frame and heap arena layout showing hex addresses 0x00..0x08, hatched 7-byte padding slot, and pointer dereferencing a 64-byte heap block" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-memory.html">Memory layout</a></h3>
+<p>Hex-addressed stack frames, struct alignment padding, and heap pointer layouts.</p>
+<ul class="ex-shows-short"><li>Hex address gutter and byte-span badges per field</li><li>Diagonally hatched padding slot showing struct alignment slack</li><li>Pointer edge connecting stack pointer field to heap allocation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-memory.html#view=memory" target="_self">Struct alignment &amp; heap pointer</a></p>
+<div class="ex-links"><a href="./cs-memory.html">Open<span class="visually-hidden"> (Memory layout)</span></a><a href="/umlimator/examples/types/cs-memory.pdf" target="_self">PDF<span class="visually-hidden"> (Memory layout)</span></a><a href="/umlimator/examples/types/cs-memory.json" target="_self">Model<span class="visually-hidden"> (Memory layout)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-data-struct">
+<a class="ex-still" href="./cs-data-struct.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-data-struct/data-struct.png'" alt="A singly-linked list of three split [val|next] nodes ending in a null-ground slash alongside a sorted B-tree root node [10|24|42]" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-data-struct.html">Data structures</a></h3>
+<p>Partitioned linked list, B-tree, trie, and heap node diagrams with null-ground slashes.</p>
+<ul class="ex-shows-short"><li>Split [val|next] list cells with pointer dots and null-ground slash</li><li>Multi-key partitioned B-tree node with child pointer slots</li><li>Ascending B-tree key order validation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-data-struct.html#view=data-struct" target="_self">Linked list and B-tree</a></p>
+<div class="ex-links"><a href="./cs-data-struct.html">Open<span class="visually-hidden"> (Data structures)</span></a><a href="/umlimator/examples/types/cs-data-struct.pdf" target="_self">PDF<span class="visually-hidden"> (Data structures)</span></a><a href="/umlimator/examples/types/cs-data-struct.json" target="_self">Model<span class="visually-hidden"> (Data structures)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-ast">
+<a class="ex-still" href="./cs-ast.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-ast/ast.png'" alt="A balanced Reingold-Tilford abstract syntax tree for total = qty * 2 with circular operator nodes and stadium identifier and literal leaves" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-ast.html">Abstract syntax tree</a></h3>
+<p>Balanced Reingold-Tilford abstract syntax trees with operator circles and source spans.</p>
+<ul class="ex-shows-short"><li>Circular operator nodes (=, *) and rounded identifier/literal leaves</li><li>Balanced Reingold-Tilford tree spacing with source span tags</li><li>Acyclic syntax tree validation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-ast.html#view=ast" target="_self">total = qty * 2 AST</a></p>
+<div class="ex-links"><a href="./cs-ast.html">Open<span class="visually-hidden"> (Abstract syntax tree)</span></a><a href="/umlimator/examples/types/cs-ast.pdf" target="_self">PDF<span class="visually-hidden"> (Abstract syntax tree)</span></a><a href="/umlimator/examples/types/cs-ast.json" target="_self">Model<span class="visually-hidden"> (Abstract syntax tree)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-kmap">
+<a class="ex-still" href="./cs-kmap.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-kmap/kmap.png'" alt="A 3-variable Gray-coded Karnaugh map with 00, 01, 11, 10 headers, minterm cells m0..m7, and a dashed prime implicant loop for F = C" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-kmap.html">Karnaugh map</a></h3>
+<p>Gray-coded 2/3/4-variable Karnaugh map grids with dashed prime implicant loops.</p>
+<ul class="ex-shows-short"><li>Gray-coded column headers (00, 01, 11, 10) and variable diagonal</li><li>Truth cells labeled with minterm indices and 0/1/X values</li><li>Dashed prime implicant loop enclosing covered minterms</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-kmap.html#view=kmap" target="_self">3-var Gray-coded K-map</a></p>
+<div class="ex-links"><a href="./cs-kmap.html">Open<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/umlimator/examples/types/cs-kmap.pdf" target="_self">PDF<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/umlimator/examples/types/cs-kmap.json" target="_self">Model<span class="visually-hidden"> (Karnaugh map)</span></a></div>
+</article>
+<article class="ex-card" id="type-cs-statechart">
+<a class="ex-still" href="./cs-statechart.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/cs-statechart/statechart.png'" alt="A Harel statechart for Active Session split by dashed orthogonal Transport and Heartbeat regions containing a shallow history (H) circle and entry/do actions" loading="lazy" width="640" height="320"></a>
+<h3><a href="./cs-statechart.html">Harel statechart</a></h3>
+<p>Hierarchical statecharts with dashed orthogonal parallel regions and (H)/(H*) history circles.</p>
+<ul class="ex-shows-short"><li>Nested superstate enclosing dashed orthogonal parallel regions</li><li>Shallow history (H), initial, and final pseudostates</li><li>State entry and do activity compartments</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/cs-statechart.html#view=statechart" target="_self">Parallel regions &amp; history</a></p>
+<div class="ex-links"><a href="./cs-statechart.html">Open<span class="visually-hidden"> (Harel statechart)</span></a><a href="/umlimator/examples/types/cs-statechart.pdf" target="_self">PDF<span class="visually-hidden"> (Harel statechart)</span></a><a href="/umlimator/examples/types/cs-statechart.json" target="_self">Model<span class="visually-hidden"> (Harel statechart)</span></a></div>
 </article>
 </div>
 
@@ -746,6 +1450,46 @@ Software Code (git commit graphs, module dependency graphs) and Hardware & Proto
 <ul class="ex-shows-short"><li>Pin-indexed connector blocks and multi-core cable</li><li>Validated pin-to-pin Wire links with color labels</li><li>24AWG gauge and connector gender metadata</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/tech-wireviz.html#view=wireviz" target="_self">USB harness pinout</a></p>
 <div class="ex-links"><a href="./tech-wireviz.html">Open<span class="visually-hidden"> (WireViz harness)</span></a><a href="/umlimator/examples/types/tech-wireviz.pdf" target="_self">PDF<span class="visually-hidden"> (WireViz harness)</span></a><a href="/umlimator/examples/types/tech-wireviz.json" target="_self">Model<span class="visually-hidden"> (WireViz harness)</span></a></div>
+</article>
+<article class="ex-card" id="type-hw-logic-gates">
+<a class="ex-still" href="./hw-logic-gates.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/hw-logic-gates/logic-gates.png'" alt="A digital logic circuit combining DATA_A and VALID_B inputs through ANSI AND, INV, and OR gates and a D flip-flop with clock triangle to OUT_Q" loading="lazy" width="640" height="320"></a>
+<h3><a href="./hw-logic-gates.html">Digital logic circuit</a></h3>
+<p>IEEE/ANSI logic gate schematics with flip-flop clock triangles and logic level indicators.</p>
+<ul class="ex-shows-short"><li>IEEE/ANSI gate geometry for AND, OR, and NOT gates</li><li>D flip-flop block with D, Q, Q' pins and clock triangle</li><li>Binary logic level badges (0/1) on inputs and gates</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/hw-logic-gates.html#view=logic-gates" target="_self">Gated D flip-flop circuit</a></p>
+<div class="ex-links"><a href="./hw-logic-gates.html">Open<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/umlimator/examples/types/hw-logic-gates.pdf" target="_self">PDF<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/umlimator/examples/types/hw-logic-gates.json" target="_self">Model<span class="visually-hidden"> (Digital logic circuit)</span></a></div>
+</article>
+<article class="ex-card" id="type-hw-schematic">
+<a class="ex-still" href="./hw-schematic.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/hw-schematic/schematic.png'" alt="An electronic circuit schematic showing a 5V VCC rail, zigzag resistor R1 (1kOhm), capacitor C1 (100nF), diode D1, and 3-bar GND reference" loading="lazy" width="640" height="320"></a>
+<h3><a href="./hw-schematic.html">Electronic schematic</a></h3>
+<p>Electronic circuit schematics with zigzag resistors, capacitors, inductors, diodes, and VCC/GND rails.</p>
+<ul class="ex-shows-short"><li>IEEE zigzag resistor, parallel-plate capacitor, and diode symbols</li><li>VCC power rail and 3-bar GND ground reference symbols</li><li>Component value labels (1kOhm, 100nF) on passive parts</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/hw-schematic.html#view=schematic" target="_self">RC filter &amp; LED schematic</a></p>
+<div class="ex-links"><a href="./hw-schematic.html">Open<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/umlimator/examples/types/hw-schematic.pdf" target="_self">PDF<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/umlimator/examples/types/hw-schematic.json" target="_self">Model<span class="visually-hidden"> (Electronic schematic)</span></a></div>
+</article>
+<article class="ex-card" id="type-ind-pid">
+<a class="ex-still" href="./ind-pid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ind-pid/pid.png'" alt="An ISA-5.1 piping and instrumentation diagram connecting Feed Tank TK-100, Pump P-101, Flow Controller FIC-202, Control Valve FV-202, and Preheater E-105" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ind-pid.html">P&amp;ID (ISA-5.1)</a></h3>
+<p>Process piping and instrumentation diagrams with vessels, pumps, valves, and ISA loop bubbles.</p>
+<ul class="ex-shows-short"><li>ISA-5.1 vessel, pump, valve, and heat-exchanger symbols</li><li>Solid process pipes and dashed 4-20mA / 3-15psi instrument signal lines</li><li>Fault simulation highlighting alarm instrumentation and valve</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ind-pid.html#view=pid" target="_self">ISA-5.1 flow control P&amp;ID</a></p>
+<div class="ex-links"><a href="./ind-pid.html">Open<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/umlimator/examples/types/ind-pid.pdf" target="_self">PDF<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/umlimator/examples/types/ind-pid.json" target="_self">Model<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a></div>
+</article>
+<article class="ex-card" id="type-ind-ladder">
+<a class="ex-still" href="./ind-ladder.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ind-ladder/ladder.png'" alt="A two-rung PLC ladder logic diagram between L1 and L2 power rails with NO contact START, NC contact E_STOP, TON warmup timer, and MOTOR/READY_LED coils" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ind-ladder.html">PLC ladder logic</a></h3>
+<p>Vertical L1/L2 power rails with horizontal rungs of NO/NC contacts, timers, and output coils.</p>
+<ul class="ex-shows-short"><li>L1 and L2 vertical power rails framing horizontal logic rungs</li><li>NO -| |-, NC -|/|-, TON timer block, and output coil -( )- symbols</li><li>PLC I/O addresses (I0.0, I0.1, T4:0, Q0.0, Q0.1)</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ind-ladder.html#view=ladder" target="_self">Start/stop latch &amp; timer</a></p>
+<div class="ex-links"><a href="./ind-ladder.html">Open<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/umlimator/examples/types/ind-ladder.pdf" target="_self">PDF<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/umlimator/examples/types/ind-ladder.json" target="_self">Model<span class="visually-hidden"> (PLC ladder logic)</span></a></div>
+</article>
+<article class="ex-card" id="type-ind-fluid">
+<a class="ex-still" href="./ind-fluid.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/ind-fluid/fluid.png'" alt="An ISO 1219 hydraulic clamp circuit connecting Oil Tank, 160-bar Pump, Relief Valve, 4/2 Solenoid Spool Valve, and Clamp Cylinder actuator" loading="lazy" width="640" height="320"></a>
+<h3><a href="./ind-fluid.html">Fluid power circuit</a></h3>
+<p>ISO 1219 hydraulic and pneumatic circuits with spool valves, cylinders, pumps, and relief valves.</p>
+<ul class="ex-shows-short"><li>ISO 1219 4/2 directional spool valve and piston cylinder symbols</li><li>Supply lines, pilot lines, pump source, and oil tank reservoir</li><li>Fault simulation highlighting pressure relief path</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/ind-fluid.html#view=fluid" target="_self">ISO 1219 hydraulic clamp</a></p>
+<div class="ex-links"><a href="./ind-fluid.html">Open<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/umlimator/examples/types/ind-fluid.pdf" target="_self">PDF<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/umlimator/examples/types/ind-fluid.json" target="_self">Model<span class="visually-hidden"> (Fluid power circuit)</span></a></div>
 </article>
 </div>
 
@@ -777,5 +1521,53 @@ SBGN biological pathways, axonometric isometric stacks and exploded subsystem vi
 <ul class="ex-shows-short"><li>Assembly and Part slabs spaced by numeric explosion offset</li><li>ExplodeAxis alignment lines and Fastener callout</li><li>Ordered subsystem separation along the assembly axis</li></ul>
 <p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-exploded.html#view=exploded" target="_self">Exploded motor assembly</a></p>
 <div class="ex-links"><a href="./sci-exploded.html">Open<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.pdf" target="_self">PDF<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.json" target="_self">Model<span class="visually-hidden"> (Exploded view)</span></a></div>
+</article>
+<article class="ex-card" id="type-sci-network-graph">
+<a class="ex-still" href="./sci-network-graph.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sci-network-graph/network-graph.png'" alt="Weighted protein interaction network graph with Signaling Hub and Metabolic Module clusters, centrality rings and weighted edges" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sci-network-graph.html">Network graph</a></h3>
+<p>Weighted community network graphs with degree/centrality-scaled nodes and hulls.</p>
+<ul class="ex-shows-short"><li>Community hulls grouping Signaling Hub and Metabolic Module nodes</li><li>Degree and centrality-scaled circular nodes with outer percentage arcs</li><li>Weighted directed edges highlighting shortest-path signaling bridges</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-network-graph.html#view=network-graph" target="_self">Weighted PPI network</a></p>
+<div class="ex-links"><a href="./sci-network-graph.html">Open<span class="visually-hidden"> (Network graph)</span></a><a href="/umlimator/examples/types/sci-network-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Network graph)</span></a><a href="/umlimator/examples/types/sci-network-graph.json" target="_self">Model<span class="visually-hidden"> (Network graph)</span></a></div>
+</article>
+<article class="ex-card" id="type-sci-phylo">
+<a class="ex-still" href="./sci-phylo.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sci-phylo/phylo.png'" alt="Primate phylogenetic cladogram showing internal clade nodes with bootstrap percentages, orthogonal branches and evolutionary scale bar" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sci-phylo.html">Phylogenetic tree</a></h3>
+<p>Evolutionary cladograms with branch lengths, bootstrap values and scale bars.</p>
+<ul class="ex-shows-short"><li>Internal Clade divergence nodes displaying bootstrap support values</li><li>Orthogonal evolutionary branches scaled by branchLength</li><li>Bottom substitution scale bar and terminal Taxon species pills</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-phylo.html#view=phylo" target="_self">Primate evolutionary tree</a></p>
+<div class="ex-links"><a href="./sci-phylo.html">Open<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/umlimator/examples/types/sci-phylo.pdf" target="_self">PDF<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/umlimator/examples/types/sci-phylo.json" target="_self">Model<span class="visually-hidden"> (Phylogenetic tree)</span></a></div>
+</article>
+<article class="ex-card" id="type-math-markov">
+<a class="ex-still" href="./math-markov.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/math-markov/markov.png'" alt="Three-state weather Markov chain with Sunny, Cloudy and Rainy circular states, transition probabilities, self-loops and stationary distribution bars" loading="lazy" width="640" height="320"></a>
+<h3><a href="./math-markov.html">Markov chain</a></h3>
+<p>Discrete Markov chain transition graphs with self-loops and stationary distributions.</p>
+<ul class="ex-shows-short"><li>Circular MarkovState vertices with initial marker and steady-state arc rings</li><li>Bowed bidirectional transition arcs and self-loops with probability labels</li><li>Stationary distribution bar panel and interactive trace simulation</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/math-markov.html#view=markov" target="_self">3-state weather Markov chain</a></p>
+<div class="ex-links"><a href="./math-markov.html">Open<span class="visually-hidden"> (Markov chain)</span></a><a href="/umlimator/examples/types/math-markov.pdf" target="_self">PDF<span class="visually-hidden"> (Markov chain)</span></a><a href="/umlimator/examples/types/math-markov.json" target="_self">Model<span class="visually-hidden"> (Markov chain)</span></a></div>
+</article>
+<article class="ex-card" id="type-sci-chem">
+<a class="ex-still" href="./sci-chem.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sci-chem/chem.png'" alt="Suzuki-Miyaura cross-coupling chemical reaction flow with skeletal ring structures, stoichiometry badges, Pd catalyst conditions and 92% yield pill" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sci-chem.html">Chemical reaction</a></h3>
+<p>Chemical synthesis pathways with skeletal rings, catalyst conditions and yield pills.</p>
+<ul class="ex-shows-short"><li>Self-contained skeletal benzene, furan and cyclohexane ring SVG geometry</li><li>Stoichiometry badges and chemical formulas on reactants and product</li><li>Reaction arrow annotated with catalyst, temperature, solvent and yield pill</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-chem.html#view=chem" target="_self">Suzuki cross-coupling pathway</a></p>
+<div class="ex-links"><a href="./sci-chem.html">Open<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/umlimator/examples/types/sci-chem.pdf" target="_self">PDF<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/umlimator/examples/types/sci-chem.json" target="_self">Model<span class="visually-hidden"> (Chemical reaction)</span></a></div>
+</article>
+<article class="ex-card" id="type-sci-math-plot">
+<a class="ex-still" href="./sci-math-plot.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sci-math-plot/math-plot.png'" alt="Cartesian mathematical coordinate plot showing sine and Gaussian curves, shaded integral, rotational vector field arrows and marked root and maximum points" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sci-math-plot.html">Math plot</a></h3>
+<p>Cartesian mathematical plots with analytical curves, shaded integrals and vector fields.</p>
+<ul class="ex-shows-short"><li>Cartesian X/Y axes with gridlines and numeric domain tick marks</li><li>Analytical f(x) and g(x) curves with shaded definite integral region</li><li>Rotational vector field arrows and marked root/extremum PlotPoint nodes</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-math-plot.html#view=math-plot" target="_self">Analytical curves &amp; vector field</a></p>
+<div class="ex-links"><a href="./sci-math-plot.html">Open<span class="visually-hidden"> (Math plot)</span></a><a href="/umlimator/examples/types/sci-math-plot.pdf" target="_self">PDF<span class="visually-hidden"> (Math plot)</span></a><a href="/umlimator/examples/types/sci-math-plot.json" target="_self">Model<span class="visually-hidden"> (Math plot)</span></a></div>
+</article>
+<article class="ex-card" id="type-sci-genogram">
+<a class="ex-still" href="./sci-genogram.html" tabindex="-1" aria-hidden="true"><img :src="'/umlimator/examples/types/stills/sci-genogram/genogram.png'" alt="Three-generation clinical family genogram showing square male, circle female, triangle pregnancy, deceased strike, divorce bar, condition quadrants and proband arrow" loading="lazy" width="640" height="320"></a>
+<h3><a href="./sci-genogram.html">Family genogram</a></h3>
+<p>Clinical family genograms with sex symbols, condition quadrants, deceased strikes and union bars.</p>
+<ul class="ex-shows-short"><li>Standard Square male, Circle female and Triangle pregnancy symbols with ages</li><li>Deceased diagonal strike, quadrant condition fills and proband index arrow</li><li>Horizontal marriage and double-slash divorce bars with orthogonal parent-child drops</li></ul>
+<p class="ex-views">Opens on <a href="/umlimator/examples/types/sci-genogram.html#view=genogram" target="_self">Clinical pedigree genogram</a></p>
+<div class="ex-links"><a href="./sci-genogram.html">Open<span class="visually-hidden"> (Family genogram)</span></a><a href="/umlimator/examples/types/sci-genogram.pdf" target="_self">PDF<span class="visually-hidden"> (Family genogram)</span></a><a href="/umlimator/examples/types/sci-genogram.json" target="_self">Model<span class="visually-hidden"> (Family genogram)</span></a></div>
 </article>
 </div>
