@@ -246,6 +246,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Package plugin archive for direct Claude upload
+        env:
+          V: ${{ needs.publish.outputs.version }}
+        run: |
+          python3 -I - "plugins/umlimator" "$RUNNER_TEMP/umlimator-v${V}.plugin" "$RUNNER_TEMP/umlimator-v${V}-plugin.zip" <<'PY'
+          import os, sys, zipfile
+          root, plugin_out, zip_out = sys.argv[1], sys.argv[2], sys.argv[3]
+          entries = []
+          for dirpath, dirnames, filenames in os.walk(root):
+              dirnames[:] = sorted(d for d in dirnames if d not in {".DS_Store", "__pycache__", "node_modules"})
+              for fname in sorted(filenames):
+                  if fname in {".DS_Store"}:
+                      continue
+                  full = os.path.join(dirpath, fname)
+                  rel = os.path.relpath(full, root).replace(os.sep, "/")
+                  entries.append((full, rel))
+          entries.sort(key=lambda x: x[1])
+          assert any(rel == ".claude-plugin/plugin.json" for _, rel in entries), "missing .claude-plugin/plugin.json at archive root"
+          for out_path in (plugin_out, zip_out):
+              with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                  for full, rel in entries:
+                      zf.write(full, rel)
+          print(f"Packaged {len(entries)} files into {plugin_out} and {zip_out}")
+          PY
+
       - name: Create GitHub Release from RELEASE_NOTES.md
         env:
           GH_TOKEN: ${{ github.token }}
@@ -267,8 +292,13 @@ jobs:
           PY
           pre=""
           if [ "$NPM_TAG" != "latest" ]; then pre="--prerelease"; fi
+          plugin_asset="$RUNNER_TEMP/umlimator-v${V}.plugin"
+          zip_asset="$RUNNER_TEMP/umlimator-v${V}-plugin.zip"
           if ! gh release view "v$V" > /dev/null 2>&1; then
-            gh release create "v$V" --verify-tag $pre --title "$(cat title.txt)" --notes-file notes.md
+            gh release create "v$V" --verify-tag $pre --title "$(cat title.txt)" --notes-file notes.md \
+              "$plugin_asset" "$zip_asset"
+          else
+            gh release upload "v$V" "$plugin_asset" "$zip_asset" --clobber
           fi
 
   update-floating-tag:
