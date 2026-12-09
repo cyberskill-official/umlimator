@@ -1,6 +1,6 @@
 # Conformance: the payment clearing & fund flow diagram
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/fin`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/fin`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"fin.fund-flow"` is a payment clearing and fund flow diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/fin` (or loaded on demand via `loadDiagramPack('fin.fund-flow')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/fin-fund-flow.json`](../../../examples/types/fin-fund-flow.json).
 

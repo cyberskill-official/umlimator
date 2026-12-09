@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator-backstage",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "description": "Spotify Backstage IDP plugin providing EntityUmlimatorCard and UmlimatorCatalogProcessor for catalog-info.yaml.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
   ],
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
-    "@cyberskill/umlimator": ">=2026.12.1"
+    "@cyberskill/umlimator": ">=2026.12.2"
   },
   "peerDependenciesMeta": {
     "react": { "optional": true },

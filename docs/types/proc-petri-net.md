@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/proc-petri-net.md -->
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"proc.petri-net"` is a **Place/Transition Petri Net** (circular Places displaying discrete token dots, double-ring Sink Places, thick solid Transition bars, Timed Transitions, directed weighted Arcs, and hollow-circle Inhibitor Arcs). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/proc-petri-net.json`](../../examples/types/proc-petri-net.json).
 

@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/lean-vsm.md -->
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"lean.vsm"` is a **Rother & Shook Lean Value Stream Map** (sawtooth Supplier/Customer factory profiles, Process boxes with attached `C/T`, `C/O`, and `Uptime` Data Boxes, Inventory triangles, Production Control, Push/Pull/Electronic info flows, and a bottom sawtooth Lead-Time vs Value-Added timeline ladder). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/lean-vsm.json`](../../examples/types/lean-vsm.json).
 

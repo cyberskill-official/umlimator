@@ -2,7 +2,7 @@
   "name": "umlimator-vscode",
   "displayName": "Umlimator Architecture & Diagrams",
   "description": "Interactive offline Umlimator diagram editor, diagnostics, click-to-source navigation, and MCP bridge for VS Code.",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "publisher": "cyberskill",
   "license": "MIT",
   "type": "module",

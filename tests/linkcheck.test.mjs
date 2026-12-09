@@ -29,7 +29,8 @@ async function serve(site) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname;
     seen.push(req.url);
-    const [status, type, body] = site[path] || [404, 'text/html', 'not found'];
+    const entry = typeof site === 'function' ? site(path, seen) : site[path];
+    const [status, type, body] = entry || [404, 'text/html', 'not found'];
     res.writeHead(status, { 'content-type': type });
     res.end(body);
   });
@@ -39,7 +40,7 @@ async function serve(site) {
 
 async function check(url, env = {}) {
   try {
-    const r = await promisify(execFile)(process.execPath, [tool, url], { env: { ...process.env, LINKCHECK_TRIES: '1', LINKCHECK_WAIT_MS: '0', ...env } });
+    const r = await promisify(execFile)(process.execPath, [tool, url], { env: { ...process.env, LINKCHECK_TRIES: '1', LINKCHECK_WAIT_MS: '0', LINKCHECK_RETRY_MS: '0', ...env } });
     return { code: 0, out: r.stdout };
   } catch (e) { return { code: e.code, out: e.stdout + e.stderr }; }
 }
@@ -107,6 +108,27 @@ test('linkcheck: a root that never answers 200 fails, after its tries, saying wh
     assert.match(r.out, /try 1 of 2/);
     assert.match(r.out, /::error::linkcheck: http:\S+\/umlimator\/ answered 404/);
   } finally { s.close(); }
+});
+
+test('linkcheck: transient 503 answers retry and pass when recovered, while persistent 503 fails', async () => {
+  let appHits = 0;
+  const sTransient = await serve((path) => {
+    if (path === '/umlimator/assets/app.js' && ++appHits === 1) return [503, 'text/plain', 'busy'];
+    return SITE[path];
+  });
+  try {
+    const r = await check(sTransient.url);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /0 broken/);
+    assert.equal(appHits, 2);
+  } finally { sTransient.close(); }
+
+  const sPersistent = await serve({ ...SITE, '/umlimator/assets/app.js': [503, 'text/plain', 'still busy'] });
+  try {
+    const r = await check(sPersistent.url);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.out, /assets\/app\.js \(503\)/);
+  } finally { sPersistent.close(); }
 });
 
 test('linkcheck: no URL is a usage error', async () => {

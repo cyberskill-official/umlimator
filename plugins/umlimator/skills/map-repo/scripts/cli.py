@@ -23,7 +23,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-REF, SHA = "2026.12.1-468ae25", "468ae25056bd6fed5d0cd88356740f92e07c2d44"   # the version and commit this skill runs (v2026.12.1)
+REF, SHA = "2026.12.2-95b2006", "95b20068252c1944999baa29a789089e590efed2"   # the version and commit this skill runs (v2026.12.2)
 ref = os.environ.get("UMLIMATOR_REF", REF)
 sha = os.environ.get("UMLIMATOR_SHA", SHA if ref == REF else "")
 cache = Path(os.environ.get("UMLIMATOR_CLI_CACHE") or Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "umlimator" / "cli")

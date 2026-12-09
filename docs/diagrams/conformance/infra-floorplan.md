@@ -1,6 +1,6 @@
 # Conformance: the facility & datacenter floorplan
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/cloudext`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/cloudext`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"infra.floorplan"` is a facility and data center floorplan diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/cloudext` (or loaded on demand via `loadDiagramPack('infra.floorplan')`); `lib/umlimator.js` draws it as plain cards with a warning. The example is [`examples/types/infra-floorplan.json`](../../../examples/types/infra-floorplan.json).
 

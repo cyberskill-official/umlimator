@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "description": "Embeddable, layered architecture maps: layout, orthogonal routing and an interactive canvas in one ES module.",
   "keywords": ["architecture", "diagram", "c4", "map", "svg", "layout", "orthogonal-routing", "drill-down"],
   "homepage": "https://cyberskill-official.github.io/umlimator/",
