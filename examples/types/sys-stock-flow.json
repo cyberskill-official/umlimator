@@ -1,0 +1,118 @@
+{
+ "schemaVersion": 2,
+ "title": "System Dynamics Inventory & Demand Stock-Flow",
+ "root": "stock-flow",
+ "nodes": [
+  {
+   "id": "src",
+   "type": "sys.SourceSink",
+   "label": "Raw Supply"
+  },
+  {
+   "id": "inflow",
+   "type": "sys.FlowValve",
+   "label": "Production Rate",
+   "props": {
+    "rate": "120/wk"
+   }
+  },
+  {
+   "id": "inv",
+   "type": "sys.Stock",
+   "label": "Finished Inventory",
+   "props": {
+    "initial": "500",
+    "unit": "units",
+    "level": 0.62
+   }
+  },
+  {
+   "id": "outflow",
+   "type": "sys.FlowValve",
+   "label": "Shipment Rate",
+   "props": {
+    "rate": "110/wk"
+   }
+  },
+  {
+   "id": "sink",
+   "type": "sys.SourceSink",
+   "label": "Customer Demand"
+  },
+  {
+   "id": "gap",
+   "type": "sys.Auxiliary",
+   "label": "Inventory Gap",
+   "props": {
+    "rate": "Target - Inv"
+   }
+  },
+  {
+   "id": "loop",
+   "type": "sys.LoopMarker",
+   "label": "Balancing Loop",
+   "props": {
+    "polarity": "B1"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "sys.MaterialFlow",
+   "from": "src",
+   "to": "inflow"
+  },
+  {
+   "id": "f2",
+   "type": "sys.MaterialFlow",
+   "from": "inflow",
+   "to": "inv"
+  },
+  {
+   "id": "f3",
+   "type": "sys.MaterialFlow",
+   "from": "inv",
+   "to": "outflow"
+  },
+  {
+   "id": "f4",
+   "type": "sys.MaterialFlow",
+   "from": "outflow",
+   "to": "sink"
+  },
+  {
+   "id": "i1",
+   "type": "sys.InfoLink",
+   "from": "inv",
+   "to": "gap",
+   "props": {
+    "polarity": "-"
+   }
+  },
+  {
+   "id": "i2",
+   "type": "sys.InfoLink",
+   "from": "gap",
+   "to": "inflow",
+   "props": {
+    "polarity": "+"
+   }
+  },
+  {
+   "id": "i3",
+   "type": "sys.DelayLink",
+   "from": "gap",
+   "to": "loop",
+   "label": "delay"
+  }
+ ],
+ "views": [
+  {
+   "id": "stock-flow",
+   "title": "Supply Chain Stock & Flow",
+   "diagram": "sys.stock-flow",
+   "nodeIds": ["src", "inflow", "inv", "outflow", "sink", "gap", "loop"]
+  }
+ ]
+}

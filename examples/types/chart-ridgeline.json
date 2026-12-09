@@ -1,0 +1,61 @@
+{
+ "schemaVersion": 2,
+ "title": "API latency distribution ridgeline",
+ "root": "ridgeline",
+ "nodes": [
+  {
+   "id": "q1",
+   "type": "chart.Ridge",
+   "label": "Q1 Baseline",
+   "props": {
+    "group": "2026",
+    "peak": 0.92,
+    "values": [0.05, 0.14, 0.36, 0.72, 0.92, 0.78, 0.45, 0.22, 0.1, 0.04]
+   }
+  },
+  {
+   "id": "q2",
+   "type": "chart.Ridge",
+   "label": "Q2 Cache Rollout",
+   "props": {
+    "group": "2026",
+    "peak": 0.96,
+    "values": [0.08, 0.28, 0.68, 0.96, 0.74, 0.38, 0.16, 0.08, 0.03, 0.02]
+   }
+  },
+  {
+   "id": "q3",
+   "type": "chart.Ridge",
+   "label": "Q3 Edge Routing",
+   "props": {
+    "group": "2026",
+    "peak": 1.0,
+    "values": [0.16, 0.56, 1.0, 0.82, 0.42, 0.18, 0.07, 0.03, 0.02, 0.01]
+   }
+  },
+  {
+   "id": "q4",
+   "type": "chart.Ridge",
+   "label": "Q4 Steady State",
+   "props": {
+    "group": "2026",
+    "peak": 0.98,
+    "values": [0.24, 0.78, 0.98, 0.64, 0.28, 0.11, 0.04, 0.02, 0.01, 0.01]
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "ridgeline",
+   "title": "Latency shift ridgeline",
+   "diagram": "chart.ridgeline",
+   "nodeIds": [
+    "q1",
+    "q2",
+    "q3",
+    "q4"
+   ]
+  }
+ ]
+}

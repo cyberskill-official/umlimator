@@ -40,7 +40,7 @@ gets completion and checks in editors. `validate(model)` lists its errors and wa
 ## Maps and typed diagrams
 
 A model with no `schemaVersion` is a map, as always. `"schemaVersion": 2` or `"schemaVersion": 3` marks a model that may hold typed elements, typed views ([`docs/diagrams/model.md`](../diagrams/model.md)), and v3 features (`brand`, `grid`, `layoutEngine`, `budget`, `skin`, `collab`, `policy`); a version newer than the module reads is an error. A
-view's `diagram` says which of the 85 diagram types it is:
+view's `diagram` says which of the 88 diagram types (plus the `strat.loop-venn-pyramid` alias) it is:
 
 | Family | `diagram` values | Since |
 |---|---|---|
@@ -56,7 +56,7 @@ view's `diagram` says which of the 85 diagram types it is:
 | Data & eventing (`@cyberskill/umlimator/data`) | `"data.medallion"`, `"data.dp-integration"`, `"data.db-schema"`, `"data.event-modeling"`, `"data.event-storming"` | 2026.12.1 |
 | Charts (`@cyberskill/umlimator/charts`) | `"chart.sankey"`, `"chart.bar"`, `"chart.line"`, `"chart.scatter"`, `"chart.heatmap"`, `"chart.treemap"`, `"chart.waterfall"`, `"chart.unit-grid"` | 2026.12.1 |
 | Ops & agile (`@cyberskill/umlimator/ops`) | `"ops.swimlane"`, `"ops.service-blueprint"`, `"ops.gantt"`, `"ops.schedule-network"`, `"ops.kanban"`, `"ops.procedure"` | 2026.12.1 |
-| Strategy (`@cyberskill/umlimator/strategy`) | `"strat.wardley"`, `"strat.quadrant"`, `"strat.radar"`, `"strat.polar"`, `"strat.journey"`, `"strat.story-map"`, `"strat.loop-venn-pyramid"` | 2026.12.1 |
+| Strategy (`@cyberskill/umlimator/strategy`) | `"strat.wardley"`, `"strat.quadrant"`, `"strat.radar"`, `"strat.polar"`, `"strat.journey"`, `"strat.story-map"`, `"strat.causal-loop"`, `"strat.venn"`, `"strat.pyramid"`, `"strat.funnel"` (`"strat.loop-venn-pyramid"` alias) | 2026.12.1 |
 | Org (`@cyberskill/umlimator/org`) | `"org.chart"`, `"org.tree"`, `"org.nested"` | 2026.12.1 |
 | Tech & hardware (`@cyberskill/umlimator/tech`) | `"tech.git-graph"`, `"tech.dependency"`, `"tech.packet"`, `"tech.wavedrom"`, `"tech.wireviz"` | 2026.12.1 |
 | Science & eng (`@cyberskill/umlimator/sci`) | `"sci.sbgn"`, `"sci.axonometric"`, `"sci.exploded"` | 2026.12.1 |

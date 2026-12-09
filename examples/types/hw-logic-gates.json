@@ -1,0 +1,114 @@
+{
+ "schemaVersion": 2,
+ "title": "Gated D flip-flop & enable logic",
+ "root": "logic-gates",
+ "nodes": [
+  {
+   "id": "a",
+   "type": "hw.Input",
+   "label": "DATA_A",
+   "props": {
+    "level": "1"
+   }
+  },
+  {
+   "id": "b",
+   "type": "hw.Input",
+   "label": "VALID_B",
+   "props": {
+    "level": "1"
+   }
+  },
+  {
+   "id": "and1",
+   "type": "hw.AndGate",
+   "label": "AND",
+   "props": {
+    "level": "1"
+   }
+  },
+  {
+   "id": "not1",
+   "type": "hw.NotGate",
+   "label": "INV",
+   "props": {
+    "level": "0"
+   }
+  },
+  {
+   "id": "ff1",
+   "type": "hw.FlipFlop",
+   "label": "REG_FF"
+  },
+  {
+   "id": "or1",
+   "type": "hw.OrGate",
+   "label": "OR",
+   "props": {
+    "level": "1"
+   }
+  },
+  {
+   "id": "q",
+   "type": "hw.Output",
+   "label": "OUT_Q",
+   "props": {
+    "level": "1"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "w1",
+   "type": "hw.Wire",
+   "from": "a",
+   "to": "and1"
+  },
+  {
+   "id": "w2",
+   "type": "hw.Wire",
+   "from": "b",
+   "to": "and1"
+  },
+  {
+   "id": "w3",
+   "type": "hw.Wire",
+   "from": "and1",
+   "to": "ff1"
+  },
+  {
+   "id": "w4",
+   "type": "hw.Wire",
+   "from": "ff1",
+   "to": "or1"
+  },
+  {
+   "id": "w5",
+   "type": "hw.Wire",
+   "from": "not1",
+   "to": "or1"
+  },
+  {
+   "id": "w6",
+   "type": "hw.Wire",
+   "from": "or1",
+   "to": "q"
+  }
+ ],
+ "views": [
+  {
+   "id": "logic-gates",
+   "title": "Gated D flip-flop circuit",
+   "diagram": "hw.logic-gates",
+   "nodeIds": [
+    "a",
+    "b",
+    "and1",
+    "not1",
+    "ff1",
+    "or1",
+    "q"
+   ]
+  }
+ ]
+}

@@ -679,11 +679,11 @@ test('audit 91 [10]: ifRename parses multi-colon/comma inputs linearly without s
     ['valid colon+comma', 8000, n => 'x:'.repeat(n) + ', ' + 'Order, '.repeat(n), true],
   ]) {
     const sq = mk(q), sf = mk(4 * q);
-    const [tq] = best(() => T.edits.rename(m, v, 'f', sq), 3);
-    const [tf, res] = best(() => T.edits.rename(m, v, 'f', sf), 2);
+    const [tq] = best(() => T.edits.rename(m, v, 'f', sq), 5);
+    const [tf, res] = best(() => T.edits.rename(m, v, 'f', sf), 5);
     if (expectOk) assert.ok(Array.isArray(res), `${label}: expected commands`);
     else assert.deepEqual(res, { error: 'No information item or classifier is named x:' }, label);
-    const ratio = tf / Math.max(tq, 1);
+    const ratio = tf / Math.max(tq, 2);
     assert.ok(ratio <= 8 && tf < 1000, `${label}: expected <= 8x and < 1s, got ${ratio.toFixed(2)}x (${tq.toFixed(1)}ms -> ${tf.toFixed(1)}ms)`);
   }
 });

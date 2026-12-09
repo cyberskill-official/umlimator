@@ -1,0 +1,118 @@
+{
+ "schemaVersion": 2,
+ "title": "Fault tree analysis (FTA)",
+ "root": "fault-tree",
+ "nodes": [
+  {
+   "id": "top",
+   "type": "rel.TopEvent",
+   "label": "Loss of Braking Power",
+   "props": {
+    "p": 0.0004
+   }
+  },
+  {
+   "id": "g1",
+   "type": "rel.Gate",
+   "label": "Dual Loop",
+   "props": {
+    "gate": "AND"
+   }
+  },
+  {
+   "id": "mid1",
+   "type": "rel.IntermediateEvent",
+   "label": "Primary Brake Fault",
+   "props": {
+    "p": 0.02
+   }
+  },
+  {
+   "id": "g2",
+   "type": "rel.Gate",
+   "label": "Primary Logic",
+   "props": {
+    "gate": "OR"
+   }
+  },
+  {
+   "id": "b1",
+   "type": "rel.BasicEvent",
+   "label": "Sensor Drift",
+   "props": {
+    "p": 0.015
+   }
+  },
+  {
+   "id": "u1",
+   "type": "rel.UndevelopedEvent",
+   "label": "CAN Bus Fault",
+   "props": {
+    "p": 0.005
+   }
+  },
+  {
+   "id": "h1",
+   "type": "rel.HouseEvent",
+   "label": "Emergency Mode",
+   "props": {
+    "state": "TRUE"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "rel.FaultInput",
+   "from": "top",
+   "to": "g1"
+  },
+  {
+   "id": "f2",
+   "type": "rel.FaultInput",
+   "from": "g1",
+   "to": "mid1"
+  },
+  {
+   "id": "f3",
+   "type": "rel.Conditioning",
+   "from": "g1",
+   "to": "h1",
+   "label": "active"
+  },
+  {
+   "id": "f4",
+   "type": "rel.FaultInput",
+   "from": "mid1",
+   "to": "g2"
+  },
+  {
+   "id": "f5",
+   "type": "rel.FaultInput",
+   "from": "g2",
+   "to": "b1"
+  },
+  {
+   "id": "f6",
+   "type": "rel.FaultInput",
+   "from": "g2",
+   "to": "u1"
+  }
+ ],
+ "views": [
+  {
+   "id": "fault-tree",
+   "title": "Fault tree analysis (FTA)",
+   "diagram": "rel.fault-tree",
+   "nodeIds": [
+    "top",
+    "g1",
+    "mid1",
+    "g2",
+    "b1",
+    "u1",
+    "h1"
+   ]
+  }
+ ]
+}

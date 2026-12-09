@@ -36,7 +36,7 @@ function frame(x, y, w, h, dividers = []) {
 // the pentagon tag at a frame's top left corner, max: the room it may take (its text is cut to it)
 function frameTag(x, y, t, max = Infinity) {
   const s = tagSize(t), w = Math.min(s.w, max), h = s.h;
-  return `<path d="M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(y + h - FR.cut)}L${r2(x + w - FR.cut)} ${r2(y + h)}H${r2(x)}Z" class="n-body f-tag" fill="var(--um-stage-bg)" stroke="${FR_LINE}"/>`
+  return `<path d="M${r2(x)} ${r2(y)}H${r2(x + w)}V${r2(y + h - FR.cut)}L${r2(x + w - FR.cut)} ${r2(y + h)}H${r2(x)}Z" class="n-body f-tag n-accent" fill="var(--um-stage-bg)" stroke="${FR_LINE}"/>`
     + frLines(x + 6, y + 12.5, t, FR.tag, w - 12);
 }
 const frameNode = (n, shape, said, inner) => `<g class="node ${shape}" data-id="${esc(n.id)}" data-shape="${shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || said)}">${inner}</g>`;
@@ -60,6 +60,7 @@ SHAPE.frame = {
 SHAPE.operand = {
   draw(n) { const t = n.label == null || n.label === '' ? '' : `[${n.label}]`, s = guardSize(n.label), w = Math.min(s.w, n.x + n.w - n.gx - 2);
     return frameNode(n, 'operand', `Operand ${n.label ?? ''}`, `<rect x="${r2(n.gx)}" y="${r2(n.gy)}" width="${r2(Math.max(w, 24))}" height="${Math.max(FR.guardH, s.h)}" class="f-guard" fill="${t ? 'var(--um-stage-bg)' : 'transparent'}"/>`
+      + `<path d="M${r2(n.gx)} ${r2(n.gy)}H${r2(n.gx + Math.max(w, 24))}" class="n-det n-accent" stroke="${FR_LINE}" stroke-opacity="0.45"/>`
       + (t ? frLines(n.gx + 3, n.gy + 10.5, t, FR.guard, w - 6, 500) : '')); },
 };
 SHAPE.use = {

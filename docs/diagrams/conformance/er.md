@@ -4,10 +4,7 @@ Release 0.24.0 (milestone 2, `docs/diagrams/notes/milestone-2.md`). Support is c
 and **edit** on the subset below, **read** from Mermaid's `erDiagram` and from DBML through `@dbml/core`, and **write**
 to Mermaid's `erDiagram`.
 
-A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"er"` is an entity-relationship diagram. It is
-drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host
-loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/model.md` §2, row 20; the example is
-[`examples/bookshop-schema.json`](../../../examples/bookshop-schema.json).
+A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"er"` is a **conceptual & logical entity-relationship diagram** (Crow's Foot / IDEF1X). For physical SQL DDL schemas with column datatypes, `NOT NULL` / `UNIQUE` / `INDEX` markers, and row-level foreign-key ports, see [`data.db-schema`](./data-db-schema.md). It is drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/model.md` §2, row 20; the example is [`examples/bookshop-schema.json`](../../../examples/bookshop-schema.json).
 
 ## The subset
 

@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 2,
+ "title": "128k context window token allocation",
+ "root": "context-budget",
+ "nodes": [
+  {
+   "id": "sys",
+   "type": "ai.BudgetSegment",
+   "label": "System Prompt",
+   "props": { "category": "system", "tokens": 6000, "beforeTokens": 4000 }
+  },
+  {
+   "id": "tools",
+   "type": "ai.BudgetSegment",
+   "label": "Tool Schemas",
+   "props": { "category": "tools", "tokens": 14000, "beforeTokens": 8000 }
+  },
+  {
+   "id": "rag",
+   "type": "ai.BudgetSegment",
+   "label": "RAG Citations",
+   "props": { "category": "rag", "tokens": 48000, "beforeTokens": 24000 }
+  },
+  {
+   "id": "hist",
+   "type": "ai.BudgetSegment",
+   "label": "Chat History",
+   "props": { "category": "history", "tokens": 28000, "beforeTokens": 42000 }
+  },
+  {
+   "id": "out",
+   "type": "ai.BudgetSegment",
+   "label": "Output Reserve",
+   "props": { "category": "output", "tokens": 16000, "beforeTokens": 12000 }
+  },
+  {
+   "id": "free",
+   "type": "ai.BudgetSegment",
+   "label": "Headroom",
+   "props": { "category": "free", "tokens": 16000, "beforeTokens": 38000 }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "context-budget",
+   "title": "128k context window token allocation",
+   "diagram": "ai.context-budget",
+   "nodeIds": ["sys", "tools", "rag", "hist", "out", "free"],
+   "props": { "limit": 128000 }
+  }
+ ]
+}

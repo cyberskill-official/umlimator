@@ -1,0 +1,66 @@
+{
+ "schemaVersion": 2,
+ "title": "Transformer decoder block forward pass",
+ "root": "nn-arch",
+ "nodes": [
+  {
+   "id": "inp",
+   "type": "ai.InputTensor",
+   "label": "Token IDs",
+   "props": { "shape": "[B, 4096]" }
+  },
+  {
+   "id": "emb",
+   "type": "ai.Embedding",
+   "label": "Token + RoPE Embed",
+   "props": { "shape": "[B, 4096, 4096]", "params": "131M" }
+  },
+  {
+   "id": "blk",
+   "type": "ai.Block",
+   "label": "Transformer Layer x32"
+  },
+  {
+   "id": "attn",
+   "type": "ai.Attention",
+   "label": "Grouped-Query Attention",
+   "parent": "blk",
+   "props": { "shape": "[B, 4096, 4096]", "heads": 32, "params": "67M" }
+  },
+  {
+   "id": "mlp",
+   "type": "ai.MLP",
+   "label": "SwiGLU FFN",
+   "parent": "blk",
+   "props": { "shape": "[B, 4096, 14336]", "params": "176M" }
+  },
+  {
+   "id": "norm",
+   "type": "ai.Norm",
+   "label": "RMSNorm",
+   "props": { "shape": "[B, 4096, 4096]" }
+  },
+  {
+   "id": "out",
+   "type": "ai.OutputHead",
+   "label": "LM Logits Head",
+   "props": { "shape": "[B, 4096, 128256]" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "ai.TensorFlow", "from": "inp", "to": "emb" },
+  { "id": "e2", "type": "ai.TensorFlow", "from": "emb", "to": "attn" },
+  { "id": "e3", "type": "ai.TensorFlow", "from": "attn", "to": "mlp" },
+  { "id": "e4", "type": "ai.TensorFlow", "from": "mlp", "to": "norm" },
+  { "id": "e5", "type": "ai.ResidualSkip", "from": "emb", "to": "norm", "label": "skip" },
+  { "id": "e6", "type": "ai.TensorFlow", "from": "norm", "to": "out" }
+ ],
+ "views": [
+  {
+   "id": "nn-arch",
+   "title": "Transformer decoder block forward pass",
+   "diagram": "ai.nn-arch",
+   "nodeIds": ["inp", "emb", "blk", "attn", "mlp", "norm", "out"]
+  }
+ ]
+}

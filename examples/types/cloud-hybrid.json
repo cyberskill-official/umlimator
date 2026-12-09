@@ -1,0 +1,123 @@
+{
+ "schemaVersion": 2,
+ "title": "Hybrid & multi-cloud interconnect",
+ "root": "hybrid-net",
+ "nodes": [
+  {
+   "id": "dc",
+   "type": "hybrid.OnPremDC",
+   "label": "On-Premises Core DC",
+   "props": {
+    "provider": "on-prem"
+   }
+  },
+  {
+   "id": "erp",
+   "type": "hybrid.Workload",
+   "label": "Core Ledger",
+   "parent": "dc",
+   "props": {
+    "provider": "on-prem"
+   }
+  },
+  {
+   "id": "bgp",
+   "type": "hybrid.BGPPeer",
+   "label": "Core BGP Router",
+   "parent": "dc",
+   "props": {
+    "asn": 65010
+   }
+  },
+  {
+   "id": "ic",
+   "type": "hybrid.Interconnect",
+   "label": "Equinix Fabric",
+   "props": {
+    "bandwidth": "10Gbps",
+    "sla": "99.99%",
+    "redundant": true
+   }
+  },
+  {
+   "id": "cz",
+   "type": "hybrid.CloudZone",
+   "label": "Multi-Cloud Region",
+   "props": {
+    "provider": "multi-cloud"
+   }
+  },
+  {
+   "id": "gw",
+   "type": "hybrid.Gateway",
+   "label": "Transit Gateway",
+   "parent": "cz"
+  },
+  {
+   "id": "api",
+   "type": "hybrid.Workload",
+   "label": "Edge Checkout",
+   "parent": "cz"
+  },
+  {
+   "id": "db",
+   "type": "hybrid.Database",
+   "label": "Replica Store",
+   "parent": "cz"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "hybrid.BGP",
+   "from": "erp",
+   "to": "bgp",
+   "label": "eBGP"
+  },
+  {
+   "id": "e2",
+   "type": "hybrid.DirectLink",
+   "from": "bgp",
+   "to": "ic",
+   "label": "10G-A"
+  },
+  {
+   "id": "e3",
+   "type": "hybrid.DirectLink",
+   "from": "ic",
+   "to": "gw",
+   "label": "10G-B"
+  },
+  {
+   "id": "e4",
+   "type": "hybrid.RoutesTo",
+   "from": "gw",
+   "to": "api",
+   "label": "gRPC"
+  },
+  {
+   "id": "e5",
+   "type": "hybrid.Replicates",
+   "from": "api",
+   "to": "db",
+   "label": "CDC"
+  }
+ ],
+ "views": [
+  {
+   "id": "hybrid-net",
+   "title": "Hybrid multi-cloud interconnect",
+   "diagram": "cloud.hybrid",
+   "nodeIds": [
+    "dc",
+    "erp",
+    "bgp",
+    "ic",
+    "cz",
+    "gw",
+    "api",
+    "db"
+   ]
+  }
+ ]
+}

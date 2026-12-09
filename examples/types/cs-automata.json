@@ -1,0 +1,64 @@
+{
+ "schemaVersion": 2,
+ "title": "Even-zeroes binary DFA",
+ "root": "automata",
+ "nodes": [
+  {
+   "id": "q0",
+   "type": "cs.StartState",
+   "label": "q0 (even)",
+   "props": {
+    "initial": true,
+    "accepting": true
+   }
+  },
+  {
+   "id": "q1",
+   "type": "cs.State",
+   "label": "q1 (odd)"
+  },
+  {
+   "id": "q2",
+   "type": "cs.AcceptState",
+   "label": "q2 (done)",
+   "props": {
+    "accepting": true
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "t1",
+   "type": "cs.Transition",
+   "from": "q0",
+   "to": "q1",
+   "label": "0"
+  },
+  {
+   "id": "t2",
+   "type": "cs.Transition",
+   "from": "q1",
+   "to": "q0",
+   "label": "0"
+  },
+  {
+   "id": "t3",
+   "type": "cs.EpsilonTransition",
+   "from": "q0",
+   "to": "q2",
+   "label": "ε"
+  }
+ ],
+ "views": [
+  {
+   "id": "automata",
+   "title": "Even-zeroes DFA",
+   "diagram": "cs.automata",
+   "nodeIds": [
+    "q0",
+    "q1",
+    "q2"
+   ]
+  }
+ ]
+}

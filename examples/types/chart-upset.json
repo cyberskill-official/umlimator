@@ -1,0 +1,93 @@
+{
+ "schemaVersion": 2,
+ "title": "Feature adoption UpSet matrix",
+ "root": "upset",
+ "nodes": [
+  {
+   "id": "sso",
+   "type": "chart.Set",
+   "label": "SSO Auth",
+   "props": {
+    "size": 84
+   }
+  },
+  {
+   "id": "audit",
+   "type": "chart.Set",
+   "label": "Audit Log",
+   "props": {
+    "size": 68
+   }
+  },
+  {
+   "id": "api",
+   "type": "chart.Set",
+   "label": "GraphQL API",
+   "props": {
+    "size": 52
+   }
+  },
+  {
+   "id": "rbac",
+   "type": "chart.Set",
+   "label": "RBAC Policy",
+   "props": {
+    "size": 44
+   }
+  },
+  {
+   "id": "i1",
+   "type": "chart.Intersection",
+   "label": "SSO + Audit",
+   "props": {
+    "sets": ["sso", "audit"],
+    "size": 42
+   }
+  },
+  {
+   "id": "i2",
+   "type": "chart.Intersection",
+   "label": "SSO + Audit + RBAC",
+   "props": {
+    "sets": ["sso", "audit", "rbac"],
+    "size": 28
+   }
+  },
+  {
+   "id": "i3",
+   "type": "chart.Intersection",
+   "label": "SSO + API",
+   "props": {
+    "sets": ["sso", "api"],
+    "size": 19
+   }
+  },
+  {
+   "id": "i4",
+   "type": "chart.Intersection",
+   "label": "All Four",
+   "props": {
+    "sets": ["sso", "audit", "api", "rbac"],
+    "size": 14
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "upset",
+   "title": "Enterprise feature overlaps",
+   "diagram": "chart.upset",
+   "nodeIds": [
+    "sso",
+    "audit",
+    "api",
+    "rbac",
+    "i1",
+    "i2",
+    "i3",
+    "i4"
+   ]
+  }
+ ]
+}

@@ -198,9 +198,17 @@ SHAPE.note = {
     const { x, y, w, h } = n, k = NOTE.fold, ls = noteLines(n.label), max = w - 2 * NOTE.pad - k;
     return `<g class="node note" data-id="${esc(n.id)}" data-shape="note" tabindex="-1" role="img" aria-label="${esc(n.aria || 'Comment: ' + (n.label ?? ''))}">`
       + `<path d="M${x} ${y}H${x + w - k}L${x + w} ${y + k}V${y + h}H${x}Z" class="n-mask"/><path d="M${x} ${y}H${x + w - k}L${x + w} ${y + k}V${y + h}H${x}Z" class="n-body" fill="${f}" stroke="${c}"/>`
-      + `<path d="M${x + w - k} ${y}V${y + k}H${x + w}" class="n-det" stroke="${c}"/>`
+      + `<path d="M${x + w - k} ${y}V${y + k}H${x + w}" class="n-det n-accent" stroke="${c}"/>`
       + `<g class="c-head" data-band="${r2(y)} ${r2(y + h)}">${ls.map((l, i) => `<text x="${r2(x + NOTE.pad)}" y="${r2(y + NOTE.pad + i * NOTE.lh + 11)}" class="c-row" fill="var(--um-text)" style="font:400 ${NOTE.px}px var(--um-sans, sans-serif)">${esc(fit(l, NOTE.px, max))}</text>`).join('')}</g></g>`;
   },
+};
+const umlClassDraw = SHAPE.classifier.draw;
+SHAPE.classifier.draw = (n, c, f) => {
+  const s = umlClassDraw(n, c, f);
+  if (s.includes('n-accent')) return s;
+  return s.includes('class="n-det"')
+    ? s.replace('class="n-det"', 'class="n-det n-accent"')
+    : s.replace('<g class="c-head"', `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/><g class="c-head"`);
 };
 
 /* ---- lines: how each kind is drawn (src/typed/draw.js's ENDS), and its words ---- */
@@ -945,6 +953,76 @@ const classPdf = umlModelMemo(model => {
   return { byId, hasAssoc, isBad: id => (bad ||= new Set(assocClassProblems(model).map(p => p.ids[0]))).has(id) };
 });
 
+const CLASS_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'topology-pulse',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      const linked = new Set([tid]);
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) {
+          el.classList.toggle('um-trace-hot', !!active);
+          if (d.from) linked.add(d.from);
+          if (d.to) linked.add(d.to);
+        }
+      });
+      svg.querySelectorAll('.node').forEach(el => {
+        const id = /** @type {SVGElement} */ (el).dataset?.id;
+        if (id && linked.has(id)) el.classList.toggle('um-wave', !!active && id === tid);
+      });
+    },
+    scrub(svg, _geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t);
+      const nodes = [...svg.querySelectorAll('.node')];
+      if (u >= 0.999) {
+        svg.querySelectorAll('.node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, nodes.length)));
+      nodes.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.52';
+      });
+    },
+  };
+})();
 const CLASS_TYPE = registerDiagramType('uml.class', {
   untyped: 'Class', untypedAs: 'uml.Class', // an element of no type (or ""): a class, as drawn, named, edited and judged (audit 30)
   ...CLASS_DEF,
@@ -973,6 +1051,7 @@ const CLASS_TYPE = registerDiagramType('uml.class', {
   // a deleted association leaves its class a plain class: apply()'s delete takes props.associationClass out of the class that
   // names it, of no type ('', a class here) too (audit 65: left naming a gone id, an error of rule association-class)
   refs: { 'uml.Class': { 'props.associationClass': 'drop' }, '': { 'props.associationClass': 'drop' } },
+  motion: CLASS_MOTION,
 });
 
 // the owner hook of the class and package views (a drop into a box, the Owner field, MCP move_to_box): defOwner's rule, then a

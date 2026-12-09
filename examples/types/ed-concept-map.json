@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 2,
+ "title": "Distributed Systems Concept Map",
+ "root": "concept-map",
+ "nodes": [
+  { "id": "c_dist", "type": "ed.FocusQuestion", "label": "Distributed Consistency", "props": { "domain": "Systems", "focus": true } },
+  { "id": "c_quorum", "type": "ed.Concept", "label": "Quorum Consensus" },
+  { "id": "c_part", "type": "ed.Concept", "label": "Network Partitions" },
+  { "id": "c_raft", "type": "ed.Concept", "label": "Raft Log" },
+  { "id": "c_avail", "type": "ed.Concept", "label": "Read Availability" }
+ ],
+ "edges": [
+  { "id": "p1", "type": "ed.Proposition", "from": "c_dist", "to": "c_quorum", "label": "achieved via" },
+  { "id": "p2", "type": "ed.Proposition", "from": "c_dist", "to": "c_part", "label": "challenged by" },
+  { "id": "p3", "type": "ed.Proposition", "from": "c_quorum", "to": "c_raft", "label": "implemented in" },
+  { "id": "p4", "type": "ed.CrossLink", "from": "c_part", "to": "c_avail", "label": "forces trade-off with" }
+ ],
+ "views": [
+  {
+   "id": "concept-map",
+   "title": "Distributed Consistency Concept Map",
+   "diagram": "ed.concept-map",
+   "nodeIds": ["c_dist", "c_quorum", "c_part", "c_raft", "c_avail"]
+  }
+ ]
+}

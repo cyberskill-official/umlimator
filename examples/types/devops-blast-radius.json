@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "title": "Incident blast radius & failure propagation",
+ "root": "blast-map",
+ "nodes": [
+  {
+   "id": "org",
+   "type": "blast.Origin",
+   "label": "Primary DB Pool",
+   "props": {
+    "tier": 0,
+    "severity": "sev1",
+    "impactPct": 100
+   }
+  },
+  {
+   "id": "dep1",
+   "type": "blast.DirectDep",
+   "label": "Orders API",
+   "props": {
+    "tier": 1,
+    "impactPct": 85
+   }
+  },
+  {
+   "id": "cb",
+   "type": "blast.CircuitBreaker",
+   "label": "Catalog Breaker",
+   "props": {
+    "tripped": true
+   }
+  },
+  {
+   "id": "cas",
+   "type": "blast.Cascading",
+   "label": "Storefront Cart",
+   "props": {
+    "tier": 2,
+    "impactPct": 35
+   }
+  },
+  {
+   "id": "fb",
+   "type": "blast.Fallback",
+   "label": "Read-Only Cache"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "blast.Propagates",
+   "from": "org",
+   "to": "dep1",
+   "label": "timeout"
+  },
+  {
+   "id": "e2",
+   "type": "blast.Propagates",
+   "from": "org",
+   "to": "cb",
+   "label": "503"
+  },
+  {
+   "id": "e3",
+   "type": "blast.Degrades",
+   "from": "dep1",
+   "to": "cas",
+   "label": "slow"
+  },
+  {
+   "id": "e4",
+   "type": "blast.Isolates",
+   "from": "cb",
+   "to": "cas",
+   "label": "shed"
+  },
+  {
+   "id": "e5",
+   "type": "blast.FallbacksTo",
+   "from": "cb",
+   "to": "fb",
+   "label": "stale-ok"
+  }
+ ],
+ "views": [
+  {
+   "id": "blast-map",
+   "title": "DB pool incident blast radius",
+   "diagram": "devops.blast-radius",
+   "nodeIds": [
+    "org",
+    "dep1",
+    "cb",
+    "cas",
+    "fb"
+   ]
+  }
+ ]
+}

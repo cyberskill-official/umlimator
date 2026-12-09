@@ -1,0 +1,51 @@
+{
+ "schemaVersion": 2,
+ "title": "Global FinTech corporate ownership tree",
+ "root": "entity-tree",
+ "nodes": [
+  {
+   "id": "top",
+   "type": "fin.HoldCo",
+   "label": "Apex Global Holdings",
+   "props": { "jurisdiction": "US-DE", "entityForm": "C-Corp" }
+  },
+  {
+   "id": "us",
+   "type": "fin.OpCo",
+   "label": "Apex Payments Inc.",
+   "props": { "jurisdiction": "US-NY", "entityForm": "Inc." }
+  },
+  {
+   "id": "eu",
+   "type": "fin.Subsidiary",
+   "label": "Apex Europe S.a.r.l.",
+   "props": { "jurisdiction": "LU", "entityForm": "S.a.r.l." }
+  },
+  {
+   "id": "spv",
+   "type": "fin.SPV",
+   "label": "Apex Safeguard Trust",
+   "props": { "jurisdiction": "IE", "entityForm": "SPV Trust" }
+  },
+  {
+   "id": "sg",
+   "type": "fin.Branch",
+   "label": "APAC Clearing Branch",
+   "props": { "jurisdiction": "SG", "entityForm": "Branch" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "fin.Owns", "from": "top", "to": "us", "props": { "pct": 100 } },
+  { "id": "e2", "type": "fin.Owns", "from": "top", "to": "eu", "props": { "pct": 85 } },
+  { "id": "e3", "type": "fin.Fiduciary", "from": "eu", "to": "spv", "label": "safeguards" },
+  { "id": "e4", "type": "fin.Owns", "from": "us", "to": "sg", "props": { "pct": 100 } }
+ ],
+ "views": [
+  {
+   "id": "entity-tree",
+   "title": "Global FinTech corporate ownership tree",
+   "diagram": "fin.entity-tree",
+   "nodeIds": ["top", "us", "eu", "spv", "sg"]
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "schemaVersion": 2,
+ "title": "Deployment frequency calendar",
+ "root": "calendar",
+ "nodes": [
+  { "id": "d1", "type": "chart.Day", "label": "Jan 05", "props": { "date": "2026-01-05", "value": 4 } },
+  { "id": "d2", "type": "chart.Day", "label": "Jan 06", "props": { "date": "2026-01-06", "value": 9 } },
+  { "id": "d3", "type": "chart.Day", "label": "Jan 07", "props": { "date": "2026-01-07", "value": 14 } },
+  { "id": "d4", "type": "chart.Day", "label": "Jan 08", "props": { "date": "2026-01-08", "value": 7 } },
+  { "id": "d5", "type": "chart.Day", "label": "Jan 09", "props": { "date": "2026-01-09", "value": 12 } },
+  { "id": "d6", "type": "chart.Day", "label": "Jan 12", "props": { "date": "2026-01-12", "value": 16 } },
+  { "id": "d7", "type": "chart.Day", "label": "Jan 13", "props": { "date": "2026-01-13", "value": 21 } },
+  { "id": "d8", "type": "chart.Day", "label": "Jan 14", "props": { "date": "2026-01-14", "value": 18 } },
+  { "id": "d9", "type": "chart.Day", "label": "Jan 15", "props": { "date": "2026-01-15", "value": 24 } },
+  { "id": "d10", "type": "chart.Day", "label": "Jan 16", "props": { "date": "2026-01-16", "value": 11 } },
+  { "id": "d11", "type": "chart.Day", "label": "Feb 02", "props": { "date": "2026-02-02", "value": 6 } },
+  { "id": "d12", "type": "chart.Day", "label": "Feb 03", "props": { "date": "2026-02-03", "value": 15 } },
+  { "id": "d13", "type": "chart.Day", "label": "Feb 04", "props": { "date": "2026-02-04", "value": 27 } },
+  { "id": "d14", "type": "chart.Day", "label": "Feb 05", "props": { "date": "2026-02-05", "value": 19 } },
+  { "id": "d15", "type": "chart.Day", "label": "Feb 06", "props": { "date": "2026-02-06", "value": 8 } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "calendar",
+   "title": "Release cadence heatmap",
+   "diagram": "chart.calendar",
+   "nodeIds": [
+    "d1", "d2", "d3", "d4", "d5",
+    "d6", "d7", "d8", "d9", "d10",
+    "d11", "d12", "d13", "d14", "d15"
+   ]
+  }
+ ]
+}

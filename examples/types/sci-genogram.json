@@ -1,0 +1,129 @@
+{
+ "schemaVersion": 2,
+ "title": "Three-generation clinical family genogram",
+ "root": "genogram",
+ "nodes": [
+  {
+   "id": "gf",
+   "type": "sci.Person",
+   "label": "Arthur",
+   "props": {
+    "sex": "M",
+    "age": 78,
+    "deceased": true,
+    "affected": 2,
+    "condition": "HTN",
+    "generation": 0
+   }
+  },
+  {
+   "id": "gm",
+   "type": "sci.Person",
+   "label": "Clara",
+   "props": {
+    "sex": "F",
+    "age": 76,
+    "affected": 1,
+    "condition": "T2D",
+    "generation": 0
+   }
+  },
+  {
+   "id": "fa",
+   "type": "sci.Person",
+   "label": "David",
+   "props": {
+    "sex": "M",
+    "age": 50,
+    "affected": 1,
+    "condition": "HTN",
+    "generation": 1
+   }
+  },
+  {
+   "id": "mo",
+   "type": "sci.Person",
+   "label": "Elena",
+   "props": {
+    "sex": "F",
+    "age": 48,
+    "affected": 0,
+    "generation": 1
+   }
+  },
+  {
+   "id": "pr",
+   "type": "sci.Person",
+   "label": "Maya",
+   "props": {
+    "sex": "F",
+    "age": 22,
+    "proband": true,
+    "affected": 3,
+    "condition": "Carrier",
+    "generation": 2
+   }
+  },
+  {
+   "id": "sib",
+   "type": "sci.Pregnancy",
+   "label": "Fetus",
+   "props": {
+    "generation": 2
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "u1",
+   "type": "sci.Union",
+   "from": "gf",
+   "to": "gm",
+   "props": {
+    "status": "married"
+   }
+  },
+  {
+   "id": "u2",
+   "type": "sci.Union",
+   "from": "fa",
+   "to": "mo",
+   "props": {
+    "status": "divorced"
+   }
+  },
+  {
+   "id": "pc1",
+   "type": "sci.ParentChild",
+   "from": "gf",
+   "to": "fa"
+  },
+  {
+   "id": "pc2",
+   "type": "sci.ParentChild",
+   "from": "fa",
+   "to": "pr"
+  },
+  {
+   "id": "pc3",
+   "type": "sci.ParentChild",
+   "from": "fa",
+   "to": "sib"
+  }
+ ],
+ "views": [
+  {
+   "id": "genogram",
+   "title": "Clinical pedigree genogram",
+   "diagram": "sci.genogram",
+   "nodeIds": [
+    "gf",
+    "gm",
+    "fa",
+    "mo",
+    "pr",
+    "sib"
+   ]
+  }
+ ]
+}

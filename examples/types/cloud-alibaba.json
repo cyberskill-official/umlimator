@@ -1,0 +1,108 @@
+{
+ "schemaVersion": 2,
+ "title": "Alibaba Cloud architecture",
+ "root": "ali-prod",
+ "nodes": [
+  {
+   "id": "reg",
+   "type": "ali.Region",
+   "label": "cn-hangzhou",
+   "props": {
+    "region": "cn-hangzhou"
+   }
+  },
+  {
+   "id": "vpc",
+   "type": "ali.VPC",
+   "label": "prod-vpc",
+   "parent": "reg",
+   "props": {
+    "cidr": "172.16.0.0/16",
+    "region": "cn-hangzhou"
+   }
+  },
+  {
+   "id": "vsw",
+   "type": "ali.VSwitch",
+   "label": "app-vswitch-h",
+   "parent": "vpc",
+   "props": {
+    "cidr": "172.16.1.0/24",
+    "zone": "hangzhou-h"
+   }
+  },
+  {
+   "id": "slb",
+   "type": "ali.SLB",
+   "label": "Ingress SLB",
+   "parent": "vsw",
+   "props": {
+    "zone": "hangzhou-h"
+   }
+  },
+  {
+   "id": "ack",
+   "type": "ali.ACK",
+   "label": "ACK Cluster",
+   "parent": "vsw",
+   "props": {
+    "spec": "ecs.g7.xlarge",
+    "zone": "hangzhou-h"
+   }
+  },
+  {
+   "id": "pdb",
+   "type": "ali.PolarDB",
+   "label": "Orders PolarDB",
+   "parent": "vsw",
+   "props": {
+    "spec": "MySQL 8.0"
+   }
+  },
+  {
+   "id": "mq",
+   "type": "ali.RocketMQ",
+   "label": "Events RocketMQ",
+   "parent": "vsw"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "ali.RoutesTo",
+   "from": "slb",
+   "to": "ack",
+   "label": "HTTP/2"
+  },
+  {
+   "id": "e2",
+   "type": "ali.Stores",
+   "from": "ack",
+   "to": "pdb",
+   "label": "read/write"
+  },
+  {
+   "id": "e3",
+   "type": "ali.Publishes",
+   "from": "ack",
+   "to": "mq",
+   "label": "orders"
+  }
+ ],
+ "views": [
+  {
+   "id": "ali-prod",
+   "title": "Alibaba Cloud production VPC",
+   "diagram": "cloud.alibaba",
+   "nodeIds": [
+    "reg",
+    "vpc",
+    "vsw",
+    "slb",
+    "ack",
+    "pdb",
+    "mq"
+   ]
+  }
+ ]
+}

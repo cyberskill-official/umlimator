@@ -2,7 +2,7 @@
 
 Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
-A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyramid"` is a loop / venn / pyramid diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.loop-venn-pyramid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/strat-loop-venn-pyramid.json`](../../../examples/types/strat-loop-venn-pyramid.json).
+A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyramid"` is a backward-compatible alias that dispatches by `view.mode` (`loop`, `venn`, `pyramid`, or `funnel`) to the four explicit types: [`strat.causal-loop`](./strat-causal-loop.md), [`strat.venn`](./strat-venn.md), [`strat.pyramid`](./strat-pyramid.md), and [`strat.funnel`](./strat-funnel.md). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.loop-venn-pyramid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The compatibility example is [`examples/types/strat-loop-venn-pyramid.json`](../../../examples/types/strat-loop-venn-pyramid.json).
 
 ## The subset
 

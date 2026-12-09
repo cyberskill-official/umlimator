@@ -1,0 +1,22 @@
+{
+ "schemaVersion": 2,
+ "title": "Weekly OHLC candlestick chart",
+ "root": "candlestick",
+ "nodes": [
+  { "id": "c1", "type": "chart.Candle", "label": "Mon", "props": { "open": 142, "high": 149, "low": 139, "close": 147, "volume": 1200 } },
+  { "id": "c2", "type": "chart.Candle", "label": "Tue", "props": { "open": 147, "high": 154, "low": 145, "close": 152, "volume": 1580 } },
+  { "id": "c3", "type": "chart.Candle", "label": "Wed", "props": { "open": 152, "high": 155, "low": 146, "close": 148, "volume": 1410 } },
+  { "id": "c4", "type": "chart.Candle", "label": "Thu", "props": { "open": 148, "high": 151, "low": 141, "close": 143, "volume": 1690 } },
+  { "id": "c5", "type": "chart.Candle", "label": "Fri", "props": { "open": 143, "high": 156, "low": 142, "close": 155, "volume": 2150 } },
+  { "id": "c6", "type": "chart.Candle", "label": "Mon+", "props": { "open": 155, "high": 161, "low": 153, "close": 159, "volume": 1840 } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "candlestick",
+   "title": "Market OHLC price action",
+   "diagram": "chart.candlestick",
+   "nodeIds": ["c1", "c2", "c3", "c4", "c5", "c6"]
+  }
+ ]
+}

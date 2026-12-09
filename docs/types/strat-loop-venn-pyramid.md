@@ -1,45 +1,27 @@
 ---
-title: "Loop / Venn / Pyramid diagram"
-description: "Causal flywheel loops, Venn overlaps and tiered pyramids: one example that shows all it draws, live, how to write it, and what is drawn and left out."
+title: "Loop / Venn / Pyramid diagram (Compatibility Alias)"
+description: "Compatibility alias page for strat.loop-venn-pyramid, split into strat.causal-loop, strat.venn, strat.pyramid, and strat.funnel."
 aside: false
 pageClass: gallery-page
 ---
 
 <!-- Written by tools/gallery.mjs from the models, tools/gallery.json, tools/types.json, tools/types.md and docs/diagrams/conformance/: edit those, not this file. -->
 
-# Loop / Venn / Pyramid diagram
+# Loop / Venn / Pyramid diagram (Compatibility Alias)
 
-<p class="ex-lead">Causal flywheel loops, Venn overlaps and tiered pyramids. A growth flywheel loop connecting Traffic, Signups, Retention and Referrals, with a pyramid alternative. The page below opens on it, <a href="/umlimator/examples/types/strat-loop-venn-pyramid.html#view=lvp-loop" target="_self">Growth flywheel (loop)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+`strat.loop-venn-pyramid` is preserved as a 100% backward-compatible runtime alias dispatching by `view.mode` (`loop`, `venn`, `pyramid`, or `funnel`). New models should prefer the four explicit diagram types:
+
+- [Causal loop (`strat.causal-loop`)](./strat-causal-loop.md) — system-dynamics causal loops and growth flywheels
+- [Venn diagram (`strat.venn`)](./strat-venn.md) — overlapping translucent set circles
+- [Pyramid diagram (`strat.pyramid`)](./strat-pyramid.md) — stacked hierarchy and maturity pyramids
+- [Conversion funnel (`strat.funnel`)](./strat-funnel.md) — inverted conversion funnels with drop-off rates
 
 <div class="ex-frame"><iframe src="/umlimator/examples/types/strat-loop-venn-pyramid.html" title="Loop / Venn / Pyramid diagram, live" loading="lazy"></iframe></div>
 <div class="ex-links"><a href="/umlimator/examples/types/strat-loop-venn-pyramid.html" target="_self">Open full screen<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.json" target="_self">Model<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a></div>
 
-## What it shows {#shows}
-
-<p>In the order you find them in the picture:</p>
-
-<ol class="ex-shows">
-<li>Circular flywheel layout in loop mode</li>
-<li>Reinforcing edges around the cycle</li>
-<li>Pyramid mode alternative on the same nodes</li>
-</ol>
-
-## In another setting {#alternatives}
-
-<p>The same example, where a setting cannot share the picture above:</p>
-
-<div class="ex-variants">
-<article class="ex-variant" id="view-lvp-pyramid">
-<h3><a href="/umlimator/examples/types/strat-loop-venn-pyramid.html#view=lvp-pyramid" target="_self">Growth tiers (pyramid)</a></h3>
-<p>Alternative mode (Growth tiers (pyramid)) on the same elements and relationships.</p>
-</article>
-</div>
-
 ## How to write it {#model}
 
-The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
-
-`diagram: 'strat.loop-venn-pyramid'`.
+`diagram: 'strat.loop-venn-pyramid'` *(backward-compatible alias dispatching by `view.mode`: `'loop'`, `'venn'`, `'pyramid'`, or `'funnel'`)*.
 
 | Type | Values |
 |---|---|
@@ -53,7 +35,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
-A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyramid"` is a loop / venn / pyramid diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.loop-venn-pyramid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/strat-loop-venn-pyramid.json`](../../examples/types/strat-loop-venn-pyramid.json).
+A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyramid"` is a backward-compatible alias that dispatches by `view.mode` (`loop`, `venn`, `pyramid`, or `funnel`) to the four explicit types: [`strat.causal-loop`](./strat-causal-loop.md#conformance), [`strat.venn`](./strat-venn.md#conformance), [`strat.pyramid`](./strat-pyramid.md#conformance), and [`strat.funnel`](./strat-funnel.md#conformance). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.loop-venn-pyramid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The compatibility example is [`examples/types/strat-loop-venn-pyramid.json`](../../examples/types/strat-loop-venn-pyramid.json).
 
 ### The subset
 

@@ -1,0 +1,87 @@
+{
+ "schemaVersion": 2,
+ "title": "Assignment expression AST",
+ "root": "ast",
+ "nodes": [
+  {
+   "id": "assign",
+   "type": "cs.Operator",
+   "label": "=",
+   "props": {
+    "span": "L1:1..11"
+   }
+  },
+  {
+   "id": "lhs",
+   "type": "cs.Identifier",
+   "label": "total",
+   "props": {
+    "span": "L1:1..5"
+   }
+  },
+  {
+   "id": "mul",
+   "type": "cs.Operator",
+   "label": "*",
+   "props": {
+    "span": "L1:9..11"
+   }
+  },
+  {
+   "id": "qty",
+   "type": "cs.Identifier",
+   "label": "qty",
+   "props": {
+    "span": "L1:9"
+   }
+  },
+  {
+   "id": "two",
+   "type": "cs.Literal",
+   "label": "2",
+   "props": {
+    "span": "L1:11"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "cs.Left",
+   "from": "assign",
+   "to": "lhs"
+  },
+  {
+   "id": "c2",
+   "type": "cs.Right",
+   "from": "assign",
+   "to": "mul"
+  },
+  {
+   "id": "c3",
+   "type": "cs.Left",
+   "from": "mul",
+   "to": "qty"
+  },
+  {
+   "id": "c4",
+   "type": "cs.Right",
+   "from": "mul",
+   "to": "two"
+  }
+ ],
+ "views": [
+  {
+   "id": "ast",
+   "title": "total = qty * 2 AST",
+   "diagram": "cs.ast",
+   "nodeIds": [
+    "assign",
+    "lhs",
+    "mul",
+    "qty",
+    "two"
+   ]
+  }
+ ]
+}

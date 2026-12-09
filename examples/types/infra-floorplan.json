@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 2,
+ "title": "Facility & datacenter floorplan",
+ "root": "dc-floor",
+ "nodes": [
+  {
+   "id": "hall",
+   "type": "dc.Room",
+   "label": "Data Hall 1",
+   "props": {
+    "widthM": 24,
+    "depthM": 16
+   }
+  },
+  {
+   "id": "door",
+   "type": "dc.Door",
+   "label": "Mantrap Entry",
+   "parent": "hall"
+  },
+  {
+   "id": "crac",
+   "type": "dc.CRAC",
+   "label": "CRAC-01",
+   "parent": "hall",
+   "props": {
+    "tons": 45
+   }
+  },
+  {
+   "id": "aisle",
+   "type": "dc.Aisle",
+   "label": "Cold Aisle A",
+   "parent": "hall",
+   "props": {
+    "aisle": "cold"
+   }
+  },
+  {
+   "id": "row-a",
+   "type": "dc.RackRow",
+   "label": "Compute Row A",
+   "parent": "hall",
+   "props": {
+    "racks": 12,
+    "kw": 120
+   }
+  },
+  {
+   "id": "pdu",
+   "type": "dc.PDU",
+   "label": "PDU-A1",
+   "parent": "hall",
+   "props": {
+    "kw": 250
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "dc.Airflow",
+   "from": "crac",
+   "to": "aisle",
+   "label": "18C supply"
+  },
+  {
+   "id": "e2",
+   "type": "dc.Airflow",
+   "from": "aisle",
+   "to": "row-a",
+   "label": "intake"
+  },
+  {
+   "id": "e3",
+   "type": "dc.PowerFeed",
+   "from": "pdu",
+   "to": "row-a",
+   "label": "415V A+B"
+  }
+ ],
+ "views": [
+  {
+   "id": "dc-floor",
+   "title": "Data hall floorplan",
+   "diagram": "infra.floorplan",
+   "nodeIds": [
+    "hall",
+    "door",
+    "crac",
+    "aisle",
+    "row-a",
+    "pdu"
+   ]
+  }
+ ]
+}

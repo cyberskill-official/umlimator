@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 2,
+ "title": "Insurance claim CMMN case plan",
+ "root": "cmmn",
+ "nodes": [
+  {
+   "id": "plan",
+   "type": "cmmn.CasePlanModel",
+   "label": "Claim Adjudication Case"
+  },
+  {
+   "id": "ev_doc",
+   "type": "cmmn.EventListener",
+   "label": "Docs Uploaded",
+   "parent": "plan"
+  },
+  {
+   "id": "t_verify",
+   "type": "cmmn.ProcessTask",
+   "label": "Verify Coverage",
+   "parent": "plan"
+  },
+  {
+   "id": "t_review",
+   "type": "cmmn.HumanTask",
+   "label": "Adjuster Review",
+   "parent": "plan",
+   "props": {
+    "role": "Senior Adjuster"
+   }
+  },
+  {
+   "id": "t_fraud",
+   "type": "cmmn.CaseTask",
+   "label": "Fraud Investigation",
+   "parent": "plan",
+   "props": {
+    "discretionary": true
+   }
+  },
+  {
+   "id": "ms_settled",
+   "type": "cmmn.Milestone",
+   "label": "Claim Settled",
+   "parent": "plan",
+   "props": {
+    "condition": "payout approved"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "cm1",
+   "type": "cmmn.EntrySentry",
+   "from": "ev_doc",
+   "to": "t_verify",
+   "label": "on upload"
+  },
+  {
+   "id": "cm2",
+   "type": "cmmn.EntrySentry",
+   "from": "t_verify",
+   "to": "t_review",
+   "label": "complete"
+  },
+  {
+   "id": "cm3",
+   "type": "cmmn.Discretionary",
+   "from": "t_review",
+   "to": "t_fraud",
+   "label": "escalate"
+  },
+  {
+   "id": "cm4",
+   "type": "cmmn.ExitSentry",
+   "from": "t_review",
+   "to": "ms_settled",
+   "label": "approved"
+  }
+ ],
+ "views": [
+  {
+   "id": "cmmn",
+   "title": "Insurance claim CMMN model",
+   "diagram": "proc.cmmn",
+   "nodeIds": [
+    "plan",
+    "ev_doc",
+    "t_verify",
+    "t_review",
+    "t_fraud",
+    "ms_settled"
+   ]
+  }
+ ]
+}

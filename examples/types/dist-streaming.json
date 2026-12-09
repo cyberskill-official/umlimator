@@ -1,0 +1,111 @@
+{
+ "schemaVersion": 2,
+ "title": "Event streaming partitions & consumers",
+ "root": "kafka-stream",
+ "nodes": [
+  {
+   "id": "prd",
+   "type": "stream.Producer",
+   "label": "Order Service"
+  },
+  {
+   "id": "top",
+   "type": "stream.Topic",
+   "label": "orders.events",
+   "props": {
+    "partitions": 2
+   }
+  },
+  {
+   "id": "p0",
+   "type": "stream.Partition",
+   "label": "Partition P0",
+   "parent": "top",
+   "props": {
+    "offset": 1020,
+    "lag": 0
+   }
+  },
+  {
+   "id": "p1",
+   "type": "stream.Partition",
+   "label": "Partition P1",
+   "parent": "top",
+   "props": {
+    "offset": 2040,
+    "lag": 4
+   }
+  },
+  {
+   "id": "cg",
+   "type": "stream.ConsumerGroup",
+   "label": "billing-workers"
+  },
+  {
+   "id": "c0",
+   "type": "stream.Consumer",
+   "label": "worker-a",
+   "parent": "cg",
+   "props": {
+    "lag": 0,
+    "group": "billing-workers"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "stream.Consumer",
+   "label": "worker-b",
+   "parent": "cg",
+   "props": {
+    "lag": 4,
+    "group": "billing-workers"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "stream.Produces",
+   "from": "prd",
+   "to": "p0",
+   "label": "key:A"
+  },
+  {
+   "id": "e2",
+   "type": "stream.Produces",
+   "from": "prd",
+   "to": "p1",
+   "label": "key:B"
+  },
+  {
+   "id": "e3",
+   "type": "stream.Consumes",
+   "from": "p0",
+   "to": "c0",
+   "label": "poll"
+  },
+  {
+   "id": "e4",
+   "type": "stream.Consumes",
+   "from": "p1",
+   "to": "c1",
+   "label": "poll"
+  }
+ ],
+ "views": [
+  {
+   "id": "kafka-stream",
+   "title": "Partitioned streaming consumers",
+   "diagram": "dist.streaming",
+   "nodeIds": [
+    "prd",
+    "top",
+    "p0",
+    "p1",
+    "cg",
+    "c0",
+    "c1"
+   ]
+  }
+ ]
+}

@@ -47,11 +47,11 @@ const circleOut = (n, d = 0) => { const r = n.w / 2 + d, cx = n.x + n.w / 2, cy 
 const circleIn = (n, s, t) => { const r = n.w / 2, u = t - (s === 'L' || s === 'R' ? n.y + n.h / 2 : n.x + n.w / 2); return r * (1 - Math.sqrt(Math.max(0, 1 - (u / r) ** 2))); };
 const circleHit = n => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${FL.hit}" class="fl-hit" fill="transparent"/>`;
 const circle = (shape, D, word, body) => ({ size: () => ({ w: D, h: D }), out: circleOut, inset: circleIn, draw: n => flowNode(n, shape, word, circleHit(n) + body(n)) });
-const dot = (n, r) => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(r)}" class="fl-dot" fill="${FL.ink}"/>`;
-SHAPE.initial = circle('initial', 20, 'Initial node', n => `<path d="${circleOut(n)}" class="n-mask"/><path d="${circleOut(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/>`);
+const dot = (n, r) => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(r)}" class="fl-dot n-accent" fill="${FL.ink}"/>`;
+SHAPE.initial = circle('initial', 20, 'Initial node', n => `<path d="${circleOut(n)}" class="n-mask"/><path d="${circleOut(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/><circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(n.w / 2 - 3.5)}" class="n-det n-accent" fill="transparent" stroke="${FL.line}" stroke-opacity="0.35"/>`);
 SHAPE.final = circle('final', 22, 'Final node', n => flowBody(circleOut(n), FL.bg) + dot(n, n.w / 2 - 5));
 SHAPE['flow-final'] = circle('flow-final', 22, 'Flow final', n => { const cx = n.x + n.w / 2, cy = n.y + n.h / 2, k = n.w / 2 * Math.SQRT1_2;
-  return flowBody(circleOut(n), FL.bg) + `<path d="M${r2(cx - k)} ${r2(cy - k)}L${r2(cx + k)} ${r2(cy + k)}M${r2(cx + k)} ${r2(cy - k)}L${r2(cx - k)} ${r2(cy + k)}" class="n-det" stroke="${FL.line}"/>`; });
+  return flowBody(circleOut(n), FL.bg) + `<path d="M${r2(cx - k)} ${r2(cy - k)}L${r2(cx + k)} ${r2(cy + k)}M${r2(cx + k)} ${r2(cy - k)}L${r2(cx - k)} ${r2(cy + k)}" class="n-det n-accent" stroke="${FL.line}"/>`; });
 
 /* ---- the diamond: its text on at most two lines, the diamond twice the text's box, so the box fits inside it ---- */
 const diamondLines = n => { const t = String(n.label ?? '').trim(); return !t ? [] : /[\r\n\u2028\u2029]/.test(t) ? flowWrap(t, FL.px, FL.dmax, 2) : textW(t, FL.px) <= 80 ? [fit(t, FL.px, FL.dmax)] : wrap2(t, FL.px, FL.dmax) || [fit(t, FL.px, FL.dmax)]; };
@@ -64,6 +64,7 @@ SHAPE.diamond = {
     return s === 'L' || s === 'R' ? a * Math.min(1, Math.abs(t - n.y - b) / b) : b * Math.min(1, Math.abs(t - n.x - a) / a); },
   draw(n) { const ls = diamondLines(n), cx = n.x + n.w / 2, y0 = n.y + n.h / 2 - ls.length * FL.lh / 2;
     return flowNode(n, 'diamond', String(n.label ?? '').trim() ? `Decision ${String(n.label).trim()}` : 'Decision', flowBody(SHAPE.diamond.out(n), FL.bg)
+      + `<path d="M${r2(cx - 4)} ${r2(n.y + 5)}L${r2(cx)} ${r2(n.y + 2.5)}L${r2(cx + 4)} ${r2(n.y + 5)}" class="n-det n-accent" stroke="${FL.line}" stroke-opacity="0.5"/>`
       + ls.map((l, i) => flowSvgText(cx, y0 + i * FL.lh + 10.5, l, FL.px, 500, FL.ink, 'c-name')).join('')); },
 };
 
@@ -74,7 +75,7 @@ SHAPE.bar = {
   inset: () => 0,
   draw(n) { const flat = n.w >= n.h, hit = flat ? [n.x, n.y + n.h / 2 - FL.hit, n.w, 2 * FL.hit] : [n.x + n.w / 2 - FL.hit, n.y, 2 * FL.hit, n.h];
     return flowNode(n, 'bar', 'Fork or join', `<rect x="${r2(hit[0])}" y="${r2(hit[1])}" width="${r2(hit[2])}" height="${r2(hit[3])}" class="fl-hit" fill="transparent"/>`
-      + `<path d="${SHAPE.bar.out(n)}" class="n-mask"/><path d="${SHAPE.bar.out(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/>`); },
+      + `<path d="${SHAPE.bar.out(n)}" class="n-mask"/><path d="${SHAPE.bar.out(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/><path d="${flat ? `M${r2(n.x + 4)} ${r2(n.y + n.h / 2)}H${r2(n.x + n.w - 4)}` : `M${r2(n.x + n.w / 2)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}`}" class="n-det n-accent" stroke="${FL.line}" stroke-opacity="0.4"/>`); },
 };
 
 /* ---- the rounded rectangle: stereotypes, then the name on up to three lines, centred ---- */
@@ -88,7 +89,8 @@ SHAPE.rounded = {
     let y = n.y + (n.h - st.length * FL.sth - Math.max(1, ls.length) * FL.nlh) / 2;
     const tx = st.map(t => { const s = flowSvgText(cx, y + 11, fit(t, FL.st, max), FL.st, 400, FL.line, 'c-st'); y += FL.sth; return s; });
     ls.forEach(l => { tx.push(flowSvgText(cx, y + 12, fit(l, FL.name, max), FL.name, 600, FL.ink, 'c-name')); y += FL.nlh; });
-    return flowNode(n, 'rounded', String(n.label ?? '').trim() ? `Action ${String(n.label).trim()}` : 'Action', flowBody(SHAPE.rounded.out(n), FL.bg) + tx.join('')); },
+    return flowNode(n, 'rounded', String(n.label ?? '').trim() ? `Action ${String(n.label).trim()}` : 'Action', flowBody(SHAPE.rounded.out(n), FL.bg)
+      + `<path d="M${r2(n.x + 10)} ${r2(n.y + 3)}H${r2(n.x + n.w - 10)}" class="n-det n-accent" stroke="${FL.line}" stroke-opacity="0.4"/>` + tx.join('')); },
 };
 for (const k of ['initial', 'final', 'flow-final', 'diamond', 'bar', 'rounded']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }
 

@@ -12,7 +12,7 @@ import { validate, layout } from '../lib/umlimator-all.js';
 const root = new URL('../', import.meta.url);
 const models = ['examples', 'examples/types', 'examples/variants']
   .filter(d => existsSync(new URL(d + '/', root)))
-  .flatMap(d => readdirSync(new URL(d + '/', root)).filter(f => f.endsWith('.json')).sort().map(f => `${d}/${f}`));
+  .flatMap(d => readdirSync(new URL(d + '/', root)).filter(f => !f.startsWith('.') && f.endsWith('.json')).sort().map(f => `${d}/${f}`));
 
 test('every showcase model validates with no error, and each of its views lays out', () => {
   assert.ok(models.filter(f => f.startsWith('examples/types/')).length >= 28, 'a model for each type');
@@ -55,7 +55,7 @@ test('examples/README.md tells the truth about the bench: the layout score reads
 // in tests/cloud.test.mjs), so each legacy file carries the number of its lines that read the showcase, and that number only
 // falls: a new read in a legacy file fails as one in a new file does, and a read moved to tests/fixtures/ lowers it here.
 const ALLOWED = ['tests/showcase.test.mjs', 'tests/gallery.test.mjs', 'tests/types.test.mjs', 'tests/docs.test.mjs',
-  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs'];
+  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs', 'tests/primitives-motion.test.mjs'];
 const LEGACY_READS = {
   'tests/activity.html': 2, 'tests/activity.test.mjs': 4, 'tests/aids.test.mjs': 2, 'tests/apply.test.mjs': 8,
   'tests/blocks.test.mjs': 5, 'tests/bpmn-xml.test.mjs': 1, 'tests/bpmn.html': 2, 'tests/bpmn.test.mjs': 1,

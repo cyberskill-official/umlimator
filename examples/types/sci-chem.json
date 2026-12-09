@@ -1,0 +1,90 @@
+{
+ "schemaVersion": 2,
+ "title": "Suzuki-Miyaura cross-coupling synthesis",
+ "root": "chem",
+ "nodes": [
+  {
+   "id": "m1",
+   "type": "sci.Molecule",
+   "label": "Bromobenzene",
+   "props": {
+    "formula": "C6H5Br",
+    "ring": "benzene",
+    "stoich": 1,
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "m2",
+   "type": "sci.Molecule",
+   "label": "Furan-2-boronic",
+   "props": {
+    "formula": "C4H5BO3",
+    "ring": "furan",
+    "stoich": 1.2,
+    "tone": "amber"
+   }
+  },
+  {
+   "id": "step",
+   "type": "sci.LabStep",
+   "label": "Cross-Coupling",
+   "props": {
+    "temp": "80 C",
+    "tone": "violet"
+   }
+  },
+  {
+   "id": "prod",
+   "type": "sci.Molecule",
+   "label": "2-Phenylfuran",
+   "props": {
+    "formula": "C10H8O",
+    "ring": "cyclohexane",
+    "stoich": 1,
+    "tone": "green"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "r1",
+   "type": "sci.Reaction",
+   "from": "m1",
+   "to": "step",
+   "label": "Substrate"
+  },
+  {
+   "id": "r2",
+   "type": "sci.Reaction",
+   "from": "m2",
+   "to": "step",
+   "label": "Coupling partner"
+  },
+  {
+   "id": "r3",
+   "type": "sci.Reaction",
+   "from": "step",
+   "to": "prod",
+   "props": {
+    "catalyst": "Pd(PPh3)4",
+    "temp": "80 C",
+    "solvent": "THF/H2O",
+    "yield": 92
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "chem",
+   "title": "Suzuki cross-coupling pathway",
+   "diagram": "sci.chem",
+   "nodeIds": [
+    "m1",
+    "m2",
+    "step",
+    "prod"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,75 @@
+{
+ "schemaVersion": 2,
+ "title": "Revenue hierarchy sunburst",
+ "root": "sunburst",
+ "nodes": [
+  {
+   "id": "amer",
+   "type": "chart.Root",
+   "label": "Americas",
+   "props": {
+    "value": 120
+   }
+  },
+  {
+   "id": "emea",
+   "type": "chart.Root",
+   "label": "EMEA",
+   "props": {
+    "value": 80
+   }
+  },
+  {
+   "id": "ent-us",
+   "type": "chart.Sector",
+   "label": "US Enterprise",
+   "parent": "amer",
+   "props": {
+    "value": 75
+   }
+  },
+  {
+   "id": "smb-us",
+   "type": "chart.Sector",
+   "label": "US Mid-Market",
+   "parent": "amer",
+   "props": {
+    "value": 45
+   }
+  },
+  {
+   "id": "uk",
+   "type": "chart.Sector",
+   "label": "UK & Nordics",
+   "parent": "emea",
+   "props": {
+    "value": 50
+   }
+  },
+  {
+   "id": "dach",
+   "type": "chart.Sector",
+   "label": "DACH",
+   "parent": "emea",
+   "props": {
+    "value": 30
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "sunburst",
+   "title": "ARR by region and segment",
+   "diagram": "chart.sunburst",
+   "nodeIds": [
+    "amer",
+    "emea",
+    "ent-us",
+    "smb-us",
+    "uk",
+    "dach"
+   ]
+  }
+ ]
+}

@@ -5,10 +5,188 @@ import { jsonText, elName } from './model.js';
    API is documented. */
 const TYPES = new Map();
 
+const MOTION_ARCHETYPES = Object.freeze([
+  'packet-flow',
+  'sequence-cascade',
+  'state-transition',
+  'timeline-sweep',
+  'loop-circulation',
+  'data-morph',
+  'hierarchy-unfold',
+  'topology-pulse',
+]);
+const ARCHETYPE_FOR_TYPE = Object.freeze(Object.assign(Object.create(null), {
+  map: 'packet-flow',
+  c4: 'packet-flow', 'c4.landscape': 'packet-flow', 'c4.context': 'packet-flow',
+  'c4.container': 'packet-flow', 'c4.component': 'packet-flow', 'c4.deployment': 'packet-flow',
+  'c4.dynamic': 'sequence-cascade',
+  'ea.archimate': 'packet-flow', 'ea.capability-map': 'hierarchy-unfold',
+  'ea.it-state': 'packet-flow', 'ea.arch-delta': 'timeline-sweep',
+  'ea.control-stack': 'hierarchy-unfold', 'ea.rbac-matrix': 'data-morph',
+  'uml.class': 'topology-pulse', 'uml.object': 'topology-pulse',
+  'uml.package': 'hierarchy-unfold', 'uml.composite-structure': 'hierarchy-unfold',
+  'uml.component': 'hierarchy-unfold', 'uml.deployment': 'hierarchy-unfold',
+  'uml.profile': 'hierarchy-unfold', 'uml.use-case': 'topology-pulse',
+  'uml.activity': 'state-transition', 'uml.state-machine': 'state-transition',
+  'uml.sequence': 'sequence-cascade', 'uml.communication': 'sequence-cascade',
+  'uml.interaction-overview': 'sequence-cascade', 'uml.timing': 'timeline-sweep',
+  'uml.information-flow': 'topology-pulse',
+  'sysml.requirement': 'hierarchy-unfold', 'sysml.block-definition': 'hierarchy-unfold',
+  'sysml.internal-block': 'hierarchy-unfold', 'sysml.parametric': 'state-transition',
+  'sysml.v2': 'hierarchy-unfold',
+  aws: 'packet-flow', gcp: 'packet-flow', azure: 'packet-flow',
+  'infra.k8s': 'packet-flow', 'infra.network': 'packet-flow', 'infra.rack': 'topology-pulse',
+  'sec.threat-model': 'packet-flow',
+  er: 'topology-pulse', 'data.db-schema': 'topology-pulse',
+  dfd: 'packet-flow', 'data.medallion': 'packet-flow', 'data.dp-integration': 'packet-flow',
+  'data.event-modeling': 'sequence-cascade', 'data.event-storming': 'sequence-cascade',
+  bpmn: 'state-transition', flowchart: 'state-transition',
+  'ops.swimlane': 'state-transition', 'ops.service-blueprint': 'state-transition',
+  'ops.procedure': 'state-transition', 'ops.gantt': 'timeline-sweep',
+  'ops.schedule-network': 'timeline-sweep', 'ops.kanban': 'loop-circulation',
+  'chart.sankey': 'packet-flow', 'chart.bar': 'data-morph', 'chart.line': 'data-morph',
+  'chart.scatter': 'data-morph', 'chart.heatmap': 'data-morph', 'chart.treemap': 'data-morph',
+  'chart.waterfall': 'data-morph', 'chart.unit-grid': 'data-morph',
+  'strat.radar': 'data-morph', 'strat.polar': 'data-morph',
+  'strat.wardley': 'data-morph', 'strat.quadrant': 'data-morph',
+  'strat.journey': 'timeline-sweep', 'strat.story-map': 'timeline-sweep',
+  'strat.causal-loop': 'loop-circulation', 'strat.venn': 'data-morph',
+  'strat.pyramid': 'data-morph', 'strat.funnel': 'data-morph',
+  'strat.loop-venn-pyramid': 'loop-circulation',
+  'org.chart': 'hierarchy-unfold', 'org.tree': 'hierarchy-unfold', 'org.nested': 'hierarchy-unfold',
+  mindmap: 'hierarchy-unfold',
+  'ed.timeline': 'timeline-sweep', 'ed.fishbone': 'hierarchy-unfold', 'ed.freeform': 'topology-pulse',
+  'tech.git-graph': 'timeline-sweep', 'tech.dependency': 'topology-pulse',
+  'tech.packet': 'sequence-cascade', 'tech.wavedrom': 'sequence-cascade',
+  'tech.wireviz': 'packet-flow',
+  'sci.sbgn': 'loop-circulation', 'sci.axonometric': 'topology-pulse', 'sci.exploded': 'topology-pulse',
+  // Phase 4
+  'ai.agent-graph': 'packet-flow', 'ai.rag-pipeline': 'packet-flow', 'ai.nn-arch': 'sequence-cascade',
+  'ai.mlops': 'timeline-sweep', 'ai.context-budget': 'data-morph', 'ai.eval-chart': 'data-morph',
+  'fin.entity-tree': 'hierarchy-unfold', 'fin.fund-flow': 'packet-flow',
+  'sysml2.general': 'hierarchy-unfold', 'sysml2.interconnection': 'packet-flow', 'sys.stock-flow': 'loop-circulation',
+  'sysml2.action-flow': 'packet-flow', 'sysml2.state-transition': 'state-transition', 'sysml2.sequence': 'sequence-cascade',
+  'sysml2.grid': 'data-morph', 'sysml2.browser': 'hierarchy-unfold', 'sys.queuing': 'packet-flow',
+  'cloud.oci': 'topology-pulse', 'cloud.cloudflare': 'packet-flow', 'cloud.alibaba': 'topology-pulse',
+  'cloud.cncf': 'topology-pulse', 'cloud.hybrid': 'packet-flow', 'infra.floorplan': 'topology-pulse',
+  'devops.cicd': 'timeline-sweep', 'devops.traffic-mesh': 'packet-flow', 'dist.consensus': 'sequence-cascade',
+  'dist.streaming': 'packet-flow', 'devops.telemetry': 'topology-pulse', 'devops.blast-radius': 'topology-pulse',
+  'sec.attack-tree': 'hierarchy-unfold', 'sec.attack-matrix': 'data-morph', 'rel.fault-tree': 'hierarchy-unfold',
+  'sec.bowtie': 'packet-flow', 'sec.auth-flow': 'sequence-cascade', 'rel.event-tree': 'hierarchy-unfold',
+  'sec.privacy-flow': 'packet-flow', 'sec.compliance-map': 'hierarchy-unfold',
+  'data.dimensional': 'hierarchy-unfold', 'data.lineage': 'packet-flow', 'data.ontology': 'topology-pulse',
+  'data.chen-er': 'topology-pulse', 'data.vault': 'hierarchy-unfold', 'data.query-plan': 'packet-flow',
+  'lean.vsm': 'timeline-sweep', 'proc.dmn': 'hierarchy-unfold', 'proc.petri-net': 'state-transition',
+  'proc.sipoc': 'timeline-sweep', 'proc.cmmn': 'state-transition', 'proc.epc': 'packet-flow', 'proc.idef0': 'packet-flow',
+  'chart.donut': 'data-morph', 'chart.boxplot': 'data-morph', 'chart.pareto': 'data-morph',
+  'chart.sunburst': 'hierarchy-unfold', 'chart.chord': 'packet-flow', 'chart.bullet': 'data-morph',
+  'chart.slope': 'data-morph', 'chart.bump': 'timeline-sweep', 'chart.dumbbell': 'data-morph',
+  'chart.ridgeline': 'data-morph', 'chart.upset': 'data-morph', 'chart.calendar': 'timeline-sweep',
+  'chart.candlestick': 'timeline-sweep', 'chart.parallel': 'data-morph', 'chart.marimekko': 'data-morph',
+  'chart.alluvial': 'packet-flow', 'chart.forest': 'data-morph', 'chart.hexmap': 'topology-pulse',
+  'strat.canvas': 'hierarchy-unfold', 'strat.driver-tree': 'hierarchy-unfold', 'strat.roadmap': 'timeline-sweep',
+  'strat.vpc': 'topology-pulse', 'strat.matrix-2x2': 'data-morph', 'strat.five-forces': 'topology-pulse',
+  'strat.empathy-map': 'topology-pulse', 'strat.double-diamond': 'timeline-sweep', 'strat.feature-matrix': 'data-morph',
+  'ux.wireframe': 'sequence-cascade', 'ux.sitemap': 'hierarchy-unfold',
+  'ed.concept-map': 'hierarchy-unfold', 'ed.argument-map': 'hierarchy-unfold',
+  'cs.automata': 'state-transition', 'cs.railroad': 'packet-flow', 'cs.memory': 'hierarchy-unfold',
+  'cs.data-struct': 'hierarchy-unfold', 'cs.ast': 'hierarchy-unfold', 'cs.kmap': 'data-morph', 'cs.statechart': 'state-transition',
+  'hw.logic-gates': 'packet-flow', 'hw.schematic': 'packet-flow',
+  'ind.pid': 'packet-flow', 'ind.ladder': 'state-transition', 'ind.fluid': 'packet-flow',
+  'sci.network-graph': 'topology-pulse', 'sci.phylo': 'hierarchy-unfold', 'math.markov': 'state-transition',
+  'sci.chem': 'packet-flow', 'sci.math-plot': 'data-morph', 'sci.genogram': 'hierarchy-unfold',
+}));
+const ARCHETYPE_BY_PREFIX = Object.freeze(Object.assign(Object.create(null), {
+  c4: 'packet-flow', ea: 'packet-flow', uml: 'topology-pulse', sysml: 'hierarchy-unfold',
+  infra: 'packet-flow', sec: 'packet-flow', data: 'packet-flow', ops: 'state-transition',
+  chart: 'data-morph', strat: 'data-morph', org: 'hierarchy-unfold', ed: 'timeline-sweep',
+  tech: 'packet-flow', sci: 'topology-pulse', cloud: 'packet-flow',
+  ai: 'packet-flow', fin: 'hierarchy-unfold', sysml2: 'topology-pulse', sys: 'loop-circulation',
+  devops: 'packet-flow', dist: 'topology-pulse', rel: 'hierarchy-unfold', lean: 'timeline-sweep',
+  proc: 'state-transition', math: 'state-transition', ux: 'hierarchy-unfold', cs: 'state-transition',
+  hw: 'packet-flow', ind: 'loop-circulation',
+}));
+const CONTROLS_FOR_TYPE = Object.freeze(Object.assign(Object.create(null), {
+  'ea.arch-delta': Object.freeze(['arch-delta']),
+  'strat.wardley': Object.freeze(['wardley-evolve']),
+  'sci.exploded': Object.freeze(['explode']),
+  'ops.gantt': Object.freeze(['playhead']),
+  'ed.timeline': Object.freeze(['playhead']),
+  'tech.wavedrom': Object.freeze(['playhead']),
+  'uml.timing': Object.freeze(['playhead']),
+  'ops.schedule-network': Object.freeze(['critical-path']),
+  'uml.state-machine': Object.freeze(['simulate']),
+  'tech.git-graph': Object.freeze(['replay']),
+  'sec.threat-model': Object.freeze(['attack-sim']),
+  'tech.wireviz': Object.freeze(['continuity']),
+  'ea.rbac-matrix': Object.freeze(['crosshair']),
+  'chart.heatmap': Object.freeze(['crosshair']),
+  // Phase 4
+  'ai.agent-graph': Object.freeze(['trace']),
+  'ai.rag-pipeline': Object.freeze(['trace']),
+  'ai.context-budget': Object.freeze(['compare']),
+  'ai.eval-chart': Object.freeze(['compare']),
+  'fin.fund-flow': Object.freeze(['trace']),
+  'sys.queuing': Object.freeze(['fault']),
+  'devops.traffic-mesh': Object.freeze(['trace']),
+  'dist.consensus': Object.freeze(['fault']),
+  'devops.telemetry': Object.freeze(['fault']),
+  'devops.blast-radius': Object.freeze(['trace', 'fault']),
+  'sec.attack-tree': Object.freeze(['trace']),
+  'sec.attack-matrix': Object.freeze(['trace']),
+  'rel.fault-tree': Object.freeze(['fault']),
+  'sec.bowtie': Object.freeze(['fault']),
+  'sec.auth-flow': Object.freeze(['trace']),
+  'rel.event-tree': Object.freeze(['fault']),
+  'sec.privacy-flow': Object.freeze(['trace']),
+  'data.lineage': Object.freeze(['trace']),
+  'data.query-plan': Object.freeze(['trace']),
+  'lean.vsm': Object.freeze(['compare']),
+  'chart.bullet': Object.freeze(['compare']),
+  'chart.slope': Object.freeze(['compare']),
+  'chart.bump': Object.freeze(['compare']),
+  'chart.dumbbell': Object.freeze(['compare']),
+  'strat.feature-matrix': Object.freeze(['compare']),
+  'cs.automata': Object.freeze(['trace']),
+  'cs.railroad': Object.freeze(['trace']),
+  'ind.pid': Object.freeze(['fault']),
+  'ind.fluid': Object.freeze(['fault']),
+  'math.markov': Object.freeze(['trace']),
+}));
+const EMPTY_CONTROLS = Object.freeze([]);
+function archetypeFor(diagram) {
+  const id = typeof diagram === 'string' && diagram ? diagram : 'map';
+  if (Object.hasOwn(ARCHETYPE_FOR_TYPE, id)) return ARCHETYPE_FOR_TYPE[id];
+  const prefix = id.split('.')[0];
+  return Object.hasOwn(ARCHETYPE_BY_PREFIX, prefix) ? ARCHETYPE_BY_PREFIX[prefix] : 'packet-flow';
+}
+function defaultMotionFor(diagram) {
+  const id = typeof diagram === 'string' && diagram ? diagram : 'map';
+  return Object.freeze({ archetype: archetypeFor(id), controls: Object.hasOwn(CONTROLS_FOR_TYPE, id) ? CONTROLS_FOR_TYPE[id] : EMPTY_CONTROLS });
+}
+function normalizeMotion(name, m) {
+  if (!R_OBJ(m)) return undefined;
+  const base = defaultMotionFor(name);
+  const archetype = typeof m.archetype === 'string' && MOTION_ARCHETYPES.includes(m.archetype) ? m.archetype : base.archetype;
+  const controls = Array.isArray(m.controls) ? Object.freeze(m.controls.filter(c => typeof c === 'string' && c)) : base.controls;
+  return Object.freeze({
+    archetype,
+    controls,
+    enter: typeof m.enter === 'function' ? m.enter : null,
+    ambient: typeof m.ambient === 'function' ? m.ambient : null,
+    interact: typeof m.interact === 'function' ? m.interact : null,
+    simulate: typeof m.simulate === 'function' ? m.simulate : null,
+    scrub: typeof m.scrub === 'function' ? m.scrub : null,
+    story: typeof m.story === 'function' ? m.story : null,
+  });
+}
+
 function registerDiagramType(name, def = {}) {
   if (typeof name !== 'string' || !/^[a-z0-9]+(\.[a-z0-9-]+)?$/.test(name)) throw new TypeError(`a diagram type's name is <notation> or <notation>.<kind> (uml.class), not ${jsonText(name)}`);
   if (TYPES.has(name)) throw new Error(`diagram type "${name}" is registered already`);
-  const type = Object.freeze({ ...(def.ownNodes === false ? def : withOwnNodes(def)), name });
+  const base = def.ownNodes === false ? { ...def } : withOwnNodes(def);
+  if (base.motion !== undefined) base.motion = normalizeMotion(name, base.motion);
+  const type = Object.freeze({ ...base, name });
   TYPES.set(name, type);
   return type;
 }
@@ -186,6 +364,11 @@ function withOwnNodes(def) {
       const ownViews = o.ownViews || (o.ownViews = new Set(o.at.map(([i]) => i)));
       return said(o, res).filter(p => { const r = /^views\[(\d+)\]\.nodes\[/.exec(String((R_OBJ(p) ? p.path : '') ?? '')); return !r || Number(r[1]) === vi || !ownViews.has(Number(r[1])); }); });
   if (typeof def.describe === 'function') out.describe = ownWrap('describe', def.describe, f => (model, viewId) => f(M(model, viewOf(model, viewId)), viewId));
+  if (R_OBJ(def.motion)) {
+    const m = { ...def.motion };
+    if (typeof def.motion.story === 'function') m.story = ownWrap('motionStory', def.motion.story, f => (model, viewId) => { const v = viewOf(model, viewId); return f(v ? M(model, v) : model, viewId); });
+    out.motion = m;
+  }
   if (R_OBJ(def.edits)) { const ed = {}; Object.getOwnPropertyNames(def.edits).forEach(k => { const d = Object.getOwnPropertyDescriptor(def.edits, k);
       // remove tells a view's own node from the model's: it gets the model as it is
       if (typeof d.value === 'function') d.value = ownWrap(k === 'remove' ? 'remove' : 'edit', d.value, f => (model, view, ...rest) => { const V = R_OBJ(view) ? view : viewOf(model, view);
@@ -259,6 +442,8 @@ const aKind = (T, x) => aWord((kindWord(drawnKind(T, x)) || untypedKind(T) || 'E
 
 /* A view's type: the map for a view with no diagram, the registered type, or null for one this release does not draw */
 const diagramOf = view => TYPES.get(view && view.diagram != null ? view.diagram : 'map') || null;
+diagramOf.archetypeFor = archetypeFor;
+diagramOf.defaultMotionFor = defaultMotionFor;
 
 /* What only a registered type's geometry uses, installed at load time by the files under src/typed/, which only
    lib/umlimator-all.js holds (tools/build.mjs): rows, rooms and routes in layoutPass, a typed line's ends in svgOf, the
@@ -275,7 +460,7 @@ const idTable = (o = {}) => Object.assign(Object.create(null), o);
 // is '' (the class view's untyped class names its association, audit 65)
 const propRefs = type0 => { const type = type0 ?? ''; return typeof type !== 'string' ? {} : Object.assign({}, ...[...TYPES.values()].map(T => T.refs && Object.hasOwn(T.refs, type) && T.refs[type])); };
 
-const PACK_FOR_TYPE = Object.assign(Object.create(null), {
+const PACK_FOR_TYPE = Object.freeze(Object.assign(Object.create(null), {
   map: null,
   er: 'uml',
   flowchart: 'uml',
@@ -289,10 +474,29 @@ const PACK_FOR_TYPE = Object.assign(Object.create(null), {
   'ed.fishbone': 'sysml2',
   'ed.freeform': 'sysml2',
   'sysml.v2': 'sysml2',
+  'strat.causal-loop': 'strategy',
+  'strat.venn': 'strategy',
+  'strat.pyramid': 'strategy',
+  'strat.funnel': 'strategy',
+  'strat.loop-venn-pyramid': 'strategy',
   editorial: 'editorial',
-});
+  // Phase 4 overrides
+  'ai.eval-chart': 'ai',
+  'ed.concept-map': 'org',
+  'ed.argument-map': 'org',
+  'infra.floorplan': 'cloudext',
+  'chart.ridgeline': 'charts2',
+  'chart.upset': 'charts2',
+  'chart.calendar': 'charts2',
+  'chart.candlestick': 'charts2',
+  'chart.parallel': 'charts2',
+  'chart.marimekko': 'charts2',
+  'chart.alluvial': 'charts2',
+  'chart.forest': 'charts2',
+  'chart.hexmap': 'charts2',
+}));
 
-const PACK_BY_PREFIX = Object.assign(Object.create(null), {
+const PACK_BY_PREFIX = Object.freeze(Object.assign(Object.create(null), {
   uml: 'uml',
   sysml: 'sysml',
   c4: 'c4',
@@ -307,14 +511,31 @@ const PACK_BY_PREFIX = Object.assign(Object.create(null), {
   tech: 'tech',
   sci: 'sci',
   ed: 'sysml2',
-});
+  // Phase 4
+  ai: 'ai',
+  fin: 'fin',
+  sysml2: 'sysml2',
+  sys: 'sysml2',
+  cloud: 'cloudext',
+  devops: 'devops',
+  dist: 'devops',
+  rel: 'sec',
+  lean: 'proc',
+  proc: 'proc',
+  ux: 'ux',
+  cs: 'cs',
+  hw: 'hw',
+  ind: 'hw',
+  math: 'sci',
+}));
 
 const KNOWN_PACKS = new Set([
   'uml', 'sysml', 'c4', 'bpmn', 'cloud', 'data', 'editorial',
   'ea', 'sec', 'charts', 'ops', 'strategy', 'org', 'tech', 'sci', 'sysml2',
+  'ai', 'fin', 'cloudext', 'devops', 'proc', 'charts2', 'ux', 'cs', 'hw',
 ]);
 
-const SUBSYSTEM_CHUNKS = Object.assign(Object.create(null), {
+const SUBSYSTEM_CHUNKS = Object.freeze(Object.assign(Object.create(null), {
   layout: './umlimator-layout.min.js',
   map: './umlimator-map.min.js',
   analysis: './umlimator-analysis.min.js',
@@ -322,9 +543,9 @@ const SUBSYSTEM_CHUNKS = Object.assign(Object.create(null), {
   page: './umlimator-page.min.js',
   io: './umlimator-io.js',
   sync: './umlimator-sync.js',
-});
+}));
 
-const SRC_SUBSYSTEM_MODULES = Object.assign(Object.create(null), {
+const SRC_SUBSYSTEM_MODULES = Object.freeze(Object.assign(Object.create(null), {
   layout: '../layout/layered.js',
   map: '../map/context.js',
   analysis: '../map/insight.js',
@@ -332,9 +553,9 @@ const SRC_SUBSYSTEM_MODULES = Object.assign(Object.create(null), {
   page: '../page/page.js',
   io: '../readers/drawio.js',
   sync: '../sync/sync.js',
-});
+}));
 
-const SRC_PACK_MODULES = Object.assign(Object.create(null), {
+const SRC_PACK_MODULES = Object.freeze(Object.assign(Object.create(null), {
   uml: '../uml/class.js',
   sysml: '../sysml/blocks.js',
   c4: '../c4/c4.js',
@@ -351,8 +572,16 @@ const SRC_PACK_MODULES = Object.assign(Object.create(null), {
   sci: '../packs/sci.js',
   sysml2: '../packs/sysml2.js',
   editorial: '../packs/sysml2.js',
-});
-
+  ai: '../packs/ai.js',
+  fin: '../packs/fin.js',
+  cloudext: '../packs/cloudext.js',
+  devops: '../packs/devops.js',
+  proc: '../packs/proc.js',
+  charts2: '../packs/charts2.js',
+  ux: '../packs/ux.js',
+  cs: '../packs/cs.js',
+  hw: '../packs/hw.js',
+}));
 /** @type {Map<string, Promise<any>>} */
 const PACK_PROMISES = new Map();
 /** @type {Map<string, Promise<any>>} */
@@ -427,4 +656,4 @@ async function loadDiagramPack(diagramType) {
   }
 }
 
-export { registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx };
+export { registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, MOTION_ARCHETYPES, CONTROLS_FOR_TYPE, archetypeFor, defaultMotionFor };

@@ -1,0 +1,116 @@
+{
+ "schemaVersion": 2,
+ "title": "Privacy & PII data flow / GDPR",
+ "root": "privacy-flow",
+ "nodes": [
+  {
+   "id": "eu",
+   "type": "sec.ResidencyZone",
+   "label": "EU-Central Residency",
+   "props": {
+    "region": "EU-West",
+    "retention": "90d"
+   }
+  },
+  {
+   "id": "subj",
+   "type": "sec.DataSubject",
+   "label": "EU Customer"
+  },
+  {
+   "id": "cons",
+   "type": "sec.ConsentGate",
+   "label": "Consent & Purpose Gate",
+   "parent": "eu",
+   "props": {
+    "basis": "Consent"
+   }
+  },
+  {
+   "id": "proc",
+   "type": "sec.Processor",
+   "label": "Checkout Service",
+   "parent": "eu",
+   "props": {
+    "piiClass": "pii",
+    "purpose": "Fulfillment"
+   }
+  },
+  {
+   "id": "anon",
+   "type": "sec.Anonymizer",
+   "label": "PII Scrubber",
+   "parent": "eu",
+   "props": {
+    "piiClass": "anon",
+    "technique": "k-Anon"
+   }
+  },
+  {
+   "id": "vault",
+   "type": "sec.PIIVault",
+   "label": "Encrypted PII Vault",
+   "parent": "eu",
+   "props": {
+    "retention": "90d"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sec.PIIFlow",
+   "from": "subj",
+   "to": "cons",
+   "label": "Profile",
+   "props": {
+    "piiClass": "pii",
+    "lawfulBasis": "Art.6(1)(a)"
+   }
+  },
+  {
+   "id": "e2",
+   "type": "sec.PIIFlow",
+   "from": "cons",
+   "to": "proc",
+   "label": "Order PII",
+   "props": {
+    "piiClass": "pii",
+    "lawfulBasis": "Contract"
+   }
+  },
+  {
+   "id": "e3",
+   "type": "sec.PIIFlow",
+   "from": "proc",
+   "to": "vault",
+   "label": "Store",
+   "props": {
+    "piiClass": "pii",
+    "lawfulBasis": "Contract"
+   }
+  },
+  {
+   "id": "e4",
+   "type": "sec.AnonymizedFlow",
+   "from": "proc",
+   "to": "anon",
+   "label": "Telemetry"
+  }
+ ],
+ "views": [
+  {
+   "id": "privacy-flow",
+   "title": "Privacy & PII data flow / GDPR",
+   "diagram": "sec.privacy-flow",
+   "nodeIds": [
+    "eu",
+    "subj",
+    "cons",
+    "proc",
+    "anon",
+    "vault"
+   ]
+  }
+ ]
+}

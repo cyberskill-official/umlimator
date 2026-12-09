@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 2,
+ "title": "Compliance control crosswalk",
+ "root": "compliance-map",
+ "nodes": [
+  {
+   "id": "soc2",
+   "type": "sec.Framework",
+   "label": "SOC 2 Type II",
+   "props": {
+    "version": "2017"
+   }
+  },
+  {
+   "id": "iso",
+   "type": "sec.Framework",
+   "label": "ISO/IEC 27001",
+   "props": {
+    "version": "2022"
+   }
+  },
+  {
+   "id": "cc6",
+   "type": "sec.FrameworkControl",
+   "label": "Logical Access",
+   "parent": "soc2",
+   "props": {
+    "controlId": "CC6.1"
+   }
+  },
+  {
+   "id": "a82",
+   "type": "sec.FrameworkControl",
+   "label": "Privileged Access",
+   "parent": "iso",
+   "props": {
+    "controlId": "A.8.2"
+   }
+  },
+  {
+   "id": "nc1",
+   "type": "sec.NormalizedControl",
+   "label": "SSO + Hardware MFA",
+   "props": {
+    "status": "verified",
+    "owner": "SecOps"
+   }
+  },
+  {
+   "id": "ev1",
+   "type": "sec.Evidence",
+   "label": "IdP MFA Policy Export",
+   "props": {
+    "artifactType": "JSON",
+    "collectedAt": "2026-Q4"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "m1",
+   "type": "sec.MapsTo",
+   "from": "cc6",
+   "to": "nc1",
+   "label": "maps"
+  },
+  {
+   "id": "m2",
+   "type": "sec.MapsTo",
+   "from": "a82",
+   "to": "nc1",
+   "label": "maps"
+  },
+  {
+   "id": "e1",
+   "type": "sec.Evidences",
+   "from": "ev1",
+   "to": "nc1",
+   "label": "proves"
+  }
+ ],
+ "views": [
+  {
+   "id": "compliance-map",
+   "title": "Compliance control crosswalk",
+   "diagram": "sec.compliance-map",
+   "nodeIds": [
+    "soc2",
+    "iso",
+    "cc6",
+    "a82",
+    "nc1",
+    "ev1"
+   ]
+  }
+ ]
+}

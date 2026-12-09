@@ -837,6 +837,74 @@ function cpOwner(model, view, id, parent) {
 
 const cpClashOwner = o => (CP_OBJ(o) && CLASSIFIERS.includes(o.type) ? o : null); // the owners member-names judges (classProblems)
 const CP_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+const CP_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.family, .node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((i * 24) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.58 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node, .family').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.id === tid || d.family === tid)) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), byId = (geo && geo.byId) || {};
+      if (u >= 0.999) {
+        svg.querySelectorAll('.family, .node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const ordered = [...svg.querySelectorAll('.node')].sort((a, b) => {
+        const na = byId[/** @type {SVGElement} */ (a).dataset?.id], nb = byId[/** @type {SVGElement} */ (b).dataset?.id];
+        return ((na && na.y) || 0) - ((nb && nb.y) || 0) || ((na && na.x) || 0) - ((nb && nb.x) || 0);
+      });
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, ordered.length)));
+      ordered.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.22';
+      });
+    },
+  };
+})();
 const CP_TYPE = registerDiagramType('uml.component', {
   untypedAs: 'uml.Component', // an element of no type (or ""): a component, as drawn, edited and judged (audits 28, 30)
   title: 'component diagram',
@@ -874,6 +942,7 @@ const CP_TYPE = registerDiagramType('uml.component', {
     if (x.type === 'uml.Interface') return cpBall(pic.I, view, id) ? [] : CP_ARR(x.members).filter(m => CP_OBJ(m) && (all || !isGone(m)) && (m.type === 'uml.Operation' || m.type === 'uml.Property')).map(rowMember);
     if (x.type === 'uml.Artifact') return (cpPicIdx(pic).byFrom.get('uml.Manifestation')?.get(id) || []).filter(cpLineLive(pic, view, all)).map(l => `manifests ${cpEnd(pic, l.e.to)}`);
     return ports(); }, // any other kind (a class) is drawn with no compartments but with its ports on its border: the PDF prints what the view draws, nothing more (audits 29, 30)
+  motion: CP_MOTION,
 });
 
 export { CP_TYPE, CP_RULES, cpGeo, cpProblems, cpDescribe, cpConnect, cpMoveTo, cpAdd, cpMember, cpKey, cpRemove, cpRank, cpPlace, cpOwner };

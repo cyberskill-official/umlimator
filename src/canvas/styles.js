@@ -441,14 +441,51 @@ const STYLES = `
   :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) svg :is(.n-label, .n-sub, .e-label, .e-sub, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
   :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) svg rect { rx: 0; ry: 0; }
   :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) { font-family: var(--um-mono, monospace); background-image: linear-gradient(var(--um-dot) 1px, transparent 1px), linear-gradient(90deg, var(--um-dot) 1px, transparent 1px), linear-gradient(var(--um-gridline) 1px, transparent 1px), linear-gradient(90deg, var(--um-gridline) 1px, transparent 1px); background-size: 4px 4px, 4px 4px, 16px 16px, 16px 16px; }
-  :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) :is(.ctl, .minimap, .m-legend, .um-story, .um-editor, .um-lens, .um-pick) { border-radius: 2px; box-shadow: none; }
+  :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) :is(.ctl, .minimap, .m-legend, .um-story, .um-editor, .um-lens, .um-pick, .um-motion-ctl) { border-radius: 2px; box-shadow: none; }
   :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) svg :is(.n-label, .n-sub, .e-label, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
+  /* Phase 3 semantic motion keyframes, micro-interactions, crosshairs, and contextual controls */
+  @keyframes um-fade-slide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes um-stroke-flow { to { stroke-dashoffset: -36; } }
+  @keyframes um-pulse-soft { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .76; transform: scale(1.04); } }
+  @keyframes um-spin-slow { to { transform: rotate(360deg); } }
+  @keyframes um-ring-wave { 0% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.42); } }
+  .stage:not(.um-still) svg .node .n-accent { transition: transform .2s ease, opacity .2s ease, stroke-width .2s ease; transform-box: fill-box; transform-origin: center; }
+  .stage:not(.um-still) svg .node:hover .n-accent, .stage:not(.um-still) svg .node:focus-visible .n-accent { transform: scale(1.06); }
+  .stage:not(.um-still) svg .node:hover .n-gear, .stage:not(.um-still) svg .node.flash .n-gear { transform-box: fill-box; transform-origin: center; animation: um-spin-slow calc(6s / var(--um-speed, 1)) linear infinite; }
+  .stage:not(.um-still) svg .node.um-wave .n-accent { transform-box: fill-box; transform-origin: center; animation: um-ring-wave calc(1.6s / var(--um-speed, 1)) ease-out infinite; }
+  .stage:not(.um-still) svg .node { transition: transform .2s ease; }
+  .stage:not(.um-still) svg .node.um-lift:hover { transform: translateY(-2px); }
+  .stage:not(.um-still) svg .tour-packet { opacity: .9; }
+  .stage.um-still svg :is(.node, .edge-g, .family, .n-accent, .um-trip, .um-attack-edge) { animation: none !important; transition: none !important; }
+  .stage.um-seeking svg :is(.node, .edge-g, .e-lab, .n-accent, .family-box) { transition: none !important; }
+  svg.um-has-crosshair .rbac-cell:not(.um-rc-hot), svg.um-has-crosshair .chart-rect:not(.um-rc-hot) { opacity: .45; }
+  svg .um-rc-hot { opacity: 1; }
+  svg .um-rc-hot :is(rect, path) { stroke: var(--um-accent); stroke-width: 1.5; }
+  svg .um-cell-hot { opacity: 1; }
+  svg .um-cell-hot :is(rect, path) { stroke: var(--um-accent); stroke-width: 2.2; }
+  svg .um-playhead { stroke: var(--um-accent); stroke-width: 2; stroke-dasharray: 4 3; pointer-events: none; }
+  svg .um-playhead-cap { fill: var(--um-accent); stroke: var(--um-mask); stroke-width: 1.5; pointer-events: none; }
+  svg .edge-g.um-trace-hot .edge, svg .um-trace-hot { stroke: var(--um-accent) !important; stroke-width: 2.8 !important; opacity: 1 !important; }
+  svg .node.um-trace-hot :is(.n-body, rect, path) { stroke: var(--um-accent); stroke-width: 2.2; }
+  svg .edge-g.um-attack-edge .edge, svg .um-attack-edge { stroke: var(--um-rose) !important; stroke-width: 2.4 !important; stroke-dasharray: 6 4; opacity: 1 !important; }
+  .stage:not(.um-still) svg .edge-g.um-attack-edge .edge, .stage:not(.um-still) svg .um-attack-edge { animation: um-stroke-flow calc(1.1s / var(--um-speed, 1)) linear infinite; }
+  .um-motion-ctl { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 100%; padding: 4px 8px; border-radius: 10px; background: var(--um-panel); border: 1px solid var(--um-border-2); box-shadow: var(--um-shadow); color: var(--um-text); font: 600 11.5px/1.2 var(--um-sans, sans-serif); }
+  .um-motion-ctl .um-mc-lbl { color: var(--um-muted); font: 700 10px var(--um-mono, monospace); letter-spacing: .06em; text-transform: uppercase; padding: 0 2px; }
+  .um-motion-ctl button { min-height: 24px; padding: 0 8px; border: 1px solid var(--um-border-2); border-radius: 7px; background: var(--um-bg-2); color: var(--um-text); font: 600 11.5px var(--um-sans, sans-serif); cursor: pointer; }
+  .um-motion-ctl button:hover, .um-motion-ctl button:focus-visible { border-color: var(--um-accent); color: var(--um-accent); outline: none; }
+  .um-motion-ctl button[aria-pressed="true"] { background: color-mix(in srgb, var(--um-accent) 16%, var(--um-panel)); border-color: var(--um-accent); color: var(--um-accent); }
+  .um-motion-ctl input[type="range"] { width: 112px; accent-color: var(--um-accent); cursor: pointer; margin: 0; }
+  .um-motion-ctl .um-mc-val { min-width: 34px; text-align: right; font: 600 11px var(--um-mono, monospace); color: var(--um-muted); font-variant-numeric: tabular-nums; }
+  .um-motion-ctl .um-mc-note { font: 600 11px var(--um-sans, sans-serif); color: var(--um-amber); }
+  @media (prefers-reduced-motion: reduce) {
+    .stage svg :is(.node, .edge-g, .family, .n-accent, .um-trip, .um-attack-edge) { animation: none !important; transition: none !important; }
+  }
 ` +/* each tone's tint (--um-<tone>-f), mixed at the map from the tone and panel in effect there: mixed on :root (as the theme
      file does, for page chrome) a tint keeps the tone it was mixed from, whatever an ancestor of the map sets later. A kind's
      tint (every tone but the accent) is --um-tint times as deep: 1 by default, 0 for none, never past 18%, where a card's
      sub-line would fall below 4.5:1 */
   `:host { ${Object.entries({ accent: 12, cyan: 9, green: 9, violet: 9, amber: 10, rose: 8, orange: 9, slate: 8, fuchsia: 8, 'k-public': 8, 'k-lane': 8,
-    'k-ext': 7, 'k-verb': 7, 'k-script': 5, 'k-hook': 12, 'k-board': 9 }).map(([t, p]) => `--um-${t}-f: color-mix(in srgb, var(--um-${t}) ${t === 'accent' ? p + '%' : `min(${p}% * var(--um-tint, 1), 18%)`}, var(--um-panel));`).join(' ')} }`;
+    'k-ext': 7, 'k-verb': 7, 'k-script': 5, 'k-hook': 12, 'k-board': 9 }).map(([t, p]) => `--um-${t}-f: color-mix(in srgb, var(--um-${t}) ${t === 'accent' ? p + '%' : `min(${p}% * var(--um-tint, 1), 18%)`}, var(--um-panel));`).join(' ')} ${['1', '2', '3', '4', '5', '6'].map(n => `--um-layer-${n}-f: color-mix(in srgb, var(--um-layer-${n}) 10%, var(--um-panel));`).join(' ')} --um-medallion-bronze-f: color-mix(in srgb, var(--um-medallion-bronze) 12%, var(--um-panel)); --um-medallion-silver-f: color-mix(in srgb, var(--um-medallion-silver) 12%, var(--um-panel)); --um-medallion-gold-f: color-mix(in srgb, var(--um-medallion-gold) 14%, var(--um-panel)); --um-medallion-platinum-f: color-mix(in srgb, var(--um-medallion-platinum) 12%, var(--um-panel)); }`;
 
 /* Standalone page viewer chrome (mountPage): shell grid, top bar, views pill, modals, and phone sheet. Shares no colour literal. */
 const PAGE_STYLES = `

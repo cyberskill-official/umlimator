@@ -61,11 +61,32 @@ export type DiagramTypeId =
   | 'data.medallion' | 'data.dp-integration' | 'data.db-schema' | 'data.event-modeling' | 'data.event-storming'
   | 'chart.sankey' | 'chart.bar' | 'chart.line' | 'chart.scatter' | 'chart.heatmap' | 'chart.treemap' | 'chart.waterfall' | 'chart.unit-grid'
   | 'ops.swimlane' | 'ops.service-blueprint' | 'ops.gantt' | 'ops.schedule-network' | 'ops.kanban' | 'ops.procedure'
-  | 'strat.wardley' | 'strat.quadrant' | 'strat.radar' | 'strat.polar' | 'strat.journey' | 'strat.story-map' | 'strat.loop-venn-pyramid'
+  | 'strat.wardley' | 'strat.quadrant' | 'strat.radar' | 'strat.polar' | 'strat.journey' | 'strat.story-map'
+  | 'strat.causal-loop' | 'strat.venn' | 'strat.pyramid' | 'strat.funnel' | 'strat.loop-venn-pyramid'
   | 'org.chart' | 'org.tree' | 'org.nested'
   | 'tech.git-graph' | 'tech.dependency' | 'tech.packet' | 'tech.wavedrom' | 'tech.wireviz'
   | 'sci.sbgn' | 'sci.axonometric' | 'sci.exploded'
   | 'ed.timeline' | 'ed.fishbone' | 'ed.freeform' | 'sysml.v2'
+  | 'ai.agent-graph' | 'ai.rag-pipeline' | 'ai.nn-arch' | 'ai.mlops' | 'ai.context-budget' | 'ai.eval-chart'
+  | 'fin.entity-tree' | 'fin.fund-flow'
+  | 'sysml2.general' | 'sysml2.interconnection' | 'sys.stock-flow' | 'sysml2.action-flow' | 'sysml2.state-transition'
+  | 'sysml2.sequence' | 'sysml2.grid' | 'sysml2.browser' | 'sys.queuing'
+  | 'cloud.oci' | 'cloud.cloudflare' | 'cloud.alibaba' | 'cloud.cncf' | 'cloud.hybrid' | 'infra.floorplan'
+  | 'devops.cicd' | 'devops.traffic-mesh' | 'dist.consensus' | 'dist.streaming' | 'devops.telemetry' | 'devops.blast-radius'
+  | 'sec.attack-tree' | 'sec.attack-matrix' | 'rel.fault-tree' | 'sec.bowtie' | 'sec.auth-flow' | 'rel.event-tree'
+  | 'sec.privacy-flow' | 'sec.compliance-map'
+  | 'data.dimensional' | 'data.lineage' | 'data.ontology' | 'data.chen-er' | 'data.vault' | 'data.query-plan'
+  | 'lean.vsm' | 'proc.dmn' | 'proc.petri-net' | 'proc.sipoc' | 'proc.cmmn' | 'proc.epc' | 'proc.idef0'
+  | 'chart.donut' | 'chart.boxplot' | 'chart.pareto' | 'chart.sunburst' | 'chart.chord' | 'chart.bullet'
+  | 'chart.slope' | 'chart.bump' | 'chart.dumbbell'
+  | 'chart.ridgeline' | 'chart.upset' | 'chart.calendar' | 'chart.candlestick' | 'chart.parallel'
+  | 'chart.marimekko' | 'chart.alluvial' | 'chart.forest' | 'chart.hexmap'
+  | 'strat.canvas' | 'strat.driver-tree' | 'strat.roadmap' | 'strat.vpc' | 'strat.matrix-2x2' | 'strat.five-forces'
+  | 'strat.empathy-map' | 'strat.double-diamond' | 'strat.feature-matrix'
+  | 'ux.wireframe' | 'ux.sitemap' | 'ed.concept-map' | 'ed.argument-map'
+  | 'cs.automata' | 'cs.railroad' | 'cs.memory' | 'cs.data-struct' | 'cs.ast' | 'cs.kmap' | 'cs.statechart'
+  | 'hw.logic-gates' | 'hw.schematic' | 'ind.pid' | 'ind.ladder' | 'ind.fluid'
+  | 'sci.network-graph' | 'sci.phylo' | 'math.markov' | 'sci.chem' | 'sci.math-plot' | 'sci.genogram'
   | (string & {});
 /** A card's shape (0.15.0). A map draws each card in one style (0.21.0; the box/c4/uml choice and `shapes` are gone):
  *  by its kind (people, browser apps, phones, terminals, queues, packages, hosts, robots, data stores, files and hooks),
@@ -97,7 +118,7 @@ export interface MapNode {
 /** A typed element in schema version 2's envelope (docs/diagrams/model.md §1): a node, a member, a typed edge, a
  *  fragment. Nodes, edges, members and fragments share one id space; an id never contains "->". A typed edge is an
  *  Element with `from` and `to`, which may name a member. A typed view is a MapView with `diagram` (uml.class), and may
- *  have `subject`, `direction` ('right' | 'down'), `notation`, `present`, `fragments` and `timeline`. umlimator/all draws `uml.class` (0.18.0), `uml.object` and `uml.package` (0.19.0), `uml.sequence` and `uml.communication` (0.20.0), `uml.use-case`, `uml.activity`, `uml.state-machine` and `uml.interaction-overview` (0.21.0), `uml.component`, `uml.deployment` and `uml.composite-structure` (0.22.0), `uml.profile` and `uml.timing` (0.23.0), `er`, `flowchart`, `dfd`, `uml.information-flow` and C4's six views `c4.landscape`, `c4.context`, `c4.container`, `c4.component`, `c4.dynamic` and `c4.deployment` (0.24.0), `sysml.requirement`, `sysml.block-definition`, `sysml.internal-block` and `sysml.parametric` (0.25.0), `mindmap`, `gcp`, `azure` and `aws` (0.26.0), `bpmn` (0.27.0); other types draw as plain cards.
+ *  have `subject`, `direction` ('right' | 'down'), `notation`, `present`, `fragments` and `timeline`. Across 12 unified domains (187 diagram types + `strat.loop-venn-pyramid` alias), umlimator/all draws `uml.class` (0.18.0), `uml.object` and `uml.package` (0.19.0), `uml.sequence` and `uml.communication` (0.20.0), `uml.use-case`, `uml.activity`, `uml.state-machine` and `uml.interaction-overview` (0.21.0), `uml.component`, `uml.deployment` and `uml.composite-structure` (0.22.0), `uml.profile` and `uml.timing` (0.23.0), `er`, `flowchart`, `dfd`, `uml.information-flow` and C4's six views `c4.landscape`, `c4.context`, `c4.container`, `c4.component`, `c4.dynamic` and `c4.deployment` (0.24.0), `sysml.requirement`, `sysml.block-definition`, `sysml.internal-block` and `sysml.parametric` (0.25.0), `mindmap`, `gcp`, `azure` and `aws` (0.26.0), `bpmn` (0.27.0), plus the 19 modular packs including `strat.causal-loop`, `strat.venn`, `strat.pyramid`, `strat.funnel` and `sysml.v2`; other types draw as plain cards.
  *  From 0.19.0 the class, object and package types draw a shown package that owns something the view shows as a box holding it (`parent`), and
  *  qualify names (`sales::Order`) from the nearest shown owner, the view's `subject`, or the top. */
 export interface Element {
@@ -732,6 +753,8 @@ export interface Handle {
    *  null when the model has no story `id` with steps, and the story shown, if any, plays on; play(null) stops it. A Story
    *  object (storyFromFlow()'s) plays as given: it is not added to the model, and the page's link does not name it. */
   play(id: string | Story | null, options?: { step?: number; auto?: boolean }): StoryPlayer | null;
+  /** Seeks the active view's semantic motion timeline and scrubbers to normalized progress `t` in [0, 1]. */
+  seek(t: number): void;
   destroy(): void;
 }
 
@@ -819,7 +842,30 @@ export interface LayoutEngine {
 export function registerLayoutEngine(engineOrId: LayoutEngine | string, maybeDef?: Partial<LayoutEngine>): LayoutEngine;
 export function getLayoutEngine(id: string): LayoutEngine | null;
 export function listLayoutEngines(): LayoutEngine[];
-export function registerDiagramType(name: string, def?: Record<string, unknown>): Record<string, unknown>;
+export type MotionArchetype =
+  | 'packet-flow'
+  | 'sequence-cascade'
+  | 'state-transition'
+  | 'timeline-sweep'
+  | 'loop-circulation'
+  | 'data-morph'
+  | 'hierarchy-unfold'
+  | 'topology-pulse';
+export interface DiagramTypeMotion {
+  archetype?: MotionArchetype;
+  controls?: string[];
+  enter?: (svg: SVGElement, geo: Geometry, options?: Record<string, unknown>) => unknown;
+  ambient?: (svg: SVGElement, geo: Geometry, options?: Record<string, unknown>) => unknown;
+  interact?: (svg: SVGElement, geo: Geometry, targetId: string, active: boolean) => void;
+  simulate?: (svg: SVGElement, geo: Geometry, state: Record<string, unknown>) => void;
+  scrub?: (svg: SVGElement, geo: Geometry, t: number) => void;
+  story?: (model: MapModel, viewId: string) => Story | Story[] | null;
+}
+export interface DiagramTypeDef {
+  motion?: DiagramTypeMotion;
+  [key: string]: unknown;
+}
+export function registerDiagramType(name: string, def?: DiagramTypeDef): DiagramTypeDef;
 export function diagramOf(view: { diagram?: string } | null | undefined): Record<string, unknown> | null;
 export function loadDiagramPack(diagramType: string): Promise<unknown>;
 export function loadSubsystem(kind: 'layout' | 'map' | 'analysis' | 'canvas' | 'page' | 'io' | 'sync' | `packs/${string}` | (string & {})): Promise<unknown>;

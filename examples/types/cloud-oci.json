@@ -1,0 +1,127 @@
+{
+ "schemaVersion": 2,
+ "title": "Oracle Cloud (OCI) architecture",
+ "root": "oci-arch",
+ "nodes": [
+  {
+   "id": "ten",
+   "type": "oci.Tenancy",
+   "label": "acme-oci-tenancy",
+   "props": {
+    "region": "us-ashburn-1"
+   }
+  },
+  {
+   "id": "cmp",
+   "type": "oci.Compartment",
+   "label": "prod-commerce",
+   "parent": "ten"
+  },
+  {
+   "id": "vcn",
+   "type": "oci.VCN",
+   "label": "prod-vcn",
+   "parent": "cmp",
+   "props": {
+    "cidr": "10.20.0.0/16",
+    "region": "us-ashburn-1"
+   }
+  },
+  {
+   "id": "pub",
+   "type": "oci.Subnet",
+   "label": "pub-lb-subnet",
+   "parent": "vcn",
+   "props": {
+    "cidr": "10.20.1.0/24",
+    "tier": "public"
+   }
+  },
+  {
+   "id": "priv",
+   "type": "oci.Subnet",
+   "label": "app-oke-subnet",
+   "parent": "vcn",
+   "props": {
+    "cidr": "10.20.2.0/24",
+    "tier": "private"
+   }
+  },
+  {
+   "id": "lb",
+   "type": "oci.LoadBalancer",
+   "label": "Edge LB",
+   "parent": "pub",
+   "props": {
+    "tier": "public"
+   }
+  },
+  {
+   "id": "oke",
+   "type": "oci.OKE",
+   "label": "OKE Cluster",
+   "parent": "priv",
+   "props": {
+    "shape": "VM.Standard.E4",
+    "ad": "AD-1"
+   }
+  },
+  {
+   "id": "adb",
+   "type": "oci.AutonomousDB",
+   "label": "Orders ADB",
+   "parent": "priv",
+   "props": {
+    "workload": "OLTP",
+    "tier": "db"
+   }
+  },
+  {
+   "id": "drg",
+   "type": "oci.DRG",
+   "label": "Core DRG",
+   "parent": "cmp"
+   }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "oci.RoutesTo",
+   "from": "lb",
+   "to": "oke",
+   "label": "HTTPS"
+  },
+  {
+   "id": "e2",
+   "type": "oci.Stores",
+   "from": "oke",
+   "to": "adb",
+   "label": "mTLS SQL"
+  },
+  {
+   "id": "e3",
+   "type": "oci.Peering",
+   "from": "drg",
+   "to": "lb",
+   "label": "FastConnect"
+  }
+ ],
+ "views": [
+  {
+   "id": "oci-arch",
+   "title": "OCI production compartment",
+   "diagram": "cloud.oci",
+   "nodeIds": [
+    "ten",
+    "cmp",
+    "vcn",
+    "pub",
+    "priv",
+    "lb",
+    "oke",
+    "adb",
+    "drg"
+   ]
+  }
+ ]
+}

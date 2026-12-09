@@ -1,0 +1,24 @@
+{
+ "schemaVersion": 2,
+ "title": "Developer Portal Information Architecture",
+ "root": "sitemap",
+ "nodes": [
+  { "id": "home", "type": "ux.Home", "label": "Home", "props": { "slug": "/" } },
+  { "id": "docs", "type": "ux.Section", "label": "Docs", "parent": "home", "props": { "slug": "/docs" } },
+  { "id": "pricing", "type": "ux.Page", "label": "Pricing", "parent": "home", "props": { "slug": "/pricing" } },
+  { "id": "console", "type": "ux.Section", "label": "Console", "parent": "home", "props": { "slug": "/app", "auth": true } },
+  { "id": "api", "type": "ux.Page", "label": "API Reference", "parent": "docs", "props": { "slug": "/docs/api" } },
+  { "id": "guides", "type": "ux.Page", "label": "Quickstart", "parent": "docs", "props": { "slug": "/docs/start" } },
+  { "id": "keys", "type": "ux.Page", "label": "API Keys", "parent": "console", "props": { "slug": "/app/keys", "auth": true } },
+  { "id": "billing", "type": "ux.Modal", "label": "Upgrade Plan", "parent": "console", "props": { "slug": "/app/billing", "auth": true } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "sitemap",
+   "title": "Developer Portal Sitemap",
+   "diagram": "ux.sitemap",
+   "nodeIds": ["home", "docs", "pricing", "console", "api", "guides", "keys", "billing"]
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "schemaVersion": 2,
+ "title": "Cloud instance trade-off plot",
+ "root": "parallel",
+ "nodes": [
+  { "id": "ax1", "type": "chart.Axis", "label": "Throughput", "props": { "min": 0, "max": 100, "unit": "krps" } },
+  { "id": "ax2", "type": "chart.Axis", "label": "P99 Latency", "props": { "min": 0, "max": 100, "unit": "ms" } },
+  { "id": "ax3", "type": "chart.Axis", "label": "Memory", "props": { "min": 0, "max": 128, "unit": "GB" } },
+  { "id": "ax4", "type": "chart.Axis", "label": "Cost", "props": { "min": 0, "max": 500, "unit": "USD" } },
+  {
+   "id": "s1",
+   "type": "chart.Series",
+   "label": "Edge Tier",
+   "props": {
+    "values": { "ax1": 88, "ax2": 18, "ax3": 32, "ax4": 210 },
+    "highlight": true
+   }
+  },
+  {
+   "id": "s2",
+   "type": "chart.Series",
+   "label": "Balanced Tier",
+   "props": {
+    "values": { "ax1": 64, "ax2": 34, "ax3": 64, "ax4": 290 }
+   }
+  },
+  {
+   "id": "s3",
+   "type": "chart.Series",
+   "label": "Batch Tier",
+   "props": {
+    "values": { "ax1": 38, "ax2": 72, "ax3": 112, "ax4": 420 }
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "parallel",
+   "title": "Compute tier trade-offs",
+   "diagram": "chart.parallel",
+   "nodeIds": ["ax1", "ax2", "ax3", "ax4", "s1", "s2", "s3"]
+  }
+ ]
+}

@@ -28,6 +28,10 @@ const EXPECTED_TYPES = [
   ['strat.polar', 'strategy'],
   ['strat.journey', 'strategy'],
   ['strat.story-map', 'strategy'],
+  ['strat.causal-loop', 'strategy'],
+  ['strat.venn', 'strategy'],
+  ['strat.pyramid', 'strategy'],
+  ['strat.funnel', 'strategy'],
   ['strat.loop-venn-pyramid', 'strategy'],
   ['org.chart', 'org'],
   ['org.tree', 'org'],
@@ -171,6 +175,76 @@ const CASES = [
     expectedRule: 'story-orphan',
     extraNode: { id: 'sty2', type: 'strat.Story', label: 'SSO Login', parent: 'tsk1', props: { release: 'MVP', points: 5 } },
     pinId: 'act1',
+  },
+  {
+    id: 'strat.causal-loop',
+    pack: 'strategy',
+    valid: () => model('v1', 'strat.causal-loop', [
+      { id: 'n1', type: 'strat.Variable', label: 'Traffic' },
+      { id: 'n2', type: 'strat.Variable', label: 'Signups' },
+      { id: 'n3', type: 'strat.Variable', label: 'Retention' },
+    ], [
+      { id: 'e1', type: 'strat.Reinforce', from: 'n1', to: 'n2', props: { polarity: '+' } },
+      { id: 'e2', type: 'strat.Reinforce', from: 'n2', to: 'n3', props: { polarity: '+', delay: true } },
+      { id: 'e3', type: 'strat.Balance', from: 'n3', to: 'n1', props: { polarity: '-' } },
+    ]),
+    invalid: (m) => {
+      m.nodes = [{ id: 'n1', type: 'strat.Variable', label: 'Sole Variable' }];
+      m.views[0].nodeIds = ['n1'];
+      m.edges = [];
+      m.views[0].edgeIds = [];
+    },
+    expectedRule: 'lvp-items',
+    extraNode: { id: 'n4', type: 'strat.Variable', label: 'Referrals' },
+    pinId: 'n1',
+  },
+  {
+    id: 'strat.venn',
+    pack: 'strategy',
+    valid: () => model('v1', 'strat.venn', [
+      { id: 's1', type: 'strat.Set', label: 'Engineering' },
+      { id: 's2', type: 'strat.Set', label: 'Design' },
+      { id: 's3', type: 'strat.Set', label: 'Product' },
+    ], []),
+    invalid: (m) => {
+      m.nodes = [{ id: 's1', type: 'strat.Set', label: 'Sole Set' }];
+      m.views[0].nodeIds = ['s1'];
+    },
+    expectedRule: 'lvp-items',
+    extraNode: { id: 's4', type: 'strat.Set', label: 'Security' },
+    pinId: 's1',
+  },
+  {
+    id: 'strat.pyramid',
+    pack: 'strategy',
+    valid: () => model('v1', 'strat.pyramid', [
+      { id: 'p1', type: 'strat.Tier', label: 'Vision', props: { level: 0, pct: 15 } },
+      { id: 'p2', type: 'strat.Tier', label: 'Strategy', props: { level: 1, pct: 35 } },
+      { id: 'p3', type: 'strat.Tier', label: 'Execution', props: { level: 2, pct: 50 } },
+    ], []),
+    invalid: (m) => {
+      m.nodes = [{ id: 'p1', type: 'strat.Tier', label: 'Sole Tier', props: { level: 0 } }];
+      m.views[0].nodeIds = ['p1'];
+    },
+    expectedRule: 'lvp-items',
+    extraNode: { id: 'p4', type: 'strat.Tier', label: 'Foundation', props: { level: 3 } },
+    pinId: 'p3',
+  },
+  {
+    id: 'strat.funnel',
+    pack: 'strategy',
+    valid: () => model('v1', 'strat.funnel', [
+      { id: 'f1', type: 'strat.Stage', label: 'Visits', props: { value: 1000 } },
+      { id: 'f2', type: 'strat.Stage', label: 'Signups', props: { value: 400 } },
+      { id: 'f3', type: 'strat.Stage', label: 'Paid', props: { value: 120 } },
+    ], []),
+    invalid: (m) => {
+      m.nodes = [{ id: 'f1', type: 'strat.Stage', label: 'Sole Stage', props: { value: 100 } }];
+      m.views[0].nodeIds = ['f1'];
+    },
+    expectedRule: 'lvp-items',
+    extraNode: { id: 'f4', type: 'strat.Stage', label: 'Retained', props: { value: 90 } },
+    pinId: 'f3',
   },
   {
     id: 'strat.loop-venn-pyramid',
@@ -449,8 +523,8 @@ const CASES = [
   },
 ];
 
-test('registry exposes all 22 M2b diagram types with complete descriptor metadata', () => {
-  assert.equal(CASES.length, 22);
+test('registry exposes all 26 M2b diagram types (including 4 split strategy types + alias) with complete descriptor metadata', () => {
+  assert.equal(CASES.length, 26);
   for (const [id, expectedPack] of EXPECTED_TYPES) {
     const d = diagramOf({ diagram: id });
     assert.ok(d, `diagram type ${id} must be registered`);
@@ -598,7 +672,7 @@ for (const tc of CASES) {
   });
 }
 
-test('strat.loop-venn-pyramid supports loop, venn, and pyramid modes cleanly', () => {
+test('strat.loop-venn-pyramid alias supports loop, venn, pyramid, and funnel modes cleanly alongside explicit types', () => {
   const mVenn = model('v1', 'strat.loop-venn-pyramid', [
     { id: 'v1', type: 'strat.Set', label: 'Engineering' },
     { id: 'v2', type: 'strat.Set', label: 'Design' },
@@ -617,4 +691,21 @@ test('strat.loop-venn-pyramid supports loop, venn, and pyramid modes cleanly', (
   assert.equal(gPyr.nodes.length, 3);
   assert.ok(gPyr.nodes[0].w < gPyr.nodes[2].w, 'pyramid top tier narrower than base tier');
   assert.ok(mapContext(mPyr).buildView('v1').markup.includes('<svg'));
+
+  const mFun = model('v1', 'strat.loop-venn-pyramid', [
+    { id: 'f1', type: 'strat.Stage', label: 'Visits', props: { value: 1000 } },
+    { id: 'f2', type: 'strat.Stage', label: 'Paid', props: { value: 250 } },
+  ], [], { props: { mode: 'funnel' } });
+  const gFun = layout(mFun, 'v1');
+  assert.equal(gFun.nodes.length, 2);
+  assert.ok(gFun.nodes[0].w > gFun.nodes[1].w, 'funnel top stage wider than bottom stage');
+  assert.ok(mapContext(mFun).buildView('v1').markup.includes('25%'));
+
+  // Explicit types default to their respective modes without needing props.mode
+  const expFun = model('v1', 'strat.funnel', [
+    { id: 'f1', type: 'strat.Stage', label: 'Visits', props: { value: 1000 } },
+    { id: 'f2', type: 'strat.Stage', label: 'Paid', props: { value: 250 } },
+  ]);
+  const gExpFun = layout(expFun, 'v1');
+  assert.ok(gExpFun.nodes[0].w > gExpFun.nodes[1].w);
 });

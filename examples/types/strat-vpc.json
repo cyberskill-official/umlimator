@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 2,
+ "title": "Developer Platform Value Proposition Canvas",
+ "root": "vpc",
+ "nodes": [
+  { "id": "pr1", "type": "strat.Product", "label": "Diagram-as-Code SDK" },
+  { "id": "pr2", "type": "strat.Product", "label": "PR Diff Bot" },
+  { "id": "gc1", "type": "strat.GainCreator", "label": "Auto-Synced Docs" },
+  { "id": "gc2", "type": "strat.GainCreator", "label": "WCAG Theme Tokens" },
+  { "id": "prl1", "type": "strat.PainReliever", "label": "Zero Manual Layout" },
+  { "id": "prl2", "type": "strat.PainReliever", "label": "Deterministic Diffs" },
+  { "id": "jb1", "type": "strat.Job", "label": "Review Architecture" },
+  { "id": "jb2", "type": "strat.Job", "label": "Onboard Engineers" },
+  { "id": "gn1", "type": "strat.Gain", "label": "Always Current Specs" },
+  { "id": "pn1", "type": "strat.Pain", "label": "Stale Wiki Diagrams" }
+ ],
+ "edges": [
+  { "id": "f1", "type": "strat.Fit", "from": "gc1", "to": "gn1" },
+  { "id": "f2", "type": "strat.Fit", "from": "prl1", "to": "pn1" }
+ ],
+ "views": [
+  {
+   "id": "vpc",
+   "title": "Value Proposition Canvas",
+   "diagram": "strat.vpc",
+   "nodeIds": ["pr1", "pr2", "gc1", "gc2", "prl1", "prl2", "jb1", "jb2", "gn1", "pn1"]
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "schemaVersion": 2,
+ "title": "Platform engineering sweet spot",
+ "root": "venn",
+ "nodes": [
+  {
+   "id": "s1",
+   "type": "strat.Set",
+   "label": "Developer Experience",
+   "props": { "tone": "cyan", "weight": 3 }
+  },
+  {
+   "id": "s2",
+   "type": "strat.Set",
+   "label": "Reliability & Security",
+   "props": { "tone": "green", "weight": 3 }
+  },
+  {
+   "id": "s3",
+   "type": "strat.Set",
+   "label": "Cost Governance",
+   "props": { "tone": "violet", "weight": 2 }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "venn",
+   "title": "Platform engineering Venn sets",
+   "diagram": "strat.venn",
+   "nodeIds": ["s1", "s2", "s3"]
+  }
+ ]
+}

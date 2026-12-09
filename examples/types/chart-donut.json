@@ -1,0 +1,62 @@
+{
+ "schemaVersion": 2,
+ "title": "Cloud spend breakdown donut",
+ "root": "donut",
+ "nodes": [
+  {
+   "id": "compute",
+   "type": "chart.Slice",
+   "label": "Compute",
+   "props": {
+    "value": 48,
+    "category": "Infrastructure"
+   }
+  },
+  {
+   "id": "storage",
+   "type": "chart.Slice",
+   "label": "Object Storage",
+   "props": {
+    "value": 24,
+    "category": "Data"
+   }
+  },
+  {
+   "id": "network",
+   "type": "chart.Slice",
+   "label": "Egress & CDN",
+   "props": {
+    "value": 16,
+    "category": "Network"
+   }
+  },
+  {
+   "id": "obs",
+   "type": "chart.Slice",
+   "label": "Observability",
+   "props": {
+    "value": 12,
+    "category": "Platform"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "donut",
+   "title": "Cloud spend breakdown",
+   "diagram": "chart.donut",
+   "nodeIds": [
+    "compute",
+    "storage",
+    "network",
+    "obs"
+   ],
+   "props": {
+    "variant": "donut",
+    "centerLabel": "$100k",
+    "centerSub": "Monthly Spend"
+   }
+  }
+ ]
+}

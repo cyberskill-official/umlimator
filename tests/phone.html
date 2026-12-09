@@ -51,27 +51,34 @@ try {
   check('at 1200 px the details header stays one row: the name and the buttons side by side', !!wide && wide.open && wide.titleFits && !wide.out.length && wide.oneRow, wide);
 
   // audit 82 finding 33: #m-helpbox (?) constrains height to viewport and scrolls on 1280x800, 1366x768, 375x812, and 800x480
-  for (const [vw, vh] of [[1280, 800], [1366, 768], [375, 812], [800, 480]]) {
+  const helpResults = await Promise.all([[1280, 800], [1366, 768], [375, 812], [800, 480]].map(async ([vw, vh]) => {
     const f = document.createElement('iframe');
     f.style.cssText = `width:${vw}px;height:${vh}px;border:0;display:block`;
     f.src = 'fixtures/integration.html#view=overview';
-    await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
-    for (let i = 0; i < 600 && !(f.contentDocument?.getElementById('m-helpbox') && f.contentWindow?.umlimatorMap?.view); i++) await wait(50);
-    await wait(80);
-    const fd = f.contentDocument, box = fd.getElementById('m-helpbox');
-    fd.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, composed: true, cancelable: true }));
-    await wait(30);
-    const br = box.getBoundingClientRect(), oy = f.contentWindow.getComputedStyle(box).overflowY;
-    const rows = [...box.querySelectorAll('dt, dd')];
-    const reachable = rows.every(el => {
-      if (el.getBoundingClientRect().bottom <= vh + 1) return true;
-      box.scrollTop = Math.max(0, el.offsetTop - box.clientHeight + el.offsetHeight + 12);
-      const r = el.getBoundingClientRect();
-      return r.top >= br.top - 1 && r.bottom <= vh + 1;
-    });
-    check(`audit 82: #m-helpbox at ${vw}x${vh} stays within viewport height, scrolls (${oy}), and every key row is reachable`,
-      !box.hidden && br.bottom <= vh + 1 && (oy === 'auto' || oy === 'scroll') && reachable, { vw, vh, top: Math.round(br.top), bottom: Math.round(br.bottom), oy, reachable });
-    f.remove();
+    try {
+      await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+      for (let i = 0; i < 600 && !(f.contentDocument?.getElementById('m-helpbox') && f.contentWindow?.umlimatorMap?.view); i++) await wait(50);
+      await wait(80);
+      const fd = f.contentDocument, box = fd.getElementById('m-helpbox');
+      fd.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, composed: true, cancelable: true }));
+      await wait(30);
+      const br = box.getBoundingClientRect(), oy = f.contentWindow.getComputedStyle(box).overflowY;
+      const rows = [...box.querySelectorAll('dt, dd')];
+      const reachable = rows.every(el => {
+        if (el.getBoundingClientRect().bottom <= vh + 1) return true;
+        box.scrollTop = Math.max(0, el.offsetTop - box.clientHeight + el.offsetHeight + 12);
+        const r = el.getBoundingClientRect();
+        return r.top >= br.top - 1 && r.bottom <= vh + 1;
+      });
+      return { vw, vh, hidden: box.hidden, top: br.top, bottom: br.bottom, oy, reachable };
+    } finally {
+      f.remove();
+    }
+  }));
+  for (const h of helpResults) {
+    check(`audit 82: #m-helpbox at ${h.vw}x${h.vh} stays within viewport height, scrolls (${h.oy}), and every key row is reachable`,
+      !h.hidden && h.bottom <= h.vh + 1 && (h.oy === 'auto' || h.oy === 'scroll') && h.reachable,
+      { vw: h.vw, vh: h.vh, top: Math.round(h.top), bottom: Math.round(h.bottom), oy: h.oy, reachable: h.reachable });
   }
 
   // audit 82 finding 32: padded <umlimator-map> embeds and typed editable maps on narrow/phone widths keep .ctl unclipped and .um-editor clear of .ctl

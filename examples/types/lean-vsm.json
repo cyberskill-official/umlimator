@@ -1,0 +1,134 @@
+{
+ "schemaVersion": 2,
+ "title": "Lean manufacturing Value Stream Map",
+ "root": "vsm",
+ "nodes": [
+  {
+   "id": "sup",
+   "type": "vsm.Supplier",
+   "label": "Steel Co",
+   "props": {
+    "schedule": "Weekly coils"
+   }
+  },
+  {
+   "id": "ctrl",
+   "type": "vsm.ProductionControl",
+   "label": "MRP / ERP Control",
+   "props": {
+    "schedule": "Daily MRP run"
+   }
+  },
+  {
+   "id": "inv1",
+   "type": "vsm.Inventory",
+   "label": "Raw Coils",
+   "props": {
+    "qty": "5 days",
+    "waitDays": 5
+   }
+  },
+  {
+   "id": "stamp",
+   "type": "vsm.Process",
+   "label": "Stamping",
+   "props": {
+    "ct": 45,
+    "co": 30,
+    "uptime": 92,
+    "operators": 1
+   }
+  },
+  {
+   "id": "inv2",
+   "type": "vsm.Inventory",
+   "label": "WIP Buffer",
+   "props": {
+    "qty": "3.2 days",
+    "waitDays": 3.2
+   }
+  },
+  {
+   "id": "weld",
+   "type": "vsm.Process",
+   "label": "Weld & Coat",
+   "props": {
+    "ct": 62,
+    "co": 15,
+    "uptime": 98,
+    "operators": 2
+   }
+  },
+  {
+   "id": "cust",
+   "type": "vsm.Customer",
+   "label": "Auto Assembly",
+   "props": {
+    "schedule": "Daily JIT"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "v1",
+   "type": "vsm.PushFlow",
+   "from": "sup",
+   "to": "inv1"
+  },
+  {
+   "id": "v2",
+   "type": "vsm.PushFlow",
+   "from": "inv1",
+   "to": "stamp"
+  },
+  {
+   "id": "v3",
+   "type": "vsm.PushFlow",
+   "from": "stamp",
+   "to": "inv2"
+  },
+  {
+   "id": "v4",
+   "type": "vsm.PushFlow",
+   "from": "inv2",
+   "to": "weld"
+  },
+  {
+   "id": "v5",
+   "type": "vsm.PullFlow",
+   "from": "weld",
+   "to": "cust",
+   "label": "JIT"
+  },
+  {
+   "id": "v6",
+   "type": "vsm.ElectronicInfo",
+   "from": "cust",
+   "to": "ctrl",
+   "label": "EDI"
+  },
+  {
+   "id": "v7",
+   "type": "vsm.ElectronicInfo",
+   "from": "ctrl",
+   "to": "sup",
+   "label": "PO"
+  }
+ ],
+ "views": [
+  {
+   "id": "vsm",
+   "title": "Current-state Value Stream Map",
+   "diagram": "lean.vsm",
+   "nodeIds": [
+    "sup",
+    "ctrl",
+    "inv1",
+    "stamp",
+    "inv2",
+    "weld",
+    "cust"
+   ]
+  }
+ ]
+}

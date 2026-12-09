@@ -1,0 +1,65 @@
+{
+ "schemaVersion": 2,
+ "title": "Multi-agent research & code synthesis orchestration",
+ "root": "agent-graph",
+ "nodes": [
+  {
+   "id": "sup",
+   "type": "ai.Supervisor",
+   "label": "Planner Supervisor",
+   "props": { "role": "planner", "model": "opus-4", "scope": "Task decomposition" }
+  },
+  {
+   "id": "guard",
+   "type": "ai.Guardrail",
+   "label": "PII & Policy Guard",
+   "props": { "role": "policy", "mode": "strict", "scope": "Input/output filter" }
+  },
+  {
+   "id": "crew",
+   "type": "ai.Crew",
+   "label": "Execution Crew"
+  },
+  {
+   "id": "res",
+   "type": "ai.Agent",
+   "label": "Research Agent",
+   "parent": "crew",
+   "props": { "role": "researcher", "model": "sonnet-4" }
+  },
+  {
+   "id": "coder",
+   "type": "ai.Agent",
+   "label": "Code Agent",
+   "parent": "crew",
+   "props": { "role": "engineer", "model": "sonnet-4" }
+  },
+  {
+   "id": "search",
+   "type": "ai.Tool",
+   "label": "Web & Docs Search",
+   "props": { "role": "mcp-tool", "provider": "MCP" }
+  },
+  {
+   "id": "mem",
+   "type": "ai.Memory",
+   "label": "Episodic Memory",
+   "props": { "role": "memory", "scope": "Session context" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "ai.GuardCheck", "from": "guard", "to": "sup", "label": "screens" },
+  { "id": "e2", "type": "ai.Delegate", "from": "sup", "to": "res", "label": "gather specs" },
+  { "id": "e3", "type": "ai.Delegate", "from": "sup", "to": "coder", "label": "implement" },
+  { "id": "e4", "type": "ai.ToolCall", "from": "res", "to": "search", "label": "queries" },
+  { "id": "e5", "type": "ai.MemoryRead", "from": "coder", "to": "mem", "label": "reads" }
+ ],
+ "views": [
+  {
+   "id": "agent-graph",
+   "title": "Multi-agent research & code synthesis",
+   "diagram": "ai.agent-graph",
+   "nodeIds": ["sup", "guard", "crew", "res", "coder", "search", "mem"]
+  }
+ ]
+}

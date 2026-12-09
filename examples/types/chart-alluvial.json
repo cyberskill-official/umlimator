@@ -1,0 +1,29 @@
+{
+ "schemaVersion": 2,
+ "title": "User cohort alluvial flow",
+ "root": "alluvial",
+ "nodes": [
+  { "id": "org", "type": "chart.Stage", "label": "Organic", "props": { "step": 0, "cohort": "Acquisition" } },
+  { "id": "paid", "type": "chart.Stage", "label": "Paid Search", "props": { "step": 0, "cohort": "Acquisition" } },
+  { "id": "trial", "type": "chart.Stage", "label": "Active Trial", "props": { "step": 1, "cohort": "Activation" } },
+  { "id": "drop", "type": "chart.Stage", "label": "Bounced", "props": { "step": 1, "cohort": "Activation" } },
+  { "id": "pro", "type": "chart.Stage", "label": "Pro Plan", "props": { "step": 2, "cohort": "Retention" } },
+  { "id": "free", "type": "chart.Stage", "label": "Free Tier", "props": { "step": 2, "cohort": "Retention" } }
+ ],
+ "edges": [
+  { "id": "e1", "type": "chart.Flow", "from": "org", "to": "trial", "props": { "value": 55 } },
+  { "id": "e2", "type": "chart.Flow", "from": "org", "to": "drop", "props": { "value": 15 } },
+  { "id": "e3", "type": "chart.Flow", "from": "paid", "to": "trial", "props": { "value": 30 } },
+  { "id": "e4", "type": "chart.Flow", "from": "paid", "to": "drop", "props": { "value": 20 } },
+  { "id": "e5", "type": "chart.Flow", "from": "trial", "to": "pro", "props": { "value": 52 } },
+  { "id": "e6", "type": "chart.Flow", "from": "trial", "to": "free", "props": { "value": 33 } }
+ ],
+ "views": [
+  {
+   "id": "alluvial",
+   "title": "Cohort lifecycle alluvial",
+   "diagram": "chart.alluvial",
+   "nodeIds": ["org", "paid", "trial", "drop", "pro", "free"]
+  }
+ ]
+}

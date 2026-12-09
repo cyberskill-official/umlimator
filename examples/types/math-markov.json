@@ -1,0 +1,119 @@
+{
+ "schemaVersion": 2,
+ "title": "Weather Markov chain",
+ "root": "markov",
+ "nodes": [
+  {
+   "id": "sunny",
+   "type": "math.MarkovState",
+   "label": "Sunny",
+   "props": {
+    "stationary": 0.52,
+    "initial": true,
+    "tone": "amber"
+   }
+  },
+  {
+   "id": "cloudy",
+   "type": "math.MarkovState",
+   "label": "Cloudy",
+   "props": {
+    "stationary": 0.30,
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "rainy",
+   "type": "math.MarkovState",
+   "label": "Rainy",
+   "props": {
+    "stationary": 0.18,
+    "tone": "violet"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "t1",
+   "type": "math.Transition",
+   "from": "sunny",
+   "to": "sunny",
+   "label": "0.70",
+   "props": {
+    "prob": 0.7
+   }
+  },
+  {
+   "id": "t2",
+   "type": "math.Transition",
+   "from": "sunny",
+   "to": "cloudy",
+   "label": "0.30",
+   "props": {
+    "prob": 0.3
+   }
+  },
+  {
+   "id": "t3",
+   "type": "math.Transition",
+   "from": "cloudy",
+   "to": "sunny",
+   "label": "0.40",
+   "props": {
+    "prob": 0.4
+   }
+  },
+  {
+   "id": "t4",
+   "type": "math.Transition",
+   "from": "cloudy",
+   "to": "rainy",
+   "label": "0.35",
+   "props": {
+    "prob": 0.35
+   }
+  },
+  {
+   "id": "t5",
+   "type": "math.Transition",
+   "from": "cloudy",
+   "to": "cloudy",
+   "label": "0.25",
+   "props": {
+    "prob": 0.25
+   }
+  },
+  {
+   "id": "t6",
+   "type": "math.Transition",
+   "from": "rainy",
+   "to": "cloudy",
+   "label": "0.60",
+   "props": {
+    "prob": 0.6
+   }
+  },
+  {
+   "id": "t7",
+   "type": "math.Transition",
+   "from": "rainy",
+   "to": "rainy",
+   "label": "0.40",
+   "props": {
+    "prob": 0.4
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "markov",
+   "title": "3-state weather Markov chain",
+   "diagram": "math.markov",
+   "nodeIds": [
+    "sunny",
+    "cloudy",
+    "rainy"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,126 @@
+{
+ "schemaVersion": 2,
+ "title": "Distributed consensus (Raft / Paxos)",
+ "root": "raft-cluster",
+ "nodes": [
+  {
+   "id": "cli",
+   "type": "cons.Client",
+   "label": "Write Client"
+  },
+  {
+   "id": "cl",
+   "type": "cons.Cluster",
+   "label": "Raft 3-Node Quorum",
+   "props": {
+    "term": 3
+   }
+  },
+  {
+   "id": "n1",
+   "type": "cons.Leader",
+   "label": "raft-node-1",
+   "parent": "cl",
+   "props": {
+    "term": 3,
+    "role": "leader",
+    "commitIndex": 3,
+    "log": [
+     {
+      "term": 1
+     },
+     {
+      "term": 2
+     },
+     {
+      "term": 3
+     },
+     {
+      "term": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "n2",
+   "type": "cons.Follower",
+   "label": "raft-node-2",
+   "parent": "cl",
+   "props": {
+    "term": 3,
+    "role": "follower",
+    "commitIndex": 3,
+    "log": [
+     {
+      "term": 1
+     },
+     {
+      "term": 2
+     },
+     {
+      "term": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "n3",
+   "type": "cons.Follower",
+   "label": "raft-node-3",
+   "parent": "cl",
+   "props": {
+    "term": 3,
+    "role": "follower",
+    "commitIndex": 2,
+    "log": [
+     {
+      "term": 1
+     },
+     {
+      "term": 2
+     },
+     {
+      "term": 3
+     }
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cons.ClientWrite",
+   "from": "cli",
+   "to": "n1",
+   "label": "put(k,v)"
+  },
+  {
+   "id": "e2",
+   "type": "cons.AppendEntries",
+   "from": "n1",
+   "to": "n2",
+   "label": "idx=3"
+  },
+  {
+   "id": "e3",
+   "type": "cons.AppendEntries",
+   "from": "n1",
+   "to": "n3",
+   "label": "idx=3"
+  }
+ ],
+ "views": [
+  {
+   "id": "raft-cluster",
+   "title": "Raft log replication (Term 3)",
+   "diagram": "dist.consensus",
+   "nodeIds": [
+    "cli",
+    "cl",
+    "n1",
+    "n2",
+    "n3"
+   ]
+  }
+ ]
+}

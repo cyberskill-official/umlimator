@@ -1,0 +1,127 @@
+{
+ "schemaVersion": 2,
+ "title": "CNCF cloud-native stack",
+ "root": "cncf-stack",
+ "nodes": [
+  {
+   "id": "cls",
+   "type": "cncf.Cluster",
+   "label": "CNCF Production Platform"
+  },
+  {
+   "id": "l-mesh",
+   "type": "cncf.Layer",
+   "label": "Ingress & Service Mesh",
+   "parent": "cls",
+   "props": {
+    "layer": "Ingress/Mesh"
+   }
+  },
+  {
+   "id": "l-run",
+   "type": "cncf.Layer",
+   "label": "Runtime & Storage",
+   "parent": "cls",
+   "props": {
+    "layer": "Runtime/Storage"
+   }
+  },
+  {
+   "id": "ing",
+   "type": "cncf.Ingress",
+   "label": "Envoy Gateway",
+   "parent": "l-mesh",
+   "props": {
+    "maturity": "graduated",
+    "project": "Envoy"
+   }
+  },
+  {
+   "id": "mesh",
+   "type": "cncf.Mesh",
+   "label": "Linkerd Mesh",
+   "parent": "l-mesh",
+   "props": {
+    "maturity": "graduated",
+    "project": "Linkerd"
+   }
+  },
+  {
+   "id": "run",
+   "type": "cncf.Runtime",
+   "label": "containerd",
+   "parent": "l-run",
+   "props": {
+    "maturity": "graduated",
+    "project": "containerd"
+   }
+  },
+  {
+   "id": "obs",
+   "type": "cncf.Observability",
+   "label": "Prometheus",
+   "parent": "l-run",
+   "props": {
+    "maturity": "graduated",
+    "project": "Prometheus"
+   }
+  },
+  {
+   "id": "sto",
+   "type": "cncf.Storage",
+   "label": "etcd Store",
+   "parent": "l-run",
+   "props": {
+    "maturity": "graduated",
+    "project": "etcd"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cncf.RoutesTo",
+   "from": "ing",
+   "to": "mesh",
+   "label": "mTLS"
+  },
+  {
+   "id": "e2",
+   "type": "cncf.Schedules",
+   "from": "mesh",
+   "to": "run",
+   "label": "pods"
+  },
+  {
+   "id": "e3",
+   "type": "cncf.Scrapes",
+   "from": "obs",
+   "to": "run",
+   "label": "/metrics"
+  },
+  {
+   "id": "e4",
+   "type": "cncf.Persists",
+   "from": "run",
+   "to": "sto",
+   "label": "state"
+  }
+ ],
+ "views": [
+  {
+   "id": "cncf-stack",
+   "title": "CNCF cloud-native stack",
+   "diagram": "cloud.cncf",
+   "nodeIds": [
+    "cls",
+    "l-mesh",
+    "l-run",
+    "ing",
+    "mesh",
+    "run",
+    "obs",
+    "sto"
+   ]
+  }
+ ]
+}

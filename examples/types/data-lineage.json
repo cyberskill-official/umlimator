@@ -1,0 +1,142 @@
+{
+ "schemaVersion": 2,
+ "title": "Column-level revenue data lineage",
+ "root": "lineage",
+ "nodes": [
+  {
+   "id": "raw_orders",
+   "type": "data.SourceDataset",
+   "label": "raw_orders",
+   "members": [
+    {
+     "id": "ro_id",
+     "type": "data.Column",
+     "label": "order_id",
+     "props": {
+      "dataType": "bigint"
+     }
+    },
+    {
+     "id": "ro_sub",
+     "type": "data.Column",
+     "label": "subtotal_cents",
+     "props": {
+      "dataType": "int"
+     }
+    },
+    {
+     "id": "ro_tax",
+     "type": "data.Column",
+     "label": "tax_cents",
+     "props": {
+      "dataType": "int"
+     }
+    }
+   ]
+  },
+  {
+   "id": "stg_orders",
+   "type": "data.TransformJob",
+   "label": "stg_orders",
+   "props": {
+    "engine": "dbt",
+    "model": "v2"
+   },
+   "members": [
+    {
+     "id": "so_id",
+     "type": "data.Column",
+     "label": "order_id",
+     "props": {
+      "dataType": "bigint"
+     }
+    },
+    {
+     "id": "so_net",
+     "type": "data.Column",
+     "label": "net_usd",
+     "props": {
+      "dataType": "numeric"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mart_rev",
+   "type": "data.TargetDataset",
+   "label": "mart_daily_revenue",
+   "members": [
+    {
+     "id": "mr_net",
+     "type": "data.Column",
+     "label": "gross_revenue_usd",
+     "props": {
+      "dataType": "numeric"
+     }
+    }
+   ]
+  },
+  {
+   "id": "kpi_arr",
+   "type": "data.MetricAsset",
+   "label": "Net Revenue KPI",
+   "props": {
+    "engine": "Looker"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "lin_1",
+   "type": "data.ColumnLineage",
+   "from": "raw_orders",
+   "to": "stg_orders",
+   "label": "subtotal / 100",
+   "props": {
+    "fromColumn": "subtotal_cents",
+    "toColumn": "net_usd",
+    "mappings": [
+     {
+      "from": "order_id",
+      "to": "order_id"
+     },
+     {
+      "from": "subtotal_cents",
+      "to": "net_usd"
+     }
+    ]
+   }
+  },
+  {
+   "id": "lin_2",
+   "type": "data.ColumnLineage",
+   "from": "stg_orders",
+   "to": "mart_rev",
+   "label": "SUM(net_usd)",
+   "props": {
+    "fromColumn": "net_usd",
+    "toColumn": "gross_revenue_usd"
+   }
+  },
+  {
+   "id": "lin_3",
+   "type": "data.MetricFeed",
+   "from": "mart_rev",
+   "to": "kpi_arr",
+   "label": "publishes"
+  }
+ ],
+ "views": [
+  {
+   "id": "lineage",
+   "title": "Column-level revenue lineage",
+   "diagram": "data.lineage",
+   "nodeIds": [
+    "raw_orders",
+    "stg_orders",
+    "mart_rev",
+    "kpi_arr"
+   ]
+  }
+ ]
+}

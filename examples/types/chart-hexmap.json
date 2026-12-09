@@ -1,0 +1,24 @@
+{
+ "schemaVersion": 2,
+ "title": "Regional edge traffic hexmap",
+ "root": "hexmap",
+ "nodes": [
+  { "id": "h1", "type": "chart.Hex", "label": "US-W", "props": { "q": 0, "r": 0, "code": "USW", "value": 82, "cluster": "Americas" } },
+  { "id": "h2", "type": "chart.Hex", "label": "US-E", "props": { "q": 1, "r": 0, "code": "USE", "value": 94, "cluster": "Americas" } },
+  { "id": "h3", "type": "chart.Hex", "label": "EU-W", "props": { "q": 2, "r": 0, "code": "EUW", "value": 76, "cluster": "EMEA" } },
+  { "id": "h4", "type": "chart.Hex", "label": "EU-C", "props": { "q": 3, "r": 0, "code": "EUC", "value": 58, "cluster": "EMEA" } },
+  { "id": "h5", "type": "chart.Hex", "label": "LATAM", "props": { "q": 0, "r": 1, "code": "LAT", "value": 44, "cluster": "Americas" } },
+  { "id": "h6", "type": "chart.Hex", "label": "MEA", "props": { "q": 1, "r": 1, "code": "MEA", "value": 36, "cluster": "EMEA" } },
+  { "id": "h7", "type": "chart.Hex", "label": "AP-S", "props": { "q": 2, "r": 1, "code": "APS", "value": 67, "cluster": "APAC" } },
+  { "id": "h8", "type": "chart.Hex", "label": "AP-E", "props": { "q": 3, "r": 1, "code": "APE", "value": 89, "cluster": "APAC" } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "hexmap",
+   "title": "Global POP traffic hexmap",
+   "diagram": "chart.hexmap",
+   "nodeIds": ["h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8"]
+  }
+ ]
+}

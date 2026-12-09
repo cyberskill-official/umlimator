@@ -1,0 +1,70 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Vehicle Model Tree Browser",
+ "root": "browser",
+ "nodes": [
+  {
+   "id": "root",
+   "type": "sysml2.Package",
+   "label": "VehicleArchitecture"
+  },
+  {
+   "id": "pdef",
+   "type": "sysml2.PartDef",
+   "label": "ChassisDef",
+   "parent": "root"
+  },
+  {
+   "id": "mass",
+   "type": "sysml2.Attribute",
+   "label": "curbMass",
+   "parent": "pdef",
+   "props": {
+    "type": "MassValue"
+   }
+  },
+  {
+   "id": "axle",
+   "type": "sysml2.PartUsage",
+   "label": "rearAxle",
+   "parent": "pdef",
+   "props": {
+    "type": "DriveAxle",
+    "mult": "1"
+   }
+  },
+  {
+   "id": "port1",
+   "type": "sysml2.Port",
+   "label": "torqueOut",
+   "parent": "axle",
+   "props": {
+    "type": "MechanicalPort"
+   }
+  },
+  {
+   "id": "act1",
+   "type": "sysml2.Action",
+   "label": "distributeTorque",
+   "parent": "root"
+  },
+  {
+   "id": "req1",
+   "type": "sysml2.Requirement",
+   "label": "CrashSafety",
+   "parent": "root",
+   "props": {
+    "reqId": "REQ-01"
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "browser",
+   "title": "Vehicle Model Explorer",
+   "diagram": "sysml2.browser",
+   "nodeIds": ["root", "pdef", "mass", "axle", "port1", "act1", "req1"]
+  }
+ ]
+}

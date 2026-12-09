@@ -1,0 +1,90 @@
+{
+ "schemaVersion": 2,
+ "title": "Canary & traffic split mesh",
+ "root": "canary-mesh",
+ "nodes": [
+  {
+   "id": "ing",
+   "type": "mesh.Ingress",
+   "label": "Envoy Ingress"
+  },
+  {
+   "id": "spl",
+   "type": "mesh.Splitter",
+   "label": "VirtualService Split"
+  },
+  {
+   "id": "v1",
+   "type": "mesh.Service",
+   "label": "Checkout Stable",
+   "props": {
+    "version": "v1",
+    "weight": 90,
+    "replicas": 9
+   }
+  },
+  {
+   "id": "v2",
+   "type": "mesh.Service",
+   "label": "Checkout Canary",
+   "props": {
+    "version": "canary",
+    "weight": 10,
+    "replicas": 1
+   }
+  },
+  {
+   "id": "shd",
+   "type": "mesh.Shadow",
+   "label": "Parity Shadow"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "mesh.Routes",
+   "from": "ing",
+   "to": "spl",
+   "label": "HTTP/2"
+  },
+  {
+   "id": "e2",
+   "type": "mesh.Split",
+   "from": "spl",
+   "to": "v1",
+   "props": {
+    "weight": 90
+   }
+  },
+  {
+   "id": "e3",
+   "type": "mesh.Split",
+   "from": "spl",
+   "to": "v2",
+   "props": {
+    "weight": 10
+   }
+  },
+  {
+   "id": "e4",
+   "type": "mesh.Mirror",
+   "from": "spl",
+   "to": "shd",
+   "label": "mirror"
+  }
+ ],
+ "views": [
+  {
+   "id": "canary-mesh",
+   "title": "Canary 90/10 traffic split",
+   "diagram": "devops.traffic-mesh",
+   "nodeIds": [
+    "ing",
+    "spl",
+    "v1",
+    "v2",
+    "shd"
+   ]
+  }
+ ]
+}

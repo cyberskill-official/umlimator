@@ -1,0 +1,92 @@
+{
+ "schemaVersion": 2,
+ "title": "C struct and heap memory layout",
+ "root": "memory",
+ "nodes": [
+  {
+   "id": "stack",
+   "type": "cs.Region",
+   "label": "Stack Frame",
+   "props": {
+    "baseAddress": 0
+   }
+  },
+  {
+   "id": "tag",
+   "type": "cs.Field",
+   "label": "u8 tag",
+   "parent": "stack",
+   "props": {
+    "offset": 0,
+    "size": 1,
+    "address": "0x00"
+   }
+  },
+  {
+   "id": "pad",
+   "type": "cs.Padding",
+   "label": "pad[7]",
+   "parent": "stack",
+   "props": {
+    "offset": 1,
+    "size": 7,
+    "address": "0x01"
+   }
+  },
+  {
+   "id": "ptr",
+   "type": "cs.Field",
+   "label": "char* buf",
+   "parent": "stack",
+   "props": {
+    "offset": 8,
+    "size": 8,
+    "address": "0x08",
+    "pointer": true
+   }
+  },
+  {
+   "id": "heap",
+   "type": "cs.Region",
+   "label": "Heap Arena",
+   "props": {
+    "baseAddress": 4096
+   }
+  },
+  {
+   "id": "blk",
+   "type": "cs.HeapBlock",
+   "label": "buf[64]",
+   "parent": "heap",
+   "props": {
+    "offset": 0,
+    "size": 64,
+    "address": "0x1000"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "p1",
+   "type": "cs.Pointer",
+   "from": "ptr",
+   "to": "blk",
+   "label": "deref"
+  }
+ ],
+ "views": [
+  {
+   "id": "memory",
+   "title": "Struct alignment & heap pointer",
+   "diagram": "cs.memory",
+   "nodeIds": [
+    "stack",
+    "tag",
+    "pad",
+    "ptr",
+    "heap",
+    "blk"
+   ]
+  }
+ ]
+}

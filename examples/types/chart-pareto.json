@@ -1,0 +1,62 @@
+{
+ "schemaVersion": 2,
+ "title": "Incident root causes Pareto",
+ "root": "pareto",
+ "nodes": [
+  {
+   "id": "config",
+   "type": "chart.Category",
+   "label": "Config Drift",
+   "props": {
+    "value": 46
+   }
+  },
+  {
+   "id": "timeout",
+   "type": "chart.Category",
+   "label": "DB Timeouts",
+   "props": {
+    "value": 32
+   }
+  },
+  {
+   "id": "tls",
+   "type": "chart.Category",
+   "label": "Cert Expiry",
+   "props": {
+    "value": 12
+   }
+  },
+  {
+   "id": "oom",
+   "type": "chart.Category",
+   "label": "Pod OOM",
+   "props": {
+    "value": 6
+   }
+  },
+  {
+   "id": "dns",
+   "type": "chart.Category",
+   "label": "DNS Cache",
+   "props": {
+    "value": 4
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "pareto",
+   "title": "Incident root causes",
+   "diagram": "chart.pareto",
+   "nodeIds": [
+    "config",
+    "timeout",
+    "tls",
+    "oom",
+    "dns"
+   ]
+  }
+ ]
+}

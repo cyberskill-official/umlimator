@@ -1,5 +1,5 @@
 # umlimator
-Layered architecture maps and 85 diagram types across 10 modular packs (`75+` semantic notations) you can click through, from one JSON model (`schemaVersion: 3`).
+Layered architecture maps and 187 diagram types across 12 unified domains (`181` type pages + `strat.loop-venn-pyramid` alias) you can click through, from one JSON model (`schemaVersion: 3`).
 
 [![CI](https://github.com/cyberskill-official/umlimator/actions/workflows/ci.yml/badge.svg)](https://github.com/cyberskill-official/umlimator/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/%40cyberskill%2Fumlimator)](https://www.npmjs.com/package/@cyberskill/umlimator)
@@ -49,8 +49,8 @@ python3 umlimator.py stills page.html --out stills/                   # every vi
 
 ## What it does
 
-- **Maps and drill-down (`< 80 KB` core + subpath exports)**: zero-dependency ESM `@cyberskill/umlimator/core` (`< 80 KB` gzip) with dynamic `loadSubsystem()` / `loadDiagramPack()`, explicit subpath exports (`@cyberskill/umlimator/ea`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/data`, `@cyberskill/umlimator/charts`, `@cyberskill/umlimator/ops`, `@cyberskill/umlimator/strategy`, `@cyberskill/umlimator/org`, `@cyberskill/umlimator/tech`, `@cyberskill/umlimator/sci`, `@cyberskill/umlimator/sysml2`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sysml`, `@cyberskill/umlimator/c4`, `@cyberskill/umlimator/bpmn`, `@cyberskill/umlimator/cloud`, `@cyberskill/umlimator/editorial`, `@cyberskill/umlimator/io`, `@cyberskill/umlimator/sync`), pluggable layout SPI (`fast-ortho`, `worker`, `elk-wasm`, `layered-lod`), and Hybrid SVG + Canvas/WebGL LOD (`5,000+` nodes).
-- **85 diagram types (75+ notations)**: UML's 14 and its information flow diagram, ER, flowchart, data flow, C4's six views, SysML v1.7's four & SysML v2, mindmaps, Google Cloud, Azure, AWS, BPMN, plus 51 new enterprise, security, data, chart, ops, strategy, org, protocol/hardware, scientific and editorial diagram types, each on [its own page](https://cyberskill-official.github.io/umlimator/types/): a live example, how to write it, and conformance notes.
+- **Maps and drill-down (`< 80 KB` core + subpath exports)**: zero-dependency ESM `@cyberskill/umlimator/core` (`< 80 KB` gzip) with dynamic `loadSubsystem()` / `loadDiagramPack()`, explicit subpath exports (`@cyberskill/umlimator/ea`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/data`, `@cyberskill/umlimator/charts`, `@cyberskill/umlimator/charts2`, `@cyberskill/umlimator/ops`, `@cyberskill/umlimator/strategy`, `@cyberskill/umlimator/org`, `@cyberskill/umlimator/tech`, `@cyberskill/umlimator/sci`, `@cyberskill/umlimator/sysml2`, `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/fin`, `@cyberskill/umlimator/cloudext`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/proc`, `@cyberskill/umlimator/ux`, `@cyberskill/umlimator/cs`, `@cyberskill/umlimator/hw`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sysml`, `@cyberskill/umlimator/c4`, `@cyberskill/umlimator/bpmn`, `@cyberskill/umlimator/cloud`, `@cyberskill/umlimator/editorial`, `@cyberskill/umlimator/io`, `@cyberskill/umlimator/sync`), pluggable layout SPI (`fast-ortho`, `worker`, `elk-wasm`, `layered-lod`), and Hybrid SVG + Canvas/WebGL LOD (`5,000+` nodes).
+- **187 diagram types across 12 unified domains**: UML's 14 and its information flow diagram, ER, flowchart, data flow, C4's six views, SysML v1.7's four & SysML v2, mindmaps, Google Cloud, Azure, AWS, BPMN, plus 153 modular enterprise, AI, fintech, cloud-native, DevOps, security, data, process, chart, strategy, UX, org, CS/protocol/hardware, scientific and editorial diagram types, each on [its own page](https://cyberskill-official.github.io/umlimator/types/): a live example, how to write it, and conformance notes.
 - **6 Editorial Skins, `--grid 4` & Brand Governance**: `editorial-light`, `editorial-dark`, `executive-slide`, `sketchy-handdrawn`, `terminal-cli`, and `blueprint-cad` via CSS `--um-*` variables, coordinate grid snapping (`--grid 4`), Complexity Budget Guard + `splitView()`, and `umlimator.py brand init` (WCAG AA checked).
 - **Architecture Diagnosis Engine**: `diagnose()` detects SPOFs (Tarjan articulation points), dependency cycles (SCCs), fan-in/fan-out hotspots, blast radius, and computes Well-Architected scores with canvas overlays, MCP tools, and PR Markdown reports.
 - **Editing with `apply()`**: opt-in gestures emit events; the host decides, and `apply()` turns a typed diagram's
@@ -72,7 +72,7 @@ python3 umlimator.py stills page.html --out stills/                   # every vi
 |---|---|
 | [Docs](https://cyberskill-official.github.io/umlimator/) | the documentation site, one sidebar in reading order: Start, Diagrams, Maps and atlases, Use it, Reference ([as Markdown](https://github.com/cyberskill-official/umlimator/tree/main/docs)) |
 | [Start](https://cyberskill-official.github.io/umlimator/start/install.html) | install, and [a first diagram](https://cyberskill-official.github.io/umlimator/start/first-diagram.html) |
-| [Diagram types](https://cyberskill-official.github.io/umlimator/types/) | all 85 diagram types (across 79 type pages), each with a live example, how to write it, and conformance notes |
+| [Diagram types](https://cyberskill-official.github.io/umlimator/types/) | all 187 diagram types (across 181 type pages in 12 domains), each with a live example, how to write it, and conformance notes |
 | [Atlases](https://cyberskill-official.github.io/umlimator/atlas/) | whole businesses, each one model in many views (each opens on a map: the [Bookshop atlas's overview](https://cyberskill-official.github.io/umlimator/atlas/bookshop.html#view-overview) shows everything a map draws) |
 | [Use it](https://cyberskill-official.github.io/umlimator/use/cli.html) | the CLI, embedding, the standalone page, MCP, the GitHub Action, import and export, icon packs and editing, with [host pages](https://cyberskill-official.github.io/umlimator/use/embedding.html#host-pages) for embedding, live updates and editing ([what each example shows](https://github.com/cyberskill-official/umlimator/blob/main/examples/README.md)) |
 | [API](https://cyberskill-official.github.io/umlimator/api/) | every export, its options and events (`lib/umlimator.d.ts`) |
@@ -107,11 +107,11 @@ umlimator_import.py          import's readers: Structurizr DSL, C4-PlantUML, Mer
 umlimator_mcp.py             the MCP server that `umlimator.py mcp` runs
 umlimator_packs.py           the cloud icon packs: their pins, terms and cache
 action.yml                   the diff Action: what a pull request changes in its maps, posted on it
-src/                         the module's sources, by layer + 10 modular packs in src/packs/ and src/sync/
+src/                         the module's sources, by layer + 19 modular packs in src/packs/ and src/sync/
 lib/                         the built module, core (<80 KB gzip) + split chunks + packs, types, theme CSS, <umlimator-map> and docs plugins
 packages/                    Enterprise Open-Core L3-L5 (@cyberskill/umlimator-collab, policy, hub, react/vue/svelte, IDE & ecosystem adapters)
 deploy/                      air-gapped Docker, Helm chart and Kubernetes manifests
-docs/                        the guide, the API, conformance notes (79 pages), compliance docs (SOC 2 / ISO 27001 / ISO 42001 / LTS)
+docs/                        the guide, the API, conformance notes (182 pages), compliance docs (SOC 2 / ISO 27001 / ISO 42001 / LTS)
 tests/, bench/               tests, benchmark models and results
 icons/                       line icons, the logo manifest and the cloud packs' pins (sources and hashes only)
 examples/                    made-up systems: models, host pages and a Node script

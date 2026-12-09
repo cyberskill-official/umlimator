@@ -299,7 +299,7 @@ if (Q.get('reader')) [...(D.nodes || []), ...(D.views || []).flatMap(v => Object
   if (n.badge) { const b = clean(n.badge); if (b) n.badge = b; else delete n.badge; }
   if (Array.isArray(n.badges)) n.badges = n.badges.map(b => b && typeof b === 'object' ? { ...b, text: clean(b.text) } : clean(b)).filter(b => b && (typeof b !== 'object' || b.text)); });
 if (Q.get('theme')) document.documentElement.dataset.theme = Q.get('theme');
-const INSTANT = !!(Q.get('shot') || Q.get('check') || Q.get('still') || Q.get('pdf')); // this page's map draws without animation (its own handle only)
+const INSTANT = !!(Q.get('check') || Q.get('still') || Q.get('pdf') || (Q.get('shot') && Q.get('at') == null && !Q.get('smooth'))); // this page's map draws without animation (except seekable #shot&at / #smooth)
 const errors = []; addEventListener('error', e => errors.push(String(e.message || e)));
 addEventListener('unhandledrejection', e => errors.push(String((e.reason && e.reason.message) || e.reason))); // a promise that fails with no one to catch it: check reports it too (0.14.0)
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet()];

@@ -1,0 +1,134 @@
+{
+ "schemaVersion": 2,
+ "title": "3-variable Karnaugh map",
+ "root": "kmap",
+ "nodes": [
+  {
+   "id": "m0",
+   "type": "cs.Cell",
+   "label": "m0",
+   "props": {
+    "row": 0,
+    "col": 0,
+    "minterm": 0,
+    "value": "0"
+   }
+  },
+  {
+   "id": "m1",
+   "type": "cs.Cell",
+   "label": "m1",
+   "props": {
+    "row": 0,
+    "col": 1,
+    "minterm": 1,
+    "value": "1"
+   }
+  },
+  {
+   "id": "m3",
+   "type": "cs.Cell",
+   "label": "m3",
+   "props": {
+    "row": 0,
+    "col": 2,
+    "minterm": 3,
+    "value": "1"
+   }
+  },
+  {
+   "id": "m2",
+   "type": "cs.Cell",
+   "label": "m2",
+   "props": {
+    "row": 0,
+    "col": 3,
+    "minterm": 2,
+    "value": "0"
+   }
+  },
+  {
+   "id": "m4",
+   "type": "cs.Cell",
+   "label": "m4",
+   "props": {
+    "row": 1,
+    "col": 0,
+    "minterm": 4,
+    "value": "0"
+   }
+  },
+  {
+   "id": "m5",
+   "type": "cs.Cell",
+   "label": "m5",
+   "props": {
+    "row": 1,
+    "col": 1,
+    "minterm": 5,
+    "value": "1"
+   }
+  },
+  {
+   "id": "m7",
+   "type": "cs.Cell",
+   "label": "m7",
+   "props": {
+    "row": 1,
+    "col": 2,
+    "minterm": 7,
+    "value": "1"
+   }
+  },
+  {
+   "id": "m6",
+   "type": "cs.Cell",
+   "label": "m6",
+   "props": {
+    "row": 1,
+    "col": 3,
+    "minterm": 6,
+    "value": "X"
+   }
+  },
+  {
+   "id": "imp1",
+   "type": "cs.Implicant",
+   "label": "F = C",
+   "props": {
+    "cells": [
+     "m1",
+     "m3",
+     "m5",
+     "m7"
+    ]
+   }
+  }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "kmap",
+   "title": "3-var Gray-coded K-map",
+   "diagram": "cs.kmap",
+   "nodeIds": [
+    "m0",
+    "m1",
+    "m3",
+    "m2",
+    "m4",
+    "m5",
+    "m7",
+    "m6",
+    "imp1"
+   ],
+   "props": {
+    "vars": [
+     "A",
+     "B",
+     "C"
+    ]
+   }
+  }
+ ]
+}

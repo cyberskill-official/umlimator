@@ -49,7 +49,7 @@ SHAPE.cube = {
     P.name.forEach((l, i) => tx.push(dpText(cx, ty + 12 + i * DP.nlh, fit(l, DP.name, max), DP.name, 600, 'var(--um-text)', 'c-name', ` data-o="${esc(n.id)}"`)));
     return `<g class="node cube" data-id="${esc(n.id)}" data-shape="cube" tabindex="-1" role="img" aria-label="${esc(n.aria || `${dpWord(n)} ${n.label ?? ''}`)}">`
       + `<path d="${dpOut(n)}" class="n-mask"/><path d="${dpOut(n)}" class="n-body" fill="var(--um-stage-bg)" stroke="var(--um-muted)"/>`
-      + `<path d="M${r2(x)} ${r2(y + p)}H${r2(x + w - p)}V${r2(y + h)}M${r2(x + w - p)} ${r2(y + p)}L${r2(x + w)} ${r2(y)}" class="n-det" fill="none" stroke="var(--um-muted)"/>`
+      + `<path d="M${r2(x)} ${r2(y + p)}H${r2(x + w - p)}V${r2(y + h)}M${r2(x + w - p)} ${r2(y + p)}L${r2(x + w)} ${r2(y)}" class="n-det n-accent" fill="none" stroke="var(--um-muted)"/>`
       + `<g class="c-head" data-band="${r2(y + p)} ${r2(y + h)}">${tx.join('')}</g></g>`;
   },
   // open: the frame holds the cube as a closed one does (its pad is 10 px more, dpPic), the front face its rect, the top and
@@ -434,6 +434,74 @@ const DP_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
 const dpWordIdx = umlModelMemo(model => dpIndex(model)), dpRowIdx = umlViewMemo(dpIndex);
 const dpLineRename = lineRename(dpLineLabel);
 const dpRename = (model, view, id, text) => classClash(model, view, id, text) ?? classMemberClash(model, view, id, text) ?? dpLineRename(model, view, id, text);
+const DP_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  return {
+    archetype: 'hierarchy-unfold',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.family, .node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: Math.max(1, Math.round(300 / spd)), delay: Math.round((i * 24) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.58 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2400 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node, .family').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.id === tid || d.family === tid)) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), byId = (geo && geo.byId) || {};
+      if (u >= 0.999) {
+        svg.querySelectorAll('.family, .node, .edge-g').forEach(el => {
+          if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; }
+        });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const ordered = [...svg.querySelectorAll('.node')].sort((a, b) => {
+        const na = byId[/** @type {SVGElement} */ (a).dataset?.id], nb = byId[/** @type {SVGElement} */ (b).dataset?.id];
+        return ((na && na.y) || 0) - ((nb && nb.y) || 0) || ((na && na.x) || 0) - ((nb && nb.x) || 0);
+      });
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, ordered.length)));
+      ordered.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.22';
+      });
+    },
+  };
+})();
 const DP_TYPE = registerDiagramType('uml.deployment', {
   title: 'deployment diagram',
   elements: [['Node', 'Node'], ['Device', 'Device'], ['ExecutionEnvironment', 'Execution environment'], ['Artifact', 'Artifact'], ['DeploymentSpecification', 'Deployment specification'], ['Component', 'Component'], ['Comment', 'Comment']]
@@ -454,6 +522,7 @@ const DP_TYPE = registerDiagramType('uml.deployment', {
     if (x && DP_ARTIFACTS.includes(x.type)) return dpManifests(I, id, isGone(x)).map(e => `manifests ${nm(e.to)}`);
     return x ? [] : null; }, // any other kind is drawn with no compartments: no members in the PDF (audit 29)
   edits: { connect: dpConnect, remove: dpRemove, rename: dpRename, field: classNameField, owner: dpOwner },
+  motion: DP_MOTION,
 });
 
 export { DP_TYPE, DP_RULES, dpGeo, dpProblems, dpDescribe, dpConnect, dpRemove, dpOwners, dpOwner };

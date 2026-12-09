@@ -20,11 +20,65 @@
   "text": "Diagrams",
   "items": [
    {
-    "text": "All 79 type pages (85 types)",
+    "text": "All 181 type pages (187 types)",
     "link": "/types/"
    },
    {
-    "text": "UML structure",
+    "text": "Software & Enterprise Architecture",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "C4",
+      "link": "/types/c4"
+     },
+     {
+      "text": "ArchiMate 3.2",
+      "link": "/types/ea-archimate"
+     },
+     {
+      "text": "Capability map",
+      "link": "/types/ea-capability-map"
+     },
+     {
+      "text": "IT current-state",
+      "link": "/types/ea-it-state"
+     },
+     {
+      "text": "Architecture delta",
+      "link": "/types/ea-arch-delta"
+     },
+     {
+      "text": "Multi-agent graph",
+      "link": "/types/ai-agent-graph"
+     },
+     {
+      "text": "RAG pipeline",
+      "link": "/types/ai-rag-pipeline"
+     },
+     {
+      "text": "Neural architecture",
+      "link": "/types/ai-nn-arch"
+     },
+     {
+      "text": "MLOps pipeline",
+      "link": "/types/ai-mlops"
+     },
+     {
+      "text": "Context token budget",
+      "link": "/types/ai-context-budget"
+     },
+     {
+      "text": "Entity ownership tree",
+      "link": "/types/fin-entity-tree"
+     },
+     {
+      "text": "Fund flow",
+      "link": "/types/fin-fund-flow"
+     }
+    ]
+   },
+   {
+    "text": "UML (Unified Modeling Language)",
     "collapsed": true,
     "items": [
      {
@@ -54,13 +108,7 @@
      {
       "text": "Profile",
       "link": "/types/uml-profile"
-     }
-    ]
-   },
-   {
-    "text": "UML behaviour",
-    "collapsed": true,
-    "items": [
+     },
      {
       "text": "Use case",
       "link": "/types/uml-use-case"
@@ -96,29 +144,7 @@
     ]
    },
    {
-    "text": "Data and flow",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Entity-relationship",
-      "link": "/types/er"
-     },
-     {
-      "text": "Data flow",
-      "link": "/types/dfd"
-     },
-     {
-      "text": "Flowchart",
-      "link": "/types/flowchart"
-     }
-    ]
-   },
-   {
-    "text": "C4",
-    "link": "/types/c4"
-   },
-   {
-    "text": "SysML",
+    "text": "Systems Engineering (SysML)",
     "collapsed": true,
     "items": [
      {
@@ -136,15 +162,51 @@
      {
       "text": "Parametric",
       "link": "/types/sysml-parametric"
+     },
+     {
+      "text": "SysML v2",
+      "link": "/types/sysml-v2"
+     },
+     {
+      "text": "SysML v2 General View",
+      "link": "/types/sysml2-general"
+     },
+     {
+      "text": "SysML v2 Interconnection View",
+      "link": "/types/sysml2-interconnection"
+     },
+     {
+      "text": "System Dynamics Stock & Flow",
+      "link": "/types/sys-stock-flow"
+     },
+     {
+      "text": "SysML v2 Action Flow View",
+      "link": "/types/sysml2-action-flow"
+     },
+     {
+      "text": "SysML v2 State Transition View",
+      "link": "/types/sysml2-state-transition"
+     },
+     {
+      "text": "SysML v2 Sequence View",
+      "link": "/types/sysml2-sequence"
+     },
+     {
+      "text": "SysML v2 Grid / Matrix View",
+      "link": "/types/sysml2-grid"
+     },
+     {
+      "text": "SysML v2 Model Tree Browser",
+      "link": "/types/sysml2-browser"
+     },
+     {
+      "text": "Queuing Network (M/M/c)",
+      "link": "/types/sys-queuing"
      }
     ]
    },
    {
-    "text": "BPMN",
-    "link": "/types/bpmn"
-   },
-   {
-    "text": "Cloud",
+    "text": "Cloud, Infrastructure & Network",
     "collapsed": true,
     "items": [
      {
@@ -158,50 +220,6 @@
      {
       "text": "Azure",
       "link": "/types/azure"
-     }
-    ]
-   },
-   {
-    "text": "Mindmap",
-    "link": "/types/mindmap"
-   },
-   {
-    "text": "Enterprise architecture",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "ArchiMate 3.2",
-      "link": "/types/ea-archimate"
-     },
-     {
-      "text": "Capability map",
-      "link": "/types/ea-capability-map"
-     },
-     {
-      "text": "IT current-state",
-      "link": "/types/ea-it-state"
-     },
-     {
-      "text": "Architecture delta",
-      "link": "/types/ea-arch-delta"
-     },
-     {
-      "text": "Control stack",
-      "link": "/types/ea-control-stack"
-     },
-     {
-      "text": "RBAC matrix",
-      "link": "/types/ea-rbac-matrix"
-     }
-    ]
-   },
-   {
-    "text": "Security and infrastructure",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Threat model",
-      "link": "/types/sec-threat-model"
      },
      {
       "text": "Kubernetes",
@@ -214,13 +232,123 @@
      {
       "text": "Rack elevation",
       "link": "/types/infra-rack"
+     },
+     {
+      "text": "OCI architecture",
+      "link": "/types/cloud-oci"
+     },
+     {
+      "text": "Cloudflare Edge",
+      "link": "/types/cloud-cloudflare"
+     },
+     {
+      "text": "Alibaba Cloud",
+      "link": "/types/cloud-alibaba"
+     },
+     {
+      "text": "CNCF stack",
+      "link": "/types/cloud-cncf"
+     },
+     {
+      "text": "Hybrid interconnect",
+      "link": "/types/cloud-hybrid"
+     },
+     {
+      "text": "DC floorplan",
+      "link": "/types/infra-floorplan"
+     },
+     {
+      "text": "CI/CD pipeline",
+      "link": "/types/devops-cicd"
+     },
+     {
+      "text": "Traffic split mesh",
+      "link": "/types/devops-traffic-mesh"
+     },
+     {
+      "text": "Distributed consensus",
+      "link": "/types/dist-consensus"
+     },
+     {
+      "text": "Event streaming",
+      "link": "/types/dist-streaming"
+     },
+     {
+      "text": "Golden signals",
+      "link": "/types/devops-telemetry"
+     },
+     {
+      "text": "Blast radius",
+      "link": "/types/devops-blast-radius"
      }
     ]
    },
    {
-    "text": "Data and eventing",
+    "text": "Security, Risk & Governance",
     "collapsed": true,
     "items": [
+     {
+      "text": "Threat model",
+      "link": "/types/sec-threat-model"
+     },
+     {
+      "text": "Control stack",
+      "link": "/types/ea-control-stack"
+     },
+     {
+      "text": "RBAC matrix",
+      "link": "/types/ea-rbac-matrix"
+     },
+     {
+      "text": "Attack tree",
+      "link": "/types/sec-attack-tree"
+     },
+     {
+      "text": "MITRE ATT&CK matrix",
+      "link": "/types/sec-attack-matrix"
+     },
+     {
+      "text": "Fault tree (FTA)",
+      "link": "/types/rel-fault-tree"
+     },
+     {
+      "text": "Bow-Tie risk",
+      "link": "/types/sec-bowtie"
+     },
+     {
+      "text": "Auth protocol flow",
+      "link": "/types/sec-auth-flow"
+     },
+     {
+      "text": "Event tree (ETA)",
+      "link": "/types/rel-event-tree"
+     },
+     {
+      "text": "Privacy & PII flow",
+      "link": "/types/sec-privacy-flow"
+     },
+     {
+      "text": "Compliance crosswalk",
+      "link": "/types/sec-compliance-map"
+     }
+    ]
+   },
+   {
+    "text": "Data, Modeling & Eventing",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "Conceptual & logical ER",
+      "link": "/types/er"
+     },
+     {
+      "text": "Physical SQL schema",
+      "link": "/types/data-db-schema"
+     },
+     {
+      "text": "Data flow",
+      "link": "/types/dfd"
+     },
      {
       "text": "Lakehouse medallion",
       "link": "/types/data-medallion"
@@ -230,21 +358,107 @@
       "link": "/types/data-dp-integration"
      },
      {
-      "text": "Physical DB schema",
-      "link": "/types/data-db-schema"
-     },
-     {
       "text": "Event modeling",
       "link": "/types/data-event-modeling"
      },
      {
       "text": "Event storming",
       "link": "/types/data-event-storming"
+     },
+     {
+      "text": "Dimensional star & snowflake",
+      "link": "/types/data-dimensional"
+     },
+     {
+      "text": "Column-level data lineage",
+      "link": "/types/data-lineage"
+     },
+     {
+      "text": "RDF / OWL ontology",
+      "link": "/types/data-ontology"
+     },
+     {
+      "text": "Classic Chen ER",
+      "link": "/types/data-chen-er"
+     },
+     {
+      "text": "Data Vault 2.0",
+      "link": "/types/data-vault"
+     },
+     {
+      "text": "SQL query execution plan",
+      "link": "/types/data-query-plan"
      }
     ]
    },
    {
-    "text": "Quantitative and BI charts",
+    "text": "Process, Operations & Delivery",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "BPMN",
+      "link": "/types/bpmn"
+     },
+     {
+      "text": "Flowchart",
+      "link": "/types/flowchart"
+     },
+     {
+      "text": "Swimlanes",
+      "link": "/types/ops-swimlane"
+     },
+     {
+      "text": "Service blueprint",
+      "link": "/types/ops-service-blueprint"
+     },
+     {
+      "text": "Procedure / SOP",
+      "link": "/types/ops-procedure"
+     },
+     {
+      "text": "Gantt",
+      "link": "/types/ops-gantt"
+     },
+     {
+      "text": "PERT / CPM",
+      "link": "/types/ops-schedule-network"
+     },
+     {
+      "text": "Kanban",
+      "link": "/types/ops-kanban"
+     },
+     {
+      "text": "Lean Value Stream Map",
+      "link": "/types/lean-vsm"
+     },
+     {
+      "text": "DMN decision & table",
+      "link": "/types/proc-dmn"
+     },
+     {
+      "text": "Petri net",
+      "link": "/types/proc-petri-net"
+     },
+     {
+      "text": "Six Sigma SIPOC",
+      "link": "/types/proc-sipoc"
+     },
+     {
+      "text": "Case management (CMMN)",
+      "link": "/types/proc-cmmn"
+     },
+     {
+      "text": "Event-Driven Process Chain",
+      "link": "/types/proc-epc"
+     },
+     {
+      "text": "IDEF0 (ICOM)",
+      "link": "/types/proc-idef0"
+     }
+    ]
+   },
+   {
+    "text": "Quantitative & BI Charts",
     "collapsed": true,
     "items": [
      {
@@ -278,41 +492,95 @@
      {
       "text": "Unit grid",
       "link": "/types/chart-unit-grid"
+     },
+     {
+      "text": "Radar chart",
+      "link": "/types/strat-radar"
+     },
+     {
+      "text": "Polar lollipop",
+      "link": "/types/strat-polar"
+     },
+     {
+      "text": "LLM eval matrix",
+      "link": "/types/ai-eval-chart"
+     },
+     {
+      "text": "Donut & gauge",
+      "link": "/types/chart-donut"
+     },
+     {
+      "text": "Boxplot & violin",
+      "link": "/types/chart-boxplot"
+     },
+     {
+      "text": "Pareto chart",
+      "link": "/types/chart-pareto"
+     },
+     {
+      "text": "Sunburst",
+      "link": "/types/chart-sunburst"
+     },
+     {
+      "text": "Chord flow",
+      "link": "/types/chart-chord"
+     },
+     {
+      "text": "Bullet gauge",
+      "link": "/types/chart-bullet"
+     },
+     {
+      "text": "Slope graph",
+      "link": "/types/chart-slope"
+     },
+     {
+      "text": "Bump chart",
+      "link": "/types/chart-bump"
+     },
+     {
+      "text": "Dumbbell range",
+      "link": "/types/chart-dumbbell"
+     },
+     {
+      "text": "Ridgeline plot",
+      "link": "/types/chart-ridgeline"
+     },
+     {
+      "text": "UpSet intersection matrix",
+      "link": "/types/chart-upset"
+     },
+     {
+      "text": "Calendar heatmap",
+      "link": "/types/chart-calendar"
+     },
+     {
+      "text": "Candlestick chart",
+      "link": "/types/chart-candlestick"
+     },
+     {
+      "text": "Parallel coordinates",
+      "link": "/types/chart-parallel"
+     },
+     {
+      "text": "Marimekko mosaic",
+      "link": "/types/chart-marimekko"
+     },
+     {
+      "text": "Alluvial flow",
+      "link": "/types/chart-alluvial"
+     },
+     {
+      "text": "Forest plot",
+      "link": "/types/chart-forest"
+     },
+     {
+      "text": "Hexbin tile map",
+      "link": "/types/chart-hexmap"
      }
     ]
    },
    {
-    "text": "Process and operations",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Swimlanes",
-      "link": "/types/ops-swimlane"
-     },
-     {
-      "text": "Service blueprint",
-      "link": "/types/ops-service-blueprint"
-     },
-     {
-      "text": "Gantt",
-      "link": "/types/ops-gantt"
-     },
-     {
-      "text": "PERT / CPM",
-      "link": "/types/ops-schedule-network"
-     },
-     {
-      "text": "Kanban",
-      "link": "/types/ops-kanban"
-     },
-     {
-      "text": "Procedure / SOP",
-      "link": "/types/ops-procedure"
-     }
-    ]
-   },
-   {
-    "text": "Strategy and product",
+    "text": "Strategy, Product & Frameworks",
     "collapsed": true,
     "items": [
      {
@@ -324,14 +592,6 @@
       "link": "/types/strat-quadrant"
      },
      {
-      "text": "Radar chart",
-      "link": "/types/strat-radar"
-     },
-     {
-      "text": "Polar lollipop",
-      "link": "/types/strat-polar"
-     },
-     {
       "text": "User journey",
       "link": "/types/strat-journey"
      },
@@ -340,13 +600,69 @@
       "link": "/types/strat-story-map"
      },
      {
-      "text": "Loop / Venn / Pyramid",
-      "link": "/types/strat-loop-venn-pyramid"
+      "text": "Causal loop",
+      "link": "/types/strat-causal-loop"
+     },
+     {
+      "text": "Venn diagram",
+      "link": "/types/strat-venn"
+     },
+     {
+      "text": "Pyramid diagram",
+      "link": "/types/strat-pyramid"
+     },
+     {
+      "text": "Conversion funnel",
+      "link": "/types/strat-funnel"
+     },
+     {
+      "text": "Business / Lean Canvas",
+      "link": "/types/strat-canvas"
+     },
+     {
+      "text": "KPI driver tree",
+      "link": "/types/strat-driver-tree"
+     },
+     {
+      "text": "Product roadmap",
+      "link": "/types/strat-roadmap"
+     },
+     {
+      "text": "Value Proposition Canvas",
+      "link": "/types/strat-vpc"
+     },
+     {
+      "text": "N x M strategy matrix",
+      "link": "/types/strat-matrix-2x2"
+     },
+     {
+      "text": "Porter's Five Forces",
+      "link": "/types/strat-five-forces"
+     },
+     {
+      "text": "Empathy map",
+      "link": "/types/strat-empathy-map"
+     },
+     {
+      "text": "Double Diamond",
+      "link": "/types/strat-double-diamond"
+     },
+     {
+      "text": "Feature matrix",
+      "link": "/types/strat-feature-matrix"
+     },
+     {
+      "text": "UI wireframe flow",
+      "link": "/types/ux-wireframe"
+     },
+     {
+      "text": "IA sitemap",
+      "link": "/types/ux-sitemap"
      }
     ]
    },
    {
-    "text": "Organization and hierarchy",
+    "text": "Organization, Thinking & Editorial",
     "collapsed": true,
     "items": [
      {
@@ -360,57 +676,11 @@
      {
       "text": "Nested scopes",
       "link": "/types/org-nested"
-     }
-    ]
-   },
-   {
-    "text": "Protocol and hardware",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "Git graph",
-      "link": "/types/tech-git-graph"
      },
      {
-      "text": "Dependency graph",
-      "link": "/types/tech-dependency"
+      "text": "Mindmap",
+      "link": "/types/mindmap"
      },
-     {
-      "text": "Packet bitfield",
-      "link": "/types/tech-packet"
-     },
-     {
-      "text": "Digital waveform",
-      "link": "/types/tech-wavedrom"
-     },
-     {
-      "text": "WireViz harness",
-      "link": "/types/tech-wireviz"
-     }
-    ]
-   },
-   {
-    "text": "Scientific and engineering",
-    "collapsed": true,
-    "items": [
-     {
-      "text": "SBGN pathway",
-      "link": "/types/sci-sbgn"
-     },
-     {
-      "text": "Axonometric stack",
-      "link": "/types/sci-axonometric"
-     },
-     {
-      "text": "Exploded view",
-      "link": "/types/sci-exploded"
-     }
-    ]
-   },
-   {
-    "text": "Editorial and SysML v2",
-    "collapsed": true,
-    "items": [
      {
       "text": "Timeline",
       "link": "/types/ed-timeline"
@@ -424,8 +694,128 @@
       "link": "/types/ed-freeform"
      },
      {
-      "text": "SysML v2",
-      "link": "/types/sysml-v2"
+      "text": "Novak concept map",
+      "link": "/types/ed-concept-map"
+     },
+     {
+      "text": "Toulmin argument map",
+      "link": "/types/ed-argument-map"
+     }
+    ]
+   },
+   {
+    "text": "Code, Protocols & Hardware",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "Git graph",
+      "link": "/types/tech-git-graph"
+     },
+     {
+      "text": "Dependency graph",
+      "link": "/types/tech-dependency"
+     },
+     {
+      "text": "Finite automata",
+      "link": "/types/cs-automata"
+     },
+     {
+      "text": "Railroad grammar",
+      "link": "/types/cs-railroad"
+     },
+     {
+      "text": "Memory layout",
+      "link": "/types/cs-memory"
+     },
+     {
+      "text": "Data structures",
+      "link": "/types/cs-data-struct"
+     },
+     {
+      "text": "Abstract syntax tree",
+      "link": "/types/cs-ast"
+     },
+     {
+      "text": "Karnaugh map",
+      "link": "/types/cs-kmap"
+     },
+     {
+      "text": "Harel statechart",
+      "link": "/types/cs-statechart"
+     },
+     {
+      "text": "Packet bitfield",
+      "link": "/types/tech-packet"
+     },
+     {
+      "text": "Digital waveform",
+      "link": "/types/tech-wavedrom"
+     },
+     {
+      "text": "WireViz harness",
+      "link": "/types/tech-wireviz"
+     },
+     {
+      "text": "Digital logic circuit",
+      "link": "/types/hw-logic-gates"
+     },
+     {
+      "text": "Electronic schematic",
+      "link": "/types/hw-schematic"
+     },
+     {
+      "text": "P&ID (ISA-5.1)",
+      "link": "/types/ind-pid"
+     },
+     {
+      "text": "PLC ladder logic",
+      "link": "/types/ind-ladder"
+     },
+     {
+      "text": "Fluid power circuit",
+      "link": "/types/ind-fluid"
+     }
+    ]
+   },
+   {
+    "text": "Science, Bio & 3D Technical",
+    "collapsed": true,
+    "items": [
+     {
+      "text": "SBGN pathway",
+      "link": "/types/sci-sbgn"
+     },
+     {
+      "text": "Axonometric stack",
+      "link": "/types/sci-axonometric"
+     },
+     {
+      "text": "Exploded view",
+      "link": "/types/sci-exploded"
+     },
+     {
+      "text": "Network graph",
+      "link": "/types/sci-network-graph"
+     },
+     {
+      "text": "Phylogenetic tree",
+      "link": "/types/sci-phylo"
+     },
+     {
+      "text": "Markov chain",
+      "link": "/types/math-markov"
+     },
+     {
+      "text": "Chemical reaction",
+      "link": "/types/sci-chem"
+     },
+     {
+      "text": "Math plot",
+      "link": "/types/sci-math-plot"
+     },
+     {
+      "text": "Family genogram",
+      "link": "/types/sci-genogram"
      }
     ]
    }

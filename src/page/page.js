@@ -126,16 +126,18 @@ export function mountPage(container, model, options = {}) {
   const storyItems = list => { const groups = [...new Set(list.map(audienceOf).filter(Boolean))];
     return list.filter(s => !audienceOf(s)).map(storyItem).join('') + groups.map((g, i) => `<div class="m-aud" role="group" aria-labelledby="m-aud-${i}"><div class="m-aud-t" id="m-aud-${i}">For ${esc(g)}</div>${list.filter(s => audienceOf(s) === g).map(storyItem).join('')}</div>`).join(''); };
   // an arranged view (arrange "flow", layout-flow note section 10): the Stories menu offers a story told from its main flow
+  const autoFor = typeof storyFromFlow?.autoFor === 'function' ? storyFromFlow.autoFor : null;
   const arrangedView = vid => vid != null && !!V[vid] && V[vid].arrange === 'flow', arranged = views.some(v => v && v.arrange === 'flow');
+  const hasTyped = views.some(v => v && v.diagram != null && v.diagram !== 'map');
   app.innerHTML = `
     <header class="mbar">
       <button class="ibtn" id="m-outline" title="Views (O)" aria-label="Toggle the views list" aria-expanded="false">☰</button>
       <h1 class="mbrand"><i></i><span>${esc(labelOr(D.title, 'Map'))}</span></h1>
       <nav class="crumbs" id="m-crumbs" aria-label="Breadcrumb"></nav>
       <button class="findbtn" id="m-find" type="button" aria-label="Find a node or view, ${modK}" aria-keyshortcuts="${mac ? 'Meta' : 'Control'}+K"><span aria-hidden="true">⌕</span><span class="ft">Find a node or view…</span> <span class="kbd">${modK}</span></button>
-      <button class="ibtn" id="m-theme" title="Light / dark" aria-label="Dark theme" aria-pressed="false">◐</button>${arrOf(D.stories).length || arranged ? `
+      <button class="ibtn" id="m-theme" title="Light / dark" aria-label="Dark theme" aria-pressed="false">◐</button>${arrOf(D.stories).length || arranged || hasTyped ? `
       <div class="menu" id="m-stories-menu"><button class="ibtn txt" id="m-stories" aria-controls="m-stories-pop" aria-expanded="false" title="Stories: walk-throughs of this map">▶<span class="lbl"> Stories</span></button>
-        <div class="menu-pop" id="m-stories-pop" hidden>${storyItems(arrOf(D.stories))}${arranged ? `<hr id="m-flow-hr"${arrOf(D.stories).length ? '' : ' hidden'}><button id="m-flow-story" data-flow-story title="A story told from this view's main flow: one step per card on it">From the main flow</button>` : ''}</div></div>` : ''}${arrOf(D.lenses).some(l => l && l.id) ? `
+        <div class="menu-pop" id="m-stories-pop" hidden>${storyItems(arrOf(D.stories))}<div id="m-auto-stories" hidden></div>${arranged ? `<hr id="m-flow-hr"${arrOf(D.stories).length ? '' : ' hidden'}><button id="m-flow-story" data-flow-story title="A story told from this view's main flow: one step per card on it">From the main flow</button>` : ''}</div></div>` : ''}${arrOf(D.lenses).some(l => l && l.id) ? `
       <div class="menu"><button class="ibtn txt" id="m-lenses" aria-controls="m-lenses-pop" aria-expanded="false" title="Lenses: ways to look at this map">◎<span class="lbl"> Lenses</span></button>
         <div class="menu-pop" id="m-lenses-pop" hidden>${D.lenses.filter(l => l && l.id).map(l => `<button data-lens="${esc(l.id)}" aria-pressed="false">${esc(labelOr(l.title, l.id))}</button>`).join('')}<hr><button data-lens="" aria-pressed="true">No lens</button></div></div>` : ''}
       <div class="menu"><button class="pbtn" id="m-export" aria-controls="m-export-pop" aria-expanded="false">Export ▾</button>
@@ -251,7 +253,7 @@ export function mountPage(container, model, options = {}) {
     const lens = p.get('lens') || null, sid = p.get('story'), at = Math.max(1, Math.floor(+p.get('step')) || 1) - 1;
     const hashSkin = p.get('skin') || Q.get('skin') || null;
     if (hashSkin && handle.skin !== hashSkin) { handle.skin = hashSkin; syncSkin(handle.skin); }
-    const def = sid ? stories.find(s => s && s.id === sid) : null, steps = def ? arrOf(def.steps).filter(s => s && typeof s === 'object') : [], step = steps[Math.min(at, steps.length - 1)];
+    const def = sid ? (stories.find(s => s && s.id === sid) || (autoFor && X ? views.flatMap(vx => vx ? autoFor(X.ctx(), vx.id) : []).find(s => s && s.id === sid) : null)) : null, steps = def ? arrOf(def.steps).filter(s => s && typeof s === 'object') : [], step = steps[Math.min(at, steps.length - 1)];
     linking = { view: null };
     if (lens !== lensOn && !X.lens(lens)) lacks.push(`no lens “${lens}”`);
     if (sid && !step) lacks.push(`no story “${sid}”`); else if (sid && at >= steps.length) lacks.push(`no step ${at + 1} in “${sid}”`);
@@ -278,7 +280,7 @@ export function mountPage(container, model, options = {}) {
         }
       }
     }
-    if (played) { handle.play(sid, { step: k, auto: false }); await idle(); if (my !== follows || !linking || handle.destroyed) return; } // the story at the link's step, shown and not playing on
+    if (played) { handle.play(stories.some(s => s && s.id === sid) ? sid : def, { step: k, auto: false }); await idle(); if (my !== follows || !linking || handle.destroyed) return; } // the story at the link's step, shown and not playing on
     else if (!step && shown) handle.play(null); // a link with no story: the one shown stops
     if (!played) { // the link's card, unless a step just chose the selection
       const node = p.get('node'), shot = !node && load && Q.get('shot') && cur != null && cur !== rootId && V[cur] ? subjectOf(V[cur]) || (V[cur].nodeIds || [])[0] : null;
@@ -348,14 +350,33 @@ export function mountPage(container, model, options = {}) {
   let told = null; // { id, step }: the story on the map and its step, from the story event
   const stepView = t => { const now = X && X.storyNow(), s = now && now.id === t.id ? now : arrOf(D.stories).find(x => x && x.id === t.id), st = s && arrOf(s.steps).filter(x => x && typeof x === 'object')[t.step]; return st ? st.view : null; };
   const focusStory = () => { const b = X && X.stage && X.stage.querySelector('.um-story [data-s="next"]'); if (b) b.focus({ preventScroll: true }); else if (X) X.focus(); };
+  let autoViewStories = [];
   if ($('m-stories-pop')) $('m-stories-pop').addEventListener('click', e => {
     if (e.target.closest('[data-flow-story]')) { openMenu(null); if (!X || cur == null) return status('This view has no main flow to tell'); let s; try { s = storyFromFlow(X.model(), cur); } catch { return status('This view has no main flow to tell'); }
       if (!handle.play(s)) status('This view has no main flow to tell'); else focusStory(); return; } // played as given: not saved in the model, not in the link
+    const ab = e.target.closest('[data-auto-story]'); if (ab) { openMenu(null); const s = autoViewStories[Number(ab.dataset.autoStory)]; if (s && handle.play(s)) focusStory(); return; }
     const b = e.target.closest('[data-story]'); if (!b) return; openMenu(null); if (handle.play(b.dataset.story)) focusStory(); });
   /* "From the main flow" is offered on an arranged view only: elsewhere it is hidden, and so is the menu when the model has
      no story of its own (a menu with nothing in it) */
-  const offerFlow = () => { const b = $('m-flow-story'); if (!b) return; const on = arrangedView(cur); b.hidden = !on;
-    if (!arrOf(D.stories).length) { $('m-stories-menu').hidden = !on; if (!on && menuOn === 'stories') openMenu(null); } };
+  const offerFlow = () => {
+    const b = $('m-flow-story'), on = arrangedView(cur), autoBox = $('m-auto-stories');
+    if (b) b.hidden = !on;
+    autoViewStories = [];
+    if (autoBox && X && cur != null && autoFor && V[cur] && V[cur].diagram != null && V[cur].diagram !== 'map' && !arrOf(D.stories).some(s => s && arrOf(s.steps).some(st => st && st.view === cur))) {
+      try { autoViewStories = autoFor(X.ctx(), cur); } catch { autoViewStories = []; }
+      autoBox.innerHTML = (arrOf(D.stories).length && autoViewStories.length ? '<hr>' : '') + autoViewStories.map((s, i) => `<button data-auto-story="${i}">${esc(labelOr(s.title, s.id))}</button>`).join('');
+      autoBox.hidden = !autoViewStories.length;
+    } else if (autoBox) {
+      autoBox.innerHTML = '';
+      autoBox.hidden = true;
+    }
+    const menu = $('m-stories-menu');
+    if (menu && !arrOf(D.stories).length) {
+      const any = on || autoViewStories.length > 0;
+      menu.hidden = !any;
+      if (!any && menuOn === 'stories') openMenu(null);
+    }
+  };
   /* lenses (#94): the Lenses menu puts one on the map; the lens event (the menu's, the handle's, a link's) names it on the
      menu's button and in the link (#lens=<id>) */
   let lensOn = null;
@@ -607,7 +628,7 @@ export function mountPage(container, model, options = {}) {
     on: { story: e => { told = e.step == null ? null : { id: e.story, step: e.step, chapter: e.chapter != null }; app.classList.toggle('story', !!told); pc.story(e);
       const sv = told && !told.chapter && stepView(told); if (X && !X.busy() && (!sv || sv === cur || !V[sv])) write(); } }, // a step on another view: in that view's entry, once it shows (#69)
     _page: {
-      instant: options.instant, defer: !options.instant, tour: !(Q.get('still') || Q.get('pdf')), openHint: !Q.get('reader'), kinds: true, status, tourAt: Q.get('shot') ? Q.get('at') : null,
+      instant: options.instant, defer: !options.instant, tour: !(Q.get('still') || Q.get('pdf')), openHint: !Q.get('reader'), kinds: true, status, tourAt: Q.get('shot') ? Q.get('at') : null, smooth: Q.get('smooth') === '1', noMotionCtl: !!(Q.get('shot') || Q.get('pdf') || Q.get('reader')),
       wide: () => innerWidth > 820,
       upTarget: () => stack.length > 1 ? stack[stack.length - 2] : (cur != null && V[cur] ? V[cur].parent : null),
       inset: () => { const vp = $('m-vpill'), top = Math.max(58, 26 + (vp ? vp.offsetHeight : 0)); if (innerWidth <= 820) return { t: top, r: 12, b: 12, l: 12 }; const lg = $('m-legend'), on = lg && !lg.hidden && lg.offsetHeight > 0; // the legend box sits bottom left

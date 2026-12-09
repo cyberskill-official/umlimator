@@ -1,0 +1,96 @@
+{
+ "schemaVersion": 2,
+ "title": "Order fulfillment Petri net",
+ "root": "petri-net",
+ "nodes": [
+  {
+   "id": "p_ready",
+   "type": "petri.Place",
+   "label": "Orders Ready",
+   "props": {
+    "tokens": 2
+   }
+  },
+  {
+   "id": "p_lock",
+   "type": "petri.Place",
+   "label": "Hold Flag",
+   "props": {
+    "tokens": 0
+   }
+  },
+  {
+   "id": "t_alloc",
+   "type": "petri.Transition",
+   "label": "Allocate Stock"
+  },
+  {
+   "id": "p_packed",
+   "type": "petri.Place",
+   "label": "Packed",
+   "props": {
+    "tokens": 1
+   }
+  },
+  {
+   "id": "t_ship",
+   "type": "petri.TimedTransition",
+   "label": "Dispatch"
+  },
+  {
+   "id": "p_done",
+   "type": "petri.SinkPlace",
+   "label": "Shipped",
+   "props": {
+    "tokens": 0
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "a1",
+   "type": "petri.Arc",
+   "from": "p_ready",
+   "to": "t_alloc"
+  },
+  {
+   "id": "a2",
+   "type": "petri.InhibitorArc",
+   "from": "p_lock",
+   "to": "t_alloc"
+  },
+  {
+   "id": "a3",
+   "type": "petri.Arc",
+   "from": "t_alloc",
+   "to": "p_packed"
+  },
+  {
+   "id": "a4",
+   "type": "petri.Arc",
+   "from": "p_packed",
+   "to": "t_ship"
+  },
+  {
+   "id": "a5",
+   "type": "petri.Arc",
+   "from": "t_ship",
+   "to": "p_done"
+  }
+ ],
+ "views": [
+  {
+   "id": "petri-net",
+   "title": "Order fulfillment Petri net",
+   "diagram": "proc.petri-net",
+   "nodeIds": [
+    "p_ready",
+    "p_lock",
+    "t_alloc",
+    "p_packed",
+    "t_ship",
+    "p_done"
+   ]
+  }
+ ]
+}

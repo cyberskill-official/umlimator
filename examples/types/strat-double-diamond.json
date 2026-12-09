@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 2,
+ "title": "Checkout Redesign Double Diamond",
+ "root": "double-diamond",
+ "nodes": [
+  { "id": "d1", "type": "strat.Phase", "label": "User Interviews", "props": { "phase": "discover", "deliverable": "12 sessions" } },
+  { "id": "d2", "type": "strat.Deliverable", "label": "Drop-off Audit", "props": { "phase": "discover", "deliverable": "Funnel log" } },
+  { "id": "f1", "type": "strat.Gate", "label": "Problem Brief", "props": { "phase": "define", "deliverable": "HMW Scope" } },
+  { "id": "v1", "type": "strat.Phase", "label": "Wireframe Flows", "props": { "phase": "develop", "deliverable": "3 variants" } },
+  { "id": "v2", "type": "strat.Deliverable", "label": "Usability Test", "props": { "phase": "develop", "deliverable": "Prototype" } },
+  { "id": "l1", "type": "strat.Gate", "label": "One-Click GA", "props": { "phase": "deliver", "deliverable": "Ship v2" } }
+ ],
+ "edges": [
+  { "id": "e1", "type": "strat.Flow", "from": "d1", "to": "f1" },
+  { "id": "e2", "type": "strat.Flow", "from": "f1", "to": "v1" },
+  { "id": "e3", "type": "strat.Flow", "from": "v1", "to": "l1" }
+ ],
+ "views": [
+  {
+   "id": "double-diamond",
+   "title": "Design Thinking Double Diamond",
+   "diagram": "strat.double-diamond",
+   "nodeIds": ["d1", "d2", "f1", "v1", "v2", "l1"]
+  }
+ ]
+}

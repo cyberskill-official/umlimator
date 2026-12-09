@@ -53,11 +53,13 @@ const dfdProcess = skin => ({
   draw(n, c, f) {
     const { num, ls } = dfdProcParts(n), cx = n.x + n.w / 2;
     if (skin === 'yourdon') { const max = (n.w - 16) / DF.k, y0 = n.y + n.h / 2 - ((num ? DF.numh : 0) + ls.length * DF.lh) / 2;
-      return dfdNode(n, 'process', dfdBody(SHAPE.ellipse.out(n), c, f) + (num ? dfdText(cx, y0 + 10.5, num, DF.num, 500, 'var(--um-muted)', max, 'c-st') : '')
+      const bar = num ? `<path d="M${r2(cx - Math.min(22, n.w * 0.24))} ${r2(y0 + 13)}H${r2(cx + Math.min(22, n.w * 0.24))}" class="n-det n-accent" stroke="${c}"/>` : `<path d="M${r2(cx - Math.min(20, n.w * 0.22))} ${r2(n.y + 5)}H${r2(cx + Math.min(20, n.w * 0.22))}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.5"/>`;
+      return dfdNode(n, 'process', dfdBody(SHAPE.ellipse.out(n), c, f) + bar + (num ? dfdText(cx, y0 + 10.5, num, DF.num, 500, 'var(--um-muted)', max, 'c-st') : '')
         + dfdNameSvg(n, ls, cx, y0 + (num ? DF.numh : 0), n.y + n.h / 2 + ((num ? DF.numh : 0) + ls.length * DF.lh) / 2, max)); }
     const max = n.w - 2 * DF.pad;
     return dfdNode(n, 'process', dfdBody(SHAPE.box.out(n), c, f) + `<path d="M${r2(n.x)} ${r2(n.y + DF.band)}H${r2(n.x + n.w)}" class="n-det" stroke="${c}"/>`
-      + (num ? dfdText(cx, n.y + 15, num, DF.num, 500, 'var(--um-muted)', max, 'c-st') : '') + dfdNameSvg(n, ls, cx, n.y + DF.band, n.y + n.h, max));
+      + (num ? dfdText(cx, n.y + 15, num, DF.num, 500, 'var(--um-muted)', max, 'c-st') : '') + dfdNameSvg(n, ls, cx, n.y + DF.band, n.y + n.h, max)
+      + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`);
   },
 });
 // a data store: Yourdon's two lines with the number before the name, or Gane and Sarson's rectangle open on the right,
@@ -70,10 +72,10 @@ const dfdStore = skin => ({
   draw(n, c, f) {
     const { num, ls, nw, ib } = dfdStoreParts(n), { x, y, w, h } = n, mask = `<path d="${dfdRect(x, y, w, h)}" class="n-mask"/>`;
     if (skin === 'yourdon') { const tx = x + DF.pad + (num ? nw + 8 : 0), max = x + w - DF.pad - tx;
-      return dfdNode(n, 'store', mask + `<path d="${dfdRect(x, y, w, h)}" fill="${f}" stroke="none"/><path d="M${r2(x)} ${r2(y)}H${r2(x + w)}M${r2(x)} ${r2(y + h)}H${r2(x + w)}" class="n-body" fill="none" stroke="${c}"/>`
+      return dfdNode(n, 'store', mask + `<path d="${dfdRect(x, y, w, h)}" fill="${f}" stroke="none"/><path d="M${r2(x)} ${r2(y)}H${r2(x + w)}M${r2(x)} ${r2(y + h)}H${r2(x + w)}" class="n-body" fill="none" stroke="${c}"/><path d="M${r2(x)} ${r2(y)}H${r2(x + w)}" class="n-det n-accent" stroke="${c}"/>`
         + (num ? dfdText(x + DF.pad, y + h / 2 + 4, num, DF.num, 500, 'var(--um-muted)', nw + 1, 'c-st', 'start') : '') + dfdNameSvg(n, ls, tx + max / 2, y, y + h, max)); }
     const max = w - ib - 2 * DF.pad;
-    return dfdNode(n, 'store', mask + `<path d="${dfdRect(x, y, w, h)}" fill="${f}" stroke="none"/><path d="M${r2(x + w)} ${r2(y)}H${r2(x)}V${r2(y + h)}H${r2(x + w)}M${r2(x + ib)} ${r2(y)}V${r2(y + h)}" class="n-body" fill="none" stroke="${c}"/>`
+    return dfdNode(n, 'store', mask + `<path d="${dfdRect(x, y, w, h)}" fill="${f}" stroke="none"/><path d="M${r2(x + w)} ${r2(y)}H${r2(x)}V${r2(y + h)}H${r2(x + w)}M${r2(x + ib)} ${r2(y)}V${r2(y + h)}" class="n-body" fill="none" stroke="${c}"/><path d="M${r2(x + ib)} ${r2(y)}V${r2(y + h)}" class="n-det n-accent" stroke="${c}"/>`
       + (num ? dfdText(x + ib / 2, y + h / 2 + 4, num, DF.num, 500, 'var(--um-muted)', ib - 6, 'c-st') : '') + dfdNameSvg(n, ls, x + ib + DF.pad + max / 2, y, y + h, max));
   },
 });
@@ -84,7 +86,8 @@ const dfdEntity = skin => ({
   ...dfdSquare,
   draw(n, c, f) {
     const { ls } = dfdEntityParts(n), { x, y, w, h } = n, s = skin === 'yourdon' ? 0 : DF.shadow;
-    const body = s ? `<path d="${dfdRect(x, y, w, h)}" class="n-mask"/><path d="${dfdRect(x + s, y + s, w - s, h - s)}" class="n-det" fill="${c}" stroke="${c}"/><path d="${dfdRect(x, y, w - s, h - s)}" class="n-body" fill="${f}" stroke="${c}"/>` : dfdBody(dfdRect(x, y, w, h), c, f);
+    const body = s ? `<path d="${dfdRect(x, y, w, h)}" class="n-mask"/><path d="${dfdRect(x + s, y + s, w - s, h - s)}" class="n-det" fill="${c}" stroke="${c}"/><path d="${dfdRect(x, y, w - s, h - s)}" class="n-body" fill="${f}" stroke="${c}"/><path d="M${r2(x + 8)} ${r2(y + 3)}H${r2(x + w - s - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`
+      : dfdBody(dfdRect(x, y, w, h), c, f) + `<path d="M${r2(x + 4)} ${r2(y + 10)}V${r2(y + 4)}H${r2(x + 12)}" class="n-det n-accent" stroke="${c}"/>`;
     return dfdNode(n, 'entity', body + dfdNameSvg(n, ls, x + (w - s) / 2, y, y + h - s, w - s - 2 * DF.pad));
   },
 });
@@ -486,6 +489,86 @@ const dfdPdfIdx = umlModelMemo(model => {
   for (const v of DFD_ARR(model && model.views)) if (DFD_OBJ(v) && typeof v.id === 'string' && !views.has(v.id)) views.set(v.id, v);
   return { at, views };
 });
+const DFD_MOTION = (() => {
+  const clamp = v => Math.max(0, Math.min(1, Number(v) || 0));
+  const segLen = pts => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return l; };
+  const ptAt = (pts, d) => {
+    let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1], s = Math.hypot(dx, dy);
+      if (acc + s >= d && s > 0) { const k = (d - acc) / s; return [pts[i - 1][0] + dx * k, pts[i - 1][1] + dy * k]; }
+      acc += s;
+    }
+    return pts[pts.length - 1];
+  };
+  return {
+    archetype: 'packet-flow',
+    enter(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && (opts.still || opts.seekMode))) return [];
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node')].slice(0, 32).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: Math.max(1, Math.round(280 / spd)), delay: Math.round((i * 22) / spd), fill: 'backwards', easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          ));
+        } catch {}
+      });
+      return anims;
+    },
+    ambient(svg, _geo, opts) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || (opts && opts.still)) return { stop() {} };
+      const spd = Math.max(0.25, Math.min(4, Number(opts && opts.speed) || 1));
+      const anims = [];
+      [...svg.querySelectorAll('.node .n-accent')].slice(0, 24).forEach((el, i) => {
+        if (typeof el.animate !== 'function') return;
+        try {
+          anims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0.56 }, { opacity: 1 }],
+            { duration: Math.max(600, Math.round(2200 / spd)), delay: (i % 6) * 160, iterations: Infinity, easing: 'ease-in-out' },
+          ));
+        } catch {}
+      });
+      return { stop() { anims.forEach(a => { try { a.cancel(); } catch {} }); } };
+    },
+    interact(svg, _geo, targetId, active) {
+      if (!svg || typeof svg.querySelectorAll !== 'function' || targetId == null) return;
+      const tid = String(targetId);
+      svg.querySelectorAll('.node').forEach(el => {
+        if (/** @type {SVGElement} */ (el).dataset?.id === tid) el.classList.toggle('um-wave', !!active);
+      });
+      svg.querySelectorAll('.edge-g').forEach(el => {
+        const d = /** @type {SVGElement} */ (el).dataset;
+        if (d && (d.from === tid || d.to === tid)) el.classList.toggle('um-trace-hot', !!active);
+      });
+    },
+    scrub(svg, geo, t) {
+      if (!svg || typeof svg.querySelectorAll !== 'function') return;
+      const u = clamp(t), g = geo || {}, edges = Array.isArray(g.edges) ? g.edges : [];
+      svg.querySelectorAll('.flow-packets .tour-packet').forEach((dot, idx) => {
+        const ei = Number(/** @type {SVGElement} */ (dot).dataset?.i), ge = edges[ei];
+        if (!ge || !Array.isArray(ge.pts) || ge.pts.length < 2) return;
+        const l = segLen(ge.pts), phase = (u * 2 + (idx % 6) * 0.17) % 1;
+        const [px, py] = ptAt(ge.pts, l * phase);
+        dot.setAttribute('cx', String(px));
+        dot.setAttribute('cy', String(py));
+      });
+      const nodes = [...svg.querySelectorAll('.node')];
+      if (u >= 0.999) {
+        nodes.forEach(el => { if ('style' in el) { const st = /** @type {SVGElement} */ (el).style; st.opacity = ''; st.transform = ''; } });
+        svg.querySelectorAll('.um-wave, .um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
+        svg.querySelectorAll('.um-token-layer, .um-playhead-layer').forEach(el => { el.innerHTML = ''; if (typeof el.remove === 'function') el.remove(); });
+        return;
+      }
+      const cut = Math.max(1, Math.ceil(u * Math.max(1, nodes.length)));
+      nodes.forEach((el, idx) => {
+        if ('style' in el) /** @type {SVGElement} */ (el).style.opacity = idx < cut ? '1' : '0.55';
+      });
+    },
+  };
+})();
 const DFD_TYPE = registerDiagramType('dfd', {
   untypedLine: 'Data flow', // a line of no notation is drawn, named and counted as a data flow (audits 9, 30)
   title: 'data flow diagram',
@@ -505,6 +588,7 @@ const DFD_TYPE = registerDiagramType('dfd', {
   word: (model, id) => { const x = dfdPdfIdx(model).at.get(id); return x && (Object.hasOwn(DFD_WORD, x.type) || dfdKeyword(x.type) === 'element') ? dfdWord(x.type) : null; }, // none or an unknown dfd kind: "Element", as named (audits 27, 45)
   rows: (model, view, id) => { const I = dfdPdfIdx(model), x = I.at.get(id); if (!x || !['dfd.Process', 'dfd.DataStore'].includes(x.type)) return null;
     const v = x.type === 'dfd.Process' && I.views.get(x.opensView); return [...(dfdNum(x) ? [`number ${dfdNum(x)}`] : []), ...(v ? [`opens level ${labelOr(v.title, v.id)}`] : [])]; },
+  motion: DFD_MOTION,
 });
 
 export { DFD_TYPE, DFD_RULES, dfdFlowRole, dfdZoneOf, dfdGeo, dfdProblems, dfdDescribe, dfdAdd, dfdKey };

@@ -155,7 +155,17 @@ function svgOf(geo, opts = {}) {
   });
   // the tour's dot rides over the lines and boxes but under the cards: it goes into a card and comes out at its next
   // line, rather than across the card's name
-  s += '</g>' + (tour ? `<g class="tour" aria-hidden="true"><circle r="5.5" class="tour-dot"><animateMotion path="${tour.d}" dur="${TOUR}s" repeatCount="indefinite"/></circle></g>` : '') + '<g class="nodes">';
+  const packets = !map && opts.flowPackets === true && opts.tour !== false && edges.length ? (() => {
+    const out = [];
+    for (let i = 0; i < edges.length && out.length < 24; i++) {
+      const e = edges[i]; if (!e || e.dep || !drawn[i] || drawn[i].length < 2) continue;
+      const E = T && T.edge(e, i), st = E ? E.st : lstyle(e), d = roundPath(drawn[i]);
+      const dur = (2.6 + (i % 4) * 0.45).toFixed(2), begin = ((i % 6) * 0.38).toFixed(2);
+      out.push(`<circle r="3.2" class="tour-packet flowline" fill="${st.c}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-i="${i}"><animateMotion path="${d}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></circle>`);
+    }
+    return out.length ? `<g class="um-trip flow-packets" aria-hidden="true">${out.join('')}</g>` : '';
+  })() : '';
+  s += '</g>' + (tour ? `<g class="tour" aria-hidden="true"><circle r="5.5" class="tour-dot"><animateMotion path="${tour.d}" dur="${TOUR}s" repeatCount="indefinite"/></circle></g>` : '') + packets + '<g class="nodes">';
   // a card's box and name tag as numbers (num): layout gives them, and a string from the model never reaches an attribute (audit cf1)
   const box = o => ({ ...o, x: num(o.x), y: num(o.y), w: num(o.w), h: num(o.h) });
   nodes.forEach(n0 => {

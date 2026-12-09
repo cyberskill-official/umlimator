@@ -53,7 +53,7 @@ const SN_SAY = {
 SHAPE.port = {
   size: () => ({ w: SN.port, h: SN.port }), out: snRect, inset: () => 0,
   draw(n) { const w = Math.max(24, n.w), h = Math.max(24, n.h), b = n.nameBox;
-    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n))
+    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n)) + `<rect x="${r2(n.x + 3)}" y="${r2(n.y + 3)}" width="${r2(Math.max(2, n.w - 6))}" height="${r2(Math.max(2, n.h - 6))}" class="n-det n-accent" stroke="${SN.line}"/>`
       + (b ? brLines(b.text).map((l, i) => `<text x="${r2(b.x + b.w / 2)}" y="${r2(b.y + 10.5 + i * 12)}" text-anchor="middle" class="port-name" data-box="${r2(b.x)} ${r2(b.y)} ${r2(b.w)} ${r2(b.h)}" fill="${SN.line}" style="font:500 10px var(--um-sans, sans-serif)">${esc(l)}</text>`).join('') : '')); }, // a name the author broke: a line each (endLabels, audit 23)
 };
 
@@ -75,7 +75,7 @@ function snClassifier(shape, said, icon) {
       let y = n.y + snIconBand + (n.h - snIconBand - p.st.length * SN.sth - p.name.length * SN.nlh - 8) / 2;
       const tx = p.st.map(t => { const s = snText(cx, y + 11, fit(t, SN.st, max), SN.st, 400, SN.line, 'c-st'); y += SN.sth; return s; });
       p.name.forEach((l, i) => tx.push(snText(cx, y + 12 + i * SN.nlh, fit(l, SN.name, max), SN.name, 600, SN.ink, 'c-name').replace('<text ', () => `<text data-o="${esc(n.id)}" `)));
-      return snNode(n, shape, said(n), snBody(snRect(n)) + icon(n.x + n.w - 22, n.y + 6) + tx.join('')); },
+      return snNode(n, shape, said(n), snBody(snRect(n)) + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - 28)}" class="n-det n-accent" stroke="${SN.line}"/>` + icon(n.x + n.w - 22, n.y + 6) + tx.join('')); },
   };
   return S;
 }
@@ -105,6 +105,7 @@ SHAPE.ball = {
   ports: (n, side, k = 1) => portsOn(SN_CIRCLE, snBallBox(n), side, k),
   draw(n) { const b = snBallBox(n), t = snBallName(n), cx = n.x + n.w / 2;
     return snNode(n, 'ball', SN_SAY.iface(n.label, { ball: true }), `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="12" class="fl-hit" fill="transparent"/>` + snBody(snCircle(b))
+      + `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="${r2(SN.ball / 2 - 3)}" class="n-det n-accent" fill="transparent" stroke="${SN.line}" stroke-opacity="0.45"/>`
       + (t ? snText(cx, b.y + SN.ball + 4 + 11, t, SN.bpx, 500, SN.ink, 'c-name') : '')); },
 };
 for (const k of ['port', 'component', 'artifact']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }

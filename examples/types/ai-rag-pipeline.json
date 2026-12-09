@@ -1,0 +1,58 @@
+{
+ "schemaVersion": 2,
+ "title": "Enterprise RAG & hybrid reranking pipeline",
+ "root": "rag-pipeline",
+ "nodes": [
+  {
+   "id": "src",
+   "type": "ai.Source",
+   "label": "Confluence & PDFs",
+   "props": { "format": "Markdown/PDF" }
+  },
+  {
+   "id": "chk",
+   "type": "ai.Chunker",
+   "label": "Semantic Chunker",
+   "props": { "chunkSize": 512, "metric": "overlap 64" }
+  },
+  {
+   "id": "emb",
+   "type": "ai.Embedder",
+   "label": "Dense Embedder",
+   "props": { "dim": 1536, "model": "text-embed-3" }
+  },
+  {
+   "id": "vdb",
+   "type": "ai.VectorDB",
+   "label": "Vector Index",
+   "props": { "topK": 24, "index": "HNSW", "metric": "cosine" }
+  },
+  {
+   "id": "rr",
+   "type": "ai.Reranker",
+   "label": "Cross-Encoder Reranker",
+   "props": { "topK": 6, "model": "bge-reranker" }
+  },
+  {
+   "id": "llm",
+   "type": "ai.LLM",
+   "label": "Grounded Synthesizer",
+   "props": { "model": "sonnet-4" }
+  }
+ ],
+ "edges": [
+  { "id": "e1", "type": "ai.Ingest", "from": "src", "to": "chk", "label": "docs" },
+  { "id": "e2", "type": "ai.Embed", "from": "chk", "to": "emb", "label": "chunks" },
+  { "id": "e3", "type": "ai.Ingest", "from": "emb", "to": "vdb", "label": "vectors" },
+  { "id": "e4", "type": "ai.Retrieve", "from": "vdb", "to": "rr", "label": "top-24" },
+  { "id": "e5", "type": "ai.Prompt", "from": "rr", "to": "llm", "label": "top-6 context" }
+ ],
+ "views": [
+  {
+   "id": "rag-pipeline",
+   "title": "Enterprise RAG & hybrid reranking",
+   "diagram": "ai.rag-pipeline",
+   "nodeIds": ["src", "chk", "emb", "vdb", "rr", "llm"]
+  }
+ ]
+}

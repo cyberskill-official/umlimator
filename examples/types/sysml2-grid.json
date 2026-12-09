@@ -1,0 +1,92 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Requirements Allocation Grid",
+ "root": "grid",
+ "nodes": [
+  {
+   "id": "r1",
+   "type": "sysml2.RowItem",
+   "label": "Stopping Distance",
+   "props": {
+    "kind": "req",
+    "reqId": "REQ-101"
+   }
+  },
+  {
+   "id": "r2",
+   "type": "sysml2.RowItem",
+   "label": "Thermal Ceiling",
+   "props": {
+    "kind": "req",
+    "reqId": "REQ-102"
+   }
+  },
+  {
+   "id": "r3",
+   "type": "sysml2.RowItem",
+   "label": "Regen Torque",
+   "props": {
+    "kind": "action",
+    "reqId": "ACT-201"
+   }
+  },
+  {
+   "id": "c1",
+   "type": "sysml2.ColItem",
+   "label": "BrakeController",
+   "props": {
+    "kind": "part"
+   }
+  },
+  {
+   "id": "c2",
+   "type": "sysml2.ColItem",
+   "label": "CoolingLoop",
+   "props": {
+    "kind": "part"
+   }
+  },
+  {
+   "id": "c3",
+   "type": "sysml2.ColItem",
+   "label": "TrackHILTest",
+   "props": {
+    "kind": "verif"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "m1",
+   "type": "sysml2.Satisfy",
+   "from": "r1",
+   "to": "c1"
+  },
+  {
+   "id": "m2",
+   "type": "sysml2.Verify",
+   "from": "r1",
+   "to": "c3"
+  },
+  {
+   "id": "m3",
+   "type": "sysml2.Satisfy",
+   "from": "r2",
+   "to": "c2"
+  },
+  {
+   "id": "m4",
+   "type": "sysml2.Allocate",
+   "from": "r3",
+   "to": "c1"
+  }
+ ],
+ "views": [
+  {
+   "id": "grid",
+   "title": "Powertrain Traceability Matrix",
+   "diagram": "sysml2.grid",
+   "nodeIds": ["r1", "r2", "r3", "c1", "c2", "c3"]
+  }
+ ]
+}

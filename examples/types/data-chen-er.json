@@ -1,0 +1,132 @@
+{
+ "schemaVersion": 2,
+ "title": "University classic Chen ER schema",
+ "root": "chen-er",
+ "nodes": [
+  {
+   "id": "student",
+   "type": "chen.Entity",
+   "label": "STUDENT"
+  },
+  {
+   "id": "sid",
+   "type": "chen.KeyAttribute",
+   "label": "student_id"
+  },
+  {
+   "id": "phones",
+   "type": "chen.MultivaluedAttribute",
+   "label": "phone_numbers"
+  },
+  {
+   "id": "enrolls",
+   "type": "chen.Relationship",
+   "label": "ENROLLS_IN"
+  },
+  {
+   "id": "course",
+   "type": "chen.Entity",
+   "label": "COURSE"
+  },
+  {
+   "id": "cid",
+   "type": "chen.KeyAttribute",
+   "label": "course_code"
+  },
+  {
+   "id": "has_sec",
+   "type": "chen.IdentifyingRelationship",
+   "label": "HAS_SECTION"
+  },
+  {
+   "id": "section",
+   "type": "chen.WeakEntity",
+   "label": "SECTION"
+  },
+  {
+   "id": "age",
+   "type": "chen.DerivedAttribute",
+   "label": "gpa"
+  }
+ ],
+ "edges": [
+  {
+   "id": "c1",
+   "type": "chen.AttrLink",
+   "from": "student",
+   "to": "sid"
+  },
+  {
+   "id": "c2",
+   "type": "chen.AttrLink",
+   "from": "student",
+   "to": "phones"
+  },
+  {
+   "id": "c3",
+   "type": "chen.AttrLink",
+   "from": "student",
+   "to": "age"
+  },
+  {
+   "id": "c4",
+   "type": "chen.Link",
+   "from": "student",
+   "to": "enrolls",
+   "props": {
+    "cardinality": "N"
+   }
+  },
+  {
+   "id": "c5",
+   "type": "chen.Link",
+   "from": "enrolls",
+   "to": "course",
+   "props": {
+    "cardinality": "M"
+   }
+  },
+  {
+   "id": "c6",
+   "type": "chen.AttrLink",
+   "from": "course",
+   "to": "cid"
+  },
+  {
+   "id": "c7",
+   "type": "chen.Link",
+   "from": "course",
+   "to": "has_sec",
+   "props": {
+    "cardinality": "1"
+   }
+  },
+  {
+   "id": "c8",
+   "type": "chen.TotalParticipation",
+   "from": "has_sec",
+   "to": "section",
+   "props": {
+    "cardinality": "N"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "chen-er",
+   "title": "University Chen ER diagram",
+   "diagram": "data.chen-er",
+   "nodeIds": [
+    "student",
+    "sid",
+    "phones",
+    "age",
+    "enrolls",
+    "course",
+    "cid",
+    "has_sec",
+    "section"
+   ]
+  }
+ ]
+}

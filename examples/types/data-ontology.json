@@ -1,0 +1,102 @@
+{
+ "schemaVersion": 2,
+ "title": "Commerce RDF and OWL ontology",
+ "root": "ontology",
+ "nodes": [
+  {
+   "id": "agent",
+   "type": "owl.Class",
+   "label": "Agent",
+   "props": {
+    "prefix": "foaf"
+   }
+  },
+  {
+   "id": "cust",
+   "type": "owl.Class",
+   "label": "Customer",
+   "props": {
+    "prefix": "ex"
+   }
+  },
+  {
+   "id": "order",
+   "type": "owl.Class",
+   "label": "Order",
+   "props": {
+    "prefix": "ex"
+   }
+  },
+  {
+   "id": "ord_rest",
+   "type": "owl.Restriction",
+   "label": "PaidOrder",
+   "props": {
+    "prefix": "owl",
+    "cardinality": ">= 1"
+   }
+  },
+  {
+   "id": "ada",
+   "type": "owl.Individual",
+   "label": "ada_lovelace",
+   "props": {
+    "prefix": "ex"
+   }
+  },
+  {
+   "id": "dt_str",
+   "type": "owl.Datatype",
+   "label": "xsd:string"
+  }
+ ],
+ "edges": [
+  {
+   "id": "o1",
+   "type": "owl.SubClassOf",
+   "from": "cust",
+   "to": "agent"
+  },
+  {
+   "id": "o2",
+   "type": "owl.ObjectProperty",
+   "from": "cust",
+   "to": "order",
+   "label": "ex:placesOrder"
+  },
+  {
+   "id": "o3",
+   "type": "owl.SubClassOf",
+   "from": "ord_rest",
+   "to": "order"
+  },
+  {
+   "id": "o4",
+   "type": "owl.RdfType",
+   "from": "ada",
+   "to": "cust"
+  },
+  {
+   "id": "o5",
+   "type": "owl.DatatypeProperty",
+   "from": "cust",
+   "to": "dt_str",
+   "label": "foaf:name"
+  }
+ ],
+ "views": [
+  {
+   "id": "ontology",
+   "title": "Commerce OWL ontology",
+   "diagram": "data.ontology",
+   "nodeIds": [
+    "agent",
+    "cust",
+    "order",
+    "ord_rest",
+    "ada",
+    "dt_str"
+   ]
+  }
+ ]
+}

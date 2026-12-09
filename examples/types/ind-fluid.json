@@ -1,0 +1,81 @@
+{
+ "schemaVersion": 2,
+ "title": "Hydraulic cylinder actuator circuit",
+ "root": "fluid",
+ "nodes": [
+  {
+   "id": "tank",
+   "type": "ind.Reservoir",
+   "label": "Oil Tank"
+  },
+  {
+   "id": "pump",
+   "type": "ind.PumpSource",
+   "label": "Hyd Pump",
+   "props": {
+    "pressure": "160 bar"
+   }
+  },
+  {
+   "id": "relief",
+   "type": "ind.ReliefValve",
+   "label": "Relief 180b"
+  },
+  {
+   "id": "valve",
+   "type": "ind.SpoolValve",
+   "label": "4/2 Solenoid",
+   "props": {
+    "ports": "4/2"
+   }
+  },
+  {
+   "id": "cyl",
+   "type": "ind.Cylinder",
+   "label": "Clamp Cyl"
+  }
+ ],
+ "edges": [
+  {
+   "id": "f1",
+   "type": "ind.SupplyLine",
+   "from": "tank",
+   "to": "pump"
+  },
+  {
+   "id": "f2",
+   "type": "ind.SupplyLine",
+   "from": "pump",
+   "to": "valve",
+   "label": "P"
+  },
+  {
+   "id": "f3",
+   "type": "ind.PilotLine",
+   "from": "pump",
+   "to": "relief",
+   "label": "max"
+  },
+  {
+   "id": "f4",
+   "type": "ind.SupplyLine",
+   "from": "valve",
+   "to": "cyl",
+   "label": "A/B"
+  }
+ ],
+ "views": [
+  {
+   "id": "fluid",
+   "title": "ISO 1219 hydraulic clamp",
+   "diagram": "ind.fluid",
+   "nodeIds": [
+    "tank",
+    "pump",
+    "relief",
+    "valve",
+    "cyl"
+   ]
+  }
+ ]
+}

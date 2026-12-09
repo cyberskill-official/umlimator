@@ -1,0 +1,99 @@
+{
+ "schemaVersion": 2,
+ "title": "Invoice processing Event-Driven Process Chain",
+ "root": "epc",
+ "nodes": [
+  {
+   "id": "e_recv",
+   "type": "epc.Event",
+   "label": "Invoice Received"
+  },
+  {
+   "id": "f_match",
+   "type": "epc.Function",
+   "label": "3-Way PO Match",
+   "props": {
+    "system": "SAP S/4HANA"
+   }
+  },
+  {
+   "id": "x_split",
+   "type": "epc.Xor",
+   "label": "Match?"
+  },
+  {
+   "id": "e_ok",
+   "type": "epc.Event",
+   "label": "Matched OK"
+  },
+  {
+   "id": "e_err",
+   "type": "epc.Event",
+   "label": "Discrepancy Found"
+  },
+  {
+   "id": "f_pay",
+   "type": "epc.Function",
+   "label": "Schedule Payment"
+  },
+  {
+   "id": "org_ap",
+   "type": "epc.OrgUnit",
+   "label": "Accounts Payable"
+  }
+ ],
+ "edges": [
+  {
+   "id": "ep1",
+   "type": "epc.ControlFlow",
+   "from": "e_recv",
+   "to": "f_match"
+  },
+  {
+   "id": "ep2",
+   "type": "epc.ControlFlow",
+   "from": "f_match",
+   "to": "x_split"
+  },
+  {
+   "id": "ep3",
+   "type": "epc.ControlFlow",
+   "from": "x_split",
+   "to": "e_ok"
+  },
+  {
+   "id": "ep4",
+   "type": "epc.ControlFlow",
+   "from": "x_split",
+   "to": "e_err"
+  },
+  {
+   "id": "ep5",
+   "type": "epc.ControlFlow",
+   "from": "e_ok",
+   "to": "f_pay"
+  },
+  {
+   "id": "ep6",
+   "type": "epc.OrgAssign",
+   "from": "org_ap",
+   "to": "f_pay"
+  }
+ ],
+ "views": [
+  {
+   "id": "epc",
+   "title": "Invoice processing EPC chain",
+   "diagram": "proc.epc",
+   "nodeIds": [
+    "e_recv",
+    "f_match",
+    "x_split",
+    "e_ok",
+    "e_err",
+    "f_pay",
+    "org_ap"
+   ]
+  }
+ ]
+}

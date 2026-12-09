@@ -89,9 +89,22 @@ export function auditWcag({ cssPath = 'lib/umlimator-theme.css' } = {}) {
   const themes = [
     ['default-light', baseLight],
     ['default-dark', baseDark],
-    ...EDITORIAL_SKIN_NAMES.map(skin => {
-      const vars = { ...baseLight, ...extractVars(blockFor(css, `[data-skin="${skin}"]`)) };
-      return [skin, vars];
+    ...EDITORIAL_SKIN_NAMES.flatMap(skin => {
+      const base = { ...baseLight, ...extractVars(blockFor(css, `[data-skin="${skin}"]`)) };
+      const lightVars = {
+        ...baseLight,
+        ...base,
+        ...extractVars(blockFor(css, `[data-skin="${skin}"][data-theme="light"]`)),
+      };
+      const darkVars = {
+        ...baseDark,
+        ...base,
+        ...extractVars(blockFor(css, `[data-skin="${skin}"][data-theme="dark"]`)),
+      };
+      return [
+        [`${skin}:light`, lightVars],
+        [`${skin}:dark`, darkVars],
+      ];
     }),
   ];
 
@@ -112,6 +125,13 @@ export function auditWcag({ cssPath = 'lib/umlimator-theme.css' } = {}) {
     const accentOnBg = contrastRatio(accent, bg);
     const accentOnStage = contrastRatio(accent, stageBg);
 
+    const stickyBg = resolveVar(vars, '--um-sticky-yellow');
+    const stickyContrast = stickyBg ? contrastRatio(text, stickyBg) : null;
+    const addTx = resolveVar(vars, '--um-add-tx');
+    const delTx = resolveVar(vars, '--um-del-tx');
+    const addContrast = addTx ? contrastRatio(addTx, bg) : null;
+    const delContrast = delTx ? contrastRatio(delTx, bg) : null;
+
     const entry = {
       skin: name,
       textOnBg: Number(textOnBg?.toFixed(2)),
@@ -119,7 +139,11 @@ export function auditWcag({ cssPath = 'lib/umlimator-theme.css' } = {}) {
       mutedOnBg: Number(mutedOnBg?.toFixed(2)),
       accentOnBg: Number(accentOnBg?.toFixed(2)),
       accentOnStage: Number(accentOnStage?.toFixed(2)),
-      aa: textOnBg >= 4.5 && textOnPanel >= 4.5 && mutedOnBg >= 4.5 && accentOnBg >= 3.0 && accentOnStage >= 3.0,
+      stickyContrast: stickyContrast != null ? Number(stickyContrast.toFixed(2)) : null,
+      aa: textOnBg >= 4.5 && textOnPanel >= 4.5 && mutedOnBg >= 4.5 && accentOnBg >= 3.0 && accentOnStage >= 3.0
+        && (stickyContrast == null || stickyContrast >= 4.5)
+        && (addContrast == null || addContrast >= 4.5)
+        && (delContrast == null || delContrast >= 4.5),
       aaaPrimaryText: textOnBg >= 7.0 && textOnPanel >= 7.0,
     };
 
@@ -129,6 +153,9 @@ export function auditWcag({ cssPath = 'lib/umlimator-theme.css' } = {}) {
     if (!(mutedOnBg >= 4.5)) failures.push(`${name}: --um-muted on --um-bg ${entry.mutedOnBg}:1 < 4.5:1 (AA)`);
     if (!(accentOnBg >= 3.0)) failures.push(`${name}: --um-accent on --um-bg ${entry.accentOnBg}:1 < 3.0:1 (AA UI)`);
     if (!(accentOnStage >= 3.0)) failures.push(`${name}: --um-accent on --um-stage-bg ${entry.accentOnStage}:1 < 3.0:1 (AA UI)`);
+    if (stickyContrast != null && !(stickyContrast >= 4.5)) failures.push(`${name}: --um-text on --um-sticky-yellow ${entry.stickyContrast}:1 < 4.5:1 (AA)`);
+    if (addContrast != null && !(addContrast >= 4.5)) failures.push(`${name}: --um-add-tx on --um-bg ${addContrast.toFixed(2)}:1 < 4.5:1 (AA)`);
+    if (delContrast != null && !(delContrast >= 4.5)) failures.push(`${name}: --um-del-tx on --um-bg ${delContrast.toFixed(2)}:1 < 4.5:1 (AA)`);
 
     for (const key of ['--um-w-calls', '--um-w-feeds', '--um-w-triggers', '--um-w-guard']) {
       const col = resolveVar(vars, key);

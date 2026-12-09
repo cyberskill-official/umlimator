@@ -1,0 +1,23 @@
+{
+ "schemaVersion": 2,
+ "title": "Diagramming SDK Competitive Feature Matrix",
+ "root": "feature-matrix",
+ "nodes": [
+  { "id": "ours", "type": "strat.Product", "label": "Umlimator", "props": { "isOurs": true, "price": "MIT / OSS" } },
+  { "id": "comp_a", "type": "strat.Product", "label": "CanvasCloud", "props": { "price": "$15/seat" } },
+  { "id": "comp_b", "type": "strat.Product", "label": "DrawLegacy", "props": { "price": "$12/seat" } },
+  { "id": "ft1", "type": "strat.Feature", "label": "Zero-Dep Offline SVG", "props": { "category": "Runtime", "scores": { "ours": "full", "comp_a": "none", "comp_b": "partial" } } },
+  { "id": "ft2", "type": "strat.Feature", "label": "WCAG Skin Tokens", "props": { "category": "Design", "scores": { "ours": "full", "comp_a": "partial", "comp_b": "none" } } },
+  { "id": "ft3", "type": "strat.Feature", "label": "Semantic Diff & Tours", "props": { "category": "Workflow", "scores": { "ours": "full", "comp_a": "none", "comp_b": "none" } } },
+  { "id": "ft4", "type": "strat.Feature", "label": "WYSIWYG Whiteboarding", "props": { "category": "Canvas", "scores": { "ours": "partial", "comp_a": "full", "comp_b": "full" } } }
+ ],
+ "edges": [],
+ "views": [
+  {
+   "id": "feature-matrix",
+   "title": "Competitive Feature Comparison",
+   "diagram": "strat.feature-matrix",
+   "nodeIds": ["ours", "comp_a", "comp_b", "ft1", "ft2", "ft3", "ft4"]
+  }
+ ]
+}

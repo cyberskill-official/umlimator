@@ -1,0 +1,157 @@
+{
+ "schemaVersion": 2,
+ "title": "Protein interaction community network",
+ "root": "network-graph",
+ "nodes": [
+  {
+   "id": "c_sig",
+   "type": "sci.Cluster",
+   "label": "Signaling Hub",
+   "props": {
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "c_met",
+   "type": "sci.Cluster",
+   "label": "Metabolic Module",
+   "props": {
+    "tone": "violet"
+   }
+  },
+  {
+   "id": "n1",
+   "type": "sci.NetNode",
+   "label": "EGFR",
+   "parent": "c_sig",
+   "props": {
+    "centrality": 0.92,
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "n2",
+   "type": "sci.NetNode",
+   "label": "RAS",
+   "parent": "c_sig",
+   "props": {
+    "centrality": 0.74,
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "n3",
+   "type": "sci.NetNode",
+   "label": "MEK",
+   "parent": "c_sig",
+   "props": {
+    "centrality": 0.56,
+    "tone": "cyan"
+   }
+  },
+  {
+   "id": "n4",
+   "type": "sci.NetNode",
+   "label": "AMPK",
+   "parent": "c_met",
+   "props": {
+    "centrality": 0.85,
+    "tone": "violet"
+   }
+  },
+  {
+   "id": "n5",
+   "type": "sci.NetNode",
+   "label": "mTOR",
+   "parent": "c_met",
+   "props": {
+    "centrality": 0.68,
+    "tone": "violet"
+   }
+  },
+  {
+   "id": "n6",
+   "type": "sci.NetNode",
+   "label": "GLUT4",
+   "parent": "c_met",
+   "props": {
+    "centrality": 0.42,
+    "tone": "violet"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sci.WeightedEdge",
+   "from": "n1",
+   "to": "n2",
+   "label": "0.91",
+   "props": {
+    "weight": 3,
+    "directed": true,
+    "shortestPath": true
+   }
+  },
+  {
+   "id": "e2",
+   "type": "sci.WeightedEdge",
+   "from": "n1",
+   "to": "n3",
+   "label": "0.62",
+   "props": {
+    "weight": 2
+   }
+  },
+  {
+   "id": "e3",
+   "type": "sci.WeightedEdge",
+   "from": "n2",
+   "to": "n4",
+   "label": "0.78",
+   "props": {
+    "weight": 2,
+    "directed": true,
+    "shortestPath": true
+   }
+  },
+  {
+   "id": "e4",
+   "type": "sci.WeightedEdge",
+   "from": "n4",
+   "to": "n5",
+   "label": "0.84",
+   "props": {
+    "weight": 3,
+    "directed": true
+   }
+  },
+  {
+   "id": "e5",
+   "type": "sci.WeightedEdge",
+   "from": "n4",
+   "to": "n6",
+   "label": "0.55",
+   "props": {
+    "weight": 1
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "network-graph",
+   "title": "Weighted PPI network",
+   "diagram": "sci.network-graph",
+   "nodeIds": [
+    "c_sig",
+    "c_met",
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6"
+   ]
+  }
+ ]
+}

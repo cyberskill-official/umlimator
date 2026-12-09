@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 2,
+ "title": "Cloud DevTools Porter's Five Forces",
+ "root": "five-forces",
+ "nodes": [
+  { "id": "riv", "type": "strat.Rivalry", "label": "Industry Rivalry", "props": { "force": "rivalry", "intensity": 4, "summary": "Crowded SaaS tooling" } },
+  { "id": "ent", "type": "strat.Force", "label": "New Entrants", "props": { "force": "entrants", "intensity": 3, "summary": "Low OSS barrier" } },
+  { "id": "sub", "type": "strat.Force", "label": "Substitutes", "props": { "force": "substitutes", "intensity": 3, "summary": "Manual whiteboards" } },
+  { "id": "sup", "type": "strat.Force", "label": "Supplier Power", "props": { "force": "suppliers", "intensity": 2, "summary": "Commodity compute" } },
+  { "id": "buy", "type": "strat.Force", "label": "Buyer Power", "props": { "force": "buyers", "intensity": 4, "summary": "Annual budget review" } }
+ ],
+ "edges": [
+  { "id": "e1", "type": "strat.Pressure", "from": "ent", "to": "riv", "label": "OSS forks" },
+  { "id": "e2", "type": "strat.Pressure", "from": "sub", "to": "riv", "label": "slide decks" },
+  { "id": "e3", "type": "strat.Pressure", "from": "sup", "to": "riv", "label": "cloud APIs" },
+  { "id": "e4", "type": "strat.Pressure", "from": "buy", "to": "riv", "label": "consolidation" }
+ ],
+ "views": [
+  {
+   "id": "five-forces",
+   "title": "Porter's Five Forces",
+   "diagram": "strat.five-forces",
+   "nodeIds": ["riv", "ent", "sub", "sup", "buy"]
+  }
+ ]
+}

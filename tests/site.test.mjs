@@ -16,11 +16,11 @@ import { types as galleryTypes } from '../tools/gallery.mjs';
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const notes = readdirSync(new URL('docs/diagrams/conformance/', root)).filter(f => f.endsWith('.md')).map(f => f.slice(0, -3)).sort();
 
-test('all 79 type pages (covering 85 registered types) have conformance notes, and the 28 MOVED examples match theirs', () => {
+test('all 181 explicit type pages (covering 187 registered types + alias) have conformance notes, and the 28 MOVED examples match theirs', () => {
   const allTypes = galleryTypes().map(t => t.id).sort();
-  assert.equal(allTypes.length, 79);
-  assert.equal(notes.length, 79);
-  assert.deepEqual(allTypes, notes, 'a conformance note for each of the 79 type pages');
+  assert.equal(allTypes.length, 181);
+  assert.equal(notes.length, 182);
+  assert.deepEqual([...allTypes, 'strat-loop-venn-pyramid'].sort(), notes, 'a conformance note for each of the 181 explicit type pages plus the compatibility alias');
   const legacy = [...typeIds()].sort();
   assert.equal(legacy.length, 28);
   const want = {}; // conformance slug -> its example
@@ -38,7 +38,7 @@ test('all 79 type pages (covering 85 registered types) have conformance notes, a
   }
 });
 
-const SITE = p => p.endsWith('.md') && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
+const SITE = p => p.endsWith('.md') && p !== 'types/strat-loop-venn-pyramid.md' && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
 const walk = (dir = '') => readdirSync(new URL(`docs/${dir}`, root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? [] : walk(`${dir}${e.name}/`)) : [`${dir}${e.name}`]);
 
@@ -54,6 +54,7 @@ test('the top nav is Docs, Atlas and the version menu; the one sidebar names eve
   assert.equal(new Set(links).size, links.length, 'each page once');
   for (const l of links) assert.ok(existsSync(new URL(`docs/${file(l)}`, root)), `docs/${file(l)}`);
   assert.deepEqual(walk().filter(SITE).sort(), links.map(file).sort(), 'the sidebar lists every page of the site');
+  assert.ok(existsSync(new URL('docs/types/strat-loop-venn-pyramid.md', root)), 'compatibility alias page exists');
   assert.ok(links.includes('/changelog') && existsSync(new URL('RELEASE_NOTES.md', root)));
 });
 
@@ -92,9 +93,9 @@ test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, l
   }
 });
 
-test('README and docs/index list all 85 diagram types (75+); examples/README keeps the 28-type showcase list (audit 17)', () => {
+test('README and docs/index list all 187 diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
   for (const p of ['README.md', 'docs/index.md'])
-    assert.match(read(p).replace(/\s+/g, ' '), /85 diagram types\W[^.]*information flow/, p);
+    assert.match(read(p).replace(/\s+/g, ' '), /187 diagram types\W[^.]*information flow/, p);
   assert.match(read('examples/README.md').replace(/\s+/g, ' '), /28 diagram types\W[^.]*information flow/);
 });
 
