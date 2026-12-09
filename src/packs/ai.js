@@ -306,8 +306,9 @@ SHAPE['ai-budget'] = {
       const tx = r2(x + (horiz ? w / 2 : 14));
       const anchor = horiz ? 'middle' : 'start';
       const maxW = Math.max(16, w - (horiz ? 10 : 22));
+      const subTxt = (horiz && w < 74) ? (tokTxt || pctTxt) : (tokTxt ? `${tokTxt} · ${pctTxt}` : pctTxt);
       parts.push(`<text x="${tx}" y="${r2(y + h / 2 - 4)}" text-anchor="${anchor}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:700 11px var(--um-sans, sans-serif)">${esc(fit(elName(n), 11, maxW))}</text>`);
-      parts.push(`<text x="${tx}" y="${r2(y + h / 2 + 12)}" text-anchor="${anchor}" class="c-sub" fill="${col}" style="font:700 10px var(--um-mono, monospace)">${esc(fit(tokTxt ? `${tokTxt} · ${pctTxt}` : pctTxt, 10, maxW))}</text>`);
+      parts.push(`<text x="${tx}" y="${r2(y + h / 2 + 12)}" text-anchor="${anchor}" class="c-sub" fill="${col}" style="font:700 10px var(--um-mono, monospace)">${esc(fit(subTxt, 10, maxW))}</text>`);
     } else if (w >= 20 && h >= 18) {
       parts.push(`<text x="${r2(x + w / 2)}" y="${r2(y + h / 2 + 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:700 9.5px var(--um-mono, monospace)">${esc(fit(pctTxt, 9.5, w - 6))}</text>`);
     }
@@ -1192,7 +1193,7 @@ function AI_BUDGET_GEO({ model, view, pos }) {
   const gVal = AI_GRID_VAL(model, view);
   const segGap = gVal > 0 ? Math.max(4, gVal) : 4;
   const padX = 40, padY = 56;
-  const barLen = Math.max(420, shown.length * 76);
+  const barLen = Math.max(540, shown.length * 98);
   const barThick = down ? 184 : 84;
   const avail = Math.max(120, barLen - Math.max(0, items.length - 1) * segGap);
   let cursor = down ? padY : padX;

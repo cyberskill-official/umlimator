@@ -2546,7 +2546,8 @@ function SEC_P4_eventTreeGeo({ model, view, pos }) {
     const lt = [SEC_HAS(e.label) ? e.label : '', p.prob != null ? `(${p.prob})` : ''].filter(SEC_HAS).join(' ');
     if (lt) maxLblW = Math.max(maxLblW, textW(lt, 10) + 12);
   });
-  const nodeW = 152, nodeH = 54, colGap = Math.max(96, Math.ceil(maxLblW + 28)), rowGap = 28, padX = 28, padY = 48;
+  const nodeW = Math.max(156, Math.min(208, Math.ceil(maxOf(shown.map(id => textW(elName(I.at.get(id)), 11) + 40), 156))));
+  const nodeH = 54, colGap = Math.max(96, Math.ceil(maxLblW + 28)), rowGap = 28, padX = 28, padY = 48;
   const nodes = [], order = [];
   const occupied = new Set();
   shown.forEach(id => {

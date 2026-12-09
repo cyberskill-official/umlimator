@@ -285,7 +285,7 @@ const Y_SHAPES = {
   'sysml2-block': {
     size: n => {
       const kerml = n.kerml ? 16 : 0;
-      const w = Math.max(154, Math.min(268, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.st || '', 10), textW(n.kerml || '', 9.5)) + 30)));
+      const w = Math.max(154, Math.min(310, Math.ceil(Math.max(textW(n.label, 12.5), textW(n.st || '', 10) * 1.16, textW(n.kerml || '', 9.5) * 1.24) + 32)));
       return { w, h: 48 + kerml };
     },
     out: (n, d = 0) => (n.sysmlKind === 'action-usage' ? Y_STADIUM.out(n, d) : boxOut(n.isDef ? 0 : 12)(n, d)),

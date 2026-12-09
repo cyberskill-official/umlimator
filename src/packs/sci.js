@@ -256,7 +256,7 @@ const SCI_SHAPES = {
     },
   },
   'sci-part': {
-    size: n => ({ w: Math.max(132, Math.min(220, Math.ceil(textW(n.label, 11.5) + 52))), h: 48 }),
+    size: n => ({ w: Math.max(132, Math.min(240, Math.ceil(textW(n.label, 11.5) + (n.hasFastener ? 72 : 54)))), h: 48 }),
     out: (n, d = 0) => SCI_PART_CUBE.out(n, d),
     face: n => SCI_PART_CUBE.face(n),
     inset: (n, side, t) => SCI_PART_CUBE.inset(n, side, t),
@@ -734,7 +734,7 @@ function explodedLayout(model, view, { pos = {} } = {}) {
   const down = view.direction === 'down';
   const parts = I.ids.map(id => I.N.get(id)).filter(n => n.type !== 'uml.Comment');
   const baseX = 64, baseY = 140;
-  const dxStep = down ? 40 : 156, dyStep = down ? 96 : -36;
+  const dxStep = down ? 40 : 172, dyStep = down ? 96 : -36;
   const fastenerIds = new Set(I.lines.filter(e => e.type === 'sci.Fastener').flatMap(e => [e.from, e.to]));
   const nodes = parts.map((n, i) => {
     const p = C_P(n), pin = safePin(pos[n.id], -50, 50);
@@ -2405,7 +2405,7 @@ function SCI_P4_mathPlotLayout(model, view, { pos = {} } = {}) {
       aria: `${SCI_P4_word('Plot point', n)} ${cName(n)}`,
     };
     const sz = SHAPE['sci-p4-plot-node'].size(d);
-    const lx = pin ? plotX + pin[0] * 110 : plotX + plotW + 20;
+    const lx = pin ? plotX + pin[0] * 110 : plotX + plotW + 44;
     const ly = pin ? plotY + pin[1] * 50 : plotY + legendIdx * 42;
     legendIdx++;
     nodes.push({ ...d, ...sz, x: r2(lx), y: r2(ly) });

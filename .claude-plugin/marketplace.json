@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "umlimator",
-  "description": "Layered architecture maps you can click through, from one JSON model.",
+  "description": "Layered architecture maps and 188 enterprise, UML, SysML, C4, BPMN, AI, cloud, data, security, and BI diagram types from one JSON model.",
   "owner": {
     "name": "CyberSkill",
     "url": "https://github.com/cyberskill-official"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "umlimator",
-      "description": "Maps a codebase as a layered, clickable architecture map: context, containers and components, rendered and layout-checked.",
+      "description": "Architecture & diagramming plugin (map-repo & enterprise-diagramming skills): 188 diagram types across 12 domains, clickable HTML maps, layout audit, sync, and offline media export.",
       "source": "./plugins/umlimator",
       "category": "development",
       "homepage": "https://github.com/cyberskill-official/umlimator"

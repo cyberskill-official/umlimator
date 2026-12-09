@@ -450,7 +450,7 @@ const STRAT_SHAPES = {
   // Unboxed marker + label (Wardley component/need, Quadrant item, Radar axis, Polar spoke, Causal loop variable, Venn label)
   'strat-marker': {
     size: n => {
-      if (n.markerMode === 'venn-label') return { w: Math.max(76, Math.min(130, Math.ceil(textW(n.label, 11.5) + 18))), h: 24 };
+      if (n.markerMode === 'venn-label') return { w: Math.max(76, Math.min(184, Math.ceil(textW(n.label, 11.5) + 18))), h: 24 };
       if (n.markerMode === 'radar-axis' || n.markerMode === 'polar-spoke') return { w: Math.max(72, Math.min(132, Math.ceil(textW(n.label, 11) + 20))), h: 24 };
       if (n.markerMode === 'loop-var') return { w: Math.max(84, Math.min(156, Math.ceil(textW(n.label, 11.5) + 24))), h: 26 };
       return { w: Math.max(92, Math.min(210, Math.ceil(textW(n.label, 11) + 2 * S_CLAMP(S_NUM(n.radius, 7), 4, 15) + 20))), h: 24 };
@@ -588,7 +588,7 @@ const STRAT_SHAPES = {
   },
   'strat-card': {
     size: n => ({
-      w: Math.max(120, Math.min(220, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 10)) + 28))),
+      w: Math.max(120, Math.min(220, Math.ceil(Math.max(textW(n.label, 12) + (n.pain || n.opportunity ? 16 : 0), textW(n.sub || '', 10)) + 28))),
       h: n.sub ? 54 : 40,
     }),
     out: (n, d = 0) => {
@@ -1432,7 +1432,7 @@ function journeyLayout(model, view, { pos = {} } = {}) {
   const down = view.direction === 'down';
   const stages = I.ids.map(id => I.N.get(id)).filter(n => n.type === 'strat.Stage');
   const steps = I.ids.map(id => I.N.get(id)).filter(n => n.type !== 'strat.Stage' && n.type !== 'uml.Comment');
-  const stepPitch = 164, baseX = 48, baseY = 48, curveBase = 240, amp = 46;
+  const stepPitch = 180, baseX = 48, baseY = 48, curveBase = 240, amp = 46;
   const nodes = [];
   const families = [];
   const curvePts = [];
@@ -1806,7 +1806,7 @@ function lvpLayout(model, view, { pos = {} } = {}, defaultMode = 'loop') {
       nodes.push({ ...base, ...sz, x: r2(lx - sz.w / 2), y: r2(ly - sz.h / 2) });
     });
   } else if (mode === 'pyramid' || mode === 'funnel') {
-    const maxW = 420, minW = 130, tierH = 48, gap = I.lines.length ? 26 : 10;
+    const maxW = 450, minW = 168, tierH = 48, gap = I.lines.length ? 26 : 10;
     const topY = 48;
     const tiersInfo = items.map((n, i) => {
       const pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
@@ -3014,8 +3014,8 @@ const STRAT_P4_VPC_RULES = {
 function stratP4_vpcLayout(model, view, { pos = {} } = {}) {
   const I = sIndex(model, view);
   const ids = stratP4_liveNodes(I);
-  const sqX = 48, sqY = 56, sqSize = 276;
-  const cx = 610, cy = sqY + sqSize / 2, cr = 148;
+  const sqX = 48, sqY = 56, sqSize = 312;
+  const cx = 670, cy = sqY + sqSize / 2, cr = 168;
   const zones = {
     product: [],
     gainCreator: [],
@@ -3063,12 +3063,12 @@ function stratP4_vpcLayout(model, view, { pos = {} } = {}) {
       });
     });
   };
-  placeList(zones.product, sqX + 12, sqY + 62, 118, 'var(--um-cyan)', 0, 1, 'product');
-  placeList(zones.gainCreator, sqX + 144, sqY + 34, 120, 'var(--um-green)', 1, 0, 'gainCreator');
-  placeList(zones.painReliever, sqX + 144, sqY + 174, 120, 'var(--um-amber)', 1, 2, 'painReliever');
-  placeList(zones.gain, cx - 122, cy - 102, 116, 'var(--um-green)', 2, 0, 'gain');
-  placeList(zones.pain, cx - 122, cy + 28, 116, 'var(--um-rose)', 2, 2, 'pain');
-  placeList(zones.job, cx + 16, cy - 36, 118, 'var(--um-violet)', 3, 1, 'job');
+  placeList(zones.product, sqX + 12, sqY + 66, 138, 'var(--um-cyan)', 0, 1, 'product');
+  placeList(zones.gainCreator, sqX + 160, sqY + 38, 140, 'var(--um-green)', 1, 0, 'gainCreator');
+  placeList(zones.painReliever, sqX + 160, sqY + 188, 140, 'var(--um-amber)', 1, 2, 'painReliever');
+  placeList(zones.gain, cx - 144, cy - 112, 136, 'var(--um-green)', 2, 0, 'gain');
+  placeList(zones.pain, cx - 144, cy + 32, 136, 'var(--um-rose)', 2, 2, 'pain');
+  placeList(zones.job, cx + 12, cy - 36, 138, 'var(--um-violet)', 3, 1, 'job');
   sFixOverlaps(nodes, 6, 'y');
 
   const rawEdges = I.lines.map(e => ({
@@ -3619,7 +3619,7 @@ function stratP4_empathyLayout(model, view, { pos = {} } = {}) {
   }
 
   const placeQuad = (list, x0, y0, w, tone, qKey, qIdx) => {
-    const cols = 2, cardW = Math.floor((w - 64) / cols);
+    const cols = list.length <= 2 ? 1 : 2, cardW = cols === 1 ? Math.min(220, w - 28) : Math.floor((w - 64) / cols);
     list.forEach((n, idx) => {
       const p = S_P(n), pin = Array.isArray(pos[n.id]) ? pos[n.id] : null;
       const c = idx % cols, r = Math.floor(idx / cols);
@@ -3771,7 +3771,7 @@ const STRAT_P4_DD_RULES = {
 function stratP4_ddLayout(model, view, { pos = {} } = {}) {
   const I = sIndex(model, view);
   const ids = stratP4_liveNodes(I);
-  const padX = 40, padY = 48, qW = 190, h = 280;
+  const padX = 40, padY = 48, qW = 212, h = 300;
   const cols = { discover: [], define: [], develop: [], deliver: [] };
   ids.forEach((id, i) => {
     const n = I.N.get(id), ph = String(S_P(n).phase || '').trim().toLowerCase();
@@ -3799,9 +3799,10 @@ function stratP4_ddLayout(model, view, { pos = {} } = {}) {
         aria: `${stratP4_nKind(n, 'Deliverable')} ${sName(n)}, ${ph} phase`,
       };
       const sz = SHAPE['strat-p4-pill'].size(base);
-      const w = Math.min(qW - 18, sz.w);
+      const w = Math.min(qW - 36, sz.w);
+      const xNudge = (ci === 0 || ci === 2) ? 12 : -12;
       const startY = padY + 92;
-      const x = r2(padX + ci * qW + (qW - w) / 2 + (pin ? pin[0] * 18 : 0));
+      const x = r2(padX + ci * qW + (qW - w) / 2 + xNudge + (pin ? pin[0] * 18 : 0));
       const y = r2(startY + ri * 54 + (pin ? pin[1] * 18 : 0));
       nodes.push({ ...base, w: r2(w), h: sz.h, x, y, col: ci, row: ri });
     });

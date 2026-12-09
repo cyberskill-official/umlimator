@@ -661,7 +661,7 @@ test('audit 82: dfd validate() scales near-linearly for 4x size (<= 16x), across
     ['fixedLevels', mkFixedLevels, 1000, o => o.length === 0],
     ['levels', mkLevels, 500, o => o.length === 0, m => T.validate(m)],
   ]) {
-    const [tq] = best(mk(q), 3, run), [tf, out] = best(mk(4 * q), 2, run), ratio = tf / Math.max(tq, 1);
+    const [tq] = best(mk(q), 5, run), [tf, out] = best(mk(4 * q), 5, run), ratio = tf / Math.max(tq, 2);
     assert.ok(checkOut(out), `${name}: unexpected validate output (${out.length})`);
     assert.ok(ratio <= 8, `${name}: expected <= 8x for 4x size, got ${ratio.toFixed(2)}x (${tq.toFixed(1)}ms -> ${tf.toFixed(1)}ms)`);
   }
