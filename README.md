@@ -20,6 +20,7 @@ One model drives an ES module with no dependencies, a CLI, a GitHub Action that 
 | CDN | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.1/lib/umlimator.js'` |
 | CLI | `git clone --depth 1 --branch v2026.12.1 https://github.com/cyberskill-official/umlimator.git` (Python 3.9+, Chrome for pictures) |
 | GitHub Action | `uses: cyberskill-official/umlimator@v2026` |
+| Claude Plugin | `/plugin install umlimator --marketplace cyberskill-official/umlimator` (or `cyberskill-official/plugins`) |
 | MCP | `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json` |
 
 Or from GitHub, at a tag or any commit: `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v2026.12.1"`. npm 12 refuses git

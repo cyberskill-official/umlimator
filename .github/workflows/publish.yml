@@ -291,3 +291,41 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f "$MAJOR" "$TARGET_SHA"
           git push origin "refs/tags/$MAJOR" --force
+
+  notify-plugins:
+    needs: [publish, github-release]
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check plugins sync GitHub App configuration
+        id: check
+        env:
+          APP_ID: ${{ secrets.PLUGINS_SYNC_APP_ID }}
+          APP_KEY: ${{ secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::PLUGINS_SYNC_APP_ID / PLUGINS_SYNC_APP_PRIVATE_KEY not configured; skipping instant dispatch to cyberskill-official/plugins (scheduled cron sync will pick up the release)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Generate GitHub App installation token
+        id: app_token
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.PLUGINS_SYNC_APP_ID }}
+          private-key: ${{ secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
+          owner: cyberskill-official
+          repositories: plugins
+      - name: Dispatch sync-plugin event to cyberskill-official/plugins
+        if: steps.check.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+          TAG: v${{ needs.publish.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          payload="$(jq -nc --arg plugin "umlimator" --arg repo "$GITHUB_REPOSITORY" --arg ref "$TAG" --arg sha "$SHA" \
+            '{event_type: "sync-plugin", client_payload: {plugin: $plugin, repo: $repo, ref: $ref, sha: $sha}}')"
+          gh api repos/cyberskill-official/plugins/dispatches --method POST --input - <<< "$payload"
