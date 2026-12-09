@@ -1,6 +1,6 @@
 # Conformance: the radar / spider chart
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"strat.radar"` is a radar / spider chart. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.radar')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/strat-radar.json`](../../../examples/types/strat-radar.json).
 

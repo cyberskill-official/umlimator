@@ -41,7 +41,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/math-markov.md -->
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"math.markov"` is a Markov chain transition graph. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sci` (or loaded on demand via `loadDiagramPack('math.markov')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/math-markov.json`](../../examples/types/math-markov.json).
 

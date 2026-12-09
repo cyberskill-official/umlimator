@@ -27,7 +27,7 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 | npm dist-tag `latest` | The newest stable release | `publish.yml` for a stable tag not older than an existing stable tag |
 | npm dist-tag `next` | Pre-releases (when `publishConfig.tag` is `"next"` or `-pre` suffix) | `publish.yml` |
 | npm dist-tag `maintenance-v<major>` | Stable patch on an older line | `publish.yml` when a stable tag is behind an existing stable tag |
-| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.1`), never moved or reused | Maintainer |
+| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.2`), never moved or reused | Maintainer |
 | Git tag `v<year>` (`v2026`) | Floating major tag for `uses: cyberskill-official/umlimator@v2026` | `publish.yml` (`update-floating-tag`) after a GA publish |
 
 ## Workflows
@@ -69,7 +69,7 @@ Because npmjs.com configures Trusted Publishers per existing package:
    - **Workflow filename**: `publish.yml`
    - **Environment name**: `npm-release`
    - Enable **Allow npm publish** (and optionally **Allow npm dist-tag** if promoting an existing pre-release via `workflow_dispatch` `promote_latest` without an `NPM_TOKEN` secret).
-3. Push `git tag v2026.12.1 && git push origin v2026.12.1` and approve `npm-release` in GitHub Actions to publish `2026.12.1` with OIDC provenance (automatically setting/verifying `latest`).
+3. Push `git tag v2026.12.2 && git push origin v2026.12.2` and approve `npm-release` in GitHub Actions to publish `2026.12.2` with OIDC provenance (automatically setting/verifying `latest`).
 
 ## Rollback
 

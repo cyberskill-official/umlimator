@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/proc-idef0.md -->
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"proc.idef0"` is an **IDEF0 functional ICOM diagram** (stepped diagonal Function boxes labeled `A1`, `A2`, ... with strict 4-side ICOM arrow routing: Left Input, Top Control, Bottom Mechanism, and Right Output). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/proc-idef0.json`](../../examples/types/proc-idef0.json).
 

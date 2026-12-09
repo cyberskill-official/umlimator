@@ -1,6 +1,6 @@
 # Conformance: the incident blast radius & failure propagation
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"devops.blast-radius"` is an incident blast radius & failure propagation diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/devops` (or loaded on demand via `loadDiagramPack('devops.blast-radius')`); `lib/umlimator.js` draws it as plain cards with a warning. The example is [`examples/types/devops-blast-radius.json`](../../../examples/types/devops-blast-radius.json).
 

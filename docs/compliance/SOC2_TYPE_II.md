@@ -1,6 +1,6 @@
 # SOC 2 Type II Readiness Control Matrix
 
-**System**: Umlimator Core + `@cyberskill/umlimator-hub` (`v2026.12.1`)  
+**System**: Umlimator Core + `@cyberskill/umlimator-hub` (`v2026.12.2`)  
 **Trust Services Categories**: Security (Common Criteria CC1–CC9), Availability (A1), Processing Integrity (PI1), Confidentiality (C1)
 
 ---

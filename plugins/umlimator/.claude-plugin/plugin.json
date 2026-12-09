@@ -1,7 +1,7 @@
 {
   "name": "umlimator",
-  "version": "2026.12.1",
-  "description": "Maps a codebase as a layered, clickable architecture map: reads the repository, writes a C4-style model, renders it to one HTML page with stills, and fixes what the layout check reports.",
+  "version": "2026.12.2",
+  "description": "Universal animated diagramming & architecture mapping with umlimator (187 diagram types across 12 domains: C4, UML, SysML v1/v2, BPMN, cloud, security, AI, data, engineering, strategy, and charts), rendered to self-contained HTML with deterministic layout checks and semantic motion stories.",
   "author": {
     "name": "CyberSkill",
     "url": "https://github.com/cyberskill-official"
@@ -9,5 +9,5 @@
   "homepage": "https://github.com/cyberskill-official/umlimator",
   "repository": "https://github.com/cyberskill-official/umlimator",
   "license": "MIT",
-  "keywords": ["architecture", "diagram", "c4", "map"]
+  "keywords": ["architecture", "diagram", "animated", "c4", "uml", "sysml", "bpmn", "map"]
 }

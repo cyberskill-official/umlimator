@@ -15,6 +15,8 @@ let base;
 try { base = new URL(process.argv[2]); } catch { base = new URL("about:blank"); }
 if (!base.pathname.endsWith("/")) base.pathname += "/";
 const tries = Number(process.env.LINKCHECK_TRIES || 10), wait = Number(process.env.LINKCHECK_WAIT_MS || 15000);
+const retryWait = Number(process.env.LINKCHECK_RETRY_MS ?? 1000);
+const TRANSIENT = new Set([429, 502, 503, 504]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const internal = (u) => u.origin === base.origin && u.pathname.startsWith(base.pathname);
@@ -40,14 +42,25 @@ function links(html, pageUrl) {
   return [...out];
 }
 
-async function get(url) {
-  try {
-    const r = await fetch(url, { redirect: "follow" });
-    const html = r.ok && /text\/html/.test(r.headers.get("content-type") || "") ? await r.text() : null;
-    if (!html) await r.body?.cancel();
-    return { status: r.status, html };
-  } catch (e) {
-    return { status: `${e.cause?.code || e.message}`, html: null };
+async function get(url, attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const r = await fetch(url, { redirect: "follow" });
+      if (TRANSIENT.has(r.status) && attempt < attempts) {
+        await r.body?.cancel();
+        if (retryWait > 0) await sleep(retryWait * attempt);
+        continue;
+      }
+      const html = r.ok && /text\/html/.test(r.headers.get("content-type") || "") ? await r.text() : null;
+      if (!html) await r.body?.cancel();
+      return { status: r.status, html };
+    } catch (e) {
+      if (attempt < attempts) {
+        if (retryWait > 0) await sleep(retryWait * attempt);
+        continue;
+      }
+      return { status: `${e.cause?.code || e.message}`, html: null };
+    }
   }
 }
 

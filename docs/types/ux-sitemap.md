@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/ux-sitemap.md -->
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/ux`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/ux`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"ux.sitemap"` is an information architecture sitemap tree. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/ux` (or loaded on demand via `loadDiagramPack('ux.sitemap')`). The example is [`examples/types/ux-sitemap.json`](../../examples/types/ux-sitemap.json).
 

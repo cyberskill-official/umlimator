@@ -4,6 +4,20 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.2 (2026-12-10, dist-tag `latest`) — 187 Diagram Types, 3-Tier Notation, Semantic Motion & Plugin Distribution
+
+Expansion to **187 explicit diagram types** (**188 registered entries** including backward-compatible `strat.loop-venn-pyramid`) across **12 unified domains**, authentic domain geometry, semantic animation with deterministic 30fps video recording, and full Claude Plugin distribution automation.
+
+### What is in it
+
+- **99 net-new diagram types & 9 new modular packs.** Added `./ai`, `./fin`, `./cloudext`, `./devops`, `./proc`, `./charts2`, `./ux`, `./cs`, and `./hw` alongside existing packs (bringing total coverage to 187 explicit types / 181 type pages / 182 conformance notes across 12 unified domains), updated JSON Schema Draft 2020-12 (`lib/umlimator.schema.json`), TypeScript definitions (`lib/umlimator.d.ts`), and `umlimator.py` CLI routing.
+- **3-tier authentic notation.** Added 18 shared geometric primitives and 60 inline `currentColor` pack glyphs in `src/typed/draw.js` plus shared notation helpers (`gatePath`, `pidSymbol`, `arcSlice`, `sparkPath`, `railroadTurn`), replacing plain-box fallbacks with authentic domain notation across all packs while preserving WCAG 2.2 AA contrast and all six editorial skins.
+- **Semantic Motion Engine & 30fps video recording.** Implemented the 8-archetype `motion` SPI (`enter`, `ambient`, `interact`, `simulate`, `scrub`, `story`) with generic `trace`, `fault`, and `compare` runtime controls, `.um-still` and `prefers-reduced-motion: reduce` safety, and deterministic `at ∈ [0, 1]` virtual-clock stepping in `umlimator.py record --smooth --fps 30` (MP4, WebM, APNG).
+- **Audit-100 hardening & CI scaling.** Hardened bounds, multi-port routing, `getBBox()` text clearances, and hostile-input stability with `tests/audit-100.test.mjs`, hardened `tools/linkcheck.mjs` with bounded transient retry (`429`/`502`/`503`/`504`), switched VitePress & gallery paths to root `/` for custom domain `umlimator.cyberskill.world`, and split `CI/node` into 4 shards.
+- **Claude Plugin & release automation.** Added Anthropic Directory assets (`plugins/umlimator/.claude-plugin/icon.png`, `plugins/umlimator/README.md`), pinned `map-repo` CLI to `2026.12.2` (`95b2006`), automated `.plugin`/`.zip` GitHub Release uploads and `cyberskill-official/plugins` hub dispatch in `publish.yml`, and auto-promoted npm `latest` dist-tags.
+
+---
+
 ## v2026.12.1 (2026-12-08, dist-tag `latest`) — CyberSkill initial release
 
 First general-availability release under `cyberskill-official/umlimator` (`@cyberskill/umlimator` and the `@cyberskill/umlimator-*` workspace packages), adopting CyberSkill monotonic `YYYY.M.INT` versioning and OIDC Trusted Publishing.

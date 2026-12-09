@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator-hub",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "description": "Enterprise Federated Multi-Repo Architecture Atlas, IAM (SAML/OIDC/SCIM/RBAC/ABAC), BYOK KMS, Immutable SIEM Audit, and Air-Gapped Hub Server for Umlimator.",
   "license": "SEE LICENSE IN ../../docs/compliance/LTS_POLICY.md",
   "type": "module",

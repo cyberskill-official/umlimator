@@ -1372,12 +1372,20 @@ with tempfile.TemporaryDirectory() as tmp:
             ok(f"map-repo's cli.py · its pinned commit ({ref}) leaves a logo outside the model's folder, and an example's or avatar's address, out of the page (risks.md S1, S2; audit 23)",
                p.returncode == 0 and page and "SECRET-TOKEN" not in page and not any(b"SECRET-TOKEN" in b for b in blobs) and "tracker.example" not in page
                and "outside the model's folder" in p.stderr, (p.returncode, p.stderr[-800:]))
+            pkg = ver(ROOT / "package.json")
             released = [tuple(map(int, q)) for q in re.findall(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$", ls.stdout, re.M)]
-            eligible = [v for v in released if v <= ver(ROOT / "package.json")]
-            newest = max(eligible) if eligible else ver(ROOT / "package.json")
+            eligible = [v for v in released if v <= pkg]
+            newest = max(eligible) if eligible else pkg
+            prior = max([v for v in released if v < pkg], default=pkg)
             pinned = home / "cache" / ref / "package.json"
-            ok(f"map-repo's cli.py · its pinned commit is version {'.'.join(map(str, newest))}, the newest release up to package.json's (audit 23)",
-               pinned.is_file() and ver(pinned) == newest and ref.startswith(".".join(map(str, newest))), (ref, pinned.is_file() and ver(pinned), newest))
+            # On a release PR (before v<pkg> is tagged) and on the tag build itself (publish.yml running ci.yml on v<pkg>,
+            # which cannot self-pin its own SHA), the pin may target the immediately preceding main commit (version `prior`,
+            # shipped under ref `<pkg>-<short>`) or the release version itself (`newest`). Older pins still fail.
+            pin_ver = ver(pinned) if pinned.is_file() else None
+            allowed_vers = {newest, prior}
+            allowed_prefixes = {".".join(map(str, v)) for v in (newest, pkg)}
+            ok(f"map-repo's cli.py · its pinned commit is current for {'.'.join(map(str, pkg))} (audit 23)",
+               pin_ver in allowed_vers and any(ref.startswith(p) for p in allowed_prefixes), (ref, pin_ver, sorted(allowed_vers), sorted(allowed_prefixes)))
 
     # pdf (#93): the integration fixture as a document for a review; its words are text. A cover with the contents; each view from a
     # page of its own, under its path, with its legend and tables of its cards, lines and boxes; the rules as a table. The
@@ -2646,7 +2654,7 @@ if part("audit 54 tools"):
     # audit 54: the map-repo skill's pin moved to v0.43.0 and v0.44.0 with plugin.json kept at 0.1.15, so Claude Code offered no
     # update and installed skills ran the 0.42.0 pin; each pin is recorded here with the plugin version it shipped in, so a pin
     # move without a version bump fails until both are recorded
-    shipped = {"2026.12.1-468ae25": "2026.12.1"}
+    shipped = {"2026.12.1-468ae25": "2026.12.1", "2026.12.2-95b2006": "2026.12.2"}
     launcher = (ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py").read_text(encoding="utf-8")
     pin = re.search(r'REF, SHA = "([^"]+)"', launcher).group(1)
     plugin = json.loads((ROOT / "plugins" / "umlimator" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]

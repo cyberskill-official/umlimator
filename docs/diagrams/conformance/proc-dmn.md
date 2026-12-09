@@ -1,6 +1,6 @@
 # Conformance: DMN decision requirements & decision table
 
-Release 2026.12.1 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"proc.dmn"` is a **Decision Model and Notation (DMN) Decision Requirements Diagram (DRD) and Hit-Policy Decision Table** (Decision boxes, Input Data ovals, Knowledge Sources, Business Knowledge Models, requirement edges, and an integrated bottom Hit-Policy Decision Table grid). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/proc-dmn.json`](../../../examples/types/proc-dmn.json).
 
