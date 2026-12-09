@@ -33,7 +33,7 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 ## Workflows
 
 1. **`.github/workflows/ci.yml`**: Runs on pull requests, pushes to `main`, weekly (`0 6 * * 1`), and as the mandatory `ci` job of `publish.yml` (`workflow_call`). Covers `gate`, `build` (`bump-version --check`, `generate-schema --check`, `tools/build.mjs`, `tsc` import check), `node` (2 shards), `timed` (3 shards), `shards`, `examples`, `cli` (5 shards), `embed` (3 shards), `browser`, `outcomes`, `bench` (2 shards), `docs`, and `check`.
-2. **`.github/workflows/pages.yml`**: Deploys the VitePress site and rendered examples (including accepted cloud icon packs) to `https://cyberskill-official.github.io/umlimator/` and checks every internal link with `tools/linkcheck.mjs`.
+2. **`.github/workflows/pages.yml`**: Deploys the VitePress site and rendered examples (including accepted cloud icon packs) to `https://umlimator.cyberskill.world/` and checks every internal link with `tools/linkcheck.mjs`.
 3. **`.github/workflows/publish.yml`**: Triggered by pushing a tag matching `v*.*.*`, or by hand (`workflow_dispatch` on a tagged `HEAD`, with optional `promote_latest` input):
    - Runs full `ci.yml` on the tagged commit SHA.
    - Waits for reviewer approval in GitHub environment `npm-release` (configured to match the npm Trusted Publisher).

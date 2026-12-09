@@ -21,6 +21,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync } from 'nod
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spec as typeSpec, model as typeModel, families } from './types.mjs';
+import { archetypeFor, CONTROLS_FOR_TYPE } from '../src/core/registry.js';
 import { isMain } from './main.mjs';
 
 const ROOT = new URL('../', import.meta.url), ROOT_DIR = fileURLToPath(ROOT);
@@ -65,8 +66,12 @@ export function inventory() {
   const G = json('tools/gallery.json'), S = allTypeSpecs(), W = writing();
   return types().map(t => {
     const s = S[t.id] || stop(`tools/types.json or tools/gallery.json has no type ${t.id}`), m = typeModel(t.id);
+    const mainView = m.views.find(v => v.id === s.main) || stop(`examples/types/${t.id}.json has no view ${s.main}`);
+    const diagramKey = (typeof mainView.diagram === 'string' && mainView.diagram) || t.id;
     const title = id => (m.views.find(v => v.id === id) || stop(`examples/types/${t.id}.json has no view ${id}`)).title || id;
     return { ...t, title: s.title, intro: s.intro, main: s.main, mainTitle: title(s.main), shows: s.shows,
+      archetype: archetypeFor(diagramKey),
+      controls: [...(CONTROLS_FOR_TYPE[diagramKey] || [])],
       alternatives: (s.alternatives || []).map(a => ({ view: a.view, title: title(a.view), setting: a.setting })),
       alt: G.alts[t.id] || stop(`tools/gallery.json has no alt for the ${t.id} card`),
       model: W[t.id] || stop(`tools/types.md has no section for ${t.id}`), note: `${NOTES}${t.id}.md` };
@@ -108,9 +113,10 @@ function index() {
   const inv = inventory(), fams = allFamilies();
   const nav = fams.map(f => `<li><b>${esc(f.name)}</b> ${f.types.map(id => `<a href="./${id}.html">${esc(inv.find(t => t.id === id).name)}</a>`).join(' ')}</li>`).join('\n');
   const SHOWN = 3;
-  const card = t => `<article class="ex-card" id="type-${t.id}">
+  const card = (t, domainId) => `<article class="ex-card" id="type-${t.id}" data-domain="${esc(domainId)}" data-archetype="${esc(t.archetype)}" data-controls="${esc(t.controls.join(','))}">
 <a class="ex-still" href="./${t.id}.html" tabindex="-1" aria-hidden="true"><img :src="'${EX}types/stills/${t.id}/${t.main}.png'" alt="${esc(t.alt)}" loading="lazy" width="640" height="320"></a>
 <h3><a href="./${t.id}.html">${esc(t.name)}</a></h3>
+<div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">${esc(t.archetype)}</span>${t.controls.map(c => `<span class="ex-chip ex-chip-ctl" title="Interactive runtime control">${esc(c)}</span>`).join('')}</div>
 <p>${esc(t.text)}</p>
 <ul class="ex-shows-short">${t.shows.slice(0, SHOWN).map(s => `<li>${prose(s)}</li>`).join('')}${t.shows.length > SHOWN ? `<li><a href="./${t.id}.html#shows">${t.shows.length - SHOWN} more</a></li>` : ''}</ul>
 <p class="ex-views">Opens on ${out(`types/${t.id}.html#view=${t.main}`, esc(t.mainTitle))}${t.alternatives.length ? `; also ${t.alternatives.map(a => out(`types/${t.id}.html#view=${a.view}`, esc(a.title))).join(', ')}` : ''}</p>
@@ -118,14 +124,16 @@ ${links([['Open', `./${t.id}.html`, true], ['PDF', `types/${t.id}.pdf`], ['Model
 </article>`;
   const groups = fams.map(f => {
     const body = Array.isArray(f.groups) && f.groups.length
-      ? f.groups.map(g => `### ${g.name}\n\n<div class="ex-grid">\n${g.types.map(id => card(inv.find(t => t.id === id))).join('\n')}\n</div>`).join('\n\n')
-      : `<div class="ex-grid">\n${f.types.map(id => card(inv.find(t => t.id === id))).join('\n')}\n</div>`;
+      ? f.groups.map(g => `### ${g.name}\n\n<div class="ex-grid">\n${g.types.map(id => card(inv.find(t => t.id === id), f.id)).join('\n')}\n</div>`).join('\n\n')
+      : `<div class="ex-grid">\n${f.types.map(id => card(inv.find(t => t.id === id), f.id)).join('\n')}\n</div>`;
     return `## ${f.name} {#${f.id}}\n\n${f.text}\n\n${body}`;
   }).join('\n\n');
   return `${front('Diagram types', 'All 187 diagram types across 181 type pages umlimator draws besides its maps, each with a live example.')}
 # Diagram types
 
 umlimator draws 187 diagram types (across 181 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`charts2\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`, \`ai\`, \`fin\`, \`cloudext\`, \`devops\`, \`proc\`, \`ux\`, \`cs\`, \`hw\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+
+<CatalogFilter />
 
 <nav class="ex-jump" aria-label="Diagram types"><ul>
 ${nav}

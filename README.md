@@ -1,132 +1,191 @@
+<div align="center">
+
 # umlimator
-Layered architecture maps and 187 diagram types across 12 unified domains (`181` type pages + `strat.loop-venn-pyramid` alias) you can click through, from one JSON model (`schemaVersion: 3`).
+
+**Universal animated diagramming across 187 diagram types and 12 unified domains — driven from one deterministic JSON model (`schemaVersion: 3`).**
 
 [![CI](https://github.com/cyberskill-official/umlimator/actions/workflows/ci.yml/badge.svg)](https://github.com/cyberskill-official/umlimator/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/%40cyberskill%2Fumlimator)](https://www.npmjs.com/package/@cyberskill/umlimator)
 [![npm downloads](https://img.shields.io/npm/dm/%40cyberskill%2Fumlimator)](https://www.npmjs.com/package/@cyberskill/umlimator)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](https://github.com/cyberskill-official/umlimator/blob/main/LICENSE)
-[![docs](https://img.shields.io/badge/docs-cyberskill--official.github.io%2Fumlimator-blue)](https://cyberskill-official.github.io/umlimator/)
+[![Docs](https://img.shields.io/badge/docs-umlimator.cyberskill.world-0969da)](https://umlimator.cyberskill.world/)
+[![Diagram Types](https://img.shields.io/badge/diagram%20types-187%20across%2012%20domains-1f883d)](https://umlimator.cyberskill.world/types/)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](https://github.com/cyberskill-official/umlimator/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/cyberskill)
 
-One model drives an ES module with no dependencies, a CLI, a GitHub Action that posts what a pull request changes in your maps, and an MCP server for AI assistants. [Documentation](https://cyberskill-official.github.io/umlimator/) | [Diagram types](https://cyberskill-official.github.io/umlimator/types/) | [Atlases](https://cyberskill-official.github.io/umlimator/atlas/) | [Playground](https://cyberskill-official.github.io/umlimator/examples/playground.html) | [Changelog](https://cyberskill-official.github.io/umlimator/changelog.html)
+[Documentation](https://umlimator.cyberskill.world/) · [187 Diagram Types](https://umlimator.cyberskill.world/types/) · [Motion Engine](https://umlimator.cyberskill.world/maps/motion-and-animation.html) · [Live Playground](https://umlimator.cyberskill.world/examples/playground.html) · [Atlases](https://umlimator.cyberskill.world/atlas/) · [Changelog](https://umlimator.cyberskill.world/changelog.html)
 
-[![The Umlimator atlas's overview: umlimator's parts (the model JSON, the CLI, the module, the page and the diff Action) and who uses each](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/umlimator-atlas-overview.png)](https://cyberskill-official.github.io/umlimator/examples/umlimator-atlas.html)
+</div>
 
-## Install
+One zero-dependency JSON model drives an interactive ES module (`render()`, `<umlimator-map>`), a CLI with deterministic SVG/PNG/PDF & 30 fps APNG/MP4/WebM/PPTX export, a pull-request diff GitHub Action, and an MCP server + Claude plugin for AI engineering assistants.
 
-| | |
+[![Umlimator layered architecture atlas](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/umlimator-atlas-overview.png)](https://umlimator.cyberskill.world/examples/umlimator-atlas.html)
+
+---
+
+## Animated Showcases
+
+Every diagram type ships with domain-tuned **semantic motion**, **interactive runtime controls**, and **6 editorial skins**. Recorded directly from single models with `umlimator.py record --smooth`:
+
+| AI Multi-Agent Orchestration (`ai.agent-graph`) | Incident Blast Radius (`devops.blast-radius`) |
 |---|---|
-| npm | `npm install @cyberskill/umlimator` |
-| CDN | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator.js'` |
-| CLI | `git clone --depth 1 --branch v2026.12.2 https://github.com/cyberskill-official/umlimator.git` (Python 3.9+, Chrome for pictures) |
-| GitHub Action | `uses: cyberskill-official/umlimator@v2026` |
-| Claude Plugin | `/plugin install umlimator --marketplace cyberskill-official/umlimator` (or `cyberskill-official/plugins`), or upload `umlimator-v*.plugin` / `-plugin.zip` from [GitHub Releases](https://github.com/cyberskill-official/umlimator/releases) |
-| MCP | `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json` |
+| [![AI Agent Graph animated tour](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/showcase/ai-agent-graph.png)](https://umlimator.cyberskill.world/types/ai-agent-graph.html) | [![DevOps Blast Radius animated tour](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/showcase/devops-blast-radius.png)](https://umlimator.cyberskill.world/types/devops-blast-radius.html) |
+| Exploded Subsystem Assembly (`sci.exploded`) | Proportional Sankey Flow (`chart.sankey`) |
+| [![Exploded Assembly animated scrub](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/showcase/sci-exploded.png)](https://umlimator.cyberskill.world/types/sci-exploded.html) | [![Sankey Flow animated tour](https://raw.githubusercontent.com/cyberskill-official/umlimator/main/examples/stills/showcase/chart-sankey.png)](https://umlimator.cyberskill.world/types/chart-sankey.html) |
 
-Or from GitHub, at a tag or any commit: `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v2026.12.2"`. npm 12 refuses git
-dependencies unless the project opts in, so that also needs `allow-git=root` in the `.npmrc` next to `package.json`.
+---
 
-## Quick start
+## Why Umlimator
+
+- **187 diagram types across 12 unified domains**: UML's 14 and its information flow diagram, ER, flowchart, data flow, C4's six views, SysML v1.7's four & SysML v2, mindmaps, AWS, Google Cloud, Azure, Oracle Cloud, Cloudflare, Alibaba Cloud and CNCF architectures, BPMN 2.0.2, plus 153 modular enterprise, AI/LLM, FinTech, DevOps/SRE, security/reliability, data/eventing, lean/process, 29 BI charts, strategy/UX, org, CS/protocol/hardware/industrial, and scientific/3D technical diagram types (`181` interactive [type pages](https://umlimator.cyberskill.world/types/) + the `strat.loop-venn-pyramid` alias).
+- **8 Semantic Motion Archetypes & 13 Runtime Controls**: Every diagram animates according to what it represents — `packet-flow`, `sequence-cascade`, `state-transition`, `timeline-sweep`, `loop-circulation`, `data-morph`, `hierarchy-unfold`, and `topology-pulse` — paired with interactive `.um-motion-ctl` controls (`trace`, `fault`, `compare`, `explode`, `playhead`, `simulate`, `replay`, `attack-sim`, `arch-delta`, `wardley-evolve`, `critical-path`, `continuity`, `crosshair`) and full `prefers-reduced-motion` compliance ([Motion & Animation guide](https://umlimator.cyberskill.world/maps/motion-and-animation.html)).
+- **6 Editorial Skins, Stories, Lenses & Live Telemetry**: Switch between `editorial-light`, `editorial-dark`, `executive-slide`, `sketchy-handdrawn`, `terminal-cli`, and `blueprint-cad`. Walk readers through multi-chapter `stories`, filter overlays by `lenses`, replay OpenTelemetry traces (`replay()`), and export 30 fps APNG, MP4, WebM, `16:9` PPTX, OG cards, and print-ready vector PDFs.
+- **Deterministic Auto-Layout, Diagnosis & PR Diffs**: Same model always produces identical coordinates and SVG hashes. `diagnose()` detects SPOFs, dependency cycles (SCCs), and blast radius; `check()` enforces architecture rules in CI; `diff()` posts readable visual change summaries directly on pull requests.
+- **Zero-Dependency ESM (`< 80 KB` core) + Modular Packs**: Load only what you need via `@cyberskill/umlimator/core` + subpath imports (`ai`, `ea`, `sec`, `devops`, `charts`, `charts2`, `uml`, `sysml2`, etc.) or load everything via `@cyberskill/umlimator/all`, paired with React, Vue, and Svelte wrappers and Hybrid Canvas/WebGL LOD for 5,000+ node models.
+
+---
+
+## 12 Unified Domains (187 Diagram Types)
+
+| Domain | Types | Highlights | Primary Motion Archetypes | Explore |
+|---|---|---|---|---|
+| Software & Enterprise Architecture | 12 | Layered C4 maps, ArchiMate 3.2, Capability Map, IT State, Arch Delta, AI Agent Graph, RAG Pipeline, NN Arch, MLOps, Context Budget, FinTech Entity Tree & Fund Flow | `packet-flow`, `timeline-sweep`, `data-morph` | [Browse](https://umlimator.cyberskill.world/types/#software-enterprise-architecture) |
+| UML (Unified Modeling Language) | 15 | All 15 UML 2.5.1 Structure & Behaviour diagrams incl. Sequence, State Machine, Activity, Information Flow | `topology-pulse`, `sequence-cascade`, `state-transition` | [Browse](https://umlimator.cyberskill.world/types/#uml) |
+| Systems Engineering (SysML) | 14 | SysML v1.7 (`req`, `bdd`, `ibd`, `par`), 8 SysML v2 KerML views, System Dynamics Stock-Flow & M/M/c Queuing | `hierarchy-unfold`, `loop-circulation`, `packet-flow` | [Browse](https://umlimator.cyberskill.world/types/#sysml) |
+| Cloud, Infrastructure & Network | 18 | AWS, GCP, Azure, Oracle OCI, Cloudflare Edge, Alibaba, CNCF, Hybrid, K8s, VPC, Rack, Floorplan, DevOps CI/CD, Traffic Mesh, Telemetry, Blast Radius, Raft Consensus, Streaming | `packet-flow`, `topology-pulse`, `sequence-cascade` | [Browse](https://umlimator.cyberskill.world/types/#cloud-infra-network) |
+| Security, Risk & Governance | 11 | STRIDE Threat Model, Control Stack, RBAC Matrix, Attack Tree, MITRE ATT&CK Matrix, Fault Tree, Event Tree, Bow-Tie, OIDC PKCE, GDPR Privacy Flow, Compliance Crosswalk | `packet-flow`, `hierarchy-unfold`, `sequence-cascade` | [Browse](https://umlimator.cyberskill.world/types/#security-risk-governance) |
+| Data, Modeling & Eventing | 13 | Crow's Foot / IDEF1X & Chen ER, Physical SQL DDL, Medallion, Column Lineage, Query Plan, Data Vault 2.0, OWL, Event Storming | `packet-flow`, `hierarchy-unfold`, `topology-pulse` | [Browse](https://umlimator.cyberskill.world/types/#data-modeling-eventing) |
+| Process, Operations & Delivery | 15 | BPMN 2.0.2, Lean VSM, DMN, Petri Net, CMMN, SIPOC, EPC, IDEF0, Gantt, PERT/CPM, Kanban, Service Blueprint | `state-transition`, `timeline-sweep`, `packet-flow` | [Browse](https://umlimator.cyberskill.world/types/#process-operations-delivery) |
+| Quantitative & BI Charts | 29 | Sankey, Alluvial, Chord, Bullet, Ridgeline, UpSet, Candlestick, Donut, Pareto, Boxplot, Treemap, Heatmap, Radar, Polar, AI Eval | `data-morph`, `packet-flow`, `timeline-sweep` | [Browse](https://umlimator.cyberskill.world/types/#quantitative-bi-charts) |
+| Strategy, Product & Frameworks | 19 | Wardley Maps, Quadrant, Journey, Story Map, Causal Loop, Venn, Pyramid, Funnel, BMC, Driver Tree, Roadmap, VPC, 2x2 Matrix, Five Forces, Empathy Map, Double Diamond, Feature Matrix, Wireframe, Sitemap | `data-morph`, `hierarchy-unfold`, `loop-circulation` | [Browse](https://umlimator.cyberskill.world/types/#strategy-product-frameworks) |
+| Organization, Thinking & Editorial | 9 | Org Chart, N-ary Tree, Mindmap, Concept & Argument Maps, Editorial Timeline, Ishikawa Fishbone, Whiteboard | `hierarchy-unfold`, `timeline-sweep` | [Browse](https://umlimator.cyberskill.world/types/#organization-thinking-editorial) |
+| Code, Protocols & Hardware | 17 | Git Graph, Automata/DFA, Railroad, AST, Logic Gates, Schematics, ISA-5.1 P&ID, PLC Ladder, Fluid Power, WireViz, WaveDrom | `state-transition`, `packet-flow`, `sequence-cascade` | [Browse](https://umlimator.cyberskill.world/types/#code-protocols-hardware) |
+| Science, Bio & 3D Technical | 9 | SBGN Biological Pathways, Axonometric Stacks, Exploded Subsystems, Markov Chains, Chemistry, Phylogenetics, Genograms | `topology-pulse`, `loop-circulation`, `packet-flow` | [Browse](https://umlimator.cyberskill.world/types/#science-bio-3d) |
+
+---
+
+## Install & Quick Start
+
+| Surface | Setup |
+|---|---|
+| **npm (Core / All)** | `npm install @cyberskill/umlimator` |
+| **Frameworks (`< 10 KB`)** | `npm install @cyberskill/umlimator-react` · `@cyberskill/umlimator-vue` · `@cyberskill/umlimator-svelte` |
+| **Browser CDN** | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator.js'` |
+| **CLI & Video Export** | `git clone --depth 1 --branch v2026.12.2 https://github.com/cyberskill-official/umlimator.git` |
+| **GitHub Action** | `uses: cyberskill-official/umlimator@v2026` |
+| **Claude Plugin** | `/plugin install umlimator --marketplace cyberskill-official/umlimator` ([Plugin README](https://github.com/cyberskill-official/umlimator/blob/main/plugins/umlimator/README.md)) |
+| **MCP Server (stdio / HTTP)** | `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json` |
+
+### 1. Embed & Animate in JavaScript / TypeScript
 
 ```js
-import { render } from '@cyberskill/umlimator';   // one ES module, no dependencies, no build step
-import '@cyberskill/umlimator/theme.css';         // the default --um-* palette and fonts (or set the variables yourself)
+import { render } from '@cyberskill/umlimator/all';
+import '@cyberskill/umlimator/theme.css';
 
-const map = render(document.getElementById('map'), model, {
-  on: { select: e => showDetails(e.target), open: e => { e.preventDefault(); router.push(e.view); } },
+const map = render(document.getElementById('diagram'), model, {
+  skin: 'editorial-dark',
+  minimap: true,
+  on: {
+    select: e => console.log('Selected:', e.target),
+    open: e => { e.preventDefault(); router.push(e.view); },
+  },
 });
-map.update(nextModel);                        // redraws only what changed; keeps the view, camera and selection
-const png = await map.toPNG({ view: 'api' }); // any view, without showing it
+
+map.speed = 1.5;                              // scale semantic motion & tour speed
+map.overlay('live', { edges: { e1: { speed: 2, label: '1.2k req/s' } } });
+const png = await map.toPNG({ scale: 2 });    // export deterministic high-DPI PNG
 ```
 
-Or with no script of your own, `<umlimator-map src="model.json"></umlimator-map>`, or from the command line:
+Or zero-JS HTML with `<umlimator-map src="model.json" height="520"></umlimator-map>` ([First Diagram guide](https://umlimator.cyberskill.world/start/first-diagram.html)).
+
+### 2. CLI: Interactive Pages, Stills, PDF & 30 fps Video
 
 ```bash
-python3 umlimator.py render examples/umlimator-atlas.json --out page.html   # the interactive page, then its layout check
-python3 umlimator.py stills page.html --out stills/                   # every view as SVG and PNG
+python3 umlimator.py render examples/umlimator-atlas.json --out page.html
+python3 umlimator.py stills page.html --out stills/ --scale 2
+python3 umlimator.py pdf page.html --out architecture-review.pdf
+python3 umlimator.py record page.html --story pull-request --smooth --fps 30 --format mp4 --out demo.mp4
+python3 umlimator.py diagnose examples/umlimator-atlas.json --format markdown
 ```
 
-[A first diagram](https://cyberskill-official.github.io/umlimator/start/first-diagram.html) walks through a first model.
+### 3. GitHub Action: PR Architecture Diffs & CI Rule Gates
 
-## What it does
+```yaml
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  architecture-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cyberskill-official/umlimator@v2026
+```
 
-- **Maps and drill-down (`< 80 KB` core + subpath exports)**: zero-dependency ESM `@cyberskill/umlimator/core` (`< 80 KB` gzip) with dynamic `loadSubsystem()` / `loadDiagramPack()`, explicit subpath exports (`@cyberskill/umlimator/ea`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/data`, `@cyberskill/umlimator/charts`, `@cyberskill/umlimator/charts2`, `@cyberskill/umlimator/ops`, `@cyberskill/umlimator/strategy`, `@cyberskill/umlimator/org`, `@cyberskill/umlimator/tech`, `@cyberskill/umlimator/sci`, `@cyberskill/umlimator/sysml2`, `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/fin`, `@cyberskill/umlimator/cloudext`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/proc`, `@cyberskill/umlimator/ux`, `@cyberskill/umlimator/cs`, `@cyberskill/umlimator/hw`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sysml`, `@cyberskill/umlimator/c4`, `@cyberskill/umlimator/bpmn`, `@cyberskill/umlimator/cloud`, `@cyberskill/umlimator/editorial`, `@cyberskill/umlimator/io`, `@cyberskill/umlimator/sync`), pluggable layout SPI (`fast-ortho`, `worker`, `elk-wasm`, `layered-lod`), and Hybrid SVG + Canvas/WebGL LOD (`5,000+` nodes).
-- **187 diagram types across 12 unified domains**: UML's 14 and its information flow diagram, ER, flowchart, data flow, C4's six views, SysML v1.7's four & SysML v2, mindmaps, Google Cloud, Azure, AWS, BPMN, plus 153 modular enterprise, AI, fintech, cloud-native, DevOps, security, data, process, chart, strategy, UX, org, CS/protocol/hardware, scientific and editorial diagram types, each on [its own page](https://cyberskill-official.github.io/umlimator/types/): a live example, how to write it, and conformance notes.
-- **6 Editorial Skins, `--grid 4` & Brand Governance**: `editorial-light`, `editorial-dark`, `executive-slide`, `sketchy-handdrawn`, `terminal-cli`, and `blueprint-cad` via CSS `--um-*` variables, coordinate grid snapping (`--grid 4`), Complexity Budget Guard + `splitView()`, and `umlimator.py brand init` (WCAG AA checked).
-- **Architecture Diagnosis Engine**: `diagnose()` detects SPOFs (Tarjan articulation points), dependency cycles (SCCs), fan-in/fan-out hotspots, blast radius, and computes Well-Architected scores with canvas overlays, MCP tools, and PR Markdown reports.
-- **Editing with `apply()`**: opt-in gestures emit events; the host decides, and `apply()` turns a typed diagram's
-  `edit` into the next model, with undo.
-- **Stories, lenses and live data**: step-by-step walk-throughs, saved ways to look at a map by team or data flow, and
-  traffic, errors and OpenTelemetry traces drawn over it, plus 1080p MP4/WebM, `16:9` PPTX, and OG social card recording (`umlimator.py record`).
-- **Diff and drift in pull requests**: what a change does to your maps, marked and in words, posted by a GitHub Action;
-  rules that fail CI; and `drift()` against Datadog, New Relic, Grafana Tempo/Prometheus, AWS X-Ray/Config, GCP Cloud Asset Inventory, and Azure Resource Graph.
-- **An AI assistant on the map**: an MCP server (stdio + Streamable HTTP/SSE with enterprise diagnosis/export tools) and multi-agent `SKILL.md` packs (`plugins/umlimator/skills/enterprise-diagramming`).
-- **Bidirectional I/O & pin-preserving sync**: 7 public Mermaid writers (`writeMermaid*`), bidirectional `.drawio`, `.excalidraw`, PlantUML, ArchiMate Open Exchange XML, and OMG XMI 2.5, plus pin-preserving `umlimator.py sync` for Terraform/OpenTofu, Helm/Kustomize, OpenAPI 3.1, AsyncAPI 3.0, GraphQL SDL, Protobuf/gRPC, and SQL introspection/DDL (Postgres, MySQL, SQL Server, Oracle, Snowflake, BigQuery).
-- **Enterprise Open-Core (`packages/*`)**: pure MIT offline core alongside modular enterprise packages under [`packages/`](https://github.com/cyberskill-official/umlimator/tree/main/packages): [`@cyberskill/umlimator-collab`](https://github.com/cyberskill-official/umlimator/tree/main/packages/collab) (Yjs CRDT multiplayer, anchored comments, approval baselines), [`@cyberskill/umlimator-policy`](https://github.com/cyberskill-official/umlimator/tree/main/packages/policy) (OPA/Rego + TypeScript fitness CI gates), [`@cyberskill/umlimator-hub`](https://github.com/cyberskill-official/umlimator/tree/main/packages/hub) (Federated Multi-Repo Atlas, SAML/OIDC/SCIM 2.0/RBAC/ABAC/BYOK KMS/SIEM hash-chain audit, air-gapped Docker/Helm/K8s in [`deploy/`](https://github.com/cyberskill-official/umlimator/tree/main/deploy)), `< 10 KB` framework wrappers ([`react`](https://github.com/cyberskill-official/umlimator/tree/main/packages/react), [`vue`](https://github.com/cyberskill-official/umlimator/tree/main/packages/vue), [`svelte`](https://github.com/cyberskill-official/umlimator/tree/main/packages/svelte)), IDE/Backstage/PR integrations, CycloneDX/SPDX SBOM + SLSA L3 provenance, WCAG 2.2 AA/AAA audits, and [compliance controls](https://github.com/cyberskill-official/umlimator/tree/main/docs/compliance) (SOC 2 Type II, ISO/IEC 27001:2022, ISO/IEC 42001, 24-month LTS).
-- **Cloud icon packs**: Google Cloud, Azure and AWS service icons from packs you fetch yourself after reading the
-  vendor's terms. The npm package and the repository ship none; the GitHub Pages site shows vendor icons fetched at its
-  build. Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Google or Microsoft.
+### 4. AI Assistants (Claude Code & MCP)
+
+Install the [Umlimator Claude Plugin](https://github.com/cyberskill-official/umlimator/blob/main/plugins/umlimator/README.md) (`map-repo` + `enterprise-diagramming` skills covering all 187 diagram types) or attach the stdio/HTTP MCP server so agents can query paths, diagnose SPOFs, play walkthroughs live in your browser, and apply validated edits.
+
+---
+
+## Comparison
+
+| Capability | umlimator | Mermaid | PlantUML | D2 | Excalidraw |
+|---|---|---|---|---|---|
+| **Diagram Breadth** | **187 types (12 domains)** | ~20 types | ~15 UML + C4 | Architecture & grids | Freeform canvas |
+| **Semantic Motion Engine** | **8 archetypes + 13 runtime controls** | — | — | Sketch toggle | — |
+| **Multi-View Clickable Atlases** | **Built-in drill-down + stories + lenses** | — | — | Multi-board | Manual frames |
+| **Editorial Skins** | **6 skins (`--um-*` tokens + brand init)** | Themes | Skinparams | Theme presets | Hand-drawn |
+| **Native Video / PPTX / PDF Export** | **APNG / MP4 / WebM / PPTX / OG / PDF** | SVG / PNG | SVG / PNG / PDF | SVG / PNG / PDF | SVG / PNG |
+| **Deterministic Layout & CI Rules** | **Pure ESM + `check()` + SPOF `diagnose()`** | Browser/DOM | Java + Graphviz | Go binary | Manual |
+| **PR Diff & Live Telemetry Overlays** | **Native Action + OTLP/Drift overlays** | — | — | — | — |
+| **Bidirectional Code Sync** | **Mermaid / Draw.io / XMI / Terraform / SQL** | Native text | Native text | Native text | JSON |
+
+---
 
 ## Documentation
 
-| | |
-|---|---|
-| [Docs](https://cyberskill-official.github.io/umlimator/) | the documentation site, one sidebar in reading order: Start, Diagrams, Maps and atlases, Use it, Reference ([as Markdown](https://github.com/cyberskill-official/umlimator/tree/main/docs)) |
-| [Start](https://cyberskill-official.github.io/umlimator/start/install.html) | install, and [a first diagram](https://cyberskill-official.github.io/umlimator/start/first-diagram.html) |
-| [Diagram types](https://cyberskill-official.github.io/umlimator/types/) | all 187 diagram types (across 181 type pages in 12 domains), each with a live example, how to write it, and conformance notes |
-| [Atlases](https://cyberskill-official.github.io/umlimator/atlas/) | whole businesses, each one model in many views (each opens on a map: the [Bookshop atlas's overview](https://cyberskill-official.github.io/umlimator/atlas/bookshop.html#view-overview) shows everything a map draws) |
-| [Use it](https://cyberskill-official.github.io/umlimator/use/cli.html) | the CLI, embedding, the standalone page, MCP, the GitHub Action, import and export, icon packs and editing, with [host pages](https://cyberskill-official.github.io/umlimator/use/embedding.html#host-pages) for embedding, live updates and editing ([what each example shows](https://github.com/cyberskill-official/umlimator/blob/main/examples/README.md)) |
-| [API](https://cyberskill-official.github.io/umlimator/api/) | every export, its options and events (`lib/umlimator.d.ts`) |
-| [Playground](https://cyberskill-official.github.io/umlimator/examples/playground.html) | try a model in the browser |
-| [Changelog](https://github.com/cyberskill-official/umlimator/blob/main/RELEASE_NOTES.md) | each release's changes (`YYYY.M.INT`) and [release guide](https://github.com/cyberskill-official/umlimator/blob/main/docs/releasing.md) |
+| Section | What it covers | Link |
+|---|---|---|
+| **Start** | Installation (npm, React/Vue/Svelte, CLI, MCP, Claude Plugin) and building your first model | [Start guide](https://umlimator.cyberskill.world/start/install.html) |
+| **Diagrams** | Filterable catalog of all **187 diagram types** (`181` interactive pages) with checklists & conformance | [187 Diagram Types](https://umlimator.cyberskill.world/types/) |
+| **Motion & Skins** | 8 semantic motion archetypes, 13 runtime controls, 6 skins, 30 fps video & reduced motion | [Motion guide](https://umlimator.cyberskill.world/maps/motion-and-animation.html) |
+| **Maps & Atlases** | Schema v3 model spec, layered views, stories, lenses, live OTLP overlays & multi-view atlases | [Atlases](https://umlimator.cyberskill.world/atlas/) |
+| **Use it** | CLI (`render`, `record`, `diagnose`, `sync`, `brand`), embedding, Action, I/O & editing | [CLI guide](https://umlimator.cyberskill.world/use/cli.html) |
+| **Reference** | TypeScript API (`lib/umlimator.d.ts`), subpath packs, host examples, changelog & releasing | [API reference](https://umlimator.cyberskill.world/api/) |
+| **Enterprise & Governance** | Open-Core L3–L5 (`collab`, `policy`, `hub`), air-gapped Helm/Docker & SOC 2 / ISO 27001 / 42001 | [Compliance docs](https://github.com/cyberskill-official/umlimator/tree/main/docs/compliance) |
 
-## Development
+---
 
-[CONTRIBUTING.md](https://github.com/cyberskill-official/umlimator/blob/main/CONTRIBUTING.md) has the setup, every test command CI runs and the rules a pull request must keep. In short:
+## Repository Map & Development
+
+```
+umlimator.py                 CLI: render, stills, pdf, record, check, diff, drift, trace, timelapse, import, export, brand, sync, diagnose, mcp
+umlimator_record.py          Smooth virtual-clock video, APNG, WebM, PPTX 16:9 deck & OG card exporter
+umlimator_import.py          Structurizr DSL/JSON, C4-PlantUML, Mermaid, DBML, BPMN, Compose, Kubernetes readers
+umlimator_mcp.py             Model Context Protocol server (stdio + Streamable HTTP/SSE)
+action.yml                   Pull-request diff Action with inline summary & stills artifacts
+src/                         Pure ESM engine sources + 19 modular diagram packs in src/packs/ and sync in src/sync/
+lib/                         Built bundles, core (< 80 KB gzip), modular chunks/packs, theme CSS, <umlimator-map> & plugins
+packages/                    Enterprise Open-Core (@cyberskill/umlimator-collab, policy, hub, react/vue/svelte, IDE & adapters)
+deploy/                      Air-gapped Docker, Helm chart & Kubernetes manifests
+docs/                        VitePress site source, conformance specs (182 files) & compliance documentation
+examples/                    Interactive showcase models (181+ type models, multi-view atlases, host demos)
+tests/, bench/               Node, Python, Playwright, and determinism benchmarks
+plugins/, .claude-plugin/    Claude marketplace & agent skills (map-repo, enterprise-diagramming)
+```
+
+[CONTRIBUTING.md](https://github.com/cyberskill-official/umlimator/blob/main/CONTRIBUTING.md) lists all setup and test requirements:
 
 ```bash
-npm run build               # src/ into lib/umlimator.js and lib/umlimator-all.js: edit the sources, commit all three
-node --test                 # layout() in Node: the bench views' geometry and the layout rules; npm test runs the "(timed)" tests apart, one file at a time
-python3 tests/embed.py      # render() in headless Chrome: events, keyboard, colours, contrast, editing, the element
+npm run build               # compile src/ into lib/umlimator.js, lib/umlimator-all.js & modular packs
+node --test                 # deterministic layout, schema, API, and docs suites
+python3 tests/embed.py      # headless browser checks: events, keyboard, contrast, editing & Web Component
 python3 bench/bench.py --check-determinism --expect bench/expected.json --max-ms m50=2000
 ```
 
-The bench lays out fixed models in headless Chrome and fails on a view that no longer draws as recorded in
-`bench/expected.json`; a change that moves lines on purpose refreshes it with `--write-expected`. CI runs all of the
-above, fails when `lib/umlimator.js` is not what `src/` builds, and checks that the files copied from upstream
-(`engine/scripts`, `engine/references`, `tools/fetch_icons.py`) are unmodified.
+Releases use `YYYY.M.INT` via `node tools/bump-version.mjs` (currently `v2026.12.2`); see [`RELEASE_NOTES.md`](https://github.com/cyberskill-official/umlimator/blob/main/RELEASE_NOTES.md) and [`docs/releasing.md`](https://github.com/cyberskill-official/umlimator/blob/main/docs/releasing.md).
 
-To release, bump the `YYYY.M.INT` version with `node tools/bump-version.mjs --next` in a PR, add a `## vYYYY.M.INT`
-entry to [`RELEASE_NOTES.md`](https://github.com/cyberskill-official/umlimator/blob/main/RELEASE_NOTES.md), merge to `main`,
-and push the tag (`git tag v2026.12.2 && git push origin v2026.12.2`). Once approved in `npm-release`, `.github/workflows/publish.yml`
-runs full CI, publishes `@cyberskill/umlimator` via OIDC Trusted Publishing, creates the GitHub Release, and updates
-the floating `v2026` Action tag. `.github/workflows/pages.yml` deploys the site to GitHub Pages from `main`.
+## Contributing, Support & Licence
 
-```
-umlimator.py                 CLI: render, stills, check, record, pdf, pin-icons, pack, diff, drift, timelapse, import, export, trace, mcp
-umlimator_import.py          import's readers: Structurizr DSL, C4-PlantUML, Mermaid, compose and Kubernetes JSON
-umlimator_mcp.py             the MCP server that `umlimator.py mcp` runs
-umlimator_packs.py           the cloud icon packs: their pins, terms and cache
-action.yml                   the diff Action: what a pull request changes in its maps, posted on it
-src/                         the module's sources, by layer + 19 modular packs in src/packs/ and src/sync/
-lib/                         the built module, core (<80 KB gzip) + split chunks + packs, types, theme CSS, <umlimator-map> and docs plugins
-packages/                    Enterprise Open-Core L3-L5 (@cyberskill/umlimator-collab, policy, hub, react/vue/svelte, IDE & ecosystem adapters)
-deploy/                      air-gapped Docker, Helm chart and Kubernetes manifests
-docs/                        the guide, the API, conformance notes (182 pages), compliance docs (SOC 2 / ISO 27001 / ISO 42001 / LTS)
-tests/, bench/               tests, benchmark models and results
-icons/                       line icons, the logo manifest and the cloud packs' pins (sources and hashes only)
-examples/                    made-up systems: models, host pages and a Node script
-.claude-plugin/, plugins/    the Claude Code marketplace and its map-repo skill
-```
-
-## Contributing
-
-Bug reports, fixes, examples and docs are welcome. Read [CONTRIBUTING.md](https://github.com/cyberskill-official/umlimator/blob/main/CONTRIBUTING.md) before a pull request (each author signs the [CLA](https://github.com/cyberskill-official/umlimator/blob/main/CLA.md) once), and open an issue or a discussion first for a large change. Everyone taking part follows the [code of conduct](https://github.com/cyberskill-official/umlimator/blob/main/CODE_OF_CONDUCT.md). Report a security problem privately, as [SECURITY.md](https://github.com/cyberskill-official/umlimator/blob/main/SECURITY.md) says.
-
-## Support
-
-Questions go to [GitHub Discussions](https://github.com/cyberskill-official/umlimator/discussions), bugs and feature requests to [issues](https://github.com/cyberskill-official/umlimator/issues/new/choose); [SUPPORT.md](https://github.com/cyberskill-official/umlimator/blob/main/SUPPORT.md) lists where to look first. If umlimator saves you time, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/cyberskill).
-
-## Licence
-
-MIT ([LICENSE](https://github.com/cyberskill-official/umlimator/blob/main/LICENSE)). Third-party notices: [THIRD_PARTY_NOTICES.md](https://github.com/cyberskill-official/umlimator/blob/main/THIRD_PARTY_NOTICES.md). The MIT License covers the code, not the umlimator name or logo: see [TRADEMARKS.md](https://github.com/cyberskill-official/umlimator/blob/main/TRADEMARKS.md).
+- **Contributing**: Read [CONTRIBUTING.md](https://github.com/cyberskill-official/umlimator/blob/main/CONTRIBUTING.md), [CLA](https://github.com/cyberskill-official/umlimator/blob/main/CLA.md), [Code of Conduct](https://github.com/cyberskill-official/umlimator/blob/main/CODE_OF_CONDUCT.md), and [SECURITY.md](https://github.com/cyberskill-official/umlimator/blob/main/SECURITY.md).
+- **Support**: [GitHub Discussions](https://github.com/cyberskill-official/umlimator/discussions), [Issues](https://github.com/cyberskill-official/umlimator/issues/new/choose), [SUPPORT.md](https://github.com/cyberskill-official/umlimator/blob/main/SUPPORT.md), and [Buy Me a Coffee](https://buymeacoffee.com/cyberskill).
+- **Licence**: MIT ([LICENSE](https://github.com/cyberskill-official/umlimator/blob/main/LICENSE)) · [THIRD_PARTY_NOTICES.md](https://github.com/cyberskill-official/umlimator/blob/main/THIRD_PARTY_NOTICES.md) · [TRADEMARKS.md](https://github.com/cyberskill-official/umlimator/blob/main/TRADEMARKS.md). Not affiliated with, endorsed by, or sponsored by Amazon Web Services, Google, or Microsoft.

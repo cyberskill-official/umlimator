@@ -136,7 +136,7 @@ Measured on `examples/bookshop-packages.json` (0.19.0): `umlimator.py stills` (S
 | Views | One per call (`view`); `stills` writes every view | One per call; `stills` every view, at 2x | Every view (`--views` picks), each on its own page |
 | Tables | None | None | Per type (R8, 0.19.0): every element by its drawn name and its kind ("Package", "Class", "Interface", "Enumeration", "Data type"), boxes and closed packages alike; each line from → to and its kind ("Package import", "Package merge", "Dependency"). A line's Label column is empty where the picture draws only a keyword («import»), and the heading says "Elements", the typed views' word |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)),
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)),
 this one's among them.
 
 ### Accessibility

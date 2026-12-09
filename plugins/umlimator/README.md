@@ -14,6 +14,6 @@
 
 ## Resources
 
-- **Documentation**: https://cyberskill-official.github.io/umlimator/
+- **Documentation**: https://umlimator.cyberskill.world/
 - **Repository**: https://github.com/cyberskill-official/umlimator
 - **License**: MIT

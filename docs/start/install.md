@@ -1,6 +1,6 @@
 # Install
 
-umlimator is an npm package, a file on a CDN, a CLI in the repository, a GitHub Action and an MCP server. Pick the one you need.
+umlimator is an npm package (core + 19 modular diagram packs), a trio of framework wrappers, a browser ES module on a CDN, a CLI in the repository, a GitHub Action, an MCP server, and a Claude Code plugin. Pick the surface you need.
 
 ::: code-group
 
@@ -8,14 +8,22 @@ umlimator is an npm package, a file on a CDN, a CLI in the repository, a GitHub 
 npm install @cyberskill/umlimator
 ```
 
+```bash [React / Vue / Svelte]
+npm install @cyberskill/umlimator-react
+# or:
+npm install @cyberskill/umlimator-vue
+npm install @cyberskill/umlimator-svelte
+```
+
 ```html [CDN]
 <script type="module">
-  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@@@VERSION@@/lib/umlimator.js';
+  // Core (maps & navigation) or use lib/umlimator-all.js for all 187 diagram types
+  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@@@VERSION@@/lib/umlimator-all.js';
 </script>
 ```
 
 ```bash [CLI]
-# Python 3.9+; Chrome or Chromium for pictures and checks
+# Python 3.9+; Chrome or Chromium for pictures, PDFs, checks and video recording
 git clone --depth 1 --branch v@@VERSION@@ https://github.com/cyberskill-official/umlimator.git
 python3 umlimator/umlimator.py render model.json --out page.html
 ```
@@ -32,6 +40,11 @@ jobs:
       - uses: cyberskill-official/umlimator@v2026
 ```
 
+```bash [Claude Plugin]
+# In Claude Code (2.1.275+): adds map-repo + enterprise-diagramming (187 types) skills
+/plugin install umlimator --marketplace cyberskill-official/umlimator
+```
+
 ```bash [MCP]
 # an MCP server over stdio, for an AI assistant such as Claude Code
 claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json
@@ -39,21 +52,24 @@ claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.jso
 
 :::
 
-## npm
+## npm & modular packages
 
 ```bash
 npm install @cyberskill/umlimator
 ```
 
-Or from GitHub, at a tag or any commit: `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v@@VERSION@@"`. npm 12 refuses git dependencies unless the project opts in, so that also needs `allow-git=root` in the `.npmrc` next to `package.json`.
+The package exports `@cyberskill/umlimator/core` (`< 80 KB` gzipped core), `@cyberskill/umlimator/all` (all 187 diagram types + readers/writers), `@cyberskill/umlimator/element` (`<umlimator-map>`), `@cyberskill/umlimator/theme.css`, and domain subpath exports such as `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/charts`, and `@cyberskill/umlimator/sysml2`.
+
+Or install directly from GitHub at a tag or commit: `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v@@VERSION@@"`. npm 12 refuses git dependencies unless the project opts in, so that also needs `allow-git=root` in the `.npmrc` next to `package.json`.
 
 ## Without a bundler
 
-Load the module from a CDN, pinned to a version:
+Load the module from a CDN, pinned to a version (`umlimator.js` for maps alone, or `umlimator-all.js` for all 187 diagram types):
 
 ```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@@@VERSION@@/lib/umlimator-theme.css">
 <script type="module">
-  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@@@VERSION@@/lib/umlimator.js';
+  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@@@VERSION@@/lib/umlimator-all.js';
 </script>
 ```
 

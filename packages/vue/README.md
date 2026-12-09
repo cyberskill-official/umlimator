@@ -1,6 +1,6 @@
 # `@cyberskill/umlimator-vue`
 
-Official zero-dependency, SSR-safe Vue 3 component and composable for [Umlimator](https://cyberskill-official.github.io/umlimator/).
+Official zero-dependency, SSR-safe Vue 3 component and composable for [Umlimator](https://umlimator.cyberskill.world/).
 
 ## Usage
 

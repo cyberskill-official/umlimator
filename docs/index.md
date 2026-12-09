@@ -1,43 +1,111 @@
 ---
-title: What umlimator is
-titleTemplate: umlimator, architecture maps and diagrams from one JSON model
-description: Layered architecture maps and 187 diagram types you can click through, from one JSON model.
+layout: home
+title: Universal Animated Diagramming Engine
+titleTemplate: umlimator — 187 Diagram Types · 12 Domains · Semantic Motion
+description: Universal animated diagramming across 187 diagram types and 12 unified domains, driven from one deterministic JSON model.
+
+hero:
+  name: "umlimator"
+  text: "Universal Animated Diagramming"
+  tagline: "187 diagram types across 12 unified domains with 8 semantic motion archetypes, 13 interactive runtime controls, and 6 editorial skins — from one deterministic JSON model."
+  actions:
+    - theme: brand
+      text: Get Started
+      link: /start/install
+    - theme: alt
+      text: Explore 187 Diagrams
+      link: /types/
+    - theme: alt
+      text: Motion Engine
+      link: /maps/motion-and-animation
+    - theme: alt
+      text: Live Playground
+      link: /examples/playground.html
+      target: _self
+
+features:
+  - title: 187 Types · 12 Unified Domains
+    details: UML 2.5.1, SysML v1.7 & v2, C4, BPMN, ER, AI Agents, Cloud & DevOps, Security, Data Engineering, 29 BI Charts, Strategy, Hardware & Science.
+  - title: 8 Semantic Motion Archetypes
+    details: Packet flow, sequence cascade, state transition, timeline sweep, loop circulation, data morph, hierarchy unfold, and topology pulse — with reduced-motion support.
+  - title: Zero-Dependency ESM + Skins
+    details: Under 80 KB gzip core with modular packs, React/Vue/Svelte wrappers, Hybrid Canvas/WebGL LOD (5,000+ nodes), and 6 built-in editorial skins.
+  - title: Multi-View Atlases, Video & PR Diffs
+    details: Interactive drill-down atlases, stories, OTLP replay overlays, 30 fps APNG/MP4/WebM/PPTX export, vector PDFs, and automated PR diff comments.
 ---
 
-# What umlimator is
+<div class="um-home-sections">
 
-umlimator draws layered architecture maps you can click through, and 187 diagram types across 181 type pages (12 unified domains), from one JSON model (`schemaVersion: 3`): UML's 14 and its information flow diagram, SysML v1.7's four & SysML v2, C4, entity-relationship, flowchart, data flow, BPMN, mindmaps, AWS, Google Cloud and Azure architecture diagrams, plus 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`, including the backward-compatible `strat.loop-venn-pyramid` alias). One model drives all of it:
+<HomeHeroStage />
 
-- an ES module with no dependencies and no build step, that any page embeds with `render()` or the `<umlimator-map>` element;
-- a CLI that writes a self-contained HTML page, still pictures (SVG, PNG) and a PDF, and checks the layout;
-- a GitHub Action that posts what a pull request changes in your maps, and an MCP server for AI assistants.
+<DomainBento />
 
-The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture.
+<MotionShowcase :compact="true" />
 
-## A live atlas
+<section class="um-home-block" aria-label="Universal architecture statement and surfaces">
+  <h2>One Model, Every Engineering Surface</h2>
+  <p class="um-section-lead">
+    One JSON model (<code>schemaVersion: 3</code>) powers all <strong>187 diagram types across 12 unified domains</strong> — UML's 14 and its information flow diagram, SysML v1.7 &amp; v2, C4, ER, DFD, flowchart, BPMN, mindmaps, cloud providers, AI workflows, security trees, 29 BI charts, CS automata, schematics, and biological/3D pathways — deterministically in the browser, Node, CI, and AI assistants.
+  </p>
 
-This is the Umlimator atlas, umlimator's own model, drawn on this page by `<umlimator-map>`. Click a card to select it, and open a stacked card to go one level down. [Open it full size](/examples/umlimator-atlas.html), or read [its page](./atlas/umlimator.md).
+  <div class="um-surface-grid">
+    <div class="um-surface-card">
+      <h3>Web &amp; Framework Modules</h3>
+      <p>Zero-dependency ES modules (<code>@cyberskill/umlimator</code>, <code>/all</code>, <code>&lt;umlimator-map&gt;</code>) plus thin React, Vue, and Svelte wrappers.</p>
+      <pre><code>npm install @cyberskill/umlimator</code></pre>
+    </div>
+    <div class="um-surface-card">
+      <h3>CLI, Stills, PDF &amp; 30 fps Video</h3>
+      <p>Generate self-contained offline HTML viewers, vector SVGs, print-ready PDFs, and smooth APNG/MP4/WebM/PPTX recordings.</p>
+      <pre><code>python3 umlimator.py record page.html --story s --smooth --fps 30 --out demo.mp4</code></pre>
+    </div>
+    <div class="um-surface-card">
+      <h3>GitHub Action &amp; CI Rules</h3>
+      <p>Post visual PR diffs directly on pull requests, run architectural rule assertions (<code>check()</code>), and detect SPOFs (<code>diagnose()</code>).</p>
+      <pre><code>uses: cyberskill-official/umlimator@v2026</code></pre>
+    </div>
+    <div class="um-surface-card">
+      <h3>MCP Server &amp; Claude Plugin</h3>
+      <p>Let coding agents inspect paths, replay traces, generate C4 atlases via <code>map-repo</code>, and apply validated edits live in your browser.</p>
+      <pre><code>claude mcp add umlimator -- python3 umlimator.py mcp model.json</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="um-home-block" aria-label="Live interactive Umlimator atlas">
+  <h2>Self-Documenting Multi-View Atlas</h2>
+  <p class="um-section-lead">
+    Every atlas opens on an interactive map uniting multiple diagram notations in one shared model. Click any card in the Umlimator atlas below or drill down into its sequence, component, package, and state-machine layers (<a href="/examples/umlimator-atlas.html" target="_self">open full screen</a> or read <a href="/atlas/umlimator.html">its atlas page</a>).
+  </p>
 
 ```umlimator
 src: /examples/umlimator-atlas.json
 minimap: true
 wheel: ctrl
-height: 520
+height: 500
 ```
 
-## How these docs read
+</section>
 
-The sidebar runs in reading order.
+<section class="um-home-block" aria-label="Documentation navigation and support">
+  <h2>Documentation Roadmap</h2>
+  <p class="um-section-lead">
+    The sidebar follows reading order across installation, diagram specs, motion authoring, CLI workflows, API contracts, and enterprise governance.
+  </p>
 
-| Part | What it covers |
+| Section | What it covers |
 |---|---|
-| Start | this page, [Install](./start/install.md), and [A first diagram](./start/first-diagram.md): a first model and a map in a page |
-| [Diagrams](./types/index.md) | all 187 diagram types across 181 type pages (12 domains), each with a live example, checklist, how to write it, and conformance notes |
-| Maps and atlases | [the model](./maps/model.md), [views and layers](./maps/views-and-layers.md), [stories, lenses and live data](./maps/stories-lenses-live.md), then [the atlases](./atlas/index.md): whole businesses in one model each, the Bookshop's overview the map's showcase |
-| Use it | the [command line](./use/cli.md), [embedding](./use/embedding.md), [the standalone page](./use/standalone-page.md), the [MCP server](./use/mcp.md), the [GitHub Action](./use/github-action.md), [import and export](./use/import-export.md), [icon packs](./use/icon-packs.md) and [editing](./use/editing.md) |
-| Reference | the [API](./api/index.md): every export, its options and its events, the [changelog](./changelog.md), and the [release process](./releasing.md) |
-| Compliance & governance | [SOC 2 Type II](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md), [ISO/IEC 42001](./compliance/ISO_42001.md), and [LTS & licensing](./compliance/LTS_POLICY.md) |
+| Start | This page, [Install](./start/install.md), and [A first diagram](./start/first-diagram.md): packages, wrappers, and a working model in two minutes |
+| [Diagrams](./types/index.md) | Interactive searchable catalog of all 187 diagram types (`181` pages across 12 domains) with conformance specs |
+| [Motion &amp; Skins](./maps/motion-and-animation.md) | All 8 semantic motion archetypes, 13 runtime controls, 6 editorial skins, and 30 fps smooth video export |
+| Maps &amp; Atlases | [The model](./maps/model.md), [Views and layers](./maps/views-and-layers.md), [Stories, lenses &amp; live data](./maps/stories-lenses-live.md), and [Atlases](./atlas/index.md) |
+| Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
+| Reference | [API overview](./api/index.md), [render()](./api/render.md), [Typed diagrams](./api/typed-diagrams.md), [Changelog](./changelog.md), [Releasing](./releasing.md) |
+| Compliance &amp; Governance | [SOC 2 Type II](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md), [ISO/IEC 42001](./compliance/ISO_42001.md), [LTS &amp; licensing](./compliance/LTS_POLICY.md) |
 
-## Support
+  <p class="um-section-lead" style="margin-top: 16px;">
+    <strong>Open Source &amp; Neutral:</strong> umlimator is MIT licensed and not affiliated with, endorsed by, or sponsored by Amazon Web Services, Google, or Microsoft. Questions go to <a href="https://github.com/cyberskill-official/umlimator/discussions">GitHub Discussions</a>, and if umlimator saves you time, you can support it on <a href="https://buymeacoffee.com/cyberskill">Buy Me a Coffee</a>.
+  </p>
+</section>
 
-umlimator is free and MIT licensed. It is not affiliated with, endorsed by or sponsored by Amazon Web Services, Google or Microsoft. Questions go to [GitHub Discussions](https://github.com/cyberskill-official/umlimator/discussions), and if it saves you time, you can support its development on [Buy Me a Coffee](https://buymeacoffee.com/cyberskill).
+</div>
