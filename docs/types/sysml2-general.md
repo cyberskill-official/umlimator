@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 general view
 
-<p class="ex-lead">KerML part definitions, usages, attributes, ports and requirements with specialization and satisfaction. An EV powertrain SysML v2 general view showing ElectricDrive and TractionInverter definitions, frontAxleDrive usage, hvBusPort and PeakPowerReq. The page below opens on it, <a href="/umlimator/examples/types/sysml2-general.html#view=general" target="_self">EV Powertrain General View</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">KerML part definitions, usages, attributes, ports and requirements with specialization and satisfaction. An EV powertrain SysML v2 general view showing ElectricDrive and TractionInverter definitions, frontAxleDrive usage, hvBusPort and PeakPowerReq. The page below opens on it, <a href="/examples/types/sysml2-general.html#view=general" target="_self">EV Powertrain General View</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-general.html" title="SysML v2 general view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-general.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/umlimator/examples/types/sysml2-general.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/umlimator/examples/types/sysml2-general.json" target="_self">Model<span class="visually-hidden"> (SysML v2 General View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-general.html" title="SysML v2 general view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-general.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/examples/types/sysml2-general.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 General View)</span></a><a href="/examples/types/sysml2-general.json" target="_self">Model<span class="visually-hidden"> (SysML v2 General View)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Alibaba Cloud architecture
 
-<p class="ex-lead">Alibaba Cloud regions, VPCs, vSwitches, SLB, ACK, PolarDB and RocketMQ. A cn-hangzhou VPC and vSwitch topology connecting Ingress SLB to an ACK Kubernetes cluster, PolarDB MySQL and RocketMQ events. The page below opens on it, <a href="/umlimator/examples/types/cloud-alibaba.html#view=ali-prod" target="_self">Alibaba Cloud production VPC</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Alibaba Cloud regions, VPCs, vSwitches, SLB, ACK, PolarDB and RocketMQ. A cn-hangzhou VPC and vSwitch topology connecting Ingress SLB to an ACK Kubernetes cluster, PolarDB MySQL and RocketMQ events. The page below opens on it, <a href="/examples/types/cloud-alibaba.html#view=ali-prod" target="_self">Alibaba Cloud production VPC</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cloud-alibaba.html" title="Alibaba Cloud architecture, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cloud-alibaba.html" target="_self">Open full screen<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/umlimator/examples/types/cloud-alibaba.pdf" target="_self">PDF<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/umlimator/examples/types/cloud-alibaba.json" target="_self">Model<span class="visually-hidden"> (Alibaba Cloud)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cloud-alibaba.html" title="Alibaba Cloud architecture, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cloud-alibaba.html" target="_self">Open full screen<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/examples/types/cloud-alibaba.pdf" target="_self">PDF<span class="visually-hidden"> (Alibaba Cloud)</span></a><a href="/examples/types/cloud-alibaba.json" target="_self">Model<span class="visually-hidden"> (Alibaba Cloud)</span></a></div>
 
 ## What it shows {#shows}
 

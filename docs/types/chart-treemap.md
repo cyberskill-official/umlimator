@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Hierarchical treemap
 
-<p class="ex-lead">Hierarchical area-proportional treemaps. Monthly cloud spend partitioned by Compute, Storage and Egress tiles inside Cloud Spend. The page below opens on it, <a href="/umlimator/examples/types/chart-treemap.html#view=treemap" target="_self">Cloud spend treemap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hierarchical area-proportional treemaps. Monthly cloud spend partitioned by Compute, Storage and Egress tiles inside Cloud Spend. The page below opens on it, <a href="/examples/types/chart-treemap.html#view=treemap" target="_self">Cloud spend treemap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-treemap.html" title="Hierarchical treemap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-treemap.html" target="_self">Open full screen<span class="visually-hidden"> (Treemap)</span></a><a href="/umlimator/examples/types/chart-treemap.pdf" target="_self">PDF<span class="visually-hidden"> (Treemap)</span></a><a href="/umlimator/examples/types/chart-treemap.json" target="_self">Model<span class="visually-hidden"> (Treemap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-treemap.html" title="Hierarchical treemap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-treemap.html" target="_self">Open full screen<span class="visually-hidden"> (Treemap)</span></a><a href="/examples/types/chart-treemap.pdf" target="_self">PDF<span class="visually-hidden"> (Treemap)</span></a><a href="/examples/types/chart-treemap.json" target="_self">Model<span class="visually-hidden"> (Treemap)</span></a></div>
 
 ## What it shows {#shows}
 

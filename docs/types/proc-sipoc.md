@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Six Sigma SIPOC diagram
 
-<p class="ex-lead">Synchronized 5-column Supplier-Input-Process-Output-Customer process scope diagrams. An incident triage Six Sigma SIPOC map aligning Monitoring and Support suppliers across Pager Alerts, Triage/Fix processes, Restored Service outputs, and Users. The page below opens on it, <a href="/umlimator/examples/types/proc-sipoc.html#view=sipoc" target="_self">Incident triage SIPOC</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Synchronized 5-column Supplier-Input-Process-Output-Customer process scope diagrams. An incident triage Six Sigma SIPOC map aligning Monitoring and Support suppliers across Pager Alerts, Triage/Fix processes, Restored Service outputs, and Users. The page below opens on it, <a href="/examples/types/proc-sipoc.html#view=sipoc" target="_self">Incident triage SIPOC</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-sipoc.html" title="Six Sigma SIPOC diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-sipoc.html" target="_self">Open full screen<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/umlimator/examples/types/proc-sipoc.pdf" target="_self">PDF<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/umlimator/examples/types/proc-sipoc.json" target="_self">Model<span class="visually-hidden"> (Six Sigma SIPOC)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-sipoc.html" title="Six Sigma SIPOC diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-sipoc.html" target="_self">Open full screen<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/examples/types/proc-sipoc.pdf" target="_self">PDF<span class="visually-hidden"> (Six Sigma SIPOC)</span></a><a href="/examples/types/proc-sipoc.json" target="_self">Model<span class="visually-hidden"> (Six Sigma SIPOC)</span></a></div>
 
 ## What it shows {#shows}
 

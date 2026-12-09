@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Mathematical plot &amp; vector field
 
-<p class="ex-lead">Cartesian mathematical plots with analytical curves, shaded integrals and vector fields. A Cartesian coordinate plot overlaying f(x) = 1.6 sin(x) with a shaded integral, g(x) = 1.2 exp(-x^2), a rotational vector field and marked root/extremum points. The page below opens on it, <a href="/umlimator/examples/types/sci-math-plot.html#view=math-plot" target="_self">Analytical curves &amp; vector field</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Cartesian mathematical plots with analytical curves, shaded integrals and vector fields. A Cartesian coordinate plot overlaying f(x) = 1.6 sin(x) with a shaded integral, g(x) = 1.2 exp(-x^2), a rotational vector field and marked root/extremum points. The page below opens on it, <a href="/examples/types/sci-math-plot.html#view=math-plot" target="_self">Analytical curves &amp; vector field</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-math-plot.html" title="Mathematical plot &amp; vector field, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-math-plot.html" target="_self">Open full screen<span class="visually-hidden"> (Math plot)</span></a><a href="/umlimator/examples/types/sci-math-plot.pdf" target="_self">PDF<span class="visually-hidden"> (Math plot)</span></a><a href="/umlimator/examples/types/sci-math-plot.json" target="_self">Model<span class="visually-hidden"> (Math plot)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-math-plot.html" title="Mathematical plot &amp; vector field, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-math-plot.html" target="_self">Open full screen<span class="visually-hidden"> (Math plot)</span></a><a href="/examples/types/sci-math-plot.pdf" target="_self">PDF<span class="visually-hidden"> (Math plot)</span></a><a href="/examples/types/sci-math-plot.json" target="_self">Model<span class="visually-hidden"> (Math plot)</span></a></div>
 
 ## What it shows {#shows}
 

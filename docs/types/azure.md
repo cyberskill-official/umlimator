@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Azure diagram
 
-<p class="ex-lead">Subscriptions, resource groups, virtual networks and the services in them. A bookshop's production system on Azure: the storefront and API behind Front Door, the order queue and worker, the database with a standby in a second region, and the monitoring beside them, each in its subscription, resource group, region, virtual network and subnet. The page below opens on it, <a href="/umlimator/examples/types/azure.html#view=on-azure" target="_self">Bookshop on Azure</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Subscriptions, resource groups, virtual networks and the services in them. A bookshop's production system on Azure: the storefront and API behind Front Door, the order queue and worker, the database with a standby in a second region, and the monitoring beside them, each in its subscription, resource group, region, virtual network and subnet. The page below opens on it, <a href="/examples/types/azure.html#view=on-azure" target="_self">Bookshop on Azure</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/azure.html" title="Azure diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/azure.html" target="_self">Open full screen<span class="visually-hidden"> (Azure)</span></a><a href="/umlimator/examples/types/azure.pdf" target="_self">PDF<span class="visually-hidden"> (Azure)</span></a><a href="/umlimator/examples/types/azure.json" target="_self">Model<span class="visually-hidden"> (Azure)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/azure.html" title="Azure diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/azure.html" target="_self">Open full screen<span class="visually-hidden"> (Azure)</span></a><a href="/examples/types/azure.pdf" target="_self">PDF<span class="visually-hidden"> (Azure)</span></a><a href="/examples/types/azure.json" target="_self">Model<span class="visually-hidden"> (Azure)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 interconnection view
 
-<p class="ex-lead">Nested part frames with directional boundary ports and item/interface flows. A battery subsystem interconnection view linking BMSController and CellModulePack through directional out/in ports and a CANBusLink interface. The page below opens on it, <a href="/umlimator/examples/types/sysml2-interconnection.html#view=interconnection" target="_self">Battery Subsystem Interconnection</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Nested part frames with directional boundary ports and item/interface flows. A battery subsystem interconnection view linking BMSController and CellModulePack through directional out/in ports and a CANBusLink interface. The page below opens on it, <a href="/examples/types/sysml2-interconnection.html#view=interconnection" target="_self">Battery Subsystem Interconnection</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-interconnection.html" title="SysML v2 interconnection view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-interconnection.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/umlimator/examples/types/sysml2-interconnection.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/umlimator/examples/types/sysml2-interconnection.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-interconnection.html" title="SysML v2 interconnection view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-interconnection.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/examples/types/sysml2-interconnection.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a><a href="/examples/types/sysml2-interconnection.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Interconnection View)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Activity diagram
 
-<p class="ex-lead">Actions, decisions and flows, in partitions. A bookshop fulfilling an order, in nested lanes for the order desk and the warehouse beside the email service: taking the order, checking stock and restocking, then paying, packing and telling the customer in parallel before the parcel ships. The page below opens on it, <a href="/umlimator/examples/types/uml-activity.html#view=fulfil" target="_self">Fulfilling a bookshop order</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Actions, decisions and flows, in partitions. A bookshop fulfilling an order, in nested lanes for the order desk and the warehouse beside the email service: taking the order, checking stock and restocking, then paying, packing and telling the customer in parallel before the parcel ships. The page below opens on it, <a href="/examples/types/uml-activity.html#view=fulfil" target="_self">Fulfilling a bookshop order</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-activity.html" title="Activity diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-activity.html" target="_self">Open full screen<span class="visually-hidden"> (Activity)</span></a><a href="/umlimator/examples/types/uml-activity.pdf" target="_self">PDF<span class="visually-hidden"> (Activity)</span></a><a href="/umlimator/examples/types/uml-activity.json" target="_self">Model<span class="visually-hidden"> (Activity)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-activity.html" title="Activity diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-activity.html" target="_self">Open full screen<span class="visually-hidden"> (Activity)</span></a><a href="/examples/types/uml-activity.pdf" target="_self">PDF<span class="visually-hidden"> (Activity)</span></a><a href="/examples/types/uml-activity.json" target="_self">Model<span class="visually-hidden"> (Activity)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -41,11 +41,11 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-fulfil-right">
-<h3><a href="/umlimator/examples/types/uml-activity.html#view=fulfil-right" target="_self">The same activity, laid out right</a></h3>
+<h3><a href="/examples/types/uml-activity.html#view=fulfil-right" target="_self">The same activity, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the lanes become bands across the page, their names turned, the same nodes and flows.</p>
 </article>
 <article class="ex-variant" id="view-take-payment">
-<h3><a href="/umlimator/examples/types/uml-activity.html#view=take-payment" target="_self">Take payment, the activity the call opens</a></h3>
+<h3><a href="/examples/types/uml-activity.html#view=take-payment" target="_self">Take payment, the activity the call opens</a></h3>
 <p>The activity the call behaviour action Take payment opens (Enter or a double-click on it): its own view, with a retry loop back through a merge and a named flow <code>paid [yes]</code>.</p>
 </article>
 </div>

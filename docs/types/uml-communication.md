@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Communication diagram
 
-<p class="ex-lead">Numbered messages along the links between objects. A shopper checks out and the card is accepted: the storefront, the shop's API, the payment provider and the card network pass the order along their links, a receipt is created and the basket deleted. The page below opens on it, <a href="/umlimator/examples/types/uml-communication.html#view=checkout" target="_self">Checkout, the card accepted</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Numbered messages along the links between objects. A shopper checks out and the card is accepted: the storefront, the shop's API, the payment provider and the card network pass the order along their links, a receipt is created and the basket deleted. The page below opens on it, <a href="/examples/types/uml-communication.html#view=checkout" target="_self">Checkout, the card accepted</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-communication.html" title="Communication diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-communication.html" target="_self">Open full screen<span class="visually-hidden"> (Communication)</span></a><a href="/umlimator/examples/types/uml-communication.pdf" target="_self">PDF<span class="visually-hidden"> (Communication)</span></a><a href="/umlimator/examples/types/uml-communication.json" target="_self">Model<span class="visually-hidden"> (Communication)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-communication.html" title="Communication diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-communication.html" target="_self">Open full screen<span class="visually-hidden"> (Communication)</span></a><a href="/examples/types/uml-communication.pdf" target="_self">PDF<span class="visually-hidden"> (Communication)</span></a><a href="/examples/types/uml-communication.json" target="_self">Model<span class="visually-hidden"> (Communication)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-checkout-right">
-<h3><a href="/umlimator/examples/types/uml-communication.html#view=checkout-right" target="_self">The same checkout, laid out right</a></h3>
+<h3><a href="/examples/types/uml-communication.html#view=checkout-right" target="_self">The same checkout, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the same lifelines, links and numbered messages.</p>
 </article>
 </div>

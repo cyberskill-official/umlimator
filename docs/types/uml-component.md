@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Component diagram
 
-<p class="ex-lead">Components and the interfaces they provide and require. The bookshop's software as components: the Shop API holding its Basket and Checkout, the Storefront that calls it, sign-in from the accounts package, the outside payment provider, the order worker and the jar the API ships in. The page below opens on it, <a href="/umlimator/examples/types/uml-component.html#view=components" target="_self">The bookshop's components</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Components and the interfaces they provide and require. The bookshop's software as components: the Shop API holding its Basket and Checkout, the Storefront that calls it, sign-in from the accounts package, the outside payment provider, the order worker and the jar the API ships in. The page below opens on it, <a href="/examples/types/uml-component.html#view=components" target="_self">The bookshop's components</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-component.html" title="Component diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-component.html" target="_self">Open full screen<span class="visually-hidden"> (Component)</span></a><a href="/umlimator/examples/types/uml-component.pdf" target="_self">PDF<span class="visually-hidden"> (Component)</span></a><a href="/umlimator/examples/types/uml-component.json" target="_self">Model<span class="visually-hidden"> (Component)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-component.html" title="Component diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-component.html" target="_self">Open full screen<span class="visually-hidden"> (Component)</span></a><a href="/examples/types/uml-component.pdf" target="_self">PDF<span class="visually-hidden"> (Component)</span></a><a href="/examples/types/uml-component.json" target="_self">Model<span class="visually-hidden"> (Component)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -47,7 +47,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-components-down">
-<h3><a href="/umlimator/examples/types/uml-component.html#view=components-down" target="_self">The same components, laid out down</a></h3>
+<h3><a href="/examples/types/uml-component.html#view=components-down" target="_self">The same components, laid out down</a></h3>
 <p>Laid out down (<code>direction</code> <code>down</code>) instead of right: the same components, ports, interfaces and lines.</p>
 </article>
 </div>

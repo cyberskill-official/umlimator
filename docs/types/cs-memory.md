@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Memory layout &amp; alignment
 
-<p class="ex-lead">Hex-addressed stack frames, struct alignment padding, and heap pointer layouts. A C struct stack frame showing u8 tag, hatched 7-byte alignment padding, and a pointer dereferencing a 64-byte heap block. The page below opens on it, <a href="/umlimator/examples/types/cs-memory.html#view=memory" target="_self">Struct alignment &amp; heap pointer</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hex-addressed stack frames, struct alignment padding, and heap pointer layouts. A C struct stack frame showing u8 tag, hatched 7-byte alignment padding, and a pointer dereferencing a 64-byte heap block. The page below opens on it, <a href="/examples/types/cs-memory.html#view=memory" target="_self">Struct alignment &amp; heap pointer</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cs-memory.html" title="Memory layout &amp; alignment, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cs-memory.html" target="_self">Open full screen<span class="visually-hidden"> (Memory layout)</span></a><a href="/umlimator/examples/types/cs-memory.pdf" target="_self">PDF<span class="visually-hidden"> (Memory layout)</span></a><a href="/umlimator/examples/types/cs-memory.json" target="_self">Model<span class="visually-hidden"> (Memory layout)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cs-memory.html" title="Memory layout &amp; alignment, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cs-memory.html" target="_self">Open full screen<span class="visually-hidden"> (Memory layout)</span></a><a href="/examples/types/cs-memory.pdf" target="_self">PDF<span class="visually-hidden"> (Memory layout)</span></a><a href="/examples/types/cs-memory.json" target="_self">Model<span class="visually-hidden"> (Memory layout)</span></a></div>
 
 ## What it shows {#shows}
 

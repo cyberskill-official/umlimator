@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Ishikawa fishbone diagram
 
-<p class="ex-lead">Ishikawa cause-and-effect root-cause analysis diagrams. A post-mortem Ishikawa diagram tracing a P95 Latency Spike back to Machine, Method and Data categories and specific root causes. The page below opens on it, <a href="/umlimator/examples/types/ed-fishbone.html#view=fishbone" target="_self">Latency root-cause analysis</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Ishikawa cause-and-effect root-cause analysis diagrams. A post-mortem Ishikawa diagram tracing a P95 Latency Spike back to Machine, Method and Data categories and specific root causes. The page below opens on it, <a href="/examples/types/ed-fishbone.html#view=fishbone" target="_self">Latency root-cause analysis</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ed-fishbone.html" title="Ishikawa fishbone diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ed-fishbone.html" target="_self">Open full screen<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.pdf" target="_self">PDF<span class="visually-hidden"> (Fishbone)</span></a><a href="/umlimator/examples/types/ed-fishbone.json" target="_self">Model<span class="visually-hidden"> (Fishbone)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ed-fishbone.html" title="Ishikawa fishbone diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ed-fishbone.html" target="_self">Open full screen<span class="visually-hidden"> (Fishbone)</span></a><a href="/examples/types/ed-fishbone.pdf" target="_self">PDF<span class="visually-hidden"> (Fishbone)</span></a><a href="/examples/types/ed-fishbone.json" target="_self">Model<span class="visually-hidden"> (Fishbone)</span></a></div>
 
 ## What it shows {#shows}
 

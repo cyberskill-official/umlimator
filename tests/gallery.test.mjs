@@ -140,7 +140,7 @@ test('the atlases page lists tools/gallery.json\'s atlases in order, each framed
   for (const n of examples.filter(n => !list.some(x => x.file === n))) assert.equal(new Set(json(`examples/${n}.json`).views.map(groupOf)).size <= 2, true, n);
 });
 
-// what the site job publishes under /umlimator/examples/, read from its own steps so the two cannot drift
+// what the site job publishes under /examples/, read from its own steps so the two cannot drift
 function served() {
   const ci = read('.github/workflows/pages.yml'), site = ci.slice(ci.indexOf('  site:'));
   assert.match(site, /cp examples\/\*\.json examples\/\*\.html examples\/\*\.js examples\/\*\.mjs examples\/README\.md _site\/examples\//);
@@ -187,7 +187,7 @@ test('every link, picture and frame on the written pages names a docs page, a fi
         if (q.get('story') && !(m && (m.stories || []).some(s => s.id === q.get('story')))) bad.push(`${at}: ${p} has no story ${q.get('story')}`);
         continue;
       }
-      if (path.startsWith('/')) { bad.push(`${at}: a site path outside the examples (base /umlimator/ is not added to raw HTML)`); continue; }
+      if (path.startsWith('/')) { bad.push(`${at}: root-relative site path outside the examples`); continue; }
       // a docs page or a file of the repository, relative to this page (the site sends a file outside its pages to GitHub)
       const to = new URL(path, new URL(dir, root)), rel = to.pathname.slice(root.pathname.length);
       const page_ = /^docs\//.test(rel) && !/^docs\/(diagrams\/|editing\.md|module-api\.md)/.test(rel);
@@ -241,9 +241,9 @@ test('the models that left the gallery are linked from nowhere in the gallery, t
   const bad = [];
   // a link to a docs page of that name (the Bookshop atlas's page, docs/atlas/bookshop.md), from a docs page or by the
   // site's address, is no model
-  const SITE = 'https://cyberskill-official.github.io/umlimator/';
+  const SITES = ['https://cyberskill-official.github.io/umlimator/', 'https://umlimator.cyberskill.world/', 'http://umlimator.cyberskill.world/'];
   const docsPage = (p, t) => { const path = t.split('#')[0].replace(/\.html$/, '.md');
-    if (path.startsWith(SITE) && !path.startsWith(`${SITE}examples/`)) return existsSync(new URL(`docs/${path.slice(SITE.length)}`, root));
+    for (const SITE of SITES) if (path.startsWith(SITE) && !path.startsWith(`${SITE}examples/`)) return existsSync(new URL(`docs/${path.slice(SITE.length)}`, root));
     return p.startsWith('docs/') && !/^[a-z]+:|^\//.test(t) && existsSync(new URL(path, new URL(p, root))); };
   for (const p of pages) {
     const s = read(p);

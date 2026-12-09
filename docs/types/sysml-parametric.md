@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Parametric diagram
 
-<p class="ex-lead">Constraint blocks that bind a system's values. How far the bookshop's delivery cargo e-bike goes on a charge, empty and laden: its battery's usable energy, its empty consumption and its payload in kilograms bound to the parameters of the equations that give the laden consumption and the two delivery ranges. The page below opens on it, <a href="/umlimator/examples/types/sysml-parametric.html#view=range" target="_self">The cargo bike's delivery range, empty and laden</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Constraint blocks that bind a system's values. How far the bookshop's delivery cargo e-bike goes on a charge, empty and laden: its battery's usable energy, its empty consumption and its payload in kilograms bound to the parameters of the equations that give the laden consumption and the two delivery ranges. The page below opens on it, <a href="/examples/types/sysml-parametric.html#view=range" target="_self">The cargo bike's delivery range, empty and laden</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml-parametric.html" title="Parametric diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml-parametric.html" target="_self">Open full screen<span class="visually-hidden"> (Parametric)</span></a><a href="/umlimator/examples/types/sysml-parametric.pdf" target="_self">PDF<span class="visually-hidden"> (Parametric)</span></a><a href="/umlimator/examples/types/sysml-parametric.json" target="_self">Model<span class="visually-hidden"> (Parametric)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml-parametric.html" title="Parametric diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml-parametric.html" target="_self">Open full screen<span class="visually-hidden"> (Parametric)</span></a><a href="/examples/types/sysml-parametric.pdf" target="_self">PDF<span class="visually-hidden"> (Parametric)</span></a><a href="/examples/types/sysml-parametric.json" target="_self">Model<span class="visually-hidden"> (Parametric)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -34,11 +34,11 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-range-down">
-<h3><a href="/umlimator/examples/types/sysml-parametric.html#view=range-down" target="_self">The same analysis, laid out down</a></h3>
+<h3><a href="/examples/types/sysml-parametric.html#view=range-down" target="_self">The same analysis, laid out down</a></h3>
 <p>Laid out down (<code>direction</code> <code>down</code>) instead of right: the same values, constraint properties and bindings.</p>
 </article>
 <article class="ex-variant" id="view-delivery-frame">
-<h3><a href="/umlimator/examples/types/sysml-parametric.html#view=delivery-frame" target="_self">DeliveryRange, a constraint block as the frame</a></h3>
+<h3><a href="/examples/types/sysml-parametric.html#view=delivery-frame" target="_self">DeliveryRange, a constraint block as the frame</a></h3>
 <p>The constraint block DeliveryRange as the view's <code>subject</code> instead of the block CargoBike: its own parameters on the frame, bound to the parameters of the constraint properties it is built from. A view has one subject, so the two cannot share a picture.</p>
 </article>
 </div>

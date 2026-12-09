@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Competitive Feature Comparison Matrix
 
-<p class="ex-lead">Competitive feature comparison matrices with Harvey Ball support badges. A competitive comparison matrix contrasting Umlimator against CanvasCloud and DrawLegacy across core runtime, design and workflow capabilities. The page below opens on it, <a href="/umlimator/examples/types/strat-feature-matrix.html#view=feature-matrix" target="_self">Competitive Feature Comparison</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Competitive feature comparison matrices with Harvey Ball support badges. A competitive comparison matrix contrasting Umlimator against CanvasCloud and DrawLegacy across core runtime, design and workflow capabilities. The page below opens on it, <a href="/examples/types/strat-feature-matrix.html#view=feature-matrix" target="_self">Competitive Feature Comparison</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-feature-matrix.html" title="Competitive Feature Comparison Matrix, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-feature-matrix.html" target="_self">Open full screen<span class="visually-hidden"> (Feature matrix)</span></a><a href="/umlimator/examples/types/strat-feature-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (Feature matrix)</span></a><a href="/umlimator/examples/types/strat-feature-matrix.json" target="_self">Model<span class="visually-hidden"> (Feature matrix)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-feature-matrix.html" title="Competitive Feature Comparison Matrix, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-feature-matrix.html" target="_self">Open full screen<span class="visually-hidden"> (Feature matrix)</span></a><a href="/examples/types/strat-feature-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (Feature matrix)</span></a><a href="/examples/types/strat-feature-matrix.json" target="_self">Model<span class="visually-hidden"> (Feature matrix)</span></a></div>
 
 ## What it shows {#shows}
 

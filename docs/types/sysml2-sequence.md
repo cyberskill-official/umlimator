@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 sequence view
 
-<p class="ex-lead">Part and actor lifelines with activation bars, sync/async/reply messages and combined loop/alt fragments. An EV charging handshake sequence between Driver, ChargerEVSE, OnboardCharger and BatteryBMS wrapped in a while SOC &lt; 80% loop fragment. The page below opens on it, <a href="/umlimator/examples/types/sysml2-sequence.html#view=sequence" target="_self">EV Charging Handshake Sequence</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Part and actor lifelines with activation bars, sync/async/reply messages and combined loop/alt fragments. An EV charging handshake sequence between Driver, ChargerEVSE, OnboardCharger and BatteryBMS wrapped in a while SOC &lt; 80% loop fragment. The page below opens on it, <a href="/examples/types/sysml2-sequence.html#view=sequence" target="_self">EV Charging Handshake Sequence</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-sequence.html" title="SysML v2 sequence view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-sequence.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/umlimator/examples/types/sysml2-sequence.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/umlimator/examples/types/sysml2-sequence.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Sequence View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-sequence.html" title="SysML v2 sequence view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-sequence.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/examples/types/sysml2-sequence.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Sequence View)</span></a><a href="/examples/types/sysml2-sequence.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Sequence View)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # P&amp;ID (Piping &amp; Instrumentation)
 
-<p class="ex-lead">Process piping and instrumentation diagrams with vessels, pumps, valves, and ISA loop bubbles. An ISA-5.1 reactor feed flow control loop with Feed Tank, Pump, FIC-202 controller, Control Valve, and Preheater. The page below opens on it, <a href="/umlimator/examples/types/ind-pid.html#view=pid" target="_self">ISA-5.1 flow control P&amp;ID</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Process piping and instrumentation diagrams with vessels, pumps, valves, and ISA loop bubbles. An ISA-5.1 reactor feed flow control loop with Feed Tank, Pump, FIC-202 controller, Control Valve, and Preheater. The page below opens on it, <a href="/examples/types/ind-pid.html#view=pid" target="_self">ISA-5.1 flow control P&amp;ID</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ind-pid.html" title="P&amp;ID (Piping &amp; Instrumentation), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ind-pid.html" target="_self">Open full screen<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/umlimator/examples/types/ind-pid.pdf" target="_self">PDF<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/umlimator/examples/types/ind-pid.json" target="_self">Model<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ind-pid.html" title="P&amp;ID (Piping &amp; Instrumentation), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ind-pid.html" target="_self">Open full screen<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/examples/types/ind-pid.pdf" target="_self">PDF<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a><a href="/examples/types/ind-pid.json" target="_self">Model<span class="visually-hidden"> (P&amp;ID (ISA-5.1))</span></a></div>
 
 ## What it shows {#shows}
 

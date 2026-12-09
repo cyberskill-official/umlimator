@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Procedure &amp; stage framework
 
-<p class="ex-lead">Ordered procedural stages, automated steps, gates and rollback paths. A production release SOP structured into Pre-flight stage with automated checks, an approval gate, Canary Rollout and a rollback edge. The page below opens on it, <a href="/umlimator/examples/types/ops-procedure.html#view=procedure" target="_self">Production release SOP</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Ordered procedural stages, automated steps, gates and rollback paths. A production release SOP structured into Pre-flight stage with automated checks, an approval gate, Canary Rollout and a rollback edge. The page below opens on it, <a href="/examples/types/ops-procedure.html#view=procedure" target="_self">Production release SOP</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-procedure.html" title="Procedure &amp; stage framework, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-procedure.html" target="_self">Open full screen<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.pdf" target="_self">PDF<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/umlimator/examples/types/ops-procedure.json" target="_self">Model<span class="visually-hidden"> (Procedure / SOP)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-procedure.html" title="Procedure &amp; stage framework, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-procedure.html" target="_self">Open full screen<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/examples/types/ops-procedure.pdf" target="_self">PDF<span class="visually-hidden"> (Procedure / SOP)</span></a><a href="/examples/types/ops-procedure.json" target="_self">Model<span class="visually-hidden"> (Procedure / SOP)</span></a></div>
 
 ## What it shows {#shows}
 

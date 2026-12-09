@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Sankey flow chart
 
-<p class="ex-lead">Proportional multi-stage flow diagrams. A bookshop checkout funnel as a Sankey chart showing proportional traffic from Web and Mobile through Cart to Paid orders. The page below opens on it, <a href="/umlimator/examples/types/chart-sankey.html#view=sankey" target="_self">Checkout funnel Sankey</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Proportional multi-stage flow diagrams. A bookshop checkout funnel as a Sankey chart showing proportional traffic from Web and Mobile through Cart to Paid orders. The page below opens on it, <a href="/examples/types/chart-sankey.html#view=sankey" target="_self">Checkout funnel Sankey</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-sankey.html" title="Sankey flow chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-sankey.html" target="_self">Open full screen<span class="visually-hidden"> (Sankey)</span></a><a href="/umlimator/examples/types/chart-sankey.pdf" target="_self">PDF<span class="visually-hidden"> (Sankey)</span></a><a href="/umlimator/examples/types/chart-sankey.json" target="_self">Model<span class="visually-hidden"> (Sankey)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-sankey.html" title="Sankey flow chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-sankey.html" target="_self">Open full screen<span class="visually-hidden"> (Sankey)</span></a><a href="/examples/types/chart-sankey.pdf" target="_self">PDF<span class="visually-hidden"> (Sankey)</span></a><a href="/examples/types/chart-sankey.json" target="_self">Model<span class="visually-hidden"> (Sankey)</span></a></div>
 
 ## What it shows {#shows}
 

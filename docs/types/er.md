@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Conceptual &amp; logical ER diagram
 
-<p class="ex-lead">Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables). A bookshop's conceptual and logical data model: customers, their orders and order lines, the books and their authors, and payments, as seven entities related by their foreign keys, in crow's foot notation (for physical SQL DDL tables with column datatypes and indexes, see <code>data.db-schema</code>). The page below opens on it, <a href="/umlimator/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Conceptual and logical Crow's Foot / IDEF1X entity-relationship modeling (see Physical SQL schema for DDL tables). A bookshop's conceptual and logical data model: customers, their orders and order lines, the books and their authors, and payments, as seven entities related by their foreign keys, in crow's foot notation (for physical SQL DDL tables with column datatypes and indexes, see <code>data.db-schema</code>). The page below opens on it, <a href="/examples/types/er.html#view=schema" target="_self">A bookshop's database</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/er.html" title="Conceptual &amp; logical ER diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/er.html" target="_self">Open full screen<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/umlimator/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/er.html" title="Conceptual &amp; logical ER diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/er.html" target="_self">Open full screen<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/examples/types/er.pdf" target="_self">PDF<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a><a href="/examples/types/er.json" target="_self">Model<span class="visually-hidden"> (Conceptual &amp; logical ER)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -42,7 +42,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-schema-idef1x">
-<h3><a href="/umlimator/examples/types/er.html#view=schema-idef1x" target="_self">The same database in IDEF1X</a></h3>
+<h3><a href="/examples/types/er.html#view=schema-idef1x" target="_self">The same database in IDEF1X</a></h3>
 <p>In IDEF1X (<code>notation</code> <code>idef1x</code>) instead of crow's foot: the same tables and lines, a dot at the child end with P or Z, a hollow diamond at an optional parent, and dependent tables with rounded corners.</p>
 </article>
 </div>

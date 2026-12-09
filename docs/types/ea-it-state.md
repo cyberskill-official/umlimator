@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # IT current-state landscape
 
-<p class="ex-lead">Current-state IT landscape with TIME lifecycle tiers and flows. A bookshop IT landscape showing applications, databases, external providers and legacy systems tagged by Gartner TIME lifecycle. The page below opens on it, <a href="/umlimator/examples/types/ea-it-state.html#view=it-state" target="_self">IT current-state landscape</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Current-state IT landscape with TIME lifecycle tiers and flows. A bookshop IT landscape showing applications, databases, external providers and legacy systems tagged by Gartner TIME lifecycle. The page below opens on it, <a href="/examples/types/ea-it-state.html#view=it-state" target="_self">IT current-state landscape</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-it-state.html" title="IT current-state landscape, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-it-state.html" target="_self">Open full screen<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.pdf" target="_self">PDF<span class="visually-hidden"> (IT current-state)</span></a><a href="/umlimator/examples/types/ea-it-state.json" target="_self">Model<span class="visually-hidden"> (IT current-state)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-it-state.html" title="IT current-state landscape, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-it-state.html" target="_self">Open full screen<span class="visually-hidden"> (IT current-state)</span></a><a href="/examples/types/ea-it-state.pdf" target="_self">PDF<span class="visually-hidden"> (IT current-state)</span></a><a href="/examples/types/ea-it-state.json" target="_self">Model<span class="visually-hidden"> (IT current-state)</span></a></div>
 
 ## What it shows {#shows}
 

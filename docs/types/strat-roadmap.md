@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Now / Next / Later Product Roadmap
 
-<p class="ex-lead">Now / Next / Later theme swimlane roadmaps with cross-horizon dependencies. A platform engineering roadmap spanning Core Engine and Collaboration theme swimlanes across Now, Next and Later horizons with milestone diamonds and red-yarn dependencies. The page below opens on it, <a href="/umlimator/examples/types/strat-roadmap.html#view=roadmap" target="_self">Now / Next / Later Product Roadmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Now / Next / Later theme swimlane roadmaps with cross-horizon dependencies. A platform engineering roadmap spanning Core Engine and Collaboration theme swimlanes across Now, Next and Later horizons with milestone diamonds and red-yarn dependencies. The page below opens on it, <a href="/examples/types/strat-roadmap.html#view=roadmap" target="_self">Now / Next / Later Product Roadmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-roadmap.html" title="Now / Next / Later Product Roadmap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-roadmap.html" target="_self">Open full screen<span class="visually-hidden"> (Product roadmap)</span></a><a href="/umlimator/examples/types/strat-roadmap.pdf" target="_self">PDF<span class="visually-hidden"> (Product roadmap)</span></a><a href="/umlimator/examples/types/strat-roadmap.json" target="_self">Model<span class="visually-hidden"> (Product roadmap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-roadmap.html" title="Now / Next / Later Product Roadmap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-roadmap.html" target="_self">Open full screen<span class="visually-hidden"> (Product roadmap)</span></a><a href="/examples/types/strat-roadmap.pdf" target="_self">PDF<span class="visually-hidden"> (Product roadmap)</span></a><a href="/examples/types/strat-roadmap.json" target="_self">Model<span class="visually-hidden"> (Product roadmap)</span></a></div>
 
 ## What it shows {#shows}
 

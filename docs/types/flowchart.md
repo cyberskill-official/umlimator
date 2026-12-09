@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Flowchart
 
-<p class="ex-lead">The steps and decisions of a process. A bookshop handling a returned book, from the parcel arriving to the return closed: the slip read, the order looked up, the book's condition deciding between a refund, a courier claim and a rejection letter, every one of the ten symbols in one flowchart. The page below opens on it, <a href="/umlimator/examples/types/flowchart.html#view=returns" target="_self">Handling a returned book</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">The steps and decisions of a process. A bookshop handling a returned book, from the parcel arriving to the return closed: the slip read, the order looked up, the book's condition deciding between a refund, a courier claim and a rejection letter, every one of the ten symbols in one flowchart. The page below opens on it, <a href="/examples/types/flowchart.html#view=returns" target="_self">Handling a returned book</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/flowchart.html" title="Flowchart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/flowchart.html" target="_self">Open full screen<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.pdf" target="_self">PDF<span class="visually-hidden"> (Flowchart)</span></a><a href="/umlimator/examples/types/flowchart.json" target="_self">Model<span class="visually-hidden"> (Flowchart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/flowchart.html" title="Flowchart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/flowchart.html" target="_self">Open full screen<span class="visually-hidden"> (Flowchart)</span></a><a href="/examples/types/flowchart.pdf" target="_self">PDF<span class="visually-hidden"> (Flowchart)</span></a><a href="/examples/types/flowchart.json" target="_self">Model<span class="visually-hidden"> (Flowchart)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -43,7 +43,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-returns-right">
-<h3><a href="/umlimator/examples/types/flowchart.html#view=returns-right" target="_self">The same flowchart, laid out right</a></h3>
+<h3><a href="/examples/types/flowchart.html#view=returns-right" target="_self">The same flowchart, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the same symbols and flows, the start at the left.</p>
 </article>
 </div>

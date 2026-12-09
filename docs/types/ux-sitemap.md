@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Information Architecture / Sitemap
 
-<p class="ex-lead">Hierarchical information architecture sitemaps with URL slugs and auth badges. A developer portal information architecture tree rooted at Home and branching into Docs, Pricing and auth-protected Console pages. The page below opens on it, <a href="/umlimator/examples/types/ux-sitemap.html#view=sitemap" target="_self">Developer Portal Sitemap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hierarchical information architecture sitemaps with URL slugs and auth badges. A developer portal information architecture tree rooted at Home and branching into Docs, Pricing and auth-protected Console pages. The page below opens on it, <a href="/examples/types/ux-sitemap.html#view=sitemap" target="_self">Developer Portal Sitemap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ux-sitemap.html" title="Information Architecture / Sitemap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ux-sitemap.html" target="_self">Open full screen<span class="visually-hidden"> (IA sitemap)</span></a><a href="/umlimator/examples/types/ux-sitemap.pdf" target="_self">PDF<span class="visually-hidden"> (IA sitemap)</span></a><a href="/umlimator/examples/types/ux-sitemap.json" target="_self">Model<span class="visually-hidden"> (IA sitemap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ux-sitemap.html" title="Information Architecture / Sitemap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ux-sitemap.html" target="_self">Open full screen<span class="visually-hidden"> (IA sitemap)</span></a><a href="/examples/types/ux-sitemap.pdf" target="_self">PDF<span class="visually-hidden"> (IA sitemap)</span></a><a href="/examples/types/ux-sitemap.json" target="_self">Model<span class="visually-hidden"> (IA sitemap)</span></a></div>
 
 ## What it shows {#shows}
 

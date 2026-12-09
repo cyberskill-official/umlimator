@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Pareto Chart (Sorted Bars + Cumulative %)
 
-<p class="ex-lead">Sorted frequency bars paired with cumulative percentage curve. Production incident root causes ranked descending with cumulative percentage curve and 80% vital-few cutoff. The page below opens on it, <a href="/umlimator/examples/types/chart-pareto.html#view=pareto" target="_self">Incident root causes</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Sorted frequency bars paired with cumulative percentage curve. Production incident root causes ranked descending with cumulative percentage curve and 80% vital-few cutoff. The page below opens on it, <a href="/examples/types/chart-pareto.html#view=pareto" target="_self">Incident root causes</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-pareto.html" title="Pareto Chart (Sorted Bars + Cumulative %), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-pareto.html" target="_self">Open full screen<span class="visually-hidden"> (Pareto chart)</span></a><a href="/umlimator/examples/types/chart-pareto.pdf" target="_self">PDF<span class="visually-hidden"> (Pareto chart)</span></a><a href="/umlimator/examples/types/chart-pareto.json" target="_self">Model<span class="visually-hidden"> (Pareto chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-pareto.html" title="Pareto Chart (Sorted Bars + Cumulative %), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-pareto.html" target="_self">Open full screen<span class="visually-hidden"> (Pareto chart)</span></a><a href="/examples/types/chart-pareto.pdf" target="_self">PDF<span class="visually-hidden"> (Pareto chart)</span></a><a href="/examples/types/chart-pareto.json" target="_self">Model<span class="visually-hidden"> (Pareto chart)</span></a></div>
 
 ## What it shows {#shows}
 

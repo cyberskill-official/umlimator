@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Event streaming partitions &amp; consumers
 
-<p class="ex-lead">Partitioned streaming topics, offset lanes, producers and consumer group lag. An orders.events topic with P0 and P1 offset lanes fed by Order Service and consumed by billing-workers consumer instances. The page below opens on it, <a href="/umlimator/examples/types/dist-streaming.html#view=kafka-stream" target="_self">Partitioned streaming consumers</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Partitioned streaming topics, offset lanes, producers and consumer group lag. An orders.events topic with P0 and P1 offset lanes fed by Order Service and consumed by billing-workers consumer instances. The page below opens on it, <a href="/examples/types/dist-streaming.html#view=kafka-stream" target="_self">Partitioned streaming consumers</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/dist-streaming.html" title="Event streaming partitions &amp; consumers, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/dist-streaming.html" target="_self">Open full screen<span class="visually-hidden"> (Event streaming)</span></a><a href="/umlimator/examples/types/dist-streaming.pdf" target="_self">PDF<span class="visually-hidden"> (Event streaming)</span></a><a href="/umlimator/examples/types/dist-streaming.json" target="_self">Model<span class="visually-hidden"> (Event streaming)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/dist-streaming.html" title="Event streaming partitions &amp; consumers, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/dist-streaming.html" target="_self">Open full screen<span class="visually-hidden"> (Event streaming)</span></a><a href="/examples/types/dist-streaming.pdf" target="_self">PDF<span class="visually-hidden"> (Event streaming)</span></a><a href="/examples/types/dist-streaming.json" target="_self">Model<span class="visually-hidden"> (Event streaming)</span></a></div>
 
 ## What it shows {#shows}
 

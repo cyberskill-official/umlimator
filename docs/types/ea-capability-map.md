@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Capability heatmap
 
-<p class="ex-lead">Business capability heatmaps with maturity, heat and disposition. A bookshop capability map grouped by Commerce and Fulfilment domains, showing capability levels, maturity scores, heat tiers and investment status. The page below opens on it, <a href="/umlimator/examples/types/ea-capability-map.html#view=capabilities" target="_self">Capability heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Business capability heatmaps with maturity, heat and disposition. A bookshop capability map grouped by Commerce and Fulfilment domains, showing capability levels, maturity scores, heat tiers and investment status. The page below opens on it, <a href="/examples/types/ea-capability-map.html#view=capabilities" target="_self">Capability heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-capability-map.html" title="Capability heatmap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-capability-map.html" target="_self">Open full screen<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.pdf" target="_self">PDF<span class="visually-hidden"> (Capability map)</span></a><a href="/umlimator/examples/types/ea-capability-map.json" target="_self">Model<span class="visually-hidden"> (Capability map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-capability-map.html" title="Capability heatmap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-capability-map.html" target="_self">Open full screen<span class="visually-hidden"> (Capability map)</span></a><a href="/examples/types/ea-capability-map.pdf" target="_self">PDF<span class="visually-hidden"> (Capability map)</span></a><a href="/examples/types/ea-capability-map.json" target="_self">Model<span class="visually-hidden"> (Capability map)</span></a></div>
 
 ## What it shows {#shows}
 

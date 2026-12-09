@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Case management (CMMN)
 
-<p class="ex-lead">CMMN CasePlanModel folder frames, stages, discretionary tasks, and entry/exit sentries. An insurance claim adjudication CMMN case plan inside a CasePlanModel folder frame with Docs Uploaded listener, discretionary Fraud Investigation, and Claim Settled milestone. The page below opens on it, <a href="/umlimator/examples/types/proc-cmmn.html#view=cmmn" target="_self">Insurance claim CMMN model</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">CMMN CasePlanModel folder frames, stages, discretionary tasks, and entry/exit sentries. An insurance claim adjudication CMMN case plan inside a CasePlanModel folder frame with Docs Uploaded listener, discretionary Fraud Investigation, and Claim Settled milestone. The page below opens on it, <a href="/examples/types/proc-cmmn.html#view=cmmn" target="_self">Insurance claim CMMN model</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-cmmn.html" title="Case management (CMMN), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-cmmn.html" target="_self">Open full screen<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/umlimator/examples/types/proc-cmmn.pdf" target="_self">PDF<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/umlimator/examples/types/proc-cmmn.json" target="_self">Model<span class="visually-hidden"> (Case management (CMMN))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-cmmn.html" title="Case management (CMMN), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-cmmn.html" target="_self">Open full screen<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/examples/types/proc-cmmn.pdf" target="_self">PDF<span class="visually-hidden"> (Case management (CMMN))</span></a><a href="/examples/types/proc-cmmn.json" target="_self">Model<span class="visually-hidden"> (Case management (CMMN))</span></a></div>
 
 ## What it shows {#shows}
 

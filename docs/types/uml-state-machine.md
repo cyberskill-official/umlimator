@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # State machine diagram
 
-<p class="ex-lead">States and the transitions between them. One bookshop order's life, from placed to delivered, cancelled or erased: the payment result chosen at a choice, picking and payment run side by side in two regions, a hold resumed by history, delivery with its problems, and the refund. The page below opens on it, <a href="/umlimator/examples/types/uml-state-machine.html#view=order-life" target="_self">An order's life</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">States and the transitions between them. One bookshop order's life, from placed to delivered, cancelled or erased: the payment result chosen at a choice, picking and payment run side by side in two regions, a hold resumed by history, delivery with its problems, and the refund. The page below opens on it, <a href="/examples/types/uml-state-machine.html#view=order-life" target="_self">An order's life</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-state-machine.html" title="State machine diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-state-machine.html" target="_self">Open full screen<span class="visually-hidden"> (State machine)</span></a><a href="/umlimator/examples/types/uml-state-machine.pdf" target="_self">PDF<span class="visually-hidden"> (State machine)</span></a><a href="/umlimator/examples/types/uml-state-machine.json" target="_self">Model<span class="visually-hidden"> (State machine)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-state-machine.html" title="State machine diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-state-machine.html" target="_self">Open full screen<span class="visually-hidden"> (State machine)</span></a><a href="/examples/types/uml-state-machine.pdf" target="_self">PDF<span class="visually-hidden"> (State machine)</span></a><a href="/examples/types/uml-state-machine.json" target="_self">Model<span class="visually-hidden"> (State machine)</span></a></div>
 
 ## What it shows {#shows}
 

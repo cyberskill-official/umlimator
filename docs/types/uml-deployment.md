@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Deployment diagram
 
-<p class="ex-lead">Nodes, execution environments and the artifacts deployed on them. A bookshop in production: the shopper's device and browser, an edge proxy, the shop's data centre with its application server, Java runtime and database host, and the order queue, with the artifacts deployed on them and the components they manifest. The page below opens on it, <a href="/umlimator/examples/types/uml-deployment.html#view=production" target="_self">The bookshop in production</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Nodes, execution environments and the artifacts deployed on them. A bookshop in production: the shopper's device and browser, an edge proxy, the shop's data centre with its application server, Java runtime and database host, and the order queue, with the artifacts deployed on them and the components they manifest. The page below opens on it, <a href="/examples/types/uml-deployment.html#view=production" target="_self">The bookshop in production</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-deployment.html" title="Deployment diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-deployment.html" target="_self">Open full screen<span class="visually-hidden"> (Deployment)</span></a><a href="/umlimator/examples/types/uml-deployment.pdf" target="_self">PDF<span class="visually-hidden"> (Deployment)</span></a><a href="/umlimator/examples/types/uml-deployment.json" target="_self">Model<span class="visually-hidden"> (Deployment)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-deployment.html" title="Deployment diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-deployment.html" target="_self">Open full screen<span class="visually-hidden"> (Deployment)</span></a><a href="/examples/types/uml-deployment.pdf" target="_self">PDF<span class="visually-hidden"> (Deployment)</span></a><a href="/examples/types/uml-deployment.json" target="_self">Model<span class="visually-hidden"> (Deployment)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-production-right">
-<h3><a href="/umlimator/examples/types/uml-deployment.html#view=production-right" target="_self">The same deployment, laid out right</a></h3>
+<h3><a href="/examples/types/uml-deployment.html#view=production-right" target="_self">The same deployment, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down: the same nodes, artifacts and lines, with one pin (<code>layout</code>, the order queue at column 4) so no line crosses another.</p>
 </article>
 </div>

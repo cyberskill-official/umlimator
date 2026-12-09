@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Proportional unit / waffle grid
 
-<p class="ex-lead">Proportional waffle and unit-grid charts. Service SLO health distribution across Passing (82%), Warning (12%) and Failing (6%) segments. The page below opens on it, <a href="/umlimator/examples/types/chart-unit-grid.html#view=unit-grid" target="_self">SLO waffle grid</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Proportional waffle and unit-grid charts. Service SLO health distribution across Passing (82%), Warning (12%) and Failing (6%) segments. The page below opens on it, <a href="/examples/types/chart-unit-grid.html#view=unit-grid" target="_self">SLO waffle grid</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-unit-grid.html" title="Proportional unit / waffle grid, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-unit-grid.html" target="_self">Open full screen<span class="visually-hidden"> (Unit grid)</span></a><a href="/umlimator/examples/types/chart-unit-grid.pdf" target="_self">PDF<span class="visually-hidden"> (Unit grid)</span></a><a href="/umlimator/examples/types/chart-unit-grid.json" target="_self">Model<span class="visually-hidden"> (Unit grid)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-unit-grid.html" title="Proportional unit / waffle grid, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-unit-grid.html" target="_self">Open full screen<span class="visually-hidden"> (Unit grid)</span></a><a href="/examples/types/chart-unit-grid.pdf" target="_self">PDF<span class="visually-hidden"> (Unit grid)</span></a><a href="/examples/types/chart-unit-grid.json" target="_self">Model<span class="visually-hidden"> (Unit grid)</span></a></div>
 
 ## What it shows {#shows}
 

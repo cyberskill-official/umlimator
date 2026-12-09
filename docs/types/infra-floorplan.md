@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Facility &amp; datacenter floorplan
 
-<p class="ex-lead">Architectural data center room walls, door swings, cold/hot aisles, racks, CRAC and PDU. A 24m x 16m data hall showing double-line room walls, mantrap door swing arc, CRAC cooling supply, cold aisle containment, rack row and PDU feed. The page below opens on it, <a href="/umlimator/examples/types/infra-floorplan.html#view=dc-floor" target="_self">Data hall floorplan</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Architectural data center room walls, door swings, cold/hot aisles, racks, CRAC and PDU. A 24m x 16m data hall showing double-line room walls, mantrap door swing arc, CRAC cooling supply, cold aisle containment, rack row and PDU feed. The page below opens on it, <a href="/examples/types/infra-floorplan.html#view=dc-floor" target="_self">Data hall floorplan</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/infra-floorplan.html" title="Facility &amp; datacenter floorplan, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/infra-floorplan.html" target="_self">Open full screen<span class="visually-hidden"> (DC floorplan)</span></a><a href="/umlimator/examples/types/infra-floorplan.pdf" target="_self">PDF<span class="visually-hidden"> (DC floorplan)</span></a><a href="/umlimator/examples/types/infra-floorplan.json" target="_self">Model<span class="visually-hidden"> (DC floorplan)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/infra-floorplan.html" title="Facility &amp; datacenter floorplan, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/infra-floorplan.html" target="_self">Open full screen<span class="visually-hidden"> (DC floorplan)</span></a><a href="/examples/types/infra-floorplan.pdf" target="_self">PDF<span class="visually-hidden"> (DC floorplan)</span></a><a href="/examples/types/infra-floorplan.json" target="_self">Model<span class="visually-hidden"> (DC floorplan)</span></a></div>
 
 ## What it shows {#shows}
 

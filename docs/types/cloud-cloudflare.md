@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Cloudflare Edge &amp; Workers
 
-<p class="ex-lead">Edge POPs, Zero-Trust WAF, Workers, Durable Objects, R2/D1 and Tunnel. A global Cloudflare Edge POP flow routing eyeball requests through Zero-Trust WAF and an Edge API Worker to Durable Objects, R2 and an Origin Tunnel. The page below opens on it, <a href="/umlimator/examples/types/cloud-cloudflare.html#view=cf-edge" target="_self">Cloudflare Workers edge flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Edge POPs, Zero-Trust WAF, Workers, Durable Objects, R2/D1 and Tunnel. A global Cloudflare Edge POP flow routing eyeball requests through Zero-Trust WAF and an Edge API Worker to Durable Objects, R2 and an Origin Tunnel. The page below opens on it, <a href="/examples/types/cloud-cloudflare.html#view=cf-edge" target="_self">Cloudflare Workers edge flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cloud-cloudflare.html" title="Cloudflare Edge &amp; Workers, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cloud-cloudflare.html" target="_self">Open full screen<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/umlimator/examples/types/cloud-cloudflare.pdf" target="_self">PDF<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/umlimator/examples/types/cloud-cloudflare.json" target="_self">Model<span class="visually-hidden"> (Cloudflare Edge)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cloud-cloudflare.html" title="Cloudflare Edge &amp; Workers, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cloud-cloudflare.html" target="_self">Open full screen<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/examples/types/cloud-cloudflare.pdf" target="_self">PDF<span class="visually-hidden"> (Cloudflare Edge)</span></a><a href="/examples/types/cloud-cloudflare.json" target="_self">Model<span class="visually-hidden"> (Cloudflare Edge)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Markov chain transition graph
 
-<p class="ex-lead">Discrete Markov chain transition graphs with self-loops and stationary distributions. A three-state weather Markov chain (Sunny, Cloudy, Rainy) showing self-loops, bowed transition probabilities and a stationary distribution bar strip. The page below opens on it, <a href="/umlimator/examples/types/math-markov.html#view=markov" target="_self">3-state weather Markov chain</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Discrete Markov chain transition graphs with self-loops and stationary distributions. A three-state weather Markov chain (Sunny, Cloudy, Rainy) showing self-loops, bowed transition probabilities and a stationary distribution bar strip. The page below opens on it, <a href="/examples/types/math-markov.html#view=markov" target="_self">3-state weather Markov chain</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/math-markov.html" title="Markov chain transition graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/math-markov.html" target="_self">Open full screen<span class="visually-hidden"> (Markov chain)</span></a><a href="/umlimator/examples/types/math-markov.pdf" target="_self">PDF<span class="visually-hidden"> (Markov chain)</span></a><a href="/umlimator/examples/types/math-markov.json" target="_self">Model<span class="visually-hidden"> (Markov chain)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/math-markov.html" title="Markov chain transition graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/math-markov.html" target="_self">Open full screen<span class="visually-hidden"> (Markov chain)</span></a><a href="/examples/types/math-markov.pdf" target="_self">PDF<span class="visually-hidden"> (Markov chain)</span></a><a href="/examples/types/math-markov.json" target="_self">Model<span class="visually-hidden"> (Markov chain)</span></a></div>
 
 ## What it shows {#shows}
 

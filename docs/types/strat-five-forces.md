@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Porter's Five Forces
 
-<p class="ex-lead">Symmetrical N/S/W/E competitive force convergence around Industry Rivalry. A competitive analysis of cloud developer tools showing New Entrants, Substitutes, Suppliers and Buyers converging onto central Industry Rivalry with 1..5 pressure gauges. The page below opens on it, <a href="/umlimator/examples/types/strat-five-forces.html#view=five-forces" target="_self">Porter's Five Forces</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Symmetrical N/S/W/E competitive force convergence around Industry Rivalry. A competitive analysis of cloud developer tools showing New Entrants, Substitutes, Suppliers and Buyers converging onto central Industry Rivalry with 1..5 pressure gauges. The page below opens on it, <a href="/examples/types/strat-five-forces.html#view=five-forces" target="_self">Porter's Five Forces</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-five-forces.html" title="Porter's Five Forces, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-five-forces.html" target="_self">Open full screen<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/umlimator/examples/types/strat-five-forces.pdf" target="_self">PDF<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/umlimator/examples/types/strat-five-forces.json" target="_self">Model<span class="visually-hidden"> (Porter's Five Forces)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-five-forces.html" title="Porter's Five Forces, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-five-forces.html" target="_self">Open full screen<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/examples/types/strat-five-forces.pdf" target="_self">PDF<span class="visually-hidden"> (Porter's Five Forces)</span></a><a href="/examples/types/strat-five-forces.json" target="_self">Model<span class="visually-hidden"> (Porter's Five Forces)</span></a></div>
 
 ## What it shows {#shows}
 

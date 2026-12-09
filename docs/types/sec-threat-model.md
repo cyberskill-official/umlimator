@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # STRIDE threat model
 
-<p class="ex-lead">STRIDE threat model with trust boundaries, threats and mitigations. A bookshop API threat model showing a DMZ trust boundary, encrypted data flows, a STRIDE spoofing threat and its JWT mitigation. The page below opens on it, <a href="/umlimator/examples/types/sec-threat-model.html#view=threat-model" target="_self">STRIDE threat model</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">STRIDE threat model with trust boundaries, threats and mitigations. A bookshop API threat model showing a DMZ trust boundary, encrypted data flows, a STRIDE spoofing threat and its JWT mitigation. The page below opens on it, <a href="/examples/types/sec-threat-model.html#view=threat-model" target="_self">STRIDE threat model</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-threat-model.html" title="STRIDE threat model, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-threat-model.html" target="_self">Open full screen<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.pdf" target="_self">PDF<span class="visually-hidden"> (Threat model)</span></a><a href="/umlimator/examples/types/sec-threat-model.json" target="_self">Model<span class="visually-hidden"> (Threat model)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-threat-model.html" title="STRIDE threat model, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-threat-model.html" target="_self">Open full screen<span class="visually-hidden"> (Threat model)</span></a><a href="/examples/types/sec-threat-model.pdf" target="_self">PDF<span class="visually-hidden"> (Threat model)</span></a><a href="/examples/types/sec-threat-model.json" target="_self">Model<span class="visually-hidden"> (Threat model)</span></a></div>
 
 ## What it shows {#shows}
 

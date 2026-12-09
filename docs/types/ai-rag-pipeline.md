@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # RAG &amp; vector retrieval pipeline
 
-<p class="ex-lead">Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking. An enterprise RAG pipeline connecting Confluence &amp; PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer. The page below opens on it, <a href="/umlimator/examples/types/ai-rag-pipeline.html#view=rag-pipeline" target="_self">Enterprise RAG &amp; hybrid reranking</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking. An enterprise RAG pipeline connecting Confluence &amp; PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer. The page below opens on it, <a href="/examples/types/ai-rag-pipeline.html#view=rag-pipeline" target="_self">Enterprise RAG &amp; hybrid reranking</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-rag-pipeline.html" title="RAG &amp; vector retrieval pipeline, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-rag-pipeline.html" target="_self">Open full screen<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/umlimator/examples/types/ai-rag-pipeline.pdf" target="_self">PDF<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/umlimator/examples/types/ai-rag-pipeline.json" target="_self">Model<span class="visually-hidden"> (RAG pipeline)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-rag-pipeline.html" title="RAG &amp; vector retrieval pipeline, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-rag-pipeline.html" target="_self">Open full screen<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/examples/types/ai-rag-pipeline.pdf" target="_self">PDF<span class="visually-hidden"> (RAG pipeline)</span></a><a href="/examples/types/ai-rag-pipeline.json" target="_self">Model<span class="visually-hidden"> (RAG pipeline)</span></a></div>
 
 ## What it shows {#shows}
 

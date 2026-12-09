@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Causal loop / flywheel diagram
 
-<p class="ex-lead">System-dynamics causal loops and growth flywheels with polarity and delays. A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing (+) and balancing (-) arcs and a delay mark. The page below opens on it, <a href="/umlimator/examples/types/strat-causal-loop.html#view=causal-loop" target="_self">Growth &amp; capacity causal loop</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">System-dynamics causal loops and growth flywheels with polarity and delays. A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing (+) and balancing (-) arcs and a delay mark. The page below opens on it, <a href="/examples/types/strat-causal-loop.html#view=causal-loop" target="_self">Growth &amp; capacity causal loop</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-causal-loop.html" title="Causal loop / flywheel diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-causal-loop.html" target="_self">Open full screen<span class="visually-hidden"> (Causal loop)</span></a><a href="/umlimator/examples/types/strat-causal-loop.pdf" target="_self">PDF<span class="visually-hidden"> (Causal loop)</span></a><a href="/umlimator/examples/types/strat-causal-loop.json" target="_self">Model<span class="visually-hidden"> (Causal loop)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-causal-loop.html" title="Causal loop / flywheel diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-causal-loop.html" target="_self">Open full screen<span class="visually-hidden"> (Causal loop)</span></a><a href="/examples/types/strat-causal-loop.pdf" target="_self">PDF<span class="visually-hidden"> (Causal loop)</span></a><a href="/examples/types/strat-causal-loop.json" target="_self">Model<span class="visually-hidden"> (Causal loop)</span></a></div>
 
 ## What it shows {#shows}
 

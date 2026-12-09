@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Parallel coordinates plot
 
-<p class="ex-lead">Multi-variate parallel vertical dimension axes crossed by series trajectories. A compute tier comparison plotting Edge, Balanced, and Batch profiles across Throughput, P99 Latency, Memory, and Cost axes. The page below opens on it, <a href="/umlimator/examples/types/chart-parallel.html#view=parallel" target="_self">Compute tier trade-offs</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Multi-variate parallel vertical dimension axes crossed by series trajectories. A compute tier comparison plotting Edge, Balanced, and Batch profiles across Throughput, P99 Latency, Memory, and Cost axes. The page below opens on it, <a href="/examples/types/chart-parallel.html#view=parallel" target="_self">Compute tier trade-offs</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-parallel.html" title="Parallel coordinates plot, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-parallel.html" target="_self">Open full screen<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/umlimator/examples/types/chart-parallel.pdf" target="_self">PDF<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/umlimator/examples/types/chart-parallel.json" target="_self">Model<span class="visually-hidden"> (Parallel coordinates)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-parallel.html" title="Parallel coordinates plot, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-parallel.html" target="_self">Open full screen<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/examples/types/chart-parallel.pdf" target="_self">PDF<span class="visually-hidden"> (Parallel coordinates)</span></a><a href="/examples/types/chart-parallel.json" target="_self">Model<span class="visually-hidden"> (Parallel coordinates)</span></a></div>
 
 ## What it shows {#shows}
 

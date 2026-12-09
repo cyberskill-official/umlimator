@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Dumbbell / Dot Range Comparison
 
-<p class="ex-lead">Dumbbell dot range and delta comparison charts. Customer onboarding duration reduction across Enterprise, Mid-Market, Self-Serve and Partner tiers. The page below opens on it, <a href="/umlimator/examples/types/chart-dumbbell.html#view=dumbbell" target="_self">Onboarding duration (days)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Dumbbell dot range and delta comparison charts. Customer onboarding duration reduction across Enterprise, Mid-Market, Self-Serve and Partner tiers. The page below opens on it, <a href="/examples/types/chart-dumbbell.html#view=dumbbell" target="_self">Onboarding duration (days)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-dumbbell.html" title="Dumbbell / Dot Range Comparison, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-dumbbell.html" target="_self">Open full screen<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/umlimator/examples/types/chart-dumbbell.pdf" target="_self">PDF<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/umlimator/examples/types/chart-dumbbell.json" target="_self">Model<span class="visually-hidden"> (Dumbbell range)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-dumbbell.html" title="Dumbbell / Dot Range Comparison, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-dumbbell.html" target="_self">Open full screen<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/examples/types/chart-dumbbell.pdf" target="_self">PDF<span class="visually-hidden"> (Dumbbell range)</span></a><a href="/examples/types/chart-dumbbell.json" target="_self">Model<span class="visually-hidden"> (Dumbbell range)</span></a></div>
 
 ## What it shows {#shows}
 

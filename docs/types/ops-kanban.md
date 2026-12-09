@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Kanban WIP board
 
-<p class="ex-lead">Kanban boards with columns, WIP limits, priorities and blocked cards. An engineering sprint Kanban board with WIP-limited columns, story points, priority badges and a blocked card explaining its blocker. The page below opens on it, <a href="/umlimator/examples/types/ops-kanban.html#view=kanban" target="_self">Sprint board</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Kanban boards with columns, WIP limits, priorities and blocked cards. An engineering sprint Kanban board with WIP-limited columns, story points, priority badges and a blocked card explaining its blocker. The page below opens on it, <a href="/examples/types/ops-kanban.html#view=kanban" target="_self">Sprint board</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-kanban.html" title="Kanban WIP board, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-kanban.html" target="_self">Open full screen<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.pdf" target="_self">PDF<span class="visually-hidden"> (Kanban)</span></a><a href="/umlimator/examples/types/ops-kanban.json" target="_self">Model<span class="visually-hidden"> (Kanban)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-kanban.html" title="Kanban WIP board, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-kanban.html" target="_self">Open full screen<span class="visually-hidden"> (Kanban)</span></a><a href="/examples/types/ops-kanban.pdf" target="_self">PDF<span class="visually-hidden"> (Kanban)</span></a><a href="/examples/types/ops-kanban.json" target="_self">Model<span class="visually-hidden"> (Kanban)</span></a></div>
 
 ## What it shows {#shows}
 

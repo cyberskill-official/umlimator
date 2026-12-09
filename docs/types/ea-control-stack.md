@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Governance &amp; security control stack
 
-<p class="ex-lead">Layered security and compliance controls mapped to frameworks. A layered security control stack mapping identity, network and audit controls to SOC 2 and ISO 27001 frameworks with coverage status. The page below opens on it, <a href="/umlimator/examples/types/ea-control-stack.html#view=control-stack" target="_self">Governance control stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Layered security and compliance controls mapped to frameworks. A layered security control stack mapping identity, network and audit controls to SOC 2 and ISO 27001 frameworks with coverage status. The page below opens on it, <a href="/examples/types/ea-control-stack.html#view=control-stack" target="_self">Governance control stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-control-stack.html" title="Governance &amp; security control stack, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-control-stack.html" target="_self">Open full screen<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.pdf" target="_self">PDF<span class="visually-hidden"> (Control stack)</span></a><a href="/umlimator/examples/types/ea-control-stack.json" target="_self">Model<span class="visually-hidden"> (Control stack)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-control-stack.html" title="Governance &amp; security control stack, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-control-stack.html" target="_self">Open full screen<span class="visually-hidden"> (Control stack)</span></a><a href="/examples/types/ea-control-stack.pdf" target="_self">PDF<span class="visually-hidden"> (Control stack)</span></a><a href="/examples/types/ea-control-stack.json" target="_self">Model<span class="visually-hidden"> (Control stack)</span></a></div>
 
 ## What it shows {#shows}
 

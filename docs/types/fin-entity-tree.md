@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Corporate ownership &amp; legal entity tree
 
-<p class="ex-lead">Corporate ownership hierarchies with HoldCos, OpCos, SPVs, jurisdictions and equity percentages. A global FinTech corporate tree rooted at Apex Global Holdings (US-DE) owning Apex Payments Inc. (100%), Apex Europe S.a.r.l. (85%), Apex Safeguard Trust SPV and APAC Clearing Branch. The page below opens on it, <a href="/umlimator/examples/types/fin-entity-tree.html#view=entity-tree" target="_self">Global FinTech corporate ownership tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Corporate ownership hierarchies with HoldCos, OpCos, SPVs, jurisdictions and equity percentages. A global FinTech corporate tree rooted at Apex Global Holdings (US-DE) owning Apex Payments Inc. (100%), Apex Europe S.a.r.l. (85%), Apex Safeguard Trust SPV and APAC Clearing Branch. The page below opens on it, <a href="/examples/types/fin-entity-tree.html#view=entity-tree" target="_self">Global FinTech corporate ownership tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/fin-entity-tree.html" title="Corporate ownership &amp; legal entity tree, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/fin-entity-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/umlimator/examples/types/fin-entity-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/umlimator/examples/types/fin-entity-tree.json" target="_self">Model<span class="visually-hidden"> (Entity ownership tree)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/fin-entity-tree.html" title="Corporate ownership &amp; legal entity tree, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/fin-entity-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/examples/types/fin-entity-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Entity ownership tree)</span></a><a href="/examples/types/fin-entity-tree.json" target="_self">Model<span class="visually-hidden"> (Entity ownership tree)</span></a></div>
 
 ## What it shows {#shows}
 

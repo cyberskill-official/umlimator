@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Mindmap
 
-<p class="ex-lead">Ideas branching out from one topic. The plan for opening the bookshop as one mindmap: seven branches from catalogue and website to hosting and staff, each broken into the jobs to do, and launch day in a mindmap of its own that the Launch topic opens. The page below opens on it, <a href="/umlimator/examples/types/mindmap.html#view=plan" target="_self">Opening the bookshop</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Ideas branching out from one topic. The plan for opening the bookshop as one mindmap: seven branches from catalogue and website to hosting and staff, each broken into the jobs to do, and launch day in a mindmap of its own that the Launch topic opens. The page below opens on it, <a href="/examples/types/mindmap.html#view=plan" target="_self">Opening the bookshop</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/mindmap.html" title="Mindmap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/mindmap.html" target="_self">Open full screen<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.pdf" target="_self">PDF<span class="visually-hidden"> (Mindmap)</span></a><a href="/umlimator/examples/types/mindmap.json" target="_self">Model<span class="visually-hidden"> (Mindmap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/mindmap.html" title="Mindmap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/mindmap.html" target="_self">Open full screen<span class="visually-hidden"> (Mindmap)</span></a><a href="/examples/types/mindmap.pdf" target="_self">PDF<span class="visually-hidden"> (Mindmap)</span></a><a href="/examples/types/mindmap.json" target="_self">Model<span class="visually-hidden"> (Mindmap)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -37,7 +37,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-launch-day">
-<h3><a href="/umlimator/examples/types/mindmap.html#view=launch-day" target="_self">Launch day</a></h3>
+<h3><a href="/examples/types/mindmap.html#view=launch-day" target="_self">Launch day</a></h3>
 <p>The mindmap the Launch topic opens (<code>opensView</code>): launch day hour by hour, a tree of its own under the main view.</p>
 </article>
 </div>

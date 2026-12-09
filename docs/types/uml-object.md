@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Object diagram
 
-<p class="ex-lead">Instances and the links between them at one moment. One bookshop order the moment it is placed: ada, her order with its two order lines, the books they are for, the card that paid and the web till that took it, each instance with its slots. The page below opens on it, <a href="/umlimator/examples/types/uml-object.html#view=snapshot" target="_self">Order 1042, just placed</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Instances and the links between them at one moment. One bookshop order the moment it is placed: ada, her order with its two order lines, the books they are for, the card that paid and the web till that took it, each instance with its slots. The page below opens on it, <a href="/examples/types/uml-object.html#view=snapshot" target="_self">Order 1042, just placed</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-object.html" title="Object diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-object.html" target="_self">Open full screen<span class="visually-hidden"> (Object)</span></a><a href="/umlimator/examples/types/uml-object.pdf" target="_self">PDF<span class="visually-hidden"> (Object)</span></a><a href="/umlimator/examples/types/uml-object.json" target="_self">Model<span class="visually-hidden"> (Object)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-object.html" title="Object diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-object.html" target="_self">Open full screen<span class="visually-hidden"> (Object)</span></a><a href="/examples/types/uml-object.pdf" target="_self">PDF<span class="visually-hidden"> (Object)</span></a><a href="/examples/types/uml-object.json" target="_self">Model<span class="visually-hidden"> (Object)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -42,7 +42,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-snapshot-down">
-<h3><a href="/umlimator/examples/types/uml-object.html#view=snapshot-down" target="_self">The same order, laid out down</a></h3>
+<h3><a href="/examples/types/uml-object.html#view=snapshot-down" target="_self">The same order, laid out down</a></h3>
 <p>Laid out down (<code>direction</code> <code>down</code>) instead of right: the same instances, slots, links and package box.</p>
 </article>
 </div>

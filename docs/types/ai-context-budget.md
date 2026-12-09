@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Context window &amp; token budget
 
-<p class="ex-lead">Proportional context window token allocation bars with ceiling capacity markers. A 128k context window budget breaking down System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom against the window ceiling. The page below opens on it, <a href="/umlimator/examples/types/ai-context-budget.html#view=context-budget" target="_self">128k context window token allocation</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Proportional context window token allocation bars with ceiling capacity markers. A 128k context window budget breaking down System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom against the window ceiling. The page below opens on it, <a href="/examples/types/ai-context-budget.html#view=context-budget" target="_self">128k context window token allocation</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-context-budget.html" title="Context window &amp; token budget, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-context-budget.html" target="_self">Open full screen<span class="visually-hidden"> (Context token budget)</span></a><a href="/umlimator/examples/types/ai-context-budget.pdf" target="_self">PDF<span class="visually-hidden"> (Context token budget)</span></a><a href="/umlimator/examples/types/ai-context-budget.json" target="_self">Model<span class="visually-hidden"> (Context token budget)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-context-budget.html" title="Context window &amp; token budget, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-context-budget.html" target="_self">Open full screen<span class="visually-hidden"> (Context token budget)</span></a><a href="/examples/types/ai-context-budget.pdf" target="_self">PDF<span class="visually-hidden"> (Context token budget)</span></a><a href="/examples/types/ai-context-budget.json" target="_self">Model<span class="visually-hidden"> (Context token budget)</span></a></div>
 
 ## What it shows {#shows}
 

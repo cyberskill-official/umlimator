@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # IDEF0 functional modeling (ICOM)
 
-<p class="ex-lead">Stepped diagonal A-node Function boxes with strict 4-side Input/Control/Output/Mechanism routing. A CNC machining IDEF0 model stepping diagonally from A1 Machine Housing to A2 Inspect &amp; Certify with left Inputs, top Controls, bottom Mechanisms, and right Outputs. The page below opens on it, <a href="/umlimator/examples/types/proc-idef0.html#view=idef0" target="_self">CNC machining IDEF0 ICOM</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Stepped diagonal A-node Function boxes with strict 4-side Input/Control/Output/Mechanism routing. A CNC machining IDEF0 model stepping diagonally from A1 Machine Housing to A2 Inspect &amp; Certify with left Inputs, top Controls, bottom Mechanisms, and right Outputs. The page below opens on it, <a href="/examples/types/proc-idef0.html#view=idef0" target="_self">CNC machining IDEF0 ICOM</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-idef0.html" title="IDEF0 functional modeling (ICOM), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-idef0.html" target="_self">Open full screen<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/umlimator/examples/types/proc-idef0.pdf" target="_self">PDF<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/umlimator/examples/types/proc-idef0.json" target="_self">Model<span class="visually-hidden"> (IDEF0 (ICOM))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-idef0.html" title="IDEF0 functional modeling (ICOM), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-idef0.html" target="_self">Open full screen<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/examples/types/proc-idef0.pdf" target="_self">PDF<span class="visually-hidden"> (IDEF0 (ICOM))</span></a><a href="/examples/types/proc-idef0.json" target="_self">Model<span class="visually-hidden"> (IDEF0 (ICOM))</span></a></div>
 
 ## What it shows {#shows}
 

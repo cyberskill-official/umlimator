@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Sequence diagram
 
-<p class="ex-lead">Messages between lifelines, in time order. A bookshop's checkout: the shopper, the storefront, the api, a stock hold it creates and later deletes, the stock, the card gateway and the warehouse, their messages in time order with every frame the type draws. The page below opens on it, <a href="/umlimator/examples/types/uml-sequence.html#view=checkout" target="_self">A bookshop's checkout</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Messages between lifelines, in time order. A bookshop's checkout: the shopper, the storefront, the api, a stock hold it creates and later deletes, the stock, the card gateway and the warehouse, their messages in time order with every frame the type draws. The page below opens on it, <a href="/examples/types/uml-sequence.html#view=checkout" target="_self">A bookshop's checkout</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-sequence.html" title="Sequence diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-sequence.html" target="_self">Open full screen<span class="visually-hidden"> (Sequence)</span></a><a href="/umlimator/examples/types/uml-sequence.pdf" target="_self">PDF<span class="visually-hidden"> (Sequence)</span></a><a href="/umlimator/examples/types/uml-sequence.json" target="_self">Model<span class="visually-hidden"> (Sequence)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-sequence.html" title="Sequence diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-sequence.html" target="_self">Open full screen<span class="visually-hidden"> (Sequence)</span></a><a href="/examples/types/uml-sequence.pdf" target="_self">PDF<span class="visually-hidden"> (Sequence)</span></a><a href="/examples/types/uml-sequence.json" target="_self">Model<span class="visually-hidden"> (Sequence)</span></a></div>
 
 ## What it shows {#shows}
 

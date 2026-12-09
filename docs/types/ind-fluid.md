@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Hydraulic &amp; pneumatic circuit
 
-<p class="ex-lead">ISO 1219 hydraulic and pneumatic circuits with spool valves, cylinders, pumps, and relief valves. An ISO 1219 hydraulic clamp circuit with reservoir, 160-bar pump, relief valve, 4/2 solenoid spool valve, and cylinder actuator. The page below opens on it, <a href="/umlimator/examples/types/ind-fluid.html#view=fluid" target="_self">ISO 1219 hydraulic clamp</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">ISO 1219 hydraulic and pneumatic circuits with spool valves, cylinders, pumps, and relief valves. An ISO 1219 hydraulic clamp circuit with reservoir, 160-bar pump, relief valve, 4/2 solenoid spool valve, and cylinder actuator. The page below opens on it, <a href="/examples/types/ind-fluid.html#view=fluid" target="_self">ISO 1219 hydraulic clamp</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ind-fluid.html" title="Hydraulic &amp; pneumatic circuit, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ind-fluid.html" target="_self">Open full screen<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/umlimator/examples/types/ind-fluid.pdf" target="_self">PDF<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/umlimator/examples/types/ind-fluid.json" target="_self">Model<span class="visually-hidden"> (Fluid power circuit)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ind-fluid.html" title="Hydraulic &amp; pneumatic circuit, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ind-fluid.html" target="_self">Open full screen<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/examples/types/ind-fluid.pdf" target="_self">PDF<span class="visually-hidden"> (Fluid power circuit)</span></a><a href="/examples/types/ind-fluid.json" target="_self">Model<span class="visually-hidden"> (Fluid power circuit)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Hierarchical Radial Sunburst
 
-<p class="ex-lead">Hierarchical radial sunburst ring charts. Annual recurring revenue partitioned radially by region and customer segment from core to outer rings. The page below opens on it, <a href="/umlimator/examples/types/chart-sunburst.html#view=sunburst" target="_self">ARR by region and segment</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hierarchical radial sunburst ring charts. Annual recurring revenue partitioned radially by region and customer segment from core to outer rings. The page below opens on it, <a href="/examples/types/chart-sunburst.html#view=sunburst" target="_self">ARR by region and segment</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-sunburst.html" title="Hierarchical Radial Sunburst, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-sunburst.html" target="_self">Open full screen<span class="visually-hidden"> (Sunburst)</span></a><a href="/umlimator/examples/types/chart-sunburst.pdf" target="_self">PDF<span class="visually-hidden"> (Sunburst)</span></a><a href="/umlimator/examples/types/chart-sunburst.json" target="_self">Model<span class="visually-hidden"> (Sunburst)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-sunburst.html" title="Hierarchical Radial Sunburst, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-sunburst.html" target="_self">Open full screen<span class="visually-hidden"> (Sunburst)</span></a><a href="/examples/types/chart-sunburst.pdf" target="_self">PDF<span class="visually-hidden"> (Sunburst)</span></a><a href="/examples/types/chart-sunburst.json" target="_self">Model<span class="visually-hidden"> (Sunburst)</span></a></div>
 
 ## What it shows {#shows}
 

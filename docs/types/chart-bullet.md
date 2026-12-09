@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Stephen Few Bullet KPI Gauge
 
-<p class="ex-lead">Stephen Few bullet KPI gauges with qualitative bands. Executive Q4 KPI scorecard benchmarking actual performance against targets and qualitative Poor/Satisfactory/Good bands. The page below opens on it, <a href="/umlimator/examples/types/chart-bullet.html#view=bullet" target="_self">Executive KPI scorecard</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Stephen Few bullet KPI gauges with qualitative bands. Executive Q4 KPI scorecard benchmarking actual performance against targets and qualitative Poor/Satisfactory/Good bands. The page below opens on it, <a href="/examples/types/chart-bullet.html#view=bullet" target="_self">Executive KPI scorecard</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-bullet.html" title="Stephen Few Bullet KPI Gauge, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-bullet.html" target="_self">Open full screen<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/umlimator/examples/types/chart-bullet.pdf" target="_self">PDF<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/umlimator/examples/types/chart-bullet.json" target="_self">Model<span class="visually-hidden"> (Bullet gauge)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-bullet.html" title="Stephen Few Bullet KPI Gauge, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-bullet.html" target="_self">Open full screen<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/examples/types/chart-bullet.pdf" target="_self">PDF<span class="visually-hidden"> (Bullet gauge)</span></a><a href="/examples/types/chart-bullet.json" target="_self">Model<span class="visually-hidden"> (Bullet gauge)</span></a></div>
 
 ## What it shows {#shows}
 

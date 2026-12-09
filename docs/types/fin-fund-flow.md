@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Payment clearing &amp; fund flow
 
-<p class="ex-lead">Payment clearing and settlement flows across payers, PSPs, escrow ledgers and clearing houses. A card and instant ACH clearing flow tracing $250 USD from Buyer Account through Payment Gateway, Custody Escrow and FedNow Clearing to Merchant Settlement and a 2.8% Platform Fee Ledger. The page below opens on it, <a href="/umlimator/examples/types/fin-fund-flow.html#view=fund-flow" target="_self">Card &amp; instant ACH payment clearing</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Payment clearing and settlement flows across payers, PSPs, escrow ledgers and clearing houses. A card and instant ACH clearing flow tracing $250 USD from Buyer Account through Payment Gateway, Custody Escrow and FedNow Clearing to Merchant Settlement and a 2.8% Platform Fee Ledger. The page below opens on it, <a href="/examples/types/fin-fund-flow.html#view=fund-flow" target="_self">Card &amp; instant ACH payment clearing</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/fin-fund-flow.html" title="Payment clearing &amp; fund flow, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/fin-fund-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Fund flow)</span></a><a href="/umlimator/examples/types/fin-fund-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Fund flow)</span></a><a href="/umlimator/examples/types/fin-fund-flow.json" target="_self">Model<span class="visually-hidden"> (Fund flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/fin-fund-flow.html" title="Payment clearing &amp; fund flow, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/fin-fund-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Fund flow)</span></a><a href="/examples/types/fin-fund-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Fund flow)</span></a><a href="/examples/types/fin-fund-flow.json" target="_self">Model<span class="visually-hidden"> (Fund flow)</span></a></div>
 
 ## What it shows {#shows}
 

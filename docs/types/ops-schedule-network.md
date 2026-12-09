@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # PERT / CPM schedule network
 
-<p class="ex-lead">PERT/CPM activity networks with three-point estimates and slack. A launch PERT/CPM network computing expected durations from optimistic, most-likely and pessimistic estimates across parallel paths. The page below opens on it, <a href="/umlimator/examples/types/ops-schedule-network.html#view=pert" target="_self">Launch PERT network</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">PERT/CPM activity networks with three-point estimates and slack. A launch PERT/CPM network computing expected durations from optimistic, most-likely and pessimistic estimates across parallel paths. The page below opens on it, <a href="/examples/types/ops-schedule-network.html#view=pert" target="_self">Launch PERT network</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-schedule-network.html" title="PERT / CPM schedule network, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-schedule-network.html" target="_self">Open full screen<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.pdf" target="_self">PDF<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/umlimator/examples/types/ops-schedule-network.json" target="_self">Model<span class="visually-hidden"> (PERT / CPM)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-schedule-network.html" title="PERT / CPM schedule network, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-schedule-network.html" target="_self">Open full screen<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/examples/types/ops-schedule-network.pdf" target="_self">PDF<span class="visually-hidden"> (PERT / CPM)</span></a><a href="/examples/types/ops-schedule-network.json" target="_self">Model<span class="visually-hidden"> (PERT / CPM)</span></a></div>
 
 ## What it shows {#shows}
 

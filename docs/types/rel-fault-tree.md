@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Fault tree analysis (FTA)
 
-<p class="ex-lead">IEC 61025 fault tree analysis with boolean gates and basic/house events. An IEC 61025 fault tree tracing Loss of Braking Power through AND and OR gates to circular basic events, diamond undeveloped events and a house external event. The page below opens on it, <a href="/umlimator/examples/types/rel-fault-tree.html#view=fault-tree" target="_self">Fault tree analysis (FTA)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">IEC 61025 fault tree analysis with boolean gates and basic/house events. An IEC 61025 fault tree tracing Loss of Braking Power through AND and OR gates to circular basic events, diamond undeveloped events and a house external event. The page below opens on it, <a href="/examples/types/rel-fault-tree.html#view=fault-tree" target="_self">Fault tree analysis (FTA)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/rel-fault-tree.html" title="Fault tree analysis (FTA), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/rel-fault-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/umlimator/examples/types/rel-fault-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/umlimator/examples/types/rel-fault-tree.json" target="_self">Model<span class="visually-hidden"> (Fault tree (FTA))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/rel-fault-tree.html" title="Fault tree analysis (FTA), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/rel-fault-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/examples/types/rel-fault-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Fault tree (FTA))</span></a><a href="/examples/types/rel-fault-tree.json" target="_self">Model<span class="visually-hidden"> (Fault tree (FTA))</span></a></div>
 
 ## What it shows {#shows}
 

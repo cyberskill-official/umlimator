@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Axonometric isometric stack
 
-<p class="ex-lead">Isometric / axonometric multi-tier architecture stacks. A three-tier isometric platform stack from Edge Ingress down through Service Mesh to Storage Tier. The page below opens on it, <a href="/umlimator/examples/types/sci-axonometric.html#view=axonometric" target="_self">Isometric platform stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Isometric / axonometric multi-tier architecture stacks. A three-tier isometric platform stack from Edge Ingress down through Service Mesh to Storage Tier. The page below opens on it, <a href="/examples/types/sci-axonometric.html#view=axonometric" target="_self">Isometric platform stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-axonometric.html" title="Axonometric isometric stack, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-axonometric.html" target="_self">Open full screen<span class="visually-hidden"> (Axonometric stack)</span></a><a href="/umlimator/examples/types/sci-axonometric.pdf" target="_self">PDF<span class="visually-hidden"> (Axonometric stack)</span></a><a href="/umlimator/examples/types/sci-axonometric.json" target="_self">Model<span class="visually-hidden"> (Axonometric stack)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-axonometric.html" title="Axonometric isometric stack, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-axonometric.html" target="_self">Open full screen<span class="visually-hidden"> (Axonometric stack)</span></a><a href="/examples/types/sci-axonometric.pdf" target="_self">PDF<span class="visually-hidden"> (Axonometric stack)</span></a><a href="/examples/types/sci-axonometric.json" target="_self">Model<span class="visually-hidden"> (Axonometric stack)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Boxplot &amp; Violin Distribution
 
-<p class="ex-lead">Box-and-whisker and violin KDE distribution plots. Service latency distributions across Auth API, Search, Checkout and Edge Cache with IQR boxes, whiskers, medians and outliers. The page below opens on it, <a href="/umlimator/examples/types/chart-boxplot.html#view=boxplot" target="_self">API latency (ms)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Box-and-whisker and violin KDE distribution plots. Service latency distributions across Auth API, Search, Checkout and Edge Cache with IQR boxes, whiskers, medians and outliers. The page below opens on it, <a href="/examples/types/chart-boxplot.html#view=boxplot" target="_self">API latency (ms)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-boxplot.html" title="Boxplot &amp; Violin Distribution, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-boxplot.html" target="_self">Open full screen<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/umlimator/examples/types/chart-boxplot.pdf" target="_self">PDF<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/umlimator/examples/types/chart-boxplot.json" target="_self">Model<span class="visually-hidden"> (Boxplot &amp; violin)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-boxplot.html" title="Boxplot &amp; Violin Distribution, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-boxplot.html" target="_self">Open full screen<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/examples/types/chart-boxplot.pdf" target="_self">PDF<span class="visually-hidden"> (Boxplot &amp; violin)</span></a><a href="/examples/types/chart-boxplot.json" target="_self">Model<span class="visually-hidden"> (Boxplot &amp; violin)</span></a></div>
 
 ## What it shows {#shows}
 

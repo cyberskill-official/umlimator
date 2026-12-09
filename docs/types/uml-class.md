@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Class diagram
 
-<p class="ex-lead">Classes, their attributes and operations, and how they relate. A bookshop's sales domain: who orders, what an order holds, how it is paid for, and the shared types the classes use, in one class diagram. The page below opens on it, <a href="/umlimator/examples/types/uml-class.html#view=sales" target="_self">A bookshop's sales domain</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Classes, their attributes and operations, and how they relate. A bookshop's sales domain: who orders, what an order holds, how it is paid for, and the shared types the classes use, in one class diagram. The page below opens on it, <a href="/examples/types/uml-class.html#view=sales" target="_self">A bookshop's sales domain</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-class.html" title="Class diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-class.html" target="_self">Open full screen<span class="visually-hidden"> (Class)</span></a><a href="/umlimator/examples/types/uml-class.pdf" target="_self">PDF<span class="visually-hidden"> (Class)</span></a><a href="/umlimator/examples/types/uml-class.json" target="_self">Model<span class="visually-hidden"> (Class)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-class.html" title="Class diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-class.html" target="_self">Open full screen<span class="visually-hidden"> (Class)</span></a><a href="/examples/types/uml-class.pdf" target="_self">PDF<span class="visually-hidden"> (Class)</span></a><a href="/examples/types/uml-class.json" target="_self">Model<span class="visually-hidden"> (Class)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -49,7 +49,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-sales-right">
-<h3><a href="/umlimator/examples/types/uml-class.html#view=sales-right" target="_self">The same domain, laid out right</a></h3>
+<h3><a href="/examples/types/uml-class.html#view=sales-right" target="_self">The same domain, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down: the same classes, lines and presentation options; the main view runs <code>down</code>, so that generalizations put the general class above.</p>
 </article>
 </div>

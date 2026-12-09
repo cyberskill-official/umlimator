@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Distributed consensus (Raft / Paxos)
 
-<p class="ex-lead">Raft / Paxos leader, followers, term badges and replicated commit log strips. A 3-node Raft quorum in Term 3 replicating client writes from Leader raft-node-1 to Followers with commit index bars. The page below opens on it, <a href="/umlimator/examples/types/dist-consensus.html#view=raft-cluster" target="_self">Raft log replication (Term 3)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Raft / Paxos leader, followers, term badges and replicated commit log strips. A 3-node Raft quorum in Term 3 replicating client writes from Leader raft-node-1 to Followers with commit index bars. The page below opens on it, <a href="/examples/types/dist-consensus.html#view=raft-cluster" target="_self">Raft log replication (Term 3)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/dist-consensus.html" title="Distributed consensus (Raft / Paxos), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/dist-consensus.html" target="_self">Open full screen<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/umlimator/examples/types/dist-consensus.pdf" target="_self">PDF<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/umlimator/examples/types/dist-consensus.json" target="_self">Model<span class="visually-hidden"> (Distributed consensus)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/dist-consensus.html" title="Distributed consensus (Raft / Paxos), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/dist-consensus.html" target="_self">Open full screen<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/examples/types/dist-consensus.pdf" target="_self">PDF<span class="visually-hidden"> (Distributed consensus)</span></a><a href="/examples/types/dist-consensus.json" target="_self">Model<span class="visually-hidden"> (Distributed consensus)</span></a></div>
 
 ## What it shows {#shows}
 

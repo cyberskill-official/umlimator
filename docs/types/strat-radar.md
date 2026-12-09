@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Radar / spider chart
 
-<p class="ex-lead">Multi-axis spider / radar comparison charts. Comparing Current vs Target platform scores across four architecture quality axes. The page below opens on it, <a href="/umlimator/examples/types/strat-radar.html#view=radar" target="_self">Platform quality radar</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Multi-axis spider / radar comparison charts. Comparing Current vs Target platform scores across four architecture quality axes. The page below opens on it, <a href="/examples/types/strat-radar.html#view=radar" target="_self">Platform quality radar</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-radar.html" title="Radar / spider chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-radar.html" target="_self">Open full screen<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.pdf" target="_self">PDF<span class="visually-hidden"> (Radar chart)</span></a><a href="/umlimator/examples/types/strat-radar.json" target="_self">Model<span class="visually-hidden"> (Radar chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-radar.html" title="Radar / spider chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-radar.html" target="_self">Open full screen<span class="visually-hidden"> (Radar chart)</span></a><a href="/examples/types/strat-radar.pdf" target="_self">PDF<span class="visually-hidden"> (Radar chart)</span></a><a href="/examples/types/strat-radar.json" target="_self">Model<span class="visually-hidden"> (Radar chart)</span></a></div>
 
 ## What it shows {#shows}
 

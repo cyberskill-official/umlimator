@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # OHLC candlestick chart
 
-<p class="ex-lead">Financial OHLC candlestick chart with high/low wicks, bull/bear bodies, volume bars, and moving average. A six-session market OHLC candlestick chart showing bullish and bearish bodies, high-low wicks, volume bars, and a 3-period moving average. The page below opens on it, <a href="/umlimator/examples/types/chart-candlestick.html#view=candlestick" target="_self">Market OHLC price action</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Financial OHLC candlestick chart with high/low wicks, bull/bear bodies, volume bars, and moving average. A six-session market OHLC candlestick chart showing bullish and bearish bodies, high-low wicks, volume bars, and a 3-period moving average. The page below opens on it, <a href="/examples/types/chart-candlestick.html#view=candlestick" target="_self">Market OHLC price action</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-candlestick.html" title="OHLC candlestick chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-candlestick.html" target="_self">Open full screen<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/umlimator/examples/types/chart-candlestick.pdf" target="_self">PDF<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/umlimator/examples/types/chart-candlestick.json" target="_self">Model<span class="visually-hidden"> (Candlestick chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-candlestick.html" title="OHLC candlestick chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-candlestick.html" target="_self">Open full screen<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/examples/types/chart-candlestick.pdf" target="_self">PDF<span class="visually-hidden"> (Candlestick chart)</span></a><a href="/examples/types/chart-candlestick.json" target="_self">Model<span class="visually-hidden"> (Candlestick chart)</span></a></div>
 
 ## What it shows {#shows}
 

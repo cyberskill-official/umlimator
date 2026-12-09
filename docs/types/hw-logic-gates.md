@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Digital logic circuit
 
-<p class="ex-lead">IEEE/ANSI logic gate schematics with flip-flop clock triangles and logic level indicators. A gated D flip-flop circuit combining Input pins, AND/NOT/OR ANSI gates, and a D flip-flop register. The page below opens on it, <a href="/umlimator/examples/types/hw-logic-gates.html#view=logic-gates" target="_self">Gated D flip-flop circuit</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">IEEE/ANSI logic gate schematics with flip-flop clock triangles and logic level indicators. A gated D flip-flop circuit combining Input pins, AND/NOT/OR ANSI gates, and a D flip-flop register. The page below opens on it, <a href="/examples/types/hw-logic-gates.html#view=logic-gates" target="_self">Gated D flip-flop circuit</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/hw-logic-gates.html" title="Digital logic circuit, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/hw-logic-gates.html" target="_self">Open full screen<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/umlimator/examples/types/hw-logic-gates.pdf" target="_self">PDF<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/umlimator/examples/types/hw-logic-gates.json" target="_self">Model<span class="visually-hidden"> (Digital logic circuit)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/hw-logic-gates.html" title="Digital logic circuit, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/hw-logic-gates.html" target="_self">Open full screen<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/examples/types/hw-logic-gates.pdf" target="_self">PDF<span class="visually-hidden"> (Digital logic circuit)</span></a><a href="/examples/types/hw-logic-gates.json" target="_self">Model<span class="visually-hidden"> (Digital logic circuit)</span></a></div>
 
 ## What it shows {#shows}
 

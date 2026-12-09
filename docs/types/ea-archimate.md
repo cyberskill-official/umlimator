@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # ArchiMate 3.2 diagram
 
-<p class="ex-lead">Strategy, business, application and technology layers in ArchiMate 3.2. A bookshop platform across ArchiMate layers: a driver and goal, a business actor and process, an application component and data object, and the technology node hosting them. The page below opens on it, <a href="/umlimator/examples/types/ea-archimate.html#view=archimate" target="_self">ArchiMate 3.2 view</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Strategy, business, application and technology layers in ArchiMate 3.2. A bookshop platform across ArchiMate layers: a driver and goal, a business actor and process, an application component and data object, and the technology node hosting them. The page below opens on it, <a href="/examples/types/ea-archimate.html#view=archimate" target="_self">ArchiMate 3.2 view</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-archimate.html" title="ArchiMate 3.2 diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-archimate.html" target="_self">Open full screen<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.pdf" target="_self">PDF<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/umlimator/examples/types/ea-archimate.json" target="_self">Model<span class="visually-hidden"> (ArchiMate 3.2)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-archimate.html" title="ArchiMate 3.2 diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-archimate.html" target="_self">Open full screen<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/examples/types/ea-archimate.pdf" target="_self">PDF<span class="visually-hidden"> (ArchiMate 3.2)</span></a><a href="/examples/types/ea-archimate.json" target="_self">Model<span class="visually-hidden"> (ArchiMate 3.2)</span></a></div>
 
 ## What it shows {#shows}
 

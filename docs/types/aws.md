@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # AWS diagram
 
-<p class="ex-lead">Accounts, regions, VPCs, subnets and the services in them. The bookshop on AWS: shoppers reach DNS and a CDN, which serves the storefront files and passes the api to a load balancer in a VPC across two availability zones, with the database, the order queue and its workers, logs and a separate log archive account. The page below opens on it, <a href="/umlimator/examples/types/aws.html#view=on-aws" target="_self">The bookshop on AWS</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Accounts, regions, VPCs, subnets and the services in them. The bookshop on AWS: shoppers reach DNS and a CDN, which serves the storefront files and passes the api to a load balancer in a VPC across two availability zones, with the database, the order queue and its workers, logs and a separate log archive account. The page below opens on it, <a href="/examples/types/aws.html#view=on-aws" target="_self">The bookshop on AWS</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/aws.html" title="AWS diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/aws.html" target="_self">Open full screen<span class="visually-hidden"> (AWS)</span></a><a href="/umlimator/examples/types/aws.pdf" target="_self">PDF<span class="visually-hidden"> (AWS)</span></a><a href="/umlimator/examples/types/aws.json" target="_self">Model<span class="visually-hidden"> (AWS)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/aws.html" title="AWS diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/aws.html" target="_self">Open full screen<span class="visually-hidden"> (AWS)</span></a><a href="/examples/types/aws.pdf" target="_self">PDF<span class="visually-hidden"> (AWS)</span></a><a href="/examples/types/aws.json" target="_self">Model<span class="visually-hidden"> (AWS)</span></a></div>
 
 ## What it shows {#shows}
 

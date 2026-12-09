@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Attack tree (AND / OR threat decomposition)
 
-<p class="ex-lead">AND/OR threat decomposition trees with exploit leaves and countermeasures. An adversary attack tree decomposing Customer PII exfiltration across OR and AND gates, exploit steps with likelihood and cost tags, and a mitigating countermeasure. The page below opens on it, <a href="/umlimator/examples/types/sec-attack-tree.html#view=attack-tree" target="_self">Attack tree (AND / OR threat decomposition)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">AND/OR threat decomposition trees with exploit leaves and countermeasures. An adversary attack tree decomposing Customer PII exfiltration across OR and AND gates, exploit steps with likelihood and cost tags, and a mitigating countermeasure. The page below opens on it, <a href="/examples/types/sec-attack-tree.html#view=attack-tree" target="_self">Attack tree (AND / OR threat decomposition)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-attack-tree.html" title="Attack tree (AND / OR threat decomposition), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-attack-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Attack tree)</span></a><a href="/umlimator/examples/types/sec-attack-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Attack tree)</span></a><a href="/umlimator/examples/types/sec-attack-tree.json" target="_self">Model<span class="visually-hidden"> (Attack tree)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-attack-tree.html" title="Attack tree (AND / OR threat decomposition), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-attack-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Attack tree)</span></a><a href="/examples/types/sec-attack-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Attack tree)</span></a><a href="/examples/types/sec-attack-tree.json" target="_self">Model<span class="visually-hidden"> (Attack tree)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Cumulative waterfall chart
 
-<p class="ex-lead">Cumulative bridge and waterfall charts. Annual recurring revenue bridge from starting ARR through expansion and churn to ending total. The page below opens on it, <a href="/umlimator/examples/types/chart-waterfall.html#view=waterfall" target="_self">ARR bridge</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Cumulative bridge and waterfall charts. Annual recurring revenue bridge from starting ARR through expansion and churn to ending total. The page below opens on it, <a href="/examples/types/chart-waterfall.html#view=waterfall" target="_self">ARR bridge</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-waterfall.html" title="Cumulative waterfall chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-waterfall.html" target="_self">Open full screen<span class="visually-hidden"> (Waterfall)</span></a><a href="/umlimator/examples/types/chart-waterfall.pdf" target="_self">PDF<span class="visually-hidden"> (Waterfall)</span></a><a href="/umlimator/examples/types/chart-waterfall.json" target="_self">Model<span class="visually-hidden"> (Waterfall)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-waterfall.html" title="Cumulative waterfall chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-waterfall.html" target="_self">Open full screen<span class="visually-hidden"> (Waterfall)</span></a><a href="/examples/types/chart-waterfall.pdf" target="_self">PDF<span class="visually-hidden"> (Waterfall)</span></a><a href="/examples/types/chart-waterfall.json" target="_self">Model<span class="visually-hidden"> (Waterfall)</span></a></div>
 
 ## What it shows {#shows}
 

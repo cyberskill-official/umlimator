@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Auth / OAuth2 / OIDC protocol flow
 
-<p class="ex-lead">OAuth2, OIDC and SAML authentication sequence flows with PKCE and token grants. An OIDC authorization code flow with PKCE across Browser, Web SPA, OIDC Provider and Orders API lifelines showing redirects, token exchange and bearer JWT access. The page below opens on it, <a href="/umlimator/examples/types/sec-auth-flow.html#view=auth-flow" target="_self">Auth / OAuth2 / OIDC protocol flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">OAuth2, OIDC and SAML authentication sequence flows with PKCE and token grants. An OIDC authorization code flow with PKCE across Browser, Web SPA, OIDC Provider and Orders API lifelines showing redirects, token exchange and bearer JWT access. The page below opens on it, <a href="/examples/types/sec-auth-flow.html#view=auth-flow" target="_self">Auth / OAuth2 / OIDC protocol flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-auth-flow.html" title="Auth / OAuth2 / OIDC protocol flow, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-auth-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/umlimator/examples/types/sec-auth-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/umlimator/examples/types/sec-auth-flow.json" target="_self">Model<span class="visually-hidden"> (Auth protocol flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-auth-flow.html" title="Auth / OAuth2 / OIDC protocol flow, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-auth-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/examples/types/sec-auth-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Auth protocol flow)</span></a><a href="/examples/types/sec-auth-flow.json" target="_self">Model<span class="visually-hidden"> (Auth protocol flow)</span></a></div>
 
 ## What it shows {#shows}
 

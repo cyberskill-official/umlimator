@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # KPI / Metric Driver Tree
 
-<p class="ex-lead">Arithmetic KPI and metric decomposition trees with baseline and target deltas. A Net Revenue Retention driver tree decomposing Net ARR through arithmetic operator junctions into New Logo ARR, Expansion ARR and operational leaf levers. The page below opens on it, <a href="/umlimator/examples/types/strat-driver-tree.html#view=driver-tree" target="_self">ARR KPI Driver Tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Arithmetic KPI and metric decomposition trees with baseline and target deltas. A Net Revenue Retention driver tree decomposing Net ARR through arithmetic operator junctions into New Logo ARR, Expansion ARR and operational leaf levers. The page below opens on it, <a href="/examples/types/strat-driver-tree.html#view=driver-tree" target="_self">ARR KPI Driver Tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-driver-tree.html" title="KPI / Metric Driver Tree, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-driver-tree.html" target="_self">Open full screen<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/umlimator/examples/types/strat-driver-tree.pdf" target="_self">PDF<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/umlimator/examples/types/strat-driver-tree.json" target="_self">Model<span class="visually-hidden"> (KPI driver tree)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-driver-tree.html" title="KPI / Metric Driver Tree, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-driver-tree.html" target="_self">Open full screen<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/examples/types/strat-driver-tree.pdf" target="_self">PDF<span class="visually-hidden"> (KPI driver tree)</span></a><a href="/examples/types/strat-driver-tree.json" target="_self">Model<span class="visually-hidden"> (KPI driver tree)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 KerML &amp; traceability
 
-<p class="ex-lead">SysML v2 KerML part definitions, requirements, specialization (:&gt;) and verification. A SysML v2 model of an e-bike braking system with RequirementDef, PartDef, PartUsage, VerificationCase and KerML snippets. The page below opens on it, <a href="/umlimator/examples/types/sysml-v2.html#view=sysmlv2" target="_self">SysML v2 traceability</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">SysML v2 KerML part definitions, requirements, specialization (:&gt;) and verification. A SysML v2 model of an e-bike braking system with RequirementDef, PartDef, PartUsage, VerificationCase and KerML snippets. The page below opens on it, <a href="/examples/types/sysml-v2.html#view=sysmlv2" target="_self">SysML v2 traceability</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml-v2.html" title="SysML v2 KerML &amp; traceability, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml-v2.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2)</span></a><a href="/umlimator/examples/types/sysml-v2.json" target="_self">Model<span class="visually-hidden"> (SysML v2)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml-v2.html" title="SysML v2 KerML &amp; traceability, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml-v2.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2)</span></a><a href="/examples/types/sysml-v2.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2)</span></a><a href="/examples/types/sysml-v2.json" target="_self">Model<span class="visually-hidden"> (SysML v2)</span></a></div>
 
 ## What it shows {#shows}
 

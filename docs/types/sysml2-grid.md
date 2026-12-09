@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 grid / matrix view
 
-<p class="ex-lead">Row-by-column traceability matrix displaying satisfy, verify and allocate relationship glyphs. A powertrain traceability matrix mapping Stopping Distance, Thermal Ceiling and Regen Torque against BrakeController, CoolingLoop and TrackHILTest. The page below opens on it, <a href="/umlimator/examples/types/sysml2-grid.html#view=grid" target="_self">Powertrain Traceability Matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Row-by-column traceability matrix displaying satisfy, verify and allocate relationship glyphs. A powertrain traceability matrix mapping Stopping Distance, Thermal Ceiling and Regen Torque against BrakeController, CoolingLoop and TrackHILTest. The page below opens on it, <a href="/examples/types/sysml2-grid.html#view=grid" target="_self">Powertrain Traceability Matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-grid.html" title="SysML v2 grid / matrix view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-grid.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/umlimator/examples/types/sysml2-grid.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/umlimator/examples/types/sysml2-grid.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-grid.html" title="SysML v2 grid / matrix view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-grid.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/examples/types/sysml2-grid.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a><a href="/examples/types/sysml2-grid.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Grid / Matrix View)</span></a></div>
 
 ## What it shows {#shows}
 

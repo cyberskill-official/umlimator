@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # 2D intensity heatmap
 
-<p class="ex-lead">2D matrix intensity heatmaps. Regional service latency across US and EU clusters for API and DB tiers. The page below opens on it, <a href="/umlimator/examples/types/chart-heatmap.html#view=heatmap" target="_self">Latency heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">2D matrix intensity heatmaps. Regional service latency across US and EU clusters for API and DB tiers. The page below opens on it, <a href="/examples/types/chart-heatmap.html#view=heatmap" target="_self">Latency heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-heatmap.html" title="2D intensity heatmap, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-heatmap.html" target="_self">Open full screen<span class="visually-hidden"> (Heatmap)</span></a><a href="/umlimator/examples/types/chart-heatmap.pdf" target="_self">PDF<span class="visually-hidden"> (Heatmap)</span></a><a href="/umlimator/examples/types/chart-heatmap.json" target="_self">Model<span class="visually-hidden"> (Heatmap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-heatmap.html" title="2D intensity heatmap, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-heatmap.html" target="_self">Open full screen<span class="visually-hidden"> (Heatmap)</span></a><a href="/examples/types/chart-heatmap.pdf" target="_self">PDF<span class="visually-hidden"> (Heatmap)</span></a><a href="/examples/types/chart-heatmap.json" target="_self">Model<span class="visually-hidden"> (Heatmap)</span></a></div>
 
 ## What it shows {#shows}
 

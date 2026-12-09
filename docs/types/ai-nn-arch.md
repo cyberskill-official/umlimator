@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Neural network architecture
 
-<p class="ex-lead">Neural network and transformer architectures with 3D tensor slabs, attention heads and residual skips. A transformer decoder block tracing Token IDs through Token + RoPE Embed, Grouped-Query Attention (32 heads), SwiGLU FFN, RMSNorm and a residual skip connection to LM Logits Head. The page below opens on it, <a href="/umlimator/examples/types/ai-nn-arch.html#view=nn-arch" target="_self">Transformer decoder block forward pass</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Neural network and transformer architectures with 3D tensor slabs, attention heads and residual skips. A transformer decoder block tracing Token IDs through Token + RoPE Embed, Grouped-Query Attention (32 heads), SwiGLU FFN, RMSNorm and a residual skip connection to LM Logits Head. The page below opens on it, <a href="/examples/types/ai-nn-arch.html#view=nn-arch" target="_self">Transformer decoder block forward pass</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-nn-arch.html" title="Neural network architecture, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-nn-arch.html" target="_self">Open full screen<span class="visually-hidden"> (Neural architecture)</span></a><a href="/umlimator/examples/types/ai-nn-arch.pdf" target="_self">PDF<span class="visually-hidden"> (Neural architecture)</span></a><a href="/umlimator/examples/types/ai-nn-arch.json" target="_self">Model<span class="visually-hidden"> (Neural architecture)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-nn-arch.html" title="Neural network architecture, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-nn-arch.html" target="_self">Open full screen<span class="visually-hidden"> (Neural architecture)</span></a><a href="/examples/types/ai-nn-arch.pdf" target="_self">PDF<span class="visually-hidden"> (Neural architecture)</span></a><a href="/examples/types/ai-nn-arch.json" target="_self">Model<span class="visually-hidden"> (Neural architecture)</span></a></div>
 
 ## What it shows {#shows}
 

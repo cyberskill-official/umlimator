@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # LLM evaluation benchmark matrix
 
-<p class="ex-lead">Models by benchmarks evaluation matrices with confidence whiskers and top-score markers. A frontier LLM benchmark matrix comparing Model Alpha and Model Beta across SWE-bench, GPQA Diamond and MATH-500 with 95% confidence whiskers and best-in-column stars. The page below opens on it, <a href="/umlimator/examples/types/ai-eval-chart.html#view=eval-chart" target="_self">Frontier LLM benchmark evaluation matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Models by benchmarks evaluation matrices with confidence whiskers and top-score markers. A frontier LLM benchmark matrix comparing Model Alpha and Model Beta across SWE-bench, GPQA Diamond and MATH-500 with 95% confidence whiskers and best-in-column stars. The page below opens on it, <a href="/examples/types/ai-eval-chart.html#view=eval-chart" target="_self">Frontier LLM benchmark evaluation matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-eval-chart.html" title="LLM evaluation benchmark matrix, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-eval-chart.html" target="_self">Open full screen<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/umlimator/examples/types/ai-eval-chart.pdf" target="_self">PDF<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/umlimator/examples/types/ai-eval-chart.json" target="_self">Model<span class="visually-hidden"> (LLM eval matrix)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-eval-chart.html" title="LLM evaluation benchmark matrix, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-eval-chart.html" target="_self">Open full screen<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/examples/types/ai-eval-chart.pdf" target="_self">PDF<span class="visually-hidden"> (LLM eval matrix)</span></a><a href="/examples/types/ai-eval-chart.json" target="_self">Model<span class="visually-hidden"> (LLM eval matrix)</span></a></div>
 
 ## What it shows {#shows}
 

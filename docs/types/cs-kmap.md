@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Karnaugh map (K-map)
 
-<p class="ex-lead">Gray-coded 2/3/4-variable Karnaugh map grids with dashed prime implicant loops. A 3-variable Gray-coded truth table highlighting minterms 1, 3, 5, 7 and prime implicant loop F = C. The page below opens on it, <a href="/umlimator/examples/types/cs-kmap.html#view=kmap" target="_self">3-var Gray-coded K-map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Gray-coded 2/3/4-variable Karnaugh map grids with dashed prime implicant loops. A 3-variable Gray-coded truth table highlighting minterms 1, 3, 5, 7 and prime implicant loop F = C. The page below opens on it, <a href="/examples/types/cs-kmap.html#view=kmap" target="_self">3-var Gray-coded K-map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cs-kmap.html" title="Karnaugh map (K-map), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cs-kmap.html" target="_self">Open full screen<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/umlimator/examples/types/cs-kmap.pdf" target="_self">PDF<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/umlimator/examples/types/cs-kmap.json" target="_self">Model<span class="visually-hidden"> (Karnaugh map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cs-kmap.html" title="Karnaugh map (K-map), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cs-kmap.html" target="_self">Open full screen<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/examples/types/cs-kmap.pdf" target="_self">PDF<span class="visually-hidden"> (Karnaugh map)</span></a><a href="/examples/types/cs-kmap.json" target="_self">Model<span class="visually-hidden"> (Karnaugh map)</span></a></div>
 
 ## What it shows {#shows}
 

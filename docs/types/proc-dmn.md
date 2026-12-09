@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # DMN decision requirements &amp; decision table
 
-<p class="ex-lead">DMN Decision Requirements Diagrams paired with Hit-Policy decision table grids. A loan underwriting DMN model linking Credit Score, Debt-to-Income, Risk Tier Table BKM, and Underwriting Policy to a First-hit (F) Decision Table. The page below opens on it, <a href="/umlimator/examples/types/proc-dmn.html#view=dmn" target="_self">Loan underwriting DRD &amp; table</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">DMN Decision Requirements Diagrams paired with Hit-Policy decision table grids. A loan underwriting DMN model linking Credit Score, Debt-to-Income, Risk Tier Table BKM, and Underwriting Policy to a First-hit (F) Decision Table. The page below opens on it, <a href="/examples/types/proc-dmn.html#view=dmn" target="_self">Loan underwriting DRD &amp; table</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-dmn.html" title="DMN decision requirements &amp; decision table, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-dmn.html" target="_self">Open full screen<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/umlimator/examples/types/proc-dmn.pdf" target="_self">PDF<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/umlimator/examples/types/proc-dmn.json" target="_self">Model<span class="visually-hidden"> (DMN decision &amp; table)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-dmn.html" title="DMN decision requirements &amp; decision table, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-dmn.html" target="_self">Open full screen<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/examples/types/proc-dmn.pdf" target="_self">PDF<span class="visually-hidden"> (DMN decision &amp; table)</span></a><a href="/examples/types/proc-dmn.json" target="_self">Model<span class="visually-hidden"> (DMN decision &amp; table)</span></a></div>
 
 ## What it shows {#shows}
 

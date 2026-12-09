@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Dimensional star &amp; snowflake schema
 
-<p class="ex-lead">Warehouse Fact, Dimension, Outrigger, and Bridge schemas with crow's-foot joins. A retail warehouse star and snowflake schema centering on fact_sales joined to dim_date, dim_customer, dim_product, and normalized dim_category outrigger. The page below opens on it, <a href="/umlimator/examples/types/data-dimensional.html#view=dimensional" target="_self">Retail star &amp; snowflake schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Warehouse Fact, Dimension, Outrigger, and Bridge schemas with crow's-foot joins. A retail warehouse star and snowflake schema centering on fact_sales joined to dim_date, dim_customer, dim_product, and normalized dim_category outrigger. The page below opens on it, <a href="/examples/types/data-dimensional.html#view=dimensional" target="_self">Retail star &amp; snowflake schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-dimensional.html" title="Dimensional star &amp; snowflake schema, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-dimensional.html" target="_self">Open full screen<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/umlimator/examples/types/data-dimensional.pdf" target="_self">PDF<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/umlimator/examples/types/data-dimensional.json" target="_self">Model<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-dimensional.html" title="Dimensional star &amp; snowflake schema, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-dimensional.html" target="_self">Open full screen<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/examples/types/data-dimensional.pdf" target="_self">PDF<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a><a href="/examples/types/data-dimensional.json" target="_self">Model<span class="visually-hidden"> (Dimensional star &amp; snowflake)</span></a></div>
 
 ## What it shows {#shows}
 

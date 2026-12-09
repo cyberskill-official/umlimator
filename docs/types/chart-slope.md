@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Two-Point Slope Graph
 
-<p class="ex-lead">Two-point before-vs-after slope comparison graphs. Authentication method adoption shift from 2025 to 2026 showing upward Passkey/SSO gains and legacy decline. The page below opens on it, <a href="/umlimator/examples/types/chart-slope.html#view=slope" target="_self">Auth method adoption (2025 vs 2026)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Two-point before-vs-after slope comparison graphs. Authentication method adoption shift from 2025 to 2026 showing upward Passkey/SSO gains and legacy decline. The page below opens on it, <a href="/examples/types/chart-slope.html#view=slope" target="_self">Auth method adoption (2025 vs 2026)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-slope.html" title="Two-Point Slope Graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-slope.html" target="_self">Open full screen<span class="visually-hidden"> (Slope graph)</span></a><a href="/umlimator/examples/types/chart-slope.pdf" target="_self">PDF<span class="visually-hidden"> (Slope graph)</span></a><a href="/umlimator/examples/types/chart-slope.json" target="_self">Model<span class="visually-hidden"> (Slope graph)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-slope.html" title="Two-Point Slope Graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-slope.html" target="_self">Open full screen<span class="visually-hidden"> (Slope graph)</span></a><a href="/examples/types/chart-slope.pdf" target="_self">PDF<span class="visually-hidden"> (Slope graph)</span></a><a href="/examples/types/chart-slope.json" target="_self">Model<span class="visually-hidden"> (Slope graph)</span></a></div>
 
 ## What it shows {#shows}
 

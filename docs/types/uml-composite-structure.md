@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Composite structure diagram
 
-<p class="ex-lead">The parts inside a class, their ports and connectors. Inside a bookshop's OrderService: the parts it is built from, the ports it talks through, the connectors that join them, and the publish-subscribe collaboration its parts play roles in, in one composite structure diagram. The page below opens on it, <a href="/umlimator/examples/types/uml-composite-structure.html#view=inside" target="_self">Inside the bookshop's OrderService</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">The parts inside a class, their ports and connectors. Inside a bookshop's OrderService: the parts it is built from, the ports it talks through, the connectors that join them, and the publish-subscribe collaboration its parts play roles in, in one composite structure diagram. The page below opens on it, <a href="/examples/types/uml-composite-structure.html#view=inside" target="_self">Inside the bookshop's OrderService</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-composite-structure.html" title="Composite structure diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-composite-structure.html" target="_self">Open full screen<span class="visually-hidden"> (Composite structure)</span></a><a href="/umlimator/examples/types/uml-composite-structure.pdf" target="_self">PDF<span class="visually-hidden"> (Composite structure)</span></a><a href="/umlimator/examples/types/uml-composite-structure.json" target="_self">Model<span class="visually-hidden"> (Composite structure)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-composite-structure.html" title="Composite structure diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-composite-structure.html" target="_self">Open full screen<span class="visually-hidden"> (Composite structure)</span></a><a href="/examples/types/uml-composite-structure.pdf" target="_self">PDF<span class="visually-hidden"> (Composite structure)</span></a><a href="/examples/types/uml-composite-structure.json" target="_self">Model<span class="visually-hidden"> (Composite structure)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -41,11 +41,11 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-inside-down">
-<h3><a href="/umlimator/examples/types/uml-composite-structure.html#view=inside-down" target="_self">The same structure, laid out down</a></h3>
+<h3><a href="/examples/types/uml-composite-structure.html#view=inside-down" target="_self">The same structure, laid out down</a></h3>
 <p>Laid out down (<code>direction</code> <code>down</code>) instead of right, the payments port on the bottom side: the same parts, ports, connectors and collaboration.</p>
 </article>
 <article class="ex-variant" id="view-events">
-<h3><a href="/umlimator/examples/types/uml-composite-structure.html#view=events" target="_self">PublishSubscribe as the subject</a></h3>
+<h3><a href="/examples/types/uml-composite-structure.html#view=events" target="_self">PublishSubscribe as the subject</a></h3>
 <p>PublishSubscribe as the view's <code>subject</code> instead of OrderService: a collaboration as the subject, its roles drawn as its parts. A view has one subject, so the two cannot share a picture.</p>
 </article>
 </div>

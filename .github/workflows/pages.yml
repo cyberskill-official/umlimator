@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   # The documentation site and every example model's page and pictures are built and published
-  # on GitHub Pages (cyberskill-official.github.io/umlimator).
+  # on GitHub Pages (umlimator.cyberskill.world).
   site:
     runs-on: ubuntu-latest
     outputs:

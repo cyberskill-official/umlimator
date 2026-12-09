@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Pyramid diagram
 
-<p class="ex-lead">Stacked hierarchy and maturity pyramids with percentage tiers. A four-tier reliability engineering hierarchy from foundational Monitoring, SLOs &amp; Telemetry up to Product Innovation. The page below opens on it, <a href="/umlimator/examples/types/strat-pyramid.html#view=pyramid" target="_self">Reliability engineering hierarchy</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Stacked hierarchy and maturity pyramids with percentage tiers. A four-tier reliability engineering hierarchy from foundational Monitoring, SLOs &amp; Telemetry up to Product Innovation. The page below opens on it, <a href="/examples/types/strat-pyramid.html#view=pyramid" target="_self">Reliability engineering hierarchy</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-pyramid.html" title="Pyramid diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-pyramid.html" target="_self">Open full screen<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/umlimator/examples/types/strat-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/umlimator/examples/types/strat-pyramid.json" target="_self">Model<span class="visually-hidden"> (Pyramid diagram)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-pyramid.html" title="Pyramid diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-pyramid.html" target="_self">Open full screen<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/examples/types/strat-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Pyramid diagram)</span></a><a href="/examples/types/strat-pyramid.json" target="_self">Model<span class="visually-hidden"> (Pyramid diagram)</span></a></div>
 
 ## What it shows {#shows}
 

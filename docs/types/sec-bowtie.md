@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Bow-Tie risk &amp; barrier analysis
 
-<p class="ex-lead">Symmetrical threat-barrier-hazard-recovery-consequence Bow-Tie analysis. A Bow-Tie risk model for Unauthorized Prod Access showing threat sources, preventive barriers with effectiveness meters, central hazard knot, recovery barriers and consequences. The page below opens on it, <a href="/umlimator/examples/types/sec-bowtie.html#view=bowtie" target="_self">Bow-Tie risk &amp; barrier analysis</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Symmetrical threat-barrier-hazard-recovery-consequence Bow-Tie analysis. A Bow-Tie risk model for Unauthorized Prod Access showing threat sources, preventive barriers with effectiveness meters, central hazard knot, recovery barriers and consequences. The page below opens on it, <a href="/examples/types/sec-bowtie.html#view=bowtie" target="_self">Bow-Tie risk &amp; barrier analysis</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-bowtie.html" title="Bow-Tie risk &amp; barrier analysis, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-bowtie.html" target="_self">Open full screen<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/umlimator/examples/types/sec-bowtie.pdf" target="_self">PDF<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/umlimator/examples/types/sec-bowtie.json" target="_self">Model<span class="visually-hidden"> (Bow-Tie risk)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-bowtie.html" title="Bow-Tie risk &amp; barrier analysis, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-bowtie.html" target="_self">Open full screen<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/examples/types/sec-bowtie.pdf" target="_self">PDF<span class="visually-hidden"> (Bow-Tie risk)</span></a><a href="/examples/types/sec-bowtie.json" target="_self">Model<span class="visually-hidden"> (Bow-Tie risk)</span></a></div>
 
 ## What it shows {#shows}
 

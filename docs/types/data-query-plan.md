@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SQL physical query execution plan
 
-<p class="ex-lead">Physical execution DAGs for scans, joins, aggregates, and proportional operator cost bars. A physical SQL query plan joining filtered orders SeqScan and idx_cust_tier IndexScan via HashJoin into GroupAggregate and Limit 10. The page below opens on it, <a href="/umlimator/examples/types/data-query-plan.html#view=query-plan" target="_self">Physical SQL query plan</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Physical execution DAGs for scans, joins, aggregates, and proportional operator cost bars. A physical SQL query plan joining filtered orders SeqScan and idx_cust_tier IndexScan via HashJoin into GroupAggregate and Limit 10. The page below opens on it, <a href="/examples/types/data-query-plan.html#view=query-plan" target="_self">Physical SQL query plan</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-query-plan.html" title="SQL physical query execution plan, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-query-plan.html" target="_self">Open full screen<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/umlimator/examples/types/data-query-plan.pdf" target="_self">PDF<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/umlimator/examples/types/data-query-plan.json" target="_self">Model<span class="visually-hidden"> (SQL query execution plan)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-query-plan.html" title="SQL physical query execution plan, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-query-plan.html" target="_self">Open full screen<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/examples/types/data-query-plan.pdf" target="_self">PDF<span class="visually-hidden"> (SQL query execution plan)</span></a><a href="/examples/types/data-query-plan.json" target="_self">Model<span class="visually-hidden"> (SQL query execution plan)</span></a></div>
 
 ## What it shows {#shows}
 

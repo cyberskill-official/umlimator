@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Multi-agent orchestration graph
 
-<p class="ex-lead">Multi-agent orchestration graphs with supervisors, sub-agents, tools, memory and guardrails. A multi-agent research and code synthesis graph showing Planner Supervisor, PII &amp; Policy Guard, an Execution Crew of Research and Code Agents, Web &amp; Docs Search tool and Episodic Memory. The page below opens on it, <a href="/umlimator/examples/types/ai-agent-graph.html#view=agent-graph" target="_self">Multi-agent research &amp; code synthesis</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Multi-agent orchestration graphs with supervisors, sub-agents, tools, memory and guardrails. A multi-agent research and code synthesis graph showing Planner Supervisor, PII &amp; Policy Guard, an Execution Crew of Research and Code Agents, Web &amp; Docs Search tool and Episodic Memory. The page below opens on it, <a href="/examples/types/ai-agent-graph.html#view=agent-graph" target="_self">Multi-agent research &amp; code synthesis</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-agent-graph.html" title="Multi-agent orchestration graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-agent-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/umlimator/examples/types/ai-agent-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/umlimator/examples/types/ai-agent-graph.json" target="_self">Model<span class="visually-hidden"> (Multi-agent graph)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-agent-graph.html" title="Multi-agent orchestration graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-agent-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/examples/types/ai-agent-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/examples/types/ai-agent-graph.json" target="_self">Model<span class="visually-hidden"> (Multi-agent graph)</span></a></div>
 
 ## What it shows {#shows}
 

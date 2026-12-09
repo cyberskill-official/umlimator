@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Business Model / Lean Canvas
 
-<p class="ex-lead">Asymmetric 9-block Business Model and Lean Canvas boards with sticky notes. A SaaS platform Business Model Canvas organizing Key Partners, Activities, Resources, Value Propositions, Customer Relationships, Channels, Segments, Cost Structure and Revenue Streams. The page below opens on it, <a href="/umlimator/examples/types/strat-canvas.html#view=canvas" target="_self">SaaS Business Model Canvas</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Asymmetric 9-block Business Model and Lean Canvas boards with sticky notes. A SaaS platform Business Model Canvas organizing Key Partners, Activities, Resources, Value Propositions, Customer Relationships, Channels, Segments, Cost Structure and Revenue Streams. The page below opens on it, <a href="/examples/types/strat-canvas.html#view=canvas" target="_self">SaaS Business Model Canvas</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-canvas.html" title="Business Model / Lean Canvas, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-canvas.html" target="_self">Open full screen<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/umlimator/examples/types/strat-canvas.pdf" target="_self">PDF<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/umlimator/examples/types/strat-canvas.json" target="_self">Model<span class="visually-hidden"> (Business / Lean Canvas)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-canvas.html" title="Business Model / Lean Canvas, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-canvas.html" target="_self">Open full screen<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/examples/types/strat-canvas.pdf" target="_self">PDF<span class="visually-hidden"> (Business / Lean Canvas)</span></a><a href="/examples/types/strat-canvas.json" target="_self">Model<span class="visually-hidden"> (Business / Lean Canvas)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Digital timing waveform
 
-<p class="ex-lead">WaveDrom digital timing waveforms with clock, signals and trigger edges. A hardware handshake waveform showing clk, valid, ready and labeled data bus transitions with a trigger edge. The page below opens on it, <a href="/umlimator/examples/types/tech-wavedrom.html#view=wavedrom" target="_self">Handshake waveform</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">WaveDrom digital timing waveforms with clock, signals and trigger edges. A hardware handshake waveform showing clk, valid, ready and labeled data bus transitions with a trigger edge. The page below opens on it, <a href="/examples/types/tech-wavedrom.html#view=wavedrom" target="_self">Handshake waveform</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/tech-wavedrom.html" title="Digital timing waveform, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/tech-wavedrom.html" target="_self">Open full screen<span class="visually-hidden"> (Digital waveform)</span></a><a href="/umlimator/examples/types/tech-wavedrom.pdf" target="_self">PDF<span class="visually-hidden"> (Digital waveform)</span></a><a href="/umlimator/examples/types/tech-wavedrom.json" target="_self">Model<span class="visually-hidden"> (Digital waveform)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/tech-wavedrom.html" title="Digital timing waveform, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/tech-wavedrom.html" target="_self">Open full screen<span class="visually-hidden"> (Digital waveform)</span></a><a href="/examples/types/tech-wavedrom.pdf" target="_self">PDF<span class="visually-hidden"> (Digital waveform)</span></a><a href="/examples/types/tech-wavedrom.json" target="_self">Model<span class="visually-hidden"> (Digital waveform)</span></a></div>
 
 ## What it shows {#shows}
 

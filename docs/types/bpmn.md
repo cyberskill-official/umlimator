@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # BPMN diagram
 
-<p class="ex-lead">Business processes: events, tasks, gateways, pools and lanes. A bookshop order from the shopper's basket to the courier: the shopper's, the payment provider's and the bookshop's pools, the bookshop's work split between sales and a warehouse of picking and dispatch, with the messages that pass between them. The page below opens on it, <a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment" target="_self">A bookshop order, from basket to shipment</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Business processes: events, tasks, gateways, pools and lanes. A bookshop order from the shopper's basket to the courier: the shopper's, the payment provider's and the bookshop's pools, the bookshop's work split between sales and a warehouse of picking and dispatch, with the messages that pass between them. The page below opens on it, <a href="/examples/types/bpmn.html#view=order-to-shipment" target="_self">A bookshop order, from basket to shipment</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/bpmn.html" title="BPMN diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/bpmn.html" target="_self">Open full screen<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.pdf" target="_self">PDF<span class="visually-hidden"> (BPMN)</span></a><a href="/umlimator/examples/types/bpmn.json" target="_self">Model<span class="visually-hidden"> (BPMN)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/bpmn.html" title="BPMN diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/bpmn.html" target="_self">Open full screen<span class="visually-hidden"> (BPMN)</span></a><a href="/examples/types/bpmn.pdf" target="_self">PDF<span class="visually-hidden"> (BPMN)</span></a><a href="/examples/types/bpmn.json" target="_self">Model<span class="visually-hidden"> (BPMN)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -52,11 +52,11 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-pick-and-pack">
-<h3><a href="/umlimator/examples/types/bpmn.html#view=pick-and-pack" target="_self">Pick and pack, the collapsed sub-process opened</a></h3>
+<h3><a href="/examples/types/bpmn.html#view=pick-and-pack" target="_self">Pick and pack, the collapsed sub-process opened</a></h3>
 <p>The collapsed sub-process Pick and pack opened (Enter or a double-click on it): its own view, the sub-process its <code>subject</code>, showing the flow it holds.</p>
 </article>
 <article class="ex-variant" id="view-order-to-shipment-expanded">
-<h3><a href="/umlimator/examples/types/bpmn.html#view=order-to-shipment-expanded" target="_self">The same process, Pick and pack expanded</a></h3>
+<h3><a href="/examples/types/bpmn.html#view=order-to-shipment-expanded" target="_self">The same process, Pick and pack expanded</a></h3>
 <p>The same process with Pick and pack expanded in place: a view that lists what a sub-process holds draws it as a frame round its flow instead of collapsed with the + marker.</p>
 </article>
 </div>

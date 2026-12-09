@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Oracle Cloud (OCI) architecture
 
-<p class="ex-lead">Oracle Cloud tenancy, compartments, VCN subnets, OKE and Autonomous DB. A production OCI compartment hosting a VCN with public and private subnets, Edge LB, OKE cluster, Autonomous DB and DRG FastConnect. The page below opens on it, <a href="/umlimator/examples/types/cloud-oci.html#view=oci-arch" target="_self">OCI production compartment</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Oracle Cloud tenancy, compartments, VCN subnets, OKE and Autonomous DB. A production OCI compartment hosting a VCN with public and private subnets, Edge LB, OKE cluster, Autonomous DB and DRG FastConnect. The page below opens on it, <a href="/examples/types/cloud-oci.html#view=oci-arch" target="_self">OCI production compartment</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cloud-oci.html" title="Oracle Cloud (OCI) architecture, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cloud-oci.html" target="_self">Open full screen<span class="visually-hidden"> (OCI architecture)</span></a><a href="/umlimator/examples/types/cloud-oci.pdf" target="_self">PDF<span class="visually-hidden"> (OCI architecture)</span></a><a href="/umlimator/examples/types/cloud-oci.json" target="_self">Model<span class="visually-hidden"> (OCI architecture)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cloud-oci.html" title="Oracle Cloud (OCI) architecture, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cloud-oci.html" target="_self">Open full screen<span class="visually-hidden"> (OCI architecture)</span></a><a href="/examples/types/cloud-oci.pdf" target="_self">PDF<span class="visually-hidden"> (OCI architecture)</span></a><a href="/examples/types/cloud-oci.json" target="_self">Model<span class="visually-hidden"> (OCI architecture)</span></a></div>
 
 ## What it shows {#shows}
 

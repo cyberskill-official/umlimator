@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Lean Value Stream Mapping (VSM)
 
-<p class="ex-lead">Rother &amp; Shook VSM with C/T &amp; C/O data boxes, inventory triangles, and VA/NVA ladder. A current-state Lean Value Stream Map tracking steel coils through Stamping and Weld &amp; Coat with inventory buffers, EDI info flows, and VA/NVA timeline ladder. The page below opens on it, <a href="/umlimator/examples/types/lean-vsm.html#view=vsm" target="_self">Current-state Value Stream Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Rother &amp; Shook VSM with C/T &amp; C/O data boxes, inventory triangles, and VA/NVA ladder. A current-state Lean Value Stream Map tracking steel coils through Stamping and Weld &amp; Coat with inventory buffers, EDI info flows, and VA/NVA timeline ladder. The page below opens on it, <a href="/examples/types/lean-vsm.html#view=vsm" target="_self">Current-state Value Stream Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/lean-vsm.html" title="Lean Value Stream Mapping (VSM), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/lean-vsm.html" target="_self">Open full screen<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/umlimator/examples/types/lean-vsm.pdf" target="_self">PDF<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/umlimator/examples/types/lean-vsm.json" target="_self">Model<span class="visually-hidden"> (Lean Value Stream Map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/lean-vsm.html" title="Lean Value Stream Mapping (VSM), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/lean-vsm.html" target="_self">Open full screen<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/examples/types/lean-vsm.pdf" target="_self">PDF<span class="visually-hidden"> (Lean Value Stream Map)</span></a><a href="/examples/types/lean-vsm.json" target="_self">Model<span class="visually-hidden"> (Lean Value Stream Map)</span></a></div>
 
 ## What it shows {#shows}
 

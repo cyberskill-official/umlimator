@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # N-ary balanced tree
 
-<p class="ex-lead">N-ary balanced hierarchies for taxonomies and command trees. A balanced N-ary capability taxonomy tree branching from Platform to Core, Layout and Packs. The page below opens on it, <a href="/umlimator/examples/types/org-tree.html#view=org-tree" target="_self">Platform taxonomy tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">N-ary balanced hierarchies for taxonomies and command trees. A balanced N-ary capability taxonomy tree branching from Platform to Core, Layout and Packs. The page below opens on it, <a href="/examples/types/org-tree.html#view=org-tree" target="_self">Platform taxonomy tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/org-tree.html" title="N-ary balanced tree, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/org-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Balanced tree)</span></a><a href="/umlimator/examples/types/org-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Balanced tree)</span></a><a href="/umlimator/examples/types/org-tree.json" target="_self">Model<span class="visually-hidden"> (Balanced tree)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/org-tree.html" title="N-ary balanced tree, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/org-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Balanced tree)</span></a><a href="/examples/types/org-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Balanced tree)</span></a><a href="/examples/types/org-tree.json" target="_self">Model<span class="visually-hidden"> (Balanced tree)</span></a></div>
 
 ## What it shows {#shows}
 

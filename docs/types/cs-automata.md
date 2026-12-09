@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Finite automata (DFA / NFA)
 
-<p class="ex-lead">Deterministic and non-deterministic finite automata (DFA/NFA/PDA/Turing) with accepting rings. An even-zeroes binary DFA showing start state q0, odd-parity state q1, accepting state q2, and epsilon transitions. The page below opens on it, <a href="/umlimator/examples/types/cs-automata.html#view=automata" target="_self">Even-zeroes DFA</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Deterministic and non-deterministic finite automata (DFA/NFA/PDA/Turing) with accepting rings. An even-zeroes binary DFA showing start state q0, odd-parity state q1, accepting state q2, and epsilon transitions. The page below opens on it, <a href="/examples/types/cs-automata.html#view=automata" target="_self">Even-zeroes DFA</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cs-automata.html" title="Finite automata (DFA / NFA), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cs-automata.html" target="_self">Open full screen<span class="visually-hidden"> (Finite automata)</span></a><a href="/umlimator/examples/types/cs-automata.pdf" target="_self">PDF<span class="visually-hidden"> (Finite automata)</span></a><a href="/umlimator/examples/types/cs-automata.json" target="_self">Model<span class="visually-hidden"> (Finite automata)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cs-automata.html" title="Finite automata (DFA / NFA), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cs-automata.html" target="_self">Open full screen<span class="visually-hidden"> (Finite automata)</span></a><a href="/examples/types/cs-automata.pdf" target="_self">PDF<span class="visually-hidden"> (Finite automata)</span></a><a href="/examples/types/cs-automata.json" target="_self">Model<span class="visually-hidden"> (Finite automata)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Scatter &amp; bubble plot
 
-<p class="ex-lead">Two-dimensional scatter and sized bubble plots. Service risk versus business value plotted as sized bubbles colored by architectural tier. The page below opens on it, <a href="/umlimator/examples/types/chart-scatter.html#view=scatter" target="_self">Risk vs value</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Two-dimensional scatter and sized bubble plots. Service risk versus business value plotted as sized bubbles colored by architectural tier. The page below opens on it, <a href="/examples/types/chart-scatter.html#view=scatter" target="_self">Risk vs value</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-scatter.html" title="Scatter &amp; bubble plot, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-scatter.html" target="_self">Open full screen<span class="visually-hidden"> (Scatter &amp; bubble)</span></a><a href="/umlimator/examples/types/chart-scatter.pdf" target="_self">PDF<span class="visually-hidden"> (Scatter &amp; bubble)</span></a><a href="/umlimator/examples/types/chart-scatter.json" target="_self">Model<span class="visually-hidden"> (Scatter &amp; bubble)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-scatter.html" title="Scatter &amp; bubble plot, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-scatter.html" target="_self">Open full screen<span class="visually-hidden"> (Scatter &amp; bubble)</span></a><a href="/examples/types/chart-scatter.pdf" target="_self">PDF<span class="visually-hidden"> (Scatter &amp; bubble)</span></a><a href="/examples/types/chart-scatter.json" target="_self">Model<span class="visually-hidden"> (Scatter &amp; bubble)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Package diagram
 
-<p class="ex-lead">Packages and the dependencies between them. How a bookshop's software is split into packages: sales at the centre, the catalog, payments and the shared types it builds on, fulfilment and reporting that depend on it, and wholesale that merges it, in one package diagram. The page below opens on it, <a href="/umlimator/examples/types/uml-package.html#view=packages" target="_self">Bookshop packages</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Packages and the dependencies between them. How a bookshop's software is split into packages: sales at the centre, the catalog, payments and the shared types it builds on, fulfilment and reporting that depend on it, and wholesale that merges it, in one package diagram. The page below opens on it, <a href="/examples/types/uml-package.html#view=packages" target="_self">Bookshop packages</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-package.html" title="Package diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-package.html" target="_self">Open full screen<span class="visually-hidden"> (Package)</span></a><a href="/umlimator/examples/types/uml-package.pdf" target="_self">PDF<span class="visually-hidden"> (Package)</span></a><a href="/umlimator/examples/types/uml-package.json" target="_self">Model<span class="visually-hidden"> (Package)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-package.html" title="Package diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-package.html" target="_self">Open full screen<span class="visually-hidden"> (Package)</span></a><a href="/examples/types/uml-package.pdf" target="_self">PDF<span class="visually-hidden"> (Package)</span></a><a href="/examples/types/uml-package.json" target="_self">Model<span class="visually-hidden"> (Package)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-packages-right">
-<h3><a href="/umlimator/examples/types/uml-package.html#view=packages-right" target="_self">Bookshop packages, laid out right</a></h3>
+<h3><a href="/examples/types/uml-package.html#view=packages-right" target="_self">Bookshop packages, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down: the same packages, classifiers and lines, the dependents on the left.</p>
 </article>
 </div>

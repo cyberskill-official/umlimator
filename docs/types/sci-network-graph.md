@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Weighted network graph
 
-<p class="ex-lead">Weighted community network graphs with degree/centrality-scaled nodes and hulls. A protein interaction network across Signaling Hub and Metabolic Module clusters, showing centrality-scaled hub halos and weighted directed edges. The page below opens on it, <a href="/umlimator/examples/types/sci-network-graph.html#view=network-graph" target="_self">Weighted PPI network</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Weighted community network graphs with degree/centrality-scaled nodes and hulls. A protein interaction network across Signaling Hub and Metabolic Module clusters, showing centrality-scaled hub halos and weighted directed edges. The page below opens on it, <a href="/examples/types/sci-network-graph.html#view=network-graph" target="_self">Weighted PPI network</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-network-graph.html" title="Weighted network graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-network-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Network graph)</span></a><a href="/umlimator/examples/types/sci-network-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Network graph)</span></a><a href="/umlimator/examples/types/sci-network-graph.json" target="_self">Model<span class="visually-hidden"> (Network graph)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-network-graph.html" title="Weighted network graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-network-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Network graph)</span></a><a href="/examples/types/sci-network-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Network graph)</span></a><a href="/examples/types/sci-network-graph.json" target="_self">Model<span class="visually-hidden"> (Network graph)</span></a></div>
 
 ## What it shows {#shows}
 

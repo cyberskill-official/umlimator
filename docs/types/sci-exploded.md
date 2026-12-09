@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Exploded subsystem view
 
-<p class="ex-lead">Exploded mechanical or hardware subsystem assemblies. An exploded e-bike hub motor assembly separating Housing, Seal Gasket, Copper Rotor and Endcap along the explosion axis. The page below opens on it, <a href="/umlimator/examples/types/sci-exploded.html#view=exploded" target="_self">Exploded motor assembly</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Exploded mechanical or hardware subsystem assemblies. An exploded e-bike hub motor assembly separating Housing, Seal Gasket, Copper Rotor and Endcap along the explosion axis. The page below opens on it, <a href="/examples/types/sci-exploded.html#view=exploded" target="_self">Exploded motor assembly</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-exploded.html" title="Exploded subsystem view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-exploded.html" target="_self">Open full screen<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.pdf" target="_self">PDF<span class="visually-hidden"> (Exploded view)</span></a><a href="/umlimator/examples/types/sci-exploded.json" target="_self">Model<span class="visually-hidden"> (Exploded view)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-exploded.html" title="Exploded subsystem view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-exploded.html" target="_self">Open full screen<span class="visually-hidden"> (Exploded view)</span></a><a href="/examples/types/sci-exploded.pdf" target="_self">PDF<span class="visually-hidden"> (Exploded view)</span></a><a href="/examples/types/sci-exploded.json" target="_self">Model<span class="visually-hidden"> (Exploded view)</span></a></div>
 
 ## What it shows {#shows}
 

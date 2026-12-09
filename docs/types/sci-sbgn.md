@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SBGN biological pathway
 
-<p class="ex-lead">Systems Biology Graphical Notation (PD/AF/ER) pathways. An enzymatic phosphorylation reaction in SBGN Process Description notation: ATP consumed, ADP produced, catalyzed by Kinase inside Cytosol. The page below opens on it, <a href="/umlimator/examples/types/sci-sbgn.html#view=sbgn" target="_self">SBGN PD pathway</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Systems Biology Graphical Notation (PD/AF/ER) pathways. An enzymatic phosphorylation reaction in SBGN Process Description notation: ATP consumed, ADP produced, catalyzed by Kinase inside Cytosol. The page below opens on it, <a href="/examples/types/sci-sbgn.html#view=sbgn" target="_self">SBGN PD pathway</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-sbgn.html" title="SBGN biological pathway, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-sbgn.html" target="_self">Open full screen<span class="visually-hidden"> (SBGN pathway)</span></a><a href="/umlimator/examples/types/sci-sbgn.pdf" target="_self">PDF<span class="visually-hidden"> (SBGN pathway)</span></a><a href="/umlimator/examples/types/sci-sbgn.json" target="_self">Model<span class="visually-hidden"> (SBGN pathway)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-sbgn.html" title="SBGN biological pathway, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-sbgn.html" target="_self">Open full screen<span class="visually-hidden"> (SBGN pathway)</span></a><a href="/examples/types/sci-sbgn.pdf" target="_self">PDF<span class="visually-hidden"> (SBGN pathway)</span></a><a href="/examples/types/sci-sbgn.json" target="_self">Model<span class="visually-hidden"> (SBGN pathway)</span></a></div>
 
 ## What it shows {#shows}
 

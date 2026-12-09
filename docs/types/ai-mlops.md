@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # MLOps training &amp; deployment pipeline
 
-<p class="ex-lead">Continuous training, model evaluation gates, registry promotion and drift monitoring loops. A continuous training and serving pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety &amp; Quality Gate, Model Registry and vLLM Inference Cluster with drift feedback. The page below opens on it, <a href="/umlimator/examples/types/ai-mlops.html#view=mlops" target="_self">Continuous training &amp; MLOps serving</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Continuous training, model evaluation gates, registry promotion and drift monitoring loops. A continuous training and serving pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety &amp; Quality Gate, Model Registry and vLLM Inference Cluster with drift feedback. The page below opens on it, <a href="/examples/types/ai-mlops.html#view=mlops" target="_self">Continuous training &amp; MLOps serving</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ai-mlops.html" title="MLOps training &amp; deployment pipeline, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ai-mlops.html" target="_self">Open full screen<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/umlimator/examples/types/ai-mlops.pdf" target="_self">PDF<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/umlimator/examples/types/ai-mlops.json" target="_self">Model<span class="visually-hidden"> (MLOps pipeline)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ai-mlops.html" title="MLOps training &amp; deployment pipeline, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ai-mlops.html" target="_self">Open full screen<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/examples/types/ai-mlops.pdf" target="_self">PDF<span class="visually-hidden"> (MLOps pipeline)</span></a><a href="/examples/types/ai-mlops.json" target="_self">Model<span class="visually-hidden"> (MLOps pipeline)</span></a></div>
 
 ## What it shows {#shows}
 

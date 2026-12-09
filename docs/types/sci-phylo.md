@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Phylogenetic cladogram
 
-<p class="ex-lead">Evolutionary cladograms with branch lengths, bootstrap values and scale bars. A primate evolutionary cladogram branching from Primates through Hominidae and Hominini to modern species with bootstrap percentages and a substitution scale bar. The page below opens on it, <a href="/umlimator/examples/types/sci-phylo.html#view=phylo" target="_self">Primate evolutionary tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Evolutionary cladograms with branch lengths, bootstrap values and scale bars. A primate evolutionary cladogram branching from Primates through Hominidae and Hominini to modern species with bootstrap percentages and a substitution scale bar. The page below opens on it, <a href="/examples/types/sci-phylo.html#view=phylo" target="_self">Primate evolutionary tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-phylo.html" title="Phylogenetic cladogram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-phylo.html" target="_self">Open full screen<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/umlimator/examples/types/sci-phylo.pdf" target="_self">PDF<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/umlimator/examples/types/sci-phylo.json" target="_self">Model<span class="visually-hidden"> (Phylogenetic tree)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-phylo.html" title="Phylogenetic cladogram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-phylo.html" target="_self">Open full screen<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/examples/types/sci-phylo.pdf" target="_self">PDF<span class="visually-hidden"> (Phylogenetic tree)</span></a><a href="/examples/types/sci-phylo.json" target="_self">Model<span class="visually-hidden"> (Phylogenetic tree)</span></a></div>
 
 ## What it shows {#shows}
 

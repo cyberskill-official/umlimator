@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Data structures (List / B-Tree / Trie)
 
-<p class="ex-lead">Partitioned linked list, B-tree, trie, and heap node diagrams with null-ground slashes. A singly-linked list with a null-terminated tail alongside a sorted B-tree root node. The page below opens on it, <a href="/umlimator/examples/types/cs-data-struct.html#view=data-struct" target="_self">Linked list and B-tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Partitioned linked list, B-tree, trie, and heap node diagrams with null-ground slashes. A singly-linked list with a null-terminated tail alongside a sorted B-tree root node. The page below opens on it, <a href="/examples/types/cs-data-struct.html#view=data-struct" target="_self">Linked list and B-tree</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cs-data-struct.html" title="Data structures (List / B-Tree / Trie), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cs-data-struct.html" target="_self">Open full screen<span class="visually-hidden"> (Data structures)</span></a><a href="/umlimator/examples/types/cs-data-struct.pdf" target="_self">PDF<span class="visually-hidden"> (Data structures)</span></a><a href="/umlimator/examples/types/cs-data-struct.json" target="_self">Model<span class="visually-hidden"> (Data structures)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cs-data-struct.html" title="Data structures (List / B-Tree / Trie), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cs-data-struct.html" target="_self">Open full screen<span class="visually-hidden"> (Data structures)</span></a><a href="/examples/types/cs-data-struct.pdf" target="_self">PDF<span class="visually-hidden"> (Data structures)</span></a><a href="/examples/types/cs-data-struct.json" target="_self">Model<span class="visually-hidden"> (Data structures)</span></a></div>
 
 ## What it shows {#shows}
 

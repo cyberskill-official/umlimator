@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Git commit graph
 
-<p class="ex-lead">Branching commit DAGs with branch lanes, tags and merges. A feature-branch workflow showing commits on main and feat/packs branches, a merge commit and release tags. The page below opens on it, <a href="/umlimator/examples/types/tech-git-graph.html#view=git-graph" target="_self">Release git graph</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Branching commit DAGs with branch lanes, tags and merges. A feature-branch workflow showing commits on main and feat/packs branches, a merge commit and release tags. The page below opens on it, <a href="/examples/types/tech-git-graph.html#view=git-graph" target="_self">Release git graph</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/tech-git-graph.html" title="Git commit graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/tech-git-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Git graph)</span></a><a href="/umlimator/examples/types/tech-git-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Git graph)</span></a><a href="/umlimator/examples/types/tech-git-graph.json" target="_self">Model<span class="visually-hidden"> (Git graph)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/tech-git-graph.html" title="Git commit graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/tech-git-graph.html" target="_self">Open full screen<span class="visually-hidden"> (Git graph)</span></a><a href="/examples/types/tech-git-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Git graph)</span></a><a href="/examples/types/tech-git-graph.json" target="_self">Model<span class="visually-hidden"> (Git graph)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # RBAC access matrix
 
-<p class="ex-lead">Role-to-resource permission matrix with allow and deny actions. An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor roles to production resources with allow and deny permissions. The page below opens on it, <a href="/umlimator/examples/types/ea-rbac-matrix.html#view=rbac-matrix" target="_self">RBAC access matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Role-to-resource permission matrix with allow and deny actions. An RBAC access matrix mapping Platform Admin, Service Engineer and External Auditor roles to production resources with allow and deny permissions. The page below opens on it, <a href="/examples/types/ea-rbac-matrix.html#view=rbac-matrix" target="_self">RBAC access matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-rbac-matrix.html" title="RBAC access matrix, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-rbac-matrix.html" target="_self">Open full screen<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/umlimator/examples/types/ea-rbac-matrix.json" target="_self">Model<span class="visually-hidden"> (RBAC matrix)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-rbac-matrix.html" title="RBAC access matrix, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-rbac-matrix.html" target="_self">Open full screen<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/examples/types/ea-rbac-matrix.pdf" target="_self">PDF<span class="visually-hidden"> (RBAC matrix)</span></a><a href="/examples/types/ea-rbac-matrix.json" target="_self">Model<span class="visually-hidden"> (RBAC matrix)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Design Thinking Double Diamond
 
-<p class="ex-lead">Design Thinking Double Diamond diverge-converge process diagrams. A checkout redesign Double Diamond tracing Discover, Define, Develop and Deliver phases across twin diverging and converging diamond polygons. The page below opens on it, <a href="/umlimator/examples/types/strat-double-diamond.html#view=double-diamond" target="_self">Design Thinking Double Diamond</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Design Thinking Double Diamond diverge-converge process diagrams. A checkout redesign Double Diamond tracing Discover, Define, Develop and Deliver phases across twin diverging and converging diamond polygons. The page below opens on it, <a href="/examples/types/strat-double-diamond.html#view=double-diamond" target="_self">Design Thinking Double Diamond</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-double-diamond.html" title="Design Thinking Double Diamond, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-double-diamond.html" target="_self">Open full screen<span class="visually-hidden"> (Double Diamond)</span></a><a href="/umlimator/examples/types/strat-double-diamond.pdf" target="_self">PDF<span class="visually-hidden"> (Double Diamond)</span></a><a href="/umlimator/examples/types/strat-double-diamond.json" target="_self">Model<span class="visually-hidden"> (Double Diamond)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-double-diamond.html" title="Design Thinking Double Diamond, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-double-diamond.html" target="_self">Open full screen<span class="visually-hidden"> (Double Diamond)</span></a><a href="/examples/types/strat-double-diamond.pdf" target="_self">PDF<span class="visually-hidden"> (Double Diamond)</span></a><a href="/examples/types/strat-double-diamond.json" target="_self">Model<span class="visually-hidden"> (Double Diamond)</span></a></div>
 
 ## What it shows {#shows}
 

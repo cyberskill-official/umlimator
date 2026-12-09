@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Freeform whiteboard
 
-<p class="ex-lead">Spatial whiteboards with frames, sticky notes and cards. An architecture brainstorming board with a Frame enclosing Sticky notes and a Decision Card joined by a connector. The page below opens on it, <a href="/umlimator/examples/types/ed-freeform.html#view=freeform" target="_self">Architecture whiteboard</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Spatial whiteboards with frames, sticky notes and cards. An architecture brainstorming board with a Frame enclosing Sticky notes and a Decision Card joined by a connector. The page below opens on it, <a href="/examples/types/ed-freeform.html#view=freeform" target="_self">Architecture whiteboard</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ed-freeform.html" title="Freeform whiteboard, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ed-freeform.html" target="_self">Open full screen<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.pdf" target="_self">PDF<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/umlimator/examples/types/ed-freeform.json" target="_self">Model<span class="visually-hidden"> (Freeform whiteboard)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ed-freeform.html" title="Freeform whiteboard, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ed-freeform.html" target="_self">Open full screen<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/examples/types/ed-freeform.pdf" target="_self">PDF<span class="visually-hidden"> (Freeform whiteboard)</span></a><a href="/examples/types/ed-freeform.json" target="_self">Model<span class="visually-hidden"> (Freeform whiteboard)</span></a></div>
 
 ## What it shows {#shows}
 
