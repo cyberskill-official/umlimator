@@ -9,16 +9,13 @@ Build schema-validated, interactive multi-view models (`schemaVersion: 3` or `2`
 
 ## Quick Workflow
 
-When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"` helper paths (`"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"` and `"${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, which accepts `UMLIMATOR_REF=main` to track latest `main`); inside a workspace checkout of `umlimator`, run `python3 umlimator.py` directly.
-
-1. **Draft or sync a model**: Start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
+1. **Draft or sync a model**: Start from an example in `examples/` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`) or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
 2. **Validate before rendering, and check the rendered HTML**:
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py" model.json --strict
+   python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict
    python3 umlimator.py render model.json --skin blueprint-cad --grid 4 --brand .umlimator/brand-profile.json --out diagram.html
    python3 umlimator.py check diagram.html
    ```
-   *(Outside a plugin install, run `python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict`.)*
 3. **Run architecture diagnostics**:
    ```bash
    python3 umlimator.py diagnose model.json --format markdown
@@ -30,24 +27,21 @@ When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"`
    python3 umlimator.py record diagram.html --format og --out og-card.png
    ```
 
-## Diagram Families & Packs (188 Types Across 12 Domains / 26 Packs)
+## Diagram Families & Packs (85+ Types)
 
 `umlimator` splits diagram packs under `lib/packs/` so standalone `file://` HTML pages only inline the chunks used by `views[].diagram` (or all chunks with `--all-packs`).
 
 | Pack | Families & Canonical `views[].diagram` Keys |
 | :--- | :--- |
-| **Map & Core (`map`, `er`, `flowchart`, `mindmap`, `dfd`)** | `map` (layered architecture maps), `er`, `flowchart`, `mindmap`, `dfd` |
+| **Map & Legacy (`map`, `core`)** | `map` (layered architecture maps), `er`, `flowchart`, `mindmap`, `dfd` |
 | **`uml`** | `uml.class`, `uml.sequence`, `uml.state-machine`, `uml.activity`, `uml.use-case`, `uml.component`, `uml.deployment`, `uml.object`, `uml.package`, `uml.timing`, `uml.communication`, `uml.composite-structure`, `uml.information-flow`, `uml.interaction-overview`, `uml.profile` |
-| **`sysml` & `sysml2`** | `sysml.block-definition`, `sysml.internal-block`, `sysml.parametric`, `sysml.requirement`, `sysml.v2`, `sysml2.general`, `sysml2.interconnection`, `sysml2.action-flow`, `sysml2.state-transition`, `sysml2.sequence`, `sysml2.grid`, `sysml2.browser`, `sys.stock-flow`, `sys.queuing`, `ed.fishbone`, `ed.freeform`, `ed.timeline` |
-| **`c4` / `bpmn` / `cloud` / `cloudext`** | `c4` / `c4.landscape`, `c4.context`, `c4.container`, `c4.component`, `c4.deployment`, `c4.dynamic`, `bpmn`, `aws`, `azure`, `gcp`, `cloud.oci`, `cloud.cloudflare`, `cloud.alibaba`, `cloud.cncf`, `cloud.hybrid`, `infra.floorplan` |
+| **`sysml` & `sysml2`** | `sysml.block-definition`, `sysml.internal-block`, `sysml.parametric`, `sysml.requirement`, `sysml.v2`, `ed.fishbone`, `ed.freeform`, `ed.timeline` |
+| **`c4` / `bpmn` / `cloud`** | `c4.context`, `c4.container`, `c4.component`, `c4.deployment`, `c4.dynamic`, `c4.landscape`, `bpmn`, `aws`, `azure`, `gcp` |
 | **`ea`** | `ea.archimate`, `ea.capability-map`, `ea.control-stack`, `ea.it-state`, `ea.arch-delta`, `ea.rbac-matrix` |
-| **`sec` & `rel`** | `sec.threat-model`, `sec.attack-tree`, `sec.attack-matrix`, `sec.bowtie`, `sec.auth-flow`, `sec.privacy-flow`, `sec.compliance-map`, `rel.fault-tree`, `rel.event-tree`, `infra.k8s`, `infra.network`, `infra.rack` |
-| **`data`** | `data.medallion`, `data.dp-integration`, `data.db-schema`, `data.event-modeling`, `data.event-storming`, `data.dimensional`, `data.lineage`, `data.ontology`, `data.chen-er`, `data.vault`, `data.query-plan` |
-| **`ai`** | `ai.agent-graph`, `ai.rag-pipeline`, `ai.nn-arch`, `ai.mlops`, `ai.context-budget`, `ai.eval-chart` |
-| **`charts` & `charts2`** | `chart.sankey`, `chart.bar`, `chart.line`, `chart.scatter`, `chart.heatmap`, `chart.treemap`, `chart.waterfall`, `chart.unit-grid`, `chart.donut`, `chart.boxplot`, `chart.pareto`, `chart.sunburst`, `chart.chord`, `chart.bullet`, `chart.slope`, `chart.bump`, `chart.dumbbell`, `chart.ridgeline`, `chart.upset`, `chart.calendar`, `chart.candlestick`, `chart.parallel`, `chart.marimekko`, `chart.alluvial`, `chart.forest`, `chart.hexmap` |
-| **`ops` & `proc`** | `ops.swimlane`, `ops.service-blueprint`, `ops.gantt`, `ops.schedule-network`, `ops.kanban`, `ops.procedure`, `lean.vsm`, `proc.dmn`, `proc.petri-net`, `proc.sipoc`, `proc.cmmn`, `proc.epc`, `proc.idef0` |
-| **`strategy`, `org`, `fin`, & `ux`** | `strat.wardley`, `strat.quadrant`, `strat.radar`, `strat.polar`, `strat.journey`, `strat.story-map`, `strat.causal-loop`, `strat.venn`, `strat.pyramid`, `strat.funnel`, `strat.loop-venn-pyramid`, `strat.canvas`, `strat.driver-tree`, `strat.roadmap`, `strat.vpc`, `strat.matrix-2x2`, `strat.five-forces`, `strat.empathy-map`, `strat.double-diamond`, `strat.feature-matrix`, `org.chart`, `org.nested`, `org.tree`, `ed.concept-map`, `ed.argument-map`, `fin.entity-tree`, `fin.fund-flow`, `ux.wireframe`, `ux.sitemap` |
-| **`tech`, `cs`, `hw`, `ind`, & `sci`** | `tech.dependency`, `tech.git-graph`, `tech.packet`, `tech.wavedrom`, `tech.wireviz`, `cs.automata`, `cs.railroad`, `cs.memory`, `cs.data-struct`, `cs.ast`, `cs.kmap`, `cs.statechart`, `hw.logic-gates`, `hw.schematic`, `ind.pid`, `ind.ladder`, `ind.fluid`, `sci.axonometric`, `sci.exploded`, `sci.sbgn`, `sci.network-graph`, `sci.phylo`, `sci.chem`, `sci.math-plot`, `sci.genogram`, `math.markov` |
+| **`sec` (`infra` & `sec`)** | `sec.threat-model`, `infra.k8s`, `infra.network`, `infra.rack` |
+| **`data`** | `data.db-schema`, `data.dp-integration`, `data.event-modeling`, `data.event-storming`, `data.medallion` |
+| **`charts` / `ops` / `strategy`** | `chart.bar`, `chart.heatmap`, `chart.line`, `chart.sankey`, `chart.scatter`, `chart.treemap`, `chart.unit-grid`, `chart.waterfall`, `ops.gantt`, `ops.kanban`, `ops.procedure`, `ops.schedule-network`, `ops.service-blueprint`, `ops.swimlane`, `strat.journey`, `strat.loop-venn-pyramid`, `strat.polar`, `strat.quadrant`, `strat.radar`, `strat.story-map`, `strat.wardley` |
+| **`org` / `tech` / `sci`** | `org.chart`, `org.nested`, `org.tree`, `tech.dependency`, `tech.git-graph`, `tech.packet`, `tech.wavedrom`, `tech.wireviz`, `sci.axonometric`, `sci.exploded`, `sci.sbgn` |
 
 ## Model Best Practices (`schemaVersion: 3`)
 
