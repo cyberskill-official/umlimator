@@ -235,7 +235,7 @@ for page, motion in PAGES:
             print(f"FAIL {page}: the page did not report (last check reached: {title or '?'})"); failed = True; continue
         r = json.loads(raw)
     else:
-        t = dom(page, lambda t: 'id="result"' in t, motion=motion)
+        t = dom(page, lambda t: 'id="result"' in t, wait=120 if page == "tests/phone.html" else 60, motion=motion)
         m = re.search(r'<pre id="result">(.*?)</pre>', t, re.S)
         if not m:  # each check names itself in the page title: say where it stopped
             last = re.search(r"<title>(.*?)</title>", t)

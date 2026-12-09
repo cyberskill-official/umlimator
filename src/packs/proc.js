@@ -294,9 +294,9 @@ SHAPE['proc-vsm'] = {
       const topX = r2(x + w / 2), botY = r2(y + h - 18), tri = `M${topX} ${r2(y + 4)}L${r2(x + w - 10)} ${botY}H${r2(x + 10)}Z`;
       parts.push(`<path d="${tri}" class="n-mask"/>`);
       parts.push(`<path d="${tri}" class="n-body" fill="${fill}" stroke="${tok}" stroke-width="1.6"/>`);
-      parts.push(`<text x="${topX}" y="${r2(y + h - 25)}" text-anchor="middle" fill="${tok}" class="n-accent" style="font:700 11px var(--um-mono, monospace)">I</text>`);
+      parts.push(`<text x="${topX}" y="${r2(y + 36)}" text-anchor="middle" fill="${tok}" class="n-accent" style="font:700 11px var(--um-mono, monospace)">I</text>`);
       parts.push(`<text x="${topX}" y="${r2(y + h - 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10px var(--um-sans, sans-serif)">${esc(P.lbl)}</text>`);
-      if (PROC_HAS(n.waitTxt)) parts.push(`<text x="${topX}" y="${r2(y + 28)}" text-anchor="middle" fill="var(--um-text)" style="font:600 9px var(--um-mono, monospace)">${esc(fit(n.waitTxt, 9, 52))}</text>`);
+      if (PROC_HAS(n.waitTxt)) parts.push(`<text x="${topX}" y="${r2(y + h - 24)}" text-anchor="middle" fill="var(--um-text)" style="font:600 8.5px var(--um-mono, monospace)">${esc(fit(n.waitTxt, 8.5, 62))}</text>`);
     } else if (n.vsmKind === 'factory') {
       const rY = y + 14;
       const saw = `M${r2(x)} ${r2(rY)}L${r2(x + w * 0.25)} ${r2(y + 2)}V${r2(rY)}L${r2(x + w * 0.5)} ${r2(y + 2)}V${r2(rY)}L${r2(x + w * 0.75)} ${r2(y + 2)}V${r2(rY)}H${r2(x + w)}V${r2(y + h)}H${r2(x)}Z`;
@@ -344,7 +344,12 @@ function PROC_vsmGeo({ model, view, pos, memo }) {
       id, label: elName(n), type: n.type || 'vsm.Process', k: n.type === 'vsm.Inventory' ? 'queue' : 'backend',
       shape: 'proc-vsm', vsmKind: m[2],
       ct, co, uptime: p.uptime, ops: p.operators,
-      waitTxt: [p.qty != null ? `${p.qty}` : '', waitDays != null ? `${waitDays}d` : ''].filter(Boolean).join(' '),
+      waitTxt: (() => {
+        const qStr = p.qty != null ? String(p.qty).trim() : '';
+        const hasUnit = /\b(d|day|days|h|hr|hrs|m|min|w|wk)\b/i.test(qStr);
+        const wStr = waitDays != null && !hasUnit ? `${waitDays}d` : '';
+        return [qStr, wStr].filter(Boolean).join(' · ');
+      })(),
       waitDays: Number(waitDays) || 0,
       vaSec: Number(ct) || 0,
       sub: [p.schedule, p.frequency].filter(PROC_HAS).join(' · '),

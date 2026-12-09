@@ -486,6 +486,7 @@ registerDiagramType('devops.cicd', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       const b = (geo && geo.bounds) || { x: 0, y: 0, w: 400, h: 200 };
       const px = b.x + 24 + u * Math.max(40, b.w - 48);
@@ -685,6 +686,7 @@ registerDiagramType('devops.traffic-mesh', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
         const f = reset ? 1 : DEVOPS_mClamp01((u - (i / Math.max(1, nodes.length)) * 0.45) / 0.35);
@@ -907,6 +909,7 @@ registerDiagramType('dist.consensus', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
         const p = i / Math.max(1, nodes.length);
@@ -1082,6 +1085,7 @@ registerDiagramType('dist.streaming', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       svg.querySelectorAll('.family').forEach((el, i) => DEVOPS_mSty(el, 'opacity', String(reset ? 1 : r2(0.4 + 0.6 * DEVOPS_mClamp01((u - i * 0.08) / 0.4)))));
       svg.querySelectorAll('.node[data-id]').forEach((el, i) => DEVOPS_mSty(el, 'opacity', String(reset ? 1 : r2(0.3 + 0.7 * DEVOPS_mClamp01((u - (i / Math.max(1, nodes.length)) * 0.45) / 0.35)))));
@@ -1267,6 +1271,7 @@ registerDiagramType('devops.telemetry', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       svg.querySelectorAll('.node[data-id]').forEach((el, i) => {
         const p = i / Math.max(1, nodes.length);
@@ -1471,6 +1476,7 @@ registerDiagramType('devops.blast-radius', {
     scrub(svg, geo, t) {
       if (!svg) return;
       const u = DEVOPS_mClamp01(t), reset = u >= 0.999;
+      if (reset) svg.querySelectorAll('.um-wave,.um-trace-hot').forEach(el => el.classList.remove('um-wave', 'um-trace-hot'));
       const nodes = (geo && geo.nodes) || [], edges = (geo && geo.edges) || [];
       svg.querySelectorAll('.blast-ring').forEach((el, i) => {
         el.classList.toggle('um-wave', !reset && u >= i * 0.25 && u <= i * 0.25 + 0.35);

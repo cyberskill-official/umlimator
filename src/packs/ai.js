@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
-import { brLines, PRIMITIVES, drawPackGlyph, maxOf } from '../typed/draw.js';
+import { brLines, PRIMITIVES, drawPackGlyph, maxOf, safePin } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
 /* ---------- AI & ML Systems Pack (umlimator/ai) ----------
@@ -1361,7 +1361,8 @@ function AI_EVAL_GEO({ model, view, pos }) {
   const occ = new Set(), nodes = [], order = [];
   cellNodes.forEach((c, idx) => {
     const mi = models.indexOf(c.mod), bi = benches.indexOf(c.bench);
-    const pin = AI_OBJ(pos) && Object.hasOwn(pos, c.id) && Array.isArray(pos[c.id]) ? pos[c.id] : null;
+    const sp = AI_OBJ(pos) && Object.hasOwn(pos, c.id) ? safePin(pos[c.id], -64, 64) : null;
+    const pin = sp ? (Array.isArray(sp) ? sp : [sp.x, sp.y]) : null;
     let col = pin ? Math.max(0, Math.round(pin[0])) : (down ? mi : bi);
     let row = pin ? Math.max(0, Math.round(pin[1])) : (down ? bi : mi);
     while (occ.has(`${col}:${row}`)) row++;
@@ -1403,6 +1404,7 @@ function AI_EVAL_GEO({ model, view, pos }) {
     evalMatrix: { colHeaders, rowHeaders, padL, padT },
   }, gVal);
 }
+AI_EVAL_GEO.rank = false;
 
 const AI_EVAL_CHART = registerDiagramType('ai.eval-chart', {
   title: 'LLM evaluation benchmark matrix',

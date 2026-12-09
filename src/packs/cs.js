@@ -311,7 +311,7 @@ const CSP_SHAPES = {
       const cy = r2(n.y + n.h / 2);
       const byteTag = n.sizeBytes != null ? `${n.sizeBytes}B` : '';
       const bw = byteTag ? Math.max(22, Math.ceil(textW(byteTag, 9) + 10)) : 0;
-      const addrTag = n.addr ? `<text x="${r2(n.x - 10)}" y="${r2(cy + 3.5)}" text-anchor="end" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(n.addr)}</text>` : '';
+      const addrTag = n.addr ? `<text x="${r2(n.x - 10)}" y="${r2(n.y + 11)}" text-anchor="end" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(n.addr)}</text>` : '';
       const accent = n.isPtr
         ? `<circle cx="${r2(n.x + n.w - 10)}" cy="${cy}" r="3.8" class="n-det n-accent" fill="${tone}"/>`
         : `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 2)}" width="3" height="${r2(n.h - 4)}" class="n-det n-accent" fill="${tone}"/>`;
@@ -892,7 +892,7 @@ function csMemoryLayout(model, view, { pos = {} } = {}) {
     items.push(id);
   });
   const regionList = [...regions];
-  const slotPitch = 40, regGap = 156, padX = 96, padY = 56, cellW = 196;
+  const slotPitch = 40, regGap = 168, padX = 96, padY = 56, cellW = 196;
   const nodes = [];
   const placed = new Set();
   const placeItem = (id, colIdx, rowIdx, byteOff, idx) => {
@@ -924,7 +924,7 @@ function csMemoryLayout(model, view, { pos = {} } = {}) {
     kids.forEach((kid, ri) => { byteOff = placeItem(kid, ci, ri, byteOff, ri); });
     const regNodes = nodes.slice(startIdx);
     if (regNodes.length) {
-      const bx0 = minOf(regNodes.map(x => x.x), 54) - 54;
+      const bx0 = minOf(regNodes.map(x => x.x), 64) - 64;
       const by0 = minOf(regNodes.map(x => x.y), 30) - 30;
       const bx1 = maxOf(regNodes.map(x => x.x + x.w), 200) + 16;
       const by1 = maxOf(regNodes.map(x => x.y + x.h), 120) + 16;
@@ -941,7 +941,7 @@ function csMemoryLayout(model, view, { pos = {} } = {}) {
     const s = byId[e.from], t = byId[e.to];
     const goRight = s.x + s.w <= t.x;
     const sx = goRight ? r2(s.x + s.w) : r2(s.x), sy = r2(s.y + s.h / 2);
-    const tx = goRight ? r2(t.x) : r2(t.x + t.w), ty = r2(t.y + t.h / 2);
+    const tx = goRight ? r2(t.x) : r2(t.x + t.w), ty = goRight ? r2(t.y + Math.max(22, t.h - 10)) : r2(t.y + t.h / 2);
     const mx = r2((sx + tx) / 2 + (i % 2 ? 12 : -12));
     const pts = Math.abs(sy - ty) < 1 ? [[sx, sy], [tx, ty]] : [[sx, sy], [mx, sy], [mx, ty], [tx, ty]];
     const lblText = CSP_HAS(e.label) ? String(e.label).trim() : undefined;

@@ -568,7 +568,8 @@ function fishboneLayout(model, view, { pos = {} } = {}) {
   const pinOf = id => (Y_OBJ(pos) && Object.hasOwn(pos, id) ? safePin(pos[id], -200, 200) : null);
   if (effect) {
     const d = { id: effect.id, label: yName(effect), type: effect.type || 'ed.Effect', k: 'file', shape: 'ed-card', edKind: 'effect', tone: 'var(--um-rose)', col: down ? 1 : pairs, row: down ? pairs : 1, aria: `${yNKind(effect)} ${yName(effect)}` };
-    const sz = { ...SHAPE['ed-card'].size(d), h: 48 };
+    const baseSz = SHAPE['ed-card'].size(d);
+    const sz = { ...baseSz, w: Math.max(baseSz.w, Math.ceil(textW(d.label, 12) + 46)), h: 48 };
     const ax = down ? r2(spineX - sz.w / 2) : spineEnd;
     const ay = down ? spineEnd : r2(spineY - sz.h / 2);
     const pin = pinOf(effect.id);

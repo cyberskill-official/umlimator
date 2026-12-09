@@ -833,9 +833,9 @@ function secRackHardwareFace(n, tok) {
       const bx = x + w - 76 - i * 14;
       if (bx > x + 100) parts.push(`<rect x="${r2(bx)}" y="${r2(cy - 5)}" width="11" height="10" rx="1.2" fill="var(--um-panel-2)" stroke="var(--um-border-2)" stroke-width="0.8"/><path d="M${r2(bx + 2)} ${r2(cy)}H${r2(bx + 9)}" stroke="var(--um-muted)" stroke-width="0.8"/>`);
     }
-    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy - 3.5)}" r="1.7" fill="var(--um-green)" class="n-accent"/>`);
-    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy)}" r="1.7" fill="${tok}" class="n-accent"/>`);
-    parts.push(`<circle cx="${r2(x + 9)}" cy="${r2(cy + 3.5)}" r="1.7" fill="var(--um-amber)" class="n-accent"/>`);
+    parts.push(`<circle cx="${r2(x + 11)}" cy="${r2(cy - 3.5)}" r="1.7" fill="var(--um-green)" class="n-accent"/>`);
+    parts.push(`<circle cx="${r2(x + 11)}" cy="${r2(cy)}" r="1.7" fill="${tok}" class="n-accent"/>`);
+    parts.push(`<circle cx="${r2(x + 11)}" cy="${r2(cy + 3.5)}" r="1.7" fill="var(--um-amber)" class="n-accent"/>`);
   } else if (dt === 'storage') {
     for (let i = 0; i < 6; i++) {
       const bx = x + w - 66 - i * 9;
@@ -867,7 +867,7 @@ SHAPE['rack-unit'] = {
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-body" fill="color-mix(in srgb, ${tok} 14%, var(--um-panel))" stroke="${tok}"/>`
       + `<rect x="${r2(x + 3)}" y="${r2(y + 3)}" width="3" height="${r2(Math.max(4, h - 6))}" rx="1.5" fill="${tok}"/>`
       + secRackHardwareFace(n, tok)
-      + `<text x="${r2(x + 16)}" y="${r2(y + h / 2 + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11px var(--um-mono, monospace)">${esc(fit(elName(n), 11, w - 102))}</text>`
+      + `<text x="${r2(x + 19)}" y="${r2(y + h / 2 + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11px var(--um-mono, monospace)">${esc(fit(elName(n), 11, w - 105))}</text>`
       + `<text x="${r2(x + w - 8)}" y="${r2(y + h / 2 + 3.5)}" text-anchor="end" class="c-st" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(n.uTag || '')}</text>`
       + `</g>`;
   },
@@ -948,7 +948,11 @@ function secRackGeo({ model, view, pos }) {
   const links = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && byId[e.from] && byId[e.to] && e.from !== e.to).map((e, i) => {
     const s = byId[e.from], t = byId[e.to], xR = Math.max(s.x + s.w, t.x + t.w, cabRight) + 46 + (i % 4) * 12;
     const lw = secLineWord('Rack Link', e);
-    const lbl = [SEC_HAS(e.label) ? e.label : '', SEC_P(e).speed].filter(SEC_HAS).join(' ') || undefined;
+    const rawLbl = SEC_HAS(e.label) ? String(e.label).trim() : '';
+    const spd = SEC_HAS(SEC_P(e).speed) ? String(SEC_P(e).speed).trim() : '';
+    const lbl = rawLbl && spd && rawLbl.toLowerCase().includes(spd.toLowerCase())
+      ? rawLbl
+      : [rawLbl, spd].filter(Boolean).join(' ') || undefined;
     return {
       id: e.id, _id: e.id, type: e.type || 'rack.Link', from: e.from, to: e.to, s, t, fs: 'R', ts: 'R',
       p1: [s.x + s.w, s.y + s.h / 2], p2: [t.x + t.w, t.y + t.h / 2],
@@ -1706,7 +1710,9 @@ function SEC_P4_attackMatrixGeo({ model, view, pos }) {
     else byCol.get(colIds[0]).push(id);
   });
   const down = view.direction === 'down';
-  const cellW = 188, headH = 48, cellH = 56, colGap = 40, rowGap = 14, padX = 28, padY = 28;
+  const rawEdges = secEdgeList(model, view, I).filter(e => SEC_OBJ(e) && typeof e.id === 'string' && shownSet.has(e.from) && shownSet.has(e.to) && e.from !== e.to);
+  const maxEdgeLblW = maxOf(rawEdges.map(e => (SEC_HAS(e.label) ? textW(String(e.label), 10) : 0)), 0);
+  const cellW = 188, headH = 48, cellH = 56, colGap = Math.max(48, Math.min(140, Math.ceil(maxEdgeLblW + 24))), rowGap = 14, padX = 28, padY = 28;
   const nodes = [], order = [];
   const basePos = new Map();
   colIds.forEach((cid, ci) => {

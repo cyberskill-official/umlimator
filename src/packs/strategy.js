@@ -453,7 +453,7 @@ const STRAT_SHAPES = {
       if (n.markerMode === 'venn-label') return { w: Math.max(76, Math.min(130, Math.ceil(textW(n.label, 11.5) + 18))), h: 24 };
       if (n.markerMode === 'radar-axis' || n.markerMode === 'polar-spoke') return { w: Math.max(72, Math.min(132, Math.ceil(textW(n.label, 11) + 20))), h: 24 };
       if (n.markerMode === 'loop-var') return { w: Math.max(84, Math.min(156, Math.ceil(textW(n.label, 11.5) + 24))), h: 26 };
-      return { w: Math.max(92, Math.min(168, Math.ceil(textW(n.label, 11) + 30))), h: 24 };
+      return { w: Math.max(92, Math.min(210, Math.ceil(textW(n.label, 11) + 2 * S_CLAMP(S_NUM(n.radius, 7), 4, 15) + 20))), h: 24 };
     },
     out: (n, d = 0) => {
       const r = S_CLAMP(S_NUM(n.radius, 7), 4, 15) + d;
@@ -1180,7 +1180,7 @@ function radarLayout(model, view, { pos = {} } = {}) {
       tone, col: pin ? pin[0] : idx, row: pin ? pin[1] : 1, aria: `${sNKind(sr)} ${sName(sr)}`,
     };
     const sz = SHAPE['strat-dot'].size(base);
-    nodes.push({ ...base, ...sz, x: r2(cx + R + 70 + (pin ? pin[0] * 24 : 0)), y: r2(80 + idx * 42 + (pin ? pin[1] * 24 : 0)) });
+    nodes.push({ ...base, ...sz, x: r2(cx + R + 70 + (pin ? pin[0] * 24 : 0)), y: r2(80 + idx * 54 + (pin ? pin[1] * 24 : 0)) });
   });
   I.ids.map(id => I.N.get(id)).filter(n => n.type === 'uml.Comment').forEach((c, idx) => {
     nodes.push({ id: c.id, label: sName(c), type: c.type, k: 'file', shape: 'strat-card', tone: 'var(--um-slate)', w: 140, h: 42, x: 24, y: 24 + idx * 54, col: 0, row: 0, aria: `${sNKind(c)} ${sName(c)}` });
@@ -2555,7 +2555,7 @@ function stratP4_driverLayout(model, view, { pos = {} } = {}) {
     if (p && I.on.has(p) && p !== id) { children.get(p).push(id); hasParent.add(id); }
   });
   I.lines.forEach(e => {
-    if (e.type !== 'uml.CommentLink' && e.from !== e.to && !hasParent.has(e.to)) {
+    if (e.type !== 'uml.CommentLink' && e.from !== e.to && children.has(e.from) && children.has(e.to) && !hasParent.has(e.to)) {
       children.get(e.from).push(e.to);
       hasParent.add(e.to);
     }

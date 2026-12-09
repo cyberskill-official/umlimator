@@ -2,7 +2,7 @@ import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2, portsOn } from '../draw/shapes.js';
-import { PRIMITIVES, TYPED_SHAPES, minOf, maxOf, safeNum, resolveOverlaps } from '../typed/draw.js';
+import { PRIMITIVES, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, resolveOverlaps } from '../typed/draw.js';
 
 /* ---------- Quantitative & BI Charts Pack (umlimator/charts) ----------
    Registers 8 chart diagram types:
@@ -1360,9 +1360,9 @@ function CH_P4_applyPins(nodes, pos, stepX = 88, stepY = 56) {
   if (!CH_OBJ(pos) || !nodes.length) return;
   const pinned = new Set();
   nodes.forEach(n => {
-    const p = pos[n.id];
-    if (!Array.isArray(p) || p.length < 2) return;
-    const pc = Number(p[0]), pr = Number(p[1]);
+    const sp = Object.hasOwn(pos, n.id) ? safePin(pos[n.id], -64, 64) : null;
+    if (!sp) return;
+    const pc = Number(Array.isArray(sp) ? sp[0] : sp.x), pr = Number(Array.isArray(sp) ? sp[1] : sp.y);
     if (!Number.isFinite(pc) || !Number.isFinite(pr)) return;
     if (pc !== n.col || pr !== n.row) {
       const dx = (pc - n.col) * stepX;
@@ -1750,6 +1750,7 @@ function CH_P4_donutGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, donut: { cx, cy, rIn, rOut, variant, slices, leaders, centerLabel, centerSub } }, chGridVal(model, view));
 }
+CH_P4_donutGeo.rank = false;
 
 registerDiagramType('chart.donut', {
   title: 'donut, pie & semi-circle gauge',
@@ -1924,6 +1925,7 @@ function CH_P4_boxplotGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, boxplot: { horiz, padL, padT, plotW: totalW - padL - 24, plotH, scaleMin, scaleMax } }, chGridVal(model, view));
 }
+CH_P4_boxplotGeo.rank = false;
 
 registerDiagramType('chart.boxplot', {
   title: 'boxplot & violin distribution',
@@ -2077,6 +2079,7 @@ function CH_P4_paretoGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, pareto: { horiz, padL, padT, plotW: actualPlotW, plotH, maxVal, cumPts, ticks } }, chGridVal(model, view));
 }
+CH_P4_paretoGeo.rank = false;
 
 registerDiagramType('chart.pareto', {
   title: 'Pareto chart (sorted bars & cumulative %)',
@@ -2244,6 +2247,7 @@ function CH_P4_sunburstGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, sunburst: { cx, cy, baseR, sectors } }, chGridVal(model, view));
 }
+CH_P4_sunburstGeo.rank = false;
 
 registerDiagramType('chart.sunburst', {
   title: 'hierarchical radial sunburst',
@@ -2349,7 +2353,7 @@ function CH_P4_chordGeo({ model, view, pos }) {
   shown.forEach(id => { if (!totals.get(id)) totals.set(id, Math.max(1, CH_P4_NUM(CH_P(I.at.get(id)).value, 10))); });
   const grand = Math.max(1e-6, CH_P4_SUM(Array.from(totals.values())));
   const down = view && view.direction === 'down';
-  const cx = down ? 260 : 256, cy = down ? 230 : 186, rOut = 114, rIn = 96;
+  const cx = down ? 260 : 272, cy = down ? 230 : 186, rOut = 114, rIn = 96;
   const padAng = shown.length > 1 ? 0.06 : 0;
   const availAng = Math.PI * 2 - padAng * shown.length;
   let ang = -Math.PI / 2;
@@ -2384,7 +2388,7 @@ function CH_P4_chordGeo({ model, view, pos }) {
     });
   };
   placeSide(leftItems, 12);
-  placeSide(rightItems, cx + rOut + 30);
+  placeSide(rightItems, cx + rOut + 18);
   CH_P4_applyPins(nodes, pos, cardW + 16, cardH + 10);
 
   const ribbons = flows.map(e => {
@@ -2408,6 +2412,7 @@ function CH_P4_chordGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, chord: { cx, cy, rIn, rOut, arcs, ribbons } }, chGridVal(model, view));
 }
+CH_P4_chordGeo.rank = false;
 
 registerDiagramType('chart.chord', {
   title: 'circular chord flow diagram',
@@ -2566,6 +2571,7 @@ function CH_P4_bulletGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, bulletChart: { vert } }, chGridVal(model, view));
 }
+CH_P4_bulletGeo.rank = false;
 
 registerDiagramType('chart.bullet', {
   title: 'Stephen Few bullet KPI gauge',
@@ -2729,6 +2735,7 @@ function CH_P4_slopeGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, slope: { down, ax1, ax2, padT, plotH, leftLbl, rightLbl, slopes } }, chGridVal(model, view));
 }
+CH_P4_slopeGeo.rank = false;
 
 registerDiagramType('chart.slope', {
   title: 'two-point slope graph',
@@ -2883,6 +2890,7 @@ function CH_P4_bumpGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, bump: { down, padL, padT, colStep, rowStep, pLabels, ribbons } }, chGridVal(model, view));
 }
+CH_P4_bumpGeo.rank = false;
 
 registerDiagramType('chart.bump', {
   title: 'multi-period rank bump chart',
@@ -3023,6 +3031,7 @@ function CH_P4_dumbbellGeo({ model, view, pos }) {
   const slots = nodes.map(n => ({ after: n.id, parent: null, x: r2(n.x + n.w / 2), y: r2(n.y + n.h / 2) }));
   return chSnapGeo({ nodes, edges: [], groups: [], families: [], lanes: [], byId: idTable(Object.fromEntries(nodes.map(n => [n.id, n]))), bounds, map: false, slots, legend, order: shown, dumbbellChart: { vert, vMin, vMax, padL, padT, colH } }, chGridVal(model, view));
 }
+CH_P4_dumbbellGeo.rank = false;
 
 registerDiagramType('chart.dumbbell', {
   title: 'dumbbell & dot range comparison',
