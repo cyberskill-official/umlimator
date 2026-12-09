@@ -16,8 +16,8 @@ pageClass: gallery-page
 - [Pyramid diagram (`strat.pyramid`)](./strat-pyramid.md) — stacked hierarchy and maturity pyramids
 - [Conversion funnel (`strat.funnel`)](./strat-funnel.md) — inverted conversion funnels with drop-off rates
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-loop-venn-pyramid.html" title="Loop / Venn / Pyramid diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-loop-venn-pyramid.html" target="_self">Open full screen<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/umlimator/examples/types/strat-loop-venn-pyramid.json" target="_self">Model<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-loop-venn-pyramid.html" title="Loop / Venn / Pyramid diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-loop-venn-pyramid.html" target="_self">Open full screen<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/examples/types/strat-loop-venn-pyramid.pdf" target="_self">PDF<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a><a href="/examples/types/strat-loop-venn-pyramid.json" target="_self">Model<span class="visually-hidden"> (Loop / Venn / Pyramid)</span></a></div>
 
 ## How to write it {#model}
 

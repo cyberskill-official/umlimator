@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Circular Chord Flow Diagram
 
-<p class="ex-lead">Circular chord diagrams for bilateral flows. Cross-region replication traffic across US-East, EU-West, AP-South and US-West connected by weighted Bezier ribbons. The page below opens on it, <a href="/umlimator/examples/types/chart-chord.html#view=chord" target="_self">Inter-region replication traffic</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Circular chord diagrams for bilateral flows. Cross-region replication traffic across US-East, EU-West, AP-South and US-West connected by weighted Bezier ribbons. The page below opens on it, <a href="/examples/types/chart-chord.html#view=chord" target="_self">Inter-region replication traffic</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-chord.html" title="Circular Chord Flow Diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-chord.html" target="_self">Open full screen<span class="visually-hidden"> (Chord flow)</span></a><a href="/umlimator/examples/types/chart-chord.pdf" target="_self">PDF<span class="visually-hidden"> (Chord flow)</span></a><a href="/umlimator/examples/types/chart-chord.json" target="_self">Model<span class="visually-hidden"> (Chord flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-chord.html" title="Circular Chord Flow Diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-chord.html" target="_self">Open full screen<span class="visually-hidden"> (Chord flow)</span></a><a href="/examples/types/chart-chord.pdf" target="_self">PDF<span class="visually-hidden"> (Chord flow)</span></a><a href="/examples/types/chart-chord.json" target="_self">Model<span class="visually-hidden"> (Chord flow)</span></a></div>
 
 ## What it shows {#shows}
 

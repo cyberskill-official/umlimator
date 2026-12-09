@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Venn diagram
 
-<p class="ex-lead">Overlapping translucent set circles for domain intersections. A three-set Venn diagram intersecting Developer Experience, Reliability &amp; Security and Cost Governance. The page below opens on it, <a href="/umlimator/examples/types/strat-venn.html#view=venn" target="_self">Platform engineering Venn sets</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Overlapping translucent set circles for domain intersections. A three-set Venn diagram intersecting Developer Experience, Reliability &amp; Security and Cost Governance. The page below opens on it, <a href="/examples/types/strat-venn.html#view=venn" target="_self">Platform engineering Venn sets</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-venn.html" title="Venn diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-venn.html" target="_self">Open full screen<span class="visually-hidden"> (Venn diagram)</span></a><a href="/umlimator/examples/types/strat-venn.pdf" target="_self">PDF<span class="visually-hidden"> (Venn diagram)</span></a><a href="/umlimator/examples/types/strat-venn.json" target="_self">Model<span class="visually-hidden"> (Venn diagram)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-venn.html" title="Venn diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-venn.html" target="_self">Open full screen<span class="visually-hidden"> (Venn diagram)</span></a><a href="/examples/types/strat-venn.pdf" target="_self">PDF<span class="visually-hidden"> (Venn diagram)</span></a><a href="/examples/types/strat-venn.json" target="_self">Model<span class="visually-hidden"> (Venn diagram)</span></a></div>
 
 ## What it shows {#shows}
 

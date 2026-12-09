@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Network &amp; VPC topology
 
-<p class="ex-lead">Regions, VPCs, public/private subnets, gateways, firewalls and routes. A multi-tier VPC topology with public and private subnets, an internet gateway, WAF firewall and private application endpoint. The page below opens on it, <a href="/umlimator/examples/types/infra-network.html#view=network" target="_self">VPC topology</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Regions, VPCs, public/private subnets, gateways, firewalls and routes. A multi-tier VPC topology with public and private subnets, an internet gateway, WAF firewall and private application endpoint. The page below opens on it, <a href="/examples/types/infra-network.html#view=network" target="_self">VPC topology</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/infra-network.html" title="Network &amp; VPC topology, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/infra-network.html" target="_self">Open full screen<span class="visually-hidden"> (Network &amp; VPC)</span></a><a href="/umlimator/examples/types/infra-network.pdf" target="_self">PDF<span class="visually-hidden"> (Network &amp; VPC)</span></a><a href="/umlimator/examples/types/infra-network.json" target="_self">Model<span class="visually-hidden"> (Network &amp; VPC)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/infra-network.html" title="Network &amp; VPC topology, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/infra-network.html" target="_self">Open full screen<span class="visually-hidden"> (Network &amp; VPC)</span></a><a href="/examples/types/infra-network.pdf" target="_self">PDF<span class="visually-hidden"> (Network &amp; VPC)</span></a><a href="/examples/types/infra-network.json" target="_self">Model<span class="visually-hidden"> (Network &amp; VPC)</span></a></div>
 
 ## What it shows {#shows}
 

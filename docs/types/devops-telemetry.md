@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Observability &amp; golden signals
 
-<p class="ex-lead">Observability telemetry collectors, sparkline metrics, SLO thresholds and paging. Checkout API emitting OpenTelemetry signals through OTel Collector into P99 Latency sparklines, a Burn-Rate Alert rule and On-Call SRE pager. The page below opens on it, <a href="/umlimator/examples/types/devops-telemetry.html#view=otel-slo" target="_self">Golden signals &amp; SLO alerting</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Observability telemetry collectors, sparkline metrics, SLO thresholds and paging. Checkout API emitting OpenTelemetry signals through OTel Collector into P99 Latency sparklines, a Burn-Rate Alert rule and On-Call SRE pager. The page below opens on it, <a href="/examples/types/devops-telemetry.html#view=otel-slo" target="_self">Golden signals &amp; SLO alerting</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/devops-telemetry.html" title="Observability &amp; golden signals, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/devops-telemetry.html" target="_self">Open full screen<span class="visually-hidden"> (Golden signals)</span></a><a href="/umlimator/examples/types/devops-telemetry.pdf" target="_self">PDF<span class="visually-hidden"> (Golden signals)</span></a><a href="/umlimator/examples/types/devops-telemetry.json" target="_self">Model<span class="visually-hidden"> (Golden signals)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/devops-telemetry.html" title="Observability &amp; golden signals, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/devops-telemetry.html" target="_self">Open full screen<span class="visually-hidden"> (Golden signals)</span></a><a href="/examples/types/devops-telemetry.pdf" target="_self">PDF<span class="visually-hidden"> (Golden signals)</span></a><a href="/examples/types/devops-telemetry.json" target="_self">Model<span class="visually-hidden"> (Golden signals)</span></a></div>
 
 ## What it shows {#shows}
 

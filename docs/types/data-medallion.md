@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Lakehouse medallion architecture
 
-<p class="ex-lead">Bronze, silver and gold lakehouse stages with data quality policies. A bookshop analytics lakehouse progressing from Kafka clickstream through bronze raw events, silver clean sessions with a quality policy, to gold daily revenue. The page below opens on it, <a href="/umlimator/examples/types/data-medallion.html#view=medallion" target="_self">Lakehouse medallion</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Bronze, silver and gold lakehouse stages with data quality policies. A bookshop analytics lakehouse progressing from Kafka clickstream through bronze raw events, silver clean sessions with a quality policy, to gold daily revenue. The page below opens on it, <a href="/examples/types/data-medallion.html#view=medallion" target="_self">Lakehouse medallion</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-medallion.html" title="Lakehouse medallion architecture, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-medallion.html" target="_self">Open full screen<span class="visually-hidden"> (Lakehouse medallion)</span></a><a href="/umlimator/examples/types/data-medallion.pdf" target="_self">PDF<span class="visually-hidden"> (Lakehouse medallion)</span></a><a href="/umlimator/examples/types/data-medallion.json" target="_self">Model<span class="visually-hidden"> (Lakehouse medallion)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-medallion.html" title="Lakehouse medallion architecture, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-medallion.html" target="_self">Open full screen<span class="visually-hidden"> (Lakehouse medallion)</span></a><a href="/examples/types/data-medallion.pdf" target="_self">PDF<span class="visually-hidden"> (Lakehouse medallion)</span></a><a href="/examples/types/data-medallion.json" target="_self">Model<span class="visually-hidden"> (Lakehouse medallion)</span></a></div>
 
 ## What it shows {#shows}
 

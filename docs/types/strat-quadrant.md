@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # 2x2 quadrant matrix
 
-<p class="ex-lead">2x2 strategic quadrant matrices with item sizing and movement arrows. An engineering prioritization 2x2 matrix plotting initiatives by Impact vs Urgency with a movement arrow. The page below opens on it, <a href="/umlimator/examples/types/strat-quadrant.html#view=quadrant" target="_self">Prioritization matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">2x2 strategic quadrant matrices with item sizing and movement arrows. An engineering prioritization 2x2 matrix plotting initiatives by Impact vs Urgency with a movement arrow. The page below opens on it, <a href="/examples/types/strat-quadrant.html#view=quadrant" target="_self">Prioritization matrix</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-quadrant.html" title="2x2 quadrant matrix, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-quadrant.html" target="_self">Open full screen<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/umlimator/examples/types/strat-quadrant.pdf" target="_self">PDF<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/umlimator/examples/types/strat-quadrant.json" target="_self">Model<span class="visually-hidden"> (Quadrant matrix)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-quadrant.html" title="2x2 quadrant matrix, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-quadrant.html" target="_self">Open full screen<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/examples/types/strat-quadrant.pdf" target="_self">PDF<span class="visually-hidden"> (Quadrant matrix)</span></a><a href="/examples/types/strat-quadrant.json" target="_self">Model<span class="visually-hidden"> (Quadrant matrix)</span></a></div>
 
 ## What it shows {#shows}
 

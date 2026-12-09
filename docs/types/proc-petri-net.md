@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Petri net (places, transitions &amp; tokens)
 
-<p class="ex-lead">Bipartite Place/Transition nets with discrete token dots, timed bars, and inhibitor arcs. An order fulfillment Petri net modeling Orders Ready tokens, Hold Flag inhibitor arc, Allocate Stock transition, Packed place, and Dispatch timed transition. The page below opens on it, <a href="/umlimator/examples/types/proc-petri-net.html#view=petri-net" target="_self">Order fulfillment Petri net</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Bipartite Place/Transition nets with discrete token dots, timed bars, and inhibitor arcs. An order fulfillment Petri net modeling Orders Ready tokens, Hold Flag inhibitor arc, Allocate Stock transition, Packed place, and Dispatch timed transition. The page below opens on it, <a href="/examples/types/proc-petri-net.html#view=petri-net" target="_self">Order fulfillment Petri net</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-petri-net.html" title="Petri net (places, transitions &amp; tokens), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-petri-net.html" target="_self">Open full screen<span class="visually-hidden"> (Petri net)</span></a><a href="/umlimator/examples/types/proc-petri-net.pdf" target="_self">PDF<span class="visually-hidden"> (Petri net)</span></a><a href="/umlimator/examples/types/proc-petri-net.json" target="_self">Model<span class="visually-hidden"> (Petri net)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-petri-net.html" title="Petri net (places, transitions &amp; tokens), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-petri-net.html" target="_self">Open full screen<span class="visually-hidden"> (Petri net)</span></a><a href="/examples/types/proc-petri-net.pdf" target="_self">PDF<span class="visually-hidden"> (Petri net)</span></a><a href="/examples/types/proc-petri-net.json" target="_self">Model<span class="visually-hidden"> (Petri net)</span></a></div>
 
 ## What it shows {#shows}
 

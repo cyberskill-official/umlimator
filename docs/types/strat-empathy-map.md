@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # User Empathy Map
 
-<p class="ex-lead">Four-quadrant empathy maps around a central persona silhouette plus Pains and Gains. A Staff Architect empathy map centering a persona silhouette surrounded by Says, Thinks, Does and Feels quadrants above a Pains and Gains split tray. The page below opens on it, <a href="/umlimator/examples/types/strat-empathy-map.html#view=empathy-map" target="_self">Staff Architect Empathy Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Four-quadrant empathy maps around a central persona silhouette plus Pains and Gains. A Staff Architect empathy map centering a persona silhouette surrounded by Says, Thinks, Does and Feels quadrants above a Pains and Gains split tray. The page below opens on it, <a href="/examples/types/strat-empathy-map.html#view=empathy-map" target="_self">Staff Architect Empathy Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-empathy-map.html" title="User Empathy Map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-empathy-map.html" target="_self">Open full screen<span class="visually-hidden"> (Empathy map)</span></a><a href="/umlimator/examples/types/strat-empathy-map.pdf" target="_self">PDF<span class="visually-hidden"> (Empathy map)</span></a><a href="/umlimator/examples/types/strat-empathy-map.json" target="_self">Model<span class="visually-hidden"> (Empathy map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-empathy-map.html" title="User Empathy Map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-empathy-map.html" target="_self">Open full screen<span class="visually-hidden"> (Empathy map)</span></a><a href="/examples/types/strat-empathy-map.pdf" target="_self">PDF<span class="visually-hidden"> (Empathy map)</span></a><a href="/examples/types/strat-empathy-map.json" target="_self">Model<span class="visually-hidden"> (Empathy map)</span></a></div>
 
 ## What it shows {#shows}
 

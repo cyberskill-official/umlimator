@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Low-Fidelity UI Wireframe &amp; Screen Flow
 
-<p class="ex-lead">Low-fidelity UI wireframe browser frames connected by user click transitions. A SaaS checkout wireframe flow from Plan Pricing through Payment Details and 3DS Verification modal to Workspace Ready. The page below opens on it, <a href="/umlimator/examples/types/ux-wireframe.html#view=wireframe" target="_self">Checkout Screen Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Low-fidelity UI wireframe browser frames connected by user click transitions. A SaaS checkout wireframe flow from Plan Pricing through Payment Details and 3DS Verification modal to Workspace Ready. The page below opens on it, <a href="/examples/types/ux-wireframe.html#view=wireframe" target="_self">Checkout Screen Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ux-wireframe.html" title="Low-Fidelity UI Wireframe &amp; Screen Flow, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ux-wireframe.html" target="_self">Open full screen<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/umlimator/examples/types/ux-wireframe.pdf" target="_self">PDF<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/umlimator/examples/types/ux-wireframe.json" target="_self">Model<span class="visually-hidden"> (UI wireframe flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ux-wireframe.html" title="Low-Fidelity UI Wireframe &amp; Screen Flow, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ux-wireframe.html" target="_self">Open full screen<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/examples/types/ux-wireframe.pdf" target="_self">PDF<span class="visually-hidden"> (UI wireframe flow)</span></a><a href="/examples/types/ux-wireframe.json" target="_self">Model<span class="visually-hidden"> (UI wireframe flow)</span></a></div>
 
 ## What it shows {#shows}
 

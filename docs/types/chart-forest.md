@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Meta-analysis forest plot
 
-<p class="ex-lead">Meta-analysis forest plot with study confidence whiskers, weight-scaled squares, null line, and pooled diamond. A treatment effect synthesis across four clinical studies with 95% confidence intervals and a pooled summary diamond. The page below opens on it, <a href="/umlimator/examples/types/chart-forest.html#view=forest" target="_self">Treatment effect synthesis</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Meta-analysis forest plot with study confidence whiskers, weight-scaled squares, null line, and pooled diamond. A treatment effect synthesis across four clinical studies with 95% confidence intervals and a pooled summary diamond. The page below opens on it, <a href="/examples/types/chart-forest.html#view=forest" target="_self">Treatment effect synthesis</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-forest.html" title="Meta-analysis forest plot, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-forest.html" target="_self">Open full screen<span class="visually-hidden"> (Forest plot)</span></a><a href="/umlimator/examples/types/chart-forest.pdf" target="_self">PDF<span class="visually-hidden"> (Forest plot)</span></a><a href="/umlimator/examples/types/chart-forest.json" target="_self">Model<span class="visually-hidden"> (Forest plot)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-forest.html" title="Meta-analysis forest plot, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-forest.html" target="_self">Open full screen<span class="visually-hidden"> (Forest plot)</span></a><a href="/examples/types/chart-forest.pdf" target="_self">PDF<span class="visually-hidden"> (Forest plot)</span></a><a href="/examples/types/chart-forest.json" target="_self">Model<span class="visually-hidden"> (Forest plot)</span></a></div>
 
 ## What it shows {#shows}
 

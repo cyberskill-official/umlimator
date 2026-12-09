@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 model tree browser
 
-<p class="ex-lead">Collapsible-style indented KerML model explorer showing packages, part definitions, usages, ports and attributes. A vehicle architecture model browser expanding from VehicleArchitecture through ChassisDef, curbMass, rearAxle and torqueOut to actions and requirements. The page below opens on it, <a href="/umlimator/examples/types/sysml2-browser.html#view=browser" target="_self">Vehicle Model Explorer</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Collapsible-style indented KerML model explorer showing packages, part definitions, usages, ports and attributes. A vehicle architecture model browser expanding from VehicleArchitecture through ChassisDef, curbMass, rearAxle and torqueOut to actions and requirements. The page below opens on it, <a href="/examples/types/sysml2-browser.html#view=browser" target="_self">Vehicle Model Explorer</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-browser.html" title="SysML v2 model tree browser, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-browser.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/umlimator/examples/types/sysml2-browser.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/umlimator/examples/types/sysml2-browser.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-browser.html" title="SysML v2 model tree browser, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-browser.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/examples/types/sysml2-browser.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a><a href="/examples/types/sysml2-browser.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Model Tree Browser)</span></a></div>
 
 ## What it shows {#shows}
 

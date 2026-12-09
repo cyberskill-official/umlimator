@@ -1,7 +1,7 @@
-// The documentation site (GitHub Pages, under /umlimator/): one Docs with one sidebar (sidebar.json), in reading order:
+// The documentation site (GitHub Pages on custom domain umlimator.cyberskill.world, under /): one Docs with one sidebar (sidebar.json), in reading order:
 // Start, Diagrams, Maps and atlases, Use it, Reference. The Diagrams pages (types/) and the atlases' (atlas/) and the
 // sidebar are written by tools/gallery.mjs; the rendered example pages, their pictures and PDFs are built beside the site
-// by CI's site job, at /umlimator/examples/, and links to them leave the site's router (target="_self").
+// by CI's site job, at /examples/, and links to them leave the site's router (target="_self").
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { posix } from 'node:path';
@@ -9,7 +9,7 @@ import { defineConfig } from 'vitepress';
 import umlimator from '../../lib/umlimator-markdown-it.js';
 
 const REPO = 'https://github.com/cyberskill-official/umlimator';
-const BASE = '/umlimator/';
+const BASE = '/';
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 // the one sidebar: written by tools/gallery.mjs
 export const sidebar = JSON.parse(readFileSync(new URL('./sidebar.json', import.meta.url), 'utf8'));

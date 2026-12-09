@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Packet bitfield header
 
-<p class="ex-lead">Network protocol headers laid out by bit offset and width. An IPv4-style 32-bit protocol header showing Version, IHL, DSCP, Total Length and Flags fields. The page below opens on it, <a href="/umlimator/examples/types/tech-packet.html#view=packet" target="_self">32-bit packet header</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Network protocol headers laid out by bit offset and width. An IPv4-style 32-bit protocol header showing Version, IHL, DSCP, Total Length and Flags fields. The page below opens on it, <a href="/examples/types/tech-packet.html#view=packet" target="_self">32-bit packet header</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/tech-packet.html" title="Packet bitfield header, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/tech-packet.html" target="_self">Open full screen<span class="visually-hidden"> (Packet bitfield)</span></a><a href="/umlimator/examples/types/tech-packet.pdf" target="_self">PDF<span class="visually-hidden"> (Packet bitfield)</span></a><a href="/umlimator/examples/types/tech-packet.json" target="_self">Model<span class="visually-hidden"> (Packet bitfield)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/tech-packet.html" title="Packet bitfield header, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/tech-packet.html" target="_self">Open full screen<span class="visually-hidden"> (Packet bitfield)</span></a><a href="/examples/types/tech-packet.pdf" target="_self">PDF<span class="visually-hidden"> (Packet bitfield)</span></a><a href="/examples/types/tech-packet.json" target="_self">Model<span class="visually-hidden"> (Packet bitfield)</span></a></div>
 
 ## What it shows {#shows}
 

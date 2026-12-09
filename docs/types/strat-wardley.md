@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Wardley map
 
-<p class="ex-lead">Value-chain visibility vs evolution maps with inertia and evolution arrows. A Wardley map of the bookshop platform from Shopper need through Storefront, Shop API (with inertia) and Cloud Compute. The page below opens on it, <a href="/umlimator/examples/types/strat-wardley.html#view=wardley" target="_self">Bookshop Wardley map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Value-chain visibility vs evolution maps with inertia and evolution arrows. A Wardley map of the bookshop platform from Shopper need through Storefront, Shop API (with inertia) and Cloud Compute. The page below opens on it, <a href="/examples/types/strat-wardley.html#view=wardley" target="_self">Bookshop Wardley map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-wardley.html" title="Wardley map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-wardley.html" target="_self">Open full screen<span class="visually-hidden"> (Wardley map)</span></a><a href="/umlimator/examples/types/strat-wardley.pdf" target="_self">PDF<span class="visually-hidden"> (Wardley map)</span></a><a href="/umlimator/examples/types/strat-wardley.json" target="_self">Model<span class="visually-hidden"> (Wardley map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-wardley.html" title="Wardley map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-wardley.html" target="_self">Open full screen<span class="visually-hidden"> (Wardley map)</span></a><a href="/examples/types/strat-wardley.pdf" target="_self">PDF<span class="visually-hidden"> (Wardley map)</span></a><a href="/examples/types/strat-wardley.json" target="_self">Model<span class="visually-hidden"> (Wardley map)</span></a></div>
 
 ## What it shows {#shows}
 

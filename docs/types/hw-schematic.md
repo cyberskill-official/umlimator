@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Electronic circuit schematic
 
-<p class="ex-lead">Electronic circuit schematics with zigzag resistors, capacitors, inductors, diodes, and VCC/GND rails. An RC low-pass filter and LED driver connecting a 5V VCC rail through resistor R1, capacitor C1, and diode D1 to GND. The page below opens on it, <a href="/umlimator/examples/types/hw-schematic.html#view=schematic" target="_self">RC filter &amp; LED schematic</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Electronic circuit schematics with zigzag resistors, capacitors, inductors, diodes, and VCC/GND rails. An RC low-pass filter and LED driver connecting a 5V VCC rail through resistor R1, capacitor C1, and diode D1 to GND. The page below opens on it, <a href="/examples/types/hw-schematic.html#view=schematic" target="_self">RC filter &amp; LED schematic</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/hw-schematic.html" title="Electronic circuit schematic, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/hw-schematic.html" target="_self">Open full screen<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/umlimator/examples/types/hw-schematic.pdf" target="_self">PDF<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/umlimator/examples/types/hw-schematic.json" target="_self">Model<span class="visually-hidden"> (Electronic schematic)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/hw-schematic.html" title="Electronic circuit schematic, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/hw-schematic.html" target="_self">Open full screen<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/examples/types/hw-schematic.pdf" target="_self">PDF<span class="visually-hidden"> (Electronic schematic)</span></a><a href="/examples/types/hw-schematic.json" target="_self">Model<span class="visually-hidden"> (Electronic schematic)</span></a></div>
 
 ## What it shows {#shows}
 

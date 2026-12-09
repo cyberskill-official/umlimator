@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Data flow diagram
 
-<p class="ex-lead">Processes, data stores and external entities, and the data between them. The bookshop's data at level 1: the customer, the payment provider and the courier around three numbered processes and two data stores, with Take order opening its own level 2. The page below opens on it, <a href="/umlimator/examples/types/dfd.html#view=level-1" target="_self">The bookshop, level 1</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Processes, data stores and external entities, and the data between them. The bookshop's data at level 1: the customer, the payment provider and the courier around three numbered processes and two data stores, with Take order opening its own level 2. The page below opens on it, <a href="/examples/types/dfd.html#view=level-1" target="_self">The bookshop, level 1</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/dfd.html" title="Data flow diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/dfd.html" target="_self">Open full screen<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.pdf" target="_self">PDF<span class="visually-hidden"> (Data flow)</span></a><a href="/umlimator/examples/types/dfd.json" target="_self">Model<span class="visually-hidden"> (Data flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/dfd.html" title="Data flow diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/dfd.html" target="_self">Open full screen<span class="visually-hidden"> (Data flow)</span></a><a href="/examples/types/dfd.pdf" target="_self">PDF<span class="visually-hidden"> (Data flow)</span></a><a href="/examples/types/dfd.json" target="_self">Model<span class="visually-hidden"> (Data flow)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -35,11 +35,11 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-level-1-gane-sarson">
-<h3><a href="/umlimator/examples/types/dfd.html#view=level-1-gane-sarson" target="_self">The bookshop, level 1, in Gane and Sarson</a></h3>
+<h3><a href="/examples/types/dfd.html#view=level-1-gane-sarson" target="_self">The bookshop, level 1, in Gane and Sarson</a></h3>
 <p>The same level 1 in Gane and Sarson's symbols (<code>notation</code> <code>gane-sarson</code>): processes as rounded rectangles with a number band, stores with an id box, entities with a shadow.</p>
 </article>
 <article class="ex-variant" id="view-take-order">
-<h3><a href="/umlimator/examples/types/dfd.html#view=take-order" target="_self">1 Take order, level 2</a></h3>
+<h3><a href="/examples/types/dfd.html#view=take-order" target="_self">1 Take order, level 2</a></h3>
 <p>Level 2 of process 1, Take order: the view the process opens, its flows across the edge balancing level 1's.</p>
 </article>
 </div>

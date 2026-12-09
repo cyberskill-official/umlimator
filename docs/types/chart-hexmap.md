@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Hexbin tile grid map
 
-<p class="ex-lead">Tessellated axial (q, r) hexagonal tile grid colored by metric intensity tier. A global POP traffic hexbin map arranging eight regional edge nodes in tessellated axial coordinates tinted by traffic volume. The page below opens on it, <a href="/umlimator/examples/types/chart-hexmap.html#view=hexmap" target="_self">Global POP traffic hexmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Tessellated axial (q, r) hexagonal tile grid colored by metric intensity tier. A global POP traffic hexbin map arranging eight regional edge nodes in tessellated axial coordinates tinted by traffic volume. The page below opens on it, <a href="/examples/types/chart-hexmap.html#view=hexmap" target="_self">Global POP traffic hexmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-hexmap.html" title="Hexbin tile grid map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-hexmap.html" target="_self">Open full screen<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/umlimator/examples/types/chart-hexmap.pdf" target="_self">PDF<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/umlimator/examples/types/chart-hexmap.json" target="_self">Model<span class="visually-hidden"> (Hexbin tile map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-hexmap.html" title="Hexbin tile grid map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-hexmap.html" target="_self">Open full screen<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/examples/types/chart-hexmap.pdf" target="_self">PDF<span class="visually-hidden"> (Hexbin tile map)</span></a><a href="/examples/types/chart-hexmap.json" target="_self">Model<span class="visually-hidden"> (Hexbin tile map)</span></a></div>
 
 ## What it shows {#shows}
 

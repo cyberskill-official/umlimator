@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Block definition diagram
 
-<p class="ex-lead">Blocks, their properties and how they are composed. The bookshop's delivery cargo e-bike, which carries book orders to local customers: the bike and its battery, motor, controller, lights and cargo box with its parcel lock, the dock at the shop's dispatch bay it may stand in, the interface block of the charge link, the constraint blocks behind its delivery range, and the value types they use. The page below opens on it, <a href="/umlimator/examples/types/sysml-block-definition.html#view=ebike-blocks" target="_self">The delivery bike's blocks</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Blocks, their properties and how they are composed. The bookshop's delivery cargo e-bike, which carries book orders to local customers: the bike and its battery, motor, controller, lights and cargo box with its parcel lock, the dock at the shop's dispatch bay it may stand in, the interface block of the charge link, the constraint blocks behind its delivery range, and the value types they use. The page below opens on it, <a href="/examples/types/sysml-block-definition.html#view=ebike-blocks" target="_self">The delivery bike's blocks</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml-block-definition.html" title="Block definition diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml-block-definition.html" target="_self">Open full screen<span class="visually-hidden"> (Block definition)</span></a><a href="/umlimator/examples/types/sysml-block-definition.pdf" target="_self">PDF<span class="visually-hidden"> (Block definition)</span></a><a href="/umlimator/examples/types/sysml-block-definition.json" target="_self">Model<span class="visually-hidden"> (Block definition)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml-block-definition.html" title="Block definition diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml-block-definition.html" target="_self">Open full screen<span class="visually-hidden"> (Block definition)</span></a><a href="/examples/types/sysml-block-definition.pdf" target="_self">PDF<span class="visually-hidden"> (Block definition)</span></a><a href="/examples/types/sysml-block-definition.json" target="_self">Model<span class="visually-hidden"> (Block definition)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -44,7 +44,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-ebike-blocks-right">
-<h3><a href="/umlimator/examples/types/sysml-block-definition.html#view=ebike-blocks-right" target="_self">The same blocks, laid out right</a></h3>
+<h3><a href="/examples/types/sysml-block-definition.html#view=ebike-blocks-right" target="_self">The same blocks, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the same blocks, compartments and lines.</p>
 </article>
 </div>

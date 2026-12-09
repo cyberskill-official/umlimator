@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Classic Chen ER notation
 
-<p class="ex-lead">Chen entity-relationship diagrams with weak entities, diamonds, and attribute ovals. A classic Chen ER university schema with STUDENT, COURSE, double-border weak entity SECTION, relationship diamonds, and key-underlined attribute ovals. The page below opens on it, <a href="/umlimator/examples/types/data-chen-er.html#view=chen-er" target="_self">University Chen ER diagram</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Chen entity-relationship diagrams with weak entities, diamonds, and attribute ovals. A classic Chen ER university schema with STUDENT, COURSE, double-border weak entity SECTION, relationship diamonds, and key-underlined attribute ovals. The page below opens on it, <a href="/examples/types/data-chen-er.html#view=chen-er" target="_self">University Chen ER diagram</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-chen-er.html" title="Classic Chen ER notation, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-chen-er.html" target="_self">Open full screen<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/umlimator/examples/types/data-chen-er.pdf" target="_self">PDF<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/umlimator/examples/types/data-chen-er.json" target="_self">Model<span class="visually-hidden"> (Classic Chen ER)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-chen-er.html" title="Classic Chen ER notation, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-chen-er.html" target="_self">Open full screen<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/examples/types/data-chen-er.pdf" target="_self">PDF<span class="visually-hidden"> (Classic Chen ER)</span></a><a href="/examples/types/data-chen-er.json" target="_self">Model<span class="visually-hidden"> (Classic Chen ER)</span></a></div>
 
 ## What it shows {#shows}
 

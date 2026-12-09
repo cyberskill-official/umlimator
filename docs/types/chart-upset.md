@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # UpSet set-intersection chart
 
-<p class="ex-lead">Set-membership dot matrix paired with marginal set-size and intersection-cardinality bars. An UpSet chart analyzing enterprise feature overlaps across SSO Auth, Audit Log, GraphQL API, and RBAC Policy. The page below opens on it, <a href="/umlimator/examples/types/chart-upset.html#view=upset" target="_self">Enterprise feature overlaps</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Set-membership dot matrix paired with marginal set-size and intersection-cardinality bars. An UpSet chart analyzing enterprise feature overlaps across SSO Auth, Audit Log, GraphQL API, and RBAC Policy. The page below opens on it, <a href="/examples/types/chart-upset.html#view=upset" target="_self">Enterprise feature overlaps</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-upset.html" title="UpSet set-intersection chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-upset.html" target="_self">Open full screen<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/umlimator/examples/types/chart-upset.pdf" target="_self">PDF<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/umlimator/examples/types/chart-upset.json" target="_self">Model<span class="visually-hidden"> (UpSet intersection matrix)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-upset.html" title="UpSet set-intersection chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-upset.html" target="_self">Open full screen<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/examples/types/chart-upset.pdf" target="_self">PDF<span class="visually-hidden"> (UpSet intersection matrix)</span></a><a href="/examples/types/chart-upset.json" target="_self">Model<span class="visually-hidden"> (UpSet intersection matrix)</span></a></div>
 
 ## What it shows {#shows}
 

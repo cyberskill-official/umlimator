@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Timing diagram
 
-<p class="ex-lead">How lifelines change state along a time axis. One bookshop order being paid for, millisecond by millisecond: the order worker, the card gateway and the mailer stepping through their states, the order's status as values, the messages between them and the limits on how long it may take. The page below opens on it, <a href="/umlimator/examples/types/uml-timing.html#view=checkout" target="_self">Paying for one bookshop order</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">How lifelines change state along a time axis. One bookshop order being paid for, millisecond by millisecond: the order worker, the card gateway and the mailer stepping through their states, the order's status as values, the messages between them and the limits on how long it may take. The page below opens on it, <a href="/examples/types/uml-timing.html#view=checkout" target="_self">Paying for one bookshop order</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-timing.html" title="Timing diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-timing.html" target="_self">Open full screen<span class="visually-hidden"> (Timing)</span></a><a href="/umlimator/examples/types/uml-timing.pdf" target="_self">PDF<span class="visually-hidden"> (Timing)</span></a><a href="/umlimator/examples/types/uml-timing.json" target="_self">Model<span class="visually-hidden"> (Timing)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-timing.html" title="Timing diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-timing.html" target="_self">Open full screen<span class="visually-hidden"> (Timing)</span></a><a href="/examples/types/uml-timing.pdf" target="_self">PDF<span class="visually-hidden"> (Timing)</span></a><a href="/examples/types/uml-timing.json" target="_self">Model<span class="visually-hidden"> (Timing)</span></a></div>
 
 ## What it shows {#shows}
 

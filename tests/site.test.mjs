@@ -248,14 +248,14 @@ test('the built site\'s 404 page, drawn in the browser, has one main landmark (a
   if (!chrome) return t.skip('no Chrome or Chromium');
   const dist = new URL('docs/.vitepress/dist/', root), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
   const server = createServer((req, res) => {
-    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\/umlimator\//, '');
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/^\//, '');
     const file = new URL(path || 'index.html', dist), ok = !path.includes('..') && existsSync(file) && !file.pathname.endsWith('/');
     res.writeHead(ok ? 200 : 404, { 'content-type': types[(ok ? file.pathname : '.html').match(/\.\w+$/)?.[0]] || 'application/octet-stream' });
     res.end(readFileSync(ok ? file : new URL('404.html', dist)));
   });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   try {
-    const url = `http://127.0.0.1:${server.address().port}/umlimator/no-such-page`;
+    const url = `http://127.0.0.1:${server.address().port}/no-such-page`;
     const run = `import sys; sys.path.insert(0, "engine/scripts"); import visual; print(visual.chrome(sys.argv[1], "--virtual-time-budget=15000", "--dump-dom", sys.argv[2], done=lambda s: "</html>" in s, timeout=90))`;
     const dom = (await promisify(execFile)('python3', ['-c', run, chrome, url], { cwd: root, maxBuffer: 1 << 26 })).stdout;
     assert.match(dom, /class="NotFound/, 'the 404 page is drawn');
@@ -265,7 +265,7 @@ test('the built site\'s 404 page, drawn in the browser, has one main landmark (a
 });
 
 // every link, frame and picture of the built site names a page or file it has, and an anchor that page has: the pages the
-// maintainer's one-sidebar revamp (20 Nov 2026) moved left no link behind. The rendered examples (/umlimator/examples/) are
+// maintainer's one-sidebar revamp (20 Nov 2026) moved left no link behind. The rendered examples (/examples/) are
 // built beside the site by CI's site job: tests/gallery.test.mjs checks those
 test('the built site\'s links, frames and pictures each name a page or file it has, and an anchor on it', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
   const dist = new URL('docs/.vitepress/dist/', root), names = pages().map(p => p.pathname.split('/dist/')[1]);
@@ -275,10 +275,9 @@ test('the built site\'s links, frames and pictures each name a page or file it h
   for (const p of names.filter(n => n !== '404.html')) {
     for (const [, raw] of readFileSync(new URL(p, dist), 'utf8').matchAll(/<(?:a|iframe|img)\b[^>]*? (?:href|src)="([^"]*)"/g)) {
       const href = raw.replace(/&amp;/g, '&'), [path, hash = ''] = href.split('#');
-      if (/^(https?|mailto|data):/.test(path) || path.startsWith('/umlimator/examples/')) continue;
+      if (/^(https?|mailto|data):/.test(path) || path.startsWith('/examples/')) continue;
       n++;
-      if (path.startsWith('/') && !path.startsWith('/umlimator/')) { bad.push(`${p}: ${href} (outside the base)`); continue; }
-      let file = !path ? p : path.startsWith('/') ? path.slice('/umlimator/'.length) : posix.normalize(posix.join(posix.dirname(p), path));
+      let file = !path ? p : path.startsWith('/') ? path.slice(1) : posix.normalize(posix.join(posix.dirname(p), path));
       if (file === '' || file.endsWith('/')) file += 'index.html';
       if (!file.endsWith('.html')) { if (!existsSync(new URL(file, dist))) bad.push(`${p}: ${href} (no file)`); continue; }
       if (!ids[file]) { bad.push(`${p}: ${href} (no page)`); continue; }

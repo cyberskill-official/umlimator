@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Value Proposition Canvas
 
-<p class="ex-lead">Osterwalder Value Map square paired with circular Customer Profile and fit bridge. A developer platform Value Proposition Canvas pairing Products, Gain Creators and Pain Relievers on the square Value Map with Customer Jobs, Gains and Pains on the circular profile. The page below opens on it, <a href="/umlimator/examples/types/strat-vpc.html#view=vpc" target="_self">Value Proposition Canvas</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Osterwalder Value Map square paired with circular Customer Profile and fit bridge. A developer platform Value Proposition Canvas pairing Products, Gain Creators and Pain Relievers on the square Value Map with Customer Jobs, Gains and Pains on the circular profile. The page below opens on it, <a href="/examples/types/strat-vpc.html#view=vpc" target="_self">Value Proposition Canvas</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-vpc.html" title="Value Proposition Canvas, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-vpc.html" target="_self">Open full screen<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/umlimator/examples/types/strat-vpc.pdf" target="_self">PDF<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/umlimator/examples/types/strat-vpc.json" target="_self">Model<span class="visually-hidden"> (Value Proposition Canvas)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-vpc.html" title="Value Proposition Canvas, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-vpc.html" target="_self">Open full screen<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/examples/types/strat-vpc.pdf" target="_self">PDF<span class="visually-hidden"> (Value Proposition Canvas)</span></a><a href="/examples/types/strat-vpc.json" target="_self">Model<span class="visually-hidden"> (Value Proposition Canvas)</span></a></div>
 
 ## What it shows {#shows}
 

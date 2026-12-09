@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Profile diagram
 
-<p class="ex-lead">Stereotypes that extend UML for a domain. The bookshop's modelling conventions as a profile: stereotypes for entities, owners, columns and modules with their tag definitions, a second Audit profile, and the sales package that applies both, its classes showing the tags they carry. The page below opens on it, <a href="/umlimator/examples/types/uml-profile.html#view=conventions-view" target="_self">The bookshop's modelling conventions</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Stereotypes that extend UML for a domain. The bookshop's modelling conventions as a profile: stereotypes for entities, owners, columns and modules with their tag definitions, a second Audit profile, and the sales package that applies both, its classes showing the tags they carry. The page below opens on it, <a href="/examples/types/uml-profile.html#view=conventions-view" target="_self">The bookshop's modelling conventions</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-profile.html" title="Profile diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-profile.html" target="_self">Open full screen<span class="visually-hidden"> (Profile)</span></a><a href="/umlimator/examples/types/uml-profile.pdf" target="_self">PDF<span class="visually-hidden"> (Profile)</span></a><a href="/umlimator/examples/types/uml-profile.json" target="_self">Model<span class="visually-hidden"> (Profile)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-profile.html" title="Profile diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-profile.html" target="_self">Open full screen<span class="visually-hidden"> (Profile)</span></a><a href="/examples/types/uml-profile.pdf" target="_self">PDF<span class="visually-hidden"> (Profile)</span></a><a href="/examples/types/uml-profile.json" target="_self">Model<span class="visually-hidden"> (Profile)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -43,7 +43,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-conventions-right">
-<h3><a href="/umlimator/examples/types/uml-profile.html#view=conventions-right" target="_self">The same conventions, laid out right</a></h3>
+<h3><a href="/examples/types/uml-profile.html#view=conventions-right" target="_self">The same conventions, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the same profiles, stereotypes and applying package.</p>
 </article>
 </div>

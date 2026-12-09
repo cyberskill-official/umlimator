@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Architecture modernization delta
 
-<p class="ex-lead">As-is vs to-be modernization delta with retain, modernize, introduce and decommission states. A strangler-fig modernization plan showing a decommissioned monolith, a modernized API gateway, an introduced microservice and a retained database. The page below opens on it, <a href="/umlimator/examples/types/ea-arch-delta.html#view=arch-delta" target="_self">Modernization delta</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">As-is vs to-be modernization delta with retain, modernize, introduce and decommission states. A strangler-fig modernization plan showing a decommissioned monolith, a modernized API gateway, an introduced microservice and a retained database. The page below opens on it, <a href="/examples/types/ea-arch-delta.html#view=arch-delta" target="_self">Modernization delta</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ea-arch-delta.html" title="Architecture modernization delta, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ea-arch-delta.html" target="_self">Open full screen<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.pdf" target="_self">PDF<span class="visually-hidden"> (Architecture delta)</span></a><a href="/umlimator/examples/types/ea-arch-delta.json" target="_self">Model<span class="visually-hidden"> (Architecture delta)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ea-arch-delta.html" title="Architecture modernization delta, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ea-arch-delta.html" target="_self">Open full screen<span class="visually-hidden"> (Architecture delta)</span></a><a href="/examples/types/ea-arch-delta.pdf" target="_self">PDF<span class="visually-hidden"> (Architecture delta)</span></a><a href="/examples/types/ea-arch-delta.json" target="_self">Model<span class="visually-hidden"> (Architecture delta)</span></a></div>
 
 ## What it shows {#shows}
 

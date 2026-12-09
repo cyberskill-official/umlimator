@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Chemical reaction flow
 
-<p class="ex-lead">Chemical synthesis pathways with skeletal rings, catalyst conditions and yield pills. A Suzuki-Miyaura cross-coupling synthesis converting Bromobenzene and Furan-2-boronic acid into 2-Phenylfuran with Pd catalyst, temperature and 92% yield. The page below opens on it, <a href="/umlimator/examples/types/sci-chem.html#view=chem" target="_self">Suzuki cross-coupling pathway</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Chemical synthesis pathways with skeletal rings, catalyst conditions and yield pills. A Suzuki-Miyaura cross-coupling synthesis converting Bromobenzene and Furan-2-boronic acid into 2-Phenylfuran with Pd catalyst, temperature and 92% yield. The page below opens on it, <a href="/examples/types/sci-chem.html#view=chem" target="_self">Suzuki cross-coupling pathway</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-chem.html" title="Chemical reaction flow, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-chem.html" target="_self">Open full screen<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/umlimator/examples/types/sci-chem.pdf" target="_self">PDF<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/umlimator/examples/types/sci-chem.json" target="_self">Model<span class="visually-hidden"> (Chemical reaction)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-chem.html" title="Chemical reaction flow, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-chem.html" target="_self">Open full screen<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/examples/types/sci-chem.pdf" target="_self">PDF<span class="visually-hidden"> (Chemical reaction)</span></a><a href="/examples/types/sci-chem.json" target="_self">Model<span class="visually-hidden"> (Chemical reaction)</span></a></div>
 
 ## What it shows {#shows}
 

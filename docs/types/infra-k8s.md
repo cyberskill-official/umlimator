@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Kubernetes architecture
 
-<p class="ex-lead">Kubernetes cluster, namespaces, ingress, services, deployments, HPAs and PVCs. A bookshop production Kubernetes namespace with Ingress routing to a Service, Deployment, HPA autoscaler and persistent volume claim. The page below opens on it, <a href="/umlimator/examples/types/infra-k8s.html#view=k8s" target="_self">Kubernetes production</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Kubernetes cluster, namespaces, ingress, services, deployments, HPAs and PVCs. A bookshop production Kubernetes namespace with Ingress routing to a Service, Deployment, HPA autoscaler and persistent volume claim. The page below opens on it, <a href="/examples/types/infra-k8s.html#view=k8s" target="_self">Kubernetes production</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/infra-k8s.html" title="Kubernetes architecture, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/infra-k8s.html" target="_self">Open full screen<span class="visually-hidden"> (Kubernetes)</span></a><a href="/umlimator/examples/types/infra-k8s.pdf" target="_self">PDF<span class="visually-hidden"> (Kubernetes)</span></a><a href="/umlimator/examples/types/infra-k8s.json" target="_self">Model<span class="visually-hidden"> (Kubernetes)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/infra-k8s.html" title="Kubernetes architecture, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/infra-k8s.html" target="_self">Open full screen<span class="visually-hidden"> (Kubernetes)</span></a><a href="/examples/types/infra-k8s.pdf" target="_self">PDF<span class="visually-hidden"> (Kubernetes)</span></a><a href="/examples/types/infra-k8s.json" target="_self">Model<span class="visually-hidden"> (Kubernetes)</span></a></div>
 
 ## What it shows {#shows}
 

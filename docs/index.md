@@ -19,7 +19,7 @@ The layout is automatic: you name what is connected, umlimator places the cards 
 This is the Umlimator atlas, umlimator's own model, drawn on this page by `<umlimator-map>`. Click a card to select it, and open a stacked card to go one level down. [Open it full size](/examples/umlimator-atlas.html), or read [its page](./atlas/umlimator.md).
 
 ```umlimator
-src: /umlimator/examples/umlimator-atlas.json
+src: /examples/umlimator-atlas.json
 minimap: true
 wheel: ctrl
 height: 520

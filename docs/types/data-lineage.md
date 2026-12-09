@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Column-level data lineage
 
-<p class="ex-lead">Upstream sources, SQL/dbt transforms, targets, and column-to-column curved splines. A column-level revenue lineage graph tracing raw_orders through stg_orders dbt transformations into mart_daily_revenue and Net Revenue KPI. The page below opens on it, <a href="/umlimator/examples/types/data-lineage.html#view=lineage" target="_self">Column-level revenue lineage</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Upstream sources, SQL/dbt transforms, targets, and column-to-column curved splines. A column-level revenue lineage graph tracing raw_orders through stg_orders dbt transformations into mart_daily_revenue and Net Revenue KPI. The page below opens on it, <a href="/examples/types/data-lineage.html#view=lineage" target="_self">Column-level revenue lineage</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-lineage.html" title="Column-level data lineage, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-lineage.html" target="_self">Open full screen<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/umlimator/examples/types/data-lineage.pdf" target="_self">PDF<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/umlimator/examples/types/data-lineage.json" target="_self">Model<span class="visually-hidden"> (Column-level data lineage)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-lineage.html" title="Column-level data lineage, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-lineage.html" target="_self">Open full screen<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/examples/types/data-lineage.pdf" target="_self">PDF<span class="visually-hidden"> (Column-level data lineage)</span></a><a href="/examples/types/data-lineage.json" target="_self">Model<span class="visually-hidden"> (Column-level data lineage)</span></a></div>
 
 ## What it shows {#shows}
 

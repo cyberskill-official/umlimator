@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Internal block diagram
 
-<p class="ex-lead">The parts of a block and what flows between their ports. Inside the bookshop's delivery cargo e-bike: the battery, controller, motor, lights and cargo box wired together, the dock at the dispatch bay the bike rests in, and the charge socket on the bike's own border, with what flows along each connector, in one SysML internal block diagram. The page below opens on it, <a href="/umlimator/examples/types/sysml-internal-block.html#view=inside-ebike" target="_self">Inside the cargo bike</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">The parts of a block and what flows between their ports. Inside the bookshop's delivery cargo e-bike: the battery, controller, motor, lights and cargo box wired together, the dock at the dispatch bay the bike rests in, and the charge socket on the bike's own border, with what flows along each connector, in one SysML internal block diagram. The page below opens on it, <a href="/examples/types/sysml-internal-block.html#view=inside-ebike" target="_self">Inside the cargo bike</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml-internal-block.html" title="Internal block diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml-internal-block.html" target="_self">Open full screen<span class="visually-hidden"> (Internal block)</span></a><a href="/umlimator/examples/types/sysml-internal-block.pdf" target="_self">PDF<span class="visually-hidden"> (Internal block)</span></a><a href="/umlimator/examples/types/sysml-internal-block.json" target="_self">Model<span class="visually-hidden"> (Internal block)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml-internal-block.html" title="Internal block diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml-internal-block.html" target="_self">Open full screen<span class="visually-hidden"> (Internal block)</span></a><a href="/examples/types/sysml-internal-block.pdf" target="_self">PDF<span class="visually-hidden"> (Internal block)</span></a><a href="/examples/types/sysml-internal-block.json" target="_self">Model<span class="visually-hidden"> (Internal block)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-inside-ebike-right">
-<h3><a href="/umlimator/examples/types/sysml-internal-block.html#view=inside-ebike-right" target="_self">Inside the cargo bike, laid out right</a></h3>
+<h3><a href="/examples/types/sysml-internal-block.html#view=inside-ebike-right" target="_self">Inside the cargo bike, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down, with no port side set by hand: the same parts, ports and connectors, the frame's port on its left border.</p>
 </article>
 </div>

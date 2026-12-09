@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Event storming workshop
 
-<p class="ex-lead">Domain-driven event storming sticky notes, policies, aggregates and hotspots. A billing bounded context modeled in Event Storming: subscriber commands, aggregate, domain event, reactive policy and downstream invoice command. The page below opens on it, <a href="/umlimator/examples/types/data-event-storming.html#view=event-storming" target="_self">Billing event storming</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Domain-driven event storming sticky notes, policies, aggregates and hotspots. A billing bounded context modeled in Event Storming: subscriber commands, aggregate, domain event, reactive policy and downstream invoice command. The page below opens on it, <a href="/examples/types/data-event-storming.html#view=event-storming" target="_self">Billing event storming</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-event-storming.html" title="Event storming workshop, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-event-storming.html" target="_self">Open full screen<span class="visually-hidden"> (Event storming)</span></a><a href="/umlimator/examples/types/data-event-storming.pdf" target="_self">PDF<span class="visually-hidden"> (Event storming)</span></a><a href="/umlimator/examples/types/data-event-storming.json" target="_self">Model<span class="visually-hidden"> (Event storming)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-event-storming.html" title="Event storming workshop, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-event-storming.html" target="_self">Open full screen<span class="visually-hidden"> (Event storming)</span></a><a href="/examples/types/data-event-storming.pdf" target="_self">PDF<span class="visually-hidden"> (Event storming)</span></a><a href="/examples/types/data-event-storming.json" target="_self">Model<span class="visually-hidden"> (Event storming)</span></a></div>
 
 ## What it shows {#shows}
 

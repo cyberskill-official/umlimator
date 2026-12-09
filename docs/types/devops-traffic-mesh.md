@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Canary &amp; traffic split mesh
 
-<p class="ex-lead">Canary, blue/green weighted traffic splitting and shadow mirroring. An Envoy ingress VirtualService splitting 90% traffic to Checkout Stable and 10% to Checkout Canary while mirroring shadow requests. The page below opens on it, <a href="/umlimator/examples/types/devops-traffic-mesh.html#view=canary-mesh" target="_self">Canary 90/10 traffic split</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Canary, blue/green weighted traffic splitting and shadow mirroring. An Envoy ingress VirtualService splitting 90% traffic to Checkout Stable and 10% to Checkout Canary while mirroring shadow requests. The page below opens on it, <a href="/examples/types/devops-traffic-mesh.html#view=canary-mesh" target="_self">Canary 90/10 traffic split</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/devops-traffic-mesh.html" title="Canary &amp; traffic split mesh, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/devops-traffic-mesh.html" target="_self">Open full screen<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/umlimator/examples/types/devops-traffic-mesh.pdf" target="_self">PDF<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/umlimator/examples/types/devops-traffic-mesh.json" target="_self">Model<span class="visually-hidden"> (Traffic split mesh)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/devops-traffic-mesh.html" title="Canary &amp; traffic split mesh, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/devops-traffic-mesh.html" target="_self">Open full screen<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/examples/types/devops-traffic-mesh.pdf" target="_self">PDF<span class="visually-hidden"> (Traffic split mesh)</span></a><a href="/examples/types/devops-traffic-mesh.json" target="_self">Model<span class="visually-hidden"> (Traffic split mesh)</span></a></div>
 
 ## What it shows {#shows}
 

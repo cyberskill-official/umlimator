@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Clinical family genogram
 
-<p class="ex-lead">Clinical family genograms with sex symbols, condition quadrants, deceased strikes and union bars. A three-generation clinical genogram showing Square male, Circle female, Triangle pregnancy, deceased strike, marriage/divorce bars, condition quadrants and proband arrow. The page below opens on it, <a href="/umlimator/examples/types/sci-genogram.html#view=genogram" target="_self">Clinical pedigree genogram</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Clinical family genograms with sex symbols, condition quadrants, deceased strikes and union bars. A three-generation clinical genogram showing Square male, Circle female, Triangle pregnancy, deceased strike, marriage/divorce bars, condition quadrants and proband arrow. The page below opens on it, <a href="/examples/types/sci-genogram.html#view=genogram" target="_self">Clinical pedigree genogram</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sci-genogram.html" title="Clinical family genogram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sci-genogram.html" target="_self">Open full screen<span class="visually-hidden"> (Family genogram)</span></a><a href="/umlimator/examples/types/sci-genogram.pdf" target="_self">PDF<span class="visually-hidden"> (Family genogram)</span></a><a href="/umlimator/examples/types/sci-genogram.json" target="_self">Model<span class="visually-hidden"> (Family genogram)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sci-genogram.html" title="Clinical family genogram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sci-genogram.html" target="_self">Open full screen<span class="visually-hidden"> (Family genogram)</span></a><a href="/examples/types/sci-genogram.pdf" target="_self">PDF<span class="visually-hidden"> (Family genogram)</span></a><a href="/examples/types/sci-genogram.json" target="_self">Model<span class="visually-hidden"> (Family genogram)</span></a></div>
 
 ## What it shows {#shows}
 

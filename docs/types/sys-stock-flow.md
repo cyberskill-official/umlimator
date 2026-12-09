@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # System Dynamics stock &amp; flow
 
-<p class="ex-lead">System Dynamics double-walled stock reservoirs, hourglass flow valves, cloud sources/sinks and causal +/- links. A supply chain stock-and-flow loop tracking Finished Inventory between Production Rate and Shipment Rate valves with a balancing feedback loop. The page below opens on it, <a href="/umlimator/examples/types/sys-stock-flow.html#view=stock-flow" target="_self">Supply Chain Stock &amp; Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">System Dynamics double-walled stock reservoirs, hourglass flow valves, cloud sources/sinks and causal +/- links. A supply chain stock-and-flow loop tracking Finished Inventory between Production Rate and Shipment Rate valves with a balancing feedback loop. The page below opens on it, <a href="/examples/types/sys-stock-flow.html#view=stock-flow" target="_self">Supply Chain Stock &amp; Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sys-stock-flow.html" title="System Dynamics stock &amp; flow, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sys-stock-flow.html" target="_self">Open full screen<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/umlimator/examples/types/sys-stock-flow.pdf" target="_self">PDF<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/umlimator/examples/types/sys-stock-flow.json" target="_self">Model<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sys-stock-flow.html" title="System Dynamics stock &amp; flow, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sys-stock-flow.html" target="_self">Open full screen<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/examples/types/sys-stock-flow.pdf" target="_self">PDF<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a><a href="/examples/types/sys-stock-flow.json" target="_self">Model<span class="visually-hidden"> (System Dynamics Stock &amp; Flow)</span></a></div>
 
 ## What it shows {#shows}
 

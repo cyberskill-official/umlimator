@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Editorial timeline
 
-<p class="ex-lead">Chronological editorial timelines with eras and milestones. Umlimator platform roadmap milestones arranged chronologically from Core Alpha through Enterprise Beta to GA Release. The page below opens on it, <a href="/umlimator/examples/types/ed-timeline.html#view=timeline" target="_self">Platform roadmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Chronological editorial timelines with eras and milestones. Umlimator platform roadmap milestones arranged chronologically from Core Alpha through Enterprise Beta to GA Release. The page below opens on it, <a href="/examples/types/ed-timeline.html#view=timeline" target="_self">Platform roadmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ed-timeline.html" title="Editorial timeline, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ed-timeline.html" target="_self">Open full screen<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.pdf" target="_self">PDF<span class="visually-hidden"> (Timeline)</span></a><a href="/umlimator/examples/types/ed-timeline.json" target="_self">Model<span class="visually-hidden"> (Timeline)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ed-timeline.html" title="Editorial timeline, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ed-timeline.html" target="_self">Open full screen<span class="visually-hidden"> (Timeline)</span></a><a href="/examples/types/ed-timeline.pdf" target="_self">PDF<span class="visually-hidden"> (Timeline)</span></a><a href="/examples/types/ed-timeline.json" target="_self">Model<span class="visually-hidden"> (Timeline)</span></a></div>
 
 ## What it shows {#shows}
 

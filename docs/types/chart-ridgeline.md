@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Ridgeline density chart
 
-<p class="ex-lead">Staggered overlapping density curves comparing distributions across cohorts or periods. A latency distribution ridgeline across four quarters showing modal latency shifting downward from Q1 Baseline to Q4 Steady State. The page below opens on it, <a href="/umlimator/examples/types/chart-ridgeline.html#view=ridgeline" target="_self">Latency shift ridgeline</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Staggered overlapping density curves comparing distributions across cohorts or periods. A latency distribution ridgeline across four quarters showing modal latency shifting downward from Q1 Baseline to Q4 Steady State. The page below opens on it, <a href="/examples/types/chart-ridgeline.html#view=ridgeline" target="_self">Latency shift ridgeline</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-ridgeline.html" title="Ridgeline density chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-ridgeline.html" target="_self">Open full screen<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/umlimator/examples/types/chart-ridgeline.pdf" target="_self">PDF<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/umlimator/examples/types/chart-ridgeline.json" target="_self">Model<span class="visually-hidden"> (Ridgeline plot)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-ridgeline.html" title="Ridgeline density chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-ridgeline.html" target="_self">Open full screen<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/examples/types/chart-ridgeline.pdf" target="_self">PDF<span class="visually-hidden"> (Ridgeline plot)</span></a><a href="/examples/types/chart-ridgeline.json" target="_self">Model<span class="visually-hidden"> (Ridgeline plot)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Module dependency graph
 
-<p class="ex-lead">Layered module dependency graphs with cycle and hotspot detection. A layered package dependency graph from app/cli through core/layout down to core/model. The page below opens on it, <a href="/umlimator/examples/types/tech-dependency.html#view=dependency" target="_self">Module dependencies</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Layered module dependency graphs with cycle and hotspot detection. A layered package dependency graph from app/cli through core/layout down to core/model. The page below opens on it, <a href="/examples/types/tech-dependency.html#view=dependency" target="_self">Module dependencies</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/tech-dependency.html" title="Module dependency graph, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/tech-dependency.html" target="_self">Open full screen<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.pdf" target="_self">PDF<span class="visually-hidden"> (Dependency graph)</span></a><a href="/umlimator/examples/types/tech-dependency.json" target="_self">Model<span class="visually-hidden"> (Dependency graph)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/tech-dependency.html" title="Module dependency graph, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/tech-dependency.html" target="_self">Open full screen<span class="visually-hidden"> (Dependency graph)</span></a><a href="/examples/types/tech-dependency.pdf" target="_self">PDF<span class="visually-hidden"> (Dependency graph)</span></a><a href="/examples/types/tech-dependency.json" target="_self">Model<span class="visually-hidden"> (Dependency graph)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # User journey map
 
-<p class="ex-lead">Staged customer journeys with emotion curve and pain points. A bookshop buyer journey across Discovery, Checkout and Delivery stages with emotion scores (-5..5) and a payment pain point. The page below opens on it, <a href="/umlimator/examples/types/strat-journey.html#view=journey" target="_self">Shopper journey map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Staged customer journeys with emotion curve and pain points. A bookshop buyer journey across Discovery, Checkout and Delivery stages with emotion scores (-5..5) and a payment pain point. The page below opens on it, <a href="/examples/types/strat-journey.html#view=journey" target="_self">Shopper journey map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-journey.html" title="User journey map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-journey.html" target="_self">Open full screen<span class="visually-hidden"> (User journey)</span></a><a href="/umlimator/examples/types/strat-journey.pdf" target="_self">PDF<span class="visually-hidden"> (User journey)</span></a><a href="/umlimator/examples/types/strat-journey.json" target="_self">Model<span class="visually-hidden"> (User journey)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-journey.html" title="User journey map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-journey.html" target="_self">Open full screen<span class="visually-hidden"> (User journey)</span></a><a href="/examples/types/strat-journey.pdf" target="_self">PDF<span class="visually-hidden"> (User journey)</span></a><a href="/examples/types/strat-journey.json" target="_self">Model<span class="visually-hidden"> (User journey)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # WireViz harness &amp; pinout
 
-<p class="ex-lead">Electrical cable harnesses, connector pinouts and color-coded wires. A 4-pin USB-style shielded harness linking J1 Host connector through a 24AWG cable to J2 Device connector. The page below opens on it, <a href="/umlimator/examples/types/tech-wireviz.html#view=wireviz" target="_self">USB harness pinout</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Electrical cable harnesses, connector pinouts and color-coded wires. A 4-pin USB-style shielded harness linking J1 Host connector through a 24AWG cable to J2 Device connector. The page below opens on it, <a href="/examples/types/tech-wireviz.html#view=wireviz" target="_self">USB harness pinout</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/tech-wireviz.html" title="WireViz harness &amp; pinout, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/tech-wireviz.html" target="_self">Open full screen<span class="visually-hidden"> (WireViz harness)</span></a><a href="/umlimator/examples/types/tech-wireviz.pdf" target="_self">PDF<span class="visually-hidden"> (WireViz harness)</span></a><a href="/umlimator/examples/types/tech-wireviz.json" target="_self">Model<span class="visually-hidden"> (WireViz harness)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/tech-wireviz.html" title="WireViz harness &amp; pinout, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/tech-wireviz.html" target="_self">Open full screen<span class="visually-hidden"> (WireViz harness)</span></a><a href="/examples/types/tech-wireviz.pdf" target="_self">PDF<span class="visually-hidden"> (WireViz harness)</span></a><a href="/examples/types/tech-wireviz.json" target="_self">Model<span class="visually-hidden"> (WireViz harness)</span></a></div>
 
 ## What it shows {#shows}
 

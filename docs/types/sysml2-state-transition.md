@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 state transition view
 
-<p class="ex-lead">Operational state machines with entry/do/exit compartments, composite states and guarded transitions. A satellite state transition diagram moving from SafeMode into a composite NominalOps frame holding PayloadActive and Downlink states. The page below opens on it, <a href="/umlimator/examples/types/sysml2-state-transition.html#view=state-transition" target="_self">Satellite Operational States</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Operational state machines with entry/do/exit compartments, composite states and guarded transitions. A satellite state transition diagram moving from SafeMode into a composite NominalOps frame holding PayloadActive and Downlink states. The page below opens on it, <a href="/examples/types/sysml2-state-transition.html#view=state-transition" target="_self">Satellite Operational States</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-state-transition.html" title="SysML v2 state transition view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-state-transition.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/umlimator/examples/types/sysml2-state-transition.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/umlimator/examples/types/sysml2-state-transition.json" target="_self">Model<span class="visually-hidden"> (SysML v2 State Transition View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-state-transition.html" title="SysML v2 state transition view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-state-transition.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/examples/types/sysml2-state-transition.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 State Transition View)</span></a><a href="/examples/types/sysml2-state-transition.json" target="_self">Model<span class="visually-hidden"> (SysML v2 State Transition View)</span></a></div>
 
 ## What it shows {#shows}
 

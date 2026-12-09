@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Queuing network (M/M/c)
 
-<p class="ex-lead">Open-fronted buffered queues, circular server nodes (mu), probabilistic routers and overload fault simulation. An API checkout queuing network routing 180 req/s arrivals through an Ingress Buffer, 3-server Workers pool and Cache Hit? router to HTTP 200 or DB Queue. The page below opens on it, <a href="/umlimator/examples/types/sys-queuing.html#view=queuing" target="_self">API Worker &amp; DB Queuing Network</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Open-fronted buffered queues, circular server nodes (mu), probabilistic routers and overload fault simulation. An API checkout queuing network routing 180 req/s arrivals through an Ingress Buffer, 3-server Workers pool and Cache Hit? router to HTTP 200 or DB Queue. The page below opens on it, <a href="/examples/types/sys-queuing.html#view=queuing" target="_self">API Worker &amp; DB Queuing Network</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sys-queuing.html" title="Queuing network (M/M/c), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sys-queuing.html" target="_self">Open full screen<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/umlimator/examples/types/sys-queuing.pdf" target="_self">PDF<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/umlimator/examples/types/sys-queuing.json" target="_self">Model<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sys-queuing.html" title="Queuing network (M/M/c), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sys-queuing.html" target="_self">Open full screen<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/examples/types/sys-queuing.pdf" target="_self">PDF<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a><a href="/examples/types/sys-queuing.json" target="_self">Model<span class="visually-hidden"> (Queuing Network (M/M/c))</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Use case diagram
 
-<p class="ex-lead">Actors and the use cases they take part in. What shoppers do at an online bookshop: who takes part, the use cases inside the shop, and how checking out includes paying and is extended by vouchers and gift wrapping, in one use case diagram. The page below opens on it, <a href="/umlimator/examples/types/uml-use-case.html#view=shopping" target="_self">What shoppers do at the bookshop</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Actors and the use cases they take part in. What shoppers do at an online bookshop: who takes part, the use cases inside the shop, and how checking out includes paying and is extended by vouchers and gift wrapping, in one use case diagram. The page below opens on it, <a href="/examples/types/uml-use-case.html#view=shopping" target="_self">What shoppers do at the bookshop</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-use-case.html" title="Use case diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-use-case.html" target="_self">Open full screen<span class="visually-hidden"> (Use case)</span></a><a href="/umlimator/examples/types/uml-use-case.pdf" target="_self">PDF<span class="visually-hidden"> (Use case)</span></a><a href="/umlimator/examples/types/uml-use-case.json" target="_self">Model<span class="visually-hidden"> (Use case)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-use-case.html" title="Use case diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-use-case.html" target="_self">Open full screen<span class="visually-hidden"> (Use case)</span></a><a href="/examples/types/uml-use-case.pdf" target="_self">PDF<span class="visually-hidden"> (Use case)</span></a><a href="/examples/types/uml-use-case.json" target="_self">Model<span class="visually-hidden"> (Use case)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -39,7 +39,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-shopping-right">
-<h3><a href="/umlimator/examples/types/uml-use-case.html#view=shopping-right" target="_self">The same use cases, laid out right</a></h3>
+<h3><a href="/examples/types/uml-use-case.html#view=shopping-right" target="_self">The same use cases, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down: the same actors, use cases and lines, the actors on the left of the subject.</p>
 </article>
 </div>

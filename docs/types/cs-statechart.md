@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Harel statechart
 
-<p class="ex-lead">Hierarchical statecharts with dashed orthogonal parallel regions and (H)/(H*) history circles. An Active Session superstate split into Transport and Heartbeat orthogonal regions with a shallow history pseudostate. The page below opens on it, <a href="/umlimator/examples/types/cs-statechart.html#view=statechart" target="_self">Parallel regions &amp; history</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hierarchical statecharts with dashed orthogonal parallel regions and (H)/(H*) history circles. An Active Session superstate split into Transport and Heartbeat orthogonal regions with a shallow history pseudostate. The page below opens on it, <a href="/examples/types/cs-statechart.html#view=statechart" target="_self">Parallel regions &amp; history</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cs-statechart.html" title="Harel statechart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cs-statechart.html" target="_self">Open full screen<span class="visually-hidden"> (Harel statechart)</span></a><a href="/umlimator/examples/types/cs-statechart.pdf" target="_self">PDF<span class="visually-hidden"> (Harel statechart)</span></a><a href="/umlimator/examples/types/cs-statechart.json" target="_self">Model<span class="visually-hidden"> (Harel statechart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cs-statechart.html" title="Harel statechart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cs-statechart.html" target="_self">Open full screen<span class="visually-hidden"> (Harel statechart)</span></a><a href="/examples/types/cs-statechart.pdf" target="_self">PDF<span class="visually-hidden"> (Harel statechart)</span></a><a href="/examples/types/cs-statechart.json" target="_self">Model<span class="visually-hidden"> (Harel statechart)</span></a></div>
 
 ## What it shows {#shows}
 

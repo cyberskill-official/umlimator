@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Org chart
 
-<p class="ex-lead">Reporting hierarchies, assistant roles, dotted lines and unit boxes. A bookshop engineering org chart showing CEO, VP Engineering, an executive assistant, Platform Unit and a dotted-line security advisor. The page below opens on it, <a href="/umlimator/examples/types/org-chart.html#view=org-chart" target="_self">Engineering org chart</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Reporting hierarchies, assistant roles, dotted lines and unit boxes. A bookshop engineering org chart showing CEO, VP Engineering, an executive assistant, Platform Unit and a dotted-line security advisor. The page below opens on it, <a href="/examples/types/org-chart.html#view=org-chart" target="_self">Engineering org chart</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/org-chart.html" title="Org chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/org-chart.html" target="_self">Open full screen<span class="visually-hidden"> (Org chart)</span></a><a href="/umlimator/examples/types/org-chart.pdf" target="_self">PDF<span class="visually-hidden"> (Org chart)</span></a><a href="/umlimator/examples/types/org-chart.json" target="_self">Model<span class="visually-hidden"> (Org chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/org-chart.html" title="Org chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/org-chart.html" target="_self">Open full screen<span class="visually-hidden"> (Org chart)</span></a><a href="/examples/types/org-chart.pdf" target="_self">PDF<span class="visually-hidden"> (Org chart)</span></a><a href="/examples/types/org-chart.json" target="_self">Model<span class="visually-hidden"> (Org chart)</span></a></div>
 
 ## What it shows {#shows}
 

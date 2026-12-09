@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # CI/CD pipeline &amp; gates
 
-<p class="ex-lead">CI/CD build, test, security scan stages, approval gates and rollback paths. A production release pipeline from Main Push through Build Container, Integration Suite, SBOM &amp; Trivy scan and Canary Release Gate to Production. The page below opens on it, <a href="/umlimator/examples/types/devops-cicd.html#view=cicd-pipe" target="_self">Production release pipeline</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">CI/CD build, test, security scan stages, approval gates and rollback paths. A production release pipeline from Main Push through Build Container, Integration Suite, SBOM &amp; Trivy scan and Canary Release Gate to Production. The page below opens on it, <a href="/examples/types/devops-cicd.html#view=cicd-pipe" target="_self">Production release pipeline</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/devops-cicd.html" title="CI/CD pipeline &amp; gates, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/devops-cicd.html" target="_self">Open full screen<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/umlimator/examples/types/devops-cicd.pdf" target="_self">PDF<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/umlimator/examples/types/devops-cicd.json" target="_self">Model<span class="visually-hidden"> (CI/CD pipeline)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/devops-cicd.html" title="CI/CD pipeline &amp; gates, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/devops-cicd.html" target="_self">Open full screen<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/examples/types/devops-cicd.pdf" target="_self">PDF<span class="visually-hidden"> (CI/CD pipeline)</span></a><a href="/examples/types/devops-cicd.json" target="_self">Model<span class="visually-hidden"> (CI/CD pipeline)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Compliance control crosswalk
 
-<p class="ex-lead">Compliance framework control crosswalks bridging standards and audit evidence. A compliance crosswalk mapping SOC 2 Type II (CC6.1) and ISO/IEC 27001 (A.8.2) clauses into a verified NormalizedControl backed by an audit Evidence artifact. The page below opens on it, <a href="/umlimator/examples/types/sec-compliance-map.html#view=compliance-map" target="_self">Compliance control crosswalk</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Compliance framework control crosswalks bridging standards and audit evidence. A compliance crosswalk mapping SOC 2 Type II (CC6.1) and ISO/IEC 27001 (A.8.2) clauses into a verified NormalizedControl backed by an audit Evidence artifact. The page below opens on it, <a href="/examples/types/sec-compliance-map.html#view=compliance-map" target="_self">Compliance control crosswalk</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-compliance-map.html" title="Compliance control crosswalk, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-compliance-map.html" target="_self">Open full screen<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/umlimator/examples/types/sec-compliance-map.pdf" target="_self">PDF<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/umlimator/examples/types/sec-compliance-map.json" target="_self">Model<span class="visually-hidden"> (Compliance crosswalk)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-compliance-map.html" title="Compliance control crosswalk, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-compliance-map.html" target="_self">Open full screen<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/examples/types/sec-compliance-map.pdf" target="_self">PDF<span class="visually-hidden"> (Compliance crosswalk)</span></a><a href="/examples/types/sec-compliance-map.json" target="_self">Model<span class="visually-hidden"> (Compliance crosswalk)</span></a></div>
 
 ## What it shows {#shows}
 

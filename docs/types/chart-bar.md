@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Categorical bar chart
 
-<p class="ex-lead">Categorical and grouped bar charts. Quarterly annual recurring revenue across Q1 through Q4 rendered as a categorical bar chart. The page below opens on it, <a href="/umlimator/examples/types/chart-bar.html#view=bar" target="_self">Quarterly ARR</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Categorical and grouped bar charts. Quarterly annual recurring revenue across Q1 through Q4 rendered as a categorical bar chart. The page below opens on it, <a href="/examples/types/chart-bar.html#view=bar" target="_self">Quarterly ARR</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-bar.html" title="Categorical bar chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-bar.html" target="_self">Open full screen<span class="visually-hidden"> (Bar chart)</span></a><a href="/umlimator/examples/types/chart-bar.pdf" target="_self">PDF<span class="visually-hidden"> (Bar chart)</span></a><a href="/umlimator/examples/types/chart-bar.json" target="_self">Model<span class="visually-hidden"> (Bar chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-bar.html" title="Categorical bar chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-bar.html" target="_self">Open full screen<span class="visually-hidden"> (Bar chart)</span></a><a href="/examples/types/chart-bar.pdf" target="_self">PDF<span class="visually-hidden"> (Bar chart)</span></a><a href="/examples/types/chart-bar.json" target="_self">Model<span class="visually-hidden"> (Bar chart)</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # SysML v2 action flow view
 
-<p class="ex-lead">SysML v2 action execution flows with partitions, decision gateways, fork/join bars and parameter pins. An autonomous braking action flow inside a Perception partition branching at TTC &lt; 1.5s? through a parallel fork to hydraulic braking and HUD alert. The page below opens on it, <a href="/umlimator/examples/types/sysml2-action-flow.html#view=action-flow" target="_self">Autonomous Braking Action Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">SysML v2 action execution flows with partitions, decision gateways, fork/join bars and parameter pins. An autonomous braking action flow inside a Perception partition branching at TTC &lt; 1.5s? through a parallel fork to hydraulic braking and HUD alert. The page below opens on it, <a href="/examples/types/sysml2-action-flow.html#view=action-flow" target="_self">Autonomous Braking Action Flow</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml2-action-flow.html" title="SysML v2 action flow view, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml2-action-flow.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/umlimator/examples/types/sysml2-action-flow.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/umlimator/examples/types/sysml2-action-flow.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml2-action-flow.html" title="SysML v2 action flow view, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml2-action-flow.html" target="_self">Open full screen<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/examples/types/sysml2-action-flow.pdf" target="_self">PDF<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a><a href="/examples/types/sysml2-action-flow.json" target="_self">Model<span class="visually-hidden"> (SysML v2 Action Flow View)</span></a></div>
 
 ## What it shows {#shows}
 

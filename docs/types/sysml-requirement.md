@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Requirement diagram
 
-<p class="ex-lead">Requirements and how they are derived, satisfied and verified. What an online bookshop must do: its ordering requirements broken down by containment, a payments package, a requirement copied from a regulation, and the blocks that satisfy and the test cases that verify them, in one req frame. The page below opens on it, <a href="/umlimator/examples/types/sysml-requirement.html#view=requirements" target="_self">What the shop must do</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Requirements and how they are derived, satisfied and verified. What an online bookshop must do: its ordering requirements broken down by containment, a payments package, a requirement copied from a regulation, and the blocks that satisfy and the test cases that verify them, in one req frame. The page below opens on it, <a href="/examples/types/sysml-requirement.html#view=requirements" target="_self">What the shop must do</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sysml-requirement.html" title="Requirement diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sysml-requirement.html" target="_self">Open full screen<span class="visually-hidden"> (Requirement)</span></a><a href="/umlimator/examples/types/sysml-requirement.pdf" target="_self">PDF<span class="visually-hidden"> (Requirement)</span></a><a href="/umlimator/examples/types/sysml-requirement.json" target="_self">Model<span class="visually-hidden"> (Requirement)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sysml-requirement.html" title="Requirement diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sysml-requirement.html" target="_self">Open full screen<span class="visually-hidden"> (Requirement)</span></a><a href="/examples/types/sysml-requirement.pdf" target="_self">PDF<span class="visually-hidden"> (Requirement)</span></a><a href="/examples/types/sysml-requirement.json" target="_self">Model<span class="visually-hidden"> (Requirement)</span></a></div>
 
 ## What it shows {#shows}
 

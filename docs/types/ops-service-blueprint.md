@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Service blueprint
 
-<p class="ex-lead">Five-tier customer service blueprints with fail points. An online checkout service blueprint across Physical Evidence, Customer Action, Frontstage, Backstage (with a fail-point flag) and Support Process tiers. The page below opens on it, <a href="/umlimator/examples/types/ops-service-blueprint.html#view=blueprint" target="_self">Checkout service blueprint</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Five-tier customer service blueprints with fail points. An online checkout service blueprint across Physical Evidence, Customer Action, Frontstage, Backstage (with a fail-point flag) and Support Process tiers. The page below opens on it, <a href="/examples/types/ops-service-blueprint.html#view=blueprint" target="_self">Checkout service blueprint</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-service-blueprint.html" title="Service blueprint, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-service-blueprint.html" target="_self">Open full screen<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.pdf" target="_self">PDF<span class="visually-hidden"> (Service blueprint)</span></a><a href="/umlimator/examples/types/ops-service-blueprint.json" target="_self">Model<span class="visually-hidden"> (Service blueprint)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-service-blueprint.html" title="Service blueprint, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-service-blueprint.html" target="_self">Open full screen<span class="visually-hidden"> (Service blueprint)</span></a><a href="/examples/types/ops-service-blueprint.pdf" target="_self">PDF<span class="visually-hidden"> (Service blueprint)</span></a><a href="/examples/types/ops-service-blueprint.json" target="_self">Model<span class="visually-hidden"> (Service blueprint)</span></a></div>
 
 ## What it shows {#shows}
 

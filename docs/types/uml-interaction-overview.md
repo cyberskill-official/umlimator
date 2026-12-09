@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Interaction overview diagram
 
-<p class="ex-lead">An activity whose steps are interactions. Buying a book at an online bookshop as an interaction overview: finding the book, checking out until the payment is accepted, then emailing the receipt, reserving the stock and queueing the order side by side. Each ref box opens its own sequence diagram. The page below opens on it, <a href="/umlimator/examples/types/uml-interaction-overview.html#view=buy-book" target="_self">Buying a book</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">An activity whose steps are interactions. Buying a book at an online bookshop as an interaction overview: finding the book, checking out until the payment is accepted, then emailing the receipt, reserving the stock and queueing the order side by side. Each ref box opens its own sequence diagram. The page below opens on it, <a href="/examples/types/uml-interaction-overview.html#view=buy-book" target="_self">Buying a book</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-interaction-overview.html" title="Interaction overview diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-interaction-overview.html" target="_self">Open full screen<span class="visually-hidden"> (Interaction overview)</span></a><a href="/umlimator/examples/types/uml-interaction-overview.pdf" target="_self">PDF<span class="visually-hidden"> (Interaction overview)</span></a><a href="/umlimator/examples/types/uml-interaction-overview.json" target="_self">Model<span class="visually-hidden"> (Interaction overview)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-interaction-overview.html" title="Interaction overview diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-interaction-overview.html" target="_self">Open full screen<span class="visually-hidden"> (Interaction overview)</span></a><a href="/examples/types/uml-interaction-overview.pdf" target="_self">PDF<span class="visually-hidden"> (Interaction overview)</span></a><a href="/examples/types/uml-interaction-overview.json" target="_self">Model<span class="visually-hidden"> (Interaction overview)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,27 +40,27 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-buy-book-right">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=buy-book-right" target="_self">Buying a book, laid out right</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=buy-book-right" target="_self">Buying a book, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> left at its default) instead of down: the same nodes and flows, the start at the left.</p>
 </article>
 <article class="ex-variant" id="view-find-book">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=find-book" target="_self">Find a book</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=find-book" target="_self">Find a book</a></h3>
 <p>The sequence diagram the interaction use Find a book opens (a drill-down from the main view).</p>
 </article>
 <article class="ex-variant" id="view-buy-checkout">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=buy-checkout" target="_self">Check out</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=buy-checkout" target="_self">Check out</a></h3>
 <p>The sequence diagram the interaction use Check out opens (a drill-down from the main view).</p>
 </article>
 <article class="ex-variant" id="view-reserve-stock">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=reserve-stock" target="_self">Reserve the stock</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=reserve-stock" target="_self">Reserve the stock</a></h3>
 <p>The sequence diagram the interaction use Reserve the stock opens (a drill-down from the main view).</p>
 </article>
 <article class="ex-variant" id="view-email-receipt">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=email-receipt" target="_self">Email the receipt</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=email-receipt" target="_self">Email the receipt</a></h3>
 <p>The sequence diagram the interaction use Email the receipt opens (a drill-down from the main view).</p>
 </article>
 <article class="ex-variant" id="view-queue-order">
-<h3><a href="/umlimator/examples/types/uml-interaction-overview.html#view=queue-order" target="_self">Queue the order</a></h3>
+<h3><a href="/examples/types/uml-interaction-overview.html#view=queue-order" target="_self">Queue the order</a></h3>
 <p>The sequence diagram the inline interaction Queue the order draws in its frame, opened as a view of its own.</p>
 </article>
 </div>

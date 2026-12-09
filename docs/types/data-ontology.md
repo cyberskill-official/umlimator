@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Knowledge graph &amp; OWL ontology
 
-<p class="ex-lead">Semantic knowledge graphs with owl:Class ovals, restrictions, and RDF predicates. A commerce OWL ontology modeling Agent, Customer, Order, PaidOrder restriction, named individual ada_lovelace, and xsd:string literal range. The page below opens on it, <a href="/umlimator/examples/types/data-ontology.html#view=ontology" target="_self">Commerce OWL ontology</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Semantic knowledge graphs with owl:Class ovals, restrictions, and RDF predicates. A commerce OWL ontology modeling Agent, Customer, Order, PaidOrder restriction, named individual ada_lovelace, and xsd:string literal range. The page below opens on it, <a href="/examples/types/data-ontology.html#view=ontology" target="_self">Commerce OWL ontology</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-ontology.html" title="Knowledge graph &amp; OWL ontology, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-ontology.html" target="_self">Open full screen<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/umlimator/examples/types/data-ontology.pdf" target="_self">PDF<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/umlimator/examples/types/data-ontology.json" target="_self">Model<span class="visually-hidden"> (RDF / OWL ontology)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-ontology.html" title="Knowledge graph &amp; OWL ontology, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-ontology.html" target="_self">Open full screen<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/examples/types/data-ontology.pdf" target="_self">PDF<span class="visually-hidden"> (RDF / OWL ontology)</span></a><a href="/examples/types/data-ontology.json" target="_self">Model<span class="visually-hidden"> (RDF / OWL ontology)</span></a></div>
 
 ## What it shows {#shows}
 

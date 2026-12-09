@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # User story map
 
-<p class="ex-lead">Agile user story maps organized by activities, tasks and release slices. A bookshop backlog story map organized under Browse and Checkout activities with MVP and v1.1 release slices. The page below opens on it, <a href="/umlimator/examples/types/strat-story-map.html#view=story-map" target="_self">Backlog story map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Agile user story maps organized by activities, tasks and release slices. A bookshop backlog story map organized under Browse and Checkout activities with MVP and v1.1 release slices. The page below opens on it, <a href="/examples/types/strat-story-map.html#view=story-map" target="_self">Backlog story map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-story-map.html" title="User story map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-story-map.html" target="_self">Open full screen<span class="visually-hidden"> (Story map)</span></a><a href="/umlimator/examples/types/strat-story-map.pdf" target="_self">PDF<span class="visually-hidden"> (Story map)</span></a><a href="/umlimator/examples/types/strat-story-map.json" target="_self">Model<span class="visually-hidden"> (Story map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-story-map.html" title="User story map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-story-map.html" target="_self">Open full screen<span class="visually-hidden"> (Story map)</span></a><a href="/examples/types/strat-story-map.pdf" target="_self">PDF<span class="visually-hidden"> (Story map)</span></a><a href="/examples/types/strat-story-map.json" target="_self">Model<span class="visually-hidden"> (Story map)</span></a></div>
 
 ## What it shows {#shows}
 

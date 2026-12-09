@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Calendar heatmap grid
 
-<p class="ex-lead">Seven-row weekday by week-column calendar grid shaded by quantized daily intensity. A release cadence heatmap spanning January and February weekdays with quantized intensity tiers and peak day indicators. The page below opens on it, <a href="/umlimator/examples/types/chart-calendar.html#view=calendar" target="_self">Release cadence heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Seven-row weekday by week-column calendar grid shaded by quantized daily intensity. A release cadence heatmap spanning January and February weekdays with quantized intensity tiers and peak day indicators. The page below opens on it, <a href="/examples/types/chart-calendar.html#view=calendar" target="_self">Release cadence heatmap</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-calendar.html" title="Calendar heatmap grid, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-calendar.html" target="_self">Open full screen<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/umlimator/examples/types/chart-calendar.pdf" target="_self">PDF<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/umlimator/examples/types/chart-calendar.json" target="_self">Model<span class="visually-hidden"> (Calendar heatmap)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-calendar.html" title="Calendar heatmap grid, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-calendar.html" target="_self">Open full screen<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/examples/types/chart-calendar.pdf" target="_self">PDF<span class="visually-hidden"> (Calendar heatmap)</span></a><a href="/examples/types/chart-calendar.json" target="_self">Model<span class="visually-hidden"> (Calendar heatmap)</span></a></div>
 
 ## What it shows {#shows}
 

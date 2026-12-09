@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Line &amp; slopegraph chart
 
-<p class="ex-lead">Line and slopegraph series trends. Monthly p95 API latency trend across four months rendered as a line chart. The page below opens on it, <a href="/umlimator/examples/types/chart-line.html#view=line" target="_self">P95 latency trend</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Line and slopegraph series trends. Monthly p95 API latency trend across four months rendered as a line chart. The page below opens on it, <a href="/examples/types/chart-line.html#view=line" target="_self">P95 latency trend</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-line.html" title="Line &amp; slopegraph chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-line.html" target="_self">Open full screen<span class="visually-hidden"> (Line chart)</span></a><a href="/umlimator/examples/types/chart-line.pdf" target="_self">PDF<span class="visually-hidden"> (Line chart)</span></a><a href="/umlimator/examples/types/chart-line.json" target="_self">Model<span class="visually-hidden"> (Line chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-line.html" title="Line &amp; slopegraph chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-line.html" target="_self">Open full screen<span class="visually-hidden"> (Line chart)</span></a><a href="/examples/types/chart-line.pdf" target="_self">PDF<span class="visually-hidden"> (Line chart)</span></a><a href="/examples/types/chart-line.json" target="_self">Model<span class="visually-hidden"> (Line chart)</span></a></div>
 
 ## What it shows {#shows}
 

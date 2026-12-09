@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # CNCF cloud-native stack
 
-<p class="ex-lead">CNCF cloud-native layers with Envoy, Linkerd, containerd, Prometheus and etcd. A clustered CNCF production platform spanning Ingress &amp; Service Mesh and Runtime &amp; Storage layers with project maturity pills. The page below opens on it, <a href="/umlimator/examples/types/cloud-cncf.html#view=cncf-stack" target="_self">CNCF cloud-native stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">CNCF cloud-native layers with Envoy, Linkerd, containerd, Prometheus and etcd. A clustered CNCF production platform spanning Ingress &amp; Service Mesh and Runtime &amp; Storage layers with project maturity pills. The page below opens on it, <a href="/examples/types/cloud-cncf.html#view=cncf-stack" target="_self">CNCF cloud-native stack</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/cloud-cncf.html" title="CNCF cloud-native stack, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/cloud-cncf.html" target="_self">Open full screen<span class="visually-hidden"> (CNCF stack)</span></a><a href="/umlimator/examples/types/cloud-cncf.pdf" target="_self">PDF<span class="visually-hidden"> (CNCF stack)</span></a><a href="/umlimator/examples/types/cloud-cncf.json" target="_self">Model<span class="visually-hidden"> (CNCF stack)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/cloud-cncf.html" title="CNCF cloud-native stack, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/cloud-cncf.html" target="_self">Open full screen<span class="visually-hidden"> (CNCF stack)</span></a><a href="/examples/types/cloud-cncf.pdf" target="_self">PDF<span class="visually-hidden"> (CNCF stack)</span></a><a href="/examples/types/cloud-cncf.json" target="_self">Model<span class="visually-hidden"> (CNCF stack)</span></a></div>
 
 ## What it shows {#shows}
 

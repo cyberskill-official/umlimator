@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Data product integration hub
 
-<p class="ex-lead">Enterprise data products, ingestion pipelines, catalogs and consumers. A commerce data mesh hub ingesting ERP changes into an Orders Data Product governed by a Data Catalog contract and served to BI consumers. The page below opens on it, <a href="/umlimator/examples/types/data-dp-integration.html#view=dp-hub" target="_self">Data product hub</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Enterprise data products, ingestion pipelines, catalogs and consumers. A commerce data mesh hub ingesting ERP changes into an Orders Data Product governed by a Data Catalog contract and served to BI consumers. The page below opens on it, <a href="/examples/types/data-dp-integration.html#view=dp-hub" target="_self">Data product hub</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-dp-integration.html" title="Data product integration hub, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-dp-integration.html" target="_self">Open full screen<span class="visually-hidden"> (Data product hub)</span></a><a href="/umlimator/examples/types/data-dp-integration.pdf" target="_self">PDF<span class="visually-hidden"> (Data product hub)</span></a><a href="/umlimator/examples/types/data-dp-integration.json" target="_self">Model<span class="visually-hidden"> (Data product hub)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-dp-integration.html" title="Data product integration hub, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-dp-integration.html" target="_self">Open full screen<span class="visually-hidden"> (Data product hub)</span></a><a href="/examples/types/data-dp-integration.pdf" target="_self">PDF<span class="visually-hidden"> (Data product hub)</span></a><a href="/examples/types/data-dp-integration.json" target="_self">Model<span class="visually-hidden"> (Data product hub)</span></a></div>
 
 ## What it shows {#shows}
 

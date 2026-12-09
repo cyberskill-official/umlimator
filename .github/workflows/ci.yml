@@ -69,7 +69,7 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
-  # layout() in Node: the whole node --test suite but the timed tests, its files split in two by Node's own --test-shard
+  # layout() in Node: the whole node --test suite but the timed tests, its files split across shards by Node's own --test-shard
   node:
     needs: gate
     if: needs.gate.outputs.full == 'yes'
@@ -77,7 +77,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -108,11 +108,11 @@ jobs:
           }
           JS
 
-      - name: layout() draws the benchmark views as recorded, with no DOM (Node; shard ${{ matrix.shard }} of 2 of the test files)
+      - name: layout() draws the benchmark views as recorded, with no DOM (Node; shard ${{ matrix.shard }} of 4 of the test files)
         env:
           UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
         run: |
-          node --test --test-shard=${{ matrix.shard }}/2 --test-skip-pattern='\(timed\)' \
+          node --test --test-shard=${{ matrix.shard }}/4 --test-skip-pattern='\(timed\)' \
             --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
           mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/node-${{ matrix.shard }}.txt"
 
@@ -196,7 +196,7 @@ jobs:
           for f in sorted(pathlib.Path("lists").glob("*.txt")):
               split[f.stem.rsplit("-", 1)[0]].append(set(f.read_text().split()))
           bad = []
-          for name, n in (("node", 2), ("timed", 3)):
+          for name, n in (("node", 4), ("timed", 3)):
               got = split.get(name, [])
               twice = collections.Counter(x for s in got for x in s)
               if len(got) != n:

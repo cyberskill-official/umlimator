@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Privacy &amp; PII data flow / GDPR
 
-<p class="ex-lead">GDPR privacy and PII data flows with residency zones, consent and anonymization. A GDPR PII lifecycle flow from EU Customer through Consent Gate, Checkout Service, PII Scrubber anonymizer and Encrypted PII Vault inside an EU-Central residency zone. The page below opens on it, <a href="/umlimator/examples/types/sec-privacy-flow.html#view=privacy-flow" target="_self">Privacy &amp; PII data flow / GDPR</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">GDPR privacy and PII data flows with residency zones, consent and anonymization. A GDPR PII lifecycle flow from EU Customer through Consent Gate, Checkout Service, PII Scrubber anonymizer and Encrypted PII Vault inside an EU-Central residency zone. The page below opens on it, <a href="/examples/types/sec-privacy-flow.html#view=privacy-flow" target="_self">Privacy &amp; PII data flow / GDPR</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/sec-privacy-flow.html" title="Privacy &amp; PII data flow / GDPR, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/sec-privacy-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/umlimator/examples/types/sec-privacy-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/umlimator/examples/types/sec-privacy-flow.json" target="_self">Model<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/sec-privacy-flow.html" title="Privacy &amp; PII data flow / GDPR, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/sec-privacy-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/examples/types/sec-privacy-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a><a href="/examples/types/sec-privacy-flow.json" target="_self">Model<span class="visually-hidden"> (Privacy &amp; PII flow)</span></a></div>
 
 ## What it shows {#shows}
 

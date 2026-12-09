@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Information flow diagram
 
-<p class="ex-lead">Information items conveyed between elements. What travels with one bookshop order: the shopper's checkout, the card details sent on to the payment provider, the order saved, reserved and confirmed, stock levels back to the storefront and the receipt back to the shopper. The page below opens on it, <a href="/umlimator/examples/types/uml-information-flow.html#view=order-flows" target="_self">What travels with an order</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Information items conveyed between elements. What travels with one bookshop order: the shopper's checkout, the card details sent on to the payment provider, the order saved, reserved and confirmed, stock levels back to the storefront and the receipt back to the shopper. The page below opens on it, <a href="/examples/types/uml-information-flow.html#view=order-flows" target="_self">What travels with an order</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/uml-information-flow.html" title="Information flow diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/uml-information-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Information flow)</span></a><a href="/umlimator/examples/types/uml-information-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Information flow)</span></a><a href="/umlimator/examples/types/uml-information-flow.json" target="_self">Model<span class="visually-hidden"> (Information flow)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/uml-information-flow.html" title="Information flow diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/uml-information-flow.html" target="_self">Open full screen<span class="visually-hidden"> (Information flow)</span></a><a href="/examples/types/uml-information-flow.pdf" target="_self">PDF<span class="visually-hidden"> (Information flow)</span></a><a href="/examples/types/uml-information-flow.json" target="_self">Model<span class="visually-hidden"> (Information flow)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-order-flows-down">
-<h3><a href="/umlimator/examples/types/uml-information-flow.html#view=order-flows-down" target="_self">What travels with an order, laid out down</a></h3>
+<h3><a href="/examples/types/uml-information-flow.html#view=order-flows-down" target="_self">What travels with an order, laid out down</a></h3>
 <p>Laid out down (<code>direction</code> <code>down</code>) instead of right: the same ends, items and flows.</p>
 </article>
 </div>

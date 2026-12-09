@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Donut / Pie / Semi-Circle Gauge
 
-<p class="ex-lead">Donut, pie, and semi-circle gauge charts. Monthly cloud infrastructure spend partitioned across Compute, Storage, Egress and Observability slices. The page below opens on it, <a href="/umlimator/examples/types/chart-donut.html#view=donut" target="_self">Cloud spend breakdown</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Donut, pie, and semi-circle gauge charts. Monthly cloud infrastructure spend partitioned across Compute, Storage, Egress and Observability slices. The page below opens on it, <a href="/examples/types/chart-donut.html#view=donut" target="_self">Cloud spend breakdown</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-donut.html" title="Donut / Pie / Semi-Circle Gauge, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-donut.html" target="_self">Open full screen<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/umlimator/examples/types/chart-donut.pdf" target="_self">PDF<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/umlimator/examples/types/chart-donut.json" target="_self">Model<span class="visually-hidden"> (Donut &amp; gauge)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-donut.html" title="Donut / Pie / Semi-Circle Gauge, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-donut.html" target="_self">Open full screen<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/examples/types/chart-donut.pdf" target="_self">PDF<span class="visually-hidden"> (Donut &amp; gauge)</span></a><a href="/examples/types/chart-donut.json" target="_self">Model<span class="visually-hidden"> (Donut &amp; gauge)</span></a></div>
 
 ## What it shows {#shows}
 

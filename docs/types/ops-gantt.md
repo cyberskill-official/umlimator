@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Gantt schedule &amp; critical path
 
-<p class="ex-lead">Project schedules, progress bars and finish-to-start dependencies. A release engineering Gantt chart with phased tasks, completion percentages, finish-to-start dependencies and a GA milestone. The page below opens on it, <a href="/umlimator/examples/types/ops-gantt.html#view=gantt" target="_self">Release Gantt</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Project schedules, progress bars and finish-to-start dependencies. A release engineering Gantt chart with phased tasks, completion percentages, finish-to-start dependencies and a GA milestone. The page below opens on it, <a href="/examples/types/ops-gantt.html#view=gantt" target="_self">Release Gantt</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-gantt.html" title="Gantt schedule &amp; critical path, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-gantt.html" target="_self">Open full screen<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.pdf" target="_self">PDF<span class="visually-hidden"> (Gantt)</span></a><a href="/umlimator/examples/types/ops-gantt.json" target="_self">Model<span class="visually-hidden"> (Gantt)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-gantt.html" title="Gantt schedule &amp; critical path, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-gantt.html" target="_self">Open full screen<span class="visually-hidden"> (Gantt)</span></a><a href="/examples/types/ops-gantt.pdf" target="_self">PDF<span class="visually-hidden"> (Gantt)</span></a><a href="/examples/types/ops-gantt.json" target="_self">Model<span class="visually-hidden"> (Gantt)</span></a></div>
 
 ## What it shows {#shows}
 

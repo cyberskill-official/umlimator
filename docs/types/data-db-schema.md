@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Physical SQL database schema
 
-<p class="ex-lead">Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual &amp; logical ER for Crow's Foot modeling). A physical PostgreSQL DDL schema for customers and orders with primary keys, unique btree indexes and row-level typed foreign-key references (distinct from conceptual &amp; logical <code>er</code> modeling). The page below opens on it, <a href="/umlimator/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Physical SQL DDL tables, column datatypes, indexes, constraints and row-level foreign keys (see Conceptual &amp; logical ER for Crow's Foot modeling). A physical PostgreSQL DDL schema for customers and orders with primary keys, unique btree indexes and row-level typed foreign-key references (distinct from conceptual &amp; logical <code>er</code> modeling). The page below opens on it, <a href="/examples/types/data-db-schema.html#view=db-schema" target="_self">Physical SQL schema</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/data-db-schema.html" title="Physical SQL database schema, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/data-db-schema.html" target="_self">Open full screen<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/umlimator/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical SQL schema)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/data-db-schema.html" title="Physical SQL database schema, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/data-db-schema.html" target="_self">Open full screen<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/examples/types/data-db-schema.pdf" target="_self">PDF<span class="visually-hidden"> (Physical SQL schema)</span></a><a href="/examples/types/data-db-schema.json" target="_self">Model<span class="visually-hidden"> (Physical SQL schema)</span></a></div>
 
 ## What it shows {#shows}
 

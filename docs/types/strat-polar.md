@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Polar / radial lollipop chart
 
-<p class="ex-lead">Radial polar and lollipop charts. Quarterly capability readiness across four directional spokes on a radial scale. The page below opens on it, <a href="/umlimator/examples/types/strat-polar.html#view=polar" target="_self">Readiness polar chart</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Radial polar and lollipop charts. Quarterly capability readiness across four directional spokes on a radial scale. The page below opens on it, <a href="/examples/types/strat-polar.html#view=polar" target="_self">Readiness polar chart</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/strat-polar.html" title="Polar / radial lollipop chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/strat-polar.html" target="_self">Open full screen<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.pdf" target="_self">PDF<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/umlimator/examples/types/strat-polar.json" target="_self">Model<span class="visually-hidden"> (Polar lollipop)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/strat-polar.html" title="Polar / radial lollipop chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/strat-polar.html" target="_self">Open full screen<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/examples/types/strat-polar.pdf" target="_self">PDF<span class="visually-hidden"> (Polar lollipop)</span></a><a href="/examples/types/strat-polar.json" target="_self">Model<span class="visually-hidden"> (Polar lollipop)</span></a></div>
 
 ## What it shows {#shows}
 

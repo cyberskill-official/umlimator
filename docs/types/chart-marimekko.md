@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Marimekko mosaic chart
 
-<p class="ex-lead">Two-dimensional mosaic chart where column width and segment height encode proportional totals. A regional revenue mix Marimekko mosaic comparing Enterprise and Mid-Market shares across North America, Europe, and APAC. The page below opens on it, <a href="/umlimator/examples/types/chart-marimekko.html#view=marimekko" target="_self">Revenue mix by region</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Two-dimensional mosaic chart where column width and segment height encode proportional totals. A regional revenue mix Marimekko mosaic comparing Enterprise and Mid-Market shares across North America, Europe, and APAC. The page below opens on it, <a href="/examples/types/chart-marimekko.html#view=marimekko" target="_self">Revenue mix by region</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-marimekko.html" title="Marimekko mosaic chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-marimekko.html" target="_self">Open full screen<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/umlimator/examples/types/chart-marimekko.pdf" target="_self">PDF<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/umlimator/examples/types/chart-marimekko.json" target="_self">Model<span class="visually-hidden"> (Marimekko mosaic)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-marimekko.html" title="Marimekko mosaic chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-marimekko.html" target="_self">Open full screen<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/examples/types/chart-marimekko.pdf" target="_self">PDF<span class="visually-hidden"> (Marimekko mosaic)</span></a><a href="/examples/types/chart-marimekko.json" target="_self">Model<span class="visually-hidden"> (Marimekko mosaic)</span></a></div>
 
 ## What it shows {#shows}
 

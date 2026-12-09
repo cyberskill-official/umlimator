@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Multi-Period Rank Bump Chart
 
-<p class="ex-lead">Multi-period rank trajectory bump charts. Quarterly language ranking trajectories from Q1 through Q4 showing smooth S-curve rank swaps. The page below opens on it, <a href="/umlimator/examples/types/chart-bump.html#view=bump" target="_self">Language ranking across quarters</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Multi-period rank trajectory bump charts. Quarterly language ranking trajectories from Q1 through Q4 showing smooth S-curve rank swaps. The page below opens on it, <a href="/examples/types/chart-bump.html#view=bump" target="_self">Language ranking across quarters</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/chart-bump.html" title="Multi-Period Rank Bump Chart, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/chart-bump.html" target="_self">Open full screen<span class="visually-hidden"> (Bump chart)</span></a><a href="/umlimator/examples/types/chart-bump.pdf" target="_self">PDF<span class="visually-hidden"> (Bump chart)</span></a><a href="/umlimator/examples/types/chart-bump.json" target="_self">Model<span class="visually-hidden"> (Bump chart)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/chart-bump.html" title="Multi-Period Rank Bump Chart, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/chart-bump.html" target="_self">Open full screen<span class="visually-hidden"> (Bump chart)</span></a><a href="/examples/types/chart-bump.pdf" target="_self">PDF<span class="visually-hidden"> (Bump chart)</span></a><a href="/examples/types/chart-bump.json" target="_self">Model<span class="visually-hidden"> (Bump chart)</span></a></div>
 
 ## What it shows {#shows}
 

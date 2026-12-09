@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Datacenter rack elevation
 
-<p class="ex-lead">Datacenter rack cabinets with U-slot hardware placement and cabling. A 12U datacenter rack cabinet housing a top-of-rack switch, compute server and UPS unit with 25GbE fiber cabling. The page below opens on it, <a href="/umlimator/examples/types/infra-rack.html#view=rack" target="_self">Rack A1 elevation</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Datacenter rack cabinets with U-slot hardware placement and cabling. A 12U datacenter rack cabinet housing a top-of-rack switch, compute server and UPS unit with 25GbE fiber cabling. The page below opens on it, <a href="/examples/types/infra-rack.html#view=rack" target="_self">Rack A1 elevation</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/infra-rack.html" title="Datacenter rack elevation, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/infra-rack.html" target="_self">Open full screen<span class="visually-hidden"> (Rack elevation)</span></a><a href="/umlimator/examples/types/infra-rack.pdf" target="_self">PDF<span class="visually-hidden"> (Rack elevation)</span></a><a href="/umlimator/examples/types/infra-rack.json" target="_self">Model<span class="visually-hidden"> (Rack elevation)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/infra-rack.html" title="Datacenter rack elevation, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/infra-rack.html" target="_self">Open full screen<span class="visually-hidden"> (Rack elevation)</span></a><a href="/examples/types/infra-rack.pdf" target="_self">PDF<span class="visually-hidden"> (Rack elevation)</span></a><a href="/examples/types/infra-rack.json" target="_self">Model<span class="visually-hidden"> (Rack elevation)</span></a></div>
 
 ## What it shows {#shows}
 

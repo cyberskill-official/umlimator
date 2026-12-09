@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # PLC ladder logic
 
-<p class="ex-lead">Vertical L1/L2 power rails with horizontal rungs of NO/NC contacts, timers, and output coils. A two-rung motor start/stop latch and warmup timer ladder program with I0.0/I0.1 contacts, TON timer, and Q0.0/Q0.1 coils. The page below opens on it, <a href="/umlimator/examples/types/ind-ladder.html#view=ladder" target="_self">Start/stop latch &amp; timer</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Vertical L1/L2 power rails with horizontal rungs of NO/NC contacts, timers, and output coils. A two-rung motor start/stop latch and warmup timer ladder program with I0.0/I0.1 contacts, TON timer, and Q0.0/Q0.1 coils. The page below opens on it, <a href="/examples/types/ind-ladder.html#view=ladder" target="_self">Start/stop latch &amp; timer</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ind-ladder.html" title="PLC ladder logic, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ind-ladder.html" target="_self">Open full screen<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/umlimator/examples/types/ind-ladder.pdf" target="_self">PDF<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/umlimator/examples/types/ind-ladder.json" target="_self">Model<span class="visually-hidden"> (PLC ladder logic)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ind-ladder.html" title="PLC ladder logic, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ind-ladder.html" target="_self">Open full screen<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/examples/types/ind-ladder.pdf" target="_self">PDF<span class="visually-hidden"> (PLC ladder logic)</span></a><a href="/examples/types/ind-ladder.json" target="_self">Model<span class="visually-hidden"> (PLC ladder logic)</span></a></div>
 
 ## What it shows {#shows}
 

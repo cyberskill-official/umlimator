@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Event-Driven Process Chain (EPC)
 
-<p class="ex-lead">Alternating hexagonal Events, stadium Functions, and circular AND/OR/XOR connectors. An invoice processing EPC chain alternating hexagonal Events and stadium Functions across an XOR match connector with Accounts Payable org assignment. The page below opens on it, <a href="/umlimator/examples/types/proc-epc.html#view=epc" target="_self">Invoice processing EPC chain</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Alternating hexagonal Events, stadium Functions, and circular AND/OR/XOR connectors. An invoice processing EPC chain alternating hexagonal Events and stadium Functions across an XOR match connector with Accounts Payable org assignment. The page below opens on it, <a href="/examples/types/proc-epc.html#view=epc" target="_self">Invoice processing EPC chain</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/proc-epc.html" title="Event-Driven Process Chain (EPC), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/proc-epc.html" target="_self">Open full screen<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/umlimator/examples/types/proc-epc.pdf" target="_self">PDF<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/umlimator/examples/types/proc-epc.json" target="_self">Model<span class="visually-hidden"> (Event-Driven Process Chain)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/proc-epc.html" title="Event-Driven Process Chain (EPC), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/proc-epc.html" target="_self">Open full screen<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/examples/types/proc-epc.pdf" target="_self">PDF<span class="visually-hidden"> (Event-Driven Process Chain)</span></a><a href="/examples/types/proc-epc.json" target="_self">Model<span class="visually-hidden"> (Event-Driven Process Chain)</span></a></div>
 
 ## What it shows {#shows}
 

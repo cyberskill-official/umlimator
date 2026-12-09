@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Novak Concept Map
 
-<p class="ex-lead">Hierarchical Novak concept maps with labeled linking phrases and cross-links. A distributed consistency Novak concept map linking Distributed Consistency to Quorum Consensus, Network Partitions, Raft Log and Read Availability. The page below opens on it, <a href="/umlimator/examples/types/ed-concept-map.html#view=concept-map" target="_self">Distributed Consistency Concept Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Hierarchical Novak concept maps with labeled linking phrases and cross-links. A distributed consistency Novak concept map linking Distributed Consistency to Quorum Consensus, Network Partitions, Raft Log and Read Availability. The page below opens on it, <a href="/examples/types/ed-concept-map.html#view=concept-map" target="_self">Distributed Consistency Concept Map</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ed-concept-map.html" title="Novak Concept Map, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ed-concept-map.html" target="_self">Open full screen<span class="visually-hidden"> (Novak concept map)</span></a><a href="/umlimator/examples/types/ed-concept-map.pdf" target="_self">PDF<span class="visually-hidden"> (Novak concept map)</span></a><a href="/umlimator/examples/types/ed-concept-map.json" target="_self">Model<span class="visually-hidden"> (Novak concept map)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ed-concept-map.html" title="Novak Concept Map, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ed-concept-map.html" target="_self">Open full screen<span class="visually-hidden"> (Novak concept map)</span></a><a href="/examples/types/ed-concept-map.pdf" target="_self">PDF<span class="visually-hidden"> (Novak concept map)</span></a><a href="/examples/types/ed-concept-map.json" target="_self">Model<span class="visually-hidden"> (Novak concept map)</span></a></div>
 
 ## What it shows {#shows}
 

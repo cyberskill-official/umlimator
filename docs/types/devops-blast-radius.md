@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Incident blast radius &amp; failure propagation
 
-<p class="ex-lead">Concentric incident failure propagation rings, circuit breakers and fallbacks. A Primary DB Pool SEV-1 incident radiating across Tier 1 Orders API and Tier 2 Storefront Cart while halted by Catalog Breaker and Read-Only Cache. The page below opens on it, <a href="/umlimator/examples/types/devops-blast-radius.html#view=blast-map" target="_self">DB pool incident blast radius</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Concentric incident failure propagation rings, circuit breakers and fallbacks. A Primary DB Pool SEV-1 incident radiating across Tier 1 Orders API and Tier 2 Storefront Cart while halted by Catalog Breaker and Read-Only Cache. The page below opens on it, <a href="/examples/types/devops-blast-radius.html#view=blast-map" target="_self">DB pool incident blast radius</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/devops-blast-radius.html" title="Incident blast radius &amp; failure propagation, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/devops-blast-radius.html" target="_self">Open full screen<span class="visually-hidden"> (Blast radius)</span></a><a href="/umlimator/examples/types/devops-blast-radius.pdf" target="_self">PDF<span class="visually-hidden"> (Blast radius)</span></a><a href="/umlimator/examples/types/devops-blast-radius.json" target="_self">Model<span class="visually-hidden"> (Blast radius)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/devops-blast-radius.html" title="Incident blast radius &amp; failure propagation, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/devops-blast-radius.html" target="_self">Open full screen<span class="visually-hidden"> (Blast radius)</span></a><a href="/examples/types/devops-blast-radius.pdf" target="_self">PDF<span class="visually-hidden"> (Blast radius)</span></a><a href="/examples/types/devops-blast-radius.json" target="_self">Model<span class="visually-hidden"> (Blast radius)</span></a></div>
 
 ## What it shows {#shows}
 

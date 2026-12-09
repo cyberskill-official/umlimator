@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Event tree analysis (ETA)
 
-<p class="ex-lead">Horizontal binary event tree analysis across safety barriers to outcomes. An Event Tree Analysis starting from a Pipe Leak initiating event and branching across Gas Detector and ESD Valve safety barriers to severity-tagged outcomes. The page below opens on it, <a href="/umlimator/examples/types/rel-event-tree.html#view=event-tree" target="_self">Event tree analysis (ETA)</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Horizontal binary event tree analysis across safety barriers to outcomes. An Event Tree Analysis starting from a Pipe Leak initiating event and branching across Gas Detector and ESD Valve safety barriers to severity-tagged outcomes. The page below opens on it, <a href="/examples/types/rel-event-tree.html#view=event-tree" target="_self">Event tree analysis (ETA)</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/rel-event-tree.html" title="Event tree analysis (ETA), live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/rel-event-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/umlimator/examples/types/rel-event-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/umlimator/examples/types/rel-event-tree.json" target="_self">Model<span class="visually-hidden"> (Event tree (ETA))</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/rel-event-tree.html" title="Event tree analysis (ETA), live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/rel-event-tree.html" target="_self">Open full screen<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/examples/types/rel-event-tree.pdf" target="_self">PDF<span class="visually-hidden"> (Event tree (ETA))</span></a><a href="/examples/types/rel-event-tree.json" target="_self">Model<span class="visually-hidden"> (Event tree (ETA))</span></a></div>
 
 ## What it shows {#shows}
 

@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Cross-functional swimlanes
 
-<p class="ex-lead">Cross-functional operational swimlanes with SLAs and handoffs. A deal-desk contract approval flow across Sales and Legal swimlanes with SLA targets and handoff artifacts. The page below opens on it, <a href="/umlimator/examples/types/ops-swimlane.html#view=swimlanes" target="_self">Deal desk swimlanes</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Cross-functional operational swimlanes with SLAs and handoffs. A deal-desk contract approval flow across Sales and Legal swimlanes with SLA targets and handoff artifacts. The page below opens on it, <a href="/examples/types/ops-swimlane.html#view=swimlanes" target="_self">Deal desk swimlanes</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/ops-swimlane.html" title="Cross-functional swimlanes, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/ops-swimlane.html" target="_self">Open full screen<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.pdf" target="_self">PDF<span class="visually-hidden"> (Swimlanes)</span></a><a href="/umlimator/examples/types/ops-swimlane.json" target="_self">Model<span class="visually-hidden"> (Swimlanes)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/ops-swimlane.html" title="Cross-functional swimlanes, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/ops-swimlane.html" target="_self">Open full screen<span class="visually-hidden"> (Swimlanes)</span></a><a href="/examples/types/ops-swimlane.pdf" target="_self">PDF<span class="visually-hidden"> (Swimlanes)</span></a><a href="/examples/types/ops-swimlane.json" target="_self">Model<span class="visually-hidden"> (Swimlanes)</span></a></div>
 
 ## What it shows {#shows}
 

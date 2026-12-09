@@ -9,10 +9,10 @@ pageClass: gallery-page
 
 # Google Cloud diagram
 
-<p class="ex-lead">Projects, regions, zones and the services in them. The bookshop deployed on Google Cloud: shoppers reach a load balancer and a CDN, the shop's API and an order worker run in europe-west1 against a database replicated across two zones, and a reporting group sends monthly sales to the accounts project. The page below opens on it, <a href="/umlimator/examples/types/gcp.html#view=bookshop-gcp" target="_self">The bookshop on Google Cloud</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">Projects, regions, zones and the services in them. The bookshop deployed on Google Cloud: shoppers reach a load balancer and a CDN, the shop's API and an order worker run in europe-west1 against a database replicated across two zones, and a reporting group sends monthly sales to the accounts project. The page below opens on it, <a href="/examples/types/gcp.html#view=bookshop-gcp" target="_self">The bookshop on Google Cloud</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
-<div class="ex-frame"><iframe src="/umlimator/examples/types/gcp.html" title="Google Cloud diagram, live" loading="lazy"></iframe></div>
-<div class="ex-links"><a href="/umlimator/examples/types/gcp.html" target="_self">Open full screen<span class="visually-hidden"> (Google Cloud)</span></a><a href="/umlimator/examples/types/gcp.pdf" target="_self">PDF<span class="visually-hidden"> (Google Cloud)</span></a><a href="/umlimator/examples/types/gcp.json" target="_self">Model<span class="visually-hidden"> (Google Cloud)</span></a></div>
+<div class="ex-frame"><iframe src="/examples/types/gcp.html" title="Google Cloud diagram, live" loading="lazy"></iframe></div>
+<div class="ex-links"><a href="/examples/types/gcp.html" target="_self">Open full screen<span class="visually-hidden"> (Google Cloud)</span></a><a href="/examples/types/gcp.pdf" target="_self">PDF<span class="visually-hidden"> (Google Cloud)</span></a><a href="/examples/types/gcp.json" target="_self">Model<span class="visually-hidden"> (Google Cloud)</span></a></div>
 
 ## What it shows {#shows}
 
@@ -40,7 +40,7 @@ pageClass: gallery-page
 
 <div class="ex-variants">
 <article class="ex-variant" id="view-bookshop-gcp-right">
-<h3><a href="/umlimator/examples/types/gcp.html#view=bookshop-gcp-right" target="_self">The same deployment, laid out right</a></h3>
+<h3><a href="/examples/types/gcp.html#view=bookshop-gcp-right" target="_self">The same deployment, laid out right</a></h3>
 <p>Laid out right (<code>direction</code> <code>right</code>) instead of down: the same groups, products and paths.</p>
 </article>
 </div>

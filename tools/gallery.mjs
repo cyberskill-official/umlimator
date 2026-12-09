@@ -13,7 +13,7 @@
 //   docs/.vitepress/sidebar.json, the site's one sidebar (config.mts reads it): Start, Diagrams, Maps and atlases, Use it
 //     and Reference, the hand-written pages from tools/gallery.json's docs.
 // The rendered pages, their stills and PDFs are not VitePress pages: the site job (.github/workflows/pages.yml) builds them
-// under /umlimator/examples/, and the docs pages link them with plain hrefs (target="_self", past the router). No
+// under /examples/, and the docs pages link them with plain hrefs (target="_self", past the router). No
 // dependency. `node tools/gallery.mjs` writes the files; tests/gallery.test.mjs fails when a committed file is not what
 // this writes, and when a link, picture or frame names a file the site does not serve. `node tools/gallery.mjs --docs-of
 // <model>` prints the docs page a model's rendered page links back to (docsOf).
@@ -87,7 +87,7 @@ export function docsOf(file) {
 
 // where the site job puts the rendered pages, and a link to one of them: past VitePress's router, which serves only its
 // own pages
-export const EX = '/umlimator/examples/';
+export const EX = '/examples/';
 const out = (path, text, cls = '') => `<a${cls ? ` class="${cls}"` : ''} href="${esc(EX + path)}" target="_self">${text}</a>`;
 // each link carries its card's name, hidden but read out, so that a links list tells the many Open, PDF and Model apart
 const hidden = name => `<span class="visually-hidden"> (${esc(name)})</span>`;
