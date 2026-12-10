@@ -6,13 +6,13 @@ Before a large change (a new diagram type, a new export, a change to the public 
 
 ## Contributor License Agreement
 
-Before a pull request can be merged, each of its authors signs the [Contributor License Agreement](CLA.md) once. You keep the copyright in your work; the agreement gives the project owner the rights to distribute it and, if the project ever needs to, to license it under other terms. When you open your first pull request, a bot asks you to sign: reply on the pull request with this comment, exactly.
+Contributions to `umlimator` are governed by the org-wide [CyberSkill Individual Contributor License Agreement](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) (summarized in [CLA.md](CLA.md)). CyberSkill organization members (`OWNER` / `MEMBER`) and allowlisted automation bots pass the read-only `cla` check automatically. External contributors agree once per pull request by checking the CLA box in the pull request description:
 
-```
-I have read the CLA Document and I hereby sign the CLA
+```markdown
+- [x] I have read the [CyberSkill CLA](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) and agree to its terms
 ```
 
-The `cla` check turns green once every author has signed. Comment `recheck` to run it again.
+The `cla` check re-runs automatically whenever the pull request description is edited.
 
 ## Setup
 
@@ -98,13 +98,14 @@ Write the subject as `Area: what changed`, in plain words, for example `Docs: th
 
 ## Releases
 
-A maintainer releases by bumping `package.json`'s `YYYY.M.INT` version (`node tools/bump-version.mjs --next`) in a pull request and adding that version's `## vYYYY.M.INT` section to [`RELEASE_NOTES.md`](RELEASE_NOTES.md) (see [`docs/releasing.md`](docs/releasing.md)). When the pull request is merged to `main` and CI passes, pushing tag `vYYYY.M.INT` runs `.github/workflows/publish.yml`:
+Merging to `main` never triggers a publish or docs deploy. A maintainer releases by manually running **Release (npm, Tag, Pages & Plugins)** (`.github/workflows/publish.yml`), see [`docs/releasing.md`](docs/releasing.md):
 
-1. `ci` runs the full `.github/workflows/ci.yml` suite on the tagged commit SHA.
-2. `publish` waits for approval on the `npm-release` environment, checks version parity (`tools/bump-version.mjs --check`), JSON Schema parity (`tools/generate-schema.mjs --check`), and tarball exclusions (`npm pack --dry-run`), runs `node tools/smoke.mjs` against the packed `.tgz` in an empty folder, checks bundled npm >= 11.5.1, verifies the commit is on `main`, and runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC Trusted Publishing.
-3. `github-release` creates the GitHub Release from `RELEASE_NOTES.md`, and `update-floating-tag` advances `v2026` on GA releases.
+1. If `package.json`'s `YYYY.M.INT` version is already tagged (or a custom `version` input is supplied), `publish.yml` bumps versions (`tools/bump-version.mjs --release-notes`), commits via GraphQL signed commit PR, merges to `main`, and dispatches the release run on the new commit SHA.
+2. `ci` runs the full `.github/workflows/ci.yml` suite on the exact release commit SHA.
+3. `publish` waits for approval on the `npm-release` environment, checks version parity (`tools/bump-version.mjs --check`), JSON Schema parity (`tools/generate-schema.mjs --check`), and tarball exclusions (`npm pack --dry-run`), runs `node tools/smoke.mjs` against the packed `.tgz` in an empty folder, checks bundled npm >= 11.5.1, verifies the commit is on `main`, and runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC Trusted Publishing.
+4. `tag-and-release` creates tag `vYYYY.M.INT` and the GitHub Release (with `.plugin`, `-plugin.zip`, and `SHA256SUMS.txt`), and fans out in parallel to `update-floating-tag` (`v2026`), `deploy-pages` (calling `.github/workflows/pages.yml` via `workflow_call` to `https://cyberskill-official.github.io/umlimator/` and running `tools/linkcheck.mjs`), and `notify-plugins` (`cyberskill-official/plugins`).
 
-Separately, `.github/workflows/pages.yml` deploys the documentation site and examples to `https://cyberskill-official.github.io/umlimator/` on pushes to `main` and runs `tools/linkcheck.mjs` across every internal link and asset.
+`.github/workflows/pages.yml` only triggers via `workflow_call` (from `publish.yml`) or manual `workflow_dispatch` for docs-only hotfixes.
 
 To try these before a release: `node tools/smoke.mjs <tarball from npm pack>` runs the smoke test on a local package, and `node tools/linkcheck.mjs <url>` checks any copy of the site, `https://cyberskill-official.github.io/umlimator/` included. `python3 tests/steps.py` validates the diff Action and workflow release checks, and `tests/release.test.mjs`, `tests/smoke.test.mjs`, and `tests/linkcheck.test.mjs` cover the tooling.
 
