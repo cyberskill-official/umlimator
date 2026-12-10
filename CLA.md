@@ -6,7 +6,7 @@ You keep the copyright in your Contributions while granting CyberSkill (`cybersk
 
 ## How to agree
 
-- **CyberSkill organization members** (`OWNER` / `MEMBER`) and **allowlisted automation bots** pass the `cla` check automatically.
+- **CyberSkill organization members** (same-repository branches or public `OWNER` / `MEMBER` association) and **allowlisted automation bots** pass the `cla` check automatically (see [Org-Wide CLA Workflow Standard](https://github.com/cyberskill-official/.github/blob/main/docs/standards/cla-workflow.md)).
 - **External contributors** confirm agreement by checking the CLA box in the pull request description:
 
 ```markdown

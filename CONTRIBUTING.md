@@ -6,7 +6,7 @@ Before a large change (a new diagram type, a new export, a change to the public 
 
 ## Contributor License Agreement
 
-Contributions to `umlimator` are governed by the org-wide [CyberSkill Individual Contributor License Agreement](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) (summarized in [CLA.md](CLA.md)). CyberSkill organization members (`OWNER` / `MEMBER`) and allowlisted automation bots pass the read-only `cla` check automatically. External contributors agree once per pull request by checking the CLA box in the pull request description:
+Contributions to `umlimator` are governed by the org-wide [CyberSkill Individual Contributor License Agreement](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) (summarized in [CLA.md](CLA.md)). CyberSkill organization members (same-repository branches or public `OWNER` / `MEMBER` association) and allowlisted automation bots pass the read-only `cla` check automatically (see the [Org-Wide CLA Workflow Standard](https://github.com/cyberskill-official/.github/blob/main/docs/standards/cla-workflow.md)). External contributors agree once per pull request by checking the CLA box in the pull request description:
 
 ```markdown
 - [x] I have read the [CyberSkill CLA](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) and agree to its terms
@@ -98,9 +98,9 @@ Write the subject as `Area: what changed`, in plain words, for example `Docs: th
 
 ## Releases
 
-Merging to `main` never triggers a publish or docs deploy. A maintainer releases by manually running **Release (npm, Tag, Pages & Plugins)** (`.github/workflows/publish.yml`), see [`docs/releasing.md`](docs/releasing.md):
+Merging to `main` never triggers a publish or docs deploy. A maintainer releases by manually running **Release (npm, Tag, Pages & Plugins)** (`.github/workflows/publish.yml`), following [`docs/releasing.md`](docs/releasing.md) and the org-wide [CyberSkill Unified Release Standard](https://github.com/cyberskill-official/.github/blob/main/docs/standards/release.md):
 
-1. If `package.json`'s `YYYY.M.INT` version is already tagged (or a custom `version` input is supplied), `publish.yml` bumps versions (`tools/bump-version.mjs --release-notes`), commits via GraphQL signed commit PR, merges to `main`, and dispatches the release run on the new commit SHA.
+1. If `package.json`'s `YYYY.M.INT` version is already tagged (or a custom `version` input is supplied), `publish.yml` bumps versions (`tools/bump-version.mjs --release-notes`), commits via `cyberskill-official/.github/actions/signed-commit@main` (GraphQL signed commit PR), merges to `main`, and dispatches the release run on the new commit SHA.
 2. `ci` runs the full `.github/workflows/ci.yml` suite on the exact release commit SHA.
 3. `publish` waits for approval on the `npm-release` environment, checks version parity (`tools/bump-version.mjs --check`), JSON Schema parity (`tools/generate-schema.mjs --check`), and tarball exclusions (`npm pack --dry-run`), runs `node tools/smoke.mjs` against the packed `.tgz` in an empty folder, checks bundled npm >= 11.5.1, verifies the commit is on `main`, and runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC Trusted Publishing.
 4. `tag-and-release` creates tag `vYYYY.M.INT` and the GitHub Release (with `.plugin`, `-plugin.zip`, and `SHA256SUMS.txt`), and fans out in parallel to `update-floating-tag` (`v2026`), `deploy-pages` (calling `.github/workflows/pages.yml` via `workflow_call` to `https://cyberskill-official.github.io/umlimator/` and running `tools/linkcheck.mjs`), and `notify-plugins` (`cyberskill-official/plugins`).
