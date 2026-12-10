@@ -22,19 +22,72 @@ map.destroy();
 `render` draws one view at a time into a shadow root (give the element a height), with pan, zoom and drill-down.
 Events (`click`, `select`, `open`, `viewchange`, `change`, `expand`) name what they are about by ids from the model.
 
-### In React
+### In React, Vue, and Svelte {#in-react-vue-and-svelte}
 
-Mount once and pass new models to `update`:
+The built-in [`<umlimator-map>` Web Component](#the-umlimator-map-element) (`@cyberskill/umlimator/element`) works natively in React 19+, Vue 3, Svelte 5, Astro, and plain HTML with zero wrapper packages. When you want direct lifecycle control via `render()`, wrap it in ~15 lines (mount once, call `update(model)` on change, and `destroy()` on unmount):
 
-```jsx
-function MapView({ model, onSelect }) {
+::: code-group
+
+```jsx [React]
+import { useEffect, useRef } from 'react';
+import { render } from '@cyberskill/umlimator/all';
+import '@cyberskill/umlimator/theme.css';
+
+export function MapView({ model, onSelect }) {
   const el = useRef(null), map = useRef(null), cb = useRef(onSelect);
   cb.current = onSelect;
-  useEffect(() => { map.current = render(el.current, model, { on: { select: e => cb.current?.(e.target) } }); return () => map.current.destroy(); }, []);
+  useEffect(() => {
+    map.current = render(el.current, model, { on: { select: e => cb.current?.(e.target) } });
+    return () => map.current?.destroy();
+  }, []);
   useEffect(() => { map.current?.update(model); }, [model]);
   return <div ref={el} style={{ height: 600 }} />;
 }
 ```
+
+```vue [Vue 3]
+<script setup>
+import { ref, onMounted, watch, onBeforeUnmount } from 'vue';
+import { render } from '@cyberskill/umlimator/all';
+import '@cyberskill/umlimator/theme.css';
+
+const props = defineProps({ model: { type: Object, required: true } });
+const emit = defineEmits(['select']);
+const el = ref(null);
+let map = null;
+
+onMounted(() => {
+  map = render(el.value, props.model, { on: { select: e => emit('select', e.target) } });
+});
+watch(() => props.model, m => map?.update(m));
+onBeforeUnmount(() => map?.destroy());
+</script>
+
+<template>
+  <div ref="el" style="height: 600px" />
+</template>
+```
+
+```svelte [Svelte 5]
+<script>
+  import { render } from '@cyberskill/umlimator/all';
+  import '@cyberskill/umlimator/theme.css';
+
+  let { model, onselect } = $props();
+
+  function umlimator(node, params) {
+    const map = render(node, params.model, { on: { select: e => params.onselect?.(e.target) } });
+    return {
+      update(next) { map.update(next.model); },
+      destroy() { map.destroy(); },
+    };
+  }
+</script>
+
+<div use:umlimator={{ model, onselect }} style="height: 600px"></div>
+```
+
+:::
 
 ### Diagram types
 

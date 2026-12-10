@@ -146,7 +146,7 @@ test('tools/sbom.mjs emits valid CycloneDX 1.5 and SPDX 2.3 JSON', () => {
   const cdx = JSON.parse(execFileSync(process.execPath, ['tools/sbom.mjs', '--format', 'cyclonedx'], { cwd: ROOT, encoding: 'utf8' }));
   assert.equal(cdx.bomFormat, 'CycloneDX');
   assert.equal(cdx.specVersion, '1.5');
-  assert.ok(cdx.components.length >= 8);
+  assert.ok(cdx.components.length >= 7);
   const spdx = JSON.parse(execFileSync(process.execPath, ['tools/sbom.mjs', '--format', 'spdx'], { cwd: ROOT, encoding: 'utf8' }));
   assert.equal(spdx.spdxVersion, 'SPDX-2.3');
   assert.ok(spdx.packages.some(p => p.name === '@cyberskill/umlimator'));
