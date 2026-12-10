@@ -1,6 +1,6 @@
 # Conformance: the architecture modernization delta
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/ea`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/ea`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"ea.arch-delta"` is a architecture modernization delta. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/ea` (or loaded on demand via `loadDiagramPack('ea.arch-delta')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/ea-arch-delta.json`](../../../examples/types/ea-arch-delta.json).
 

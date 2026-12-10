@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator-policy",
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "description": "Enterprise L5 Policy-as-Code Architecture Governance for Umlimator: OPA/Rego bridge, deterministic JS/TS fitness functions, fact exporter, and CI/CD SARIF/Markdown/JSON gates.",
   "license": "SEE LICENSE IN LICENSE-ENTERPRISE.md",
   "umlimatorTier": "enterprise-l5",

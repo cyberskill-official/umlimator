@@ -4,7 +4,7 @@
 //
 //   node tools/smoke.mjs <spec> [--repo <dir>] [--no-cli]
 //
-// <spec> is what npm installs: a tarball from `npm pack` or @cyberskill/umlimator@2026.12.2.
+// <spec> is what npm installs: a tarball from `npm pack` or @cyberskill/umlimator@2026.12.3.
 // --repo is a checkout of the released commit (default: this one): its smallest example model (examples/types/, by
 // size) is the one used, and its CLI (umlimator.py, which the package does not ship) runs with the installed package's
 // lib/ in place of its own. Steps:

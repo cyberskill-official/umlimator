@@ -1,6 +1,6 @@
 # Conformance: case management (CMMN)
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"proc.cmmn"` is a **Case Management Model and Notation (CMMN) diagram** (outer CasePlanModel folder frame, Stage containers, Human/Process/Case Tasks, Milestones, Event Listeners, Discretionary dashed items, and hollow Entry / filled Exit Sentry diamond criteria). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/proc-cmmn.json`](../../../examples/types/proc-cmmn.json).
 

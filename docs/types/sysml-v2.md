@@ -41,7 +41,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/sysml-v2.md -->
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"sysml.v2"` is a sysml v2 kerml & traceability. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sysml2` (or loaded on demand via `loadDiagramPack('sysml.v2')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/sysml-v2.json`](../../examples/types/sysml-v2.json).
 

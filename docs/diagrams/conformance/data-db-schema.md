@@ -1,6 +1,6 @@
 # Conformance: the physical database schema
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"data.db-schema"` is a **physical SQL database schema** (SQL datatypes, `NOT NULL` / `UNIQUE` / `INDEX` markers, and row-level FK column ports). For conceptual & logical Crow's Foot / IDEF1X entity-relationship modeling, see [`er`](./er.md). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data` (or loaded on demand via `loadDiagramPack('data.db-schema')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/data-db-schema.json`](../../../examples/types/data-db-schema.json).
 

@@ -91,7 +91,7 @@ onBeforeUnmount(() => map?.destroy());
 
 ### Diagram types
 
-- `import { render, apply, history } from '@cyberskill/umlimator/all'` draws diagram types too: a class, object, package, sequence, communication, use case, activity, state machine, interaction overview, component, deployment, composite structure, profile, timing, information flow, entity-relationship, flowchart, data flow, C4 or BPMN diagram, a mindmap, a Google Cloud, Azure or AWS architecture diagram, or one of SysML's requirement, block definition, internal block and parametric diagrams.
+- `import { render, apply, history } from '@cyberskill/umlimator/all'` draws all **187 diagram types across 12 unified domains** in their own notation: UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud & infrastructure, security, data modeling, operations, quantitative charts, strategy/product, organization/editorial, code/protocols/hardware, science/3D, and AI/FinTech ([Diagrams](../types/index.md)).
 - Their gestures emit `edit` transactions that `apply(model, e.commands)` turns into the next model
   ([`examples/class-editor.html`](../../examples/class-editor.html) is a working host; see [Editing](./editing.md)).
 - `@cyberskill/umlimator` alone draws maps, and a typed view as plain cards with a warning.

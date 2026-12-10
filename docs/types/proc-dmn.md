@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/proc-dmn.md -->
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/proc`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"proc.dmn"` is a **Decision Model and Notation (DMN) Decision Requirements Diagram (DRD) and Hit-Policy Decision Table** (Decision boxes, Input Data ovals, Knowledge Sources, Business Knowledge Models, requirement edges, and an integrated bottom Hit-Policy Decision Table grid). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/proc`. The example is [`examples/types/proc-dmn.json`](../../examples/types/proc-dmn.json).
 

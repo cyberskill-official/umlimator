@@ -1,6 +1,6 @@
 # Conformance: the canary & traffic split mesh
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"devops.traffic-mesh"` is a canary, blue/green & traffic split mesh diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/devops` (or loaded on demand via `loadDiagramPack('devops.traffic-mesh')`); `lib/umlimator.js` draws it as plain cards with a warning. The example is [`examples/types/devops-traffic-mesh.json`](../../../examples/types/devops-traffic-mesh.json).
 

@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator-integrations",
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "description": "Zero-dependency collaboration & DevOps adapters for GitLab MR, Azure DevOps PR, Confluence/Jira, and Notion.",
   "license": "MIT",
   "type": "module",

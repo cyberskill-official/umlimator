@@ -1,6 +1,6 @@
 # Umlimator Enterprise Compliance & Governance Suite
 
-This directory documents the technical controls, audit evidence, and support guarantees enabling **Umlimator (`v2026.12.2` / Enterprise Hub)** to operate in regulated conglomerate, financial, defense, and healthcare environments.
+This directory documents the technical controls, audit evidence, and support guarantees enabling **Umlimator (`v2026.12.3` / Enterprise Hub)** to operate in regulated conglomerate, financial, defense, and healthcare environments.
 
 ## Compliance Artifacts
 

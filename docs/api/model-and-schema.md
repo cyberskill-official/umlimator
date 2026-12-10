@@ -86,7 +86,7 @@ interface MapModel {
 type EditorialSkin = 'editorial-light' | 'editorial-dark' | 'executive-slide' | 'sketchy-handdrawn' | 'terminal-cli' | 'blueprint-cad';
 type LayoutEngineId = 'auto' | 'fast-ortho' | 'worker' | 'elk-wasm' | 'layered-lod' | 'force-webgl' | (string & {});
 interface ComplexityBudget { maxNodes?: number; maxEdges?: number; maxDensity?: number; strict?: boolean }
-type DiagramTypeId = string; // all 85 built-in diagram type IDs plus custom registered types
+type DiagramTypeId = string; // all 187 built-in diagram type IDs plus custom registered types
 ```
 
 Fields the library does not know are kept as they are, so a host can store its own data in the model.
