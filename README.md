@@ -68,7 +68,7 @@ Every diagram type ships with domain-tuned **semantic motion**, **interactive ru
 | Surface | Setup |
 |---|---|
 | **npm (Core / All)** | `npm install @cyberskill/umlimator` |
-| **Frameworks (`< 10 KB`)** | `npm install @cyberskill/umlimator-react` · `@cyberskill/umlimator-vue` · `@cyberskill/umlimator-svelte` |
+| **Web Component (Any Framework)** | `import '@cyberskill/umlimator/element'` → `<umlimator-map>` ([React / Vue / Svelte recipes](https://umlimator.cyberskill.world/use/embedding.html#in-react-vue-and-svelte)) |
 | **Browser CDN** | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator.js'` |
 | **CLI & Video Export** | `git clone --depth 1 --branch v2026.12.2 https://github.com/cyberskill-official/umlimator.git` |
 | **GitHub Action** | `uses: cyberskill-official/umlimator@v2026` |
@@ -145,7 +145,7 @@ Install the [Umlimator Claude Plugin](https://github.com/cyberskill-official/uml
 
 | Section | What it covers | Link |
 |---|---|---|
-| **Start** | Installation (npm, React/Vue/Svelte, CLI, MCP, Claude Plugin) and building your first model | [Start guide](https://umlimator.cyberskill.world/start/install.html) |
+| **Start** | Installation (npm, `<umlimator-map>`, CLI, MCP, Claude Plugin) and building your first model | [Start guide](https://umlimator.cyberskill.world/start/install.html) |
 | **Diagrams** | Filterable catalog of all **187 diagram types** (`181` interactive pages) with checklists & conformance | [187 Diagram Types](https://umlimator.cyberskill.world/types/) |
 | **Motion & Skins** | 8 semantic motion archetypes, 13 runtime controls, 6 skins, 30 fps video & reduced motion | [Motion guide](https://umlimator.cyberskill.world/maps/motion-and-animation.html) |
 | **Maps & Atlases** | Schema v3 model spec, layered views, stories, lenses, live OTLP overlays & multi-view atlases | [Atlases](https://umlimator.cyberskill.world/atlas/) |
@@ -165,7 +165,7 @@ umlimator_mcp.py             Model Context Protocol server (stdio + Streamable H
 action.yml                   Pull-request diff Action with inline summary & stills artifacts
 src/                         Pure ESM engine sources + 19 modular diagram packs in src/packs/ and sync in src/sync/
 lib/                         Built bundles, core (< 80 KB gzip), modular chunks/packs, theme CSS, <umlimator-map> & plugins
-packages/                    Enterprise Open-Core (@cyberskill/umlimator-collab, policy, hub, react/vue/svelte, IDE & adapters)
+packages/                    Enterprise Open-Core (@cyberskill/umlimator-collab, policy, hub, IDE & ecosystem adapters)
 deploy/                      Air-gapped Docker, Helm chart & Kubernetes manifests
 docs/                        VitePress site source, conformance specs (182 files) & compliance documentation
 examples/                    Interactive showcase models (181+ type models, multi-view atlases, host demos)

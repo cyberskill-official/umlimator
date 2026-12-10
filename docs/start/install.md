@@ -1,6 +1,6 @@
 # Install
 
-umlimator is an npm package (core + 19 modular diagram packs), a trio of framework wrappers, a browser ES module on a CDN, a CLI in the repository, a GitHub Action, an MCP server, and a Claude Code plugin. Pick the surface you need.
+umlimator is a zero-dependency npm package (core + 19 modular diagram packs + the `<umlimator-map>` Web Component), a browser ES module on a CDN, a CLI in the repository, a GitHub Action, an MCP server, and a Claude Code plugin. Pick the surface you need.
 
 ::: code-group
 
@@ -8,11 +8,13 @@ umlimator is an npm package (core + 19 modular diagram packs), a trio of framewo
 npm install @cyberskill/umlimator
 ```
 
-```bash [React / Vue / Svelte]
-npm install @cyberskill/umlimator-react
-# or:
-npm install @cyberskill/umlimator-vue
-npm install @cyberskill/umlimator-svelte
+```html [Web Component]
+<!-- Works natively in React 19+, Vue 3, Svelte 5, Astro & plain HTML -->
+<script type="module">
+  import '@cyberskill/umlimator/element';
+  import '@cyberskill/umlimator/theme.css';
+</script>
+<umlimator-map src="/model.json" height="520" minimap></umlimator-map>
 ```
 
 ```html [CDN]
@@ -59,6 +61,8 @@ npm install @cyberskill/umlimator
 ```
 
 The package exports `@cyberskill/umlimator/core` (`< 80 KB` gzipped core), `@cyberskill/umlimator/all` (all 187 diagram types + readers/writers), `@cyberskill/umlimator/element` (`<umlimator-map>`), `@cyberskill/umlimator/theme.css`, and domain subpath exports such as `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/charts`, and `@cyberskill/umlimator/sysml2`.
+
+For React, Vue, or Svelte apps, use the built-in `<umlimator-map>` Web Component directly or copy a 15-line `render()` snippet from [Embedding](../use/embedding.md#in-react-vue-and-svelte) — no separate wrapper package needed.
 
 Or install directly from GitHub at a tag or commit: `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v@@VERSION@@"`. npm 12 refuses git dependencies unless the project opts in, so that also needs `allow-git=root` in the `.npmrc` next to `package.json`.
 
