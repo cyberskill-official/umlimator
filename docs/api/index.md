@@ -23,7 +23,7 @@ const map = render(document.getElementById('map'), model, {
 | Import | File | What it gives you |
 |---|---|---|
 | `@cyberskill/umlimator` | `lib/umlimator.js` | Maps: the core 21-export API. A typed view (a diagram type) draws as plain cards, with a warning. |
-| `@cyberskill/umlimator/all` | `lib/umlimator-all.js` | All 88 diagram types (+ `strat.loop-venn-pyramid` alias) drawn in their own notation, plus layout engines, diagnosis, I/O, and sync APIs. See [Typed diagrams](./typed-diagrams.md). |
+| `@cyberskill/umlimator/all` | `lib/umlimator-all.js` | All 187 diagram types (+ `strat.loop-venn-pyramid` alias) drawn in their own notation, plus layout engines, diagnosis, I/O, and sync APIs. See [Typed diagrams](./typed-diagrams.md). |
 | `@cyberskill/umlimator/core` | `lib/umlimator-core.min.js` | Zero-dependency ESM core (`< 80 KB` gzip) with `layoutAsync()`, `loadSubsystem()`, and `loadDiagramPack()`. |
 | `@cyberskill/umlimator/layout` | `lib/umlimator-layout.min.js` | Layered orthogonal layout engine chunk. |
 | `@cyberskill/umlimator/map` | `lib/umlimator-map.min.js` | Map context and geometry chunk. |
@@ -32,7 +32,7 @@ const map = render(document.getElementById('map'), model, {
 | `@cyberskill/umlimator/page` | `lib/umlimator-page.min.js` | Standalone viewer (`mountPage()`). |
 | `@cyberskill/umlimator/io` | `lib/umlimator-io.js` | 7 Mermaid writers and bidirectional Draw.io, Excalidraw, PlantUML, ArchiMate XML, XMI 2.5 and SQL DDL I/O. |
 | `@cyberskill/umlimator/sync` | `lib/umlimator-sync.js` | Pin-preserving `syncModel()`, IaC/API/DB extractors and telemetry normalization. |
-| `@cyberskill/umlimator/uml`, `sysml`, `c4`, `bpmn`, `cloud`, `data`, `editorial`, `ea`, `sec`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2` | `lib/packs/<name>.js` | Modular diagram packs loaded statically or on demand via `loadDiagramPack()`. |
+| `@cyberskill/umlimator/uml`, `sysml`, `c4`, `bpmn`, `cloud`, `data`, `editorial`, `ea`, `sec`, `charts`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `charts2`, `ux`, `cs`, `hw` | `lib/packs/<name>.js` | Modular diagram packs loaded statically or on demand via `loadDiagramPack()`. |
 | `@cyberskill/umlimator/theme.css` | `lib/umlimator-theme.css` | The default `--um-*` palette, light and dark, 6 editorial skins, and fonts. Optional: a host may set the variables itself. |
 | `@cyberskill/umlimator/schema.json` | `lib/umlimator.schema.json` | The model's JSON Schema (Draft 2020-12), for editors and validators. See [Model and schema](./model-and-schema.md#json-schema). |
 | `@cyberskill/umlimator/element` | `lib/umlimator-element.js` | The `<umlimator-map>` custom element. See [Element and plugins](./element-and-plugins.md). |
@@ -45,9 +45,9 @@ nothing else changes.
 From a CDN, with no install:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator-theme.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.3/lib/umlimator-theme.css">
 <script type="module">
-  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator.js';
+  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.3/lib/umlimator.js';
 </script>
 ```
 

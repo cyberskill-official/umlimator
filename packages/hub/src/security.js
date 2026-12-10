@@ -297,7 +297,7 @@ function cefEscape(val) {
 /**
  * Format a single audit event as Common Event Format (CEF).
  */
-export function formatCef(event, { vendor = 'CyberSkill', product = 'EnterpriseHub', version = '2026.12.2' } = {}) {
+export function formatCef(event, { vendor = 'CyberSkill', product = 'EnterpriseHub', version = '2026.12.3' } = {}) {
   const severity = event.outcome === 'denied' || event.outcome === 'error' ? 7 : 3;
   const ext = [
     `rt=${Date.parse(event.timestamp) || 0}`,
@@ -360,7 +360,7 @@ export function formatAppFabric(events, { tenantId = 'enterprise', region = 'us-
     actor: { user: { name: ev.actor } },
     resources: [{ uid: ev.resource }],
     metadata: {
-      product: { name: 'Umlimator Enterprise Hub', vendor_name: 'CyberSkill', version: '2026.12.2' },
+      product: { name: 'Umlimator Enterprise Hub', vendor_name: 'CyberSkill', version: '2026.12.3' },
       tenant_uid: tenantId,
       region,
       uid: ev.eventId

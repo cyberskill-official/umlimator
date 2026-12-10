@@ -1,6 +1,6 @@
 # Conformance: dimensional star & snowflake schema
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"data.dimensional"` is a **dimensional star or snowflake warehouse schema** (central Fact table with grain and measures radiating to conformed Dimension, Outrigger, and Bridge tables with crow's-foot PK/FK joins). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data` (or loaded on demand via `loadDiagramPack('data.dimensional')`); `lib/umlimator.js` draws it as plain cards with a warning. The example is [`examples/types/data-dimensional.json`](../../../examples/types/data-dimensional.json).
 

@@ -1,6 +1,6 @@
 # Conformance: SQL physical query execution plan
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"data.query-plan"` is a **SQL physical query execution plan DAG** (scan, join, sort, aggregate, limit, and exchange operators with relation/predicate tags, row/cost badges, and proportional operator cost bars). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data`. The example is [`examples/types/data-query-plan.json`](../../../examples/types/data-query-plan.json).
 

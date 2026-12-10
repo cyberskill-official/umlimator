@@ -1,9 +1,9 @@
 {
   "name": "@cyberskill/umlimator",
-  "version": "2026.12.2",
-  "description": "Embeddable, layered architecture maps: layout, orthogonal routing and an interactive canvas in one ES module.",
-  "keywords": ["architecture", "diagram", "c4", "map", "svg", "layout", "orthogonal-routing", "drill-down"],
-  "homepage": "https://cyberskill-official.github.io/umlimator/",
+  "version": "2026.12.3",
+  "description": "Universal animated diagramming across 187 diagram types and 12 domains: deterministic orthogonal layout, semantic motion, and an interactive canvas in one ES module.",
+  "keywords": ["architecture", "diagram", "c4", "uml", "sysml", "bpmn", "animation", "map", "svg", "layout", "orthogonal-routing", "drill-down", "mcp"],
+  "homepage": "https://umlimator.cyberskill.world/",
   "repository": { "type": "git", "url": "git+https://github.com/cyberskill-official/umlimator.git" },
   "bugs": { "url": "https://github.com/cyberskill-official/umlimator/issues" },
   "funding": { "type": "individual", "url": "https://buymeacoffee.com/cyberskill" },

@@ -1,6 +1,6 @@
 # Conformance: classic Chen ER notation
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"data.chen-er"` is a **classic Chen Entity-Relationship diagram** (single/double-border Strong and Weak Entities, single/double-border Relationship diamonds, and solid/underlined-key/double-oval/dashed Attribute ovals with cardinality labels). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data`. The example is [`examples/types/data-chen-er.json`](../../../examples/types/data-chen-er.json).
 

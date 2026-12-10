@@ -69,8 +69,8 @@ Every diagram type ships with domain-tuned **semantic motion**, **interactive ru
 |---|---|
 | **npm (Core / All)** | `npm install @cyberskill/umlimator` |
 | **Web Component (Any Framework)** | `import '@cyberskill/umlimator/element'` → `<umlimator-map>` ([React / Vue / Svelte recipes](https://umlimator.cyberskill.world/use/embedding.html#in-react-vue-and-svelte)) |
-| **Browser CDN** | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.2/lib/umlimator.js'` |
-| **CLI & Video Export** | `git clone --depth 1 --branch v2026.12.2 https://github.com/cyberskill-official/umlimator.git` |
+| **Browser CDN** | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.3/lib/umlimator.js'` |
+| **CLI & Video Export** | `git clone --depth 1 --branch v2026.12.3 https://github.com/cyberskill-official/umlimator.git` |
 | **GitHub Action** | `uses: cyberskill-official/umlimator@v2026` |
 | **Claude Plugin** | `/plugin install umlimator --marketplace cyberskill-official/umlimator` ([Plugin README](https://github.com/cyberskill-official/umlimator/blob/main/plugins/umlimator/README.md)) |
 | **MCP Server (stdio / HTTP)** | `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json` |
@@ -182,7 +182,7 @@ python3 tests/embed.py      # headless browser checks: events, keyboard, contras
 python3 bench/bench.py --check-determinism --expect bench/expected.json --max-ms m50=2000
 ```
 
-Releases use `YYYY.M.INT` via `node tools/bump-version.mjs` (currently `v2026.12.2`); see [`RELEASE_NOTES.md`](https://github.com/cyberskill-official/umlimator/blob/main/RELEASE_NOTES.md) and [`docs/releasing.md`](https://github.com/cyberskill-official/umlimator/blob/main/docs/releasing.md).
+Releases use `YYYY.M.INT` via `node tools/bump-version.mjs` (currently `v2026.12.3`); see [`RELEASE_NOTES.md`](https://github.com/cyberskill-official/umlimator/blob/main/RELEASE_NOTES.md) and [`docs/releasing.md`](https://github.com/cyberskill-official/umlimator/blob/main/docs/releasing.md).
 
 ## Contributing, Support & Licence
 

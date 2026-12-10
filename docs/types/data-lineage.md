@@ -40,7 +40,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/data-lineage.md -->
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/data`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"data.lineage"` is a **column-level data lineage graph** (upstream source datasets, SQL/dbt transformation jobs, downstream target tables, and metric assets with column-level port dots and curved cubic-Bezier column-to-column splines). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/data` (or loaded on demand via `loadDiagramPack('data.lineage')`). The example is [`examples/types/data-lineage.json`](../../examples/types/data-lineage.json).
 

@@ -4,6 +4,19 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.3 (2026-12-10, dist-tag `latest`) — Universal Animated Docs, Web Component Embedding & Release Hardening
+
+Documentation, npm package metadata, and release-pipeline alignment following `v2026.12.2` so `@cyberskill/umlimator` on npmjs.com ships the updated README, homepage, and docs site parity.
+
+### What is in it
+
+- **Universal animated docs & VitePress overhaul.** Updated `README.md` with 4 loopable APNG motion showcases (`ai.agent-graph`, `devops.blast-radius`, `sci.exploded`, `chart.sankey`), rebuilt the VitePress homepage with an interactive hero stage, 12-domain bento, motion archetype showcase, filterable 187-type catalog (`Diagrams`), and published live docs on `https://umlimator.cyberskill.world/`.
+- **Web Component embedding in place of wrapper packages.** Removed unpublished `packages/{react,vue,svelte}` in favor of the built-in `<umlimator-map>` Web Component (`@cyberskill/umlimator/element`) alongside SSR-safe React, Vue 3, and Svelte 5 `render()` recipes in `docs/use/embedding.md`.
+- **Synced metadata & 187-type docs.** Updated `package.json` description, keywords, and `homepage` (`https://umlimator.cyberskill.world/`), aligned remaining 85/88-type and pack counts in `docs/api/`, `docs/maps/`, `docs/use/`, `docs/compliance/`, and `docs/releasing.md` to 187 diagram types and all 25 modular subpaths.
+- **Release & linkcheck hardening.** Added online npm `dist-tag` propagation polling and graceful org `lock-tags` handling in `.github/workflows/publish.yml`, plus Cloudflare `/cdn-cgi/` runtime-path filtering in `tools/linkcheck.mjs`.
+
+---
+
 ## v2026.12.2 (2026-12-10, dist-tag `latest`) — 187 Diagram Types, 3-Tier Notation, Semantic Motion & Plugin Distribution
 
 Expansion to **187 explicit diagram types** (**188 registered entries** including backward-compatible `strat.loop-venn-pyramid`) across **12 unified domains**, authentic domain geometry, semantic animation with deterministic 30fps video recording, and full Claude Plugin distribution automation.

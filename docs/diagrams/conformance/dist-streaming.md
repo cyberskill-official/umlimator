@@ -1,6 +1,6 @@
 # Conformance: the event streaming partitions & consumers
 
-Release 2026.12.2 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.3 (v3 modular pack `@cyberskill/umlimator/devops`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"dist.streaming"` is an event streaming partitions & consumer groups diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/devops` (or loaded on demand via `loadDiagramPack('dist.streaming')`); `lib/umlimator.js` draws it as plain cards with a warning. The example is [`examples/types/dist-streaming.json`](../../../examples/types/dist-streaming.json).
 
