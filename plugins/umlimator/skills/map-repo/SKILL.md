@@ -12,9 +12,8 @@ Write, in `docs/architecture/` unless the repository or the user says otherwise:
 - `stills/<view>.svg` and `.png`: each view as a picture for READMEs and docs.
 
 The CLI is `python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, the `scripts/cli.py` next to this file;
-below it is `cli`. On first use it fetches one pinned umlimator commit, a release's or one of main's with a security fix (a 5 MB shallow fetch of
-github.com/cyberskill-official/umlimator) into `~/.cache/umlimator/cli`: say so before that first run. It needs git, Python 3.9+,
-and Google Chrome or Chromium.
+below it is `cli`. It runs your local `umlimator` installation (`UMLIMATOR_HOME`, repository checkout, or `PATH`;
+installation docs at https://umlimator.cyberskill.world/). It needs Python 3.9+ and Google Chrome or Chromium.
 
 ## 1. Read the codebase
 
@@ -70,7 +69,7 @@ checked), and let a card open the part you split off.
 - Lines run left to right in reading order: draw a request from caller to callee, data from producer to consumer.
   Mark the back line of a real cycle `"loop": true`.
 
-Every field: `engine/references/schema.md` (Map model) and `lib/umlimator.d.ts` in the fetched release. Where each
+Every field: `engine/references/schema.md` (Map model) and `lib/umlimator.d.ts` in your local `umlimator` checkout. Where each
 feature is used: https://github.com/cyberskill-official/umlimator/blob/main/examples/README.md.
 
 ## 3. Render and check

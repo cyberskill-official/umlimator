@@ -5,6 +5,7 @@
  *   node tools/bump-version.mjs --next         # bump to YYYY.M.(INT+1) using current UTC date
  *   node tools/bump-version.mjs <YYYY.M.INT>   # bump explicitly (use --force to allow counter skip/override)
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +84,7 @@ export function checkVersions() {
     ['packages/hub/src/security.js', /version\s*[:=]\s*['"](\d{4}\.\d+\.\d+)['"]/g],
     ['packages/vscode/src/extension.js', /version\s*:\s*'([^']+)'/g],
     ['plugins/umlimator/.claude-plugin/plugin.json', /"version"\s*:\s*"([^"]+)"/g],
+    ['.claude-plugin/marketplace.json', /"version"\s*:\s*"([^"]+)"/g],
   ]) {
     const txt = readFileSync(join(ROOT, rel), 'utf8');
     for (const m of txt.matchAll(re)) {
@@ -110,15 +112,70 @@ export function checkVersions() {
   return { ok: errors.length === 0, version: v, errors };
 }
 
+function collectGitReleaseBullets(targetVersion) {
+  let range = '';
+  try {
+    const latestTag = execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*.*.*'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+    if (latestTag) range = `${latestTag}..HEAD`;
+  } catch {
+    range = '';
+  }
+  const args = range ? ['log', range, '--pretty=format:%s'] : ['log', '-n', '20', '--pretty=format:%s'];
+  try {
+    const raw = execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const lines = raw
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s && !/^chore\(release\):/i.test(s));
+    if (lines.length > 0) {
+      return lines.map((s) => `- ${s}`).join('\n');
+    }
+  } catch {
+    // Fall back to default bullet if git history is unavailable.
+  }
+  return `- Release v${targetVersion}.`;
+}
+
+function updateReleaseNotes(targetVersion) {
+  const notesPath = join(ROOT, 'RELEASE_NOTES.md');
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const raw = existsSync(notesPath) ? readFileSync(notesPath, 'utf8') : '# Release Notes\n\n---\n';
+  const escaped = targetVersion.replace(/\./g, '\\.');
+  if (new RegExp(`^## v${escaped}\\b`, 'm').test(raw)) {
+    return false;
+  }
+
+  const bullets = collectGitReleaseBullets(targetVersion);
+  const section = `## v${targetVersion} (${todayIso}, dist-tag \`latest\`)\n\n${bullets}\n\n---\n`;
+  const divider = /^---\s*\r?\n/m.exec(raw);
+  if (divider) {
+    const pos = divider.index + divider[0].length;
+    writeFileSync(notesPath, `${raw.slice(0, pos)}\n${section}${raw.slice(pos)}`);
+    return true;
+  }
+
+  const firstVersion = /^## v\d/m.exec(raw);
+  if (firstVersion) {
+    writeFileSync(notesPath, `${raw.slice(0, firstVersion.index)}${section}\n${raw.slice(firstVersion.index)}`);
+  } else {
+    const sep = raw.endsWith('\n') ? '\n' : '\n\n';
+    writeFileSync(notesPath, `${raw}${sep}${section}`);
+  }
+  return true;
+}
+
 function replaceAllOccurrences(current, target) {
-  const roots = ['package.json', 'README.md', 'action.yml', 'packages', 'plugins', 'docs', 'tools'];
+  const roots = ['package.json', 'README.md', 'action.yml', '.claude-plugin', 'packages', 'plugins', 'docs', 'tools'];
   let fileCount = 0;
   let lineCount = 0;
   for (const r of roots) {
     for (const file of walk(join(ROOT, r))) {
       const rel = relative(ROOT, file).split('\\').join('/');
       if (SKIP_FILES.has(rel) || !TEXT_EXT.test(rel)) continue;
-      if (rel === 'plugins/umlimator/skills/map-repo/scripts/cli.py') continue; // pinned post-release in a separate PR
       const orig = readFileSync(file, 'utf8');
       if (!orig.includes(current)) continue;
       const lines = orig.split('\n');
@@ -142,7 +199,7 @@ function replaceAllOccurrences(current, target) {
 function main() {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: node tools/bump-version.mjs [--check | --next | <YYYY.M.INT> [--force]]');
+    console.log('Usage: node tools/bump-version.mjs [--check | --next | <YYYY.M.INT> [--force]] [--release-notes]');
     process.exit(0);
   }
   if (args.includes('--check')) {
@@ -158,10 +215,11 @@ function main() {
   const { cur } = collectVersionFiles();
   const force = args.includes('--force');
   const useNext = args.includes('--next');
+  const writeReleaseNotes = args.includes('--release-notes');
   const positional = args.filter((a) => !a.startsWith('-'));
   const target = useNext ? nextCalver(cur) : positional[0];
   if (!target) {
-    console.error('Usage: node tools/bump-version.mjs [--check | --next | <YYYY.M.INT>]');
+    console.error('Usage: node tools/bump-version.mjs [--check | --next | <YYYY.M.INT>] [--release-notes]');
     process.exit(2);
   }
   const pCur = parseCalver(cur);
@@ -181,7 +239,12 @@ function main() {
 
   const { fileCount, lineCount } = replaceAllOccurrences(cur, target);
   console.log(`BUMPED ${cur} -> ${target}: ${lineCount} line(s) across ${fileCount} file(s).`);
-  console.log(`Next: add "## v${target}" to RELEASE_NOTES.md, then run "node tools/bump-version.mjs --check".`);
+  if (writeReleaseNotes) {
+    const updated = updateReleaseNotes(target);
+    console.log(updated ? `Updated RELEASE_NOTES.md with ## v${target}.` : `RELEASE_NOTES.md already contains ## v${target}.`);
+  } else {
+    console.log(`Next: add "## v${target}" to RELEASE_NOTES.md, then run "node tools/bump-version.mjs --check".`);
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

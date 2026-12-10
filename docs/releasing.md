@@ -1,6 +1,6 @@
 # Releasing
 
-How a version of `@cyberskill/umlimator` gets out, when the floating `v2026` GitHub Action tag moves, and how to roll back. This process mirrors [`cyberskill-official/dsaf`](https://github.com/cyberskill-official/dsaf) and is verified against `.github/workflows/publish.yml`, `.github/workflows/ci.yml`, and `.github/workflows/pages.yml`.
+How a version of `@cyberskill/umlimator` gets out, when the floating `v2026` GitHub Action tag moves, and how to roll back. This process follows the **CyberSkill Unified Release Standard** (`cyberskill-official/plugins` `docs/release-standard.md`), mirrored by [`cyberskill-official/dsaf`](https://github.com/cyberskill-official/dsaf) and verified against `.github/workflows/publish.yml`, `.github/workflows/ci.yml`, and `.github/workflows/pages.yml`.
 
 ## Version numbers (`YYYY.M.INT`)
 
@@ -10,12 +10,12 @@ Versions are `YYYY.M.INT`:
 - `M`: release month without a leading zero (`1`–`12`, because npm rejects leading zeros).
 - `INT`: positive integer (`1`, `2`, `3`, …) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` → `2026.12.3` → `2027.1.3`).
 
-Use `tools/bump-version.mjs` to update versions and verify parity:
+Use `tools/bump-version.mjs` to update versions everywhere and verify parity:
 
 ```bash
-node tools/bump-version.mjs --next        # increments INT by 1 using the current UTC year/month
-node tools/bump-version.mjs 2026.12.3     # explicit YYYY.M.INT bump
-node tools/bump-version.mjs --check       # verifies package.json, packages/*, docs/, plugins/, RELEASE_NOTES.md
+node tools/bump-version.mjs --next --release-notes   # increments INT, updates packages/docs/plugins, inserts RELEASE_NOTES.md section
+node tools/bump-version.mjs 2026.12.4                # explicit YYYY.M.INT bump
+node tools/bump-version.mjs --check                  # verifies package.json, packages/*, docs/, .claude-plugin/, plugins/, RELEASE_NOTES.md
 ```
 
 The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-official/umlimator@v2026`). Workflows tracking `@v2026` update the major tag each January.
@@ -24,39 +24,31 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 
 | Channel | What it is | Who moves it |
 |---|---|---|
-| npm dist-tag `latest` | The newest stable release | `publish.yml` for a stable tag not older than an existing stable tag |
+| npm dist-tag `latest` | The newest stable release | `publish.yml` for a stable release not older than an existing stable tag |
 | npm dist-tag `next` | Pre-releases (when `publishConfig.tag` is `"next"` or `-pre` suffix) | `publish.yml` |
-| npm dist-tag `maintenance-v<major>` | Stable patch on an older line | `publish.yml` when a stable tag is behind an existing stable tag |
-| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.3`), never moved or reused | Maintainer |
+| npm dist-tag `maintenance-v<major>` | Stable patch on an older line | `publish.yml` when a stable version is behind an existing stable tag |
+| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.3`), never moved or reused | `publish.yml` (`tag-and-release`) after npm publish succeeds |
 | Git tag `v<year>` (`v2026`) | Floating major tag for `uses: cyberskill-official/umlimator@v2026` | `publish.yml` (`update-floating-tag`) after a GA publish |
 
 ## Workflows
 
 1. **`.github/workflows/ci.yml`**: Runs on pull requests, pushes to `main`, weekly (`0 6 * * 1`), and as the mandatory `ci` job of `publish.yml` (`workflow_call`). Covers `gate`, `build` (`bump-version --check`, `generate-schema --check`, `tools/build.mjs`, `tsc` import check), `node` (4 shards), `timed` (3 shards), `shards`, `examples`, `cli` (5 shards), `embed` (3 shards), `browser`, `outcomes`, `bench` (2 shards), `docs`, and `check`.
-2. **`.github/workflows/pages.yml`**: Deploys the VitePress site and rendered examples (including accepted cloud icon packs) to `https://umlimator.cyberskill.world/` and checks every internal link with `tools/linkcheck.mjs`.
-3. **`.github/workflows/publish.yml`**: Triggered by pushing a tag matching `v*.*.*`, or by hand (`workflow_dispatch` on a tagged `HEAD`, with optional `promote_latest` input):
-   - Runs full `ci.yml` on the tagged commit SHA.
-   - Waits for reviewer approval in GitHub environment `npm-release` (configured to match the npm Trusted Publisher).
-   - Verifies `node tools/bump-version.mjs --check`, `generate-schema.mjs --check`, and release unit tests.
-   - Verifies the tag matches `v` + `package.json` version, runs `npm pack --dry-run --json` leak guard, and smoke-tests the packed tarball in isolation (`node tools/smoke.mjs`).
-   - Checks npm >= `11.5.1` (OIDC Trusted Publishing) and verifies the tagged commit is an ancestor of `main`.
-   - Idempotently runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC (skips publishing if that exact version is already on npm, zero stored npm secrets required).
-   - Runs **Ensure npm dist-tag `latest` points to GA release**: polls `npm view @cyberskill/umlimator dist-tags.latest` and, when `latest` still points to a bootstrap stub (`0.0.0-stage`) or older release (never downgrading a newer `latest`), runs `npm dist-tag add @cyberskill/umlimator@<version> latest` (using OIDC `dist-tag` support with npm >= `11.21.0` when `Allow npm dist-tag` is enabled on the Trusted Publisher, or `NPM_TOKEN` if provided).
-   - Creates the GitHub Release from `RELEASE_NOTES.md` (`github-release`) and force-moves `v<major>` (`update-floating-tag`) when publishing to `latest` — using `secrets.FLOATING_TAG_TOKEN` when configured, or emitting a `::warning::` with the one-line OrganizationAdmin command if an org `lock-tags` ruleset blocks `GITHUB_TOKEN`.
+2. **`.github/workflows/pages.yml`**: Triggered only via `workflow_call` (from `publish.yml`) or manual `workflow_dispatch` — merging to `main` never deploys Pages automatically. Builds and deploys the VitePress site and rendered examples to `https://umlimator.cyberskill.world/` and checks every internal link with `tools/linkcheck.mjs`.
+3. **`.github/workflows/publish.yml`** (displayed as **`Release (npm, Tag, Pages & Plugins)`**): Triggered exclusively by manual `workflow_dispatch` on `main` (never on `push` to `main` or `v*.*.*` tags; filename retained as `publish.yml` for npm OIDC Trusted Publishing). Inputs: `version` (optional), `dry_run` (boolean), `skip_pages` (boolean), `promote_latest` (boolean):
+   - **`plan`:** Requires `refs/heads/main`. Selects `mode=prepare` if `version` is passed or `v<current>` is already tagged; selects `mode=release` if `package.json` holds an untagged version (or `promote_latest=true`) and fails fast unless `bump-version.mjs --check` and `generate-schema.mjs --check` pass.
+   - **`prepare` (`mode=prepare` — Run #1):** Runs `node tools/bump-version.mjs <target> --release-notes`, creates a GitHub-verified signed commit via `tools/signed-commit.mjs` (`createCommitOnBranch`), opens PR `chore(release): v<target>`, waits for `commit-identity` and squash-merges via the `CyberSkill Plugins Sync` GitHub App, then dispatches Run #2 (`publish.yml` on the new `main` SHA). Falls back cleanly to leaving the signed PR open if the App lacks repo write/actions access.
+   - **`ci` (`mode=release` — Run #2):** Runs full `ci.yml` on the exact release commit SHA.
+   - **`publish`:** Waits for reviewer approval in GitHub environment `npm-release` (configured to match the npm Trusted Publisher), verifies `bump-version.mjs --check`, `generate-schema.mjs --check`, release unit tests, tarball leak guard, isolated `tools/smoke.mjs`, npm >= `11.5.1` OIDC support, and `main` ancestry, then idempotently runs `npm publish --provenance --access public --tag "$NPM_TAG"` and ensures `dist-tags.latest` points to GA releases.
+   - **`tag-and-release`:** Packages `umlimator-v<version>.plugin`, `umlimator-v<version>-plugin.zip`, and `SHA256SUMS.txt`, then creates tag `v<version>` and the GitHub Release from `RELEASE_NOTES.md`.
+   - **Post-release fan-out (parallel):** moves floating `v<major>` (`update-floating-tag`), calls `.github/workflows/pages.yml` (`deploy-pages`, unless `skip_pages: true`), and dispatches `sync-plugin` to `cyberskill-official/plugins` (`notify-plugins`), followed by `$GITHUB_STEP_SUMMARY` (`summary`).
 
 ## Releasing a new version
 
-1. Run `node tools/bump-version.mjs --next` (or specify `<YYYY.M.INT>`).
-2. Add the `## v<version>` section to `RELEASE_NOTES.md`.
-3. Rebuild schemas/bundles if needed (`node tools/generate-schema.mjs && npm run build`) and verify `node tools/bump-version.mjs --check` and tests pass.
-4. Merge to `main` via pull request and wait for `CI` (`check`) to pass.
-5. Tag and push:
-   ```bash
-   git pull --ff-only origin main
-   git tag v2026.12.3
-   git push origin v2026.12.3
-   ```
-6. Approve the `npm-release` environment deployment in GitHub Actions. `publish.yml` publishes `@cyberskill/umlimator` with provenance, creates the GitHub Release, and updates `v2026`.
+1. Merge feature/fix pull requests into `main` (merges run `CI` only — no npm publish, tags, or Pages deploy).
+2. Open **Actions → Release (npm, Tag, Pages & Plugins) → Run workflow** on `main`:
+   - **1-click flow:** leave `version` blank (or enter an explicit `YYYY.M.INT`) and click **Run workflow**. Run #1 creates and squash-merges the signed version-bump PR and triggers Run #2; approve `npm-release` when prompted.
+   - **Manual PR prep flow (when writing custom release notes):** run `node tools/bump-version.mjs --next --release-notes`, refine `RELEASE_NOTES.md`, verify `node tools/bump-version.mjs --check` and tests pass, merge via PR, then run **`Release (npm, Tag, Pages & Plugins)`** on `main` and approve `npm-release`.
+3. Verify `npm view @cyberskill/umlimator dist-tags`, the GitHub Release, and `https://umlimator.cyberskill.world/`.
 
 ## Initial npm Trusted Publisher setup (one-time)
 

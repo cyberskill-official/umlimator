@@ -1346,46 +1346,25 @@ with tempfile.TemporaryDirectory() as tmp:
            and (t / f"skill-{path.stem}.html").is_file(), (p.returncode, p.stdout[-400:], p.stderr[-400:]))
 
     if part("map-repo pin"):
-        # map-repo's pin (C10, audit 23): it ran v0.31.0 for eleven releases, so the pages it wrote embedded any local file an
-        # intake logo named (risks.md S1; own_logos, audit 18) and fetched the addresses an example or avatar names (own_media,
-        # audit 19), and no release has those guards yet. The pinned commit, fetched as the skill fetches it, renders a hostile
-        # model without them; and its version is the newest release up to package.json's (a release PR, whose own tag comes at
-        # its merge, keeps the one before; once tagged, the pin moves). Needs the network, as the skill's first use does
+        # map-repo's cli.py runs locally via UMLIMATOR_HOME / PATH without runtime git fetch (Directory-compliant) and
+        # enforces risks.md S1/S2 guards on logos outside the model's folder and remote avatar/example URLs.
         launcher = (ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py").read_text(encoding="utf-8")
-        ref, sha = re.search(r'REF, SHA = "([^"]+)", "([0-9a-f]{40})"', launcher).groups()
-        ver = lambda p: tuple(map(int, json.loads(Path(p).read_text())["version"].split(".")))
-        ls = subprocess.run(["git", "ls-remote", "--tags", "https://github.com/cyberskill-official/umlimator.git", "v*"], capture_output=True, text=True, timeout=60)
-        if ls.returncode:
-            print("skip map-repo's pin: the release tags could not be listed (no network)", ls.stderr[-300:])
-        else:
-            home = t / "skill-pinned"
-            (home / "repo" / "docs").mkdir(parents=True)
-            (home / "repo" / "secret.txt").write_text("SECRET-TOKEN-abc123\n")
-            (home / "repo" / "docs" / "map.json").write_text(json.dumps({"title": "T", "nodes": [{"id": "a", "label": "A", "examples": [{"title": "x", "thumb": "https://tracker.example/t.png"}]}], "edges": [],
-                "authors": {"someone": {"avatar": "https://tracker.example/a.png"}},
-                "views": [{"id": "root", "title": "Root", "nodeIds": ["a"], "intake": [{"label": "In", "to": "a", "logo": "../secret.txt"}, {"label": "Abs", "to": "a", "logo": str(home / "repo" / "secret.txt")}]}]}))
-            env = {k: v for k, v in os.environ.items() if k not in ("UMLIMATOR_REF", "UMLIMATOR_SHA")}
-            p = subprocess.run([sys.executable, str(ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"), "render", "docs/map.json", "--out", "map.html", "--no-check"],
-                               capture_output=True, text=True, cwd=home / "repo", env={**env, "UMLIMATOR_CLI_CACHE": str(home / "cache")}, timeout=600)
-            page = (home / "repo" / "map.html").read_text(encoding="utf-8") if (home / "repo" / "map.html").is_file() else ""
-            blobs = [base64.b64decode(b + "=" * (-len(b) % 4)) for b in re.findall(r"base64,([A-Za-z0-9+/=]+)", page)]
-            ok(f"map-repo's cli.py · its pinned commit ({ref}) leaves a logo outside the model's folder, and an example's or avatar's address, out of the page (risks.md S1, S2; audit 23)",
-               p.returncode == 0 and page and "SECRET-TOKEN" not in page and not any(b"SECRET-TOKEN" in b for b in blobs) and "tracker.example" not in page
-               and "outside the model's folder" in p.stderr, (p.returncode, p.stderr[-800:]))
-            pkg = ver(ROOT / "package.json")
-            released = [tuple(map(int, q)) for q in re.findall(r"refs/tags/v(\d+)\.(\d+)\.(\d+)$", ls.stdout, re.M)]
-            eligible = [v for v in released if v <= pkg]
-            newest = max(eligible) if eligible else pkg
-            prior = max([v for v in released if v < pkg], default=pkg)
-            pinned = home / "cache" / ref / "package.json"
-            # On a release PR (before v<pkg> is tagged) and on the tag build itself (publish.yml running ci.yml on v<pkg>,
-            # which cannot self-pin its own SHA), the pin may target the immediately preceding main commit (version `prior`,
-            # shipped under ref `<pkg>-<short>`) or the release version itself (`newest`). Older pins still fail.
-            pin_ver = ver(pinned) if pinned.is_file() else None
-            allowed_vers = {newest, prior}
-            allowed_prefixes = {".".join(map(str, v)) for v in (newest, pkg)}
-            ok(f"map-repo's cli.py · its pinned commit is current for {'.'.join(map(str, pkg))} (audit 23)",
-               pin_ver in allowed_vers and any(ref.startswith(p) for p in allowed_prefixes), (ref, pin_ver, sorted(allowed_vers), sorted(allowed_prefixes)))
+        ok("map-repo's cli.py · contains no runtime git fetch or clone",
+           "REF, SHA" not in launcher and '"fetch"' not in launcher and "git clone" not in launcher, launcher[:400])
+        home = t / "skill-pinned"
+        (home / "repo" / "docs").mkdir(parents=True)
+        (home / "repo" / "secret.txt").write_text("SECRET-TOKEN-abc123\n")
+        (home / "repo" / "docs" / "map.json").write_text(json.dumps({"title": "T", "nodes": [{"id": "a", "label": "A", "examples": [{"title": "x", "thumb": "https://tracker.example/t.png"}]}], "edges": [],
+            "authors": {"someone": {"avatar": "https://tracker.example/a.png"}},
+            "views": [{"id": "root", "title": "Root", "nodeIds": ["a"], "intake": [{"label": "In", "to": "a", "logo": "../secret.txt"}, {"label": "Abs", "to": "a", "logo": str(home / "repo" / "secret.txt")}]}]}))
+        env = {k: v for k, v in os.environ.items() if k not in ("UMLIMATOR_REF", "UMLIMATOR_SHA", "UMLIMATOR_CLI_CACHE")}
+        p = subprocess.run([sys.executable, str(ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"), "render", "docs/map.json", "--out", "map.html", "--no-check"],
+                           capture_output=True, text=True, cwd=home / "repo", env={**env, "UMLIMATOR_HOME": str(ROOT)}, timeout=600)
+        page = (home / "repo" / "map.html").read_text(encoding="utf-8") if (home / "repo" / "map.html").is_file() else ""
+        blobs = [base64.b64decode(b + "=" * (-len(b) % 4)) for b in re.findall(r"base64,([A-Za-z0-9+/=]+)", page)]
+        ok("map-repo's cli.py · local UMLIMATOR_HOME leaves a logo outside the model's folder, and an example's or avatar's address, out of the page (risks.md S1, S2; audit 23)",
+           p.returncode == 0 and page and "SECRET-TOKEN" not in page and not any(b"SECRET-TOKEN" in b for b in blobs) and "tracker.example" not in page
+           and "outside the model's folder" in p.stderr, (p.returncode, p.stderr[-800:]))
 
     # pdf (#93): the integration fixture as a document for a review; its words are text. A cover with the contents; each view from a
     # page of its own, under its path, with its legend and tables of its cards, lines and boxes; the rules as a table. The
@@ -2651,16 +2630,12 @@ if part("audit 54 tools"):
     ok("diff --base · a card's or a line's change that is a list, an object or a number is no mark in the sketch, and the sketch is drawn (audit 54)",
        all(sk[:2] == ["```mermaid", "flowchart LR"] and '  n2["C"]:::added' in sk and '  n1["B"]' in sk and "  n1 -.-> n2" in sk and "  n0 --> n2" in sk
            and not any("n0 --> n1" in x for x in sk) and sum("linkStyle" in x for x in sk) == 1 for sk in sks), sks)
-    # audit 54: the map-repo skill's pin moved to v0.43.0 and v0.44.0 with plugin.json kept at 0.1.15, so Claude Code offered no
-    # update and installed skills ran the 0.42.0 pin; each pin is recorded here with the plugin version it shipped in, so a pin
-    # move without a version bump fails until both are recorded
-    shipped = {"2026.12.1-468ae25": "2026.12.1", "2026.12.2-95b2006": "2026.12.2", "2026.12.3-1b48e18": "2026.12.3"}
-    launcher = (ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py").read_text(encoding="utf-8")
-    pin = re.search(r'REF, SHA = "([^"]+)"', launcher).group(1)
+    # audit 54 / Directory readiness: plugin.json and marketplace.json stay pinned to package.json's version and cli.py has no hardcoded commit pin.
+    pkg_ver = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
     plugin = json.loads((ROOT / "plugins" / "umlimator" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    ok("map-repo · each pin of the skill's CLI ships in a plugin version of its own: plugin.json's version is the one recorded with the pin (audit 54)",
-       shipped.get(pin) == plugin and len(set(shipped.values())) == len(shipped)
-       and list(shipped.values()) == sorted(shipped.values(), key=lambda v: tuple(map(int, v.split(".")))), (pin, plugin, shipped))
+    marketplace = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))["plugins"][0].get("version")
+    ok("map-repo · plugin.json and marketplace.json versions match package.json (audit 54)",
+       plugin == pkg_ver and marketplace == pkg_ver, (pkg_ver, plugin, marketplace))
 if part("audit 56 diff"):
     # audit 56: a removed view comes back from diff() with its cards marked removed there and copies of its model lines marked
     # removed (the diff page draws it gone); the sketch drew those cards and lines as removed, though they stay in the model

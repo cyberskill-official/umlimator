@@ -170,11 +170,14 @@ def field(job, name):
 
 
 PUB_WF = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
+PUB_HEADER = PUB_WF.split("\npermissions:", 1)[0]
 JP = jobs(".github/workflows/publish.yml")
 publish_txt = "\n".join(JP.get("publish", []))
-ok("release · publish.yml gates publish on ci.yml via workflow_call inside npm-release with OIDC id-token: write",
-   "uses: ./.github/workflows/ci.yml" in "\n".join(JP.get("ci", []))
-   and field(JP["publish"], "needs") == "ci"
+ok("release · publish.yml is manual workflow_dispatch-only (no push triggers) and gates publish on ci.yml inside npm-release with OIDC id-token: write",
+   "workflow_dispatch:" in PUB_HEADER
+   and "\n  push:" not in PUB_HEADER
+   and "uses: ./.github/workflows/ci.yml" in "\n".join(JP.get("ci", []))
+   and field(JP["publish"], "needs") == "[plan, ci]"
    and field(JP["publish"], "environment") == "npm-release"
    and "id-token: write" in publish_txt, JP.get("publish"))
 ok("release · publish runs bump-version check, tarball leak guard, isolated tools/smoke.mjs, idempotent publish, and auto-promote latest",
@@ -187,14 +190,21 @@ ok("release · publish runs bump-version check, tarball leak guard, isolated too
    and '"dist-tag", "add"' in publish_txt
    and '"latest"' in publish_txt
    and "./tools/semver.mjs" in publish_txt, publish_txt)
-ok("release · github-release and update-floating-tag both wait on publish",
-   field(JP["github-release"], "needs") == "publish"
-   and field(JP["update-floating-tag"], "needs") == "publish"
-   and 'git push origin "refs/tags/$MAJOR" --force' in "\n".join(JP["update-floating-tag"]), JP.keys())
+ok("release · tag-and-release, update-floating-tag, deploy-pages, and notify-plugins wire cleanly after publish",
+   "publish" in field(JP["tag-and-release"], "needs")
+   and "publish" in field(JP["update-floating-tag"], "needs")
+   and 'git push origin "refs/tags/$MAJOR" --force' in "\n".join(JP["update-floating-tag"])
+   and "uses: ./.github/workflows/pages.yml" in "\n".join(JP.get("deploy-pages", []))
+   and "sync-plugin" in "\n".join(JP.get("notify-plugins", [])), JP.keys())
 
+PAGES_WF = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+PAGES_HEADER = PAGES_WF.split("\npermissions:", 1)[0]
 J_PAGES = jobs(".github/workflows/pages.yml")
-ok("site · the deployed site's links are checked after each Pages deploy",
-   field(J_PAGES["site-links"], "needs") == "site"
+ok("site · pages.yml triggers only via workflow_call / workflow_dispatch and checks links after deploy",
+   "workflow_call:" in PAGES_HEADER
+   and "workflow_dispatch:" in PAGES_HEADER
+   and "\n  push:" not in PAGES_HEADER
+   and field(J_PAGES["site-links"], "needs") == "site"
    and any("node tools/linkcheck.mjs" in l for l in J_PAGES["site-links"])
    and any("steps.deploy.outputs.page_url" in l for l in J_PAGES["site"]), J_PAGES.keys())
 
@@ -323,46 +333,34 @@ ok("action · stable is on by default: the input's default is \"true\", and the 
    and r_on[0] == 0 and a_on and "--stable" in a_on and "--no-stable" not in a_on
    and r_off[0] == 0 and a_off and "--no-stable" in a_off and "--stable" not in a_off, (r_on, a_on, r_off, a_off))
 
-# ---------- map-repo's cli.py: its first use fetches one release into a cache ----------
+# ---------- map-repo's cli.py: local-only resolution (zero git fetch / network download) ----------
 src = tmp / "src"
 src.mkdir()
 (src / "umlimator.py").write_text("import sys\nprint('cli ran', *sys.argv[1:])\n")
-git = lambda *a: subprocess.run([real_git, "-C", str(src), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *a],
-                                capture_output=True, text=True, check=True).stdout.strip()
-git("init", "-q"); git("add", "."); git("commit", "-q", "-m", "a release"); git("tag", "vtest")
-pinned = git("rev-parse", "HEAD")
-slow = tmp / "slowgit"
-slow.mkdir()
-(slow / "git").write_text(f'#!/bin/sh\n# a clone or fetch at a network\'s pace\nfor a in "$@"; do {{ [ "$a" = clone ] || [ "$a" = fetch ]; }} && sleep 1 && break; done\nexec "{real_git}" "$@"\n')
-(slow / "git").chmod(0o755)
 CLI = ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"
+cli_src = CLI.read_text(encoding="utf-8")
+ok("cli.py · contains no git fetch or network download-and-run code",
+   "git fetch" not in cli_src and '"fetch"' not in cli_src and "'fetch'" not in cli_src and "git clone" not in cli_src, cli_src[:400])
 
-
-def cli(cache, *args, source=src, sha=pinned):
-    env = {**os.environ, "PATH": f"{slow}:{os.environ['PATH']}", "UMLIMATOR_CLI_CACHE": str(cache), "UMLIMATOR_REF": "vtest",
-           "UMLIMATOR_SHA": sha, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.file://{source}.insteadOf",
-           "GIT_CONFIG_VALUE_0": "https://github.com/cyberskill-official/umlimator.git"}
-    return subprocess.Popen([sys.executable, str(CLI), *args], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-
+p_home = subprocess.run([sys.executable, str(CLI), "render"], capture_output=True, text=True,
+                        env={**os.environ, "UMLIMATOR_HOME": str(src)})
+ok("cli.py · UMLIMATOR_HOME resolves local umlimator.py cleanly",
+   p_home.returncode == 0 and p_home.stdout == "cli ran render\n", (p_home.returncode, p_home.stdout, p_home.stderr))
 
 cache = tmp / "cache"
-first = cli(cache, "render")
-threading.Event().wait(0.3)
-second = cli(cache, "check")
-ends = [(p.wait(timeout=60), *p.communicate()) for p in (first, second)]
-ok("cli.py · two first uses at once both fetch, and both run the CLI (skill-cli-cache#1)",
-   [(c, o) for c, o, _ in ends] == [(0, "cli ran render\n"), (0, "cli ran check\n")] and sorted(p.name for p in cache.iterdir()) == ["vtest"],
-   [ends, sorted(p.name for p in cache.iterdir())])
+(cache / "vtest").mkdir(parents=True)
+(cache / "vtest" / "umlimator.py").write_text("import sys\nprint('cli cache ran', *sys.argv[1:])\n")
+env_cache = {k: v for k, v in os.environ.items() if k != "UMLIMATOR_HOME"}
+p_cache = subprocess.run([sys.executable, str(CLI), "check"], capture_output=True, text=True,
+                         env={**env_cache, "UMLIMATOR_CLI_CACHE": str(cache), "UMLIMATOR_REF": "vtest"})
+ok("cli.py · UMLIMATOR_CLI_CACHE + UMLIMATOR_REF resolves local cached umlimator.py without git",
+   p_cache.returncode == 0 and p_cache.stdout == "cli cache ran check\n", (p_cache.returncode, p_cache.stdout, p_cache.stderr))
 
-p = cli(tmp / "offline", "render", source=tmp / "nowhere")
-code, out, err = p.wait(timeout=60), *p.communicate()
-ok("cli.py · no network on first use: a plain message that says what it needs, no traceback, and no folder left; the cache it names is a git clone (skill-cli-cache#2, audit 12)",
-   code == 1 and "Traceback" not in err and "network" in err and "UMLIMATOR_CLI_CACHE" in err and "git clone --branch vtest" in err and not [*(tmp / "offline").glob("*")], err)
-
-p = cli(cache, "render", sha="0" * 40)
-code, out, err = p.wait(timeout=60), *p.communicate()
-ok("cli.py · a cached release that isn't the pinned commit does not run, and the message says how to fetch it again (skill-cli-cache#3)",
-   code == 1 and out == "" and "delete" in err and str(cache / "vtest") in err, err)
+p_missing = subprocess.run([sys.executable, str(CLI), "render"], capture_output=True, text=True,
+                           env={**os.environ, "UMLIMATOR_HOME": str(tmp / "missing"), "PATH": "/usr/bin:/bin"})
+ok("cli.py · missing local install prints a plain message naming UMLIMATOR_HOME, PATH, and docs URL (no traceback)",
+   p_missing.returncode == 1 and "Traceback" not in p_missing.stderr and "UMLIMATOR_HOME" in p_missing.stderr
+   and "PATH" in p_missing.stderr and "umlimator.cyberskill.world" in p_missing.stderr, p_missing.stderr)
 
 shutil.rmtree(tmp, ignore_errors=True)
 sys.exit(1 if failed else 0)

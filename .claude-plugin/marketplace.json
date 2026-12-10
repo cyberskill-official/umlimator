@@ -10,9 +10,10 @@
     {
       "name": "umlimator",
       "description": "Architecture & diagramming plugin (map-repo & enterprise-diagramming skills): 187 diagram types across 12 domains, clickable HTML maps, semantic motion stories, layout audit, sync, and offline media export.",
+      "version": "2026.12.3",
       "source": "./plugins/umlimator",
       "category": "development",
-      "homepage": "https://github.com/cyberskill-official/umlimator"
+      "homepage": "https://umlimator.cyberskill.world/"
     }
   ]
 }
