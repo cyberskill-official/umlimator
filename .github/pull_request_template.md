@@ -9,3 +9,4 @@
 - [ ] Docs updated (`docs/start/`, `docs/maps/`, `docs/use/`, `docs/api/`, a type's `tools/types.md` section or its conformance note, then `node tools/gallery.mjs`), if behaviour or the API changed
 - [ ] `bench/expected.json` refreshed with `--write-expected` only for lines moved on purpose, said why above
 - [ ] No edits to the upstream copies (`engine/scripts/`, `engine/references/`, `tools/fetch_icons.py`)
+- [ ] I have read the [CyberSkill CLA](https://github.com/cyberskill-official/.github/blob/main/docs/CLA.md) and agree to its terms (external contributors; CyberSkill org members and allowlisted bots pass automatically)
