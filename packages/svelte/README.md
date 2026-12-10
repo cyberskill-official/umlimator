@@ -1,6 +1,6 @@
 # `@cyberskill/umlimator-svelte`
 
-Official zero-dependency, SSR-safe Svelte action (`use:umlimatorAction`) and component (`UmlimatorDiagram.svelte`) for [Umlimator](https://cyberskill-official.github.io/umlimator/).
+Official zero-dependency, SSR-safe Svelte action (`use:umlimatorAction`) and component (`UmlimatorDiagram.svelte`) for [Umlimator](https://umlimator.cyberskill.world/).
 
 ## Usage
 

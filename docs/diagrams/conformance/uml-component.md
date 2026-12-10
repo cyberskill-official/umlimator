@@ -93,7 +93,7 @@ its rendered page. The PNG was looked at, the SVG read, the PDF's text read back
 | Theme | The page's, every colour resolved | The page's | `--theme`, light by default |
 | Tables | None | None | "Elements": each component with its ports (`name : Type`, what each provides), an interface's kind and operations, what an artifact manifests; "Lines": each line between two elements, from → to and its kind. A line from or to a port is a row of "Lines" too (since 0.30.0, `risks.md` R10), between the components that own its ends; a port's realization is also in its row ("provides Orders"). A connector is listed once, in "Lines" (audit 17) |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)).
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)).
 
 ## Accessibility
 

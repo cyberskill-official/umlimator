@@ -166,14 +166,17 @@ jobs:
           esac
 
       - name: Publish @cyberskill/umlimator with provenance
+        id: npm_publish
         env:
           VERSION: ${{ steps.release_meta.outputs.version }}
           NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
         run: |
-          if [ "$(npm view "@cyberskill/umlimator@${VERSION}" version --registry=https://registry.npmjs.org 2>/dev/null || true)" = "${VERSION}" ]; then
+          if [ "$(npm view "@cyberskill/umlimator@${VERSION}" version --prefer-online --registry=https://registry.npmjs.org 2>/dev/null || true)" = "${VERSION}" ]; then
             echo "::notice::@cyberskill/umlimator@${VERSION} is already on npm; skipping npm publish."
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
           else
             npm publish --provenance --access public --tag "$NPM_TAG"
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Ensure npm dist-tag latest points to GA release
@@ -181,6 +184,8 @@ jobs:
         env:
           VERSION: ${{ steps.release_meta.outputs.version }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          ALREADY_PUBLISHED: ${{ steps.npm_publish.outputs.already_published }}
+          NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
         run: |
           node --input-type=module -e '
             import { execFileSync } from "node:child_process";
@@ -192,7 +197,7 @@ jobs:
             const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
             const readLatest = () => {
               try {
-                return execFileSync("npm", ["view", pkgName, "dist-tags.latest", `--registry=${registry}`], {
+                return execFileSync("npm", ["view", pkgName, "dist-tags.latest", "--prefer-online", `--registry=${registry}`], {
                   encoding: "utf8",
                   stdio: ["ignore", "pipe", "pipe"],
                 }).trim();
@@ -200,15 +205,25 @@ jobs:
                 return "";
               }
             };
-
-            let current = "";
-            for (let attempt = 1; attempt <= 4; attempt++) {
-              current = readLatest();
-              if (current === version) {
-                console.log(`dist-tags.latest already points to ${pkgName}@${version}.`);
-                process.exit(0);
+            const pollLatest = (maxAttempts, waitMs, phase) => {
+              let latest = "";
+              for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                latest = readLatest();
+                if (latest === version) return latest;
+                if (attempt < maxAttempts) {
+                  console.log(`Waiting for ${pkgName} dist-tags.latest=${version} (${phase}, attempt ${attempt}/${maxAttempts}, saw ${latest || "<empty>"})...`);
+                  sleep(waitMs);
+                }
               }
-              if (attempt < 4) sleep(5000);
+              return latest;
+            };
+
+            const current = (process.env.ALREADY_PUBLISHED === "false" && process.env.NPM_TAG === "latest")
+              ? pollLatest(12, 10000, "after publish")
+              : pollLatest(4, 5000, "initial check");
+            if (current === version) {
+              console.log(`dist-tags.latest already points to ${pkgName}@${version}.`);
+              process.exit(0);
             }
 
             if (current && parseSemver(current) && compareSemver(version, current) < 0) {
@@ -229,9 +244,9 @@ jobs:
               }
             }
 
-            const after = readLatest();
+            const after = pollLatest(36, 15000, "after dist-tag add");
             if (after !== version) {
-              console.error(`ERROR: expected ${pkgName} dist-tags.latest=${version}, got ${after || "<empty>"}.`);
+              console.error(`ERROR: expected ${pkgName} dist-tags.latest=${version}, got ${after || "<empty>"} after waiting for npm registry propagation. Re-running this failed job is safe once npm finishes processing.`);
               process.exit(1);
             }
             console.log(`Promoted ${pkgName} dist-tags.latest: ${current || "<none>"} -> ${after}.`);

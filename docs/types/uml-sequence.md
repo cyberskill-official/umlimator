@@ -127,7 +127,7 @@ its rendered page. Each file was opened and looked at.
 | Theme | The page's, light or dark, every colour resolved, so the file opens alone | The page's | `--theme`, light by default |
 | Tables | None | None | Per type (R8): each lifeline by its drawn name (`api : ShopApi`) and kind ("Lifeline"); each message from → to, its label and its kind ("Message"). A self-message (`api → api`) is listed in the lines table and counted on the cover. **Gaps:** fragments, operands and interaction uses are not listed; a message's sort is not given (every kind reads "Message") |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)),
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)),
 this one's among them.
 
 ### Accessibility

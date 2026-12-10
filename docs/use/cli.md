@@ -1,9 +1,8 @@
 # Command line
 
-`umlimator.py` turns a model into files: an interactive page, still pictures, a PDF, an animated story. It also checks
-models, imports diagrams you already have, and compares versions.
+`umlimator.py` turns a model into files: an interactive page, still pictures, a vector PDF, an animated APNG/MP4/WebM story, or a `16:9` PPTX deck. It also checks models, diagnoses architecture risks, syncs from infrastructure/API specs, imports existing diagrams, and compares versions.
 
-**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf`; Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
+**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
 
 ```bash
 git clone --depth 1 --branch v2026.12.2 https://github.com/cyberskill-official/umlimator.git
@@ -27,14 +26,17 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 - In `stills`, `check` and `pdf`, `--views` takes view ids, and a trailing `*` is a prefix; a name that matches no view
   is an error.
 
-## Checks
+## Checks & Diagnosis
 
 ```bash
-python3 umlimator.py check page.html --views 'diff-*'   # the layout check on chosen views
-python3 umlimator.py check page.html --expand          # also each view with each stacked card unfolded
+python3 umlimator.py check page.html --views 'diff-*'             # the layout check on chosen views
+python3 umlimator.py check page.html --expand                    # also each view with each stacked card unfolded
+python3 umlimator.py diagnose model.json --format markdown       # SPOFs, dependency cycles (SCCs), hotspots & Well-Architected score
 ```
 
 `check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It exits 1 when the model breaks a rule (one `--ignore` does not leave out) or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
+
+`diagnose` analyzes architecture topology (Tarjan SPOFs, cyclic SCCs, high fan-in/out hubs, blast radius) on a view (`--view VIEW`) and outputs `--format json|markdown`.
 
 ## PDF
 
@@ -42,23 +44,21 @@ python3 umlimator.py check page.html --expand          # also each view with eac
 python3 umlimator.py pdf page.html --out map.pdf   # every view in one PDF: a cover, each view with its tables, the rules
 ```
 
-`pdf` prints the map through Chrome's own print, as a document to hand in for a review ([the Umlimator atlas's](https://cyberskill-official.github.io/umlimator/examples/umlimator-atlas.pdf), as CI builds it). A cover has the title, the date, the model's file, a summary line and the contents with each view's page. Each view starts a page of its own, under its path ("Umlimator › The module's packages, in build order"): its picture in vectors, as large as the page allows, the legend of what it draws, and tables of its cards, lines and boxes, which go on over the next pages with their header row when they are long. The rules follow as a table, when the model has any, each holding or broken in the views printed. Every page ends in the title and "page N of M". It takes `--views` and `--theme`, as `stills` does, and `--paper a4|letter` (A4 is the default; both across).
+`pdf` prints the map through Chrome's own print, as a document to hand in for a review ([the Umlimator atlas's](https://umlimator.cyberskill.world/examples/umlimator-atlas.pdf), as CI builds it). A cover has the title, the date, the model's file, a summary line and the contents with each view's page. Each view starts a page of its own, under its path ("Umlimator › The module's packages, in build order"): its picture in vectors, as large as the page allows, the legend of what it draws, and tables of its cards, lines and boxes, which go on over the next pages with their header row when they are long. The rules follow as a table, when the model has any, each holding or broken in the views printed. Every page ends in the title and "page N of M". It takes `--views` and `--theme`, as `stills` does, and `--paper a4|letter` (A4 is the default; both across).
 
 ## Record
 
 ```bash
-python3 umlimator.py record page.html --story pull-request --out pr.png   # the atlas's story as an animated PNG, its tours riding
+python3 umlimator.py record page.html --story pull-request --out pr.png                        # animated PNG (APNG)
+python3 umlimator.py record page.html --story pull-request --smooth --fps 30 --out pr.mp4      # smooth 1080p MP4 via virtual clock
+python3 umlimator.py record page.html --story pull-request --smooth --format webm --out pr.webm  # WebM video
+python3 umlimator.py record page.html --format pptx --views overview,layers --out slides.pptx  # 16:9 presentation deck
+python3 umlimator.py record page.html --format og --view overview --out og-card.png            # 1200x630 social card
 ```
 
-`record` writes an animated PNG, which browsers and GitHub show as it is. It takes `--size`, `--scale` and `--theme`.
-For a GIF or an MP4 (for chat or slides), convert it with ffmpeg:
+`record` renders deterministic story frames using `--smooth` (`window.__umSeek` virtual clock), configurable `--fps` (default `30`), `--size` (`1160x740` default for APNG, `1920x1080` for MP4/WebM), `--scale`, `--theme light|dark`, `--format {apng,mp4,webm,pptx,og}`, `--views` (for `pptx`), and `--view` (for `og`). See [Motion, animation & skins](../maps/motion-and-animation.md).
 
-```bash
-ffmpeg -f apng -i pr.png -vf "split[a][b];[a]palettegen[p];[b][p]paletteuse" pr.gif
-ffmpeg -f apng -i pr.png -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p pr.mp4
-```
-
-## Change over time
+## Change over time & code sync
 
 ```bash
 python3 umlimator.py diff before.json after.json --out diff.html --stills diff/   # what changed, marked and in words
@@ -67,9 +67,10 @@ python3 umlimator.py diff --base origin/main --out diff/ --no-stable  # each dra
 python3 umlimator.py diff before.json after.json --out diff.html --story   # and a story of each changed view in the page's Stories menu
 python3 umlimator.py drift model.json traffic.json --out drift.html   # drawn vs. seen (a Jaeger or Tempo dependency list)
 python3 umlimator.py timelapse model.json --out history.html          # the latest 30 versions in git history (--limit N), on a slider
+python3 umlimator.py sync schema.sql --model model.json --out model.json   # pin-preserving sync (terraform, helm, kustomize, openapi, asyncapi, graphql, proto, sql)
 ```
 
-[GitHub Action and diff](./github-action.md) has the details, and the Action that posts a diff on pull requests.
+`sync` supports `--source-type {auto,terraform,helm,kustomize,openapi,asyncapi,graphql,proto,sql}`, `--diagram`, `--prune {synced,all,false}`, and `--stable | --no-stable`. [GitHub Action and diff](./github-action.md) has the details for PR automation.
 
 ## Traces
 
@@ -78,12 +79,13 @@ python3 umlimator.py trace model.json trace.json --view checkout --match match.j
 python3 umlimator.py trace model.json trace.json --view checkout --match match.json --diagram uml.sequence --out traced.json  # ... as a UML sequence diagram, in a version-2 model
 ```
 
-## Import and export
+## Import, export & brand tokens
 
 ```bash
 python3 umlimator.py import workspace.dsl --out model.json            # a diagram you have already, as a model
 python3 umlimator.py import order.bpmn --out order.json               # BPMN XML, as a BPMN diagram (needs Node and bpmn-moddle, installed by you)
 python3 umlimator.py export order.json --out order.bpmn               # a model's BPMN as BPMN XML, laid out (needs Node and bpmn-moddle)
+python3 umlimator.py brand init https://example.com                   # extract design tokens into .umlimator/brand-profile.json (WCAG AA checked)
 ```
 
 [Import and export](./import-export.md) lists every format.

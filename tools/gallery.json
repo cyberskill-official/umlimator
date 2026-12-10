@@ -28,6 +28,10 @@
    [
     "Stories, lenses and live data",
     "/maps/stories-lenses-live"
+   ],
+   [
+    "Motion, animation & skins",
+    "/maps/motion-and-animation"
    ]
   ],
   "use": [
@@ -429,7 +433,7 @@
   {
    "id": "software-enterprise-architecture",
    "name": "Software & Enterprise Architecture",
-   "text": "Layered [maps](../atlas/bookshop.md#view-overview) (atlas/docs), C4 architecture views, ArchiMate 3.2, capability heatmaps, IT landscapes and modernization deltas.",
+   "text": "Layered [maps](../atlas/bookshop.md#view-overview), C4 views, ArchiMate 3.2, capability heatmaps, IT landscapes, architecture deltas, AI/LLM workflows (`ai.*`) and FinTech entity/fund flows.",
    "types": [
     "c4",
     "ea-archimate",
@@ -497,7 +501,7 @@
   {
    "id": "sysml",
    "name": "Systems Engineering (SysML)",
-   "text": "SysML v1.7 requirements, block definition, internal block and parametric diagrams alongside SysML v2 KerML models.",
+   "text": "SysML v1.7 (`req`, `bdd`, `ibd`, `par`), SysML v2 KerML graphical views (`sysml2.*`), System Dynamics stock-and-flow (`sys.stock-flow`) and M/M/c queuing networks.",
    "types": [
     "sysml-requirement",
     "sysml-block-definition",
@@ -518,7 +522,7 @@
   {
    "id": "cloud-infra-network",
    "name": "Cloud, Infrastructure & Network",
-   "text": "AWS, Google Cloud and Azure architectures (with vendor service icons when fetched via [Icons and icon packs](../use/icon-packs.md)), Kubernetes topologies, VPC networks and datacenter rack elevations.",
+   "text": "AWS, GCP, Azure (with vendor icons via [Icons and icon packs](../use/icon-packs.md)), Oracle OCI, Cloudflare Edge, Alibaba, CNCF, hybrid clouds, Kubernetes, VPC networks, racks, datacenter floorplans, DevOps CI/CD, traffic meshes, telemetry, blast radius, Raft consensus and event streaming.",
    "types": [
     "aws",
     "gcp",
@@ -543,7 +547,7 @@
   {
    "id": "security-risk-governance",
    "name": "Security, Risk & Governance",
-   "text": "STRIDE threat models, layered compliance control stacks and role-based access matrices.",
+   "text": "STRIDE threat models, control stacks, RBAC access matrices, attack trees, MITRE ATT&CK matrices, fault/event trees, Bow-Tie risk, OIDC/PKCE auth flows, GDPR privacy data flows and compliance crosswalks.",
    "types": [
     "sec-threat-model",
     "ea-control-stack",
@@ -561,7 +565,7 @@
   {
    "id": "data-modeling-eventing",
    "name": "Data, Modeling & Eventing",
-   "text": "Conceptual & logical Crow's Foot ER models (`er`), physical SQL DDL schemas (`data.db-schema`), data flow diagrams, lakehouse medallion pipelines, data product hubs, event modeling and event storming.",
+   "text": "Conceptual/logical Crow's Foot (`er`) & Chen ER (`data.chen-er`), physical SQL DDL (`data.db-schema`), DFDs, medallion lakehouses, data products, dimensional schemas, column lineage, query plans, Data Vault 2.0, OWL ontologies, event modeling and event storming.",
    "types": [
     "er",
     "data-db-schema",
@@ -581,7 +585,7 @@
   {
    "id": "process-operations-delivery",
    "name": "Process, Operations & Delivery",
-   "text": "BPMN 2.0.2 processes, flowcharts, cross-functional swimlanes, service blueprints, SOPs, Gantt schedules, PERT/CPM networks and Kanban WIP boards.",
+   "text": "BPMN 2.0.2 processes, Lean value stream maps, DMN decision tables, Petri nets, CMMN cases, SIPOC, EPC, IDEF0, flowcharts, swimlanes, service blueprints, SOPs, Gantt schedules, PERT/CPM networks and Kanban WIP boards.",
    "types": [
     "bpmn",
     "flowchart",
@@ -603,7 +607,7 @@
   {
    "id": "quantitative-bi-charts",
    "name": "Quantitative & BI Charts",
-   "text": "Sankey flows, bar, line, scatter/bubble, heatmap, treemap, waterfall, unit-grid, radar/spider and polar lollipop charts.",
+   "text": "Sankey, alluvial & chord flows, bar, line, scatter/bubble, heatmap, treemap, waterfall, unit-grid, radar, polar, donut, boxplot, Pareto, sunburst, bullet, slope, bump, dumbbell, ridgeline, UpSet, calendar, candlestick, parallel, Marimekko, forest, hexmap and AI eval charts.",
    "types": [
     "chart-sankey",
     "chart-bar",
@@ -639,7 +643,7 @@
   {
    "id": "strategy-product-frameworks",
    "name": "Strategy, Product & Frameworks",
-   "text": "Wardley maps, 2x2 quadrants, user journeys, user story maps, causal loops, Venn diagrams, pyramids and conversion funnels (plus the backward-compatible [Loop / Venn / Pyramid alias](./strat-loop-venn-pyramid.md)).",
+   "text": "Wardley maps, quadrants, user journeys, story maps, causal loops, Venn, pyramid, funnel (plus [Loop / Venn / Pyramid alias](./strat-loop-venn-pyramid.md)), Business Model Canvas, driver trees, roadmaps, Value Proposition Canvas, Porter Five Forces, empathy maps, Double Diamond, feature matrices, UX wireframes and sitemaps.",
    "types": [
     "strat-wardley",
     "strat-quadrant",
@@ -665,7 +669,7 @@
   {
    "id": "organization-thinking-editorial",
    "name": "Organization, Thinking & Editorial",
-   "text": "Org charts, N-ary balanced trees, nested concentric scopes, mindmaps, editorial timelines, Ishikawa fishbone diagrams and freeform whiteboards.",
+   "text": "Org charts, N-ary trees, concentric scopes, mindmaps, concept maps, Toulmin argument maps, editorial timelines, Ishikawa fishbone diagrams and freeform whiteboards.",
    "types": [
     "org-chart",
     "org-tree",
@@ -681,7 +685,7 @@
   {
    "id": "code-protocols-hardware",
    "name": "Code, Protocols & Hardware",
-   "text": "Software Code (git commit graphs, module dependency graphs) and Hardware & Protocols (packet bitfields, WaveDrom timing waveforms, WireViz cable harnesses).",
+   "text": "Git commit graphs, module dependencies, automata/DFA, railroad grammars, memory layouts, data structures, ASTs, Karnaugh maps, Harel statecharts, packet bitfields, WaveDrom, WireViz harnesses, ANSI logic gates, electronic schematics, ISA-5.1 P&ID, PLC ladder logic and ISO fluid circuits.",
    "groups": [
     {
      "name": "Software Code",
@@ -734,7 +738,7 @@
   {
    "id": "science-bio-3d",
    "name": "Science, Bio & 3D Technical",
-   "text": "SBGN biological pathways, axonometric isometric stacks and exploded subsystem views.",
+   "text": "SBGN biological pathways, axonometric stacks, exploded subsystem views, weighted community network graphs, phylogenetic cladograms, Markov chains, chemical reaction flows, mathematical coordinate plots and clinical family genograms.",
    "types": [
     "sci-sbgn",
     "sci-axonometric",

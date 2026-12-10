@@ -129,7 +129,7 @@ Measured on `examples/order-objects.json` (0.19.0): `umlimator.py stills` (SVG a
 | Views | One per call (`view`); `stills` writes every view | One per call; `stills` every view, at 2x | Every view (`--views` picks), each on its own page |
 | Tables | None | None | Per type (R8, 0.19.0): each instance by its drawn name (`ada : Customer`), its kind ("Instance specification") and its slots as `feature = value`; each link from → to, its label and its kind ("Link"). The table's heading says "Elements" |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)),
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)),
 this one's among them.
 
 ### Accessibility

@@ -92,13 +92,22 @@ function plain(md) {
 
 export default defineConfig({
   title: 'umlimator',
-  description: 'Layered architecture maps and 187 diagram types you can click through, from one JSON model.',
+  description: 'Universal animated diagramming across 187 diagram types and 12 unified domains, driven from one deterministic JSON model.',
   lang: 'en',
   base: BASE,
   cleanUrls: false,
   srcExclude: EXCLUDED,
   lastUpdated: false,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}logo.svg` }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}logo.svg` }],
+    ['link', { rel: 'canonical', href: 'https://umlimator.cyberskill.world/' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'umlimator' }],
+    ['meta', { property: 'og:title', content: 'umlimator — Universal Animated Diagramming (187 Types · 12 Domains)' }],
+    ['meta', { property: 'og:description', content: 'One deterministic JSON model drives 187 diagram types across 12 domains with 8 semantic motion archetypes, 13 runtime controls, and 6 editorial skins.' }],
+    ['meta', { property: 'og:url', content: 'https://umlimator.cyberskill.world/' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+  ],
   // links to the gallery and its pages, built beside the site by CI
   ignoreDeadLinks: [/^\/examples\//],
   // one contentinfo landmark per page: a doc page has its own footer (VPDocFooter), and the site footer (themeConfig.footer)
@@ -133,7 +142,10 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.svg',
     nav: [
-      { text: 'Docs', link: '/', activeMatch: '^/(?!atlas/)' },
+      { text: 'Docs', link: '/start/install', activeMatch: '^/(start|use|api|maps/(?!motion-and-animation)|compliance|changelog|releasing)' },
+      { text: 'Diagrams', link: '/types/', activeMatch: '^/types/' },
+      { text: 'Motion', link: '/maps/motion-and-animation', activeMatch: '^/maps/motion-and-animation' },
+      { text: 'Playground', link: '/examples/playground.html', target: '_self' },
       { text: 'Atlas', link: '/atlas/', activeMatch: '^/atlas/' },
       { text: `v${version}`, items: [
         { text: 'Changelog', link: '/changelog' },

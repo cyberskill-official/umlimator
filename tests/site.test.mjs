@@ -42,10 +42,13 @@ const SITE = p => p.endsWith('.md') && p !== 'types/strat-loop-venn-pyramid.md' 
 const walk = (dir = '') => readdirSync(new URL(`docs/${dir}`, root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? [] : walk(`${dir}${e.name}/`)) : [`${dir}${e.name}`]);
 
-test('the top nav is Docs, Atlas and the version menu; the one sidebar names every site page once, and each exists', () => {
+test('the top nav is Docs, Diagrams, Motion, Playground, Atlas and the version menu; the one sidebar names every site page once, and each exists', () => {
   const config = read('docs/.vitepress/config.mts'), nav = config.slice(config.indexOf('nav: ['), config.indexOf('\n    sidebar,'));
-  assert.deepEqual([...nav.matchAll(/^      \{ text: ([^,]+),/gm)].map(m => m[1]), [`'Docs'`, `'Atlas'`, '`v${version}`']);
-  assert.match(nav, /\{ text: 'Docs', link: '\/', activeMatch: '\^\/\(\?!atlas\/\)' \}/);
+  assert.deepEqual([...nav.matchAll(/^      \{ text: ([^,]+),/gm)].map(m => m[1]), [`'Docs'`, `'Diagrams'`, `'Motion'`, `'Playground'`, `'Atlas'`, '`v${version}`']);
+  assert.match(nav, /\{ text: 'Docs', link: '\/start\/install', activeMatch: /);
+  assert.match(nav, /\{ text: 'Diagrams', link: '\/types\/', activeMatch: '\^\/types\/' \}/);
+  assert.match(nav, /\{ text: 'Motion', link: '\/maps\/motion-and-animation', activeMatch: '\^\/maps\/motion-and-animation' \}/);
+  assert.match(nav, /\{ text: 'Playground', link: '\/examples\/playground\.html', target: '_self' \}/);
   assert.match(nav, /\{ text: 'Atlas', link: '\/atlas\/', activeMatch: '\^\/atlas\/' \}/);
   for (const t of ['Changelog', 'npm', 'Releases']) assert.match(nav, new RegExp(`text: '${t}'`));
   const flat = items => items.flatMap(i => i.items ? flat(i.items) : [i.link]);

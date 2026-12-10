@@ -92,7 +92,7 @@ stills` and `umlimator.py pdf` on its rendered page. Each file was opened and lo
 | Packages | From 0.19.0 a box holding its classes, its name in a tab (until 0.19.0 a named box, its classes beside it) | The same | The same |
 | Tables | None | None | Per type from 0.19.0 (R8): each element's kind ("Class", "Data type"; an element with no type counts as a class) and its members as the type prints them; each line's kind ("Association", "Generalization"). Until 0.19.0 the map's tables: every kind read "Script", a line with no label "calls", and no members |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)),
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)),
 this one's among them.
 
 ## Accessibility

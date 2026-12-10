@@ -121,7 +121,7 @@ its rendered page. Each file was opened and looked at.
 | Theme | The page's, every colour resolved | The page's | `--theme`, light by default |
 | Tables | None | None | "Elements": each actor, subject and use case by its kind, a use case's extension points as its members; "Lines": each line from → to and its kind. **Gap:** an extend's points and condition are not in its row (the table reads a line's `label`, which an extend leaves empty; `risks.md` R9) |
 
-The site builds every example's stills and PDF ([cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)).
+The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)).
 
 ### Accessibility
 

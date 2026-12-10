@@ -5,7 +5,8 @@
 //
 //   node tools/linkcheck.mjs <base-url>      e.g. https://cyberskill-official.github.io/umlimator/
 //
-// Internal means on the base URL's origin and under its path. Pages are crawled outside <base>examples/ only: the
+// Internal means on the base URL's origin and under its path, skipping proxy runtime paths under /cdn-cgi/ (such as
+// Cloudflare Email Obfuscation's /cdn-cgi/l/email-protection). Pages are crawled outside <base>examples/ only: the
 // rendered examples are checked to answer, not read (each is a whole model in one file, its links in script strings).
 // A page is read only when it answers text/html. A fragment is dropped; a query is kept. When the site has a
 // <base>sitemap.xml, each internal page it lists is checked and read as well, so a page no link reaches is not missed. The root is retried for a short
@@ -19,7 +20,8 @@ const retryWait = Number(process.env.LINKCHECK_RETRY_MS ?? 1000);
 const TRANSIENT = new Set([429, 502, 503, 504]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const internal = (u) => u.origin === base.origin && u.pathname.startsWith(base.pathname);
+const isProxyRuntimePath = (u) => u.pathname === "/cdn-cgi" || u.pathname.startsWith("/cdn-cgi/");
+const internal = (u) => u.origin === base.origin && u.pathname.startsWith(base.pathname) && !isProxyRuntimePath(u);
 const crawled = (u) => !u.pathname.startsWith(base.pathname + "examples/");
 
 // href, src and srcset values, from tags only (not from text): <a>, <link>, <iframe>, <img>, <script>, <source>

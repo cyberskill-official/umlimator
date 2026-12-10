@@ -1,6 +1,6 @@
 # `@cyberskill/umlimator-react`
 
-Official zero-dependency, SSR-safe React 18/19 component and hook for [Umlimator](https://cyberskill-official.github.io/umlimator/).
+Official zero-dependency, SSR-safe React 18/19 component and hook for [Umlimator](https://umlimator.cyberskill.world/).
 
 ## Usage
 

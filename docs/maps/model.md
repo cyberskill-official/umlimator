@@ -6,7 +6,7 @@ another view, which is how a map gets its layers.
 
 ```json
 {
-  "$schema": "./node_modules/umlimator/lib/umlimator.schema.json",
+  "$schema": "./node_modules/@cyberskill/umlimator/lib/umlimator.schema.json",
   "title": "Bookshop",
   "nodes": [
     { "id": "web", "label": "Web shop", "kind": "frontend" },
@@ -33,34 +33,36 @@ shows everything a map draws, with a checklist of what to find in it.
 
 ## Schema and validation
 
-A model file that starts with `"$schema": "<path to>/umlimator.schema.json"` (exported as `umlimator/schema.json`)
+A model file that starts with `"$schema": "<path to>/umlimator.schema.json"` (exported as `@cyberskill/umlimator/schema.json`)
 gets completion and checks in editors. `validate(model)` lists its errors and warnings, each with where it is, and
 `rules(model)` lists every rule the model breaks, view by view.
 
 ## Maps and typed diagrams
 
-A model with no `schemaVersion` is a map, as always. `"schemaVersion": 2` or `"schemaVersion": 3` marks a model that may hold typed elements, typed views ([`docs/diagrams/model.md`](../diagrams/model.md)), and v3 features (`brand`, `grid`, `layoutEngine`, `budget`, `skin`, `collab`, `policy`); a version newer than the module reads is an error. A
-view's `diagram` says which of the 88 diagram types (plus the `strat.loop-venn-pyramid` alias) it is:
+A model with no `schemaVersion` is a map, as always. `"schemaVersion": 2` or `"schemaVersion": 3` marks a model that may hold typed elements, typed views ([`docs/diagrams/model.md`](../diagrams/model.md)), and v3 features (`skin`, `motion`, `brand`, `grid`, `layoutEngine`, `budget`, `collab`, `policy`); a version newer than the module reads is an error. A
+view's `diagram` says which of the 187 diagram types (plus the backward-compatible `strat.loop-venn-pyramid` alias) it is:
 
-| Family | `diagram` values | Since |
+| Pack / Family | `diagram` values | Since |
 |---|---|---|
-| UML structure | `"uml.class"`, `"uml.object"`, `"uml.package"`, `"uml.component"`, `"uml.deployment"`, `"uml.composite-structure"`, `"uml.profile"` | 0.18.0 to 0.23.0 |
-| UML behaviour | `"uml.sequence"`, `"uml.communication"`, `"uml.use-case"`, `"uml.activity"`, `"uml.state-machine"`, `"uml.interaction-overview"`, `"uml.timing"`, `"uml.information-flow"` | 0.20.0 to 0.24.0 |
-| Data and process | `"er"` (entity-relationship), `"flowchart"`, `"dfd"` (data flow) | 0.24.0 |
-| C4 | `"c4.landscape"`, `"c4.context"`, `"c4.container"`, `"c4.component"`, `"c4.dynamic"`, `"c4.deployment"` | 0.24.0 |
-| SysML v1.7 | `"sysml.requirement"`, `"sysml.block-definition"`, `"sysml.internal-block"`, `"sysml.parametric"` | 0.25.0 |
-| Mindmap and cloud | `"mindmap"`, and `"gcp"`, `"azure"` and `"aws"` for Google Cloud, Azure and AWS architecture diagrams | 0.26.0 |
-| BPMN | `"bpmn"` | 0.27.0 |
-| EA (`@cyberskill/umlimator/ea`) | `"ea.archimate"`, `"ea.capability-map"`, `"ea.it-state"`, `"ea.arch-delta"`, `"ea.control-stack"`, `"ea.rbac-matrix"` | 2026.12.1 |
-| Security & infra (`@cyberskill/umlimator/sec`) | `"sec.threat-model"`, `"infra.k8s"`, `"infra.network"`, `"infra.rack"` | 2026.12.1 |
-| Data & eventing (`@cyberskill/umlimator/data`) | `"data.medallion"`, `"data.dp-integration"`, `"data.db-schema"`, `"data.event-modeling"`, `"data.event-storming"` | 2026.12.1 |
-| Charts (`@cyberskill/umlimator/charts`) | `"chart.sankey"`, `"chart.bar"`, `"chart.line"`, `"chart.scatter"`, `"chart.heatmap"`, `"chart.treemap"`, `"chart.waterfall"`, `"chart.unit-grid"` | 2026.12.1 |
-| Ops & agile (`@cyberskill/umlimator/ops`) | `"ops.swimlane"`, `"ops.service-blueprint"`, `"ops.gantt"`, `"ops.schedule-network"`, `"ops.kanban"`, `"ops.procedure"` | 2026.12.1 |
-| Strategy (`@cyberskill/umlimator/strategy`) | `"strat.wardley"`, `"strat.quadrant"`, `"strat.radar"`, `"strat.polar"`, `"strat.journey"`, `"strat.story-map"`, `"strat.causal-loop"`, `"strat.venn"`, `"strat.pyramid"`, `"strat.funnel"` (`"strat.loop-venn-pyramid"` alias) | 2026.12.1 |
-| Org (`@cyberskill/umlimator/org`) | `"org.chart"`, `"org.tree"`, `"org.nested"` | 2026.12.1 |
-| Tech & hardware (`@cyberskill/umlimator/tech`) | `"tech.git-graph"`, `"tech.dependency"`, `"tech.packet"`, `"tech.wavedrom"`, `"tech.wireviz"` | 2026.12.1 |
-| Science & eng (`@cyberskill/umlimator/sci`) | `"sci.sbgn"`, `"sci.axonometric"`, `"sci.exploded"` | 2026.12.1 |
-| Editorial & SysML v2 (`@cyberskill/umlimator/sysml2`) | `"ed.timeline"`, `"ed.fishbone"`, `"ed.freeform"`, `"sysml.v2"` | 2026.12.1 |
+| UML structure (`uml`) | `"uml.class"`, `"uml.object"`, `"uml.package"`, `"uml.component"`, `"uml.deployment"`, `"uml.composite-structure"`, `"uml.profile"` | 0.18.0 to 0.23.0 |
+| UML behaviour (`uml`) | `"uml.sequence"`, `"uml.communication"`, `"uml.use-case"`, `"uml.activity"`, `"uml.state-machine"`, `"uml.interaction-overview"`, `"uml.timing"`, `"uml.information-flow"` | 0.20.0 to 0.24.0 |
+| Data and process | `"er"`, `"flowchart"`, `"dfd"` | 0.24.0 |
+| C4 (`c4`) | `"c4.landscape"`, `"c4.context"`, `"c4.container"`, `"c4.component"`, `"c4.dynamic"`, `"c4.deployment"` | 0.24.0 |
+| SysML v1.7 (`sysml`) | `"sysml.requirement"`, `"sysml.block-definition"`, `"sysml.internal-block"`, `"sysml.parametric"` | 0.25.0 |
+| Mindmap & cloud (`cloud`) | `"mindmap"`, `"gcp"`, `"azure"`, `"aws"` | 0.26.0 |
+| BPMN (`bpmn`) | `"bpmn"` | 0.27.0 |
+| EA (`ea`) | `"ea.archimate"`, `"ea.capability-map"`, `"ea.it-state"`, `"ea.arch-delta"`, `"ea.control-stack"`, `"ea.rbac-matrix"` | 2026.12.1 |
+| Security & reliability (`sec`) | `"sec.threat-model"`, `"infra.k8s"`, `"infra.network"`, `"infra.rack"`, `"sec.attack-tree"`, `"sec.attack-matrix"`, `"rel.fault-tree"`, `"sec.bowtie"`, `"sec.auth-flow"`, `"rel.event-tree"`, `"sec.privacy-flow"`, `"sec.compliance-map"` | 2026.12.1 to 2026.12.2 |
+| Data & eventing (`data`) | `"data.medallion"`, `"data.dp-integration"`, `"data.db-schema"`, `"data.event-modeling"`, `"data.event-storming"`, `"data.dimensional"`, `"data.lineage"`, `"data.ontology"`, `"data.chen-er"`, `"data.vault"`, `"data.query-plan"` | 2026.12.1 to 2026.12.2 |
+| Charts (`charts`, `charts2`) | `"chart.sankey"`, `"chart.bar"`, `"chart.line"`, `"chart.scatter"`, `"chart.heatmap"`, `"chart.treemap"`, `"chart.waterfall"`, `"chart.unit-grid"`, `"chart.donut"`, `"chart.boxplot"`, `"chart.pareto"`, `"chart.sunburst"`, `"chart.chord"`, `"chart.bullet"`, `"chart.slope"`, `"chart.bump"`, `"chart.dumbbell"`, `"chart.ridgeline"`, `"chart.upset"`, `"chart.calendar"`, `"chart.candlestick"`, `"chart.parallel"`, `"chart.marimekko"`, `"chart.alluvial"`, `"chart.forest"`, `"chart.hexmap"` | 2026.12.1 to 2026.12.2 |
+| Ops & delivery (`ops`, `proc`) | `"ops.swimlane"`, `"ops.service-blueprint"`, `"ops.gantt"`, `"ops.schedule-network"`, `"ops.kanban"`, `"ops.procedure"`, `"lean.vsm"`, `"proc.dmn"`, `"proc.petri-net"`, `"proc.sipoc"`, `"proc.cmmn"`, `"proc.epc"`, `"proc.idef0"` | 2026.12.1 to 2026.12.2 |
+| Strategy & UX (`strategy`, `ux`) | `"strat.wardley"`, `"strat.quadrant"`, `"strat.radar"`, `"strat.polar"`, `"strat.journey"`, `"strat.story-map"`, `"strat.causal-loop"`, `"strat.venn"`, `"strat.pyramid"`, `"strat.funnel"`, `"strat.canvas"`, `"strat.driver-tree"`, `"strat.roadmap"`, `"strat.vpc"`, `"strat.matrix-2x2"`, `"strat.five-forces"`, `"strat.empathy-map"`, `"strat.double-diamond"`, `"strat.feature-matrix"`, `"ux.wireframe"`, `"ux.sitemap"` | 2026.12.1 to 2026.12.2 |
+| Org & editorial (`org`, `editorial`) | `"org.chart"`, `"org.tree"`, `"org.nested"`, `"ed.timeline"`, `"ed.fishbone"`, `"ed.freeform"`, `"ed.concept-map"`, `"ed.argument-map"` | 2026.12.1 to 2026.12.2 |
+| AI & FinTech (`ai`, `fin`) | `"ai.agent-graph"`, `"ai.rag-pipeline"`, `"ai.nn-arch"`, `"ai.mlops"`, `"ai.context-budget"`, `"ai.eval-chart"`, `"fin.entity-tree"`, `"fin.fund-flow"` | 2026.12.2 |
+| SysML v2 & System Dynamics (`sysml2`) | `"sysml.v2"`, `"sysml2.general"`, `"sysml2.interconnection"`, `"sys.stock-flow"`, `"sysml2.action-flow"`, `"sysml2.state-transition"`, `"sysml2.sequence"`, `"sysml2.grid"`, `"sysml2.browser"`, `"sys.queuing"` | 2026.12.1 to 2026.12.2 |
+| Extended cloud & DevOps (`cloudext`, `devops`) | `"cloud.oci"`, `"cloud.cloudflare"`, `"cloud.alibaba"`, `"cloud.cncf"`, `"cloud.hybrid"`, `"infra.floorplan"`, `"devops.cicd"`, `"devops.traffic-mesh"`, `"dist.consensus"`, `"dist.streaming"`, `"devops.telemetry"`, `"devops.blast-radius"` | 2026.12.2 |
+| Tech, CS, Hardware & Industrial (`tech`, `cs`, `hw`) | `"tech.git-graph"`, `"tech.dependency"`, `"tech.packet"`, `"tech.wavedrom"`, `"tech.wireviz"`, `"cs.automata"`, `"cs.railroad"`, `"cs.memory"`, `"cs.data-struct"`, `"cs.ast"`, `"cs.kmap"`, `"cs.statechart"`, `"hw.logic-gates"`, `"hw.schematic"`, `"ind.pid"`, `"ind.ladder"`, `"ind.fluid"` | 2026.12.1 to 2026.12.2 |
+| Science & bio (`sci`) | `"sci.sbgn"`, `"sci.axonometric"`, `"sci.exploded"`, `"sci.network-graph"`, `"sci.phylo"`, `"math.markov"`, `"sci.chem"`, `"sci.math-plot"`, `"sci.genogram"` | 2026.12.1 to 2026.12.2 |
 
 Each is drawn by `@cyberskill/umlimator/all` and the CLI. `@cyberskill/umlimator` alone draws maps, and shows a typed view's nodes as plain
 cards, with a warning. Each type's note in [`docs/diagrams/conformance/`](../types/index.md) says what it covers and lists every
@@ -101,8 +103,9 @@ kinds such as `public`, `lane`, `script`, `hook` and `board` work too). Fields b
 | container | `badges` | tabs on the box's border |
 | container | `tone` | a palette name, as a badge's: the region behind the box tinted in it, its border dashed and its title in the tone |
 | model | `rules` | what must hold: no line `from` some cards `to` others (picked by id, kind, box or owner), or `noCycles` between boxes |
-| model | `stories` | walk-throughs: steps that each set the view, camera, selection, highlight, tour and caption |
-| model | `lenses` | ways to look at the map: what `pick` picks (by id, kind, box, owner or `line` kind) lit, the rest dimmed; `color: "owner"` rings cards by owner |
+| model | `rules`, `stories`, `lenses` | architecture constraints, multi-chapter walkthroughs, saved filter/highlight overlays ([Views](./views-and-layers.md#rules), [Stories](./stories-lenses-live.md)) |
+| model / view | `skin`, `motion` | visual skin (`editorial-light`, `editorial-dark`, `executive-slide`, `sketchy-handdrawn`, `terminal-cli`, `blueprint-cad`) and default motion settings (`{ speed }`) ([Motion guide](./motion-and-animation.md)) |
+| model / view | `grid`, `brand`, `layoutEngine`, `budget`, `collab`, `policy` | `schemaVersion: 3` enterprise fields: snap grid (`4`), brand palette overrides, layout engine SPI (`fast-ortho`, `worker`, `elk-wasm`, `layered-lod`), complexity budgets, CRDT collab & policy metadata |
 
 ## Typed diagram fields
 

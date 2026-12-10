@@ -131,6 +131,22 @@ test('linkcheck: transient 503 answers retry and pass when recovered, while pers
   } finally { sPersistent.close(); }
 });
 
+test('linkcheck: Cloudflare /cdn-cgi/ runtime paths are ignored on root-mounted sites', async () => {
+  const s = await serve({
+    '/': [200, 'text/html', `<a href="/start.html">Start</a>
+      <a href="/cdn-cgi/l/email-protection">[email]</a>
+      <script src="/cdn-cgi/scripts/email-decode.min.js"></script>`],
+    '/start.html': [200, 'text/html', '<a href="/">Home</a>'],
+  });
+  try {
+    const r = await check(new URL('/', s.url).href);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /2 page\(s\) read, \d+ internal link\(s\) checked, 0 broken/);
+    assert.ok(s.seen.includes('/start.html'), 'valid internal link was fetched');
+    assert.ok(!s.seen.some((p) => p.startsWith('/cdn-cgi')), `proxy runtime paths must not be fetched: ${s.seen}`);
+  } finally { s.close(); }
+});
+
 test('linkcheck: no URL is a usage error', async () => {
   const r = await check('');
   assert.equal(r.code, 1);

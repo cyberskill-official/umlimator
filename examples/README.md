@@ -1,6 +1,6 @@
 # Examples
 
-Every example below is live at **[cyberskill-official.github.io/umlimator](https://cyberskill-official.github.io/umlimator/)**, built from `main`.
+Every example below is live at **[umlimator.cyberskill.world](https://umlimator.cyberskill.world/)**, built from `main`.
 The systems are made up, except the Umlimator atlas: umlimator's own model.
 
 ## Type pages
@@ -18,12 +18,12 @@ Each map is a JSON model. CI turns it into a self-contained page (`python3 umlim
 | [`umlimator-atlas.json`](umlimator-atlas.json) | Umlimator: umlimator's own model, the gallery's first Atlas entry | A map of umlimator's parts and who uses each, its C4 context and containers, the module's layers (package), the typed families (component), the diff Action on a pull request (sequence) and umlimator's state machines, joined by cards that open them; two stories |
 | [`bookshop-atlas.json`](bookshop-atlas.json) | Bookshop: an online bookshop as one model, the gallery's second Atlas entry | A map of the bookshop's systems, the map's example (every card kind, boxes, badges, change marks, line kinds, weights, styles and steps, two lenses, and the checkout in run order), opening into its C4 context, containers, components, dynamic and deployment views, the shoppers' use cases, buying a book (interaction overview and four sequences), components, the sales domain (class), an order's life (state machine) and a snapshot of one order (object), packages and the conventions profile, the order service's insides, the information flows, the database (ER), data flow at two levels, fulfilment and payment (activity) with one charge's timing, checkout as sequence and communication, order to shipment and pick and pack (BPMN), returns (flowchart), production (deployment), the opening plan (mindmap) and the bookshop on Google Cloud, Azure and AWS: one bookshop, the same names in every view |
 
-[![The Umlimator atlas: what umlimator is made of](https://cyberskill-official.github.io/umlimator/examples/stills/umlimator-atlas/overview.png)](https://cyberskill-official.github.io/umlimator/examples/umlimator-atlas.html)
+[![The Umlimator atlas: what umlimator is made of](https://umlimator.cyberskill.world/examples/stills/umlimator-atlas/overview.png)](https://umlimator.cyberskill.world/examples/umlimator-atlas.html)
 
 The Atlas's story of a pull request, as `umlimator.py record` writes it (CI records each story for the site): open it in the page with
-[`#story=pull-request&step=1`](https://cyberskill-official.github.io/umlimator/examples/umlimator-atlas.html#story=pull-request&step=1), or from its Stories menu.
+[`#story=pull-request&step=1`](https://umlimator.cyberskill.world/examples/umlimator-atlas.html#story=pull-request&step=1), or from its Stories menu.
 
-![The Umlimator atlas: a pull request, from push to comment](https://cyberskill-official.github.io/umlimator/examples/stills/umlimator-atlas/story-pull-request.png)
+![The Umlimator atlas: a pull request, from push to comment](https://umlimator.cyberskill.world/examples/stills/umlimator-atlas/story-pull-request.png)
 
 ## Diagrams
 
@@ -60,29 +60,29 @@ Each of the 28 diagram types — UML's 14 and its information flow diagram, SysM
 | [`order-objects.json`](order-objects.json) | UML object diagram (`uml.object`, 0.19.0) | One placed order of the same bookshop as instances of its classes: each head `name : Classifier`, underlined, its slots as `feature = value` rows; links with a name or with roles by their ends; laid out top to bottom. What the object diagram covers: [`docs/diagrams/conformance/uml-object.md`](../docs/diagrams/conformance/uml-object.md) |
 | [`bookshop-packages.json`](bookshop-packages.json) | UML package diagram (`uml.package`, 0.19.0) | The bookshop's packages, each a box holding the classes it owns, `card` inside `payments`; two classes named `Order` in two packages; «import», «access» (a private import), «merge» and a dependency between the boxes; the profile `BookshopConventions`, a closed «profile» folder, applied by `sales` («apply»). What the package diagram covers: [`docs/diagrams/conformance/uml-package.md`](../docs/diagrams/conformance/uml-package.md) |
 
-[![The class diagram's domain view](https://cyberskill-official.github.io/umlimator/examples/stills/sales-classes/domain.png)](https://cyberskill-official.github.io/umlimator/examples/sales-classes.html)
+[![The class diagram's domain view](https://umlimator.cyberskill.world/examples/stills/sales-classes/domain.png)](https://umlimator.cyberskill.world/examples/sales-classes.html)
 
-[![The object diagram: order 1042, just placed](https://cyberskill-official.github.io/umlimator/examples/stills/order-objects/snapshot.png)](https://cyberskill-official.github.io/umlimator/examples/order-objects.html)
-[![The package diagram: the bookshop's packages](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-packages/packages.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-packages.html)
-[![The sequence diagram: checkout](https://cyberskill-official.github.io/umlimator/examples/stills/checkout-sequence/checkout-sequence.png)](https://cyberskill-official.github.io/umlimator/examples/checkout-sequence.html)
-[![The communication diagram: checkout, payment accepted](https://cyberskill-official.github.io/umlimator/examples/stills/checkout-communication/checkout-communication.png)](https://cyberskill-official.github.io/umlimator/examples/checkout-communication.html)
-[![The use case diagram: shopping](https://cyberskill-official.github.io/umlimator/examples/stills/shopping-use-cases/shopping.png)](https://cyberskill-official.github.io/umlimator/examples/shopping-use-cases.html)
-[![The activity diagram: fulfilling an order](https://cyberskill-official.github.io/umlimator/examples/stills/fulfil-activity/fulfil.png)](https://cyberskill-official.github.io/umlimator/examples/fulfil-activity.html)
-[![The state machine diagram: an order's life](https://cyberskill-official.github.io/umlimator/examples/stills/order-states/order-life.png)](https://cyberskill-official.github.io/umlimator/examples/order-states.html)
-[![The interaction overview diagram: buying a book](https://cyberskill-official.github.io/umlimator/examples/stills/buy-book-overview/buy-book.png)](https://cyberskill-official.github.io/umlimator/examples/buy-book-overview.html)
-[![The component diagram: the bookshop's components](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-components/components.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-components.html)
-[![The deployment diagram: production](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-deployment/production.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-deployment.html)
-[![The composite structure diagram: inside the order service](https://cyberskill-official.github.io/umlimator/examples/stills/order-service-structure/internals.png)](https://cyberskill-official.github.io/umlimator/examples/order-service-structure.html)
-[![The profile diagram: the bookshop's conventions](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-profile/profile.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-profile.html)
-[![The timing diagram: one charge](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-timing/one-charge.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-timing.html)
-[![C4: the bookshop's containers](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-c4/c4-containers.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-c4.html)
-[![BPMN: from order to shipment](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-order-to-shipment/order-to-shipment.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-order-to-shipment.html)
-[![The ER diagram: the bookshop's schema](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-schema/er-schema.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-schema.html)
-[![The SysML internal block diagram: inside the bookshop's cargo e-bike](https://cyberskill-official.github.io/umlimator/examples/stills/ebike-structure/inside-ebike.png)](https://cyberskill-official.github.io/umlimator/examples/ebike-structure.html)
-[![A mindmap: opening the bookshop](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-opening-plan/mm-plan.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-opening-plan.html)
-[![Google Cloud: the bookshop, icons and full names](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-gcp/gcp-on-gcp.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-gcp.html)
-[![Azure: the bookshop, icons and full names](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-azure/az-on-azure.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-azure.html)
-[![AWS: the bookshop, icons and full names](https://cyberskill-official.github.io/umlimator/examples/stills/bookshop-aws/aws-on-aws.png)](https://cyberskill-official.github.io/umlimator/examples/bookshop-aws.html)
+[![The object diagram: order 1042, just placed](https://umlimator.cyberskill.world/examples/stills/order-objects/snapshot.png)](https://umlimator.cyberskill.world/examples/order-objects.html)
+[![The package diagram: the bookshop's packages](https://umlimator.cyberskill.world/examples/stills/bookshop-packages/packages.png)](https://umlimator.cyberskill.world/examples/bookshop-packages.html)
+[![The sequence diagram: checkout](https://umlimator.cyberskill.world/examples/stills/checkout-sequence/checkout-sequence.png)](https://umlimator.cyberskill.world/examples/checkout-sequence.html)
+[![The communication diagram: checkout, payment accepted](https://umlimator.cyberskill.world/examples/stills/checkout-communication/checkout-communication.png)](https://umlimator.cyberskill.world/examples/checkout-communication.html)
+[![The use case diagram: shopping](https://umlimator.cyberskill.world/examples/stills/shopping-use-cases/shopping.png)](https://umlimator.cyberskill.world/examples/shopping-use-cases.html)
+[![The activity diagram: fulfilling an order](https://umlimator.cyberskill.world/examples/stills/fulfil-activity/fulfil.png)](https://umlimator.cyberskill.world/examples/fulfil-activity.html)
+[![The state machine diagram: an order's life](https://umlimator.cyberskill.world/examples/stills/order-states/order-life.png)](https://umlimator.cyberskill.world/examples/order-states.html)
+[![The interaction overview diagram: buying a book](https://umlimator.cyberskill.world/examples/stills/buy-book-overview/buy-book.png)](https://umlimator.cyberskill.world/examples/buy-book-overview.html)
+[![The component diagram: the bookshop's components](https://umlimator.cyberskill.world/examples/stills/bookshop-components/components.png)](https://umlimator.cyberskill.world/examples/bookshop-components.html)
+[![The deployment diagram: production](https://umlimator.cyberskill.world/examples/stills/bookshop-deployment/production.png)](https://umlimator.cyberskill.world/examples/bookshop-deployment.html)
+[![The composite structure diagram: inside the order service](https://umlimator.cyberskill.world/examples/stills/order-service-structure/internals.png)](https://umlimator.cyberskill.world/examples/order-service-structure.html)
+[![The profile diagram: the bookshop's conventions](https://umlimator.cyberskill.world/examples/stills/bookshop-profile/profile.png)](https://umlimator.cyberskill.world/examples/bookshop-profile.html)
+[![The timing diagram: one charge](https://umlimator.cyberskill.world/examples/stills/bookshop-timing/one-charge.png)](https://umlimator.cyberskill.world/examples/bookshop-timing.html)
+[![C4: the bookshop's containers](https://umlimator.cyberskill.world/examples/stills/bookshop-c4/c4-containers.png)](https://umlimator.cyberskill.world/examples/bookshop-c4.html)
+[![BPMN: from order to shipment](https://umlimator.cyberskill.world/examples/stills/bookshop-order-to-shipment/order-to-shipment.png)](https://umlimator.cyberskill.world/examples/bookshop-order-to-shipment.html)
+[![The ER diagram: the bookshop's schema](https://umlimator.cyberskill.world/examples/stills/bookshop-schema/er-schema.png)](https://umlimator.cyberskill.world/examples/bookshop-schema.html)
+[![The SysML internal block diagram: inside the bookshop's cargo e-bike](https://umlimator.cyberskill.world/examples/stills/ebike-structure/inside-ebike.png)](https://umlimator.cyberskill.world/examples/ebike-structure.html)
+[![A mindmap: opening the bookshop](https://umlimator.cyberskill.world/examples/stills/bookshop-opening-plan/mm-plan.png)](https://umlimator.cyberskill.world/examples/bookshop-opening-plan.html)
+[![Google Cloud: the bookshop, icons and full names](https://umlimator.cyberskill.world/examples/stills/bookshop-gcp/gcp-on-gcp.png)](https://umlimator.cyberskill.world/examples/bookshop-gcp.html)
+[![Azure: the bookshop, icons and full names](https://umlimator.cyberskill.world/examples/stills/bookshop-azure/az-on-azure.png)](https://umlimator.cyberskill.world/examples/bookshop-azure.html)
+[![AWS: the bookshop, icons and full names](https://umlimator.cyberskill.world/examples/stills/bookshop-aws/aws-on-aws.png)](https://umlimator.cyberskill.world/examples/bookshop-aws.html)
 
 Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Google or Microsoft. No vendor icon is in
 this repository: every page and still committed is built with `UMLIMATOR_NO_PACKS=1`. Since 16 Nov 2026 the GitHub Pages
