@@ -324,7 +324,7 @@ jobs:
       - name: Every example model is valid under the model's JSON Schema
         run: npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors -s lib/umlimator.schema.json -d "examples/*.json"
 
-      - name: The Claude Code plugin manifests parse, its skills describe themselves, and map-repo runs from its pinned commit
+      - name: The Claude Code plugin manifests parse, its skills describe themselves, and map-repo runs against the local CLI
         run: |
           python3 -I - <<'PY'
           import json, pathlib, re, sys
@@ -340,17 +340,18 @@ jobs:
           PY
           python3 plugins/umlimator/skills/map-repo/scripts/cli.py --help > /tmp/cli-help
           python3 -I - <<'PY'
-          import os, pathlib, re, sys
+          import pathlib, re, sys
           has = set(re.search(r"\{([\w,-]+)\}", open("/tmp/cli-help").read()).group(1).split(","))
           said = set(re.findall(r"(?:\bcli|umlimator\.py) ([a-z][\w-]*)", open("plugins/umlimator/skills/map-repo/SKILL.md", encoding="utf-8").read()))
           if said - has:
-              sys.exit(f"map-repo's SKILL.md names commands its pinned CLI lacks: {', '.join(sorted(said - has))}")
-          print(f"map-repo's commands ({', '.join(sorted(said))}) are all in its pinned CLI")
-          ref = re.search(r'REF, SHA = "([^"]+)"', open("plugins/umlimator/skills/map-repo/scripts/cli.py", encoding="utf-8").read()).group(1)
-          cache = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "umlimator" / "cli" / ref
-          if '[sys.executable, "-I", "-c", run' not in (cache / "umlimator.py").read_text(encoding="utf-8"):
-              sys.exit(f"map-repo's pinned CLI ({ref}) runs the engine without -I: re-pin it to a release that has it (2026.12.1 or later)")
-          print(f"map-repo's pinned CLI ({ref}) runs the engine with -I")
+              sys.exit(f"map-repo's SKILL.md names commands the local CLI lacks: {', '.join(sorted(said - has))}")
+          print(f"map-repo's commands ({', '.join(sorted(said))}) are all in the local CLI")
+          launcher = pathlib.Path("plugins/umlimator/skills/map-repo/scripts/cli.py").read_text(encoding="utf-8")
+          if "REF, SHA" in launcher or '"fetch"' in launcher or "git clone" in launcher:
+              sys.exit("map-repo's cli.py must resolve a local CLI only (no remote git fetch/clone)")
+          if '[sys.executable, "-I", "-c", run' not in pathlib.Path("umlimator.py").read_text(encoding="utf-8"):
+              sys.exit("umlimator.py runs the engine without -I")
+          print("map-repo's local-only launcher and umlimator.py (-I) are ok")
           PY
 
       - name: The imported fixture matches what import writes from its Structurizr source
