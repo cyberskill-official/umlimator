@@ -4,7 +4,7 @@
 #   permissions: { contents: read, pull-requests: write }   # pull-requests: the comment; nothing else is written
 #   concurrency: { group: "maps-${{ github.event.pull_request.number }}", cancel-in-progress: true }   # one run per pull request
 #   steps:
-#     - uses: actions/checkout@v4
+#     - uses: actions/checkout@v7
 #     - uses: cyberskill-official/umlimator@v2026
 #       with:
 #         models: "docs/*.json"   # optional: git pathspecs of the model files (default: every .json that is a map model)
@@ -60,7 +60,7 @@ runs:
         echo "summary=$OUT/summary.md" >> "$GITHUB_OUTPUT"
     - id: pictures
       if: steps.diff.outputs.changed != '0'
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: umlimator-diff
         path: ${{ runner.temp }}/umlimator-diff

@@ -34,17 +34,17 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: actions/cache@v4  # npx's download of the pinned compiler: the same version's package, which npm checks against its integrity hash
+      - uses: actions/cache@v6  # npx's download of the pinned compiler: the same version's package, which npm checks against its integrity hash
         with:
           path: ~/.npm
           key: npm-tsc-typescript@5.9.3
@@ -79,17 +79,17 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24  # --test-skip-pattern (22.1+) in the node --test steps
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.npm
           key: npm-moddle-${{ env.MODDLE }}
@@ -116,7 +116,7 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
           mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/node-${{ matrix.shard }}.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: files-node-${{ matrix.shard }}
           path: ${{ runner.temp }}/list
@@ -133,17 +133,17 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.npm
           key: npm-moddle-${{ env.MODDLE }}
@@ -170,7 +170,7 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
           mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/timed-${{ matrix.shard }}.txt"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: files-timed-${{ matrix.shard }}
           path: ${{ runner.temp }}/list
@@ -182,7 +182,7 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: files-*
           merge-multiple: true
@@ -215,18 +215,18 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/umlimator/icons
           key: icons-${{ github.job }}-${{ hashFiles('icons/manifest.json') }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -256,13 +256,13 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -280,13 +280,13 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -300,20 +300,20 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: The CLI parses on Python 3.9, the oldest the README and map-repo skill name
         run: docker run --rm -v "$PWD:/w" -w /w python:3.9-slim sh -c 'python -m py_compile umlimator*.py plugins/umlimator/skills/map-repo/scripts/*.py'
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.npm/_cacache
           key: npm-cacache-ajv-cli@5
@@ -378,20 +378,20 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
       - name: When something goes wrong, the CLI says so and leaves the previous output
         run: python3 tests/outcomes.py
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.npm
           key: npm-moddle-${{ env.MODDLE }}
@@ -413,18 +413,18 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/umlimator/icons
           key: icons-${{ github.job }}-${{ hashFiles('icons/manifest.json') }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -484,9 +484,9 @@ jobs:
     if: needs.gate.outputs.full == 'yes'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm

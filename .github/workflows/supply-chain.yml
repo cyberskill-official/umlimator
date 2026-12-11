@@ -21,11 +21,11 @@ jobs:
   sbom-and-wcag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -49,7 +49,7 @@ jobs:
           cat dist/release/SHA256SUMS.txt
 
       - name: Upload SBOM & release artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: umlimator-supply-chain-artifacts
           path: |
@@ -59,7 +59,7 @@ jobs:
 
       - name: Attest SLSA Level 3 build provenance for release archive
         if: github.event_name != 'pull_request'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/release/umlimator-core-and-hub.tar.gz
