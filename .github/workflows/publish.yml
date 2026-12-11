@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: "26.14.0"
       - id: plan
         env:
           INPUT_VERSION: ${{ inputs.version }}
@@ -142,7 +142,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: "26.14.0"
       - name: Bump version, update plugin manifests, and prepare release notes
         env:
           TARGET_VER: ${{ needs.plan.outputs.version }}
@@ -333,7 +333,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: "26.14.0"
           registry-url: 'https://registry.npmjs.org'
 
       - name: Run release integrity checks

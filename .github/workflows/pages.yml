@@ -39,7 +39,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       # Vendors' icons show on the Pages site only once their terms are accepted by pin in icons/packs.json.
       - name: Fetch the cloud icon packs, their terms accepted
@@ -100,7 +100,7 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: Every internal link and frame of the deployed site answers 200
         env:

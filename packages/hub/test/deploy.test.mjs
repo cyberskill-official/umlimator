@@ -10,8 +10,8 @@ const readRepoFile = rel => readFileSync(resolve(repoRoot, rel), 'utf8');
 
 test('Dockerfile: multi-stage, non-root, UMLIMATOR_OFFLINE=1, and offline healthcheck', () => {
   const dockerfile = readRepoFile('deploy/docker/Dockerfile');
-  assert.match(dockerfile, /FROM node:24-alpine AS builder/);
-  assert.match(dockerfile, /FROM node:24-alpine AS runtime/);
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS builder/);
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS runtime/);
   assert.match(dockerfile, /UMLIMATOR_OFFLINE=1/);
   assert.match(dockerfile, /USER 10001:10001/);
   assert.match(dockerfile, /HEALTHCHECK/);
