@@ -18,7 +18,7 @@
 1. **Always commit `src/` and rebuilt `lib/` together:** CI fails if `lib/` differs from `node tools/build.mjs` or `node tools/generate-schema.mjs --check` fails.
 2. **Timed test isolation:** Never run `node --test tests/*.test.mjs` directly. Always run `npm test` (which separates `(timed)` tests into `--test-concurrency=1`). Any test reading a clock must end its title with `(timed)`.
 3. **Examples, icons & plain ASCII docs:** Never name real host applications, companies, or people in models, docs, or tests; never commit vendor cloud icon packs; write docs in plain direct English with straight quotes, `-`, and `...` (no smart quotes or em-dashes).
-4. **Release, Pages, CLA & Signed Commits:** Merging to `main` never triggers npm publish or Pages deploys (`publish.yml` is manual `workflow_dispatch`; `pages.yml` is `workflow_call` / `workflow_dispatch`). Automated `prepare` commits use `cyberskill-official/.github/actions/signed-commit@main` with Monotonic CalVer (`YYYY.M.INT`). Keep `.github/workflows/cla.yml` read-only (`cla-check.yml@main`) and keep the CLA checkbox in `.github/pull_request_template.md`.
+4. **Release, Pages, CLA & Signed Commits:** Merging to `main` never triggers npm publish or Pages deploys (`publish.yml` is manual `workflow_dispatch`; `pages.yml` is `workflow_call` / `workflow_dispatch`). Automated `prepare` commits use `cyberskill-official/.github/actions/signed-commit@main` with Monotonic CalVer (`YYYY.M.INT`). All PRs use merge commits only (`--merge`, never `--squash` or `--rebase`) so original signed commit SHAs stay intact on `main`. Keep `.github/workflows/cla.yml` read-only (`cla-check.yml@main`) and keep the CLA checkbox in `.github/pull_request_template.md`.
 
 ## Local Verification Commands
 
