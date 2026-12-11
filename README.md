@@ -72,7 +72,7 @@ Every diagram type ships with domain-tuned **semantic motion**, **interactive ru
 | **Browser CDN** | `import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.3/lib/umlimator.js'` |
 | **CLI & Video Export** | `git clone --depth 1 --branch v2026.12.3 https://github.com/cyberskill-official/umlimator.git` |
 | **GitHub Action** | `uses: cyberskill-official/umlimator@v2026` |
-| **Claude Plugin** | `/plugin install umlimator --marketplace cyberskill-official/umlimator` ([Plugin README](https://github.com/cyberskill-official/umlimator/blob/main/plugins/umlimator/README.md)) |
+| **Claude Plugin** | `claude plugin install umlimator --marketplace cyberskill-official/umlimator` ([Plugin README](https://github.com/cyberskill-official/umlimator/blob/main/plugins/umlimator/README.md)) |
 | **MCP Server (stdio / HTTP)** | `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json` |
 
 ### 1. Embed & Animate in JavaScript / TypeScript

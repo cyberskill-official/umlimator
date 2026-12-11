@@ -8,7 +8,7 @@ Versions are `YYYY.M.INT`:
 
 - `YYYY`: four-digit release year (`2026`).
 - `M`: release month without a leading zero (`1`–`12`, because npm rejects leading zeros).
-- `INT`: positive integer (`1`, `2`, `3`, …) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` → `2026.12.3` → `2027.1.3`).
+- `INT`: positive integer (`1`, `2`, `3`, ...) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` -> `2026.12.3` -> `2027.1.4`).
 
 Use `tools/bump-version.mjs` to update versions everywhere and verify parity:
 
@@ -61,7 +61,7 @@ Because npmjs.com configures Trusted Publishers per existing package:
    - **Workflow filename**: `publish.yml`
    - **Environment name**: `npm-release`
    - Enable **Allow npm publish** (and optionally **Allow npm dist-tag** if promoting an existing pre-release via `workflow_dispatch` `promote_latest` without an `NPM_TOKEN` secret).
-3. Push `git tag v2026.12.3 && git push origin v2026.12.3` and approve `npm-release` in GitHub Actions to publish `2026.12.3` with OIDC provenance (automatically setting/verifying `latest`).
+3. Run **Actions -> Release (npm, Tag, Pages & Plugins)** on `main` and approve `npm-release` in GitHub Actions to publish `2026.12.3` with OIDC provenance (automatically setting/verifying `latest`).
 
 ## Rollback
 

@@ -43,8 +43,8 @@ jobs:
 ```
 
 ```bash [Claude Plugin]
-# In Claude Code (2.1.275+): adds map-repo + enterprise-diagramming (187 types) skills
-/plugin install umlimator --marketplace cyberskill-official/umlimator
+# Terminal CLI (auto-adds marketplace): adds map-repo + enterprise-diagramming (187 types) skills
+claude plugin install umlimator --marketplace cyberskill-official/umlimator
 ```
 
 ```bash [MCP]
