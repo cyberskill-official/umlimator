@@ -195,7 +195,7 @@ jobs:
           GH_TOKEN: ${{ steps.app_token.outputs.token }}
           REPO: ${{ github.repository }}
           BASE: main
-          BRANCH: release/${{ needs.plan.outputs.tag }}
+          BRANCH: chore/release-${{ needs.plan.outputs.tag }}
           MESSAGE: "chore(release): ${{ needs.plan.outputs.tag }}"
       - name: Create signed release commit via GITHUB_TOKEN fallback
         id: fallback_commit
@@ -205,7 +205,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           BASE: main
-          BRANCH: release/${{ needs.plan.outputs.tag }}
+          BRANCH: chore/release-${{ needs.plan.outputs.tag }}
           MESSAGE: "chore(release): ${{ needs.plan.outputs.tag }}"
       - name: Open release PR, auto-merge, and trigger Release run
         if: inputs.dry_run != true
@@ -219,7 +219,7 @@ jobs:
           PROMOTE_LATEST: ${{ inputs.promote_latest }}
           BASE_SHA: ${{ github.sha }}
         run: |
-          branch="release/${TAG}"
+          branch="chore/release-${TAG}"
           signed_by_app="$SIGNED_BY_APP"
 
           pr_token="$DEFAULT_TOKEN"
