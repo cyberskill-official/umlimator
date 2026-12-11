@@ -94,4 +94,4 @@ The `map-repo` skill reads a codebase, writes a C4-style model (context, contain
 /plugin install umlimator@umlimator
 ```
 
-On Claude Code 2.1.275 or later, `/plugin install umlimator --marketplace cyberskill-official/umlimator` does both in one step. The skill needs git, Python 3.9+ and Chrome; on first use it fetches the CLI of one pinned release into `~/.cache/umlimator/cli`.
+From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-official/umlimator`), Claude Code does both in one step. The skill needs git, Python 3.9+ and Chrome; on first use it fetches the CLI of one pinned release into `~/.cache/umlimator/cli`.

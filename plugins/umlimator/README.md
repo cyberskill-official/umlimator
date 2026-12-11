@@ -9,7 +9,7 @@
 
 ## Install & Requirements
 
-- **Claude Code CLI**: `/plugin install umlimator --marketplace cyberskill-official/umlimator`
+- **Claude Code CLI**: `claude plugin install umlimator --marketplace cyberskill-official/umlimator`
 - **Claude.ai / Desktop / Team**: Install from the directory or upload the `.plugin`/`.zip` archive from GitHub Releases. Running local `render`, `check`, and `stills` CLI commands requires Python 3.9+, `git`, and Google Chrome or Chromium.
 
 ## Resources
