@@ -42,7 +42,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - uses: actions/cache@v6  # npx's download of the pinned compiler: the same version's package, which npm checks against its integrity hash
         with:
@@ -87,7 +87,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24  # --test-skip-pattern (22.1+) in the node --test steps
+          node-version: "26.14.0"  # --test-skip-pattern (22.1+) in the node --test steps
 
       - uses: actions/cache@v6
         with:
@@ -141,7 +141,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - uses: actions/cache@v6
         with:
@@ -228,7 +228,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: The integration fixture renders and its layout check is clean
         run: |
@@ -264,7 +264,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: The CLI's diff, drift, timelapse, mcp and pdf tests (shard ${{ matrix.shard }} of 5)
         env:
@@ -288,7 +288,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: render() embedded in a plain page reports its events and follows update() and destroy() (shard ${{ matrix.shard }} of 3)
         env:
@@ -311,7 +311,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - uses: actions/cache@v6
         with:
@@ -386,7 +386,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: When something goes wrong, the CLI says so and leaves the previous output
         run: python3 tests/outcomes.py
@@ -426,7 +426,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
 
       - name: The copied files are upstream's, unmodified
         if: matrix.shard == 1
@@ -488,7 +488,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: "26.14.0"
           cache: npm
           cache-dependency-path: docs/package-lock.json
 

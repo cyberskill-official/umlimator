@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1.7
 # Air-Gapped Multi-Stage Dockerfile for @cyberskill/umlimator-hub (Zero External Dependencies)
 
-FROM node:24-alpine AS builder
+FROM node:26.14.0-alpine AS builder
 WORKDIR /build
 COPY packages/hub/package.json packages/hub/README.md packages/hub/index.d.ts ./
 COPY packages/hub/src ./src
 
-FROM node:24-alpine AS runtime
+FROM node:26.14.0-alpine AS runtime
 LABEL org.opencontainers.image.title="umlimator-hub" \
       org.opencontainers.image.description="Air-Gapped Enterprise Architecture Hub for Umlimator" \
       org.opencontainers.image.vendor="CyberSkill" \
