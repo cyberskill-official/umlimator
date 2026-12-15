@@ -10,7 +10,7 @@ What umlimator does not do yet, or does with a catch. Each item says how to work
 
 How a view is drawn depends on its size. With `render()`'s default (`renderer: 'auto'`), a view under 1,200 cards (`lodThreshold`) is drawn as SVG with the full layout; from 1,200 cards a map is laid out in layers (layered-lod) and drawn by the Canvas level-of-detail renderer, with SVG for the cards near the pointer when you zoom in.
 
-Measured on 15 Dec 2026, release 2026.12.4: a generated layered map of N cards and 1.75 N lines, `render()` in headless Chrome at 1440x900 on a shared 10-core machine, so the times are indicative:
+Measured on 15 Dec 2026: a generated layered map of N cards and 1.75 N lines, `render()` in headless Chrome at 1440x900 on a shared 10-core machine, so the times are indicative:
 
 | Cards in the view | `renderer: 'auto'` (default) |
 |---|---|
@@ -24,7 +24,6 @@ What is still a limit:
 
 - **Between about 600 and 1,200 cards the page blocks for seconds** while the full layout runs. Pass a lower `lodThreshold` to get the fast path sooner.
 - **From 1,200 cards the lines are simple corridors** that can cross a card, and a nested box is only the bounds of its own cards.
-- **At 1,000 cards the full layout can leave a few lines through cards** (6 of 1,700 in the benchmark's 1,000-node graph), where it finds no free route.
 - **Labels are not readable when a big view is fitted to the screen**; zoom in, or split the model into views (a card can open a view of its own).
 
 ## Models and validation

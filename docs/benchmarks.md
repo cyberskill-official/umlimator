@@ -39,20 +39,20 @@ The [README](https://github.com/cyberskill-official/umlimator/blob/main/bench/co
 
 How to read this snapshot:
 
-- umlimator is this repository's code as released in the version named below. The release before it (2026.12.4), measured the same way on the same machine, drew 12 of the 13 tasks in full with a mean of 94.3: it left out self-loops, merged parallel edges into one line, and took 1.8 to 6.0 s a picture.
+- umlimator is this repository's code as released in the version named below. Its rows were measured again later on 15 Dec 2026 (UTC), after the fix for a line through a card in big views; the other tools' rows are from that day's full run on the same machine. The release of 10 Dec 2026, measured the same way on that machine, drew 12 of the 13 tasks in full with a mean of 94.3: it left out self-loops, merged parallel edges into one line, and took 1.8 to 6.0 s a picture.
 - umlimator was started with the Python interpreter's own path. The bench machine's `python3` is a version-manager wrapper that takes about 1.1 s to start; item 13 of DEVIATIONS.md says how the two ways compare. No other tool is started through such a wrapper.
 - `graphviz-native` and `plantuml` run in containers, so their time includes starting one; their T is not comparable with the other tools'.
 - A higher mean does not mean more tasks drawn in full: a tool can score well on a task and still fail it on one hard defect (a line through a box, a dropped edge). Read the pass counts beside the means.
 
 <!-- snapshot:start -->
 
-Snapshot of 2026-12-15: umlimator 2026.12.4, measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
+Snapshot of 2026-12-15: umlimator 2026.12.5, measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
 
 ### Tools and versions
 
 | Tool | Version | Configuration |
 |---|---|---|
-| umlimator | 2026.12.4 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
+| umlimator | 2026.12.5 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
 | archify | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality showcase, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | archify-standard | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality standard, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | mermaid | 12.4.1 | mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, no config at all (in this version the default layout is ELK, bundled), default theme, fonts embedded (mmdc default), maxEdges 500 and maxTextSize 50000 left at default |
@@ -69,17 +69,17 @@ Snapshot of 2026-12-15: umlimator 2026.12.4, measured on Darwin 27.2.0 arm64 (10
 | Task | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | s8 | 99.9 P | 99.5 P | 100.0 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 98.3 | 99.1 | 100.0 P | 100.0 P |
-| s16 | 96.0 P | 90.7 P | 90.1 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.4 P | 93.1 | 97.5 P | 97.5 P |
+| s16 | 96.2 P | 90.7 P | 90.1 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.4 P | 93.1 | 97.5 P | 97.5 P |
 | m30 | 93.7 P | 92.1 P | 92.1 P | 94.2 P | 94.5 | 93.5 P | 95.6 P | 93.8 P | 93.3 | 95.6 P | 94.6 P |
 | l60 | 91.2 P | 0 (exit 1) | 0 (exit 1) | 91.3 P | 90.4 | 91.5 P | 92.3 P | 82.5 | 89.5 | 92.3 P | 90.5 P |
 | l120 | 89.9 P | 0 (exit 1) | 0 (exit 1) | 89.6 P | 86.4 | 89.2 P | 89.8 P | 83.5 | 84.0 | 89.8 P | 89.8 P |
 | xl300 | 89.7 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 81.1 | 87.2 | 87.7 | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 87.8 |
-| home_umlimator | 93.2 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 | 96.0 P | 96.0 P |
+| home_umlimator | 93.3 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 | 96.0 P | 96.0 P |
 | home_archify | 99.1 P | 99.2 P | 100.0 P | 99.1 P | 99.5 P | 99.2 P | 99.5 P | 98.3 P | 99.5 P | 99.5 P | 97.9 |
 | e_cycles | 97.6 P | 98.8 P | 97.9 P | 99.0 P | 99.9 P | 99.6 P | 100.0 P | 93.0 | 99.6 P | 100.0 P | 100.0 P |
 | e_labels | 97.0 P | 0 (exit 1) | 0 (exit 1) | 98.5 P | 96.5 P | 96.6 P | 99.4 | 98.3 P | 99.3 P | 99.8 P | 98.1 P |
 | e_disconnected | 100.0 P | 100.0 P | 99.9 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 99.5 P | 100.0 P | 100.0 P | 100.0 P |
-| e_hub | 98.8 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 | 99.1 P | 99.1 P |
+| e_hub | 98.9 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 | 99.1 P | 99.1 P |
 | e_nested | 97.1 P | 0 (exit 1) | 96.6 P | 96.6 P | 99.5 P | 97.1 P | 99.5 P | 98.9 P | 98.5 | 99.5 P | 99.5 P |
 
 ### Mean score and passes per block
@@ -87,9 +87,9 @@ Snapshot of 2026-12-15: umlimator 2026.12.4, measured on Darwin 27.2.0 arm64 (10
 | Block | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Scale ladder | 93.4 (6/6) | 47.0 (3/6) | 47.0 (3/6) | 78.6 (5/6) | 91.0 (1/6) | 93.0 (5/6) | 93.8 (5/6) | 75.6 (2/6) | 76.5 (0/6) | 79.2 (5/6) | 93.4 (5/6) |
-| Home and away | 96.1 (2/2) | 49.6 (1/2) | 50.0 (1/2) | 96.7 (2/2) | 96.8 (1/2) | 95.9 (2/2) | 97.7 (2/2) | 95.4 (2/2) | 96.2 (1/2) | 97.7 (2/2) | 96.9 (1/2) |
+| Home and away | 96.2 (2/2) | 49.6 (1/2) | 50.0 (1/2) | 96.7 (2/2) | 96.8 (1/2) | 95.9 (2/2) | 97.7 (2/2) | 95.4 (2/2) | 96.2 (1/2) | 97.7 (2/2) | 96.9 (1/2) |
 | Edge cases | 98.1 (5/5) | 39.7 (2/5) | 77.6 (4/5) | 98.6 (5/5) | 97.7 (4/5) | 98.6 (5/5) | 99.6 (4/5) | 97.1 (4/5) | 98.0 (3/5) | 99.7 (5/5) | 99.3 (5/5) |
-| All | 95.6 (13/13) | 44.6 (6/13) | 59.2 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) | 89.9 (12/13) | 96.2 (11/13) |
+| All | 95.7 (13/13) | 44.6 (6/13) | 59.2 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) | 89.9 (12/13) | 96.2 (11/13) |
 
 ### Edit stability (m30 with one node and two edges added; m30 with one node removed)
 
@@ -130,7 +130,7 @@ Snapshot of 2026-12-15: umlimator 2026.12.4, measured on Darwin 27.2.0 arm64 (10
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | big400 | 89.8 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.9 | 87.8 P | 89.4 P | 82.8 | 0 (exit 1) | 89.4 P | 89.3 P |
 | big600 | 89.6 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.1 | 87.9 | 88.8 | 0 (exit 1) | 0 (exit 1) | 88.8 | 88.8 P |
-| big1000 | 88.8 | 0 (timeout) | 0 (timeout) | 60.0 | 0 (exit 1) | 0 (exit 1) | 80.6 | 0 (exit 1) | 60.0 | 0 (exit 1) | 83.4 |
+| big1000 | 89.0 P | 0 (timeout) | 0 (timeout) | 60.0 | 0 (exit 1) | 0 (exit 1) | 80.6 | 0 (exit 1) | 60.0 | 0 (exit 1) | 83.4 |
 
 ### Addition: edit stability over five edits (score per edit, mean)
 
