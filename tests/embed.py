@@ -226,11 +226,12 @@ part = shards.Parts(__file__, {**{page: SLOW.get(page, 3) for page, _ in PAGES},
 for page, motion in PAGES:
     if not part(page):
         continue
-    if page == "tests/embed.html":
-        # toPNG() uses canvas.toBlob(), which stalls under --virtual-time-budget when /__hold pauses the clock
+    if page in ("tests/embed.html", "tests/scale.html"):
+        # toPNG() uses canvas.toBlob(), which stalls under --virtual-time-budget when /__hold pauses the clock; the scale
+        # page lays out 1,000 cards for seconds of real time, past what virtual time waits for
         ch = PipeChrome("1200,1200")
         try:
-            raw, title = ch.run_page(base + page, seconds=90)
+            raw, title = ch.run_page(base + page, seconds=90 if page == "tests/embed.html" else 300)
         finally:
             ch.quit()
         if not raw:
