@@ -74,6 +74,12 @@ jobs:
           npm install --no-save --prefix "$RUNNER_TEMP/ts" typescript@5.9.3
           UMLIMATOR_TSC="$RUNNER_TEMP/ts/node_modules/.bin/tsc" node --test tests/types-entries.test.mjs
 
+      - name: No package entry grew more than 5% over its size budget (tools/size.json)
+        run: |
+          s=0; node tools/size.mjs > "$RUNNER_TEMP/size.txt" 2>&1 || s=$?
+          cat "$RUNNER_TEMP/size.txt"; { echo '```'; cat "$RUNNER_TEMP/size.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+
   # layout() in Node: the whole node --test suite but the timed tests, its files split across shards by Node's own --test-shard
   node:
     needs: gate

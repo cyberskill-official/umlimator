@@ -201,6 +201,8 @@ writeFileSync(new URL('lib/umlimator-theme.css', root), readFileSync(new URL('sr
   parts.push("registerOverlayProvider('diagnosis', diagnosisOverlayProvider);");
   parts.push(`export { ${allExports.join(', ')} };`);
   writeAndCheck('lib/umlimator-all.js', [head, ...parts].join('\n') + '\n');
+  // the same module without comments and spaces, for a page that loads everything (the docs playground); its licence header kept
+  writeAndCheck('lib/umlimator-all.min.js', head + '\n' + minifyJs(parts.join('\n')));
 }
 
 // 4. Modular Core: lib/umlimator-core.min.js
