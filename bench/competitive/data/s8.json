@@ -1,0 +1,126 @@
+{
+ "id": "s8",
+ "title": "Sample shop",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g_edge",
+   "label": "Edge",
+   "parent": null
+  },
+  {
+   "id": "g_core",
+   "label": "Core services",
+   "parent": null
+  },
+  {
+   "id": "g_data",
+   "label": "Data",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n_web",
+   "label": "Web shop",
+   "group": null
+  },
+  {
+   "id": "n_gw",
+   "label": "API gateway",
+   "group": "g_edge"
+  },
+  {
+   "id": "n_auth",
+   "label": "Sign-in",
+   "group": "g_edge"
+  },
+  {
+   "id": "n_orders",
+   "label": "Orders API",
+   "group": "g_core"
+  },
+  {
+   "id": "n_stock",
+   "label": "Stock service",
+   "group": "g_core"
+  },
+  {
+   "id": "n_cache",
+   "label": "Cache",
+   "group": "g_data"
+  },
+  {
+   "id": "n_db",
+   "label": "Orders store",
+   "group": "g_data"
+  },
+  {
+   "id": "n_mail",
+   "label": "Mail sender",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_web",
+   "to": "n_gw",
+   "label": "calls"
+  },
+  {
+   "id": "e2",
+   "from": "n_gw",
+   "to": "n_auth",
+   "label": "checks token"
+  },
+  {
+   "id": "e3",
+   "from": "n_gw",
+   "to": "n_orders",
+   "label": "routes"
+  },
+  {
+   "id": "e4",
+   "from": "n_orders",
+   "to": "n_stock",
+   "label": "reserves"
+  },
+  {
+   "id": "e5",
+   "from": "n_orders",
+   "to": "n_cache",
+   "label": "reads"
+  },
+  {
+   "id": "e6",
+   "from": "n_orders",
+   "to": "n_db",
+   "label": "writes"
+  },
+  {
+   "id": "e7",
+   "from": "n_stock",
+   "to": "n_db",
+   "label": null
+  },
+  {
+   "id": "e8",
+   "from": "n_cache",
+   "to": "n_db",
+   "label": "fills on miss"
+  },
+  {
+   "id": "e9",
+   "from": "n_orders",
+   "to": "n_mail",
+   "label": "sends receipt"
+  },
+  {
+   "id": "e10",
+   "from": "n_stock",
+   "to": "n_orders",
+   "label": "stock changed"
+  }
+ ]
+}

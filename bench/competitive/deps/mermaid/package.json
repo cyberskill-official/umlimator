@@ -1,0 +1,11 @@
+{
+  "name": "umlimator-bench-mermaid",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned install of one benchmarked tool (bench/competitive). Not part of the umlimator package.",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0",
+    "mermaid": "12.4.1",
+    "puppeteer": "25.19.0"
+  }
+}
