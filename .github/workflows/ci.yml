@@ -69,6 +69,11 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
+      - name: Each package entry's types are its run-time exports, and a sample importing every entry type-checks
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/ts" typescript@5.9.3
+          UMLIMATOR_TSC="$RUNNER_TEMP/ts/node_modules/.bin/tsc" node --test tests/types-entries.test.mjs
+
   # layout() in Node: the whole node --test suite but the timed tests, its files split across shards by Node's own --test-shard
   node:
     needs: gate

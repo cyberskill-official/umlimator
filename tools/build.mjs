@@ -1,7 +1,7 @@
 // Builds lib/ from src/: monolithic bundles (lib/umlimator.js, lib/umlimator-all.js), CSS theme (lib/umlimator-theme.css),
 // minified core (lib/umlimator-core.min.js), split subsystem chunks (layout, map, analysis, canvas, page, io, sync),
 // and modular diagram packs (lib/packs/*.js). Zero external dependencies.
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -550,4 +550,32 @@ for (const [srcName, ex] of SCOPED_PACKS) {
     `export { storyFromFlow, storyFromDiff } from '../umlimator-analysis.min.js';`,
   ].join('\n');
   writeAndCheck('lib/packs/editorial.js', src + '\n');
+}
+
+// 17. lib/types/<entry>.d.ts: the types of each package entry (package.json "exports", a "types" under lib/types/), as
+// exactly the names that entry exports at run time. A name lib/umlimator.d.ts (hand-written, the module's one description of
+// the API) declares as a value is re-exported from it with its signature; a name it does not describe (a chunk's internals,
+// a pack's constants) is declared loosely, a function as one, so TypeScript accepts exactly the imports that load. Every
+// interface and type alias of lib/umlimator.d.ts is re-exported by each entry: types have no run-time existence.
+// tests/types-entries.test.mjs compares each file with its entry's run-time exports.
+{
+  const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  const master = readFileSync(new URL('lib/umlimator.d.ts', root), 'utf8');
+  const values = new Set([...master.matchAll(/^export (?:declare )?(?:function|class|const|let|var) (\w+)/gm)].map(m => m[1]));
+  const typeNames = [...new Set([...master.matchAll(/^export (?:declare )?(?:interface|type) (\w+)/gm)].map(m => m[1]))].sort();
+  rmSync(new URL('lib/types/', root), { recursive: true, force: true });
+  for (const [entry, target] of Object.entries(pkg.exports)) {
+    if (typeof target !== 'object' || !target.types || !target.types.startsWith('./lib/types/')) continue;
+    const mod = await import(new URL(target.default, root).href);
+    const names = Object.keys(mod).sort();
+    const known = names.filter(n => values.has(n)), loose = names.filter(n => !values.has(n));
+    const lines = [
+      `// Types for ${JSON.stringify(pkg.name + entry.slice(1))} (${target.default.slice(2)}), written by tools/build.mjs from its run-time exports`,
+      '// and lib/umlimator.d.ts: edit those, not this file.',
+      `export type { ${typeNames.filter(n => !names.includes(n)).join(', ')} } from '../umlimator.js';`,
+      ...(known.length ? [`export { ${known.join(', ')} } from '../umlimator.js';`] : []),
+      ...loose.map(n => `/** Exported by this entry for the module's other bundles; not part of the documented API. */\nexport declare const ${n}: ${typeof mod[n] !== 'function' ? 'unknown' : /^class\b/.test(Function.prototype.toString.call(mod[n])) ? 'new (...args: any[]) => any' : '(...args: any[]) => any'};`),
+    ];
+    writeAndCheck(target.types.slice(2), lines.join('\n') + '\n');
+  }
 }
