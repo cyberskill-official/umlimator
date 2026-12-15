@@ -25,25 +25,46 @@ A model has cards (`nodes`), lines (`edges`), and `views`, each showing a subset
 }
 ```
 
-The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture. [The model](../maps/model.md) lists every field, and adding `"diagram": "<type>"` (for example `"ai.agent-graph"`, `"uml.class"`, `"bpmn"`, or `"chart.sankey"`) switches to any of the [187 typed diagram notations](../types/index.md).
+The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture. [The model](../maps/model.md) lists every field.
+
+This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map and `validate()` reports nothing. Each type's page has a complete example model.
 
 ## Draw it
 
 ### In a page, with a script
 
-```js
-import { render } from '@cyberskill/umlimator/all';
-import '@cyberskill/umlimator/theme.css';
+Save this as `index.html` beside `model.json` and `node_modules/`:
 
-const model = await (await fetch('model.json')).json();
-const map = render(document.getElementById('map'), model, {
-  skin: 'editorial-dark',   // optional: editorial-light, executive-slide, sketchy-handdrawn, terminal-cli, blueprint-cad
-  minimap: true,
-});
-map.speed = 1.25;           // adjust semantic flow and tour speed at runtime
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bookshop</title>
+  <link rel="stylesheet" href="node_modules/@cyberskill/umlimator/lib/umlimator-theme.css">
+</head>
+<body>
+  <!-- the map fills its container: give the container a height, or nothing shows -->
+  <div id="map" style="height: 480px"></div>
+  <script type="module">
+    import { render } from './node_modules/@cyberskill/umlimator/lib/umlimator.js';
+
+    const model = await (await fetch('model.json')).json();
+    const map = render(document.getElementById('map'), model, { minimap: true });
+    map.speed = 1.25;   // the speed of the flow along the lines and of tours
+  </script>
+</body>
+</html>
 ```
 
-For maps alone, import `{ render } from '@cyberskill/umlimator'` instead: 476 KB gzip against 1.75 MB for `/all` ([sizes per entry](./install.md#npm-modular-packages)).
+Serve the folder over HTTP, for example with `python3 -m http.server`, and open `http://localhost:8000/`. Opened as a `file://` page, the browser blocks `fetch('model.json')`.
+
+`umlimator.js` draws maps (476 KB gzip). For diagram types, import from `umlimator-all.js` instead (1.75 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
+
+```js
+import { render } from '@cyberskill/umlimator';   // or '@cyberskill/umlimator/all'
+import '@cyberskill/umlimator/theme.css';
+```
 
 ### In a page, with no script of your own
 
@@ -53,6 +74,8 @@ For maps alone, import `{ render } from '@cyberskill/umlimator'` instead: 476 KB
 
 <umlimator-map src="model.json" height="480"></umlimator-map>
 ```
+
+The element sets its own height from `height`. Serve this page over HTTP too.
 
 ### As a file, stills, PDF, or smooth video
 
@@ -77,4 +100,4 @@ The generated HTML page works offline from a single file.
 | see what a pull request changes | [GitHub Action and diff](../use/github-action.md) |
 | bring in diagrams from Mermaid, Structurizr, BPMN, DBML, Terraform or SQL | [Import and export](../use/import-export.md) |
 
-[Diagrams](../types/index.md) shows every diagram type and [the atlases](../atlas/index.md) whole businesses, in working models; [Host pages](../use/embedding.md#host-pages) shows the module in host pages.
+[Diagrams](../types/index.md) has a working model for every diagram type, [the atlases](../atlas/index.md) model whole businesses, and [Host pages](../use/embedding.md#host-pages) shows the module in host pages. To try a model without installing anything, paste it into the [playground](/examples/playground.html).

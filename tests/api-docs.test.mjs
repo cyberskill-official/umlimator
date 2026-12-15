@@ -175,6 +175,22 @@ test('every model field the map-repo skill tells the agent to set is in one of t
   assert.deepEqual([...fields].filter(f => !named(f)), [], 'fields the skill sets that neither schema.md nor lib/umlimator.d.ts names');
 });
 
+// audit 2026-12-15: the enterprise-diagramming skill's Model Best Practices told agents to set nodes[].methods[],
+// edges[].cardinality, nodes[].domain, flows and a story step's focus, none of which a model has: validate() drops them
+// silently. Every field path the section names is declared by lib/umlimator.schema.json or lib/umlimator.d.ts
+test('every model field the enterprise-diagramming skill\'s Model Best Practices names is a real field (audit 2026-12-15)', () => {
+  const skill = read(join(root, 'plugins/umlimator/skills/enterprise-diagramming/SKILL.md'));
+  const at = skill.indexOf('## Model Best Practices'), section = skill.slice(at, skill.indexOf('\n## ', at + 1));
+  assert.ok(at >= 0, 'the skill has its Model Best Practices section');
+  const schema = read(join(root, 'lib/umlimator.schema.json')), types = read(join(root, 'lib/umlimator.d.ts'));
+  const NOT_FIELDS = new Set(['split_view', 'record', 'sync', 'describe', 'validate']);   // a tool, command or function the section names; a type name (uml.Class) is skipped too
+  const fields = new Set([...section.matchAll(/`([a-z][\w]*(?:\[\])?(?:\.[\w]+(?:\[\])?)*)`/g)].filter(m => !/\.[A-Z]/.test(m[1])).flatMap(m => m[1].split(/\.|\[\]/)).filter(f => f && /^[a-z]/.test(f) && !NOT_FIELDS.has(f)));
+  for (const f of ['members', 'props', 'nodeOverrides', 'steps', 'caption']) assert.ok(fields.has(f), `the skill no longer names ${f}`);
+  const named = f => schema.includes(`"${f}"`) || new RegExp(`\\b${f}\\??:`).test(types);
+  assert.deepEqual([...fields].filter(f => !named(f)), [], 'fields the skill names that neither lib/umlimator.schema.json nor lib/umlimator.d.ts declares');
+  for (const gone of ['methods', 'cardinality', 'domain', 'flows', 'focus']) assert.ok(!fields.has(gone), `the skill names ${gone}, which no model has`);
+});
+
 test('audit 43: risks.md M11 and C10 and the diff Action guide say a map view\'s reorder reads "moves", as diff() says it', async () => {
   const { diff } = await import('../lib/umlimator.js');
   const a = { nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id.toUpperCase() })), edges: [], views: [{ id: 'v', title: 'V', nodeIds: ['a', 'b', 'c', 'd', 'e'] }] };

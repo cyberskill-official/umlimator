@@ -9,12 +9,10 @@ npm install @cyberskill/umlimator
 ```
 
 ```html [Web Component]
-<!-- Works natively in React 19+, Vue 3, Svelte 5, Astro & plain HTML -->
-<script type="module">
-  import '@cyberskill/umlimator/element';
-  import '@cyberskill/umlimator/theme.css';
-</script>
-<umlimator-map src="/model.json" height="520" minimap></umlimator-map>
+<!-- plain HTML after npm install; in a bundled app, import '@cyberskill/umlimator/element' and its theme.css instead -->
+<link rel="stylesheet" href="node_modules/@cyberskill/umlimator/lib/umlimator-theme.css">
+<script type="module" src="node_modules/@cyberskill/umlimator/lib/umlimator-element.js"></script>
+<umlimator-map src="model.json" height="520" minimap></umlimator-map>
 ```
 
 ```html [CDN]
