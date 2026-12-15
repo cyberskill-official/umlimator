@@ -2004,4 +2004,39 @@ ok("mermaid · multi-line quoted subgraph does not collide with a real node name
    and un97_n == [],
    (m97_n, un97_n))
 
+# Mermaid round trip (map): a flowchart imported as a map and written back by writeMermaidFlowchart reads as the same model:
+# nodes, lines, labels, boxes and their nesting, shapes (kept in props.mermaidShape), dotted and thick lines, the direction
+FLOWS = {
+    "shapes": "flowchart LR\n  C((Customer)) --> W[Web shop]\n  W -->|places| O(Orders)\n  O -.->|async| Q[(Warehouse)]\n  O ==>|pay| P([Payments])\n"
+              "  D{Valid?} --> S[[Sub]]\n  S --> H{{Hex}}\n  H --> T[/In/]\n  T --> U[\\Out\\]\n  U --> V(((Done)))\n  V --> X>Flag]\n",
+    "nested": "flowchart TD\n  subgraph Front[Storefront]\n    A --> B\n    subgraph Inner\n      C\n    end\n  end\n  subgraph Back\n    D[(Db)]\n  end\n"
+              "  B -- reads --> D\n  C <--> D\n  A --> Back\n",
+    "checkout": (ROOT / "tests" / "import" / "checkout.mmd").read_text(),
+}
+write_js = ("import { writeMermaidFlowchart } from " + json.dumps((ROOT / "src" / "readers" / "mermaid-flowchart.js").as_uri())
+            + "; const ms = JSON.parse(process.argv[1]); console.log(JSON.stringify(ms.map(m => writeMermaidFlowchart(m))))")
+firsts = {k: imp.read("mermaid", t, k) for k, t in FLOWS.items()}
+js = subprocess.run(["node", "--input-type=module", "-e", write_js, json.dumps([m for m, _ in firsts.values()])], capture_output=True, text=True)
+texts = json.loads(js.stdout) if js.returncode == 0 else [""] * len(FLOWS)
+for (k, (m1, un1)), text2 in zip(firsts.items(), texts):
+    m2, un2 = imp.read("mermaid", text2, k)
+    ok(f"mermaid · round trip ({k}): read(write(import)) is the imported map, nodes, lines, labels, boxes, shapes and styles",
+       m2 == m1 and "not written" not in text2, (js.stderr[-300:], text2, [x for x in un2 if x not in un1]))
+m1 = firsts["shapes"][0]
+ok("mermaid · shapes map to the nearest card (a hexagon, a database), the rest keep Mermaid's name; styles kept as async and weight 2",
+   [(n["id"], n.get("shape"), n.get("kind"), (n.get("props") or {}).get("mermaidShape")) for n in m1["nodes"]][:8]
+   == [("C", None, "frontend", "circle"), ("W", None, "frontend", None), ("O", None, "backend", "rounded"), ("Q", None, "database", "cylinder"),
+       ("P", None, "backend", "stadium"), ("D", None, "backend", "diamond"), ("S", None, "backend", "subroutine"), ("H", "hexagon", "backend", "hexagon")]
+   and [(e["id"], e.get("style"), e.get("weight")) for e in m1["edges"]][2:4] == [("O-Q", "async", None), ("O-P", None, 2)] and firsts["shapes"][1] == [],
+   (m1["nodes"], firsts["shapes"][1]))
+m1 = firsts["nested"][0]
+ok("mermaid · subgraphs are boxes, nested; the direction is kept on the view, for export",
+   m1["views"][0]["containers"] == [{"id": "Inner", "label": "Inner", "parent": "Front", "nodeIds": ["C"]}, {"id": "Front", "label": "Storefront", "nodeIds": ["A", "B"]},
+                                    {"id": "Back", "label": "Back", "nodeIds": ["D"]}]
+   and m1["views"][0]["direction"] == "down" and firsts["nested"][1] == [],
+   (m1["views"], firsts["nested"][1]))
+ok("mermaid · what the map importer does not read is listed (classDef, class, style), never dropped silently",
+   [x for _, x in imp.read("mermaid", "flowchart LR\n  A --> B\n  classDef hot fill:#f00\n  class A hot\n  style B stroke:#0f0\n  linkStyle 0 stroke:red\n", "x")[1]]
+   == ["not imported: classDef hot fill:#f00", "not imported: class A hot", "not imported: style B stroke:#0f0", "not imported: linkStyle 0 stroke:red"])
+
 sys.exit(1 if failed else 0)
