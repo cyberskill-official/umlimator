@@ -144,7 +144,7 @@ test('the atlases page lists tools/gallery.json\'s atlases in order, each framed
 function served() {
   const ci = read('.github/workflows/pages.yml'), site = ci.slice(ci.indexOf('  site:'));
   assert.match(site, /cp examples\/\*\.json examples\/\*\.html examples\/\*\.js examples\/\*\.mjs examples\/README\.md _site\/examples\//);
-  assert.match(site, /cp -r examples\/traces _site\/examples\//);
+  assert.match(site, /cp -[rR] examples\/traces _site\/examples\//);
   assert.match(site, /for m in examples\/\*\.json; do[\s\S]*render "\$m" --out "_site\/examples\/\$n\.html"[\s\S]*stills "_site\/examples\/\$n\.html" --out "_site\/examples\/stills\/\$n"[\s\S]*pdf "_site\/examples\/\$n\.html" --out "_site\/examples\/\$n\.pdf"/);
   assert.match(site, /cp examples\/types\/\*\.json _site\/examples\/types\/\n\s*for m in examples\/types\/\*\.json; do[\s\S]*render "\$m" --out "_site\/examples\/types\/\$n\.html"[\s\S]*stills "_site\/examples\/types\/\$n\.html" --out "_site\/examples\/types\/stills\/\$n"[\s\S]*pdf "_site\/examples\/types\/\$n\.html" --out "_site\/examples\/types\/\$n\.pdf"/);
   const files = new Set(readdirSync(new URL('examples/', root)).filter(f => !f.startsWith('.') && /\.(json|html|js|mjs)$/.test(f) || f === 'README.md'));
