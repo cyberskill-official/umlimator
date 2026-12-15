@@ -20,9 +20,13 @@
         ]
       },
       "edges carry stable ids: the model id, else from->to#n; a drawn line lists every model edge it stands for": {
-        "sha256": "82f6cbe428a6974b",
+        "sha256": "c5917f6b657253a5",
         "asserts": 2,
-        "helpers": []
+        "helpers": [],
+        "imports": [
+          "assert: node:assert/strict default",
+          "layout: ../lib/umlimator.js layout"
+        ]
       },
       "nothing is fetched at runtime: no web fonts, stylesheets or imports in the module or the page": {
         "sha256": "8a1b222c364d630d",

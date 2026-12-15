@@ -48,8 +48,8 @@ test('edges carry stable ids: the model id, else from->to#n; a drawn line lists 
   const m = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e1', from: 'a', to: 'b', label: 'calls' }, { from: 'a', to: 'b', label: 'reads' }, { from: 'b', to: 'a', label: 'replies' }],
     views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
   const g = layout(m, 'v');
-  assert.equal(g.edges.length, 1); // parallel and opposite edges merge into one line
-  assert.deepEqual(g.edges[0].ids, ['e1', 'a->b#1', 'b->a#0']);
+  assert.equal(g.edges.length, 2); // each edge the same way is a line of its own; the opposite one joins the line it pairs with
+  assert.deepEqual(g.edges.map(e => e.ids), [['e1'], ['a->b#1', 'b->a#0']]);
 });
 
 test("a view's repair: false turns port repair off", () => {

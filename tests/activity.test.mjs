@@ -868,6 +868,7 @@ test('tablesOf() scales near-linearly on uml.activity with partitions and flows 
   assert.ok(ratio < 8, `expected < 8x for 4x size, got ${ratio.toFixed(2)}x (${tq.toFixed(2)}ms -> ${tf.toFixed(2)}ms)`);
 });
 
+// the views name no edgeIds: no view reads that key (every line between a view's nodes is its own), and validate() now says so
 test('uml.activity validate() (actProblems()) scales near-linearly on ObjectFlow hubs and chains (audit 84 #11) (timed)', () => {
   const mkHubWarn = f => {
     const nodes = [{ id: 'hub', type: 'uml.DecisionNode' }], edges = [];
@@ -875,7 +876,7 @@ test('uml.activity validate() (actProblems()) scales near-linearly on ObjectFlow
       nodes.push({ id: `a${i}`, type: 'uml.OpaqueAction', label: `A${i}` });
       edges.push({ id: `f${i}`, type: 'uml.ObjectFlow', from: `a${i}`, to: 'hub' });
     }
-    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id), edgeIds: edges.map(x => x.id) }] };
+    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id) }] };
   };
   const mkHubClean = f => {
     const nodes = [{ id: 'obj', type: 'uml.ObjectNode', label: 'O' }, { id: 'hub', type: 'uml.ForkNode' }];
@@ -884,7 +885,7 @@ test('uml.activity validate() (actProblems()) scales near-linearly on ObjectFlow
       nodes.push({ id: `a${i}`, type: 'uml.Action', label: `A${i}` });
       edges.push({ id: `f${i}`, type: 'uml.ObjectFlow', from: 'hub', to: `a${i}` });
     }
-    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id), edgeIds: edges.map(x => x.id) }] };
+    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id) }] };
   };
   const mkMergeChain = n => {
     const nodes = [{ id: 'init', type: 'uml.InitialNode' }], edges = [];
@@ -896,7 +897,7 @@ test('uml.activity validate() (actProblems()) scales near-linearly on ObjectFlow
       if (i > 0) edges.push({ id: `e${i}`, type: 'uml.ObjectFlow', from: `m${i - 1}`, to: `m${i}` });
     }
     edges.push({ id: 'e_end', type: 'uml.ObjectFlow', from: `m${n - 1}`, to: 'obj' });
-    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id), edgeIds: edges.map(x => x.id) }] };
+    return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(x => x.id) }] };
   };
   const measure = (fn, qArg, fArg) => {
     fn(qArg); fn(fArg);
