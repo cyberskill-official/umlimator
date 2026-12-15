@@ -5,7 +5,7 @@
 **Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and, when it is installed, for `render`'s layout search and the model's own check in `render`, `check`, `stills` and `pdf` (without Node, `render` searches in Chrome and the model's own check is skipped, or fails `--strict`), and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
 
 ```bash
-git clone --depth 1 --branch v2026.12.4 https://github.com/cyberskill-official/umlimator.git
+git clone --depth 1 --branch v2026.12.5 https://github.com/cyberskill-official/umlimator.git
 ```
 
 A command that fails leaves its previous output as it was.
