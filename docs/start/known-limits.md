@@ -10,7 +10,7 @@ What umlimator does not do yet, or does with a catch. Each item says how to work
 
 How a view is drawn depends on its size. With `render()`'s default (`renderer: 'auto'`), a view under 1,200 cards (`lodThreshold`) is drawn as SVG with the full layout; from 1,200 cards a map is laid out in layers (layered-lod) and drawn by the Canvas level-of-detail renderer, with SVG for the cards near the pointer when you zoom in.
 
-Measured on 15 Dec 2026, release 2026.12.3: a generated layered map of N cards and 1.75 N lines, `render()` in headless Chrome at 1440x900 on a shared 10-core machine, so the times are indicative:
+Measured on 15 Dec 2026, release 2026.12.4: a generated layered map of N cards and 1.75 N lines, `render()` in headless Chrome at 1440x900 on a shared 10-core machine, so the times are indicative:
 
 | Cards in the view | `renderer: 'auto'` (default) |
 |---|---|

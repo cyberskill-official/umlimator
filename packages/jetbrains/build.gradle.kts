@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.umlimator"
-version = "2026.12.3"
+version = "2026.12.4"
 
 repositories {
     mavenCentral()

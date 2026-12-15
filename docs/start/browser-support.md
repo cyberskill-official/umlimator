@@ -9,7 +9,7 @@ description: Which browsers umlimator is tested in, which it should work in, and
 | Where | How | Result |
 |---|---|---|
 | Chrome / Chromium, headless | Every pull request: `python3 tests/embed.py` and the other browser suites in CI draw the examples and test events, keyboard, colours and editing | Supported |
-| WebKit (the engine of Safari) | One manual check on 15 Dec 2026, release 2026.12.3: the home page, the atlas, the playground and the BPMN example | All drew and zoomed with no console errors. Not in CI |
+| WebKit (the engine of Safari) | One manual check on 15 Dec 2026, release 2026.12.4: the home page, the atlas, the playground and the BPMN example | All drew and zoomed with no console errors. Not in CI |
 | Firefox | Not tested | Unknown |
 | Mobile browsers on real devices | Not tested; the site was checked at a 390 px wide viewport in headless Chrome | Unknown |
 
