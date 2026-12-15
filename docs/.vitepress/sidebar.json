@@ -13,6 +13,22 @@
    {
     "text": "A first diagram",
     "link": "/start/first-diagram"
+   },
+   {
+    "text": "Browser support",
+    "link": "/start/browser-support"
+   },
+   {
+    "text": "Known limits",
+    "link": "/start/known-limits"
+   },
+   {
+    "text": "Accessibility",
+    "link": "/start/accessibility"
+   },
+   {
+    "text": "Roadmap",
+    "link": "/start/roadmap"
    }
   ]
  },

@@ -33,5 +33,9 @@ A model has `nodes` (cards), `edges` (lines) and `views`. A typed diagram needs 
 
 ## Optional
 
+- [Known limits](https://umlimator.cyberskill.world/start/known-limits.html)
+- [Browser support](https://umlimator.cyberskill.world/start/browser-support.html)
+- [Accessibility](https://umlimator.cyberskill.world/start/accessibility.html)
+- [Roadmap](https://umlimator.cyberskill.world/start/roadmap.html)
 - [Changelog](https://umlimator.cyberskill.world/changelog.html)
 - [Source code](https://github.com/cyberskill-official/umlimator)
