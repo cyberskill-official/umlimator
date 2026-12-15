@@ -4749,15 +4749,15 @@ if part("mermaid export"):
         r = run("export", "m.json", "--out", "m.mmd", "--format", "mermaid")
         text = (t / "m.mmd").read_text(encoding="utf-8") if (t / "m.mmd").is_file() else ""
         ok("export --format mermaid · a map view is a flowchart: cards (the view's labels), lines with their labels, boxes nested as subgraphs",
-           r.returncode == 0 and json.loads(r.stdout).get("writer") == "map" and "flowchart LR" in text and 'web["Web shop"]' in text
-           and 'n1["Two<br>lines"]' in text and 'n2["Store"]' in text and 'web -->|"calls"| n1' in text and "n1 --> n2" in text
-           and re.search(r'subgraph back\["Back end"\]\s+subgraph data\["Data"\]\s+n2\["Store"\]\s+end\s+n1\["Two<br>lines"\]\s+end', text)
+           r.returncode == 0 and json.loads(r.stdout).get("writer") == "writeMermaidFlowchart" and "flowchart LR" in text and 'web["Web shop"]' in text
+           and 'N_end["Two<br>lines"]' in text and 'my_db["Store"]' in text and 'web -->|"calls"| N_end' in text and "N_end --> my_db" in text
+           and re.search(r'subgraph back \["Back end"\]\s+N_end\s+subgraph data \["Data"\]\s+my_db\s+end\s+end', text)
            and "off" not in text and "left out" not in text, (r.returncode, r.stderr[-300:], text))
         (t / "q.json").write_text(json.dumps({**m, "views": [{**m["views"][0], "nodeOverrides": {}}]}), encoding="utf-8")
         q = run("export", "q.json", "--out", "q.mmd", "--format", "mermaid")
         qt = (t / "q.mmd").read_text(encoding="utf-8") if (t / "q.mmd").is_file() else ""
         ok("export --format mermaid · quotes, angle brackets and # in a label are Mermaid's entity codes, never the label's end or markup",
-           q.returncode == 0 and 'web["Web #quot;shop#quot; #lt;b#gt;#35;1#lt;/b#gt;"]' in qt, qt)
+           q.returncode == 0 and 'web["Web #34;shop#34; #60;b#62;#35;1#60;/b#62;"]' in qt, qt)
         (t / "c4.mmd").write_text("before", encoding="utf-8")
         (t / "c4.json").write_text(json.dumps({"schemaVersion": 2, "title": "C4", "nodes": [{"id": "shop", "label": "Shop", "type": "c4.system"}],
                                                "edges": [], "views": [{"id": "ctx", "title": "Context", "diagram": "c4.context", "nodeIds": ["shop"]}]}), encoding="utf-8")

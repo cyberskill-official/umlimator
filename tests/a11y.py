@@ -20,12 +20,8 @@ AXE = Path(axe_path).read_text()
 FAIL_ON = ("serious", "critical")
 
 # Known violations, each a page and the rule ids it may break there, with why: "sample #skin=editorial-dark": {"color-contrast"}.
-# Remove an entry once it is fixed (the run says when one no longer fires). The docs landing page's code samples
-# (.um-surface-card > pre) scroll sideways but take no keyboard focus, so a keyboard user cannot scroll them (found by
-# this job's first run, 2026-12-15): a fix in docs/, which the site owns.
-ALLOWED = {
-    "docs landing": {"scrollable-region-focusable"},
-}
+# Remove an entry once it is fixed (the run says when one no longer fires).
+ALLOWED = {}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

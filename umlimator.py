@@ -2656,68 +2656,6 @@ MERMAID_WRITERS = {
     "flowchart": "writeMermaidFlowchart",
 }
 
-MERMAID_WORDS = {"end", "graph", "flowchart", "subgraph", "direction", "style", "class", "classdef", "click", "linkstyle", "default"}
-
-
-def mermaid_map(m, v):
-    """A map view as a Mermaid flowchart (the module's writeMermaidFlowchart writes typed flowcharts only): its cards with their
-    labels (the view's overrides first), its lines with theirs (the view's own `edges`, else every model line between its
-    cards and boxes, as the page draws them), and its boxes (`containers`) as subgraphs, nested by `parent`. A card in more
-    than one box sits in the deepest. Each id Mermaid cannot take as written (a keyword, a space) is written n1, n2 ..."""
-    d = lambda x: x if isinstance(x, dict) else {}
-    lst = lambda x: x if isinstance(x, list) else []
-    cards = {n["id"]: n for n in [*lst(m.get("nodes")), *lst(v.get("nodes"))] if isinstance(n, dict) and isinstance(n.get("id"), str)}
-    shown = [i for i in dict.fromkeys(x for x in lst(v.get("nodeIds")) if isinstance(x, str)) if i in cards]
-    boxes = {c["id"]: c for c in lst(v.get("containers")) if isinstance(c, dict) and isinstance(c.get("id"), str)}
-    names, made = {}, itertools.count(1)
-    taken = set(cards) | set(boxes)
-    def name(i):
-        if i not in names:
-            names[i] = i if re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", i) and i.lower() not in MERMAID_WORDS else next(
-                n for n in (f"n{k}" for k in made) if n not in taken)
-            taken.add(names[i])
-        return names[i]
-    for i in [*shown, *boxes]:  # named in the view's order, whatever order they are written in
-        name(i)
-    def text(x):  # Mermaid's entity codes for what would end or mark up a quoted label
-        x = str(x).replace("#", "#35;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
-        return re.sub(r"\s*\n\s*", "<br>", x.strip())
-    def depth(b, seen=()):
-        p = d(boxes.get(b)).get("parent")
-        return 1 + depth(p, (*seen, b)) if p in boxes and p not in seen else 0
-    home = {}
-    for b in sorted(boxes, key=depth):  # deepest last, so it wins
-        for i in lst(boxes[b].get("nodeIds")):
-            if i in shown:
-                home[i] = b
-    def card(i):
-        n = {**cards[i], **d(d(v.get("nodeOverrides")).get(i))}
-        return f'{name(i)}["{text(n.get("label") or i)}"]'
-    out = [f"%% {text(m['title'])} - view {text(v['id'])}" if m.get("title") else f"%% view {text(v['id'])}", "flowchart LR"]
-    done = set()
-    def box(b, pad):  # once each: a box in a ring of parents (validate()'s error) is written at the top
-        done.add(b)
-        out.append(f'{pad}subgraph {name(b)}["{text(boxes[b].get("label") or boxes[b].get("title") or b)}"]')
-        for k in boxes:
-            if boxes[k].get("parent") == b and k not in done:
-                box(k, pad + "  ")
-        out.extend(f"{pad}  {card(i)}" for i in shown if home.get(i) == b)
-        out.append(f"{pad}end")
-    out.extend(f"  {card(i)}" for i in shown if i not in home)
-    for b in [*(b for b in boxes if boxes[b].get("parent") not in boxes), *boxes]:
-        if b not in done:
-            box(b, "  ")
-    ends = set(shown) | set(boxes)
-    lines = lst(v["edges"]) if isinstance(v.get("edges"), list) else [e for e in lst(m.get("edges")) if d(e).get("from") in ends and d(e).get("to") in ends]
-    by_id = {e["id"]: e for e in lst(m.get("edges")) if isinstance(e, dict) and isinstance(e.get("id"), str)}
-    for e in lines:
-        e = by_id.get(e) if isinstance(e, str) else e
-        if isinstance(e, dict) and e.get("from") in ends and e.get("to") in ends:
-            lbl = f'|"{text(e["label"])}"|' if e.get("label") not in (None, "") else ""
-            out.append(f"  {name(e['from'])} -->{lbl} {name(e['to'])}")
-    return "\n".join(out) + "\n"
-
-
 BIDIR_WRITERS = {
     "drawio": "writeDrawio",
     "excalidraw": "writeExcalidraw",
@@ -2766,11 +2704,8 @@ def cmd_export(a):
 
     if fmt == "mermaid":
         diag = target_v.get("diagram") if (target_v and is_v23) else "map"
-        if diag in (None, "map") and target_v:  # a map view: the CLI's own flowchart of it, as the module writes typed views only
-            fn, out_text = "map", mermaid_map(m, target_v)
-        else:
-            fn = MERMAID_WRITERS.get(diag, "writeMermaidFlowchart")
-            out_text = js(fn, m, vid) if vid is not None else js(fn, m)
+        fn = MERMAID_WRITERS.get(diag, "writeMermaidFlowchart")  # a map view too: writeMermaidFlowchart writes maps
+        out_text = js(fn, m, vid) if vid is not None else js(fn, m)
         if not any(x.strip() and not x.strip().startswith("%%") and not x.strip().startswith(("---", "title:")) for x in str(out_text).splitlines()):
             said = "; ".join(x.strip()[2:].strip() for x in str(out_text).splitlines() if x.strip().startswith("%%"))
             sys.exit(f"export: nothing to write to {a.out} as Mermaid" + (f" ({said})" if said else "") + (f"; {a.out} is as it was" if Path(a.out).exists() else ""))

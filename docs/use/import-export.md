@@ -69,11 +69,12 @@ python3 umlimator.py export map.json --format mermaid --view overview --out map.
 
 `export` writes BPMN XML, Mermaid (via `export --format mermaid`), Draw.io (`.drawio` XML), Excalidraw (`.excalidraw` JSON), PlantUML, ArchiMate Open Exchange XML, OMG XMI 2.5, and SQL DDL across 6 dialects (`postgres`, `mysql`, `sqlserver`, `oracle`, `snowflake`, `bigquery`). All 7 public Mermaid writers (`writeMermaidClass`, `writeMermaidSequence`, `writeMermaidState`, `writeMermaidRequirement`, `writeMermaidEr`, `writeMermaidFlowchart`, `writeMermaidMindmap`) and bidirectional readers/writers are exported publicly on `@cyberskill/umlimator/all` and `@cyberskill/umlimator/io`.
 
-A map view exported to Mermaid is a `flowchart LR` the CLI writes itself: each card of the view with its label (the view's
-`nodeOverrides` first), each line the view draws with its label, and its boxes (`containers`) as subgraphs, nested by
-`parent`. A card in two boxes sits in the deeper one, and an id Mermaid cannot take as written (a keyword such as `end`,
-a space) is written `n1`, `n2` ... A typed view no Mermaid writer takes (a C4 view, say) is an error that says why, and
-the file is left as it was: `export` never writes a file that holds only comments.
+A map view exported to Mermaid is a flowchart that `writeMermaidFlowchart` writes: each card of the view with its label
+(the view's `nodeOverrides` first) and shape, each line the view draws with its label, and its boxes (`containers`) as
+subgraphs, nested by `parent`. A card in two boxes sits in the deeper one, and an id Mermaid cannot take as written (a
+keyword such as `end`, a space) is written as a name made of it (`N_end`, `my_db`) with a `%% id:` line that keeps the
+id. A typed view no Mermaid writer takes (a C4 view, say) is an error that says why, and the file is left as it was:
+`export` never writes a file that holds only comments.
 
 For pin-preserving continuous synchronization (`syncModel()`), `umlimator.py sync` extracts models from Terraform/OpenTofu, Helm/Kustomize, OpenAPI 3.1, AsyncAPI 3.0, GraphQL SDL, Protobuf/gRPC, and SQL introspection/DDL while preserving 100% of manual `pins`, `nodeOverrides`, `stories`, `lenses`, and `rules`.
 
