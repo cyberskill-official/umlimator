@@ -2775,13 +2775,16 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       const r = { x: s.box.x + 1, y: s.box.y + 1, w: s.box.w - 2, h: s.box.h - 2 }; return edges.some(o => o !== e && o.pts && segsOf(o.pts).some(([a, b]) => segHitsRect(a, b, r))) ? 1 : 0; }
     return 1; };
   const heads = P => dg.typed && families.some(f => segsOf(P).some(([a, b]) => segHitsRect(a, b, headRect(f))));
-  const lastR = dg.quick || (largeGraph && free.length > 260) ? [] : free.filter(e => e.how === 'fallback' || (e.how === 'channel' && (dg.typed || nodes.length < 28 || nodes.length > 42)));
+  // (a view of more than 260 lines routes again only a line left with the plain elbow that runs through a card: the benchmark's
+  // 1,000 cards drew one of their 1,700 lines through six)
+  const lastR = dg.quick ? [] : largeGraph && free.length > 260 ? free.filter(e => e.how === 'fallback' && through(e.pts, e))
+    : free.filter(e => e.how === 'fallback' || (e.how === 'channel' && (dg.typed || nodes.length < 28 || nodes.length > 42)));
   // a line the search brought in from the side rather than head on (audit 60's rule) is routed head on too, and that way kept when
   // it has fewer issues: the rule weighs what the grid knows, and a way in from the side can cross more of the lines into that
   // side (bookshop-c4's containers in Linux CI's fonts: the worker's line to the database came in from above, over the API's two)
   // or, no more issues, fewer of them a shared line (audit 62: laid out down, a GCP service's line into one that two lines from
   // another reach, in from the side, ran down the stub track of one of those; head on it crosses it once)
-  lastR.forEach(e => { ripUp(e); sidedIn = false; e.pts = wide(e, 2) || (dg.typed && through(e.pts, e) && (gridRoute(e, 3, 0) || (hasEnclose && enclFamsOf(e).length ? gridRoute(e, 3, 0, undefined, false, true) : null))) || e.pts; const sided = sidedIn; e.lbl = null; routed.push(e); placeLabel(e);
+  lastR.forEach(e => { ripUp(e); sidedIn = false; e.pts = wide(e, 2) || ((dg.typed || largeGraph) && through(e.pts, e) && ((largeGraph && gridRoute(e, 2, 0)) || gridRoute(e, 3, 0) || (hasEnclose && enclFamsOf(e).length ? gridRoute(e, 3, 0, undefined, false, true) : null))) || e.pts; const sided = sidedIn; e.lbl = null; routed.push(e); placeLabel(e);
     if (!sided || !dg.typed) return;
     const k0 = issuesOf(e), was = e.pts; ripUp(e); headOn = true; const P = wide(e, 2); headOn = false;
     if (P) { e.pts = P; e.lbl = null; routed.push(e); placeLabel(e); const k1 = issuesOf(e); if (k1[1] < k0[1] || (k1[0] < k0[0] && k1[1] <= k0[1] && k1[2] <= k0[2])) return; ripUp(e); }
