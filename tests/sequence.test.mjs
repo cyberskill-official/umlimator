@@ -776,7 +776,7 @@ test('audit 82 [10]: sequence validate(), layout(), and describe() handle deeply
   const ops = Array.from({ length: 200 }, (_, i) => `p${i}`);
   const parEdges = ops.map((op, i) => ({ ...M(`e${i}`, 'A', 'B', 'async', { parent: op }), ...(i === 0 ? { change: 'removed' } : {}) }));
   const parM = seq(parEdges, [FR('par1', 'par', null, ...ops)]);
-  assert.deepEqual(validate(parM), [
+  assert.deepEqual(validate(parM).map(({ code, fix, ...p }) => p), [ // less validate()'s code and fix (tests/validate-codes.test.mjs)
     { level: 'warning', rule: 'empty', path: 'views[0].fragments[0].members[0]', ids: ['p0', 'par1'], message: 'empty: operand p0 of par1 holds nothing' },
   ]);
   const parOpGone = structuredClone(parM);

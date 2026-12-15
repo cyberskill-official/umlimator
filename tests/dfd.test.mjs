@@ -883,7 +883,7 @@ test('audit 96 [13]: dfdProblems() skips dfd-notation on removed DFD views and u
   assert.deepEqual(validateAll(diffAll(dfd0, dfd1).model), []);
 
   const v1Dfd0 = { ...dfd0, schemaVersion: 1 };
-  assert.deepEqual(validate(v1Dfd0), []);
+  assert.deepEqual(validate(v1Dfd0).map(p => [p.level, p.code]), [['warning', 'diagram-needs-schema-version']]); // its dfd view is drawn as a map, and said
   assert.deepEqual(validate(diff(v1Dfd0, dfd1).model), []);
 
   // 2. Deleted DFD view listing a model bare-type edge between two external entities (kept on a map view in m1)

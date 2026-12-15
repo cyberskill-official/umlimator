@@ -43,7 +43,7 @@ test("TYPED.across's problem said once with a type's alike", async () => {
   const theirs = validate(m).filter(p => !String(p.path).startsWith('views'));
   assert.ok(theirs.length, 'the class type has a problem to repeat');
   let ran = 0; const before = validate(m), done = fill('across', () => { ran++; return [...theirs.map(p => ({ ...p })), { level: 'warning', path: 'nodes[0]', message: 'its own' }]; });
-  try { assert.deepEqual(validate(m), [...before, { level: 'warning', path: 'nodes[0]', message: 'its own' }], 'nothing new but its own: the rest are a type\'s, said once'); assert.equal(ran, 1); }
+  try { assert.deepEqual(validate(m), [...before, { level: 'warning', path: 'nodes[0]', message: 'its own', code: 'unclassified', ids: ['a'], fix: 'Read the message: it says what is wrong and how it is drawn meanwhile.' }], 'nothing new but its own: the rest are a type\'s, said once'); assert.equal(ran, 1); }
   finally { done(); }
 });
 

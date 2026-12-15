@@ -1165,7 +1165,7 @@ test('audit 96 [13]: erProblems() skips pk-exists on untyped cards removed from 
 
   const v1Er0 = { schemaVersion: 1, nodes: [{ id: 'c1', label: 'MapCard' }], edges: [], views: [{ id: 'vm', title: 'Map', nodeIds: ['c1'] }, { id: 'ver', title: 'ER', diagram: 'er', notation: 'bogus', nodeIds: ['c1'] }] };
   const v2Er1 = { schemaVersion: 2, nodes: [{ id: 'c1', label: 'MapCard' }], edges: [], views: [{ id: 'vm', title: 'Map', nodeIds: ['c1'] }] };
-  assert.deepEqual(validate(v1Er0), []);
+  assert.deepEqual(validate(v1Er0).map(p => [p.level, p.code]), [['warning', 'diagram-needs-schema-version']]); // its er view is drawn as a map, and said
   assert.deepEqual(validate(v2Er1), []);
   assert.deepEqual(validate(diff(v1Er0, v2Er1).model), []);
 

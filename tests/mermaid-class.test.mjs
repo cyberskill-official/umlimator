@@ -949,7 +949,8 @@ test('an end\'s multiplicity written with spaces (0 .. 1) is written without the
     const m = { nodes: [{ id: 'A', type: 'uml.Class', label: 'A' }, { id: 'B', type: 'uml.Class', label: 'B' }],
       edges: [{ id: 'A-B', type: 'uml.Association', from: 'A', to: 'B', props: { ends: { to: end } } }],
       views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['A', 'B'] }] };
-    assert.deepEqual(validate(m), [], JSON.stringify(end));
+    // no schemaVersion: the view is drawn as a map, which validate() says, and nothing else
+    assert.deepEqual(validate(m).map(p => p.code), ['diagram-needs-schema-version'], JSON.stringify(end));
     const text = write(m, 'v'), back = read(text).model.edges[0];
     assert.deepEqual(back.props?.ends?.to ?? {}, got, `${JSON.stringify(end)}\n${text}`);
     assert.deepEqual([...text.matchAll(/%% not written: A-B: (multiplicity .*? end)/g)].map(x => x[1]), said, text);
