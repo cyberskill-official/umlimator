@@ -46,7 +46,7 @@ part = shards.Parts(__file__, {
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
-    "same bytes": 4, "model warnings": 10})
+    "same bytes": 4, "model warnings": 10, "mermaid export": 2})
 
 
 def ok(name, cond, info=""):
@@ -4731,6 +4731,40 @@ if part("model warnings"):
         ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
            st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, a)" in st.stderr
            and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
+
+if part("mermaid export"):
+    # a map view exported to Mermaid is a flowchart of its cards, lines and boxes (it was one comment, "not written", exit 0);
+    # an export that has nothing to write fails and leaves the file as it was
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        m = {"title": "Shop", "nodes": [{"id": "web", "label": 'Web "shop" <b>#1</b>'}, {"id": "end", "label": "Two\nlines"},
+                                        {"id": "my db", "label": "Store"}, {"id": "off", "label": "Not in the view"}],
+             "edges": [{"id": "e1", "from": "web", "to": "end", "label": "calls"}, {"id": "e2", "from": "end", "to": "my db"},
+                       {"id": "e3", "from": "web", "to": "off", "label": "left out"}],
+             "views": [{"id": "main", "title": "Main", "nodeIds": ["web", "end", "my db"], "nodeOverrides": {"web": {"label": "Web shop"}},
+                        "containers": [{"id": "back", "label": "Back end", "nodeIds": ["end", "my db"]},
+                                       {"id": "data", "label": "Data", "nodeIds": ["my db"], "parent": "back"}]}]}
+        (t / "m.json").write_text(json.dumps(m), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        r = run("export", "m.json", "--out", "m.mmd", "--format", "mermaid")
+        text = (t / "m.mmd").read_text(encoding="utf-8") if (t / "m.mmd").is_file() else ""
+        ok("export --format mermaid · a map view is a flowchart: cards (the view's labels), lines with their labels, boxes nested as subgraphs",
+           r.returncode == 0 and json.loads(r.stdout).get("writer") == "map" and "flowchart LR" in text and 'web["Web shop"]' in text
+           and 'n1["Two<br>lines"]' in text and 'n2["Store"]' in text and 'web -->|"calls"| n1' in text and "n1 --> n2" in text
+           and re.search(r'subgraph back\["Back end"\]\s+subgraph data\["Data"\]\s+n2\["Store"\]\s+end\s+n1\["Two<br>lines"\]\s+end', text)
+           and "off" not in text and "left out" not in text, (r.returncode, r.stderr[-300:], text))
+        (t / "q.json").write_text(json.dumps({**m, "views": [{**m["views"][0], "nodeOverrides": {}}]}), encoding="utf-8")
+        q = run("export", "q.json", "--out", "q.mmd", "--format", "mermaid")
+        qt = (t / "q.mmd").read_text(encoding="utf-8") if (t / "q.mmd").is_file() else ""
+        ok("export --format mermaid · quotes, angle brackets and # in a label are Mermaid's entity codes, never the label's end or markup",
+           q.returncode == 0 and 'web["Web #quot;shop#quot; #lt;b#gt;#35;1#lt;/b#gt;"]' in qt, qt)
+        (t / "c4.mmd").write_text("before", encoding="utf-8")
+        (t / "c4.json").write_text(json.dumps({"schemaVersion": 2, "title": "C4", "nodes": [{"id": "shop", "label": "Shop", "type": "c4.system"}],
+                                               "edges": [], "views": [{"id": "ctx", "title": "Context", "diagram": "c4.context", "nodeIds": ["shop"]}]}), encoding="utf-8")
+        c = run("export", "c4.json", "--out", "c4.mmd", "--format", "mermaid")
+        ok("export --format mermaid · a view no Mermaid writer takes fails with why, and the file is as it was",
+           c.returncode == 1 and "nothing to write" in c.stderr and "c4.context" in c.stderr and (t / "c4.mmd").read_text(encoding="utf-8") == "before",
+           (c.returncode, c.stderr[-300:]))
 
 part.done()
 sys.exit(1 if failed else 0)
