@@ -153,7 +153,7 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
   // each listed element once; a typed view's only those its type draws, as a box, a frame or a band (a mindmap draws no class: audit 29)
   const rawObj = arrOf(v.edges).filter(x => x && typeof x === 'object'), mine = new Set(rawObj);
   const cards = v => [...new Set(arrOf(v.nodeIds).filter(i => N[i] && (!typed || at[i] || framed.has(i))))], boxes = v => handBoxes(v).filter(c => c && c.id);
-  const ids = cards(v), es = viewEdges(v).filter(e => (typed ? wk.has(e._id) || at[e._id] : e.from !== e.to)), seq = v.render === 'sequence'; // a typed view's: those its type draws, a self-line too (a communication message is drawn as a row); a map draws no self-loop
+  const ids = cards(v), es = viewEdges(v).filter(e => (typed ? wk.has(e._id) || at[e._id] : true)), seq = v.render === 'sequence'; // a typed view's: those its type draws, a self-line too (a communication message is drawn as a row); a map's every line, a loop too
   if (typed) { const have = new Set(es.map(e => e._id)); // and a line its type draws to an end's owner (a member's, a port's), between the owners, including inline view.edges
     const M = new Map(arrOf(D.edges).filter(Boolean).map(x => [x._id, x]));
     rawObj.forEach(x => { if (x._id != null) M.set(x._id, x); });

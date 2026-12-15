@@ -1,9 +1,9 @@
 {
- "commit": "47ed2653",
+ "commit": "a6ea5d3",
  "corpus": "edits",
  "total": {
   "views": 236,
-  "score": 316612.92
+  "score": 317116
  },
  "views": {
   "edits/a8/dsl-context/1-add-card": {
@@ -1534,7 +1534,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 487.35
+   "score": 591.92
   },
   "edits/i59/ride-end/4-add-line": {
    "hard": 0,
@@ -1634,7 +1634,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 239.3
+   "score": 281.13
   },
   "edits/i59/api/5-add-line": {
    "hard": 0,
@@ -1674,7 +1674,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 278.66
+   "score": 321.4
   },
   "edits/i59/checkout/4-move-into-box": {
    "hard": 3,
@@ -1774,7 +1774,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 303.74
+   "score": 372.73
   },
   "edits/i59/help/1-add-card": {
    "hard": 0,
@@ -2310,11 +2310,11 @@
    "hard": 0,
    "cross": 0,
    "through": null,
-   "labels": 1,
+   "labels": 2,
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 372.92
+   "score": 519.32
   },
   "edits/u21/warehouse/4-add-line": {
    "hard": 0,
@@ -2354,7 +2354,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 111.55
+   "score": 210.1
   },
   "edits/u21/catalog/4-add-line": {
    "hard": 0,

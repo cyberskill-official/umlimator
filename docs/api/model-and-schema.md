@@ -260,8 +260,9 @@ type Ref =
 ```
 
 What a click, a selection or a result is about, named only by ids from the model, so a host can map it back to its
-own data. A drawn line can stand for several model edges (A→B and B→A, parallel edges), so an edge Ref lists `ids`, in
-model order. Events, [`select()`](./render.md#select), [`highlight()`](./render.md#highlight), [`paths()`](./apply-and-commands.md#paths)
+own data. A drawn line can stand for two model edges (A→B and B→A, drawn as one two-way line unless the view sets
+`keepPairs`), so an edge Ref lists `ids`, in model order. Parallel edges (two edges A→B) are drawn as lines of their own,
+each with its own label, and a line from a card to itself as a small loop round the card's top right corner. Events, [`select()`](./render.md#select), [`highlight()`](./render.md#highlight), [`paths()`](./apply-and-commands.md#paths)
 and [`reach()`](./apply-and-commands.md#reach) all use Refs.
 
 ```js

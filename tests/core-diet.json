@@ -27,11 +27,11 @@
    "edited validate": "120c89b39ffa15db"
   },
   "04-composite-structure.json": {
-   "layout internals": "597c77c174c4483a",
+   "layout internals": "6db56bba1b527061",
    "describe internals": "73562a4cba22a31d",
    "validate": "ef0d9527a1cff1d1",
    "edit": "c16d3e9388ab2639",
-   "edited layout internals": "cec4e48ef45cca04",
+   "edited layout internals": "d9d28491b4544b03",
    "edited validate": "ef0d9527a1cff1d1"
   },
   "05-component.json": {
@@ -77,27 +77,27 @@
    "edited validate": "f39e7fc55d1bfb14"
   },
   "10-state-machine.json": {
-   "layout order-life": "532561673f5e9b97",
+   "layout order-life": "c4a4f70d61c1cd2f",
    "describe order-life": "7d01fd526a5c0028",
    "validate": "b40ef156fb4f53d9",
    "edit": "ed2e6f42c4f61c81",
-   "edited layout order-life": "f41e1949cb85ceed",
+   "edited layout order-life": "ee76dafb8d5686b0",
    "edited validate": "b40ef156fb4f53d9"
   },
   "11-sequence.json": {
-   "layout checkout-sequence": "2ec8fb34facd6168",
+   "layout checkout-sequence": "6f26421524d6f755",
    "describe checkout-sequence": "50e5368f367f6f2c",
    "validate": "341df7b05404ef6b",
    "edit": "5f5e632c6f37b73b",
-   "edited layout checkout-sequence": "0ce245e19ec13f8c",
+   "edited layout checkout-sequence": "361a17e922c502db",
    "edited validate": "341df7b05404ef6b"
   },
   "12-communication.json": {
-   "layout checkout-communication": "abf134900f29ff87",
+   "layout checkout-communication": "318345b84cfd75d9",
    "describe checkout-communication": "58cfaf8289517fad",
    "validate": "5fafafbd2641045a",
    "edit": "0026f41b3b5671d7",
-   "edited layout checkout-communication": "160e8fcdc6ec9bb7",
+   "edited layout checkout-communication": "71e753fc6a53140d",
    "edited validate": "5fafafbd2641045a"
   },
   "13-interaction-overview.json": {
@@ -165,11 +165,11 @@
    "edited validate": "309c92e80082904a"
   },
   "20-entity-relationship.json": {
-   "layout er-schema": "8060fd7260168ef2",
+   "layout er-schema": "782c76fd74434eb5",
    "describe er-schema": "4afe147d0a8f7446",
    "validate": "81188d47e20523d9",
    "edit": "ecf57a3e7f2a7491",
-   "edited layout er-schema": "789ec3e7fada86d8",
+   "edited layout er-schema": "b7f439e857da1cdf",
    "edited validate": "81188d47e20523d9"
   },
   "21-flowchart.json": {

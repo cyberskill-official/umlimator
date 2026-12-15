@@ -1496,7 +1496,9 @@ test('audit 51: a two-way or parallel line that stands for a removed or added ed
   for (const id of ['ab', 'ba']) for (const t of said([m, without(m, id)])) assert.match(t, /, removed$/, `${id} removed: ${t}`);
   for (const t of said([without(m, 'ba'), m])) assert.match(t, /, new$/, 'a reply added');
   const p = { ...m, edges: [{ id: 'x1', from: 'a', to: 'b', label: 'reads' }, { id: 'x2', from: 'a', to: 'b', label: 'writes' }] };
-  for (const t of said([p, without(p, 'x2')])) assert.match(t, /reads \+1, removed$/, 'a parallel line removed');
+  // a parallel line is a line of its own: the one removed says so in its title and key, the other says nothing
+  const lines = x => { const s = svgOf(layout(diff(...x).model, 'v')); return [[...s.matchAll(/<title>(A → B[^<\n]*)/g)].map(r => r[1]), [...s.matchAll(/line-key[^>]*aria-label="([^"]*)"/g)].map(r => r[1])]; };
+  assert.deepEqual(lines([p, without(p, 'x2')]), [['A → B: reads', 'A → B: writes, removed'], ['Line from A to B: reads', 'Line from A to B: writes, removed']], 'a parallel line removed');
   assert.doesNotMatch(said([m, m])[0], /, (removed|new)/, 'no change: no word');
 });
 

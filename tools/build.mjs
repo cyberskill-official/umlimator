@@ -289,7 +289,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
 {
   const layoutExports = [
     'MAX_EXPANSIONS', 'CARD_MAX', 'CHG', 'chgW', 'NW', 'padRun', 'OWN_ROUTE', 'LABEL_TRIES', 'LABEL_CAP',
-    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'labelW', 'pillW', 'stepW', 'stepOrder', 'hit',
+    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'labelW', 'pillW', 'selfLoops', 'stepW', 'stepOrder', 'hit',
     'mainFlow', 'untangle', 'pullSources', 'rowsFor', 'layoutGraph', 'settlePins', 'pinCells', 'unpile', 'snapGeoToGrid',
     'LN', 'laneOrder', 'laneRows', 'laneBands', 'TREE', 'layoutTree', 'TA', 'layoutTimeAxis', 'TR', 'layoutTimeRuler',
   ];
@@ -444,7 +444,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
 const PACK_CORE_BIND = `import { _um } from '../umlimator-core.min.js';
 import { _layout } from '../umlimator-layout.min.js';
 const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, layoutAsync } = _um;
-const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
+const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
 
 {
   const typedExports = [

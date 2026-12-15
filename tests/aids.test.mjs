@@ -48,12 +48,13 @@ test('a step may be short text: drawn as written, a circle for one character and
   assert.match(describe(m, 'v'), /\nA calls B \("asks", step 2a\)\.\n/);
 });
 
-test('lines drawn as one show the first one\'s step, and their title lists each; keepPairs numbers each line', () => {
-  const m = { nodes: cards(['a', 'b']), edges: [{ id: 'x', from: 'a', to: 'b', label: 'asks', step: 1 }, { id: 'y', from: 'a', to: 'b', label: 'pays', step: 4 }],
+test('lines drawn as one (a line and its pair the other way) show the first one\'s step, and their title lists each; a parallel line, and keepPairs, number each line', () => {
+  const m = { nodes: cards(['a', 'b']), edges: [{ id: 'x', from: 'a', to: 'b', label: 'asks', step: 1 }, { id: 'y', from: 'b', to: 'a', label: 'pays', step: 4 }, { id: 'z', from: 'a', to: 'b', label: 'files', step: 5 }],
     views: [{ id: 'v', nodeIds: ['a', 'b'] }, { id: 'k', nodeIds: ['a', 'b'], keepPairs: true }] };
-  const [one] = layout(m, 'v').edges;
-  assert.deepEqual([one.step, one.when], [1, '1. asks\n4. pays']);
-  assert.deepEqual(layout(m, 'k').edges.map(e => e.lbl.step), [1, 4]);
+  const [one, own] = layout(m, 'v').edges;
+  assert.deepEqual([one.step, one.when, one.ids], [1, '1. asks\n4. pays', ['x', 'y']]);
+  assert.deepEqual([own.ids, own.lbl.step], [['z'], 5]);
+  assert.deepEqual(layout(m, 'k').edges.map(e => e.lbl.step), [1, 4, 5]);
 });
 
 test('a numbered line with no label gets room for its mark between neighbouring columns, as a labelled line does', () => {

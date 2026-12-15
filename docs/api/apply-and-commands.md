@@ -164,7 +164,8 @@ function validate(model: MapModel): Problem[];
 
 The model's own problems, before anything is drawn. Errors draw as holes or not at all: ids that are missing, repeated
 or name nothing, a box inside itself, a schema version newer than this release reads. Warnings draw other than they
-say: an unknown kind, weight or side, a view a card opens that is not loaded yet, a line from a card to itself. With
+say: an unknown kind, weight or side, a view a card opens that is not loaded yet. A line from a card to itself is drawn
+as a small loop round the card's top right corner, with its label. With
 `umlimator/all`, each diagram type's own rules are checked too. An empty list means the model is sound.
 
 ```js

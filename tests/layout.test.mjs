@@ -1613,3 +1613,47 @@ test('audit 98 [3]: fit(), author tags, and avatar initials keep ZWJ emoji, keyc
   assert.ok(inis.includes('👨‍👩‍👧‍👦T'), `avatar initials keep ZWJ cluster: ${inis}`);
   assert.ok(textW(auGeo.byId.a.tag.text, 10) >= 0);
 });
+
+// a map draws a line from a card to itself as a loop, and parallel edges each as a line with its own label (the
+// benchmark's e_cycles drew 16 of its 20 edges: two loops dropped, two parallel edges merged into one line "first +1")
+const LOOPED = {
+  nodes: ['form', 'check', 'queue', 'timer', 'sign', 'arch'].map(id => ({ id, label: id[0].toUpperCase() + id.slice(1) })),
+  edges: [{ id: 'e1', from: 'form', to: 'check', label: 'submits' }, { id: 'e2', from: 'check', to: 'queue', label: 'accepts' },
+    { id: 'e3', from: 'check', to: 'form', label: 'rejects' }, { id: 'e4', from: 'queue', to: 'timer', label: 'defers' },
+    { id: 'e5', from: 'timer', to: 'timer', label: 'waits' }, { id: 'e6', from: 'queue', to: 'queue', label: 'escalates' },
+    { id: 'e7', from: 'queue', to: 'sign', label: 'approves' }, { id: 'e8', from: 'sign', to: 'arch', label: 'files copy' },
+    { id: 'e9', from: 'sign', to: 'arch', label: 'files receipt' }],
+  views: [{ id: 'v', nodeIds: ['form', 'check', 'queue', 'timer', 'sign', 'arch'], containers: [{ id: 'g', label: 'Intake', nodeIds: ['form', 'check', 'queue'] }] }],
+};
+test('a map draws a line from a card to itself as a loop on its top right corner, with its label, clear of every card and label', () => {
+  const g = layout(LOOPED, 'v'), boxOf = b => ({ x: b.x, y: b.y, w: b.w, h: b.h });
+  assert.deepEqual(check(LOOPED, 'v').filter(p => !/ cross$/.test(p.message)).map(p => p.message), []);
+  const loops = g.edges.filter(e => e.from === e.to);
+  assert.deepEqual(loops.map(e => e.ids), [['e5'], ['e6']]);
+  loops.forEach(e => { const n = g.byId[e.from];
+    assert.equal(e.pts.length, 5);
+    assert.deepEqual([e.pts[0][0], e.pts[4][1]], [n.x + n.w, n.y], 'out of its right side, back into its top');
+    assert.equal(e.lbl && e.lbl.text, e.label, 'its own label drawn');
+    g.nodes.forEach(m => assert.ok(!hitBox(e.lbl, boxOf(m)), `the label of ${e.ids} is on ${m.id}`));
+    g.edges.filter(o => o !== e && o.lbl).forEach(o => assert.ok(!hitBox(e.lbl, o.lbl), `the labels of ${e.ids} and ${o.ids} meet`)); });
+  // the box that holds the queue holds its loop and the loop's label too
+  const box = g.families.find(f => f.id === 'g'), q = loops.find(e => e.from === 'queue');
+  q.pts.forEach(([x, y]) => assert.ok(x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h, 'the loop inside its card\'s box'));
+  // the page draws it: a line and a label, as every other line
+  const c = mapContext(LOOPED); c.planOf('v'); const { markup } = c.buildView('v');
+  assert.match(markup, /<g class="edge-g[^"]*" data-from="timer" data-to="timer"/);
+  assert.match(markup, /class="e-label"[^>]*data-o="timer>timer">waits</);
+  // and validate() no longer says it is not drawn; a line from a box to itself still is not, and says so
+  assert.deepEqual(validate(LOOPED).filter(p => /itself/.test(p.message)), []);
+  assert.deepEqual(validate({ ...LOOPED, edges: [...LOOPED.edges, { id: 'e10', from: 'g', to: 'g' }] }).filter(p => /itself/.test(p.message)).map(p => p.message), ['a line from the box "g" to itself: not drawn']);
+});
+test('a map draws parallel edges each as a line of its own with its own label; a pair the other way is still one two-way line', () => {
+  const g = layout(LOOPED, 'v'), files = g.edges.filter(e => e.from === 'sign' && e.to === 'arch');
+  assert.deepEqual(files.map(e => [e.ids, e.lbl && e.lbl.text]), [[['e8'], 'files copy'], [['e9'], 'files receipt']]);
+  assert.ok(!hitBox(files[0].lbl, files[1].lbl));
+  assert.notDeepEqual(files[0].pts, files[1].pts);
+  const two = g.edges.filter(e => e.ids.includes('e1'));
+  assert.deepEqual(two.map(e => [e.both, e.ids, e.label]), [[true, ['e1', 'e3'], 'submits / rejects']]);
+  assert.ok(g.edges.every(e => !/ \+\d+$/.test(e.label || '')), 'no label ends in +n');
+});
+const hitBox = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

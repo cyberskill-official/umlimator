@@ -63,6 +63,39 @@ const grPool = N => { const P = N > GR_MAX ? { n: 0, hn: 0 } : GR_POOL; if (P.n 
   if (!P.hn || P.hn > 1 << 20) { P.hd = new Float64Array(256); P.hk = new Int32Array(256); P.hn = 256; }
   return P; };
 const labelW = e => widest(String((e.step != null ? e.step + ' · ' : '') + (e.label || '')).split(EDGE_BREAK), r => textW(fit(r, 10, e.cut || 150), 10)) + 12; // its widest line
+// A line from a card to itself (risks.md F1) is a loop round its top right corner, nested, the first innermost: each one's top
+// run D px above the card, its label on that run clear of the card's stub room and of the loop inside; its right run R px
+// right of the card, far enough for the top run to hold the label. out: how far each loop's port on the card's top lies left
+// of its right side (0 before ports are known, for the room: above the card's row, right of its column)
+const loopDims = (dg, STUB, SEP) => (list, out) => { let D = 0, R = 0, half = 0;
+  return list.map((e, k) => { const lw = e.label || e.step != null ? labelW(e) : 0, [bw, bh] = dg.turned ? [lw && 18, lw] : [lw, lw && 18];
+    D = k ? D + half + bh / 2 + 10 : STUB + 6 + bh / 2; half = bh / 2;
+    R = Math.max(k ? R + 2 * SEP : STUB + 4, bw + 12 - out[k]); return { D, R, top: D + half }; }); };
+/* layoutPass's loops (LP), a map's and a typed view's (TYPED.loops adds a typed view's ports): fills loops (by card id, the
+   lines from it to itself) and makes room for them; then mark(edges), each such line routed here, not by the router;
+   ports(pushSide): the top port of the card's right side and the right port of its top, the inner loop the nearer the corner;
+   route(): each loop out of the right side, up, left and down into the top, and its corners, which the other routes keep SEP px
+   off, so none touches it or turns where it does; reach(id): how far a card's loops reach above its top (to the outer label's
+   far side) and right of its right side, which a box that holds the card holds too (audit 26) */
+function selfLoops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) {
+  const dims = loopDims(dg, STUB, SEP); let edges = [];
+  (dg.edges || []).forEach(e => { if (e.from === e.to && byId[e.from]) (loops[e.from] ||= []).push(e); });
+  Object.entries(loops).forEach(([id, list]) => { const n = byId[id], d = dims(list, list.map(() => 0)).at(-1);
+    extraY[n.row - .5] = Math.max(extraY[n.row - .5] || 0, d.top + STUB + 7 - RG);
+    extraX[n.col] = Math.max(extraX[n.col] || 0, d.R + STUB + 6 - Math.max(CG, gapAfter[n.col] || 0)); });
+  const loopsOf = n => edges.filter(e => e[OWN_ROUTE] === 'loop' && e.s === n);
+  return {
+    reach(id) { const list = loops[id]; if (!list) return null; const d = dims(list, list.map(() => 0)).at(-1); return { top: d.top, right: d.R }; },
+    mark(all) { edges = all; edges.forEach(e => { if (e.s === e.t) Object.assign(e, { [OWN_ROUTE]: 'loop', fixed: true, fs: 'R', ts: 'T', stubs: [], how: 'self' }); }); }, // its loop is drawn once its ports are known
+    ports(pushSide) { edges.filter(e => e[OWN_ROUTE] === 'loop').forEach(e => { const n = e.s, k = loopsOf(n).indexOf(e);
+      pushSide(n, 'R', e, { x: n.x + n.w, y: -1e6 + k, w: 0, h: 0 }); pushSide(n, 'T', e, { x: 1e6 - k, y: n.y, w: 0, h: 0 }); }); },
+    route() { const corners = []; [...new Set(edges.filter(e => e[OWN_ROUTE] === 'loop').map(e => e.s))].forEach(n => { const list = loopsOf(n);
+      dims(list, list.map(e => n.x + n.w - e.p2[0])).forEach(({ D, R }, k) => { const e = list[k], x = n.x + n.w + R, y = n.y - D;
+        e.pts = e.fixed = [e.p1, [x, e.p1[1]], [x, y], [e.p2[0], y], e.p2];
+        e.pts.slice(1, 4).forEach(([px, py]) => corners.push({ x: px - SEP, y: py - SEP, w: 2 * SEP, h: 2 * SEP })); }); });
+      return corners; },
+  };
+}
 
 /* Anchors (layout-flow note, sections 6.2 and 14): an id -> row map, or a Map, read for the ids in cols with a finite row.
    null when there is none, so a view with no anchor takes the paths it took before anchors were added. */
@@ -525,8 +558,8 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       gapAfter[c] = Math.max(gapAfter[c] || 0, w + 54 + box);
       [e.from, e.to].forEach(id => { const k = c + '|' + id, t = sum[k] ||= { w: -6, box: 0 }; t.w += w + 6; t.box = Math.max(t.box, box); gapAfter[c] = Math.max(gapAfter[c], t.w + 54 + t.box); }); }); }
   const extraX = { ...(room || {}).x }, extraY = { ...(room || {}).y }; // more room after a column (row): for lines with no route, and where a box would touch another box (below)
-  // a typed view's lines from a node to itself, drawn as loops (risks.md F1): the room they take, their ports and routes (src/typed/layout.js)
-  const loops = Object.create(null), LP = dg.typed && !dg.abs ? TYPED.loops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : null;
+  // lines from a card to itself, drawn as loops (risks.md F1): the room they take, their ports and routes (selfLoops, and TYPED.loops in src/typed/layout.js)
+  const loops = Object.create(null), LP = dg.abs ? null : dg.typed ? TYPED.loops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : (dg.edges || []).some(e => e.from === e.to) ? selfLoops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : null; // a map's loops: only where it has one, so a map with none lays out as before
   const rows = dg.typed && TYPED.rows(dg, nodes, pitch, NH, RG); // a typed view's rows (src/typed/layout.js)
   const gap = c => Math.max(CG, gapAfter[c] || 0) + (extraX[c] || 0);
   const cx = c => { const k = Math.floor(c); return Number.isInteger(c) ? colX[c] : colX[k] + (c - k) * ((colW[k] || NW) + gap(k)); };
@@ -3098,4 +3131,4 @@ function padRun(P, families) {
     return ((c > lo + .5 && c < lo + d - .5) || (c < hi - .5 && c > hi - d + .5)) && Math.min(s1, o1) - Math.max(s0, o0) > 12; }); });
 }
 
-export { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid };
+export { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid };
