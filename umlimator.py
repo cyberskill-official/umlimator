@@ -1431,13 +1431,14 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
         print(f"{a.out} is written, but its layout check was skipped: {chk['skipped']}", file=sys.stderr)
     # the counts check gives the same page, each problem by kind_of: the engine's own call any message holding " cross" a
     # crossing, a broken rule among them, and have no key for rules (audit 44)
-    counts = counts_of(chk.get("overlaps", []), None, views_of(a.out)) if isinstance(chk.get("counts"), dict) else chk.get("counts")
+    ids = views_of(a.out) if chk.get("overlaps") else []  # read once: the page is megabytes and a big view has thousands of findings
+    counts = counts_of(chk.get("overlaps", []), None, ids) if isinstance(chk.get("counts"), dict) else chk.get("counts")
     said = {"out": str(Path(a.out).resolve()), "bytes": rep.get("bytes"), "checked": not (a.no_check or chk.get("skipped")), "counts": counts,
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
     if found:
         said["validate"] = found()
     show(json.dumps(said, indent=1))
-    if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, views_of(a.out)) == "drawnOverlap"]:  # the page draws cards on top of each other
+    if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, ids) == "drawnOverlap"]:  # the page draws cards on top of each other
         sys.exit(f"{a.out} is written, but it draws cards on top of each other: {piled[0]}")
     return said
 
@@ -1454,7 +1455,7 @@ def render_model(m, near, out, base=None, base_near=None, view_sources=None, bas
     base_folder is False because the before folder is missing or blocked). bound: run()'s timeout and started, for the
     engine's run (the MCP server stops a render that runs too long, or is cancelled)."""
     stable = isinstance(base, dict)
-    if stable:
+    if stable and base_folder:  # a model before whose folder is gone or blocked is drawn against as it is: nothing is written or read elsewhere for it
         base = baked(base, base_near or near, bound)
     tmp = temp_json(m, near, ".change.json")
     try:
@@ -1478,7 +1479,10 @@ def baked(base, near, bound=None):
     views = base.get("views") if isinstance(base.get("views"), list) else []
     if all(not isinstance(v, dict) or v.get("layout") for v in views):
         return base
-    tmp = temp_json(base, near, ".base.json")
+    try:
+        tmp = temp_json(base, near, ".base.json")
+    except SystemExit:  # its folder cannot be written: drawn against as it is
+        return base
     try:
         with tempfile.TemporaryDirectory() as d:
             page = Path(d) / "base.html"
@@ -2222,8 +2226,9 @@ def cmd_check(a):
         sys.exit(f"check: no view was checked ({rep.get('checked') or 'the page did not say what it checked'})")
     ov = rep.get("overlaps", [])
     rules = set(rep["rules"]) if isinstance(rep.get("rules"), list) else None
-    of = [kind_of(o, rules, views_of(a.page)) for o in ov]
-    counts = counts_of(ov, rules, views_of(a.page))
+    ids = views_of(a.page)  # read once, not once per finding: 7,000 findings on a 300-card view took ten seconds of rereading the page
+    of = [kind_of(o, rules, ids) for o in ov]
+    counts = counts_of(ov, rules, ids)
     shown = [o for o, k in zip(ov, of) if k not in asked]
     print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
                       "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))

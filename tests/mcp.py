@@ -1968,7 +1968,6 @@ try:
             ("parent-child", m_pc, "pc", "v1", "v2"),
             ("nested-parent-child", m_nested_pc, "npc", "v1", "v2"),
             ("empty-container", m_empty_box, "eb", "v1", "v2"),
-            ("self-loop-map-vs-typed", m_self, "self", "v1", "v2"),
         ]:
             got_vf = mcp.view_for(mod86, mcp.refs(mod86, [eid86]), cur86)
             got_all = mcp.view_for(mod86, mcp.refs(mod86, [eid86]), cur86, every_view=True)
@@ -2008,6 +2007,9 @@ try:
         vf_port_mix = mcp.view_for(m_port_mix, mcp.refs(m_port_mix, ["e_port"]), "v1")
         ok("audit 86 [19] · view_for() checks per-view drawn edges on map views (filters, inline edges, container boxHolds, empty containers, self-loops, integration fixture)",
            all(c[1] and c[2] and c[3] and c[4] for c in vf86_checks)
+           # a card's line to itself is drawn on the map as on the typed view, so the map it is asked from keeps it
+           and "self" in mcp.map_edges_by_view(m_self)["v1"] and mcp.view_for(m_self, mcp.refs(m_self, ["self"]), "v1") == "v1"
+           and "self" in mcp.script("return (u.layout(a[0], a[1]).edges || []).flatMap(e => e.ids || []);", m_self, "v1")
            and integ_vf == ["api", "checkout", "overview", "overview"] and vf_port_mix == "v2",
            (vf86_checks, integ_vf, vf_port_mix))
 
@@ -2095,7 +2097,7 @@ try:
            and vb_pm["v_pkg"] == set() and vb_pm["v_map"] == {"drawn"} and hl87_pkg_map == "v_map",
            (vb87, vf87_box, hl87_box_view, tour87_box_view, tour87_v1, empty_only_err, vb_pkg["boxes"], vb_pm, hl87_pkg_map))
 
-        # audit 87 [25]: highlight() fails cleanly when omitted view matches no single view (cross-view, orphan, undrawn loop, mixed Ref.view, 0-view), while preserving highlight([])
+        # audit 87 [25]: highlight() fails cleanly when omitted view matches no single view (cross-view, orphan, mixed Ref.view, 0-view; a card's loop is drawn, so it is no such case now), while preserving highlight([])
         m_split87 = {
             "title": "Split Views",
             "nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}, {"id": "c", "label": "C"}, {"id": "orphan", "label": "Orphan"}],
@@ -2110,7 +2112,7 @@ try:
         want_fresh87 = dict(mcp.want)
         mcp.call("show_view", {"view": "v3"})
         errs25 = []
-        for bad_refs in (["a", "b"], ["orphan"], ["self_a"], [{"type": "node", "id": "a", "view": "v1"}, {"type": "node", "id": "b", "view": "v2"}]):
+        for bad_refs in (["a", "b"], ["orphan"], [{"type": "node", "id": "a", "view": "v1"}, {"type": "node", "id": "b", "view": "v2"}]):
             try:
                 mcp.call("highlight", {"refs": bad_refs}); errs25.append(None)
             except mcp.Fail as e:
@@ -2205,7 +2207,9 @@ try:
            and me_valid26["v_other"] == set() and me_valid26["v_map"] == set()
            and all(x is None for x in vf_valid26)
            and all(isinstance(msg, str) and "no view shows all these cards and lines" in msg and wv == "v_other" for msg, wv in hl_fail26)
-           and me_tloop["v_m"] == set() and "t_self" in me_tloop["v_sm"] and vf_tloop == "v_sm",
+           # a card's own line to itself is drawn on the map too (a small loop), so the map it is asked from keeps it
+           and me_tloop["v_m"] == {"t_self"} and "t_self" in me_tloop["v_sm"] and vf_tloop == "v_m"
+           and mcp.script("return (u.layout(a[0], 'v_m').edges || []).flatMap(e => e.ids || []);", m_tloop) == ["t_self"],
            (val26, drawn_vmap26, me_loop26, vf_loop26, me_valid26, vf_valid26, hl_fail26, me_tloop, vf_tloop))
 
         # audit 87 [14]: story_from_diff on typed C4 boundary box rename emits diff-c4-containers and play_story accepts it

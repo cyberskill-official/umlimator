@@ -62,7 +62,7 @@ python3 umlimator.py diagnose model.json --format markdown       # SPOFs, depend
 `render`, `check`, `stills` and `pdf` also run the model's own check (`validate()`, in Node) and say each problem it finds on stderr, one line each with where it is and the ids involved:
 
 ```text
-render: warning at edges[10] (e11, n_retry): a line from "n_retry" to itself: not drawn
+render: warning at edges[10] (e11, billing): a line from the box "billing" to itself: not drawn
 ```
 
 `render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "ids"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills. A warning does not change the exit status, so a page is still written; add `--strict` to exit 1 on any (after the page or pictures are written), for CI.
