@@ -206,6 +206,8 @@ def visual_cmd(tmp, *args, docs=None, model_data=None, all_packs=False, brand_cs
            "e = v.embed_avatars; v.embed_avatars = lambda d: u.avatars(e, d)\n"
            "el = v.embed_logos; v.embed_logos = lambda d, base: u.logos(el, d, base)\n"
            "pl = v.page_layouts; v.page_layouts = lambda page: u.bake(pl, page)\n"
+           # the check's screenshots (two to four Chrome starts) are read by nothing: render reports the check's findings only
+           "ch = v.chrome; v.chrome = lambda b, *x, **k: '' if any(s.startswith('--screenshot=') for s in x) else ch(b, *x, **k)\n"
            "sys.argv = [sys.argv[1]] + sys.argv[4:]; v.main()")
     # -I: no folder of the caller's on sys.path, so a base64.py where it runs (a mapped repository, a pull request) never loads
     return [sys.executable, "-I", "-c", run, str(VISUAL), str(Path(__file__).resolve()), str(page), *args]
@@ -1389,7 +1391,7 @@ def cmd_render(a):
 def render(a, model, show=print, brand_css=None, skin=None, found=None):
     """The page at a.out, then (without --no-check) the engine's layout check. The engine writes a file of its own beside
     a.out, which replaces a.out once it succeeded: a model it rejects leaves the previous page as it was, and only the
-    reason is said (stderr, exit 1). The check's screenshots, which nothing reads, stay in a temp folder. found: validating()'s
+    reason is said (stderr, exit 1). The check takes no screenshots (visual_cmd): nothing read them. found: validating()'s
     call, whose problems the report holds as `validate`."""
     args = ["render", "--map", model, "--no-open"]
     if a.no_check:
