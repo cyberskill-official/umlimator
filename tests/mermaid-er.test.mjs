@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readMermaidEr as read, writeMermaidEr as write } from '../src/readers/mermaid-er.js';
 import { layout, validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/er.mmd', import.meta.url), 'utf8');
@@ -309,9 +310,9 @@ test('the writer names in comments what it cannot write, and the reader passes o
 test('the writer is linear in a view that lists its edges by id (audit 1) (timed)', () => {
   const nodes = [{ id: 'A', type: 'er.Entity', label: 'A' }, { id: 'B', type: 'er.Entity', label: 'B' }];
   const edges = Array.from({ length: 40000 }, (_, k) => ({ id: `e${k}`, type: 'er.Relationship', from: 'A', to: 'B' }));
-  const t0 = performance.now();
+  const t0 = cpuMs();
   write({ schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'er', nodeIds: ['A', 'B'], edges: edges.map(e => e.id) }] });
-  assert.ok(performance.now() - t0 < 1500, `${performance.now() - t0} ms`);
+  assert.ok(cpuMs() - t0 < 1500, `${cpuMs() - t0} ms`);
 });
 
 // audit 13: a focused view writes no %% references: to a column it does not show (it names it in %% not written:), and the
@@ -464,7 +465,7 @@ test('a %% comment line inside a "label" or "comment" over lines is taken out, a
 test('a file of 160 relationships among five tables lays out in near-quadratic time (audit 70) (timed)', () => {
   const make = n => { let s = 'erDiagram\n'; for (const t of 'ABCDE') s += `  ${t} { int id PK }\n`;
     for (let i = 0; i < n; i++) s += `  ${'ABCDE'[i % 5]} ||--o{ ${'ABCDE'[(i * 3 + 1) % 5]} : r${i}\n`; return read(s).model; };
-  const time = m => { const t = performance.now(), g = layout(m, m.views[0].id); return [performance.now() - t, g]; };
+  const time = m => { const t = cpuMs(), g = layout(m, m.views[0].id); return [cpuMs() - t, g]; };
   const q = Math.min(time(make(40))[0], time(make(40))[0]), [ms, g] = time(make(160)); // was about 80x a quarter, here about 24x
   assert.ok(ms < 300 || ms / Math.max(q, 1) < 45, `${Math.round(ms)} ms, a quarter ${Math.round(q)} ms`);
   assert.equal(g.edges.filter(e => e.pts && e.pts.length >= 2).length, 160, 'every relationship drawn');
@@ -476,7 +477,7 @@ test('a file of 160 relationships among five tables lays out in near-quadratic t
 test('audit 81: validate() of a Mermaid ER model of 8,000 identifying relationships grows near linearly: a quarter-size model against the full one, alone and each beside a non-identifying one (timed)', () => {
   const text = (n, both) => 'erDiagram\n' + Array.from({ length: n }, (_, i) => `E${i} ||--o{ E${(i + 1) % n} : x${both ? `\nE${i} ||..o{ E${(i + 1) % n} : y` : ''}`).join('\n');
   for (const both of [false, true]) {
-    const time = n => { const m = read(text(n, both)).model, t = performance.now(), out = validate(m); return [performance.now() - t, out]; };
+    const time = n => { const m = read(text(n, both)).model, t = cpuMs(), out = validate(m); return [cpuMs() - t, out]; };
     time(500);
     const q = Math.min(time(2000)[0], time(2000)[0]), [ms, out] = time(8000); // quadratic was about 15x a quarter, here about 4x
     assert.ok(ms < 200 || ms / Math.max(q, 1) < 9, `${both ? 'both' : 'identifying'}: ${Math.round(ms)} ms, a quarter ${Math.round(q)} ms`);

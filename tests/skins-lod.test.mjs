@@ -11,6 +11,7 @@ import { EDITORIAL_SKINS, SKETCH_FILTER, STYLES, fnv1a, wobblePath, wobblePolyli
 import { LodRenderer, SpatialGrid, resolvePalette, tierFor } from '../src/canvas/lod.js';
 import { registerOverlayProvider, render } from '../src/canvas/render.js';
 import { mountPage } from '../src/page/page.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 
@@ -287,12 +288,12 @@ test('LodRenderer 5,000+ node pan/zoom benchmark runs smoothly under 16.6 ms per
   // Warm-up + 60 pan/zoom frames across Far, Mid, Near tiers
   for (let i = 0; i < 5; i++) lod.renderFrame({ cx: 4000, cy: 3000, k: 0.25 }, [1280, 720]);
   const frames = 60;
-  const t0 = performance.now();
+  const t0 = cpuMs();
   for (let f = 0; f < frames; f++) {
     const k = f < 20 ? 0.22 : f < 40 ? 0.55 : 1.05;
     lod.renderFrame({ cx: 2000 + f * 80, cy: 1500 + f * 40, k }, [1280, 720]);
   }
-  const avgMs = (performance.now() - t0) / frames;
+  const avgMs = (cpuMs() - t0) / frames;
   assert.ok(ops > 0);
   assert.ok(avgMs < 16.6, `expected >= 60 fps (<16.6 ms/frame) for ${N} nodes, got ${avgMs.toFixed(2)} ms`);
 });

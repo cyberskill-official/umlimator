@@ -26,6 +26,7 @@ import { tablesOf } from '../src/page/print.js';
 import { describe } from '../src/map/insight.js';
 import { FLOW_RULES } from '../src/uml/flow.js';
 import { actProblems, actConnect, actMoveTo, actAdd, actRemove, actRename, actOwner, actOwners } from '../src/uml/activity.js';
+import { cpuMs } from './clock.mjs';
 
 const EX = JSON.parse(readFileSync(new URL('../examples/fulfil-activity.json', import.meta.url), 'utf8'));
 const T = diagramOf({ diagram: 'uml.activity' }), V = (m, id = 'fulfil') => m.views.find(v => v.id === id);
@@ -357,7 +358,7 @@ test('performance (§17, risks.md P1): 50 nodes, 60 flows, four lanes: a full la
   const edits = { guard: actRename(M, V(M, 'all'), 'x0', '[no stock at all]'), stereotype: [{ op: 'set', id: 'n5', path: 'props.stereotypes', value: ['manual'] }],
     lane: actMoveTo(M, V(M, 'all'), 'n5', { pt: mid(g0.bands[3]), geo: g0 }) };
   assert.deepEqual(edits.lane, [{ op: 'reparent', id: 'n5', parent: 'l3' }]);
-  const timed = f => { const c = process.cpuUsage(), t = performance.now(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, performance.now() - t]; };
+  const timed = f => { const c = process.cpuUsage(), t = cpuMs(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, cpuMs() - t]; };
   const runs = [];
   for (let i = 0; i < 4; i++) { // the first is a warm-up (the JIT warms up on it)
     const memos = {}, r = {};
@@ -379,10 +380,10 @@ test('partitions nested 3,000 deep: describe() and layout() in time near linear,
   const N = 3000, nodes = Array.from({ length: N }, (_, i) => ({ id: 'p' + i, type: 'uml.ActivityPartition', label: 'P' + i, ...(i ? { parent: 'p' + (i - 1) } : {}) }));
   nodes.push({ id: 'i', type: 'uml.InitialNode', parent: 'p' + (N - 1) }, { id: 'a', type: 'uml.Action', label: 'Do', parent: 'p' + (N - 1) });
   const m = { schemaVersion: 2, nodes, edges: [{ id: 'f', type: 'uml.ControlFlow', from: 'i', to: 'a' }], views: [{ id: 'v', diagram: 'uml.activity', nodeIds: nodes.map(n => n.id) }] };
-  const t = performance.now(), d = describe(m, 'v'), g = layout(m, 'v');
+  const t = cpuMs(), d = describe(m, 'v'), g = layout(m, 'v');
   assert.ok(d.includes('Partition P0, 2 nodes') && d.includes(`Partition P${N - 1}, 2 nodes`));
   assert.deepEqual(g.order.slice(N - 1, N + 2), ['p' + (N - 1), 'i', 'a']);
-  assert.ok(performance.now() - t < 10000, 'was cubic in the depth: minutes here');
+  assert.ok(cpuMs() - t < 10000, 'was cubic in the depth: minutes here');
 });
 
 test('audit 6: a call behaviour action unfolded in place is a box in its lane, its flows ending on the box', () => {
@@ -623,9 +624,9 @@ test('audit 52: Shift + Delete of a partition keeps a node another view holds as
 });
 
 test('audit 54: an action named with a run of 200,000 dashes is added in linear time (before: 16 s); the id keeps its inner run and loses its ends (timed)', () => {
-  const m = { schemaVersion: 2, nodes: [], edges: [], views: [{ id: 'v', diagram: 'uml.activity', nodeIds: [] }] }, d = '-'.repeat(200000), t = performance.now();
+  const m = { schemaVersion: 2, nodes: [], edges: [], views: [{ id: 'v', diagram: 'uml.activity', nodeIds: [] }] }, d = '-'.repeat(200000), t = cpuMs();
   const [c] = actAdd(m, m.views[0], { type: 'uml.Action' }, `-a${d}b-`, null);
-  assert.ok(performance.now() - t < 500, `${Math.round(performance.now() - t)} ms`);
+  assert.ok(cpuMs() - t < 500, `${Math.round(cpuMs() - t)} ms`);
   assert.equal(c.element.id, `a${d}b`);
   assert.equal(actAdd(m, m.views[0], { type: 'uml.Action' }, '--Pick, pack--', null)[0].element.id, 'pick-pack');
 });
@@ -801,7 +802,7 @@ test('activity describe() scales linearly for 4x size (timed)', () => {
   const mk = n => { const nodes = [], edges = [], nodeIds = [];
     for (let i = 0; i < n; i++) { nodes.push(N('a' + i, 'Action', 'S' + i)); nodeIds.push('a' + i); if (i) edges.push(F('e' + i, 'a' + (i - 1), 'a' + i)); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', nodeIds }] }; };
-  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = performance.now(); s = describe(m, 'v'); b = Math.min(b, performance.now() - t); } return [b, s]; };
+  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = cpuMs(); s = describe(m, 'v'); b = Math.min(b, cpuMs() - t); } return [b, s]; };
   describe(mk(100), 'v');
   const [tq] = best(mk(2500), 2), [tf, s] = best(mk(10000), 2);
   const ratio = tf / Math.max(tq, 1);
@@ -857,8 +858,8 @@ test('tablesOf() scales near-linearly on uml.activity with partitions and flows 
   const q = prep(500), f = prep(2000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[0].rows.length, 2002);
@@ -901,8 +902,8 @@ test('uml.activity validate() (actProblems()) scales near-linearly on ObjectFlow
     fn(qArg); fn(fArg);
     let tq = Infinity, tf = Infinity, out;
     for (let i = 0; i < 4; i++) {
-      let t = performance.now(); fn(qArg); tq = Math.min(tq, performance.now() - t);
-      t = performance.now(); out = fn(fArg); tf = Math.min(tf, performance.now() - t);
+      let t = cpuMs(); fn(qArg); tq = Math.min(tq, cpuMs() - t);
+      t = cpuMs(); out = fn(fArg); tf = Math.min(tf, cpuMs() - t);
     }
     return { tq, tf, ratio: tf / Math.max(tq, 1), out };
   };
@@ -1196,8 +1197,8 @@ test('audit 91 [9]: actProblems(), validate(), describe(), actGeo(), and layout(
     fn(mq); fn(mf); fn(mq); fn(mf);
     let tq = Infinity, tf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(mf); tf = Math.min(tf, performance.now() - t0);
-      t0 = performance.now(); fn(mq); tq = Math.min(tq, performance.now() - t0);
+      let t0 = cpuMs(); fn(mf); tf = Math.min(tf, cpuMs() - t0);
+      t0 = cpuMs(); fn(mq); tq = Math.min(tq, cpuMs() - t0);
     }
     return [tq, tf, tf / Math.max(tq, 1)];
   };
@@ -1302,7 +1303,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.activity vi
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -1352,8 +1353,8 @@ test('audit 100 [11] sibling: actOwners() scales linearly on deeply nested Activ
   for (let w = 0; w < 2; w++) { actOwners(q.m, q.a); actOwners(f.m, f.a); }
   let bq = Infinity, bf = Infinity, outQ, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); for (let r = 0; r < 2; r++) outQ = actOwners(q.m, q.a); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); for (let r = 0; r < 2; r++) outF = actOwners(f.m, f.a); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); for (let r = 0; r < 2; r++) outQ = actOwners(q.m, q.a); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); for (let r = 0; r < 2; r++) outF = actOwners(f.m, f.a); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.equal(outQ.length, 2500);

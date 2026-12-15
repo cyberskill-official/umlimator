@@ -16,6 +16,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readBpmnXml as read, writeBpmnXml as write } from '../src/readers/bpmn-xml.js';
 import { validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const folder = process.env.UMLIMATOR_BPMN_MODDLE || process.cwd();
 let BpmnModdle = null, why = '';
@@ -1495,9 +1496,9 @@ test('audit 88 [23]: writeBpmnXml scales linearly across large pools, nested lan
     await write(m, 'v1', null, stubModdle);
     let best = Infinity;
     for (let k = 0; k < 3; k++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       const res = await write(m, 'v1', null, stubModdle);
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
       assert.ok(res.xml.length > 0);
     }
     return best;
@@ -1602,9 +1603,9 @@ test('audit 91 [16]: readBpmnXml scales linearly for dropped boundary events and
     await fn();
     let best = Infinity, out;
     for (let k = 0; k < 4; k++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       out = await fn();
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
     }
     return [best, out];
   };

@@ -28,6 +28,7 @@ import { diff } from '../src/map/diff.js';
 import { tablesOf } from '../src/page/print.js';
 import { linesW } from '../src/core/text.js';
 import { BZ_RULES, bzProblems, bzConnect, bzMoveTo, bzAdd, bzRemove, bzKey, bzOwners, bzOwner } from '../src/bpmn/process.js';
+import { cpuMs } from './clock.mjs';
 
 const EX = JSON.parse(readFileSync(new URL('../examples/bookshop-order-to-shipment.json', import.meta.url), 'utf8'));
 const T = diagramOf({ diagram: 'bpmn' }), VID = 'order-to-shipment', V = (m, id = VID) => m.views.find(v => v.id === id);
@@ -537,15 +538,15 @@ test('audit 1: deleting a lane keeps its nested lanes in its place', () => {
 
 test('audit 2: a pin far off the grid is held at its edge, laid out at once, and validate() says so (timed)', () => {
   for (const pin of [[1e308, 0], [0, -1e7]]) { const m = structuredClone(EX); V(m).layout = { ...(V(m).layout || {}), 'order-placed': pin };
-    const t = performance.now(); assert.ok(layout(m, VID).byId['order-placed'], 'laid out'); assert.ok(performance.now() - t < 5000, 'quickly');
+    const t = cpuMs(); assert.ok(layout(m, VID).byId['order-placed'], 'laid out'); assert.ok(cpuMs() - t < 5000, 'quickly');
     assert.ok(validate(m).some(p => p.path === `views[${m.views.indexOf(V(m))}].layout.order-placed` && /off the grid/.test(p.message)), 'warned'); }
 });
 
 test('audit 3: sub-processes nested 600 deep lay out and are described in about linear time (before: cubic, 20 s) (timed)', () => {
   const nodes = Array.from({ length: 600 }, (_, i) => N('sp' + i, 'SubProcess', 'S' + i, i ? { parent: 'sp' + (i - 1) } : {})).concat(N('t', 'Task', 'T', { parent: 'sp599' }));
-  const m = one(nodes, []), t = performance.now();
+  const m = one(nodes, []), t = cpuMs();
   assert.equal(layout(m, 'v').nodes.length, 1); assert.match(describe(m, 'v'), /S599/);
-  assert.ok(performance.now() - t < 4000, `${Math.round(performance.now() - t)} ms`);
+  assert.ok(cpuMs() - t < 4000, `${Math.round(cpuMs() - t)} ms`);
 });
 
 test('audit 3: lanes, and sub-processes, nested 3,000 deep lay out (the lane pass and the boxes\' placement walk with their own stacks)', () => {
@@ -955,7 +956,7 @@ test('audit 34: a process of 16000 tasks in a row is judged by bzProblems() in u
   const K = 16000, nodes = [{ id: 's', type: 'bpmn.StartEvent' }, ...Array.from({ length: K }, (_, i) => ({ id: `t${i}`, type: 'bpmn.Task', label: 'T' })), { id: 'e', type: 'bpmn.EndEvent' }];
   const edges = Array.from({ length: K + 1 }, (_, i) => ({ id: `f${i}`, type: 'bpmn.SequenceFlow', from: i ? `t${i - 1}` : 's', to: i < K ? `t${i}` : 'e' }));
   const m = { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'bpmn', nodeIds: nodes.map(n => n.id) }] };
-  const t = performance.now(), found = bzProblems(m, m.views[0]), ms = performance.now() - t;
+  const t = cpuMs(), found = bzProblems(m, m.views[0]), ms = cpuMs() - t;
   assert.deepEqual(found, []);
   assert.ok(ms < 300, `bzProblems() ${Math.round(ms)} ms`);
   // the lookups as before: a task with no flow in and a gateway with one in and one out are still said
@@ -1058,18 +1059,18 @@ test('audit 52: Delete of a lane keeps a flow node another view holds as its own
 test('audit 54: 26 expanded sub-processes nested, each holding a start event, lay out in about linear time (before: the reading order\'s rank worked each box out twice per child, 2^depth, 7 s here, over 60 s at 30); a task named with 200,000 dashes is added in linear time (timed)', () => {
   const nodes = [N('p', 'Participant', 'P')];
   for (let i = 0, par = 'p'; i < 26; par = 'sp' + i++) nodes.push(N('sp' + i, 'SubProcess', 'S' + i, { parent: par }), N('st' + i, 'StartEvent', null, { parent: 'sp' + i }));
-  const m = one(nodes, []); let t = performance.now(); const g = layout(m, 'v');
-  assert.ok(performance.now() - t < 1000, `${Math.round(performance.now() - t)} ms`);
+  const m = one(nodes, []); let t = cpuMs(); const g = layout(m, 'v');
+  assert.ok(cpuMs() - t < 1000, `${Math.round(cpuMs() - t)} ms`);
   assert.deepEqual(nodes.map(n => n.id).filter(id => !g.order.includes(id)), []);
-  const d = '-'.repeat(200000); t = performance.now();
+  const d = '-'.repeat(200000); t = cpuMs();
   const [c] = bzAdd(one([], []), one([], []).views[0], { type: 'bpmn.Task' }, `-a${d}b-`, null);
-  assert.ok(performance.now() - t < 500, `${Math.round(performance.now() - t)} ms`); assert.equal(c.element.id, `a${d}b`);
+  assert.ok(cpuMs() - t < 500, `${Math.round(cpuMs() - t)} ms`); assert.equal(c.element.id, `a${d}b`);
 });
 
 test('audit 55: 150 sequence flows into one gateway lay out in about linear time (before: the lines into its side, too many for its tracks, each fell to the last resort, whose grid held every line before it and whose search visited all of it, 30 s; and each line marked its grid cell by cell) (timed)', () => {
   const nodes = [N('p', 'Participant', 'P'), N('j', 'ExclusiveGateway', 'J', { parent: 'p' })], edges = [];
   for (let i = 0; i < 150; i++) { nodes.push(N('t' + i, 'Task', 'T' + i, { parent: 'p' })); edges.push({ id: 'e' + i, type: 'bpmn.SequenceFlow', from: 't' + i, to: 'j' }); }
-  const t = performance.now(), g = layout(one(nodes, edges), 'v'), ms = performance.now() - t;
+  const t = cpuMs(), g = layout(one(nodes, edges), 'v'), ms = cpuMs() - t;
   assert.ok(ms < 4000, `${Math.round(ms)} ms`);
   assert.equal(g.edges.filter(e => e.pts && e.pts.length >= 2).length, 150, 'every flow drawn');
 });
@@ -1080,7 +1081,7 @@ test('a process of 1,000 tasks in a row lays out in near-quadratic time (audit 7
   const make = n => { const nodes = [N('p', 'Participant', 'Shop'), N('s', 'StartEvent', 'Start', { parent: 'p' }), N('e', 'EndEvent', 'End', { parent: 'p' })], edges = [];
     for (let i = 0, prev = 's'; i <= n; prev = 't' + i, i++) { if (i < n) nodes.push(N('t' + i, 'Task', 'Task ' + i, { parent: 'p' })); edges.push({ id: 'f' + i, type: 'bpmn.SequenceFlow', from: prev, to: i < n ? 't' + i : 'e' }); }
     return one(nodes, edges); };
-  const time = m => { const t = performance.now(), g = layout(m, 'v'); return [performance.now() - t, g]; };
+  const time = m => { const t = cpuMs(), g = layout(m, 'v'); return [cpuMs() - t, g]; };
   const q = Math.min(time(make(250))[0], time(make(250))[0]), [ms, g] = time(make(1000)); // cubic was about 40x a quarter, here about 10x
   assert.ok(ms < 300 || ms / Math.max(q, 1) < 25, `${Math.round(ms)} ms, a quarter ${Math.round(q)} ms`);
   assert.equal(g.edges.filter(e => e.pts && e.pts.length >= 2).length, 1001, 'every flow drawn');
@@ -1254,7 +1255,7 @@ test('audit bh1: a BPMN view of sub-processes nested thousands deep validates in
     for (let i = 0; i < n; i++) nodes.push({ id: 's' + i, type: 'bpmn.SubProcess', label: 'S' + i, parent: i ? 's' + (i - 1) : 'P' });
     nodes.push({ id: 'a', type: 'bpmn.StartEvent', parent: 's' + (n - 1), props: { definition: 'none' } }, { id: 'b', type: 'bpmn.EndEvent', parent: 's' + (n - 1), props: { definition: 'none' } });
     return { schemaVersion: 2, nodes, edges: [{ id: 'f', type: 'bpmn.SequenceFlow', from: 'a', to: 'b' }], views: [{ id: 'v', diagram: 'bpmn', nodeIds: nodes.map(x => x.id) }] }; };
-  const time = m => { let best = Infinity; for (let k = 0; k < 3; k++) { const t = performance.now(); validate(m); best = Math.min(best, performance.now() - t); } return best; };
+  const time = m => { let best = Infinity; for (let k = 0; k < 3; k++) { const t = cpuMs(); validate(m); best = Math.min(best, cpuMs() - t); } return best; };
   const quarter = time(deep(1000)), full = time(deep(4000)); // each node's whole chain of owners walked: n squared, 325 s at 27,000
   assert.ok(full < 12 * Math.max(quarter, 5), `four times the depth took ${(full / Math.max(quarter, 5)).toFixed(1)} times as long (${quarter.toFixed(0)} ms, ${full.toFixed(0)} ms)`);
   // a box's contents read by recursion: "Maximum call stack size exceeded" from 3,000 deep; at 12,000 the stage's bounds,
@@ -1416,8 +1417,8 @@ test('audit 83 [19]: BPMN describe(), validate(), and tablesOf() scale <= 8x for
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outF;
     for (let k = 0; k < 3; k++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5), outF];
   };
@@ -2160,8 +2161,8 @@ test('audit 92 [14]: bzRemove() scales near-linearly when removing a lane above 
     fn(mk(12)); fn(mk(12));
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < trials; i++) {
-      let t = performance.now(); fn(mq); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); outF = fn(mf); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); fn(mq); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); outF = fn(mf); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 1), outF];
   };
@@ -2750,10 +2751,10 @@ test('audit 97 [15]: bpmn multi-view validate() scales near-linearly via passCtx
   for (let w = 0; w < 2; w++) { validate(q); validate(f); runT(q); runT(f); }
   let bq = Infinity, bf = Infinity, tq = Infinity, tf = Infinity;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); runT(f); tf = Math.min(tf, performance.now() - t);
-    t = performance.now(); runT(q); tq = Math.min(tq, performance.now() - t);
+    let t = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); runT(f); tf = Math.min(tf, cpuMs() - t);
+    t = cpuMs(); runT(q); tq = Math.min(tq, cpuMs() - t);
   }
   const rVal = bf / Math.max(bq, 1), rType = tf / Math.max(tq, 1);
   assert.ok(rVal < 8, `bpmn validate() 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${rVal.toFixed(2)}x)`);
@@ -2864,8 +2865,8 @@ test('audit 99 [10]: bzKey A matches bzGuard semantics across lanes, sub-process
     for (let w = 0; w < 2; w++) { bzKey(q, q.views[0], ['b'], 'a'); bzKey(f, f.views[0], ['b'], 'a'); }
     let bq = Infinity, bf = Infinity, rq, rf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); rq = bzKey(q, q.views[0], ['b'], 'a'); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); rf = bzKey(f, f.views[0], ['b'], 'a'); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); rq = bzKey(q, q.views[0], ['b'], 'a'); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); rf = bzKey(f, f.views[0], ['b'], 'a'); bf = Math.min(bf, cpuMs() - t);
     }
     assert.equal(rq.pick.length, qN - 1);
     assert.equal(rf.pick.length, fN - 1);
@@ -2899,8 +2900,8 @@ test('audit 99 [11]: bzKey X SubProcess expand/collapse scales linearly via Set 
     for (let w = 0; w < 2; w++) { bzKey(q, q.views[0], ['sp'], 'x'); bzKey(f, f.views[0], ['sp'], 'x'); }
     let bq = Infinity, bf = Infinity, rq, rf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); rq = bzKey(q, q.views[0], ['sp'], 'x'); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); rf = bzKey(f, f.views[0], ['sp'], 'x'); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); rq = bzKey(q, q.views[0], ['sp'], 'x'); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); rf = bzKey(f, f.views[0], ['sp'], 'x'); bf = Math.min(bf, cpuMs() - t);
     }
     assert.equal(rq[0].value.length, exp ? 2 : 5002);
     assert.equal(rf[0].value.length, exp ? 2 : 20002);
@@ -2944,8 +2945,8 @@ test('audit 100 [11]: bzOwners scales linearly on deep nested Lanes and SubProce
     for (let w = 0; w < 2; w++) { run(q); run(f); }
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); outQ = run(q); bq = Math.min(bq, performance.now() - t0);
-      t0 = performance.now(); outF = run(f); bf = Math.min(bf, performance.now() - t0);
+      let t0 = cpuMs(); outQ = run(q); bq = Math.min(bq, cpuMs() - t0);
+      t0 = cpuMs(); outF = run(f); bf = Math.min(bf, cpuMs() - t0);
     }
     const ratio = bf / Math.max(bq, 1);
     assert.equal(outQ.length, expQ);

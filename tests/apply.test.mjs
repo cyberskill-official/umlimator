@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { apply, references, history, validate } from '../lib/umlimator.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const errors = m => validate(m).filter(p => p.level === 'error');
@@ -1241,8 +1242,8 @@ test('apply() multi-command batches scale near-linearly across delete, hide, add
     for (let w = 0; w < 2; w++) { ap(q.m, q.cmds); ap(f.m, f.cmds); }
     const qt = [], ft = [];
     for (let r = 0; r < 5; r++) {
-      const t0 = performance.now(); ap(q.m, q.cmds); qt.push(performance.now() - t0);
-      const t1 = performance.now(); ap(f.m, f.cmds); ft.push(performance.now() - t1);
+      const t0 = cpuMs(); ap(q.m, q.cmds); qt.push(cpuMs() - t0);
+      const t1 = cpuMs(); ap(f.m, f.cmds); ft.push(cpuMs() - t1);
     }
     const qBest = Math.min(...qt), fBest = Math.min(...ft);
     const ratio = fBest / Math.max(1, qBest);

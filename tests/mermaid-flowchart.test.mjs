@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readMermaidFlowchart as read, writeMermaidFlowchart as write } from '../src/readers/mermaid-flowchart.js';
 import { validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/flowchart.mmd', import.meta.url), 'utf8');
@@ -437,18 +438,18 @@ m, unread = imp.read("mermaid", sys.stdin.read(), "flowchart")
 print(json.dumps({"edges": [[e["from"], e["to"], e.get("label")] for e in m["edges"]], "unread": unread}))`], { input: src, encoding: 'utf8' }));
   assert.deepEqual(py, { edges: want, unread: [] });
   // a link with no close still fails in linear time, quotes and all
-  const long = 'flowchart LR\nA -- ' + '"q" | '.repeat(20000) + '"\n', t = performance.now();
+  const long = 'flowchart LR\nA -- ' + '"q" | '.repeat(20000) + '"\n', t = cpuMs();
   read(long); execFileSync('python3', ['-I', '-c', `import sys
 sys.path.insert(0, ${JSON.stringify(root)})
 import umlimator_import as imp
 imp.read("mermaid", sys.stdin.read(), "flowchart")`], { input: long, encoding: 'utf8' });
-  assert.ok(performance.now() - t < 5000, `${Math.round(performance.now() - t)} ms`);
+  assert.ok(cpuMs() - t < 5000, `${Math.round(cpuMs() - t)} ms`);
 });
 
 // audit 65: mfFields asked val.trim() at each quote outside a quote while val grew, so an unclosed @{ field list of quotes and
 // colons took time in the square of its length (31 s at the size limit). Timed by growth against a quarter, never a wall clock
 test('an unclosed @{ field list of quotes and colons is read in linear time (audit 65) (timed)', () => {
-  const time = text => { const t = performance.now(); read(text); return performance.now() - t; };
+  const time = text => { const t = cpuMs(); read(text); return cpuMs() - t; };
   for (const u of [':""', ' : "', 'shape: "', ": ''", ':" "']) {
     const make = n => 'flowchart TD\nA@{ ' + u.repeat(Math.floor(n / u.length));
     const q = time(make(100000)), ms = time(make(400000)); // quadratic was about 2 s at 260,000 characters and 16x a quarter
@@ -466,8 +467,8 @@ test('an unclosed @{ field list of quotes and colons is read in linear time (aud
 // one character, so a long unclosed link text of one repeated character (x, [, ...) took time in the square of its length
 test('an unclosed link text of one repeated character is read in linear time, as before for each kind of character (audit 37) (timed)', () => {
   for (const c of ['x', '[', '(', '{', '<', "'", 'o', '>', '|', '.', '-', '=']) {
-    const t = performance.now(), r = read('flowchart TD\nA -- ' + c.repeat(200000));
-    assert.ok(performance.now() - t < 1500, `${JSON.stringify(c)}: ${Math.round(performance.now() - t)} ms`);
+    const t = cpuMs(), r = read('flowchart TD\nA -- ' + c.repeat(200000));
+    assert.ok(cpuMs() - t < 1500, `${JSON.stringify(c)}: ${Math.round(cpuMs() - t)} ms`);
     assert.ok(r && typeof r === 'object', c);
   }
   // the closes the scan finds are as before

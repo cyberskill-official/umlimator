@@ -28,6 +28,7 @@ import '../src/uml/usecase.js';
 import '../src/uml/activity.js';
 import '../src/uml/overview.js';
 import '../src/uml/communication.js';
+import { cpuMs } from './clock.mjs';
 
 const SM = JSON.parse(readFileSync(new URL('../examples/order-states.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.state-machine' }), V = SM.views[0];
@@ -1187,7 +1188,6 @@ test('audit 81: a loop back into the first state past its side exit, and every 4
 });
 
 test('Mermaid stateDiagram-v2 composite substates lay out in <= 16x time for 4x size, TB and LR (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const { readMermaidState } = await import('../src/readers/mermaid-state.js');
   const mk = (n, dir) => {
     const lines = ['stateDiagram-v2', ...(dir === 'LR' ? ['  direction LR'] : [])];
@@ -1195,7 +1195,7 @@ test('Mermaid stateDiagram-v2 composite substates lay out in <= 16x time for 4x 
     const r = readMermaidState(lines.join('\n'));
     return { model: r.model, vid: r.model.views[0].id };
   };
-  const best = (n, dir, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const { model, vid } = mk(n, dir), t = performance.now(); g = layout(model, vid); b = Math.min(b, performance.now() - t); } return [b, g]; };
+  const best = (n, dir, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const { model, vid } = mk(n, dir), t = cpuMs(); g = layout(model, vid); b = Math.min(b, cpuMs() - t); } return [b, g]; };
   for (const [dir, q] of [['TB', 150], ['LR', 100]]) {
     const w = mk(10, dir); layout(w.model, w.vid);
     const [tq] = best(q, dir, 3), [tf, g] = best(4 * q, dir, 2);
@@ -1225,8 +1225,8 @@ test('tablesOf() scales near-linearly on uml.state-machine with composite states
   const q = prep(500), f = prep(2000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[0].rows.length, 2002);
@@ -1640,14 +1640,13 @@ test('audit 91 [8]: stProblems(), describe(), ST_TYPE.boxes(), and stRemove() ha
 });
 
 test('audit 91 [8]: stProblems(), validate(), describe(), ST_TYPE.boxes(), and stRemove() scale near-linearly on deeply nested states and regions (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const measure = (fn, mk, qN, fN) => {
     const mq = mk(qN), mf = mk(fN);
     fn(mq); fn(mf); fn(mq); fn(mf);
     let tq = Infinity, tf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(mf); tf = Math.min(tf, performance.now() - t0);
-      t0 = performance.now(); fn(mq); tq = Math.min(tq, performance.now() - t0);
+      let t0 = cpuMs(); fn(mf); tf = Math.min(tf, cpuMs() - t0);
+      t0 = cpuMs(); fn(mq); tq = Math.min(tq, cpuMs() - t0);
     }
     return [tq, tf, tf / Math.max(tq, 1)];
   };
@@ -1920,7 +1919,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.state-machi
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -2056,8 +2055,8 @@ test('audit 98 [10]: multi-view validate() scales linearly across uml.state-mach
     fn(qM); fn(fM);
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(fM); bf = Math.min(bf, performance.now() - t0);
-      t0 = performance.now(); fn(qM); bq = Math.min(bq, performance.now() - t0);
+      let t0 = cpuMs(); fn(fM); bf = Math.min(bf, cpuMs() - t0);
+      t0 = cpuMs(); fn(qM); bq = Math.min(bq, cpuMs() - t0);
     }
     return [bq, bf, bf / Math.max(bq, 1)];
   };
@@ -2074,7 +2073,6 @@ test('audit 98 [10]: multi-view validate() scales linearly across uml.state-mach
 });
 
 test('audit 100 [5]: ST_TYPE.owners matches stBlocks on region-cross, fork-join, and inline edges and scales linearly (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const lib = await import('data:text/javascript;base64,' + Buffer.from(
     readFileSync(new URL('../lib/umlimator-all.js', import.meta.url), 'utf8') + '\nexport { diagramOf };\n',
   ).toString('base64'));
@@ -2164,8 +2162,8 @@ test('audit 100 [5]: ST_TYPE.owners matches stBlocks on region-cross, fork-join,
     for (let w = 0; w < 2; w++) { T.owners(mq, xq, vq); T.owners(mf, xf, vf); }
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); outQ = T.owners(mq, xq, vq); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); outF = T.owners(mf, xf, vf); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); outQ = T.owners(mq, xq, vq); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); outF = T.owners(mf, xf, vf); bf = Math.min(bf, cpuMs() - t);
     }
     assert.ok(outQ.length > 0 && outF.length > outQ.length);
     const ratio = bf / Math.max(bq, 1);

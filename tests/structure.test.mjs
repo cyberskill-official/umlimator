@@ -13,6 +13,7 @@ import { textW } from '../src/core/text.js';
 import { SHAPE, drawnPts } from '../src/draw/shapes.js';
 import { overlapIssues } from '../src/layout/audit.js';
 import { SN_SAY, STRUCT_RULES, portFit, portLen, portSides, portsDrawn, structProblems } from '../src/uml/structure.js';
+import { cpuMs } from './clock.mjs';
 
 const LONG = 'Order fulfilment and warehouse coordination service for every regional store';
 const at = (shape, n) => ({ id: `${shape}-${JSON.stringify(n).length}`, shape, x: 40.5, y: 70.25, ...n, ...SHAPE[shape].size(n) });
@@ -398,8 +399,8 @@ test('audit 83 [18]: portsDrawn() scales <= 8x for 4x nodes, ports, and edges an
   portsDrawn(q.g, q.ports, []); portsDrawn(f.g, f.ports, []);
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); outF = portsDrawn(f.g, f.ports, []); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); portsDrawn(q.g, q.ports, []); bq = Math.min(bq, performance.now() - t);
+    let t = cpuMs(); outF = portsDrawn(f.g, f.ports, []); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); portsDrawn(q.g, q.ports, []); bq = Math.min(bq, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 0.5);
   assert.equal(outF.nodes.filter(n => n.shape === 'port').length, 3000);

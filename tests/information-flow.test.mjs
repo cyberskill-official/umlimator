@@ -26,6 +26,7 @@ import { tablesOf } from '../src/page/print.js';
 import { diff } from '../src/map/diff.js';
 import '../src/uml/information.js';
 import '../src/er/er.js';
+import { cpuMs } from './clock.mjs';
 
 const IF = JSON.parse(readFileSync(new URL('../examples/order-information-flow.json', import.meta.url)));
 const V = 'order-flows';
@@ -328,9 +329,9 @@ test('audit 1: a name holding $\' or $& is its accessible name as written, the m
 });
 
 test('audit 3: F2 with about 10 KB of text that names nothing is refused at once, not after seconds (the parse is bounded) (timed)', () => {
-  const t = performance.now(), r = T.edits.rename(IF, IF.views[0], flow(IF, 'api-email').id, 'x:,'.repeat(3200));
+  const t = cpuMs(), r = T.edits.rename(IF, IF.views[0], flow(IF, 'api-email').id, 'x:,'.repeat(3200));
   assert.deepEqual(r, { error: 'No information item or classifier is named x:' });
-  assert.ok(performance.now() - t < 2000, `${Math.round(performance.now() - t)} ms`); // before: about 25 s
+  assert.ok(cpuMs() - t < 2000, `${Math.round(cpuMs() - t)} ms`); // before: about 25 s
 });
 
 test('audit 4: F2 reads back an element whose name has a space at either end, as drawn', () => {
@@ -527,7 +528,7 @@ test('audit 82: information flow describe() and validate() scale near-linearly f
     for (let i = 0; i < n; i++) { nodes.push(N('i' + i, 'InformationItem', 'Item' + i)); conveyed.push('i' + i); }
     return { schemaVersion: 2, nodes, edges: [F('f0', 'c1', 'c2', conveyed)], views: [{ id: 'v0', diagram: 'uml.information-flow', title: 'V', nodeIds: nodes.map(e => e.id) }] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   describe(mkItems(100), 'v0'); validate(mkOneFlow(100)); describe(mkOneFlow(100), 'v0');
   {
     const q = mkItems(2500), f = mkItems(10000);
@@ -644,7 +645,6 @@ test('audit 85 #15: IF_TYPE.rows, IF_TYPE.text, and tablesOf resolve cross-view 
 });
 
 test('audit 91 [10]: ifRename parses multi-colon/comma inputs linearly without surrogate corruption (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const m = {
     schemaVersion: 2,
     nodes: [
@@ -667,7 +667,7 @@ test('audit 91 [10]: ifRename parses multi-colon/comma inputs linearly without s
 
   const best = (fn, k) => {
     let b = Infinity, out;
-    for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); }
+    for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); }
     return [b, out];
   };
   // >= 2 warmups before measuring
@@ -928,7 +928,6 @@ test('audit 94 [8]: ifProblems avoids duplicate missing-ID flow-ends errors and 
 });
 
 test('audit 96 [9]: ifRemove scales linearly across non-conveyed, conveyed, view.nodes, and flow-delete say paths and preserves cascade semantics (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const mk = (n, conveyedToItem, own = false) => {
     const nodes = [N('a', 'Class', 'A'), N('b', 'Class', 'B')], ownNodes = [], edges = [], nodeIds = ['a', 'b'];
     for (let i = 0; i < n; i++) {
@@ -941,7 +940,7 @@ test('audit 96 [9]: ifRemove scales linearly across non-conveyed, conveyed, view
   };
   const best = (fn, k) => {
     let b = Infinity, out;
-    for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); }
+    for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); }
     return [b, out];
   };
   for (const n of [100, 400]) {
@@ -1271,7 +1270,6 @@ test('audit 100 [8]: ifProblems comment-link checking preserves exact semantics 
 });
 
 test('audit 100 [8]: ifProblems scales linearly across multi-view models omitting view.edges (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const { ifProblems } = await import('../src/uml/information.js');
   const libAll = await import('../lib/umlimator-all.js');
 
@@ -1302,8 +1300,8 @@ test('audit 100 [8]: ifProblems scales linearly across multi-view models omittin
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, rq, rf;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); rf = fn(f); bf = Math.min(bf, performance.now() - t0);
-      t0 = performance.now(); rq = fn(q); bq = Math.min(bq, performance.now() - t0);
+      let t0 = cpuMs(); rf = fn(f); bf = Math.min(bf, cpuMs() - t0);
+      t0 = cpuMs(); rq = fn(q); bq = Math.min(bq, cpuMs() - t0);
     }
     return [bq, bf, bf / Math.max(bq, 1), rq, rf];
   };

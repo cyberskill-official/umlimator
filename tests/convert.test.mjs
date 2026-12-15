@@ -10,6 +10,7 @@ import { messageNumbers, interactionProblems } from '../src/uml/interaction.js';
 import '../src/uml/sequence.js';
 import '../src/uml/communication.js'; // empty until 3.5 (#187) merges; then validate() below runs its message-link rule too
 import { sequenceFromView, communicationFromView, sequenceFromSpans } from '../src/uml/convert.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const EX11 = read('../examples/checkout-sequence.json'), EX12 = read('../examples/checkout-communication.json');
@@ -116,7 +117,7 @@ test('overlapping calls are counted in near-linear time on deep, wide and loopin
     wide: n => [{ id: 'r', service: 'A', start: 0, end: 2 * n }, ...Array.from({ length: n }, (_, i) => ({ id: String(i), parent: 'r', service: 'BC'[i % 2], start: i, end: i + n }))],
   };
   for (const [name, make] of Object.entries(shapes)) {
-    const time = n => { const S = make(n), t = performance.now(); said(S); return performance.now() - t; };
+    const time = n => { const S = make(n), t = cpuMs(); said(S); return cpuMs() - t; };
     const q = time(300), ms = time(1200); // cubic was 0.1 s and 25 s here, about 70x a quarter
     assert.ok(ms < 250 || (ms < 3000 && ms / Math.max(q, 1) < 8), `${name}: ${Math.round(ms)} ms, a quarter ${Math.round(q)} ms`);
   }

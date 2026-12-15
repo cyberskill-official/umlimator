@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { written } from '../umlimator_edit.mjs';
+import { cpuMs } from './clock.mjs';
 
 const EDIT = fileURLToPath(new URL('../umlimator_edit.mjs', import.meta.url));
 const EDIT_URL = new URL('../umlimator_edit.mjs', import.meta.url).href;
@@ -1918,8 +1919,8 @@ test('audit 99 [7] sibling: canvas typedEditor.remove cascade scales linearly on
   for (let w = 0; w < 2; w++) { q.ed.remove(false); f.ed.remove(false); }
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); q.ed.remove(false); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); f.ed.remove(false); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); q.ed.remove(false); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); f.ed.remove(false); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `canvas remove cascade 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);
@@ -2426,12 +2427,12 @@ test('audit 100 [16]: written() scales linearly via Map lookup on large ID-keyed
   }
   let bq = Infinity, bf = Infinity, outQ, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now();
+    let t0 = cpuMs();
     outQ = written(q.src, q.before, q.after);
-    bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now();
+    bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs();
     outF = written(f.src, f.before, f.after);
-    bf = Math.min(bf, performance.now() - t0);
+    bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `written() 4x ID-array scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);
@@ -2460,12 +2461,12 @@ test('audit 100 [16]: written() scales linearly via Map lookup on large ID-keyed
   }
   let obq = Infinity, obf = Infinity;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now();
+    let t0 = cpuMs();
     written(oq.src, oq.before, oq.after);
-    obq = Math.min(obq, performance.now() - t0);
-    t0 = performance.now();
+    obq = Math.min(obq, cpuMs() - t0);
+    t0 = cpuMs();
     written(of_.src, of_.before, of_.after);
-    obf = Math.min(obf, performance.now() - t0);
+    obf = Math.min(obf, cpuMs() - t0);
   }
   const objRatio = obf / Math.max(obq, 1);
   assert.ok(objRatio < 8, `written() 4x object-key scaling (${obq.toFixed(2)}ms -> ${obf.toFixed(2)}ms, ${objRatio.toFixed(2)}x)`);

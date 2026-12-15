@@ -22,6 +22,7 @@ import { diff } from '../src/map/diff.js';
 import { svgOf } from '../src/draw/svg.js';
 import { tablesOf } from '../src/page/print.js';
 import { CL_NAMES, CLOUD_AWS, CLOUD_DEFS, GCP_LEGAL, AWS_LEGAL } from '../src/cloud/cloud.js';
+import { cpuMs } from './clock.mjs';
 
 const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
 const GCP = read('../examples/bookshop-gcp.json'), AZ = read('../examples/bookshop-azure.json'), AWS = read('../examples/bookshop-aws.json'); // moved by 4a.7 and 4a.8, AWS's ids prefixed aws-
@@ -847,8 +848,8 @@ test('audit 84 #20: cloud zoneOf, flowRole, tablesOf, deep-group validate and de
     fn(mk(Math.min(30, q)));
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < k; i++) {
-      const mq = mk(q); const t0 = performance.now(); outQ = fn(mq); bq = Math.min(bq, performance.now() - t0);
-      const mf = mk(f); const t1 = performance.now(); outF = fn(mf); bf = Math.min(bf, performance.now() - t1);
+      const mq = mk(q); const t0 = cpuMs(); outQ = fn(mq); bq = Math.min(bq, cpuMs() - t0);
+      const mf = mk(f); const t1 = cpuMs(); outF = fn(mf); bf = Math.min(bf, cpuMs() - t1);
     }
     return [bq, bf, bf / Math.max(bq, 1), outQ, outF];
   };
@@ -1136,8 +1137,8 @@ test('audit 94 [14]: cloud owners() excludes blocked group subtrees and cycles a
     for (let w = 0; w < 2; w++) { def.owners(qE.m, qE.x, qE.v); def.owners(fE.m, fE.x, fE.v); }
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 4; i++) {
-      let t = performance.now(); for (let r = 0; r < 10; r++) assert.equal(def.owners(qE.m, qE.x, qE.v).length, 0); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); for (let r = 0; r < 10; r++) assert.equal(def.owners(fE.m, fE.x, fE.v).length, 0); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); for (let r = 0; r < 10; r++) assert.equal(def.owners(qE.m, qE.x, qE.v).length, 0); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); for (let r = 0; r < 10; r++) assert.equal(def.owners(fE.m, fE.x, fE.v).length, 0); bf = Math.min(bf, cpuMs() - t);
     }
     const rE = bf / Math.max(bq, 1);
     assert.ok(rE < 8, `${diagram} owners() E=n 4x scaling: n=1000=${bq.toFixed(2)}ms, n=4000=${bf.toFixed(2)}ms, ratio=${rE.toFixed(2)}x`);
@@ -1146,8 +1147,8 @@ test('audit 94 [14]: cloud owners() excludes blocked group subtrees and cycles a
     for (let w = 0; w < 2; w++) { def.owners(qN.m, qN.x, qN.v); def.owners(fN.m, fN.x, fN.v); }
     let bqn = Infinity, bfn = Infinity;
     for (let i = 0; i < 4; i++) {
-      let t = performance.now(); for (let r = 0; r < 30; r++) assert.equal(def.owners(qN.m, qN.x, qN.v).length, 400); bqn = Math.min(bqn, performance.now() - t);
-      t = performance.now(); for (let r = 0; r < 30; r++) assert.equal(def.owners(fN.m, fN.x, fN.v).length, 1600); bfn = Math.min(bfn, performance.now() - t);
+      let t = cpuMs(); for (let r = 0; r < 30; r++) assert.equal(def.owners(qN.m, qN.x, qN.v).length, 400); bqn = Math.min(bqn, cpuMs() - t);
+      t = cpuMs(); for (let r = 0; r < 30; r++) assert.equal(def.owners(fN.m, fN.x, fN.v).length, 1600); bfn = Math.min(bfn, cpuMs() - t);
     }
     const rN = bfn / Math.max(bqn, 1);
     assert.ok(rN < 8, `${diagram} owners() nested 4x scaling: n=400=${bqn.toFixed(2)}ms, n=1600=${bfn.toFixed(2)}ms, ratio=${rN.toFixed(2)}x`);
@@ -1334,8 +1335,8 @@ test('audit 100 [12]: cloud edits.remove() scales linearly across deep AWS, GCP,
     for (let w = 0; w < 2; w++) { runFn(q); runFn(f); }
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); runFn(q); bq = Math.min(bq, performance.now() - t0);
-      t0 = performance.now(); outF = runFn(f); bf = Math.min(bf, performance.now() - t0);
+      let t0 = cpuMs(); runFn(q); bq = Math.min(bq, cpuMs() - t0);
+      t0 = cpuMs(); outF = runFn(f); bf = Math.min(bf, cpuMs() - t0);
     }
     const ratio = bf / Math.max(bq, 1);
     assert.ok(ratio < 8, `${label} 4x ratio ${ratio.toFixed(2)}x (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms)`);

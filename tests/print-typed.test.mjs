@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { registerDiagramType } from '../src/core/registry.js';
 import '../src/map/typed.js';
 import '../src/uml/class.js';
@@ -42,6 +41,7 @@ import { layout } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { printDoc, tablesOf } from '../src/page/print.js';
 import { render } from '../src/canvas/render.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 // the geometry the tables read: the cards drawn, their steps and opened views, the lines drawn and their kinds (a typed view's
@@ -438,8 +438,8 @@ test('audit 84 #12: M2 tablesOf scales sub-quadratically across er, flowchart, d
     tablesOf(c1, m1.views[0], g1); tablesOf(c2, m2.views[0], g2);
     let tq = Infinity, tf = Infinity, out;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); tablesOf(c1, m1.views[0], g1); tq = Math.min(tq, performance.now() - t);
-      t = performance.now(); out = tablesOf(c2, m2.views[0], g2); tf = Math.min(tf, performance.now() - t);
+      let t = cpuMs(); tablesOf(c1, m1.views[0], g1); tq = Math.min(tq, cpuMs() - t);
+      t = cpuMs(); out = tablesOf(c2, m2.views[0], g2); tf = Math.min(tf, cpuMs() - t);
     }
     assert.equal(out[1].rows.length, 4 * q - 1, mode);
     const ratio = tf / Math.max(tq, 1);

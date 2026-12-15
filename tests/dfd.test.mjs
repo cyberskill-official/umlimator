@@ -23,6 +23,7 @@ import '../src/flowchart/flowchart.js';
 import '../src/uml/information.js';
 import '../src/c4/c4.js';
 import '../src/c4/views.js';
+import { cpuMs } from './clock.mjs';
 
 const DF = JSON.parse(readFileSync(new URL('../examples/bookshop-data-flow.json', import.meta.url)));
 const T = diagramOf({ diagram: 'dfd' }), L1 = 'dfd-level-1', L2 = 'dfd-level-2-take-order';
@@ -589,7 +590,7 @@ test('audit 82: dfd describe() scales near-linearly for 4x size (<= 16x), on cha
     for (let i = 0; i < n; i++) nodes.push(P('p' + i, 'P' + i, String(i + 1)));
     return { schemaVersion: 2, nodes, edges: [], views: [{ id: 'v0', diagram: 'dfd', title: 'V', nodeIds: nodes.map(e => e.id) }] };
   };
-  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = performance.now(); s = describe(m, 'v0'); b = Math.min(b, performance.now() - t); } return [b, s]; };
+  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = cpuMs(); s = describe(m, 'v0'); b = Math.min(b, cpuMs() - t); } return [b, s]; };
   describe(mkChain(100), 'v0'); describe(mkEdgeless(100), 'v0');
   for (const [name, mk, q, lines] of [['chain', mkChain, 1000, n => 2 * n], ['edgeless', mkEdgeless, 4000, n => n + 1]]) {
     const [tq] = best(mk(q), 3), [tf, s] = best(mk(4 * q), 2), ratio = tf / Math.max(tq, 1);
@@ -651,7 +652,7 @@ test('audit 82: dfd validate() scales near-linearly for 4x size (<= 16x), across
     }
     return { schemaVersion: 2, nodes, edges, views };
   };
-  const best = (m, k, run) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = performance.now(); out = run(m); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (m, k, run) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = cpuMs(); out = run(m); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   validate(mkChain(200)); validate(mkBalance(200)); validate(mkFixedLevels(200)); T.validate(mkLevels(100));
   for (const [name, mk, q, checkOut, run = validate] of [
     ['chain', mkChain, 2000, o => o.length === 2],
@@ -728,7 +729,7 @@ test('audit 83: dfd storyFlow, dfdFlowRole, and dfdZoneOf scale near-linearly wi
     if (withViewNode) v.nodes = [X('x0', 'X0')];
     return { schemaVersion: 2, nodes, edges, views: [v] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   assert.deepEqual(validate(makeDfd(200, false)).filter(p => p.level === 'error'), []);
   mapContext(makeDfd(50, false)).storyFlow('v');
   mapContext(makeDfd(50, true)).storyFlow('v');
@@ -810,7 +811,7 @@ test('audit 85 [16]: validate() arrangeProblems scales near-linearly (<= 8x for 
     }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', title: 'V', diagram: 'dfd', arrange: 'flow', nodeIds }] };
   };
-  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = performance.now(); out = validate(m); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = cpuMs(); out = validate(m); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   assert.deepEqual(validate(makeDfd(200)), []);
   const m1 = makeDfd(1500), m2 = makeDfd(6000);
   assert.ok(JSON.stringify(m2).length < 1048576);

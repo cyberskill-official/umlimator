@@ -17,6 +17,7 @@ import { svgOf } from '../src/draw/svg.js';
 import { writeMermaidClass } from '../src/readers/mermaid-class.js';
 import { apply } from '../src/core/apply.js';
 import { diff } from '../src/map/diff.js';
+import { cpuMs } from './clock.mjs';
 
 const model = (props = { associationClass: 'works' }, more = {}) => ({ schemaVersion: 2,
   nodes: [{ id: 'person', type: 'uml.Class', label: 'Person' }, { id: 'company', type: 'uml.Class', label: 'Company' },
@@ -237,7 +238,7 @@ const tieEnds = (g, where) => g.edges.filter(e => e.type === 'tie.AssociationCla
   assert.ok(onBorder(t.t, t.pts[0]), `${where}: ${t.id} leaves its class box's border`); assert.ok(onLine(a.pts, t.pts.at(-1)), `${where}: ${t.id} ends on its association's line`); });
 
 test('the ties of a large class view: drawing them at twice the size takes at most a small multiple of the time, each still from its box to its line (timed, audit 65 review) (timed)', () => {
-  const tieDraw = classTies.tieDraw, time = n => { let best = Infinity; for (let r = 0; r < 3; r++) { const g = stacked(n), t = performance.now(); tieDraw(g); best = Math.min(best, performance.now() - t); tieEnds(g, `${n}`); } return best; };
+  const tieDraw = classTies.tieDraw, time = n => { let best = Infinity; for (let r = 0; r < 3; r++) { const g = stacked(n), t = cpuMs(); tieDraw(g); best = Math.min(best, cpuMs() - t); tieEnds(g, `${n}`); } return best; };
   time(10); // warm
   const t1 = time(50), t2 = time(100);
   assert.ok(t2 <= 3 * t1 + 20, `100 associations took ${t2.toFixed(0)} ms, 50 took ${t1.toFixed(0)} ms: more than 3 times`);

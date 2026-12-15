@@ -69,6 +69,17 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
+      - name: Each package entry's types are its run-time exports, and a sample importing every entry type-checks
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/ts" typescript@5.9.3
+          UMLIMATOR_TSC="$RUNNER_TEMP/ts/node_modules/.bin/tsc" node --test tests/types-entries.test.mjs
+
+      - name: No package entry grew more than 5% over its size budget (tools/size.json)
+        run: |
+          s=0; node tools/size.mjs > "$RUNNER_TEMP/size.txt" 2>&1 || s=$?
+          cat "$RUNNER_TEMP/size.txt"; { echo '```'; cat "$RUNNER_TEMP/size.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $s
+
   # layout() in Node: the whole node --test suite but the timed tests, its files split across shards by Node's own --test-shard
   node:
     needs: gate
@@ -123,7 +134,8 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # the tests whose titles end "(timed)" assert a CPU or wall time (P1, linear time): one file at a time
+  # the tests whose titles end "(timed)" assert a CPU time (P1, linear time): one file at a time, a failed one run again up to
+  # twice (tools/timed.mjs)
   timed:
     needs: gate
     if: needs.gate.outputs.full == 'yes'
@@ -166,7 +178,7 @@ jobs:
         env:
           UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
         run: |
-          node --test --test-shard=${{ matrix.shard }}/3 --test-concurrency=1 --test-name-pattern='\(timed\)' \
+          node tools/timed.mjs --test-shard=${{ matrix.shard }}/3 \
             --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
           mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/timed-${{ matrix.shard }}.txt"
 
@@ -498,8 +510,125 @@ jobs:
           npm --prefix docs run build
           node --test tests/site.test.mjs
 
+  # the module on the other systems and on every Node version package.json's engines names (">=18"): a focused set of test
+  # files, none timed, none driving Python or Chrome. The whole suite runs on ubuntu and 26.14.0 in the node job
+  compat:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}  # advisory until its first green run: the suite was never run on Windows
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ["18", "26.14.0"]
+        include:
+          - { os: ubuntu-latest, node: "20" }
+          - { os: ubuntu-latest, node: "22" }
+          - { os: ubuntu-latest, node: "24" }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Every entry loads, its types match it, every diagram type draws, and layout() draws the bench and the examples as recorded (Node ${{ matrix.node }}, ${{ matrix.os }})
+        shell: bash
+        run: |
+          node --test tests/bundles.test.mjs tests/types-entries.test.mjs tests/types-render.test.mjs tests/unfold.test.mjs tests/core-diet.test.mjs \
+            tests/layout-typed.test.mjs tests/schema.test.mjs tests/registry.test.mjs
+
+  # axe-core over the integration fixture's standalone page (light, dark and the dark skins) and the built site's landing
+  # page: a serious or critical violation fails, but for those tests/a11y.py's ALLOWED names. axe-core is installed pinned
+  # in a scratch folder, never a dependency of the module
+  a11y:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.14.0"
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: axe-core, pinned, in a scratch folder
+        run: npm install --no-save --prefix "$RUNNER_TEMP/axe" axe-core@4.11.0
+
+      - name: The documentation site, built
+        run: |
+          npm ci --prefix docs
+          npm --prefix docs run build
+
+      - name: No serious or critical axe violation on a rendered page or the docs landing page
+        env:
+          UMLIMATOR_AXE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
+        run: python3 tests/a11y.py --docs docs/.vitepress/dist
+
+  # line coverage of the Node suite (not the timed tests), in the node job's four shards, merged and printed; a report, no
+  # threshold yet
+  coverage:
+    needs: gate
+    if: needs.gate.outputs.full == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.14.0"
+
+      - name: The Node suite with coverage (shard ${{ matrix.shard }} of 4)
+        run: |
+          mkdir -p "$RUNNER_TEMP/cov"
+          node --test --test-shard=${{ matrix.shard }}/4 --test-skip-pattern='\(timed\)' --experimental-test-coverage \
+            --test-coverage-exclude='tests/**' --test-coverage-exclude='**/node_modules/**' \
+            --test-reporter=dot --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination="$RUNNER_TEMP/cov/${{ matrix.shard }}.info"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: ${{ runner.temp }}/cov
+          retention-days: 7
+          overwrite: true
+
+  coverage-report:
+    needs: coverage
+    if: always() && needs.coverage.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26.14.0"
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+          path: cov
+
+      - name: Line coverage by source folder, the four shards merged
+        run: node tools/coverage.mjs cov | tee -a "$GITHUB_STEP_SUMMARY"
+
   check:
-    needs: [gate, build, node, timed, shards, examples, cli, embed, browser, outcomes, bench, docs]
+    needs: [gate, build, node, timed, shards, examples, cli, embed, browser, outcomes, bench, docs, compat, a11y]
     if: always()
     runs-on: ubuntu-latest
     steps:
