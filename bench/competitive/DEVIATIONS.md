@@ -54,3 +54,10 @@ comparable.
     diagram with packages for groups). Their time includes starting the container (about 1.5-2.5 s on the bench
     machine, where the Graphviz image also runs under amd64 emulation), so their T is not comparable with the other
     tools' and is labelled so in the README; their F, R and S are.
+13. 2026-12-15, after the scored baseline run: the bench machine's `python3` is a pyenv shim that takes about 1.1 s to
+    start (`python3 -c pass`: 1.07, 1.23, 1.10 s; the interpreter it resolves to: 0.06 s), so every umlimator time in
+    the baseline holds about 1.1 s that is the machine's wrapper, not the tool. No other tool is started through such
+    a wrapper. `adapters/umlimator.mjs` and `extra-edit-stable.mjs` now read `UMLIMATOR_PYTHON` (default `python3`,
+    as before). Runs made with it set to the interpreter's own path are labelled "direct interpreter"; the baseline
+    records made through the shim are kept as they were, and the released version was measured again both ways so a
+    before and after pair uses one way of starting Python. F, R and S do not depend on this.

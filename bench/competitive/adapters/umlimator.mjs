@@ -25,8 +25,8 @@ export function toSource(g) {
   return { ext: 'json', text: JSON.stringify(model, null, 1) };
 }
 
-export const cmd = (src, out) => ['python3', `${REPO}/umlimator.py`, 'render', src, '--out', out, '--no-check'];
-export const cmdValidated = (src, out) => ['python3', `${REPO}/umlimator.py`, 'render', src, '--out', out];
+export const cmd = (src, out) => [process.env.UMLIMATOR_PYTHON || 'python3', `${REPO}/umlimator.py`, 'render', src, '--out', out, '--no-check'];
+export const cmdValidated = (src, out) => [process.env.UMLIMATOR_PYTHON || 'python3', `${REPO}/umlimator.py`, 'render', src, '--out', out];
 
 const ROOT = `const root = (function find(r){ if (r.querySelector('svg.map-svg')) return r; for (const el of r.querySelectorAll('*')) if (el.shadowRoot) { const f = find(el.shadowRoot); if (f) return f; } return null; })(document);`;
 export const ready = `() => { ${ROOT} return !!(root && root.querySelector('svg.map-svg g.node')); }`;
