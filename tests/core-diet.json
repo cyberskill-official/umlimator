@@ -67,21 +67,21 @@
    "edited validate": "3e26030a38d3c0fd"
   },
   "09-activity.json": {
-   "layout fulfil": "11da6d414e6ab338",
+   "layout fulfil": "a3fc0b06f70df1d3",
    "describe fulfil": "8b911ab000160c24",
    "layout take-payment": "67fd75967408bf98",
    "describe take-payment": "9a41a849b1bc507d",
    "validate": "f39e7fc55d1bfb14",
    "edit": "a27fa8b14c2d35e2",
-   "edited layout fulfil": "d205bb7d483d7ec5",
+   "edited layout fulfil": "d58c7456760df626",
    "edited validate": "f39e7fc55d1bfb14"
   },
   "10-state-machine.json": {
-   "layout order-life": "ea0b14f0068673e3",
+   "layout order-life": "c4a4f70d61c1cd2f",
    "describe order-life": "7d01fd526a5c0028",
    "validate": "b40ef156fb4f53d9",
    "edit": "ed2e6f42c4f61c81",
-   "edited layout order-life": "cbe83de56b041fab",
+   "edited layout order-life": "ee76dafb8d5686b0",
    "edited validate": "b40ef156fb4f53d9"
   },
   "11-sequence.json": {
@@ -93,7 +93,7 @@
    "edited validate": "341df7b05404ef6b"
   },
   "12-communication.json": {
-   "layout checkout-communication": "65ccdda269be5750",
+   "layout checkout-communication": "318345b84cfd75d9",
    "describe checkout-communication": "58cfaf8289517fad",
    "validate": "5fafafbd2641045a",
    "edit": "0026f41b3b5671d7",
@@ -125,11 +125,11 @@
    "edited validate": "15fb5a7287101490"
   },
   "15-information-flow.json": {
-   "layout order-flows": "032ceab177d3c5f6",
+   "layout order-flows": "ef2493b3c21a420e",
    "describe order-flows": "493a293223bb0a60",
    "validate": "7ec9149d7f7cb39d",
    "edit": "c36ec70e200ba45a",
-   "edited layout order-flows": "b2e7057a4727b36f",
+   "edited layout order-flows": "2cb77c860125b237",
    "edited validate": "7ec9149d7f7cb39d"
   },
   "16-requirement.json": {
@@ -195,9 +195,9 @@
    "describe c4-context": "cb60e44caae1b2c1",
    "layout c4-containers": "91a27bf9238e233b",
    "describe c4-containers": "be6f2a2a8aa72c35",
-   "layout c4-components": "28e726b4a05a4056",
+   "layout c4-components": "ea4053e3b4630ba5",
    "describe c4-components": "98798fb85080c87c",
-   "layout c4-placing-an-order": "af12a5ed17dfa998",
+   "layout c4-placing-an-order": "fe5a5c4b0d30bd4c",
    "describe c4-placing-an-order": "653acc42899383a6",
    "layout c4-deployment": "81143e7465061b50",
    "describe c4-deployment": "edb33982e909c61d",
@@ -225,11 +225,11 @@
    "edited validate": "daec15d409755e13"
   },
   "26-aws.json": {
-   "layout aws-on-aws": "7a1b4ca9d9478dd2",
+   "layout aws-on-aws": "957b81db2c1ab554",
    "describe aws-on-aws": "7e9817993976ea18",
    "validate": "65524f88f886c00e",
    "edit": "2f124e8fc95cb2cf",
-   "edited layout aws-on-aws": "bd16fce6c7c97b41",
+   "edited layout aws-on-aws": "511a63596c5cd45d",
    "edited validate": "65524f88f886c00e"
   },
   "27-gcp.json": {
@@ -276,10 +276,10 @@
   "umlimator.js examples/sales-classes.json payments-only": "20b80251a9bb6baa",
   "umlimator.js examples/bookshop-c4.json c4-context": "577d0d357a51085c",
   "umlimator.js examples/bookshop-c4.json c4-containers": "3840dd1707933eeb",
-  "umlimator.js examples/bookshop-c4.json c4-components": "24da0e0cc976e4a8",
-  "umlimator.js examples/bookshop-c4.json c4-placing-an-order": "b66f855357ba76cd",
+  "umlimator.js examples/bookshop-c4.json c4-components": "7a9b6cdecefbe889",
+  "umlimator.js examples/bookshop-c4.json c4-placing-an-order": "03e468429c46bec9",
   "umlimator.js examples/bookshop-c4.json c4-deployment": "92b1d24e4db870eb",
-  "umlimator.js examples/fulfil-activity.json fulfil": "bd04c6cdd67af360",
+  "umlimator.js examples/fulfil-activity.json fulfil": "3ca51385c11c6ec7",
   "umlimator.js examples/fulfil-activity.json take-payment": "6df0b751ed3e43e1",
   "umlimator-all.js examples/sales-classes.json domain": "c33884c14d11284e",
   "umlimator-all.js examples/sales-classes.json payments-only": "0324c4c7d3ecc9b5"
