@@ -54,8 +54,11 @@ test('examples/README.md tells the truth about the bench: the layout score reads
 // Audit 63: a file on the list could still gain a read unseen (round 62's AWS Alt + arrow test read examples/types/aws.json
 // in tests/cloud.test.mjs), so each legacy file carries the number of its lines that read the showcase, and that number only
 // falls: a new read in a legacy file fails as one in a new file does, and a read moved to tests/fixtures/ lowers it here.
+// tests/types-render.test.mjs smoke-checks every type's example as this file does (it draws, every node shows, nothing
+// overlaps, it draws some notation) through tools/type-report.mjs, which also writes the paths into tests/type-report.json.
 const ALLOWED = ['tests/showcase.test.mjs', 'tests/gallery.test.mjs', 'tests/types.test.mjs', 'tests/docs.test.mjs',
-  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs', 'tests/primitives-motion.test.mjs'];
+  'tests/api-docs.test.mjs', 'tests/site.test.mjs', 'tests/readme.test.mjs', 'tests/primitives-motion.test.mjs',
+  'tests/types-render.test.mjs', 'tests/type-report.json'];
 const LEGACY_READS = {
   'tests/activity.html': 2, 'tests/activity.test.mjs': 4, 'tests/aids.test.mjs': 2, 'tests/apply.test.mjs': 8,
   'tests/blocks.test.mjs': 5, 'tests/bpmn-xml.test.mjs': 1, 'tests/bpmn.html': 2, 'tests/bpmn.test.mjs': 1,
