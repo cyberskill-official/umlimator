@@ -212,7 +212,7 @@ CI_WF = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 J_CI = jobs(".github/workflows/ci.yml")
 ok("ci · ci.yml enables workflow_call and requires all check jobs in check",
    "workflow_call:" in CI_WF
-   and field(J_CI["check"], "needs") == "[gate, build, node, timed, shards, examples, cli, embed, browser, outcomes, bench, docs]", field(J_CI.get("check", []), "needs"))
+   and field(J_CI["check"], "needs") == "[gate, build, node, timed, shards, examples, cli, embed, browser, outcomes, bench, docs, compat, a11y]", field(J_CI.get("check", []), "needs"))
 
 bv = subprocess.run(["node", "tools/bump-version.mjs", "--check"], cwd=ROOT, capture_output=True, text=True)
 ok("version · node tools/bump-version.mjs --check exits 0", bv.returncode == 0, bv.stdout + bv.stderr)
