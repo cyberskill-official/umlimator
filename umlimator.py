@@ -1291,6 +1291,8 @@ def render(a, model, show=print, brand_css=None, skin=None):
     said = {"out": str(Path(a.out).resolve()), "bytes": rep.get("bytes"), "checked": not (a.no_check or chk.get("skipped")), "counts": counts,
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
     show(json.dumps(said, indent=1))
+    if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, views_of(a.out)) == "drawnOverlap"]:  # the page draws cards on top of each other
+        sys.exit(f"{a.out} is written, but it draws cards on top of each other: {piled[0]}")
     return said
 
 
@@ -1983,6 +1985,7 @@ KINDS = {"rules": r'(?:edge .+|boxes .+ form a cycle, which) breaks rule ".*"$',
          "sharedLines": r"edges .+ and .+ share a line$", "labelOnNode": r'(?:edge label ".*" covers|text ".*" overlaps) node ".*"$',
          "overflow": r'(?:(?:text|chip) ".*" overflows (?:the shape of )?node ".*"|family title ".*" overflows its box)$',
          "labelsOverlap": r'edge labels ".*" and ".*" overlap$',
+         "drawnOverlap": r"\d+ pairs? of cards (?:is|are) drawn on top of each other, as .+$",  # the page as drawn (audit B3): fails check and render
          "lanes": r'(?:lanes ".*" and ".*" overlap|lane ".*": (?:header covers node ".*"|header crossed by edge .+|node ".*" '
                   r'(?:sticks out|of another lane sits in it|belongs to no lane but sits in it)))$'}
 
@@ -2047,6 +2050,8 @@ def cmd_check(a):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
         sys.exit(f"{broken} broken rule{'s' if broken > 1 else ''}")
+    if piled := [o for o, k in zip(ov, of) if k == "drawnOverlap" and k not in asked]:  # cards drawn on top of each other: no reader can tell them apart
+        sys.exit(piled[0])
 
 
 DATA = re.compile(r'<script id="visual-data" type="application/json">(.*?)</script>', re.S)

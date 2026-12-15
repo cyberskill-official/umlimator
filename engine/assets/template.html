@@ -578,6 +578,11 @@ function mapAudit(approx) {
     const { g, markup } = c2.buildView(v.id, { tour: !Q.get('still'), openHint: !Q.get('reader') }); root.innerHTML = markup; out.push(...auditSvg(root.firstElementChild, g, `view ${v.id} with ${nid} unfolded`)); unfolded++; }); });
   const broken = rules(D).filter(r => views.some(v => v.id === r.view && want(v))).map(r => r.message); // a rule the model breaks (#70): umlimator.py check fails on it
   out.push(...broken); // and lists them apart: a label's words are never read as a broken rule
+  // the view the page opened on, as the page drew it (audit B3: 400 cards drawn in one pile passed, as only the layout
+  // was read): cards drawn on top of each other are said whatever the layout says
+  const live = (function find(r) { const s = r.querySelector('svg.map-svg'); if (s) return s; for (const el of r.querySelectorAll('*')) if (el.shadowRoot && el !== host) { const f = find(el.shadowRoot); if (f) return f; } return null; })(document);
+  const lv = window.umlimatorMap ? window.umlimatorMap.view : null, lvv = views.find(v => v.id === lv);
+  if (live && lvv && want(lvv)) out.push(...drawnIssues(live, 'view ' + lv));
   host.remove();
   const deep = views.filter(v => v.parent).sort((a, b) => chain(b.id).length - chain(a.id).length || (b.nodeIds || []).length - (a.nodeIds || []).length)[0];
   const laneView = laneReport['super-build'] ? 'super-build' : Object.keys(laneReport)[0] || null;

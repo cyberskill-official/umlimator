@@ -34,7 +34,7 @@ python3 umlimator.py check page.html --expand                    # also each vie
 python3 umlimator.py diagnose model.json --format markdown       # SPOFs, dependency cycles (SCCs), hotspots & Well-Architected score
 ```
 
-`check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It exits 1 when the model breaks a rule (one `--ignore` does not leave out) or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
+`check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It also reads the view the page opens on as the page drew it, and reports cards drawn on top of each other there (`drawnOverlap`), whatever the layout says. It exits 1 when the model breaks a rule or the page draws cards on top of each other (unless `--ignore` leaves the kind out), or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. `render` without `--no-check` exits 1 on `drawnOverlap` too, after writing the page. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
 
 `diagnose` analyzes architecture topology (Tarjan SPOFs, cyclic SCCs, high fan-in/out hubs, blast radius) on a view (`--view VIEW`) and outputs `--format json|markdown`.
 
