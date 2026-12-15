@@ -593,7 +593,12 @@ jobs:
         with:
           node-version: "26.14.0"
 
+      - name: bpmn-moddle for the BPMN XML adapter's tests, in a scratch folder
+        run: npm install --no-save --prefix "$RUNNER_TEMP/moddle" $MODDLE
+
       - name: The Node suite with coverage (shard ${{ matrix.shard }} of 4)
+        env:
+          UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
         run: |
           mkdir -p "$RUNNER_TEMP/cov"
           node --test --test-shard=${{ matrix.shard }}/4 --test-skip-pattern='\(timed\)' --experimental-test-coverage \

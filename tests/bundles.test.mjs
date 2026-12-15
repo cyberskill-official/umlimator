@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { gzipSync } from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const req = createRequire(import.meta.url);
@@ -77,7 +77,7 @@ test('every package.json subpath export resolves and imports cleanly', async () 
     const resolved = req.resolve(spec);
     assert.ok(statSync(resolved).isFile(), `${spec} resolved file missing: ${resolved}`);
     if (resolved.endsWith('.js')) {
-      const mod = await import(resolved);
+      const mod = await import(pathToFileURL(resolved).href); // a URL: import() takes no bare Windows path (d:\...)
       assert.ok(mod && typeof mod === 'object', `${spec} did not import as an object`);
     }
   }
