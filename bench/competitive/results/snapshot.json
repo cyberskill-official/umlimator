@@ -1,0 +1,6926 @@
+{
+ "date": "2026-12-15",
+ "generated": "2026-12-15T05:38:12.986Z",
+ "umlimator": "2026.12.3",
+ "tools": {
+  "umlimator": {
+   "tool": "umlimator",
+   "version": "2026.12.3",
+   "role": "direct",
+   "config": "map model (no schemaVersion), every node kind \"backend\", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction",
+   "artifact": "html"
+  },
+  "archify": {
+   "tool": "archify",
+   "version": "3.3.5 (git 3383334)",
+   "role": "direct",
+   "config": "architecture IR, layout.mode \"auto\" (no positions), every component type \"backend\", every boundary kind \"region\", quality showcase, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline",
+   "artifact": "html"
+  },
+  "archify-standard": {
+   "tool": "archify-standard",
+   "version": "3.3.5 (git 3383334)",
+   "role": "direct",
+   "config": "architecture IR, layout.mode \"auto\" (no positions), every component type \"backend\", every boundary kind \"region\", quality standard, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline",
+   "artifact": "html"
+  },
+  "mermaid": {
+   "tool": "mermaid",
+   "version": "12.4.1",
+   "role": "direct",
+   "config": "mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, no config at all (in this version the default layout is ELK, bundled), default theme, fonts embedded (mmdc default), maxEdges 500 and maxTextSize 50000 left at default",
+   "artifact": "svg"
+  },
+  "d2": {
+   "tool": "d2",
+   "version": "0.11.0",
+   "role": "direct",
+   "config": "official release binary, --layout dagre (the default engine), default theme, no sketch; direction from the hint",
+   "artifact": "svg"
+  },
+  "d2-elk": {
+   "tool": "d2-elk",
+   "version": "0.11.0",
+   "role": "direct",
+   "config": "official release binary, --layout elk (bundled ELK, layered), default theme, no sketch; direction from the hint",
+   "artifact": "svg"
+  },
+  "graphviz": {
+   "tool": "graphviz",
+   "version": "16.1.2",
+   "role": "direct",
+   "config": "WASM build @hpcc-js/wasm-graphviz 1.32.1 (no native dot, no pango/cairo), layout dot, -Tsvg, rankdir from the hint, node [shape=box], groups as clusters, everything else default",
+   "artifact": "svg"
+  },
+  "likec4": {
+   "tool": "likec4",
+   "version": "1.61.1",
+   "role": "direct",
+   "config": "likec4 build --output-single-file (bundled Graphviz WASM); one element kind; one view `index` = include * + every top-level group.**; autoLayout from the direction hint; default theme",
+   "artifact": "html"
+  },
+  "mermaid-dagre": {
+   "tool": "mermaid-dagre",
+   "version": "12.4.1",
+   "role": "direct",
+   "config": "mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, frontmatter config.layout: dagre (NOT this version's default, which is ELK), default theme, fonts embedded, maxEdges 500 and maxTextSize 50000 left at default",
+   "artifact": "svg"
+  }
+ },
+ "tasks": {
+  "s8": {
+   "umlimator": {
+    "score": 98.80765726878595,
+    "pass": true,
+    "F": 100,
+    "R": 99.66314775208681,
+    "T": 89.25555555555556,
+    "S": 100,
+    "seconds": 1.967,
+    "renderMs": 1810,
+    "loadMs": 157,
+    "validatedMs": 4111.5,
+    "bytes": 1178652,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 9,
+     "mergedBidir": 1,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 2038,
+     "height": 278,
+     "fontPx": 13,
+     "fitScale": 0.942,
+     "fitFontPx": 12.25,
+     "detour": 1.034,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 99.78071149214402,
+    "pass": true,
+    "F": 100,
+    "R": 99.89409632676069,
+    "T": 98.17777777777779,
+    "S": 100,
+    "seconds": 1.164,
+    "renderMs": 1095,
+    "loadMs": 69,
+    "validatedMs": 3171.5,
+    "bytes": 941673,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 755,
+     "height": 666,
+     "fontPx": 12.1,
+     "fitScale": 1,
+     "fitFontPx": 12.1,
+     "detour": 1.011,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 99.96293371436624,
+    "pass": true,
+    "F": 100,
+    "R": 99.89409632676069,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.671,
+    "renderMs": 602,
+    "loadMs": 69,
+    "validatedMs": null,
+    "bytes": 941583,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 755,
+     "height": 666,
+     "fontPx": 12.1,
+     "fitScale": 1,
+     "fitFontPx": 12.1,
+     "detour": 1.011,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 99.94116707894219,
+    "pass": true,
+    "F": 100,
+    "R": 99.8319059398348,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.979,
+    "renderMs": 979,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 213148,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 2247,
+     "height": 247,
+     "fontPx": 14,
+     "fitScale": 0.854,
+     "fitFontPx": 11.96,
+     "detour": 1.01,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 100,
+    "pass": true,
+    "F": 100,
+    "R": 100,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.037,
+    "renderMs": 37,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 16382,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 1614,
+     "height": 580,
+     "fontPx": 16,
+     "fitScale": 1,
+     "fitFontPx": 16,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 99.9732332272954,
+    "pass": true,
+    "F": 100,
+    "R": 99.9235235065583,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.04,
+    "renderMs": 40,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 15994,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 2299,
+     "height": 301,
+     "fontPx": 16,
+     "fitScale": 0.835,
+     "fitFontPx": 13.36,
+     "detour": 1.008,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.99793217900273,
+    "pass": true,
+    "F": 100,
+    "R": 99.9940919400078,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.086,
+    "renderMs": 86,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 8662,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 1087,
+     "height": 474,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1.001,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 98.27932263814617,
+    "pass": false,
+    "F": 100,
+    "R": 96.41711229946523,
+    "T": 95.33333333333334,
+    "S": 100,
+    "seconds": 1.42,
+    "renderMs": 870,
+    "loadMs": 550,
+    "validatedMs": null,
+    "bytes": 4065941,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 2,
+     "labels": 17,
+     "width": 1871,
+     "height": 1057,
+     "fontPx": 19.2,
+     "fitScale": 1,
+     "fitFontPx": 19.2,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 99.125,
+    "pass": false,
+    "F": 100,
+    "R": 97.5,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.883,
+    "renderMs": 883,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 212358,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 8,
+     "nodesSource": 8,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 9,
+     "labelsSource": 9,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 1,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 17,
+     "width": 1419,
+     "height": 503,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "s16": {
+   "umlimator": {
+    "score": 94.55448456805885,
+    "pass": true,
+    "F": 100,
+    "R": 90.3112257500094,
+    "T": 79.45555555555556,
+    "S": 100,
+    "seconds": 2.849,
+    "renderMs": 2543,
+    "loadMs": 306,
+    "validatedMs": 5644,
+    "bytes": 1180234,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 9,
+     "clashes": 0,
+     "labels": 48,
+     "width": 2406,
+     "height": 554,
+     "fontPx": 13,
+     "fitScale": 0.798,
+     "fitFontPx": 10.38,
+     "detour": 1.153,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 92.14718251991657,
+    "pass": true,
+    "F": 100,
+    "R": 93.00464846960294,
+    "T": 45.955555555555556,
+    "S": 100,
+    "seconds": 5.864,
+    "renderMs": 5783,
+    "loadMs": 81,
+    "validatedMs": 7614,
+    "bytes": 963273,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 12,
+     "clashes": 0,
+     "labels": 32,
+     "width": 888,
+     "height": 914,
+     "fontPx": 12,
+     "fitScale": 1,
+     "fitFontPx": 12,
+     "detour": 1.033,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 91.70273807547213,
+    "pass": true,
+    "F": 100,
+    "R": 93.00464846960294,
+    "T": 41.51111111111111,
+    "S": 100,
+    "seconds": 6.264,
+    "renderMs": 6179,
+    "loadMs": 85,
+    "validatedMs": null,
+    "bytes": 963273,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 12,
+     "clashes": 0,
+     "labels": 32,
+     "width": 888,
+     "height": 914,
+     "fontPx": 12,
+     "fitScale": 1,
+     "fitFontPx": 12,
+     "detour": 1.033,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 96.68739780851014,
+    "pass": true,
+    "F": 100,
+    "R": 90.62431119891787,
+    "T": 99.68888888888888,
+    "S": 100,
+    "seconds": 1.028,
+    "renderMs": 1028,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 239059,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 7,
+     "clashes": 0,
+     "labels": 32,
+     "width": 2849,
+     "height": 579,
+     "fontPx": 14,
+     "fitScale": 0.674,
+     "fitFontPx": 9.44,
+     "detour": 1.059,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 93.8768762320555,
+    "pass": false,
+    "F": 97.39583333333333,
+    "R": 85.48155113920618,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.044,
+    "renderMs": 44,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 30712,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.9583333333333334,
+     "LR": 0.9375,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 23,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 15,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 1
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 5,
+     "crossings": 19,
+     "clashes": 1,
+     "labels": 32,
+     "width": 2201,
+     "height": 1201,
+     "fontPx": 16,
+     "fitScale": 0.872,
+     "fitFontPx": 13.96,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 96.3015342954895,
+    "pass": true,
+    "F": 100,
+    "R": 89.43295512997001,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.046,
+    "renderMs": 46,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 29149,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 7,
+     "clashes": 0,
+     "labels": 32,
+     "width": 3534,
+     "height": 747,
+     "fontPx": 16,
+     "fitScale": 0.543,
+     "fitFontPx": 8.69,
+     "detour": 1.054,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 97.52083557694397,
+    "pass": true,
+    "F": 100,
+    "R": 92.91667307698276,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.102,
+    "renderMs": 102,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 17217,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 13,
+     "clashes": 0,
+     "labels": 32,
+     "width": 1612,
+     "height": 654,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1.006,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 95.46729330108963,
+    "pass": true,
+    "F": 100,
+    "R": 88.46210784438307,
+    "T": 95.05555555555554,
+    "S": 100,
+    "seconds": 1.445,
+    "renderMs": 875,
+    "loadMs": 570,
+    "validatedMs": null,
+    "bytes": 4097500,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 11,
+     "clashes": 0,
+     "labels": 32,
+     "width": 3431,
+     "height": 2259,
+     "fontPx": 19.2,
+     "fitScale": 0.478,
+     "fitFontPx": 9.18,
+     "detour": 1.055,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 93.0587590474081,
+    "pass": false,
+    "F": 100,
+    "R": 80.16788299259458,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.89,
+    "renderMs": 890,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 234787,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 16,
+     "nodesSource": 16,
+     "edgesMatched": 24,
+     "edgesSource": 24,
+     "edgesDrawn": 24,
+     "mergedBidir": 0,
+     "labelsMatched": 16,
+     "labelsSource": 16,
+     "groupItems": 16,
+     "groupOk": 16,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 11,
+     "crossings": 17,
+     "clashes": 0,
+     "labels": 32,
+     "width": 1896,
+     "height": 1029,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1.008,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "m30": {
+   "umlimator": {
+    "score": 93.19045824479795,
+    "pass": true,
+    "F": 100,
+    "R": 81.96956323910524,
+    "T": 95.01111111111112,
+    "S": 100,
+    "seconds": 2.898,
+    "renderMs": 2569,
+    "loadMs": 329,
+    "validatedMs": 5979,
+    "bytes": 1182935,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 38,
+     "clashes": 0,
+     "labels": 88,
+     "width": 3743,
+     "height": 816,
+     "fontPx": 13,
+     "fitScale": 0.513,
+     "fitFontPx": 6.67,
+     "detour": 1.031,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 92.16644095823744,
+    "pass": true,
+    "F": 100,
+    "R": 77.61840273782128,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.736,
+    "renderMs": 1644,
+    "loadMs": 92,
+    "validatedMs": 3718.5,
+    "bytes": 1002678,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 86,
+     "clashes": 0,
+     "labels": 58,
+     "width": 1120,
+     "height": 2020,
+     "fontPx": 12,
+     "fitScale": 0.535,
+     "fitFontPx": 6.42,
+     "detour": 1.024,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 92.13556656086257,
+    "pass": true,
+    "F": 100,
+    "R": 77.53019017389306,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.697,
+    "renderMs": 1602,
+    "loadMs": 95,
+    "validatedMs": null,
+    "bytes": 1002736,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 86,
+     "clashes": 0,
+     "labels": 58,
+     "width": 1136,
+     "height": 2020,
+     "fontPx": 12,
+     "fitScale": 0.535,
+     "fitFontPx": 6.42,
+     "detour": 1.033,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 94.23602863372679,
+    "pass": true,
+    "F": 100,
+    "R": 83.53151038207653,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.068,
+    "renderMs": 1068,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 279188,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 21,
+     "clashes": 0,
+     "labels": 58,
+     "width": 5020,
+     "height": 940,
+     "fontPx": 14,
+     "fitScale": 0.382,
+     "fitFontPx": 5.35,
+     "detour": 1.038,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 94.50012145462969,
+    "pass": false,
+    "F": 100,
+    "R": 84.28606129894196,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.043,
+    "renderMs": 43,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 50656,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 7,
+     "crossings": 42,
+     "clashes": 0,
+     "labels": 58,
+     "width": 2960,
+     "height": 1532,
+     "fontPx": 16,
+     "fitScale": 0.649,
+     "fitFontPx": 10.38,
+     "detour": 1.003,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 93.54980159496623,
+    "pass": true,
+    "F": 100,
+    "R": 81.57086169990353,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.047,
+    "renderMs": 47,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 48642,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 31,
+     "clashes": 0,
+     "labels": 58,
+     "width": 6521,
+     "height": 1209,
+     "fontPx": 16,
+     "fitScale": 0.294,
+     "fitFontPx": 4.71,
+     "detour": 1.058,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 95.57246519571103,
+    "pass": true,
+    "F": 100,
+    "R": 87.34990055917439,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.107,
+    "renderMs": 107,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 33603,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 75,
+     "clashes": 0,
+     "labels": 58,
+     "width": 2411,
+     "height": 899,
+     "fontPx": 18.67,
+     "fitScale": 0.796,
+     "fitFontPx": 14.87,
+     "detour": 1.045,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 93.75740352617109,
+    "pass": true,
+    "F": 100,
+    "R": 82.16401007477452,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.498,
+    "renderMs": 891,
+    "loadMs": 607,
+    "validatedMs": null,
+    "bytes": 4149635,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 35,
+     "clashes": 0,
+     "labels": 58,
+     "width": 4559,
+     "height": 3219,
+     "fontPx": 19.2,
+     "fitScale": 0.336,
+     "fitFontPx": 6.44,
+     "detour": 1.014,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 93.27807748353924,
+    "pass": false,
+    "F": 100,
+    "R": 80.7945070958264,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.241,
+    "renderMs": 1241,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 272699,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 30,
+     "nodesSource": 30,
+     "edgesMatched": 48,
+     "edgesSource": 48,
+     "edgesDrawn": 48,
+     "mergedBidir": 0,
+     "labelsMatched": 28,
+     "labelsSource": 28,
+     "groupItems": 28,
+     "groupOk": 28,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 10,
+     "crossings": 44,
+     "clashes": 0,
+     "labels": 58,
+     "width": 2514,
+     "height": 1610,
+     "fontPx": 14,
+     "fitScale": 0.671,
+     "fitFontPx": 9.39,
+     "detour": 1.009,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "l60": {
+   "umlimator": {
+    "score": 90.23467468332184,
+    "pass": true,
+    "F": 100,
+    "R": 74.98637211107827,
+    "T": 89.89444444444446,
+    "S": 100,
+    "seconds": 3.819,
+    "renderMs": 3107,
+    "loadMs": 712,
+    "validatedMs": 7397.5,
+    "bytes": 1189579,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 266,
+     "clashes": 0,
+     "labels": 185,
+     "width": 6076,
+     "height": 1378,
+     "fontPx": 13,
+     "fitScale": 0.316,
+     "fitFontPx": 4.11,
+     "detour": 1.086,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 2306,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid": {
+    "score": 91.32911048364744,
+    "pass": true,
+    "F": 100,
+    "R": 75.22602995327843,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.338,
+    "renderMs": 1338,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 411061,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 204,
+     "clashes": 0,
+     "labels": 125,
+     "width": 9147,
+     "height": 2174,
+     "fontPx": 14,
+     "fitScale": 0.21,
+     "fitFontPx": 2.94,
+     "detour": 1.178,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 90.38192211167348,
+    "pass": false,
+    "F": 99.63636363636365,
+    "R": 72.9353618775086,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.051,
+    "renderMs": 51,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 121916,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.990909090909091,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 109,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 1
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 16,
+     "crossings": 204,
+     "clashes": 2,
+     "labels": 125,
+     "width": 6385,
+     "height": 3524,
+     "fontPx": 16,
+     "fitScale": 0.301,
+     "fitFontPx": 4.81,
+     "detour": 1.019,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 91.51931385120949,
+    "pass": true,
+    "F": 100,
+    "R": 75.76946814631282,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.049,
+    "renderMs": 49,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 116079,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 190,
+     "clashes": 0,
+     "labels": 125,
+     "width": 14037,
+     "height": 2541,
+     "fontPx": 16,
+     "fitScale": 0.137,
+     "fitFontPx": 2.19,
+     "detour": 1.156,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 92.29143858654925,
+    "pass": true,
+    "F": 100,
+    "R": 77.97553881871215,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.114,
+    "renderMs": 114,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 80355,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 451,
+     "clashes": 0,
+     "labels": 125,
+     "width": 3865,
+     "height": 2225,
+     "fontPx": 18.67,
+     "fitScale": 0.485,
+     "fitFontPx": 9.06,
+     "detour": 1.105,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 82.50833317896212,
+    "pass": false,
+    "F": 85.00000000000001,
+    "R": 67.16666622560604,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.623,
+    "renderMs": 939,
+    "loadMs": 684,
+    "validatedMs": null,
+    "bytes": 4299382,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 0,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 0,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 610,
+     "clashes": 0,
+     "labels": 60,
+     "width": 7575,
+     "height": 7083,
+     "fontPx": 19.2,
+     "fitScale": 0.152,
+     "fitFontPx": 2.93,
+     "detour": 1.589,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 89.48576500316368,
+    "pass": false,
+    "F": 100,
+    "R": 69.95932858046766,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.036,
+    "renderMs": 1036,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 383980,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 60,
+     "nodesSource": 60,
+     "edgesMatched": 110,
+     "edgesSource": 110,
+     "edgesDrawn": 110,
+     "mergedBidir": 0,
+     "labelsMatched": 65,
+     "labelsSource": 65,
+     "groupItems": 56,
+     "groupOk": 56,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 31,
+     "crossings": 192,
+     "clashes": 0,
+     "labels": 125,
+     "width": 5199,
+     "height": 3446,
+     "fontPx": 14,
+     "fitScale": 0.313,
+     "fitFontPx": 4.39,
+     "detour": 1.028,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "l120": {
+   "umlimator": {
+    "score": 89.8597931252613,
+    "pass": true,
+    "F": 100,
+    "R": 71.02798035788946,
+    "T": 100,
+    "S": 100,
+    "seconds": 3.424,
+    "renderMs": 3036,
+    "loadMs": 388,
+    "validatedMs": 6169.5,
+    "bytes": 1201990,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2317,
+     "clashes": 0,
+     "labels": 368,
+     "width": 9476,
+     "height": 1916,
+     "fontPx": 13,
+     "fitScale": 0.203,
+     "fitFontPx": 2.63,
+     "detour": 1.071,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 7337,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid": {
+    "score": 89.57745110567646,
+    "pass": true,
+    "F": 100,
+    "R": 70.2212888733613,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.945,
+    "renderMs": 1945,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 733165,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1707,
+     "clashes": 0,
+     "labels": 248,
+     "width": 15659,
+     "height": 8310,
+     "fontPx": 14,
+     "fitScale": 0.123,
+     "fitFontPx": 1.72,
+     "detour": 1.206,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 86.38255490371957,
+    "pass": false,
+    "F": 100,
+    "R": 61.093014010627336,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.061,
+    "renderMs": 61,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 359179,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 93,
+     "crossings": 1907,
+     "clashes": 2,
+     "labels": 248,
+     "width": 10022,
+     "height": 9039,
+     "fontPx": 16,
+     "fitScale": 0.119,
+     "fitFontPx": 1.91,
+     "detour": 1.029,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 89.19733824343098,
+    "pass": true,
+    "F": 100,
+    "R": 69.13525212408851,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.062,
+    "renderMs": 62,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 323011,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1948,
+     "clashes": 0,
+     "labels": 248,
+     "width": 28332,
+     "height": 10860,
+     "fontPx": 16,
+     "fitScale": 0.068,
+     "fitFontPx": 1.08,
+     "detour": 1.289,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 89.78494583222283,
+    "pass": true,
+    "F": 100,
+    "R": 70.81413094920808,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.134,
+    "renderMs": 134,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 169118,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2712,
+     "clashes": 0,
+     "labels": 248,
+     "width": 3433,
+     "height": 4559,
+     "fontPx": 18.67,
+     "fitScale": 0.237,
+     "fitFontPx": 4.42,
+     "detour": 1.069,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 83.52857204728977,
+    "pass": false,
+    "F": 85.00000000000001,
+    "R": 70.08163442082792,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.914,
+    "renderMs": 1061,
+    "loadMs": 853,
+    "validatedMs": null,
+    "bytes": 4593813,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 0,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 0,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2437,
+     "clashes": 0,
+     "labels": 120,
+     "width": 7148,
+     "height": 14337,
+     "fontPx": 19.2,
+     "fitScale": 0.075,
+     "fitFontPx": 1.45,
+     "detour": 1.157,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 84.04740965010595,
+    "pass": false,
+    "F": 100,
+    "R": 54.421170428874156,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.274,
+    "renderMs": 1274,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 655330,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 120,
+     "nodesSource": 120,
+     "edgesMatched": 220,
+     "edgesSource": 220,
+     "edgesDrawn": 220,
+     "mergedBidir": 0,
+     "labelsMatched": 128,
+     "labelsSource": 128,
+     "groupItems": 112,
+     "groupOk": 112,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 151,
+     "crossings": 1646,
+     "clashes": 0,
+     "labels": 248,
+     "width": 8086,
+     "height": 7441,
+     "fontPx": 14,
+     "fitScale": 0.145,
+     "fitFontPx": 2.03,
+     "detour": 1.078,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "xl300": {
+   "umlimator": {
+    "score": 89.74700766014492,
+    "pass": true,
+    "F": 100,
+    "R": 70.70573617184263,
+    "T": 100,
+    "S": 100,
+    "seconds": 3.815,
+    "renderMs": 3112,
+    "loadMs": 703,
+    "validatedMs": 7595,
+    "bytes": 1237629,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 300,
+     "nodesSource": 300,
+     "edgesMatched": 520,
+     "edgesSource": 520,
+     "edgesDrawn": 520,
+     "mergedBidir": 0,
+     "labelsMatched": 315,
+     "labelsSource": 315,
+     "groupItems": 270,
+     "groupOk": 270,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 8031,
+     "clashes": 0,
+     "labels": 915,
+     "width": 15932,
+     "height": 3596,
+     "fontPx": 13,
+     "fitScale": 0.121,
+     "fitFontPx": 1.57,
+     "detour": 1.051,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 31821,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "d2": {
+    "score": 81.10326567522871,
+    "pass": false,
+    "F": 99.87545787545788,
+    "R": 46.15166435727303,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.116,
+    "renderMs": 116,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 878628,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.9980769230769231,
+     "LR": 0.9968253968253968,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 300,
+     "nodesSource": 300,
+     "edgesMatched": 519,
+     "edgesSource": 520,
+     "edgesDrawn": 520,
+     "mergedBidir": 0,
+     "labelsMatched": 314,
+     "labelsSource": 315,
+     "groupItems": 270,
+     "groupOk": 270,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 1
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 540,
+     "crossings": 5526,
+     "clashes": 6,
+     "labels": 615,
+     "width": 14418,
+     "height": 21464,
+     "fontPx": 16,
+     "fitScale": 0.05,
+     "fitFontPx": 0.81,
+     "detour": 1.042,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 87.19856671989373,
+    "pass": false,
+    "F": 100,
+    "R": 63.424476342553525,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.117,
+    "renderMs": 117,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 892248,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 300,
+     "nodesSource": 300,
+     "edgesMatched": 520,
+     "edgesSource": 520,
+     "edgesDrawn": 520,
+     "mergedBidir": 0,
+     "labelsMatched": 315,
+     "labelsSource": 315,
+     "groupItems": 270,
+     "groupOk": 270,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 6846,
+     "clashes": 75,
+     "labels": 615,
+     "width": 57354,
+     "height": 27314,
+     "fontPx": 16,
+     "fitScale": 0.033,
+     "fitFontPx": 0.54,
+     "detour": 1.616,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 87.67697715552133,
+    "pass": false,
+    "F": 98.14204314204315,
+    "R": 66.9147425677259,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.187,
+    "renderMs": 187,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 416223,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.9923076923076923,
+     "LR": 0.9904761904761905,
+     "GR": 0.9296296296296296,
+     "P": 1,
+     "nodesDrawn": 300,
+     "nodesSource": 300,
+     "edgesMatched": 516,
+     "edgesSource": 520,
+     "edgesDrawn": 516,
+     "mergedBidir": 0,
+     "labelsMatched": 312,
+     "labelsSource": 315,
+     "groupItems": 270,
+     "groupOk": 251,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 3,
+     "through": 39,
+     "crossings": 10523,
+     "clashes": 14,
+     "labels": 613,
+     "width": 5680,
+     "height": 5854,
+     "fontPx": 18.67,
+     "fitScale": 0.184,
+     "fitFontPx": 3.44,
+     "detour": 1.159,
+     "groupOverlapPairs": 2,
+     "foreignInGroup": 14
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid-dagre": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   }
+  },
+  "home_umlimator": {
+   "umlimator": {
+    "score": 92.1638401782446,
+    "pass": true,
+    "F": 100,
+    "R": 82.47287669974648,
+    "T": 82.98333333333335,
+    "S": 100,
+    "seconds": 5.063,
+    "renderMs": 4409,
+    "loadMs": 654,
+    "validatedMs": 8901.5,
+    "bytes": 1181586,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 82,
+     "clashes": 0,
+     "labels": 70,
+     "width": 2428,
+     "height": 1006,
+     "fontPx": 13,
+     "fitScale": 0.791,
+     "fitFontPx": 10.28,
+     "detour": 1.164,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 2036.5,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid": {
+    "score": 94.21785703311853,
+    "pass": true,
+    "F": 100,
+    "R": 83.47959152319582,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.06,
+    "renderMs": 1060,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 265718,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 34,
+     "clashes": 0,
+     "labels": 44,
+     "width": 3477,
+     "height": 1120,
+     "fontPx": 14,
+     "fitScale": 0.552,
+     "fitFontPx": 7.73,
+     "detour": 1.069,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 94.23758644986901,
+    "pass": false,
+    "F": 100,
+    "R": 83.53596128534006,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.042,
+    "renderMs": 42,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 48801,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 2,
+     "crossings": 45,
+     "clashes": 0,
+     "labels": 44,
+     "width": 3453,
+     "height": 1375,
+     "fontPx": 16,
+     "fitScale": 0.556,
+     "fitFontPx": 8.9,
+     "detour": 1.004,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 92.61211140025429,
+    "pass": true,
+    "F": 100,
+    "R": 78.89174685786944,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.043,
+    "renderMs": 43,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 45480,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 52,
+     "clashes": 0,
+     "labels": 44,
+     "width": 4507,
+     "height": 1526,
+     "fontPx": 16,
+     "fitScale": 0.426,
+     "fitFontPx": 6.82,
+     "detour": 1.164,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 95.99029126213593,
+    "pass": true,
+    "F": 100,
+    "R": 88.54368932038835,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.101,
+    "renderMs": 101,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 28268,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 59,
+     "clashes": 0,
+     "labels": 44,
+     "width": 818,
+     "height": 906,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 92.45932676406218,
+    "pass": true,
+    "F": 100,
+    "R": 78.45521932589196,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.475,
+    "renderMs": 876,
+    "loadMs": 599,
+    "validatedMs": null,
+    "bytes": 4127977,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 60,
+     "clashes": 0,
+     "labels": 44,
+     "width": 1929,
+     "height": 3522,
+     "fontPx": 19.2,
+     "fitScale": 0.307,
+     "fitFontPx": 5.89,
+     "detour": 1.001,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 92.91350688597744,
+    "pass": false,
+    "F": 100,
+    "R": 79.7528768170784,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.904,
+    "renderMs": 904,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 270164,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 26,
+     "nodesSource": 26,
+     "edgesMatched": 44,
+     "edgesSource": 44,
+     "edgesDrawn": 44,
+     "mergedBidir": 0,
+     "labelsMatched": 18,
+     "labelsSource": 18,
+     "groupItems": 14,
+     "groupOk": 14,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 7,
+     "crossings": 40,
+     "clashes": 0,
+     "labels": 44,
+     "width": 3345,
+     "height": 1586,
+     "fontPx": 14,
+     "fitScale": 0.574,
+     "fitFontPx": 8.04,
+     "detour": 1.014,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "home_archify": {
+   "umlimator": {
+    "score": 98.07965183164215,
+    "pass": true,
+    "F": 100,
+    "R": 97.54186237612045,
+    "T": 89.39999999999999,
+    "S": 100,
+    "seconds": 1.954,
+    "renderMs": 1838,
+    "loadMs": 116,
+    "validatedMs": 4148,
+    "bytes": 1179526,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 34,
+     "width": 2354,
+     "height": 458,
+     "fontPx": 13,
+     "fitScale": 0.816,
+     "fitFontPx": 10.6,
+     "detour": 1.013,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 99.22742342069549,
+    "pass": true,
+    "F": 100,
+    "R": 97.79263834484428,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.57,
+    "renderMs": 506,
+    "loadMs": 64,
+    "validatedMs": 2302,
+    "bytes": 947994,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 22,
+     "width": 643,
+     "height": 1222,
+     "fontPx": 12.1,
+     "fitScale": 0.884,
+     "fitFontPx": 10.69,
+     "detour": 1.003,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 99.9875072126112,
+    "pass": true,
+    "F": 100,
+    "R": 99.96430632174632,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.456,
+    "renderMs": 388,
+    "loadMs": 68,
+    "validatedMs": null,
+    "bytes": 948051,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 22,
+     "width": 651,
+     "height": 1222,
+     "fontPx": 14,
+     "fitScale": 0.884,
+     "fitFontPx": 12.37,
+     "detour": 1.004,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 99.17828896910336,
+    "pass": true,
+    "F": 100,
+    "R": 97.73161927680324,
+    "T": 99.72222222222223,
+    "S": 100,
+    "seconds": 1.025,
+    "renderMs": 1025,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 215752,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 22,
+     "width": 2527,
+     "height": 379,
+     "fontPx": 14,
+     "fitScale": 0.76,
+     "fitFontPx": 10.64,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 99.46153846153845,
+    "pass": true,
+    "F": 100,
+    "R": 98.46153846153845,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.042,
+    "renderMs": 42,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 20273,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 22,
+     "width": 2351,
+     "height": 731,
+     "fontPx": 16,
+     "fitScale": 0.817,
+     "fitFontPx": 13.07,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 99.23521224773835,
+    "pass": true,
+    "F": 100,
+    "R": 97.81489213639527,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.043,
+    "renderMs": 43,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 19941,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 22,
+     "width": 2874,
+     "height": 413,
+     "fontPx": 16,
+     "fitScale": 0.668,
+     "fitFontPx": 10.69,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.46153846153845,
+    "pass": true,
+    "F": 100,
+    "R": 98.46153846153845,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.093,
+    "renderMs": 93,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 10662,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 22,
+     "width": 1732,
+     "height": 415,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 98.27013952467863,
+    "pass": true,
+    "F": 100,
+    "R": 96.38452562606588,
+    "T": 95.35555555555555,
+    "S": 100,
+    "seconds": 1.418,
+    "renderMs": 858,
+    "loadMs": 560,
+    "validatedMs": null,
+    "bytes": 4075786,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 22,
+     "width": 3428,
+     "height": 1257,
+     "fontPx": 19.2,
+     "fitScale": 0.56,
+     "fitFontPx": 10.75,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 99.46153846153845,
+    "pass": true,
+    "F": 100,
+    "R": 98.46153846153845,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.871,
+    "renderMs": 871,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 216366,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 11,
+     "groupOk": 11,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 22,
+     "width": 1895,
+     "height": 582,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "e_cycles": {
+   "umlimator": {
+    "score": 92.6141858500183,
+    "pass": false,
+    "F": 88.8421052631579,
+    "R": 94.80510911199877,
+    "T": 88.95555555555555,
+    "S": 100,
+    "seconds": 1.994,
+    "renderMs": 1861,
+    "loadMs": 133,
+    "validatedMs": 4191,
+    "bytes": 1179758,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.8,
+     "LR": 0.7894736842105263,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 16,
+     "edgesSource": 20,
+     "edgesDrawn": 13,
+     "mergedBidir": 3,
+     "labelsMatched": 15,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 36,
+     "width": 2504,
+     "height": 402,
+     "fontPx": 13,
+     "fitScale": 0.767,
+     "fitFontPx": 9.97,
+     "detour": 1.038,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 99.23940559176378,
+    "pass": true,
+    "F": 100,
+    "R": 99.85861915107111,
+    "T": 92.88888888888889,
+    "S": 100,
+    "seconds": 1.64,
+    "renderMs": 1561,
+    "loadMs": 79,
+    "validatedMs": 3617,
+    "bytes": 955841,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 709,
+     "height": 888,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1.014,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 98.52662081149363,
+    "pass": true,
+    "F": 100,
+    "R": 99.90463088998179,
+    "T": 85.60000000000001,
+    "S": 100,
+    "seconds": 2.296,
+    "renderMs": 2217,
+    "loadMs": 79,
+    "validatedMs": null,
+    "bytes": 955936,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 709,
+     "height": 888,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1.01,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 98.99170758869846,
+    "pass": true,
+    "F": 100,
+    "R": 97.1731327931067,
+    "T": 99.81111111111112,
+    "S": 100,
+    "seconds": 1.017,
+    "renderMs": 1017,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 231489,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 2578,
+     "height": 414,
+     "fontPx": 14,
+     "fitScale": 0.745,
+     "fitFontPx": 10.43,
+     "detour": 1.021,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 99.94363795903502,
+    "pass": true,
+    "F": 100,
+    "R": 99.83896559724293,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.04,
+    "renderMs": 40,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 24366,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 2383,
+     "height": 658,
+     "fontPx": 16,
+     "fitScale": 0.806,
+     "fitFontPx": 12.89,
+     "detour": 1.016,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 99.60484896151053,
+    "pass": true,
+    "F": 100,
+    "R": 98.87099703288725,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.045,
+    "renderMs": 45,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 23574,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 2659,
+     "height": 476,
+     "fontPx": 16,
+     "fitScale": 0.722,
+     "fitFontPx": 11.55,
+     "detour": 1.038,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.99630251716029,
+    "pass": true,
+    "F": 100,
+    "R": 99.98943576331511,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.096,
+    "renderMs": 96,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 14247,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 1650,
+     "height": 379,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1.001,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 93.02362074625233,
+    "pass": false,
+    "F": 87.26315789473685,
+    "R": 95.96673596673597,
+    "T": 95.3,
+    "S": 100,
+    "seconds": 1.423,
+    "renderMs": 872,
+    "loadMs": 551,
+    "validatedMs": null,
+    "bytes": 4078470,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 0.8,
+     "LR": 0.6842105263157895,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 16,
+     "edgesSource": 20,
+     "edgesDrawn": 16,
+     "mergedBidir": 0,
+     "labelsMatched": 13,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 27,
+     "width": 3848,
+     "height": 932,
+     "fontPx": 19.2,
+     "fitScale": 0.499,
+     "fitFontPx": 9.58,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 99.61666008749005,
+    "pass": true,
+    "F": 100,
+    "R": 98.90474310711443,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.876,
+    "renderMs": 876,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 229152,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 20,
+     "edgesSource": 20,
+     "edgesDrawn": 20,
+     "mergedBidir": 0,
+     "labelsMatched": 19,
+     "labelsSource": 19,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 31,
+     "width": 2198,
+     "height": 496,
+     "fontPx": 14,
+     "fitScale": 0.874,
+     "fitFontPx": 12.23,
+     "detour": 1.014,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "e_labels": {
+   "umlimator": {
+    "score": 95.88310706170417,
+    "pass": true,
+    "F": 100,
+    "R": 91.36125827153572,
+    "T": 89.06666666666668,
+    "S": 100,
+    "seconds": 1.984,
+    "renderMs": 1857,
+    "loadMs": 127,
+    "validatedMs": 4156.5,
+    "bytes": 1179351,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 31,
+     "width": 3597,
+     "height": 298,
+     "fontPx": 13,
+     "fitScale": 0.534,
+     "fitFontPx": 6.94,
+     "detour": 1.02,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 2444,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": null,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "mermaid": {
+    "score": 98.54745725391444,
+    "pass": true,
+    "F": 100,
+    "R": 95.9546397730889,
+    "T": 99.63333333333334,
+    "S": 100,
+    "seconds": 1.033,
+    "renderMs": 1033,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 216747,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 21,
+     "width": 2787,
+     "height": 300,
+     "fontPx": 14,
+     "fitScale": 0.689,
+     "fitFontPx": 9.64,
+     "detour": 1.012,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 96.5,
+    "pass": true,
+    "F": 100,
+    "R": 90,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.042,
+    "renderMs": 42,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 24550,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 21,
+     "width": 6182,
+     "height": 301,
+     "fontPx": 16,
+     "fitScale": 0.311,
+     "fitFontPx": 4.97,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 96.60542252186904,
+    "pass": true,
+    "F": 100,
+    "R": 90.30120720534012,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.046,
+    "renderMs": 46,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 23921,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 21,
+     "width": 4288,
+     "height": 292,
+     "fontPx": 16,
+     "fitScale": 0.448,
+     "fitFontPx": 7.16,
+     "detour": 1.01,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.35905844053225,
+    "pass": false,
+    "F": 100,
+    "R": 98.16873840152073,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.099,
+    "renderMs": 99,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 9925,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 1,
+     "labels": 21,
+     "width": 3164,
+     "height": 304,
+     "fontPx": 18.67,
+     "fitScale": 0.607,
+     "fitFontPx": 11.33,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 98.29272483874894,
+    "pass": true,
+    "F": 100,
+    "R": 96.82365826944141,
+    "T": 94.04444444444445,
+    "S": 100,
+    "seconds": 1.536,
+    "renderMs": 940,
+    "loadMs": 596,
+    "validatedMs": null,
+    "bytes": 4072534,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 21,
+     "width": 3652,
+     "height": 1007,
+     "fontPx": 19.2,
+     "fitScale": 0.526,
+     "fitFontPx": 10.09,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 99.32857542683635,
+    "pass": true,
+    "F": 100,
+    "R": 98.08164407667527,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.908,
+    "renderMs": 908,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 216012,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 10,
+     "nodesSource": 10,
+     "edgesMatched": 12,
+     "edgesSource": 12,
+     "edgesDrawn": 12,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 6,
+     "groupOk": 6,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 21,
+     "width": 2477,
+     "height": 324,
+     "fontPx": 14,
+     "fitScale": 0.775,
+     "fitFontPx": 10.85,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "e_disconnected": {
+   "umlimator": {
+    "score": 98.88014704166736,
+    "pass": true,
+    "F": 100,
+    "R": 99.89883281746226,
+    "T": 89.15555555555557,
+    "S": 100,
+    "seconds": 1.976,
+    "renderMs": 1866,
+    "loadMs": 110,
+    "validatedMs": 4167.5,
+    "bytes": 1178888,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 38,
+     "width": 966,
+     "height": 523,
+     "fontPx": 13,
+     "fitScale": 1,
+     "fitFontPx": 13,
+     "detour": 1.01,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 99.95531300522154,
+    "pass": true,
+    "F": 100,
+    "R": 99.87232287206155,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.402,
+    "renderMs": 334,
+    "loadMs": 68,
+    "validatedMs": 2341,
+    "bytes": 944698,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 966,
+     "height": 457,
+     "fontPx": 12,
+     "fitScale": 1,
+     "fitFontPx": 12,
+     "detour": 1.013,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify-standard": {
+    "score": 99.9487545282438,
+    "pass": true,
+    "F": 100,
+    "R": 99.85358436641086,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.354,
+    "renderMs": 289,
+    "loadMs": 65,
+    "validatedMs": null,
+    "bytes": 945102,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 971,
+     "height": 457,
+     "fontPx": 12.3,
+     "fitScale": 1,
+     "fitFontPx": 12.3,
+     "detour": 1.015,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 99.92195211786085,
+    "pass": true,
+    "F": 100,
+    "R": 99.84367271769773,
+    "T": 99.76666666666667,
+    "S": 100,
+    "seconds": 1.021,
+    "renderMs": 1021,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 213979,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 1020,
+     "height": 520,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1.016,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 99.99898927667675,
+    "pass": true,
+    "F": 100,
+    "R": 99.99711221907643,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.04,
+    "renderMs": 40,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 16482,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 942,
+     "height": 648,
+     "fontPx": 16,
+     "fitScale": 1,
+     "fitFontPx": 16,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 99.99124664645834,
+    "pass": true,
+    "F": 100,
+    "R": 99.97499041845239,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.045,
+    "renderMs": 45,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 16289,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 1092,
+     "height": 449,
+     "fontPx": 16,
+     "fitScale": 1,
+     "fitFontPx": 16,
+     "detour": 1.003,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 100,
+    "pass": true,
+    "F": 100,
+    "R": 100,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.097,
+    "renderMs": 97,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 9038,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 810,
+     "height": 483,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 99.54,
+    "pass": true,
+    "F": 100,
+    "R": 100,
+    "T": 95.4,
+    "S": 100,
+    "seconds": 1.414,
+    "renderMs": 852,
+    "loadMs": 562,
+    "validatedMs": null,
+    "bytes": 4066207,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 1831,
+     "height": 1444,
+     "fontPx": 19.2,
+     "fitScale": 0.748,
+     "fitFontPx": 14.36,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 99.99979367752289,
+    "pass": true,
+    "F": 100,
+    "R": 99.99941050720828,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.872,
+    "renderMs": 872,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 212916,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 14,
+     "nodesSource": 14,
+     "edgesMatched": 10,
+     "edgesSource": 10,
+     "edgesDrawn": 10,
+     "mergedBidir": 0,
+     "labelsMatched": 10,
+     "labelsSource": 10,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 24,
+     "width": 930,
+     "height": 579,
+     "fontPx": 14,
+     "fitScale": 1,
+     "fitFontPx": 14,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "e_hub": {
+   "umlimator": {
+    "score": 97.94567901919997,
+    "pass": true,
+    "F": 100,
+    "R": 96.91305116596818,
+    "T": 90.26111111111112,
+    "S": 100,
+    "seconds": 3.753,
+    "renderMs": 3400,
+    "loadMs": 353,
+    "validatedMs": 6670.5,
+    "bytes": 1180964,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 0,
+     "clashes": 0,
+     "labels": 61,
+     "width": 1278,
+     "height": 1350,
+     "fontPx": 13,
+     "fitScale": 0.8,
+     "fitFontPx": 10.4,
+     "detour": 1.042,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 977,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 93.67021276595744,
+    "pass": true,
+    "F": 100,
+    "R": 81.91489361702128,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.771,
+    "renderMs": 696,
+    "loadMs": 75,
+    "validatedMs": null,
+    "bytes": 970599,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 19,
+     "clashes": 0,
+     "labels": 36,
+     "width": 688,
+     "height": 3180,
+     "fontPx": 12,
+     "fitScale": 0.34,
+     "fitFontPx": 4.08,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 98.80976127211096,
+    "pass": true,
+    "F": 100,
+    "R": 96.59931792031703,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.034,
+    "renderMs": 1034,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 234086,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2,
+     "clashes": 0,
+     "labels": 36,
+     "width": 1120,
+     "height": 1403,
+     "fontPx": 14,
+     "fitScale": 0.77,
+     "fitFontPx": 10.78,
+     "detour": 1.003,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 92.34935897435898,
+    "pass": false,
+    "F": 100,
+    "R": 78.14102564102564,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.041,
+    "renderMs": 41,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 30779,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 14,
+     "crossings": 14,
+     "clashes": 0,
+     "labels": 36,
+     "width": 766,
+     "height": 1664,
+     "fontPx": 16,
+     "fitScale": 0.649,
+     "fitFontPx": 10.38,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 99.52819601775106,
+    "pass": true,
+    "F": 100,
+    "R": 98.6519886221459,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.046,
+    "renderMs": 46,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 28194,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2,
+     "clashes": 0,
+     "labels": 36,
+     "width": 1644,
+     "height": 871,
+     "fontPx": 16,
+     "fitScale": 1,
+     "fitFontPx": 16,
+     "detour": 1.001,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.125,
+    "pass": true,
+    "F": 100,
+    "R": 97.5,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.101,
+    "renderMs": 101,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 19509,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 4,
+     "clashes": 0,
+     "labels": 36,
+     "width": 693,
+     "height": 848,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 95.7143175074184,
+    "pass": true,
+    "F": 100,
+    "R": 87.75519287833828,
+    "T": 100,
+    "S": 100,
+    "seconds": 1.446,
+    "renderMs": 865,
+    "loadMs": 581,
+    "validatedMs": null,
+    "bytes": 4098939,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 4,
+     "clashes": 0,
+     "labels": 36,
+     "width": 1335,
+     "height": 3370,
+     "fontPx": 19.2,
+     "fitScale": 0.32,
+     "fitFontPx": 6.15,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 92.35464523005056,
+    "pass": false,
+    "F": 100,
+    "R": 78.15612922871591,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.881,
+    "renderMs": 881,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 237270,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": null,
+     "P": 1,
+     "nodesDrawn": 25,
+     "nodesSource": 25,
+     "edgesMatched": 28,
+     "edgesSource": 28,
+     "edgesDrawn": 28,
+     "mergedBidir": 0,
+     "labelsMatched": 11,
+     "labelsSource": 11,
+     "groupItems": 0,
+     "groupOk": 0,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 8,
+     "crossings": 16,
+     "clashes": 0,
+     "labels": 36,
+     "width": 679,
+     "height": 2005,
+     "fontPx": 14,
+     "fitScale": 0.539,
+     "fitFontPx": 7.54,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  },
+  "e_nested": {
+   "umlimator": {
+    "score": 95.9965275756401,
+    "pass": true,
+    "F": 100,
+    "R": 91.85039624786062,
+    "T": 88.4888888888889,
+    "S": 100,
+    "seconds": 2.036,
+    "renderMs": 1843,
+    "loadMs": 193,
+    "validatedMs": 4180,
+    "bytes": 1179549,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 38,
+     "width": 3053,
+     "height": 360,
+     "fontPx": 13,
+     "fitScale": 0.629,
+     "fitFontPx": 8.18,
+     "detour": 1.044,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "archify": {
+    "score": 0,
+    "pass": false,
+    "F": 0,
+    "R": 0,
+    "T": 0,
+    "S": 0,
+    "seconds": null,
+    "renderMs": null,
+    "loadMs": null,
+    "validatedMs": 1649.5,
+    "bytes": 0,
+    "bytesSame": false,
+    "failed": "exit 1"
+   },
+   "archify-standard": {
+    "score": 97.08327238947726,
+    "pass": true,
+    "F": 100,
+    "R": 93.863317938189,
+    "T": 92.31111111111112,
+    "S": 100,
+    "seconds": 1.692,
+    "renderMs": 1625,
+    "loadMs": 67,
+    "validatedMs": null,
+    "bytes": 952193,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 2,
+     "clashes": 0,
+     "labels": 26,
+     "width": 595,
+     "height": 1308,
+     "fontPx": 12,
+     "fitScale": 0.826,
+     "fitFontPx": 9.91,
+     "detour": 1.015,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid": {
+    "score": 96.78962199232808,
+    "pass": true,
+    "F": 100,
+    "R": 90.82749140665165,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.989,
+    "renderMs": 989,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 223595,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 26,
+     "width": 3650,
+     "height": 339,
+     "fontPx": 14,
+     "fitScale": 0.526,
+     "fitFontPx": 7.37,
+     "detour": 1.011,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2": {
+    "score": 99.52917558363978,
+    "pass": true,
+    "F": 100,
+    "R": 98.65478738182799,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.043,
+    "renderMs": 43,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 23894,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 26,
+     "width": 2554,
+     "height": 904,
+     "fontPx": 16,
+     "fitScale": 0.752,
+     "fitFontPx": 12.03,
+     "detour": 1.001,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "d2-elk": {
+    "score": 97.10663658669837,
+    "pass": true,
+    "F": 100,
+    "R": 91.73324739056679,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.042,
+    "renderMs": 42,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 22904,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 26,
+     "width": 3884,
+     "height": 544,
+     "fontPx": 16,
+     "fitScale": 0.494,
+     "fitFontPx": 7.91,
+     "detour": 1.012,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "graphviz": {
+    "score": 99.53288996454239,
+    "pass": true,
+    "F": 100,
+    "R": 98.66539989869258,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.097,
+    "renderMs": 97,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 12344,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 26,
+     "width": 1664,
+     "height": 516,
+     "fontPx": 18.67,
+     "fitScale": 1,
+     "fitFontPx": 18.67,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "likec4": {
+    "score": 99.03163171745327,
+    "pass": true,
+    "F": 100,
+    "R": 98.59513824034268,
+    "T": 95.23333333333332,
+    "S": 100,
+    "seconds": 1.429,
+    "renderMs": 865,
+    "loadMs": 564,
+    "validatedMs": null,
+    "bytes": 4086407,
+    "bytesSame": false,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 0,
+     "crossings": 1,
+     "clashes": 0,
+     "labels": 26,
+     "width": 2964,
+     "height": 1283,
+     "fontPx": 19.2,
+     "fitScale": 0.648,
+     "fitFontPx": 12.44,
+     "detour": 1.007,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run0-reload",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run3",
+      "nodeShare": 0,
+      "edgesSame": true
+     },
+     {
+      "what": "run4",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   },
+   "mermaid-dagre": {
+    "score": 98.4556576822755,
+    "pass": false,
+    "F": 100,
+    "R": 95.58759337792999,
+    "T": 100,
+    "S": 100,
+    "seconds": 0.866,
+    "renderMs": 866,
+    "loadMs": 0,
+    "validatedMs": null,
+    "bytes": 220674,
+    "bytesSame": true,
+    "failed": null,
+    "fidelity": {
+     "NR": 1,
+     "ER": 1,
+     "LR": 1,
+     "GR": 1,
+     "P": 1,
+     "nodesDrawn": 12,
+     "nodesSource": 12,
+     "edgesMatched": 14,
+     "edgesSource": 14,
+     "edgesDrawn": 14,
+     "mergedBidir": 0,
+     "labelsMatched": 14,
+     "labelsSource": 14,
+     "groupItems": 15,
+     "groupOk": 15,
+     "phantomNodes": 0,
+     "phantomEdges": 0,
+     "detached": 0
+    },
+    "readability": {
+     "overlapPairs": 0,
+     "through": 1,
+     "crossings": 2,
+     "clashes": 0,
+     "labels": 26,
+     "width": 2254,
+     "height": 715,
+     "fontPx": 14,
+     "fitScale": 0.852,
+     "fitFontPx": 11.92,
+     "detour": 1,
+     "groupOverlapPairs": 0,
+     "foreignInGroup": 0
+    },
+    "stability": [
+     {
+      "what": "run1",
+      "nodeShare": 0,
+      "edgesSame": true
+     }
+    ]
+   }
+  }
+ },
+ "blocks": {
+  "Scale ladder": {
+   "umlimator": {
+    "mean": 92.7323459250618,
+    "passes": 6,
+    "of": 6
+   },
+   "archify": {
+    "mean": 47.34905582838301,
+    "passes": 3,
+    "of": 6
+   },
+   "archify-standard": {
+    "mean": 47.30020639178349,
+    "passes": 3,
+    "of": 6
+   },
+   "mermaid": {
+    "mean": 78.62852585175051,
+    "passes": 5,
+    "of": 6
+   },
+   "d2": {
+    "mean": 91.04079006288448,
+    "passes": 1,
+    "of": 6
+   },
+   "d2-elk": {
+    "mean": 92.95663132204756,
+    "passes": 5,
+    "of": 6
+   },
+   "graphviz": {
+    "mean": 93.80743242099186,
+    "passes": 5,
+    "of": 6
+   },
+   "likec4": {
+    "mean": 75.59015411527646,
+    "passes": 2,
+    "of": 6
+   },
+   "mermaid-dagre": {
+    "mean": 76.49916853070283,
+    "passes": 0,
+    "of": 6
+   }
+  },
+  "Home and away": {
+   "umlimator": {
+    "mean": 95.12174600494338,
+    "passes": 2,
+    "of": 2
+   },
+   "archify": {
+    "mean": 49.613711710347744,
+    "passes": 1,
+    "of": 2
+   },
+   "archify-standard": {
+    "mean": 49.9937536063056,
+    "passes": 1,
+    "of": 2
+   },
+   "mermaid": {
+    "mean": 96.69807300111094,
+    "passes": 2,
+    "of": 2
+   },
+   "d2": {
+    "mean": 96.84956245570373,
+    "passes": 1,
+    "of": 2
+   },
+   "d2-elk": {
+    "mean": 95.92366182399633,
+    "passes": 2,
+    "of": 2
+   },
+   "graphviz": {
+    "mean": 97.7259148618372,
+    "passes": 2,
+    "of": 2
+   },
+   "likec4": {
+    "mean": 95.3647331443704,
+    "passes": 2,
+    "of": 2
+   },
+   "mermaid-dagre": {
+    "mean": 96.18752267375794,
+    "passes": 1,
+    "of": 2
+   }
+  },
+  "Edge cases": {
+   "umlimator": {
+    "mean": 96.26392930964599,
+    "passes": 4,
+    "of": 5
+   },
+   "archify": {
+    "mean": 39.838943719397065,
+    "passes": 2,
+    "of": 5
+   },
+   "archify-standard": {
+    "mean": 77.84577209903442,
+    "passes": 4,
+    "of": 5
+   },
+   "mermaid": {
+    "mean": 98.61210004498255,
+    "passes": 5,
+    "of": 5
+   },
+   "d2": {
+    "mean": 97.66423235874211,
+    "passes": 4,
+    "of": 5
+   },
+   "d2-elk": {
+    "mean": 98.56727014685747,
+    "passes": 5,
+    "of": 5
+   },
+   "graphviz": {
+    "mean": 99.60265018444699,
+    "passes": 4,
+    "of": 5
+   },
+   "likec4": {
+    "mean": 97.12045896197459,
+    "passes": 4,
+    "of": 5
+   },
+   "mermaid-dagre": {
+    "mean": 97.95106642083506,
+    "passes": 3,
+    "of": 5
+   }
+  },
+  "All": {
+   "umlimator": {
+    "mean": 94.45824723911444,
+    "passes": 12,
+    "of": 13
+   },
+   "archify": {
+    "mean": 44.80895976830607,
+    "passes": 6,
+    "of": 13
+   },
+   "archify-standard": {
+    "mean": 59.46289277372956,
+    "passes": 8,
+    "of": 13
+   },
+   "mermaid": {
+    "mean": 89.09444625674135,
+    "passes": 12,
+    "of": 13
+   },
+   "d2": {
+    "mean": 94.48192516018652,
+    "passes": 6,
+    "of": 13
+   },
+   "d2-elk": {
+    "mean": 95.57103556265889,
+    "passes": 12,
+    "of": 13
+   },
+   "graphviz": {
+    "mean": 96.6392057824508,
+    "passes": 11,
+    "of": 13
+   },
+   "likec4": {
+    "mean": 86.91328352232865,
+    "passes": 8,
+    "of": 13
+   },
+   "mermaid-dagre": {
+    "mean": 87.77887604891602,
+    "passes": 4,
+    "of": 13
+   }
+  }
+ },
+ "edit": {
+  "umlimator": {
+   "add": {
+    "order": 0.8299,
+    "shift": 0.0081,
+    "moved": 0.267,
+    "common": 30,
+    "score": 66
+   },
+   "del": {
+    "order": 0.931,
+    "shift": 0.0051,
+    "moved": 0.103,
+    "common": 29,
+    "score": 86.2
+   },
+   "score": 76.1
+  },
+  "archify": {
+   "add": {
+    "order": 1,
+    "shift": 0.0236,
+    "moved": 0.4,
+    "common": 30,
+    "score": 100
+   },
+   "del": {
+    "order": 0.9926,
+    "shift": 0.0312,
+    "moved": 0.448,
+    "common": 29,
+    "score": 98.5
+   },
+   "score": 99.25
+  },
+  "archify-standard": {
+   "add": {
+    "order": 1,
+    "shift": 0.0236,
+    "moved": 0.4,
+    "common": 30,
+    "score": 100
+   },
+   "del": {
+    "order": 0.9926,
+    "shift": 0.0312,
+    "moved": 0.448,
+    "common": 29,
+    "score": 98.5
+   },
+   "score": 99.25
+  },
+  "mermaid": {
+   "add": {
+    "order": 0.1816,
+    "shift": 0.0516,
+    "moved": 0.9,
+    "common": 30,
+    "score": 0
+   },
+   "del": {
+    "order": 0.1823,
+    "shift": 0.0499,
+    "moved": 0.793,
+    "common": 29,
+    "score": 0
+   },
+   "score": 0
+  },
+  "d2": {
+   "add": {
+    "order": 0.8943,
+    "shift": 0.029,
+    "moved": 0.567,
+    "common": 30,
+    "score": 78.9
+   },
+   "del": {
+    "order": 0.7537,
+    "shift": 0.0639,
+    "moved": 0.793,
+    "common": 29,
+    "score": 50.7
+   },
+   "score": 64.80000000000001
+  },
+  "d2-elk": {
+   "add": {
+    "order": 0.3724,
+    "shift": 0.0583,
+    "moved": 0.867,
+    "common": 30,
+    "score": 0
+   },
+   "del": {
+    "order": 0.6601,
+    "shift": 0.0437,
+    "moved": 1,
+    "common": 29,
+    "score": 32
+   },
+   "score": 16
+  },
+  "graphviz": {
+   "add": {
+    "order": 0.8966,
+    "shift": 0.011,
+    "moved": 0.367,
+    "common": 30,
+    "score": 79.3
+   },
+   "del": {
+    "order": 0.7143,
+    "shift": 0.0374,
+    "moved": 0.483,
+    "common": 29,
+    "score": 42.9
+   },
+   "score": 61.099999999999994
+  },
+  "likec4": {
+   "add": {
+    "order": 0.8851,
+    "shift": 0.023,
+    "moved": 0.333,
+    "common": 30,
+    "score": 77
+   },
+   "del": {
+    "order": 0.6798,
+    "shift": 0.0836,
+    "moved": 0.655,
+    "common": 29,
+    "score": 36
+   },
+   "score": 56.5
+  },
+  "mermaid-dagre": {
+   "add": {
+    "order": 0.7448,
+    "shift": 0.0827,
+    "moved": 0.967,
+    "common": 30,
+    "score": 49
+   },
+   "del": {
+    "order": 0.9458,
+    "shift": 0.0131,
+    "moved": 0.345,
+    "common": 29,
+    "score": 89.2
+   },
+   "score": 69.1
+  },
+  "umlimator (diff, stableFrom)": {
+   "add": {
+    "ms": 3515,
+    "order": 0.8299,
+    "shift": 0.0081,
+    "moved": 0.267,
+    "common": 30,
+    "score": 66
+   },
+   "del": {
+    "ms": 3579,
+    "order": 0.7724,
+    "shift": 0.0125,
+    "moved": 0.167,
+    "common": 30,
+    "score": 54.5
+   },
+   "score": 60.25,
+   "variant": true
+  }
+ },
+ "robustness": {
+  "umlimator": {
+   "dangling": "PASS: refuses and names it (\"map model problems: edge n_orders->n_ghost has an unknown end\")",
+   "single": "PASS"
+  },
+  "archify": {
+   "dangling": "PASS: refuses and names it (\"e source, set /connections/10/to to verified node id \"n_db\"; if \"n_gw\" is the intended target in the source, set /connections/10/to to verified node id \"n_gw\".\")",
+   "single": "PASS"
+  },
+  "archify-standard": {
+   "dangling": "PASS: refuses and names it (\"e source, set /connections/10/to to verified node id \"n_db\"; if \"n_gw\" is the intended target in the source, set /connections/10/to to verified node id \"n_gw\".\")",
+   "single": "PASS"
+  },
+  "mermaid": {
+   "dangling": "FAIL: silently draws a phantom node (1)",
+   "single": "PASS"
+  },
+  "d2": {
+   "dangling": "FAIL: silently draws a phantom node (1)",
+   "single": "PASS"
+  },
+  "d2-elk": {
+   "dangling": "FAIL: silently draws a phantom node (1)",
+   "single": "PASS"
+  },
+  "graphviz": {
+   "dangling": "FAIL: silently draws a phantom node (1)",
+   "single": "PASS"
+  },
+  "likec4": {
+   "dangling": "PASS: draws and warns (\"bench/competitive/out/raw/likec4/work/r_dangling.c4.ws/model.c4 Line 29: Could not resolve reference to Referenceable named 'n_ghost'. Line 29: Target not resolved\")",
+   "single": "PASS"
+  },
+  "mermaid-dagre": {
+   "dangling": "FAIL: silently draws a phantom node (1)",
+   "single": "PASS"
+  }
+ },
+ "machine": "macOS 27 on arm64 (10 cores, 32 GB), Node 24.20, Chrome 159"
+}
