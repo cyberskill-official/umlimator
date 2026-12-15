@@ -202,6 +202,7 @@ def visual_cmd(tmp, *args, docs=None, model_data=None, all_packs=False, brand_cs
            "v.write_page = lambda out, data: u.write_page(v, out, data); v.subprocess.run = u.soft_git(v.subprocess.run)\n"
            "e = v.embed_avatars; v.embed_avatars = lambda d: u.avatars(e, d)\n"
            "el = v.embed_logos; v.embed_logos = lambda d, base: u.logos(el, d, base)\n"
+           "pl = v.page_layouts; v.page_layouts = lambda page: u.bake(pl, page)\n"
            "sys.argv = [sys.argv[1]] + sys.argv[4:]; v.main()")
     # -I: no folder of the caller's on sys.path, so a base64.py where it runs (a mapped repository, a pull request) never loads
     return [sys.executable, "-I", "-c", run, str(VISUAL), str(Path(__file__).resolve()), str(page), *args]
@@ -282,6 +283,40 @@ def logos(embed, d, base):
         for v, intake in saved_intakes:
             v["intake"] = intake
         d["views"] = views
+
+
+# the page's own bake (engine/assets/template.html, mapAudit with &optimize=1) run in Node on the same lib chunks the page
+# inlines: mapContext with no measure is the font-independent estimate, so it is the layout Chrome bakes, without starting Chrome
+BAKE = """import fs from 'node:fs';
+const [page, lib, ...packs] = process.argv.slice(1);
+const t = fs.readFileSync(page, 'utf8'), m = /<script id="visual-data" type="application\\/json">([\\s\\S]*?)<\\/script>/.exec(t);
+const D = JSON.parse(m[1]) || {};
+for (const c of ['core', 'layout', 'map', 'analysis', 'canvas', 'page']) await import(new URL(`umlimator-${c}.min.js`, lib));
+if (packs.length) await import(new URL('packs/_typed.js', lib));
+for (const p of packs) await import(new URL(`packs/${p}.js`, lib));
+const { mapContext } = await import(new URL('umlimator-map.min.js', lib));
+const approx = mapContext(D, { kinds: true, images: 'local' }), layouts = {};
+const typed = id => { const v = D.schemaVersion === 2 && (D.views || []).find(x => x && x.id === id); return !!v && v.diagram != null && v.diagram !== 'map'; };
+approx.views.forEach(v => { if (!v.layout && !typed(v.id) && !approx.planOf(v.id).hub) layouts[v.id] = approx.optimize(v.id).pos; });
+process.stdout.write(JSON.stringify(layouts));
+"""
+
+
+def bake(chrome_bake, page):
+    """upstream's page_layouts (`chrome_bake`, which loads the page in headless Chrome with #check=1&optimize=1 and also
+    audits every view, about a second before any work), as the page's own search in Node: the same code on the same model.
+    No Node, or a split lib missing, or a Node run that fails: upstream's Chrome bake, as before."""
+    node, lib = shutil.which("node"), HERE / "lib"
+    chunks = [lib / f"umlimator-{c}.min.js" for c in ("core", "layout", "map", "analysis", "canvas", "page")]
+    if node and all(c.is_file() for c in chunks):
+        data = DATA.search(Path(page).read_text(encoding="utf-8"))
+        packs = _needed_packs(json.loads(data.group(1))) if data else []
+        if data and all((lib / "packs" / f"{p}.js").is_file() for p in (["_typed", *packs] if packs else [])):
+            r = run([node, "--input-type=module", "-e", BAKE, str(page), lib.as_uri() + "/", *packs])
+            if r.returncode == 0:
+                with contextlib.suppress(ValueError):
+                    return json.loads(r.stdout)
+    return chrome_bake(page)
 
 
 def script_json(x):
@@ -481,11 +516,29 @@ def upstream_view(d):
     return d
 
 
+# git rev-parse --show-toplevel's answer by folder, for one command (soft_git); the engine's run starts with the CLI's
+TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
+
+
 def soft_git(run):
     """subprocess.run, but a git that is not installed is a run that printed nothing (status 127), as git outside any
     checkout prints nothing: render, diff and drift need no git, which docs/use/cli.md does not ask for (audit 60).
     It wraps the engine's subprocess.run too (visual_cmd), so visual.py's load_map takes the model's folder as its root."""
     def soft(cmd, *a, **k):
+        # the checkout around a folder, asked up to five times a render (page_model, linked_on_way, the engine's repo_root and
+        # load_map), each a git start (50-250 ms): asked once per folder, the engine told the answers (TOPS, render)
+        top = isinstance(cmd, list) and cmd == ["git", "rev-parse", "--show-toplevel"]
+        at = os.path.realpath(k.get("cwd") or ".")
+        if top and at in TOPS:
+            code, said = TOPS[at]
+            text = k.get("text") or k.get("universal_newlines") or k.get("encoding")
+            return subprocess.CompletedProcess(cmd, code, said if text else os.fsencode(said), "" if text else b"")
+        r = soft_run(cmd, *a, **k)
+        if top and r.stdout is not None:
+            TOPS[at] = [r.returncode, r.stdout if isinstance(r.stdout, str) else os.fsdecode(r.stdout)]
+        return r
+
+    def soft_run(cmd, *a, **k):
         # git's text is read as the file system names paths, never with the locale's code page: the engine's own
         # rev-parse --show-toplevel read a checkout path's letters as mojibake under Latin-1, and recorded a wrong root (audit 74)
         if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" and (k.get("text") or k.get("universal_newlines")) and not k.get("encoding"):
@@ -506,16 +559,16 @@ def no_git(what):
         sys.exit(f"{what} needs git, and none is installed")
 
 
-def run(cmd, timeout=None, input=None, started=None):
+def run(cmd, timeout=None, input=None, started=None, env=None):
     """A child process (Chrome, the engine, Node) in a session of its own, so that it and whatever it starts (Chrome's
     helpers, the engine's Chrome) end together: on a timeout, Ctrl-C or SIGTERM the whole group is killed. started: called
-    with the process once it runs (the MCP server stops a cancelled call's child)."""
+    with the process once it runs (the MCP server stops a cancelled call's child). env: variables added for the child."""
     # UTF-8 both ways, whatever the locale: Node writes UTF-8, and a locale's code page (Latin-1, Windows' ANSI page) read
     # its output as mojibake and could not encode a DBML file's letters (audit 73); a Python child (the engine) is told to
     # write UTF-8 too. A byte that is no UTF-8 is replaced, never a traceback
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
-                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})})
     try:
         if started:
             started(p)
@@ -892,6 +945,7 @@ def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=
     inner markup, drawn in the card's kind colour; a brand mark as a data URI on a white tile, never recoloured.
     Returns the path of a temporary copy next to the model, so relative paths still resolve. The copy's name is its
     own (renders of one model can run at once), and the page records the model's path (or `source`) as its source."""
+    TOPS.clear()  # a long-lived caller (the MCP server) asks git again for each page: a folder may have become a checkout
     m = read_json(model_path)
     if bad := not_objects(m):  # before the engine, whose loader reads a view as an object before it checks anything
         sys.exit(f"{source or model_path}: " + "; ".join(bad))
@@ -1268,8 +1322,9 @@ def render(a, model, show=print, brand_css=None, skin=None):
                 vc_kw["brand_css"] = brand_css
             if skin or (isinstance(model_data.get("skin"), str) and model_data["skin"].strip()):
                 vc_kw["skin"] = skin or model_data["skin"].strip()
+        env = {"UMLIMATOR_GIT_TOPS": json.dumps(TOPS)}  # the engine asks git what page_model and replacing asked already
         r = run(visual_cmd(tmp, *args, "--out", str(page), *([] if a.no_check else ["--shots", tmp]), **vc_kw),
-                **(getattr(a, "bound", None) or {}))
+                env=env, **(getattr(a, "bound", None) or {}))
         out = r.stdout + r.stderr
         if r.returncode not in (0, 2) or not page.is_file():
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
