@@ -124,52 +124,53 @@ function runLayeredLod(model, viewId, options = {}) {
   }
   for (const id of ids) if (!layer.has(id)) layer.set(id, 0);
 
-  // Banded multi-column quadtree/grid packing when columns grow very tall
-  /** @type {Map<number, string[]>} */
-  const colsMap = new Map();
-  for (const id of ids) {
-    const c = layer.get(id) || 0;
-    let list = colsMap.get(c);
-    if (!list) colsMap.set(c, list = []);
-    list.push(id);
-  }
-  const sortedCols = [...colsMap.keys()].sort((a, b) => a - b);
-  // Fold overly tall layers into deterministic sub-bands so aspect ratio stays balanced even at 5,000+ nodes
-  const maxRowsPerBand = Math.max(8, Math.ceil(Math.sqrt(Math.max(1, nCount)) * 0.85));
-  let curX = 0;
+  // Each top-level box (container) is a block of its own, laid out by layer and folded into bands when a layer grows tall;
+  // the cards in no box make one more block, drawn with no box. Blocks go in reading order (by their mean layer) and are
+  // packed into rows, so a box holds its cards and no other (audit B3: one band for the whole view drew every box across
+  // the others). ponytail: a nested box is the bounds of its own cards inside its top box, not a block of its own
+  const boxes = (Array.isArray(v.containers) ? v.containers : []).filter(box => box && box.id);
+  const boxById = new Map(boxes.map(box => [box.id, box]));
+  const topOf = box => { const seen = new Set(); while (box.parent != null && boxById.has(box.parent) && !seen.has(box)) { seen.add(box); box = boxById.get(box.parent); } return box.id; };
+  const blockOf = new Map();
+  for (const box of boxes) for (const nid of Array.isArray(box.nodeIds) ? box.nodeIds : []) if (idSet.has(nid) && !blockOf.has(nid)) blockOf.set(nid, topOf(box));
+  /** @type {Map<string | null, string[]>} */
+  const blocks = new Map();
+  for (const id of ids) { const k = blockOf.has(id) ? blockOf.get(id) : null; let list = blocks.get(k); if (!list) blocks.set(k, list = []); list.push(id); }
+  const padX = 16, padTop = 32, padBottom = 16, blockGap = 48;
+  const laid = [...blocks].map(([key, list], order) => {
+    /** @type {Map<number, string[]>} */
+    const colsMap = new Map();
+    for (const id of list) { const c = layer.get(id) || 0; let col = colsMap.get(c); if (!col) colsMap.set(c, col = []); col.push(id); }
+    const maxRows = Math.max(4, Math.ceil(Math.sqrt(list.length) * 0.85));
+    const pad = key == null ? 0 : padX, top = key == null ? 0 : padTop, at = [];
+    let x = pad, rows = 0;
+    for (const c of [...colsMap.keys()].sort((p, q) => p - q)) {
+      const col = colsMap.get(c), subCols = Math.ceil(col.length / maxRows), perSub = Math.ceil(col.length / subCols);
+      for (let sc = 0; sc < subCols; sc++) {
+        const slice = col.slice(sc * perSub, (sc + 1) * perSub);
+        slice.forEach((id, r) => at.push([id, c, r, x, top + r * (nh + gapY)]));
+        rows = Math.max(rows, slice.length);
+        x += nw + gapX;
+      }
+    }
+    const mean = list.reduce((sum, id) => sum + (layer.get(id) || 0), 0) / list.length;
+    return { key, order, at, mean, w: x - gapX + pad, h: top + rows * (nh + gapY) - gapY + (key == null ? 0 : padBottom) };
+  }).sort((p, q) => p.mean - q.mean || p.order - q.order);
+  const rowW = Math.max(...laid.map(bl => bl.w), Math.sqrt(laid.reduce((sum, bl) => sum + (bl.w + blockGap) * (bl.h + blockGap), 0) * 1.6));
   /** @type {any[]} */
   const nodes = [];
   /** @type {Record<string, any>} */
   const byId = Object.create(null);
-
-  for (const c of sortedCols) {
-    const group = colsMap.get(c);
-    const subCols = Math.max(1, Math.ceil(group.length / maxRowsPerBand));
-    const perSub = Math.ceil(group.length / subCols);
-    for (let s = 0; s < subCols; s++) {
-      const slice = group.slice(s * perSub, (s + 1) * perSub);
-      for (let r = 0; r < slice.length; r++) {
-        const id = slice[r];
-        const src = byModelId.get(id);
-        const x = engSnapGridVal(curX, grid);
-        const y = engSnapGridVal(r * (nh + gapY), grid);
-        const w = engSnapGridVal(nw, grid);
-        const h = engSnapGridVal(nh, grid);
-        const node = {
-          ...src,
-          id,
-          col: c,
-          row: r,
-          x,
-          y,
-          w,
-          h,
-        };
-        nodes.push(node);
-        byId[id] = node;
-      }
-      curX += nw + gapX;
+  let bx = 0, by = 0, rowH = 0;
+  for (const bl of laid) {
+    if (bx > 0 && bx + bl.w > rowW) { bx = 0; by += rowH + blockGap; rowH = 0; }
+    for (const [id, c, r, x, y] of bl.at) {
+      const node = { ...byModelId.get(id), id, col: c, row: r, x: engSnapGridVal(bx + x, grid), y: engSnapGridVal(by + y, grid), w: engSnapGridVal(nw, grid), h: engSnapGridVal(nh, grid) };
+      nodes.push(node);
+      byId[id] = node;
     }
+    bl.x = bx; bl.y = by;
+    bx += bl.w + blockGap; rowH = Math.max(rowH, bl.h);
   }
 
   // Deterministic orthogonal/corridor edges in O(E)
@@ -200,10 +201,12 @@ function runLayeredLod(model, viewId, options = {}) {
     };
   });
 
-  // Containers (families) bounding box pass in O(C + N)
+  // Containers (families): a top-level box is its block; a nested box the bounds of its own cards, in O(C + N)
+  const blockAt = new Map(laid.filter(bl => bl.key != null).map(bl => [bl.key, bl]));
   const families = [];
-  for (const box of Array.isArray(v.containers) ? v.containers : []) {
-    if (!box || !box.id) continue;
+  for (const box of boxes) {
+    const bl = box.parent != null && boxById.has(box.parent) ? null : blockAt.get(box.id);
+    if (bl) { families.push({ ...box, x: engSnapGridVal(bl.x, grid), y: engSnapGridVal(bl.y, grid), w: engSnapGridVal(bl.w, grid), h: engSnapGridVal(bl.h, grid) }); continue; }
     let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
     for (const nid of Array.isArray(box.nodeIds) ? box.nodeIds : []) {
       const n = byId[nid];
@@ -216,16 +219,16 @@ function runLayeredLod(model, viewId, options = {}) {
     if (bx0 < Infinity) {
       families.push({
         ...box,
-        x: engSnapGridVal(bx0 - 16, grid),
-        y: engSnapGridVal(by0 - 32, grid),
-        w: engSnapGridVal(bx1 - bx0 + 32, grid),
-        h: engSnapGridVal(by1 - by0 + 48, grid),
+        x: engSnapGridVal(bx0 - 8, grid),
+        y: engSnapGridVal(by0 - 24, grid),
+        w: engSnapGridVal(bx1 - bx0 + 16, grid),
+        h: engSnapGridVal(by1 - by0 + 32, grid),
       });
     }
   }
 
   let maxX = 0, maxY = 0;
-  for (const n of nodes) {
+  for (const n of [...nodes, ...families]) {
     if (n.x + n.w > maxX) maxX = n.x + n.w;
     if (n.y + n.h > maxY) maxY = n.y + n.h;
   }

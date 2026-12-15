@@ -2,6 +2,7 @@ import { jsonText } from '../core/model.js';
 import { boxThroughIssues, leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
 import { getLayoutEngine, listLayoutEngines, registerLayoutEngine, runLayeredLod, setDefaultLayoutRunner } from '../layout/engine.js';
 import { mapContext } from './context.js';
+import { kindOf } from './kinds.js';
 
 const edgeRefIds = e => [...new Set((e.all || [e]).map(x => x._id).filter(Boolean))];
 
@@ -24,6 +25,20 @@ function resolveEngineId(model, viewId, options) {
   return null;
 }
 
+/* a big map view as layout() lays it out: the layered-lod engine from lodEngineThreshold (1,200) cards, when no engine is
+   named; null otherwise. render() takes the same geometry, so a big view draws where layout() says (audit B3) */
+function lodGeo(ctx, viewId, options = {}) {
+  const v = ctx.V[viewId], count = Array.isArray(v.nodeIds) ? v.nodeIds.length : 0;
+  const reqRaw = options.engine ?? options.layoutEngine ?? v?.layoutEngine ?? ctx.D?.layoutEngine;
+  const requested = typeof reqRaw === 'string' ? reqRaw : null;
+  if ((requested && requested !== 'auto') || (v.diagram && v.diagram !== 'map') || count < (options.lodEngineThreshold ?? 1200)) return null;
+  // the view's cards as the canvas reads them (their kind as k, their overrides), so the SVG near a big view draws them
+  const nodes = v.nodeIds.filter(id => ctx.N[id]).map(id => { const n = ctx.nodeIn(id, viewId); return { ...n, k: kindOf(n.kind, true), sub: n.sub || n.sublabel }; });
+  const g = runLayeredLod({ ...ctx.D, nodes }, viewId, options);
+  g.edges.forEach(e => { e.ids = edgeRefIds(e); });
+  return g;
+}
+
 function runCoreLayout(model, viewId, options = {}) {
   const ctx = mapContext(model, {
     measure: options.measure,
@@ -34,15 +49,9 @@ function runCoreLayout(model, viewId, options = {}) {
   const v = ctx.V[viewId];
   if (!v) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
   const lodThreshold = options.lodThreshold ?? 400;
-  const lodEngineThreshold = options.lodEngineThreshold ?? 1200;
   const viewNodeCount = Array.isArray(v.nodeIds) ? v.nodeIds.length : 0;
-  const reqRaw = options.engine ?? options.layoutEngine ?? v?.layoutEngine ?? ctx.D?.layoutEngine;
-  const requested = typeof reqRaw === 'string' ? reqRaw : null;
-  if ((!requested || requested === 'auto') && (!v.diagram || v.diagram === 'map') && viewNodeCount >= lodEngineThreshold) {
-    const g = runLayeredLod(ctx.D, viewId, options);
-    g.edges.forEach(e => { e.ids = edgeRefIds(e); });
-    return g;
-  }
+  const big = lodGeo(ctx, viewId, options);
+  if (big) return big;
   ctx.planOf(viewId);
   const g = ctx.buildGeo(viewId, undefined, options.repair, false, options);
   if (!options.expand && !(Number(options.grid) > 0) && options.repair !== false && typeof ctx.memoBase === 'function') {
@@ -97,4 +106,4 @@ export function check(model, viewId, options = {}) {
     .map((message, i) => ({ message, targets: about[i].filter(Boolean).map(ref) }));
 }
 
-export { edgeRefIds, layoutAsync, registerLayoutEngine, getLayoutEngine, listLayoutEngines };
+export { edgeRefIds, lodGeo, layoutAsync, registerLayoutEngine, getLayoutEngine, listLayoutEngines };

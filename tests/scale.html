@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Big views drawn by render() with its default renderer (audit B3): at 399, 400 and 401 cards (the old switch to the
+     LOD renderer was 400, where every card was drawn at one spot) and at 1,000 the whole SVG draws, each card where
+     layout() puts it, none on another, each inside its own box; at 1,300, past the switch at 1,200, the LOD renderer draws
+     the view laid out as layout() lays it out: cards on its canvas at fit, and at 1:1 the cards near the middle as SVG,
+     where layout() puts them. Run by tests/embed.py. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../lib/umlimator-theme.css">
+<title>umlimator scale test</title>
+<body style="margin:0">
+<div id="m" style="width:1280px;height:800px"></div>
+<script type="module">
+import { render, layout } from '../lib/umlimator.js';
+const out = { ok: [], fail: [] };
+const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
+// a layered model of n cards, 1.75 n lines and n / 40 boxes (every 13th card in none), from a fixed seed
+const model = n => {
+  let seed = n; const r = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const boxes = Math.max(4, Math.round(n / 40)), ids = Array.from({ length: n }, (_, i) => 'n' + i), tier = i => Math.floor(i * 8 / n);
+  const nodes = ids.map((id, i) => ({ id, label: 'Service ' + i, kind: ['backend', 'database', 'queue', 'frontend'][i % 4] }));
+  const edges = [], seen = new Set();
+  for (let i = 1; i < n; i++) { const j = Math.floor(r() * i); edges.push({ from: ids[j], to: ids[i] }); seen.add(j + '>' + i); }
+  while (edges.length < Math.round(n * 1.75)) { const a = Math.floor(r() * n), b = Math.floor(r() * n); if (a === b || seen.has(a + '>' + b) || seen.has(b + '>' + a) || Math.abs(tier(a) - tier(b)) > 1) continue; seen.add(a + '>' + b); edges.push({ from: ids[a], to: ids[b] }); }
+  const containers = Array.from({ length: boxes }, (_, k) => ({ id: 'b' + k, label: 'Box ' + k, nodeIds: ids.filter((_, i) => i % 13 && Math.floor(i * boxes / n) === k) }));
+  return { title: n + ' cards', nodes, edges, views: [{ id: 'v', nodeIds: ids, containers }] };
+};
+const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+// cards drawn on top of each other, by a sweep over x
+const piled = cs => { const s = [...cs].sort((a, b) => a.x - b.x); let n = 0; for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length && s[j].x < s[i].x + s[i].w - 1; j++) if (s[i].y < s[j].y + s[j].h - 1 && s[j].y < s[i].y + s[i].h - 1) n++; return n; };
+const drawn = svg => [...svg.querySelectorAll('g.node[data-id]')].map(g => { const b = g.querySelector('.n-body').getBBox(); return { id: g.dataset.id, x: b.x, y: b.y, w: b.width, h: b.height }; });
+const away = (cs, g) => cs.filter(c => { const n = g.byId[c.id]; return !n || Math.abs(n.x - c.x) > 1 || Math.abs(n.y - c.y) > 1; }).map(c => c.id);
+const inBox = (svg, m, cs) => { const at = Object.fromEntries(cs.map(c => [c.id, c])), bad = [];
+  for (const b of m.views[0].containers) { const f = [...svg.querySelectorAll('g.family')].find(x => x.dataset.family === b.id); if (!f) { bad.push(b.id + ' not drawn'); continue; }
+    const r = f.querySelector('.family-box').getBBox(); b.nodeIds.forEach(id => { const c = at[id]; if (c && (c.x < r.x || c.y < r.y || c.x + c.w > r.x + r.width || c.y + c.h > r.y + r.height)) bad.push(id + ' outside ' + b.id); }); }
+  return bad; };
+const el = document.getElementById('m');
+try {
+  for (const n of [399, 400, 401, 1000]) {
+    const m = model(n), g = layout(m, 'v');
+    el.innerHTML = '';
+    const h = render(el, m, { measure: false, flow: false }); // measure: false, the estimate layout() takes in Node and here
+    await frame();
+    const svg = el.querySelector('.umlimator').shadowRoot.querySelector('svg.map-svg'), cs = drawn(svg), off = away(cs, g), pile = piled(cs);
+    check(`${n} cards: the default renderer draws every card as SVG`, cs.length === n && h.renderer.backend === 'svg', [cs.length, h.renderer]);
+    check(`${n} cards: each card is drawn where layout() puts it`, !off.length, off.slice(0, 5));
+    check(`${n} cards: no two cards share a place or overlap`, new Set(cs.map(c => Math.round(c.x) + ',' + Math.round(c.y))).size === n && pile === 0, pile);
+    check(`${n} cards: each box is drawn and holds its cards`, !inBox(svg, m, cs).length, inBox(svg, m, cs).slice(0, 5));
+    h.destroy();
+  }
+  // past 1,200 cards: the LOD renderer, on the layered-lod layout layout() gives
+  const m = model(1300), g = layout(m, 'v');
+  el.innerHTML = '';
+  const h = render(el, m, { measure: false, flow: false });
+  await frame();
+  const sr = el.querySelector('.umlimator').shadowRoot, svg = sr.querySelector('svg.map-svg'), cv = sr.querySelector('canvas.um-lod');
+  const fit = { ...h.renderer }, d = cv && cv.getContext('2d') && cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let ink = 0; if (d) for (let i = 3; i < d.length; i += 4 * 31) if (d[i]) ink++;
+  check('1,300 cards: at fit the LOD renderer draws every card on its canvas, and the canvas is not blank', fit.tier !== 'near' && fit.backend === 'canvas2d' && fit.totalNodes === 1300 && ink > 500 && cv.style.display !== 'none', [fit, ink]);
+  check('1,300 cards: layout() lays the view out with layered-lod, no two cards on each other, each card inside its own box', g.lodHint && piled(g.nodes) === 0
+    && m.views[0].containers.every(b => { const f = g.families.find(x => x.id === b.id); return f && b.nodeIds.every(id => { const c = g.byId[id]; return c.x >= f.x && c.y >= f.y && c.x + c.w <= f.x + f.w && c.y + c.h <= f.y + f.h; }); }), piled(g.nodes));
+  sr.querySelector('.ctl button[data-z="one"]').click();
+  await new Promise(r => setTimeout(r, 400)); await frame();
+  const cs = drawn(svg), off = away(cs, g);
+  check('1,300 cards: at 1:1 the cards near the middle are SVG, where layout() puts them, none on another, with their boxes', h.renderer.tier === 'near' && cs.length > 5 && cs.length < 1300 && !off.length && piled(cs) === 0 && svg.querySelectorAll('g.family').length > 0, [h.renderer, cs.length, off.slice(0, 5)]);
+  h.destroy();
+} catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
+const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
+</script>

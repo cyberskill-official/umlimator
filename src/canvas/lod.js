@@ -327,7 +327,7 @@ function createWebGLBackend(canvas) {
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
   gl.enableVertexAttribArray(1);
-  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 16);
+  gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8); // colour after the two position floats
 
   gl.bindVertexArray(null);
 
@@ -339,7 +339,7 @@ function createWebGLBackend(canvas) {
 
   return {
     kind: 'webgl2',
-    upload(nodes, edges, palette) {
+    upload(nodes, edges, palette, families = []) {
       nodeCount = nodes.length;
       const nData = new Float32Array(nodeCount * 8);
       for (let i = 0; i < nodeCount; i++) {
@@ -351,6 +351,9 @@ function createWebGLBackend(canvas) {
       gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
       gl.bufferData(gl.ARRAY_BUFFER, nData, gl.STATIC_DRAW);
 
+      // a box (family) is four segments, drawn in the line pass: its outline
+      const loops = families.filter(f => f && Number.isFinite(f.x)).map(f => ({ pts: [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, f.y + f.h], [f.x, f.y + f.h], [f.x, f.y]], box: true }));
+      edges = [...loops, ...edges];
       let segs = 0;
       for (let i = 0; i < edges.length; i++) {
         const pts = edges[i] && edges[i].pts;
@@ -362,7 +365,7 @@ function createWebGLBackend(canvas) {
       for (let i = 0; i < edges.length; i++) {
         const e = edges[i], pts = e && e.pts;
         if (!pts || pts.length < 2) continue;
-        const c = palette.rgba[edgeToneToken(e)] || LOD_DEFAULT_EDGE;
+        const c = (e.box ? palette.rgba['--um-border-2'] : palette.rgba[edgeToneToken(e)]) || LOD_DEFAULT_EDGE;
         for (let k = 1; k < pts.length; k++) {
           lData[p++] = pts[k - 1][0]; lData[p++] = pts[k - 1][1];
           lData[p++] = c[0]; lData[p++] = c[1]; lData[p++] = c[2]; lData[p++] = c[3];
@@ -440,7 +443,7 @@ class LodRenderer {
       this.canvas = c;
     }
     if (!this.canvas) return;
-    if ((this.mode === 'webgl' || this.mode === 'auto') && !this.gl) {
+    if (this.mode === 'webgl' && !this.gl) { // only when asked for: a canvas holds one kind of context, and auto's mid tier draws in 2D
       this.gl = createWebGLBackend(this.canvas);
     }
     if (!this.gl && !this.ctx2d && typeof this.canvas.getContext === 'function') {
@@ -451,7 +454,7 @@ class LodRenderer {
   refreshPalette() {
     if (!this.canvas && !this.gl && !this.ctx2d && this.mode !== 'canvas' && this.mode !== 'webgl' && !(this.geo && this.shouldEngage(this.geo))) return;
     this.palette = resolvePalette(this.host);
-    if (this.gl && this.geo) this.gl.upload(this.geo.nodes || [], this.geo.edges || [], this.palette);
+    if (this.gl && this.geo) this.gl.upload(this.geo.nodes || [], this.geo.edges || [], this.palette, this.geo.families || []);
   }
 
   setGeo(geo) {
@@ -483,7 +486,7 @@ class LodRenderer {
     if (this.shouldEngage(this.geo) || this.canvas) this._initContexts();
     if (this.gl) {
       if (!this.palette) this.palette = resolvePalette(this.host);
-      this.gl.upload(nodes, edges, this.palette);
+      this.gl.upload(nodes, edges, this.palette, this.geo.families || []);
     }
     this.lastTier = null;
   }
@@ -493,11 +496,11 @@ class LodRenderer {
     if (this.mode === 'canvas' || this.mode === 'webgl' || (this.geo && this.shouldEngage(this.geo))) {
       this._initContexts();
     }
-    if ((this.mode === 'webgl' || this.mode === 'auto') && !this.gl && this.canvas) {
+    if (this.mode === 'webgl' && !this.gl && this.canvas) {
       this.gl = createWebGLBackend(this.canvas);
       if (this.gl && this.geo) {
         if (!this.palette) this.palette = resolvePalette(this.host);
-        this.gl.upload(this.geo.nodes || [], this.geo.edges || [], this.palette);
+        this.gl.upload(this.geo.nodes || [], this.geo.edges || [], this.palette, this.geo.families || []);
       }
     }
   }
@@ -542,7 +545,7 @@ class LodRenderer {
       return (this.lastStats = { tier: 'near', backend: 'svg', visibleNodes: visNodes.length, visibleEdges: visEdges.length, totalNodes });
     }
 
-    if (tier === 'far' && this.gl && (this.mode === 'webgl' || this.mode === 'auto')) {
+    if (tier === 'far' && this.gl) {
       const bg = this.palette.rgba['--um-stage-bg'] || LOD_DEFAULT_BG;
       this.gl.draw({ cx: cam.cx, cy: cam.cy, k }, W, H, bg);
       this.lastTier = tier;
@@ -586,6 +589,15 @@ class LodRenderer {
     }
     ctx.stroke();
 
+    // the boxes (families): an outline in both tiers, the title where the cards' names show too
+    const fams = this.geo.families || [];
+    if (fams.length) {
+      ctx.strokeStyle = css['--um-border-2'];
+      ctx.beginPath();
+      for (const f of fams) if (f && Number.isFinite(f.x) && f.x <= maxX && f.x + f.w >= minX && f.y <= maxY && f.y + f.h >= minY) ctx.rect(f.x, f.y, f.w, f.h);
+      ctx.stroke();
+    }
+
     if (tier === 'far') {
       // Far tier: batched fillRect per color bucket (minimal state switches)
       const px = this._packedX, py = this._packedY, pw = this._packedW, ph = this._packedH;
@@ -623,6 +635,10 @@ class LodRenderer {
       ctx.fillRect(n.x, n.y, 4, n.h);
     }
     if (showText) {
+      ctx.fillStyle = css['--um-muted'];
+      ctx.font = '600 11px sans-serif';
+      ctx.textBaseline = 'alphabetic';
+      for (const f of fams) if (f && Number.isFinite(f.x) && f.x <= maxX && f.x + f.w >= minX && f.y <= maxY && f.y + f.h >= minY) ctx.fillText(String(f.label || f.id).slice(0, 40), f.x + 12, f.y + 18, Math.max(20, f.w - 24));
       ctx.fillStyle = textCss;
       ctx.font = '600 12px sans-serif';
       ctx.textBaseline = 'middle';
