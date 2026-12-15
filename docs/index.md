@@ -29,7 +29,7 @@ features:
   - title: 8 Semantic Motion Archetypes
     details: Packet flow, sequence cascade, state transition, timeline sweep, loop circulation, data morph, hierarchy unfold, and topology pulse — with reduced-motion support.
   - title: Zero-Dependency ESM + Skins
-    details: Under 80 KB gzip core with modular packs, React/Vue/Svelte wrappers, Hybrid Canvas/WebGL LOD (5,000+ nodes), and 6 built-in editorial skins.
+    details: Under 80 KB gzip core with modular packs, React/Vue/Svelte wrappers, Canvas level-of-detail rendering (a 5,000-node view in about half a second), and 6 built-in editorial skins.
   - title: Multi-View Atlases, Video & PR Diffs
     details: Interactive drill-down atlases, stories, OTLP replay overlays, 30 fps APNG/MP4/WebM/PPTX export, vector PDFs, and automated PR diff comments.
 ---

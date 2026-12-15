@@ -103,8 +103,8 @@ interface RenderOptions {
 | `details` | `false` | The selected card's panel under the map, with its tabs. Its Open and Unfold buttons emit `open` and `expand`. |
 | `skin` | `'editorial-light'` | One of 6 editorial rendering skins (`EditorialSkin`). |
 | `grid` | none | Snaps finalized coordinates to multiples of `grid` px (for example, `4`). |
-| `renderer` | `'auto'` | Hybrid renderer backend (`'auto'`, `'svg'`, `'canvas'`, `'webgl'`). `'auto'` engages `LodRenderer` above `lodThreshold` nodes. |
-| `lodThreshold` | `400` | Node count threshold at which `'auto'` engages Canvas/WebGL LOD rendering. |
+| `renderer` | `'auto'` | Renderer backend (`'auto'`, `'svg'`, `'canvas'`, `'webgl'`). `'auto'` draws the whole view as SVG below `lodThreshold` cards and engages `LodRenderer` (Canvas 2D) from there. `'canvas'` and `'webgl'` always draw through `LodRenderer`, on a 2D or a WebGL2 canvas. |
+| `lodThreshold` | `1200` | Card count from which `'auto'` engages `LodRenderer`. It matches the count from which `layout()` lays a map view out with `layered-lod`, so a big view draws where `layout()` puts it. |
 | `on` | none | Listeners by event name, the same as calling [`handle.on()`](#on) for each before anything is drawn. See [Events](./events-and-state.md#events). |
 
 `nav`, `legend`, `hints` and `details` are pieces of the standalone page that `render()` can draw inside the map's
@@ -455,7 +455,8 @@ the same model gives the same geometry, and Node and a browser give the same res
 | `stableFrom` | none | The model before an edit, as `render()`'s [`stableFrom`](#renderoptions): the cards the edit left alone keep their cells, unless the stable layout draws worse than a fresh one. |
 | `grid` | none | Coordinate grid snapping step in px (e.g. `4`). |
 | `engine`, `layoutEngine` | `'fast-ortho'` | Layout engine id (`LayoutEngineId`). |
-| `lodThreshold`, `lodEngineThreshold` | `400` | Node count threshold for automatic `layered-lod` / `LodRenderer` handoff. |
+| `lodThreshold` | `400` | Card count from which the geometry carries `lodHint`. |
+| `lodEngineThreshold` | `1200` | Card count from which a map view with no engine named is laid out with `layered-lod`: each top-level box is a block of its own, laid out by layer, and the blocks are packed in rows, so a box holds only its own cards. |
 
 ```js
 import { layout } from 'umlimator';
@@ -509,7 +510,7 @@ class LodRenderer {
 }
 ```
 
-Hybrid 3-tier LOD renderer (`Far` WebGL2/Canvas2D instanced quads, `Mid` Canvas2D culled cards/edges, `Near` viewport-culled SVG) supporting `5,000+` nodes cleanly.
+Level-of-detail renderer in three tiers: `far` (every card as a filled box, every line and box outline), `mid` (the cards in view with their names, and the boxes' titles) and `near` (the cards, lines and boxes in view as SVG, which take focus and clicks as the rest of the map does). With `renderer: 'auto'` the far and mid tiers draw on a Canvas 2D context; `renderer: 'webgl'` draws the far tier with WebGL2 instead. Measured in headless Chrome on a shared laptop: a 5,000-card view with 8,750 lines and 60 boxes draws in about 0.5 s with the default renderer and pans and zooms at 60 fps; below 1,200 cards the whole view is SVG, about 1 s for 400 cards and 5.5 s for 1,000, most of it the full layout.
 
 ## Geometry
 
