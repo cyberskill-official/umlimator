@@ -157,7 +157,6 @@ function togglePreviews() {
         <button
           type="button"
           class="um-stage-btn"
-          :aria-label="paused ? 'Play archetype motion previews' : 'Pause archetype motion previews'"
           @click="togglePreviews"
         >
           {{ paused ? 'Play previews' : 'Pause previews' }}

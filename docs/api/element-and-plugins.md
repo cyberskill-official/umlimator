@@ -5,7 +5,7 @@ markdown-it and remark plugins. Back to the [API reference](./index.md).
 
 ## umlimator-map
 
-`umlimator/element` (`lib/umlimator-element.js`) defines `<umlimator-map>`. It loads a model and draws it with
+`@cyberskill/umlimator/element` (`lib/umlimator-element.js`) defines `<umlimator-map>`. It loads a model and draws it with
 [`render()`](./render.md#render), with no script of your own. Its children (a still image, say) show until the map is
 drawn, and stay where scripts don't run.
 
@@ -76,7 +76,7 @@ class UmlimatorMap extends HTMLElement {
 }
 ```
 
-The element's class, exported by `umlimator/element` and typed in `lib/umlimator-element.d.ts`. `HTMLElementTagNameMap`
+The element's class, exported by `@cyberskill/umlimator/element` and typed in `lib/umlimator-element.d.ts`. `HTMLElementTagNameMap`
 maps `'umlimator-map'` to it, so `document.querySelector('umlimator-map')` is typed.
 
 | Property | What it is |
@@ -95,7 +95,7 @@ The module can be imported where there is no DOM (a docs site's server render): 
 ## markdown-it plugin
 
 ```ts
-// umlimator/markdown-it
+// @cyberskill/umlimator/markdown-it
 export default function umlimator(md: any): void;
 export function attrs(text: string): Record<string, string>;
 ```
@@ -119,7 +119,7 @@ model.
 `attrs(text)` is the parser on its own: a block's text as the element's attributes.
 
 ```js
-import { attrs } from 'umlimator/markdown-it';
+import { attrs } from '@cyberskill/umlimator/markdown-it';
 attrs('src: /maps/shop.json\nview: api');   // { src: '/maps/shop.json', view: 'api' }
 ```
 
@@ -128,7 +128,7 @@ attrs('src: /maps/shop.json\nview: api');   // { src: '/maps/shop.json', view: '
 ```ts
 // .vitepress/config.mts
 import { defineConfig } from 'vitepress';
-import umlimator from 'umlimator/markdown-it';
+import umlimator from '@cyberskill/umlimator/markdown-it';
 
 export default defineConfig({
   markdown: { config: md => md.use(umlimator) },
@@ -139,8 +139,8 @@ export default defineConfig({
 ```js
 // .vitepress/theme/index.js
 import DefaultTheme from 'vitepress/theme';
-import 'umlimator/element';   // safe in the server render: it defines the element only where there is a DOM
-import 'umlimator/theme.css';
+import '@cyberskill/umlimator/element';   // safe in the server render: it defines the element only where there is a DOM
+import '@cyberskill/umlimator/theme.css';
 
 export default DefaultTheme;
 ```
@@ -148,7 +148,7 @@ export default DefaultTheme;
 ## remark plugin
 
 ```ts
-// umlimator/remark
+// @cyberskill/umlimator/remark
 export default function umlimator(): (tree: any) => void;
 ```
 
@@ -161,7 +161,7 @@ remark-rehype both turn into it.
 
 ```js
 // docusaurus.config.js
-import umlimator from 'umlimator/remark';
+import umlimator from '@cyberskill/umlimator/remark';
 
 export default {
   presets: [['classic', { docs: { remarkPlugins: [umlimator] } }]],
@@ -171,8 +171,8 @@ export default {
 
 ```js
 // src/umlimator.js
-import 'umlimator/element';
-import 'umlimator/theme.css';
+import '@cyberskill/umlimator/element';
+import '@cyberskill/umlimator/theme.css';
 ```
 
 ### MkDocs, or any site that allows HTML

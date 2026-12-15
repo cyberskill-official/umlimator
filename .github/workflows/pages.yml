@@ -56,6 +56,9 @@ jobs:
         run: |
           mkdir -p _site/examples
           cp -r lib icons _site/
+          # the site's copy of the all-types bundle, which the playground and the host examples import, minified by the
+          # build's own minifier (1.75 MB to 1.28 MB gzip); lib/ in the repository and the npm package keep it as built
+          node tools/minify.mjs _site/lib/umlimator-all.js --out _site/lib/umlimator-all.js
           cp examples/*.json examples/*.html examples/*.js examples/*.mjs examples/README.md _site/examples/
           cp -r examples/traces _site/examples/
           for m in examples/*.json; do

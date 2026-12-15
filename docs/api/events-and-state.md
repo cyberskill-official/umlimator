@@ -294,7 +294,7 @@ The spans of an OpenTelemetry trace in OTLP JSON (`resourceSpans`), as `replay()
 A span's service is its resource's `service.name`. No browser needed.
 
 ```js
-import { otlpSpans } from 'umlimator';
+import { otlpSpans } from '@cyberskill/umlimator';
 const spans = otlpSpans(await (await fetch('/traces/checkout.json')).json());
 map.replay(spans, { match: { 'orders-svc': 'api' } });
 ```
@@ -311,7 +311,7 @@ cards as `replay()` matches them; the caption names the services with no card. T
 replaces one with that id, else comes last. The model passed in is not changed. No browser needed.
 
 ```js
-import { sequenceFromTrace } from 'umlimator';
+import { sequenceFromTrace } from '@cyberskill/umlimator';
 const spans = [
   { id: 's1', service: 'web', start: 0, end: 50 },
   { id: 's2', parent: 's1', service: 'api', start: 5, end: 45, name: 'GET /orders' },

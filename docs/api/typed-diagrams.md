@@ -1,14 +1,14 @@
 # Typed diagrams
 
-`umlimator/all` draws 187 diagram types across 181 type pages (12 unified domains, plus the `strat.loop-venn-pyramid` compatibility alias) in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
+`@cyberskill/umlimator/all` draws 187 registered diagram types across 181 type pages (12 unified domains, plus the `strat.loop-venn-pyramid` compatibility alias) in their own notation: UML, SysML v1.7 & v2, C4, BPMN, entity-relationship, flowchart, data flow, mindmap, cloud architecture, plus 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). This page covers what all of them share: the entry point, the typed element envelope, typed views, `UmlPresent`, the shared UML props, and modular pack loading. Each type's own vocabulary is on its page under [Diagrams](../types/index.md) ("How to write it"), with what it draws and checks, field by field ("What is drawn and left out"). Back to the [API reference](./index.md).
 
-## umlimator/all
+## @cyberskill/umlimator/all
 
 ```js
-import { render, apply, history, validate, describe } from 'umlimator/all';
+import { render, apply, history, validate, describe } from '@cyberskill/umlimator/all';
 ```
 
-`umlimator/all` has the same exports and types as `umlimator`, and draws every diagram type. `umlimator` alone draws
+`@cyberskill/umlimator/all` has the same exports and types as `@cyberskill/umlimator`, and draws every diagram type. `@cyberskill/umlimator` alone draws
 maps, and a typed view as plain cards with a console warning, so a page that shows only maps stays smaller. Every
 function works on typed models too: [`validate()`](./apply-and-commands.md#validate) checks each type's rules,
 [`apply()`](./apply-and-commands.md#apply) follows each type's references when it deletes, and
@@ -18,7 +18,7 @@ On a typed view, editing gestures (with `editable`) emit an [`edit`](./events-an
 of [commands](./apply-and-commands.md#command) for the host to apply.
 
 ```js
-import { render, apply, history } from 'umlimator/all';
+import { render, apply, history } from '@cyberskill/umlimator/all';
 
 const steps = history(model);
 const map = render(el, model, {
@@ -154,7 +154,7 @@ function loadDiagramPack(diagramType: string): Promise<unknown>;
 function loadSubsystem(kind: 'layout' | 'map' | 'analysis' | 'canvas' | 'page' | 'io' | 'sync' | `packs/${string}` | (string & {})): Promise<unknown>;
 ```
 
-`umlimator/core` loads only the core engine (`< 80 KB` gzip) and fetches diagram packs on demand via `loadDiagramPack(diagramType)` or explicit subpath imports (`umlimator/ea`, `umlimator/sec`, `umlimator/data`, `umlimator/charts`, `umlimator/charts2`, `umlimator/ops`, `umlimator/strategy`, `umlimator/org`, `umlimator/tech`, `umlimator/sci`, `umlimator/sysml2`, `umlimator/ai`, `umlimator/fin`, `umlimator/cloudext`, `umlimator/devops`, `umlimator/proc`, `umlimator/ux`, `umlimator/cs`, `umlimator/hw`).
+`@cyberskill/umlimator/core` loads only the core engine (70 KB gzip, no `render()`) and fetches diagram packs on demand via `loadDiagramPack(diagramType)` or explicit subpath imports (`@cyberskill/umlimator/ea`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/data`, `@cyberskill/umlimator/charts`, `@cyberskill/umlimator/charts2`, `@cyberskill/umlimator/ops`, `@cyberskill/umlimator/strategy`, `@cyberskill/umlimator/org`, `@cyberskill/umlimator/tech`, `@cyberskill/umlimator/sci`, `@cyberskill/umlimator/sysml2`, `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/fin`, `@cyberskill/umlimator/cloudext`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/proc`, `@cyberskill/umlimator/ux`, `@cyberskill/umlimator/cs`, `@cyberskill/umlimator/hw`).
 
 ## See also
 

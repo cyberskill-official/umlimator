@@ -10,6 +10,9 @@ import umlimator from '../../lib/umlimator-markdown-it.js';
 
 const REPO = 'https://github.com/cyberskill-official/umlimator';
 const BASE = '/';
+const SITE = 'https://umlimator.cyberskill.world/';
+// a page's URL on the site: index.md is its folder, every other page its .html (cleanUrls is off)
+const pageUrl = (rel: string) => SITE + rel.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html');
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 // the one sidebar: written by tools/gallery.mjs
 export const sidebar = JSON.parse(readFileSync(new URL('./sidebar.json', import.meta.url), 'utf8'));
@@ -92,7 +95,7 @@ function plain(md) {
 
 export default defineConfig({
   title: 'umlimator',
-  description: 'Universal animated diagramming across 187 diagram types and 12 unified domains, driven from one deterministic JSON model.',
+  description: 'Universal animated diagramming across 187 registered diagram types and 12 unified domains, driven from one deterministic JSON model.',
   lang: 'en',
   base: BASE,
   cleanUrls: false,
@@ -100,14 +103,28 @@ export default defineConfig({
   lastUpdated: false,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${BASE}logo.svg` }],
-    ['link', { rel: 'canonical', href: 'https://umlimator.cyberskill.world/' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'umlimator' }],
-    ['meta', { property: 'og:title', content: 'umlimator — Universal Animated Diagramming (187 Types · 12 Domains)' }],
-    ['meta', { property: 'og:description', content: 'One deterministic JSON model drives 187 diagram types across 12 domains with 8 semantic motion archetypes, 13 runtime controls, and 6 editorial skins.' }],
-    ['meta', { property: 'og:url', content: 'https://umlimator.cyberskill.world/' }],
-    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
   ],
+  // each page's own canonical URL, og:url, og:title and og:description (audit 2026-12-15: every page named the home
+  // page as its canonical URL, so search engines read the site as 400 copies of it)
+  transformHead({ pageData, siteData }) {
+    if (pageData.isNotFound || pageData.relativePath === '404.md') return [];
+    const url = pageUrl(pageData.relativePath);
+    return [
+      ['link', { rel: 'canonical', href: url }],
+      ['meta', { property: 'og:url', content: url }],
+      ['meta', { property: 'og:title', content: pageData.title ? `${pageData.title} | umlimator` : siteData.title }],
+      ['meta', { property: 'og:description', content: pageData.description || siteData.description }],
+    ];
+  },
+  // a sitemap of every page (sitemap.xml at the root; robots.txt names it), and the playground, built beside the site
+  sitemap: { hostname: SITE, transformItems: items => [...items, { url: 'examples/playground.html' }] },
+  // Cloudflare's email obfuscation rewrites anything shaped like an address, such as @cyberskill/umlimator@2026.12.3 in
+  // the install snippets, into "[email protected]" in the HTML it serves; its documented opt-out comments keep the
+  // whole page as written (outside #app, so hydration does not see them)
+  transformHtml: html => html.replace(/<body>/, '<body><!--email_off-->').replace(/<\/body>/, '<!--/email_off--></body>'),
   // links to the gallery and its pages, built beside the site by CI
   ignoreDeadLinks: [/^\/examples\//],
   // one contentinfo landmark per page: a doc page has its own footer (VPDocFooter), and the site footer (themeConfig.footer)
@@ -136,6 +153,8 @@ export default defineConfig({
       { find: /^\.\.\/NotFound\.vue$/, replacement: fileURLToPath(new URL('./theme/NotFoundMain.vue', import.meta.url)) },
       // a collapsible sidebar group is one button with aria-expanded, not a button in a button (theme/VPSidebarItem.vue, audit 57)
       { find: /^\.\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) },
+      // the search button named by its own text, its keys left out (theme/VPNavBarSearchButton.vue, audit 2026-12-15)
+      { find: /^\.\/VPNavBarSearchButton\.vue$/, replacement: fileURLToPath(new URL('./theme/VPNavBarSearchButton.vue', import.meta.url)) },
     ] },
   },
   vue: { template: { compilerOptions: { isCustomElement: t => t.startsWith('umlimator-') } } },

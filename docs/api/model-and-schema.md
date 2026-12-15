@@ -391,14 +391,14 @@ with no id keep their positional names. It throws on a newer version, a whole nu
 wrongly. [`validate()`](./apply-and-commands.md#validate) reports the same problem without throwing.
 
 ```js
-import { migrate } from 'umlimator';
+import { migrate } from '@cyberskill/umlimator';
 try { model = migrate(model); }
 catch (err) { showError(err.message); }   // "schemaVersion 3 is newer than this release reads (2): upgrade umlimator to read it"
 ```
 
 ## JSON Schema
 
-`umlimator/schema.json` (`lib/umlimator.schema.json`) is the model's JSON Schema. A model file that names it gets
+`@cyberskill/umlimator/schema.json` (`lib/umlimator.schema.json`) is the model's JSON Schema. A model file that names it gets
 completion and checks in editors:
 
 ```json
@@ -408,7 +408,7 @@ completion and checks in editors:
 Any JSON Schema validator can use it too:
 
 ```js
-import schema from 'umlimator/schema.json' with { type: 'json' };
+import schema from '@cyberskill/umlimator/schema.json' with { type: 'json' };
 ```
 
 The schema checks shapes. [`validate()`](./apply-and-commands.md#validate) checks what a schema cannot: ids that are

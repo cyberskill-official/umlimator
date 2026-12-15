@@ -40,7 +40,7 @@ gets completion and checks in editors. `validate(model)` lists its errors and wa
 ## Maps and typed diagrams
 
 A model with no `schemaVersion` is a map, as always. `"schemaVersion": 2` or `"schemaVersion": 3` marks a model that may hold typed elements, typed views ([`docs/diagrams/model.md`](../diagrams/model.md)), and v3 features (`skin`, `motion`, `brand`, `grid`, `layoutEngine`, `budget`, `collab`, `policy`); a version newer than the module reads is an error. A
-view's `diagram` says which of the 187 diagram types (plus the backward-compatible `strat.loop-venn-pyramid` alias) it is:
+view's `diagram` says which of the 187 registered diagram types (plus the backward-compatible `strat.loop-venn-pyramid` alias) it is:
 
 | Pack / Family | `diagram` values | Since |
 |---|---|---|

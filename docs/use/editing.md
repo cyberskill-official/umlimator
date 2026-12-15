@@ -53,7 +53,7 @@ slots, and new or moved cards go to their hint or the nearest free slot, so one 
 On a typed view of a version-2 model, the canvas emits `edit` instead of `change`, and the library applies it for you:
 
 ```js
-import { render, apply, history } from 'umlimator/all';
+import { render, apply, history } from '@cyberskill/umlimator/all';
 
 let model = load();
 const undo = history(model);

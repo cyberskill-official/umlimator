@@ -10,7 +10,7 @@ function render(container: HTMLElement, model: MapModel, options?: RenderOptions
 
 Draws one view of `model` into `container`, with pan, zoom, drill-down and keyboard access, and returns a
 [`Handle`](#handle) to drive it. The map is a new element appended to the container, drawn in that element's shadow
-root, so the page's CSS cannot break it, and its colours come from `--um-*` CSS variables (include `umlimator/theme.css`,
+root, so the page's CSS cannot break it, and its colours come from `--um-*` CSS variables (include `@cyberskill/umlimator/theme.css`,
 or set them yourself). Give the container a height.
 
 | Parameter | Type | What it is |
@@ -22,8 +22,8 @@ or set them yourself). Give the container a height.
 Returns a [`Handle`](#handle).
 
 ```js
-import { render } from 'umlimator';
-import 'umlimator/theme.css';
+import { render } from '@cyberskill/umlimator';
+import '@cyberskill/umlimator/theme.css';
 
 const map = render(document.getElementById('map'), model, {
   view: 'system',
@@ -50,7 +50,7 @@ function MapView({ model, onSelect }) {
 }
 ```
 
-`umlimator` draws maps. To draw diagram types in their own notation, import `render` from `umlimator/all` instead
+`@cyberskill/umlimator` draws maps. To draw diagram types in their own notation, import `render` from `@cyberskill/umlimator/all` instead
 ([Typed diagrams](./typed-diagrams.md)).
 
 ## RenderOptions
@@ -411,11 +411,11 @@ listeners it added to the document and the window.
 | `stableFrom` | The model before an edit, as `render()`'s [`stableFrom`](#renderoptions). A page the CLI writes with `diff` (unless `--no-stable`), or the MCP page after an edit, holds it in a `#umlimator-base` script. |
 | `docs` | URL of a docs page to link to as **Back to Docs** at the end of the header (`umlimator.py render --docs`). Omitted in a frame and ignored when the URL uses a script scheme such as `javascript:` or `data:`. |
 
-It also adopts the viewer chrome and piece stylesheets onto `document` (`umlimator/theme.css` is optional, for the default `--um-*` colours and fonts; `--um-sans` and `--um-mono` fall back to `sans-serif` and `monospace` when unset).
+It also adopts the viewer chrome and piece stylesheets onto `document` (`@cyberskill/umlimator/theme.css` is optional, for the default `--um-*` colours and fonts; `--um-sans` and `--um-mono` fall back to `sans-serif` and `monospace` when unset).
 
 ```js
-import { mountPage } from 'umlimator';
-import 'umlimator/theme.css';
+import { mountPage } from '@cyberskill/umlimator';
+import '@cyberskill/umlimator/theme.css';
 
 const map = mountPage(document.body, model);
 ```
@@ -458,7 +458,7 @@ the same model gives the same geometry, and Node and a browser give the same res
 | `lodThreshold`, `lodEngineThreshold` | `400` | Node count threshold for automatic `layered-lod` / `LodRenderer` handoff. |
 
 ```js
-import { layout } from 'umlimator';
+import { layout } from '@cyberskill/umlimator';
 const g = layout(model, 'system');
 for (const n of g.nodes) console.log(n.id, n.x, n.y, n.w, n.h);
 console.log(g.bounds);   // { x, y, w, h }
@@ -470,7 +470,7 @@ console.log(g.bounds);   // { x, y, w, h }
 function layoutAsync(model: MapModel, viewId: string, options?: LayoutOptions): Promise<Geometry & { unfolded?: string[]; lodHint?: { mode: 'lod'; totalNodes: number } }>;
 ```
 
-Runs layout asynchronously (using `'worker'` or `'elk-wasm'` when selected, and auto-loading modular chunks/packs in `umlimator/core`).
+Runs layout asynchronously (using `'worker'` or `'elk-wasm'` when selected, and auto-loading modular chunks/packs in `@cyberskill/umlimator/core`).
 
 ## Layout engines {#layout-engines}
 
@@ -538,7 +538,7 @@ browser's. The options are those of [`layout()`](#layout), and `throughBoxes: tr
 box holding neither of its ends, on the class, component, deployment, cloud, requirement and C4 views (not in the default list).
 
 ```js
-import { check } from 'umlimator';
+import { check } from '@cyberskill/umlimator';
 for (const issue of check(model, 'system')) console.warn(issue.message, issue.targets);
 ```
 

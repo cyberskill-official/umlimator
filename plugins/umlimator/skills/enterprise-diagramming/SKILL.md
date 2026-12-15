@@ -5,7 +5,7 @@ description: Create, validate, diagnose, sync, brand, render, record, and exchan
 
 # Enterprise Diagramming with umlimator
 
-Build schema-validated, interactive multi-view models (`schemaVersion: 3` or `2`), run architecture diagnostics, preserve manual pin overrides during live infrastructure/API sync, apply brand tokens, export to standard formats, and record presentation media offline.
+Build schema-validated, interactive multi-view models (maps, or typed diagrams with `schemaVersion: 2` or `3`), run architecture diagnostics, preserve manual pin overrides during live infrastructure/API sync, apply brand tokens, export to standard formats, and record presentation media offline.
 
 ## Quick Workflow
 
@@ -30,7 +30,7 @@ When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"`
    python3 umlimator.py record diagram.html --format og --out og-card.png
    ```
 
-## Diagram Families & Packs (187 Diagram Types Across 12 Domains)
+## Diagram Families & Packs (187 Registered Diagram Types Across 12 Domains)
 
 `umlimator` splits diagram packs under `lib/packs/` so standalone `file://` HTML pages only inline the chunks used by `views[].diagram` (or all chunks with `--all-packs`).
 
@@ -49,13 +49,15 @@ When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"`
 | **`strategy`, `org`, `fin`, & `ux`** | `strat.wardley`, `strat.quadrant`, `strat.radar`, `strat.polar`, `strat.journey`, `strat.story-map`, `strat.causal-loop`, `strat.venn`, `strat.pyramid`, `strat.funnel`, `strat.loop-venn-pyramid`, `strat.canvas`, `strat.driver-tree`, `strat.roadmap`, `strat.vpc`, `strat.matrix-2x2`, `strat.five-forces`, `strat.empathy-map`, `strat.double-diamond`, `strat.feature-matrix`, `org.chart`, `org.nested`, `org.tree`, `ed.concept-map`, `ed.argument-map`, `fin.entity-tree`, `fin.fund-flow`, `ux.wireframe`, `ux.sitemap` |
 | **`tech`, `cs`, `hw`, & `sci`** | `tech.dependency`, `tech.git-graph`, `tech.packet`, `tech.wavedrom`, `tech.wireviz`, `cs.automata`, `cs.railroad`, `cs.memory`, `cs.data-struct`, `cs.ast`, `cs.kmap`, `cs.statechart`, `hw.logic-gates`, `hw.schematic`, `ind.pid`, `ind.ladder`, `ind.fluid`, `sci.axonometric`, `sci.exploded`, `sci.sbgn`, `sci.network-graph`, `sci.phylo`, `sci.chem`, `sci.math-plot`, `sci.genogram`, `math.markov` |
 
-## Model Best Practices (`schemaVersion: 3`)
+## Model Best Practices
 
-- Keep every view focused: 5–18 nodes per view; split large landscapes across multiple `views[]` or use `split_view` in MCP.
-- Always declare explicit `domain` (nodes) and `flows` / `edges` with meaningful `protocol`, `direction`, or `kind`.
-- Use `nodes[].stereotype`, `nodes[].ports[]`, `nodes[].attributes[]`, and `nodes[].methods[]` where appropriate; declare `edges[].cardinality` (`1`, `0..1`, `1..*`, `0..*`, `*`) on ER and class edges.
-- Add interactive `stories[]` with `steps[]` (`view`, `focus`, `caption`) — `record --format pptx` exports each view's `describe()` narrative into PowerPoint speaker notes.
-- Preserve manual layout pins in `nodeOverrides` when re-running `sync`.
+Field names below are the ones `lib/umlimator.schema.json` and `lib/umlimator.d.ts` declare; `validate()` ignores a field it does not know, so a misspelt or invented field is silently dropped.
+
+- Keep every view focused: 5-18 nodes per view; split large landscapes across multiple `views[]` (each lists its `nodeIds`) or use `split_view` in MCP.
+- A map (no `schemaVersion`, or `1`): give each node an `id`, a `label` and a `kind`, and each edge an `id`, `from`, `to`, a `label` and, where it helps, a `kind`.
+- A typed diagram: set `"schemaVersion": 2` at the top and `"diagram": "<type>"` on the view; without the version, `diagram` is ignored and the view is drawn as a map. Typed nodes and edges carry `type` (for example `uml.Class`, `uml.Association`) and `props`; class members go in `members[]` (each with its own `type`, such as `uml.Property`, and `props`), and an association's multiplicities in `props.ends.from.multiplicity` / `props.ends.to.multiplicity`. Copy the shape from the type's example model (`examples/types/<type>.json`) rather than guessing.
+- Add interactive `stories[]` with `steps[]` (`view`, `caption`, `select`, `highlight`, `tour`, `camera`): `record --format pptx` exports each view's `describe()` narrative into PowerPoint speaker notes.
+- Preserve manual layout pins in a view's `nodeOverrides` when re-running `sync`.
 
 ## Skins, Grid, and Brand Tokens
 

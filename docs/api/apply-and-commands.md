@@ -40,7 +40,7 @@ Returns the next model. Undo is the model before: keep it with [`history()`](#hi
 `delete` takes with it the element's members, what it owns, the lines to them and every place that names them (see [`references()`](#references)); one already gone in the same transaction is passed over. `hide` takes an element out of one view, with everything the view says of it: the lines to it, and a reply (`props.replyTo`) with its call, whether the view holds that line or lists a model line by id. It refuses the view's `subject`, or an element that holds the subject as a member, and says why: change the view's subject with `set`, or delete the element from the model. It also refuses an element that lives only in that view (the view's own node or line, from `add` with `in: 'view'`), since hiding it would delete it: use `delete`. A member is shown with its owner, so `hide` of one is refused too: collapse its compartment with `set` of `present`, or delete it.
 
 ```js
-import { apply } from 'umlimator';
+import { apply } from '@cyberskill/umlimator';
 
 const next = apply(model, [
   { op: 'set', id: 'api', path: 'label', value: 'Orders API' },
@@ -88,7 +88,7 @@ type Command =
 | `addView` | Adds a view at `index`, else last. Refused when its id is taken. No command deletes a view. |
 
 ```js
-import { apply } from 'umlimator/all';
+import { apply } from '@cyberskill/umlimator/all';
 
 const next = apply(classModel, [
   { op: 'add', owner: 'order', element: { id: 'order.placedAt', type: 'uml.Property', label: 'placedAt', props: { valueType: 'Date' } } },
@@ -119,7 +119,7 @@ interface History { readonly model: MapModel; readonly canUndo: boolean; readonl
 | `undo()`, `redo()` | Steps back or forward and returns that model. |
 
 ```js
-import { render, apply, history } from 'umlimator/all';
+import { render, apply, history } from '@cyberskill/umlimator/all';
 
 const steps = history(model);
 const map = render(el, model, {
@@ -165,10 +165,10 @@ function validate(model: MapModel, options?: { strict?: boolean; budget?: Comple
 The model's own problems, before anything is drawn. Errors draw as holes or not at all: ids that are missing, repeated
 or name nothing, a box inside itself, a schema version newer than this release reads. Warnings draw other than they
 say: an unknown kind, weight or side, a view a card opens that is not loaded yet, a line from a card to itself. With
-`umlimator/all`, each diagram type's own rules are checked too. An empty list means the model is sound.
+`@cyberskill/umlimator/all`, each diagram type's own rules are checked too. An empty list means the model is sound.
 
 ```js
-import { validate } from 'umlimator';
+import { validate } from '@cyberskill/umlimator';
 validate({ nodes: [{ id: 'a' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] });
 // [ { level: 'error', path: 'views[0].nodeIds[1]', message: '"b" is not a card',
 //     code: 'unknown-card', ids: ['v', 'b'], fix: 'Add the card to the model\'s nodes, or take its id out of the list.' } ]
@@ -274,7 +274,7 @@ draws the lines that break a rule in rose, with a mark that names it; `umlimator
 A card, box or line marked removed (`change: "removed"`, as [`diff()`](#diff) draws back what a change took out) counts for nothing, so on a diff model `rules()` finds what the model after breaks: a pull request that takes out the line breaking a rule shows that line removed, with no rule mark.
 
 ```js
-import { rules } from 'umlimator';
+import { rules } from '@cyberskill/umlimator';
 const m = {
   nodes: [{ id: 'web', label: 'Web app', kind: 'frontend' }, { id: 'db', label: 'Orders DB', kind: 'database' }],
   edges: [{ id: 'w-d', from: 'web', to: 'db' }],
@@ -308,7 +308,7 @@ through. Cards and lines match by id (a line without one by its ends). Neither i
 empty model, so `diff(null, model)` marks everything added.
 
 ```js
-import { diff } from 'umlimator';
+import { diff } from '@cyberskill/umlimator';
 const d = diff(model, apply(model, { op: 'set', id: 'api', path: 'label', value: 'Orders API' }));
 d.summary;   // [ 'renames Shop API to Orders API' ]
 d.views;     // [ 'system' ]
@@ -353,7 +353,7 @@ fades (`drift: 'idle'`, style `faded`). Other lines stay as they are. A service 
 card with that id, else the one with that label (any case). The model passed in is not changed.
 
 ```js
-import { drift } from 'umlimator';
+import { drift } from '@cyberskill/umlimator';
 const d = drift(model, [{ from: 'web', to: 'api', count: 120 }, { from: 'web', to: 'db', count: 3 }]);
 d.counts;   // { carried: 1, undrawn: 1, idle: 1, unknown: 0, unmatched: [] }
 render(el, d.model, { view: d.views[0] });
@@ -395,7 +395,7 @@ function describe(model: MapModel, viewId: string): string;
 ```
 
 A view in plain sentences: its cards and their kinds, its boxes, what each card's lines do, and cards with no line.
-Deterministic. Useful as alt text, in a pull request, or for an assistant. With `umlimator/all` a typed view is
+Deterministic. Useful as alt text, in a pull request, or for an assistant. With `@cyberskill/umlimator/all` a typed view is
 described in its own terms.
 
 On a map view, `describe()`, `paths()`, `reach()` and `critical()` read the model after a change: a card, box or line marked removed, as [`diff()`](#diff) draws it back, is not counted, named or walked. A map sequence view still says a removed line as a removed step, in its place.
@@ -537,7 +537,7 @@ Deterministically clusters a dense view exceeding `maxNodes` (default `20`) into
 
 ## Interchange and sync {#interchange-and-sync}
 
-Exported on `umlimator/all`, `umlimator/io`, and `umlimator/sync`:
+Exported on `@cyberskill/umlimator/all`, `@cyberskill/umlimator/io`, and `@cyberskill/umlimator/sync`:
 
 ```ts
 function writeMermaidClass(model: MapModel, viewId?: string): string;

@@ -1,0 +1,5 @@
+# Every crawler may read every page: the documentation is meant to be read by people, search engines and assistants.
+User-agent: *
+Allow: /
+
+Sitemap: https://umlimator.cyberskill.world/sitemap.xml

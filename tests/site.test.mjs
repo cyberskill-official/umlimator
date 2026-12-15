@@ -96,9 +96,9 @@ test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, l
   }
 });
 
-test('README and docs/index list all 187 diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
+test('README and docs/index list all 187 registered diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
   for (const p of ['README.md', 'docs/index.md'])
-    assert.match(read(p).replace(/\s+/g, ' '), /187 diagram types\W[^.]*information flow/, p);
+    assert.match(read(p).replace(/\s+/g, ' '), /187 registered diagram types\W[^.]*information flow/, p);
   assert.match(read('examples/README.md').replace(/\s+/g, ' '), /28 diagram types\W[^.]*information flow/);
 });
 
@@ -313,4 +313,123 @@ test('the live diagram frames follow the site\'s light/dark switch, on load and 
   assert.equal(late.d.documentElement.dataset.theme, 'dark'); assert.equal(other.d.documentElement.dataset.theme, undefined);
   cls.delete('dark'); obs[0].f(); assert.equal(a.d.documentElement.dataset.theme, 'light');
   stop(); assert.ok(obs[0].off); assert.equal(listeners.length, 0);
+});
+
+// audit 2026-12-15: public claims that did not hold. Wrapper packages that do not exist, an "under 80 KB" size that is
+// true only of a core that cannot draw, "187 diagram types" read as 187 standard notations in full, UML's 14 kinds
+// counted as 15, and compliance pages that read as certifications. The README, the site's pages, its theme and the
+// plugin's text keep none of these phrases; each compliance page says it is a mapping, not a certification
+test('the README, the site and the plugin text make no claim the code does not back (audit 2026-12-15)', () => {
+  const FORBIDDEN = [
+    [/\b(?:React|Vue|Svelte)\b[^.\n<`]{0,30}\bwrappers\b/i, 'React, Vue or Svelte wrappers: none exist; say <umlimator-map> or the recipes'],
+    [/(?:under|<)\s*`?\s*80\s*KB/i, 'an "under 80 KB" size: give the size of each entry (install.md\'s table)'],
+    [/\b187 diagram types\b/, '"187 diagram types": say 187 registered diagram types'],
+    [/\bAll 15 UML\b/, 'UML 2.5.1 has 14 diagram kinds, plus the information flow diagram'],
+  ];
+  const site = walk().filter(p => /\.(md|vue|mts)$/.test(p) && !/^(diagrams\/|module-api\.md$|node_modules\/|\.vitepress\/dist\/)/.test(p)).map(p => `docs/${p}`);
+  const plugin = d => readdirSync(new URL(d, root), { recursive: true }).filter(f => /\.(md|json)$/.test(f)).map(f => `${d}${f}`);
+  const files = ['README.md', 'docs/.vitepress/config.mts', ...readdirSync(new URL('docs/.vitepress/theme/', root)).map(f => `docs/.vitepress/theme/${f}`), ...site, ...plugin('plugins/umlimator/')];
+  assert.ok(files.length > 200, `${files.length} files`);
+  const bad = [];
+  for (const f of files) {
+    const text = read(f).replace(/\s+/g, ' ');
+    for (const [re, why] of FORBIDDEN) { const m = re.exec(text); if (m) bad.push(`${f}: "${m[0]}": ${why}`); }
+  }
+  assert.deepEqual(bad, []);
+  for (const f of ['README.md', 'SOC2_TYPE_II.md', 'ISO_27001_2022.md', 'ISO_42001.md'])
+    assert.match(read(`docs/compliance/${f}`), /A control mapping, not a certification\./, `docs/compliance/${f} says it is no certification`);
+});
+
+// audit 2026-12-15: every page named the home page as its canonical URL and og:url, there was no sitemap.xml and no
+// llms.txt, and Cloudflare's email obfuscation turned "umlimator@<version>" in the install snippets into "[email protected]"
+test('the built site\'s pages each name their own canonical URL and og:url, keep their text from email obfuscation, and are all in sitemap.xml (audit 2026-12-15)', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
+  const SITE = 'https://umlimator.cyberskill.world/', dist = new URL('docs/.vitepress/dist/', root);
+  const sitemap = read('docs/.vitepress/dist/sitemap.xml'), listed = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]));
+  const bad = [];
+  for (const p of pages()) {
+    const name = p.pathname.split('/dist/')[1], page = readFileSync(p, 'utf8');
+    if (!/<body><!--email_off-->[\s\S]*<!--\/email_off--><\/body>/.test(page)) bad.push(`${name}: not inside email_off`);
+    if (name === '404.html') { if (/rel="canonical"/.test(page)) bad.push('404.html names a canonical URL'); continue; }
+    const url = SITE + name.replace(/(^|\/)index\.html$/, '$1'), canon = [...page.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m => m[1]);
+    const og = [...page.matchAll(/<meta property="og:url" content="([^"]+)"/g)].map(m => m[1]);
+    if (canon.join() !== url) bad.push(`${name}: canonical ${canon.join(' ') || 'none'}, not ${url}`);
+    if (og.join() !== url) bad.push(`${name}: og:url ${og.join(' ') || 'none'}, not ${url}`);
+    if ((page.match(/property="og:title"/g) || []).length !== 1) bad.push(`${name}: not one og:title`);
+    if (!listed.has(url)) bad.push(`${name}: not in sitemap.xml`);
+  }
+  assert.ok(pages().length > 200, `${pages().length} pages`);
+  assert.deepEqual(bad, []);
+  for (const u of listed) if (!u.includes('/examples/')) {
+    const file = u.slice(SITE.length) || 'index.html';
+    assert.ok(existsSync(new URL(file.endsWith('/') ? `${file}index.html` : file, dist)), `sitemap.xml lists ${u}, which the site does not have`);
+  }
+  assert.ok(listed.has(`${SITE}examples/playground.html`), 'the playground is in the sitemap');
+});
+
+test('robots.txt lets every crawler read the site and names the sitemap; llms.txt describes the package and links pages that exist (audit 2026-12-15)', () => {
+  const robots = read('docs/public/robots.txt');
+  assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
+  assert.doesNotMatch(robots, /Disallow: \/\s*$/m, 'nothing is shut out');
+  assert.match(robots, /^Sitemap: https:\/\/umlimator\.cyberskill\.world\/sitemap\.xml$/m);
+  const llms = read('docs/public/llms.txt');
+  assert.match(llms, /^# umlimator\n\n> /, 'a title and a one-paragraph summary, as llms.txt has them');
+  assert.match(llms, /npm install @cyberskill\/umlimator/);
+  const links = [...llms.matchAll(/\]\(https:\/\/umlimator\.cyberskill\.world\/([^)]*)\)/g)].map(m => m[1]);
+  assert.ok(links.length >= 10, `${links.length} links`);
+  for (const l of links) {
+    const src = l === '' ? 'index.md' : l.endsWith('/') ? `${l}index.md` : l.replace(/\.html$/, '.md');
+    assert.ok(existsSync(new URL(`docs/${src}`, root)), `llms.txt links ${l}, which has no page`);
+  }
+});
+
+// audit 2026-12-15: every page loaded <umlimator-map>'s module (218 KB gzip) and the home page the all-types bundle (1.1 MB)
+// on first paint. theme/lazy.js loads the element's module once an element nears the screen, keeps each element's height
+// until then, and watches for elements a later page adds
+test('the site loads <umlimator-map> only when one nears the screen, keeping its height till then (audit 2026-12-15)', async () => {
+  const { lazyElements } = await import('../docs/.vitepress/theme/lazy.js');
+  assert.match(read('docs/.vitepress/theme/index.js'), /lazyElements\(document, \(\) => import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-element\.js'\)\)/);
+  assert.doesNotMatch(read('docs/.vitepress/theme/index.js'), /^\s*import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-element\.js'\);/m, 'no eager load');
+  const els = [], ios = [], mos = [];
+  const el = h => ({ attrs: { height: h }, style: {}, getAttribute(a) { return this.attrs[a] ?? null; }, setAttribute(a, v) { this.attrs[a] = v; } });
+  const doc = { body: {}, querySelectorAll: () => els.filter(e => !('data-um-watched' in e.attrs)) };
+  class IO { constructor(f) { this.f = f; this.seen = []; ios.push(this); } observe(e) { this.seen.push(e); } disconnect() { this.off = true; } }
+  class MO { constructor(f) { this.f = f; mos.push(this); } observe() {} disconnect() { this.off = true; } }
+  let loads = 0;
+  lazyElements(doc, () => loads++, IO, MO);
+  assert.equal(loads, 0, 'a page with no element loads nothing');
+  els.push(el('500')); mos[0].f();   // a later page adds one
+  assert.deepEqual([ios[0].seen.length, els[0].style.minHeight, loads], [1, '500px', 0], 'watched, its height kept, not loaded yet');
+  ios[0].f([{ isIntersecting: false }]); assert.equal(loads, 0);
+  ios[0].f([{ isIntersecting: true }]); ios[0].f([{ isIntersecting: true }]);
+  assert.equal(loads, 1, 'loaded once, as it nears the screen');
+  assert.ok(ios[0].off && mos[0].off, 'and it stops watching');
+});
+
+// audit 2026-12-15: the home page's first screen had no diagram, its live diagrams opened with 6-7 px labels, its showcase's
+// "Open in Playground" opened the default model, and axe found label-content-name-mismatch (3) and
+// scrollable-region-focusable (4); the playground had no link to the docs, lost edits on reload, kept a stale link and
+// failed silently on a broken one
+test('the home page draws a diagram in its hero, defers the rest, and passes its axe fixes; the playground keeps drafts and links to the docs (audit 2026-12-15)', () => {
+  const theme = read('docs/.vitepress/theme/index.js'), hero = read('docs/.vitepress/theme/HeroDiagram.vue'), stage = read('docs/.vitepress/theme/HomeHeroStage.vue');
+  assert.match(theme, /'home-hero-image': \(\) => h\(HeroDiagram\)/, 'a live diagram in the hero\'s picture slot');
+  assert.match(hero, /import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-canvas\.min\.js'\)/, 'drawn by the smallest entry that draws');
+  assert.match(hero, /layout: \{ web: \[0, 0\], api: \[0, 1\], db: \[0, 2\] \}/, 'one column, so a phone shows it at full size');
+  assert.match(stage, /:href="playgroundHref"/);
+  assert.match(stage, /playgroundHref = computed\(\(\) => `\/examples\/playground\.html#ex=\/examples\/types\/\$\{activeTab\.value\.id\}\.json`\)/, 'the tab\'s own model');
+  assert.match(stage, /new IntersectionObserver\(entries => \{ if \(entries\.some\(e => e\.isIntersecting\)\) \{ near\?\.disconnect\(\); near = null; start\(\); \} \}/, 'drawn when near the screen');
+  for (const f of ['HomeHeroStage.vue', 'MotionShowcase.vue'])
+    assert.doesNotMatch(read(`docs/.vitepress/theme/${f}`), /:aria-label="[^"]*(Play|Pause)/, `${f}: a button named by its own text`);
+  const search = read('docs/.vitepress/theme/VPNavBarSearchButton.vue');
+  assert.match(read('docs/.vitepress/config.mts'), /VPNavBarSearchButton\\\.vue\$\/, replacement: fileURLToPath\(new URL\('\.\/theme\/VPNavBarSearchButton\.vue'/, 'the site\'s own search button');
+  assert.doesNotMatch(search.slice(search.indexOf('<template>')), /aria-label/, 'named by its text'); assert.match(search, /class="DocSearch-Button-Keys" aria-hidden="true"/);
+  const home = read('docs/index.md');
+  assert.doesNotMatch(home, /<pre>/, 'every <pre> on the home page can take focus to scroll');
+  for (const [skip, to] of [[home, 'after-atlas'], [stage, 'um-after-stage']]) { assert.match(skip, new RegExp(`class="um-skip" href="#${to}"`)); assert.match(skip, new RegExp(`id="${to}"`)); }
+  const pg = read('examples/playground.html');
+  for (const p of ['start/first-diagram.html', 'maps/model.html', 'types/']) assert.ok(pg.includes(`href="https://umlimator.cyberskill.world/${p}"`), `the playground links ${p}`);
+  assert.match(pg, /localStorage\.setItem\(DRAFT/, 'the draft is kept');
+  assert.match(pg, /hash\.has\('ex'\)/, 'a link may name a model file');
+  assert.match(pg, /could not be read/, 'a broken link says so');
+  assert.match(pg, /history\.replaceState\(null, '', location\.pathname\); keep\(/, 'an edit takes the stale link out');
+  assert.match(read('.github/workflows/pages.yml'), /node tools\/minify\.mjs _site\/lib\/umlimator-all\.js --out _site\/lib\/umlimator-all\.js/, 'the site serves the playground a minified bundle');
 });
