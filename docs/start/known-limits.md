@@ -25,10 +25,9 @@ Until this table changes: for a view of 400 cards or more, pass `renderer: 'svg'
 
 ## Models and validation
 
-- **A typed view needs `"schemaVersion": 2` (or 3).** Without it, `diagram` is ignored and the view is drawn as a map; `validate()` reports nothing. [A first diagram](./first-diagram.md) shows the model.
-- **`<umlimator-map>` draws diagram types only for a model of schema version 2.** It loads the all-types bundle for `"schemaVersion": 2` only; a typed model of version 3 is drawn as plain cards. Use version 2, or call `render()` from `@cyberskill/umlimator/all`.
-- **Unknown fields are ignored without a word.** `validate()` and the JSON Schema do not report a misspelt key, a field the model does not have, an element or line type a diagram does not know, or a property a type does not read. Copy the shape from the type's example model.
-- **`apply()` does not check the ends of a line it adds.** A line to a missing id is accepted; `validate()` then reports it. Call `validate()` after `apply()`.
+- **A typed view needs `"schemaVersion": 2` (or 3).** Without it, `diagram` is ignored and the view is drawn as a map; `validate()` warns about it (`diagram-needs-schema-version`). [A first diagram](./first-diagram.md) shows the model.
+- **An unknown field is reported only when it looks like a typo.** `validate()` warns about a misspelt field and suggests the name; `validate(model, { strict: true })`, or the CLI's `--strict`, reports every unknown field as an error. An element type a typed diagram does not know (`uml.Clas`) is still not reported. Copy the shape from the type's example model.
+- **`apply()` checks the ends of a line it adds, not of one it changes.** A new line to a missing id is refused (`edge-unknown-end`); a `set` that moves `from` or `to`, and a line added without an `id`, are not checked. Call `validate()` after such a change.
 
 ## Layout and pictures
 

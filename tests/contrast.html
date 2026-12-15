@@ -10,7 +10,7 @@
 <body style="margin:0">
 <div id="m" style="width:1400px;height:800px"></div>
 <script type="module">
-import { render } from '../lib/umlimator.js';
+import { render, mountPage } from '../lib/umlimator.js';
 const out = { ok: [], fail: [] };
 const check = (name, cond, info) => { document.title = name; if (cond) out.ok.push(name); else out.fail.push(name + (info === undefined ? '' : ': ' + JSON.stringify(info))); };
 // a computed colour as [r, g, b, a] in 0..1 (rgb(), rgba() and color(srgb ...), which color-mix() gives)
@@ -103,6 +103,33 @@ try {
     check(`the focus ring on ${name}, ${theme}: at least 3:1 against the stage`, k.matches(':focus-visible') && r >= 3, r);
     h.destroy();
   }
+  // a map card's focus ring (audit B10: a thicker border in the card's own colour): 3 px or more of it outside the card's
+  // border, 3:1 or more against the stage, in light and dark and in each skin
+  const SKINS = ['editorial-light', 'editorial-dark', 'executive-slide', 'sketchy-handdrawn', 'terminal-cli', 'blueprint-cad'];
+  for (const skin of [null, ...SKINS]) for (const theme of ['light', 'dark']) {
+    document.documentElement.dataset.theme = theme;
+    const el = document.getElementById('m'); el.innerHTML = '';
+    const h = render(el, EXAMPLE, { flow: false, controls: false, view: 'overview', ...(skin ? { skin } : {}) });
+    const sr = el.querySelector('.umlimator').shadowRoot, k = sr.querySelector('.node[tabindex="0"]'), stage = rgba(getComputedStyle(sr.querySelector('.stage')).backgroundColor);
+    k.focus(); const ring = getComputedStyle(k.querySelector('.n-mask')), body = getComputedStyle(k.querySelector('.n-body'));
+    const r = +ratio(over(rgba(ring.stroke), stage), stage).toFixed(2), out_ = (parseFloat(ring.strokeWidth) - parseFloat(body.strokeWidth)) / 2;
+    check(`the focus ring on a card, ${skin || 'default'}, ${theme}: ${out_} px outside its border, at least 3:1 against the stage`, k.matches(':focus-visible') && out_ >= 3 && r >= 3, [r, out_]);
+    h.destroy();
+  }
+  // the standalone page's breadcrumbs, the current one on its chip among them (audit B10: 1.05:1 in the dark skins), on what is
+  // under each (its own background over the bar's, the page's): 4.5:1 in light and dark and in each skin
+  const under = el => { const layers = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] >= 1) break; } }
+    return layers.reverse().reduce((bg, c) => over(c, bg), [1, 1, 1, 1]); };
+  for (const skin of [null, ...SKINS]) for (const theme of ['light', 'dark', null]) { // null: the page names no theme, as umlimator.py's page does
+    if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
+    const host = document.createElement('div'); host.style.cssText = 'width:1400px;height:800px'; document.body.appendChild(host);
+    const pg = mountPage(host, EXAMPLE, { instant: true, ...(skin ? { skin } : {}) });
+    pg.setView('trips');
+    const crumbs = [...host.querySelectorAll('.crumb')], bad = crumbs.map(c => { const bg = under(c); return [c.textContent.trim().slice(0, 20), +ratio(over(rgba(getComputedStyle(c).color), bg), bg).toFixed(2)]; }).filter(x => x[1] < 4.5);
+    check(`the breadcrumbs, ${skin || 'default'}, ${theme || 'no theme named'}: every crumb's text, the current one's too, at least 4.5:1 on what is under it (${crumbs.length} crumbs)`, crumbs.length >= 2 && host.querySelector('.crumb.cur') && !bad.length, bad);
+    pg.destroy(); host.remove();
+  }
+  document.documentElement.dataset.theme = 'light';
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>

@@ -42,7 +42,7 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
@@ -3061,6 +3061,28 @@ if part("audit 78"):
        and made2.returncode == 0 and "unfolded" in str(got2.get("checked")) and (got2.get("counts") or {}).get("labelsOverlap") == 0
        and not any("edge labels" in p for p in got2.get("problems") or []),
        (wide.stdout, wide.stderr[-300:], r.stderr[-300:], got.get("counts"), got.get("problems"), r2.stderr[-300:], got2.get("checked"), got2.get("problems")))
+if part("drawn pile"):
+    # audit B3: the canvas drew 400 cards in one pile while the layout the check read was clean, so render and check passed it.
+    # The check reads the page as drawn too: here a page whose cards a script piles up once drawn fails check, and the same
+    # page as written passes; render fails on the same kind
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "m.json").write_text(json.dumps({"title": "t", "nodes": [{"id": x, "label": "Card " + x, "kind": "backend"} for x in "abcd"],
+                                              "edges": [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "d"}], "views": [{"id": "v", "nodeIds": list("abcd")}]}))
+        made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(t / "m.json"), "--out", str(t / "p.html"), "--no-check"], capture_output=True, text=True)
+        html_ = (t / "p.html").read_text(encoding="utf-8")
+        pile = ("<script>setInterval(() => { const find = r => { const s = r.querySelector('svg.map-svg'); if (s) return s; for (const el of r.querySelectorAll('*')) if (el.shadowRoot) { const f = find(el.shadowRoot); if (f) return f; } return null; };"
+                " const svg = find(document); if (svg) svg.querySelectorAll('g.node[data-id]:not([data-piled])').forEach(g => { const b = g.getBBox(); g.setAttribute('transform', `translate(${-b.x},${-b.y})`); g.dataset.piled = 1; }); }, 5);</script>")
+        i = html_.rindex("</body>"); (t / "piled.html").write_text(html_[:i] + pile + html_[i:], encoding="utf-8")
+        good = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "check", str(t / "p.html")], capture_output=True, text=True)
+        bad = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "check", str(t / "piled.html")], capture_output=True, text=True)
+        g1, g2 = (json.loads(r.stdout[r.stdout.find("{"):] or "{}") for r in (good, bad))
+    said = 'view v: 6 pairs of cards are drawn on top of each other, as "Card a" and "Card b"'
+    ok("check · cards drawn on top of each other fail it, as drawnOverlap, whatever the layout says; the same page as drawn passes (audit B3)",
+       made.returncode == 0 and good.returncode == 0 and (g1.get("counts") or {}).get("drawnOverlap") == 0
+       and bad.returncode == 1 and (g2.get("counts") or {}).get("drawnOverlap") == 1 and "drawn on top of each other" in bad.stderr
+       and u.kind_of(said, None, ["v"]) == "drawnOverlap" and u.kind_of('view v: 1 pair of cards is drawn on top of each other, as "A" and "B"', None, ["v"]) == "drawnOverlap",
+       (made.stderr[-300:], good.returncode, g1.get("counts"), bad.returncode, g2.get("counts"), bad.stderr[-300:]))
 if part("bench views"):
     # bench.py times map views only (step 0 of the one-model plan): a version-2 model's typed views are left out with their benchViews,
     # a version-1 model's views are all timed whatever they say, and a benchViews entry naming no view stops the bench
