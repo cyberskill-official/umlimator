@@ -55,7 +55,7 @@ export function formatSarif(result, options = {}) {
           tool: {
             driver: {
               name: '@cyberskill/umlimator-policy',
-              version: '2026.12.4',
+              version: '2026.12.5',
               rules: [...rulesSeen.values()]
             }
           },
