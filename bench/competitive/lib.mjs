@@ -25,7 +25,7 @@ export function coldRun(argv, timeoutMs = 180000, cwd) {
 
 let browser = null;
 // The system Google Chrome (CHROME_PATH: another Chrome binary).
-export async function getBrowser() { return browser ??= await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, headless: true } : { channel: 'chrome', headless: true }); }
+export async function getBrowser() { if (browser && !browser.isConnected()) browser = null; /* Chrome went away mid-run: start it again */ return browser ??= await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, headless: true } : { channel: 'chrome', headless: true }); }
 export async function closeBrowser() { if (browser) await browser.close(); browser = null; }
 
 // Open an artifact, wait for the adapter's `ready`, run `extract`. Returns { geo, loadMs, consoleErrors }.

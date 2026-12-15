@@ -6,7 +6,7 @@ const REPO = process.env.UMLIMATOR_REPO || fileURLToPath(new URL('../../../', im
 
 export const meta = {
   tool: 'umlimator',
-  version: JSON.parse(readFileSync(`${REPO}/package.json`, 'utf8')).version,
+  version: process.env.UMLIMATOR_VERSION || JSON.parse(readFileSync(`${REPO}/package.json`, 'utf8')).version, // UMLIMATOR_VERSION: the label of a checkout measured before its release is numbered
   role: 'direct',
   config: 'map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction',
   artifact: 'html',

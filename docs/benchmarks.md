@@ -37,15 +37,22 @@ The [README](https://github.com/cyberskill-official/umlimator/blob/main/bench/co
 
 ## Results
 
+How to read this snapshot:
+
+- umlimator is this repository's code as released in the version named below. The release before it (2026.12.3), measured the same way on the same machine, drew 12 of the 13 tasks in full with a mean of 94.3: it left out self-loops, merged parallel edges into one line, and took 1.8 to 6.0 s a picture.
+- umlimator was started with the Python interpreter's own path. The bench machine's `python3` is a version-manager wrapper that takes about 1.1 s to start; item 13 of DEVIATIONS.md says how the two ways compare. No other tool is started through such a wrapper.
+- `graphviz-native` and `plantuml` run in containers, so their time includes starting one; their T is not comparable with the other tools'.
+- A higher mean does not mean more tasks drawn in full: a tool can score well on a task and still fail it on one hard defect (a line through a box, a dropped edge). Read the pass counts beside the means.
+
 <!-- snapshot:start -->
 
-Snapshot of 2026-12-15: umlimator 2026.12.3, measured on macOS 27 on arm64 (10 cores, 32 GB), Node 24.20, Chrome 159. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
+Snapshot of 2026-12-15: umlimator 2026.12.4, measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
 
 ### Tools and versions
 
 | Tool | Version | Configuration |
 |---|---|---|
-| umlimator | 2026.12.3 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
+| umlimator | 2026.12.4 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
 | archify | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality showcase, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | archify-standard | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality standard, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | mermaid | 12.4.1 | mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, no config at all (in this version the default layout is ELK, bundled), default theme, fonts embedded (mmdc default), maxEdges 500 and maxTextSize 50000 left at default |
@@ -54,33 +61,35 @@ Snapshot of 2026-12-15: umlimator 2026.12.3, measured on macOS 27 on arm64 (10 c
 | graphviz | 16.1.2 | WASM build @hpcc-js/wasm-graphviz 1.32.1 (no native dot, no pango/cairo), layout dot, -Tsvg, rankdir from the hint, node [shape=box], groups as clusters, everything else default |
 | likec4 | 1.61.1 | likec4 build --output-single-file (bundled Graphviz WASM); one element kind; one view `index` = include \* + every top-level group.\*\*; autoLayout from the direction hint; default theme |
 | mermaid-dagre | 12.4.1 | mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, frontmatter config.layout: dagre (NOT this version's default, which is ELK), default theme, fonts embedded, maxEdges 500 and maxTextSize 50000 left at default |
+| graphviz-native | 16.1.2 | official Graphviz build for Ubuntu 24.04 (cmake .deb) in a container (linux/amd64; emulated on arm64), pango/cairo text measurement, fonts-liberation + fonts-noto-cjk; dot -Tsvg; same DOT as graphviz (rankdir from the hint, node [shape=box], groups as clusters); time includes container start |
+| plantuml | 1.2026.10 | official image plantuml/plantuml 1.2026.10 (Java 21, bundled Graphviz 14.0.1 for layout); component diagram: every node a `component`, groups as nested `package`, `left to right direction` from the hint; default skin; -tsvg -pipe; time includes container start |
 
 ### Score per task (0-100; P = usable as delivered)
 
-| Task | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre |
-|---|---|---|---|---|---|---|---|---|---|
-| s8 | 98.8 P | 99.8 P | 100.0 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 98.3 | 99.1 |
-| s16 | 94.6 P | 92.1 P | 91.7 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.5 P | 93.1 |
-| m30 | 93.2 P | 92.2 P | 92.1 P | 94.2 P | 94.5 | 93.5 P | 95.6 P | 93.8 P | 93.3 |
-| l60 | 90.2 P | 0 (exit 1) | 0 (exit 1) | 91.3 P | 90.4 | 91.5 P | 92.3 P | 82.5 | 89.5 |
-| l120 | 89.9 P | 0 (exit 1) | 0 (exit 1) | 89.6 P | 86.4 | 89.2 P | 89.8 P | 83.5 | 84.0 |
-| xl300 | 89.7 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 81.1 | 87.2 | 87.7 | 0 (exit 1) | 0 (exit 1) |
-| home_umlimator | 92.2 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 |
-| home_archify | 98.1 P | 99.2 P | 100.0 P | 99.2 P | 99.5 P | 99.2 P | 99.5 P | 98.3 P | 99.5 P |
-| e_cycles | 92.6 | 99.2 P | 98.5 P | 99.0 P | 99.9 P | 99.6 P | 100.0 P | 93.0 | 99.6 P |
-| e_labels | 95.9 P | 0 (exit 1) | 0 (exit 1) | 98.5 P | 96.5 P | 96.6 P | 99.4 | 98.3 P | 99.3 P |
-| e_disconnected | 98.9 P | 100.0 P | 99.9 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 99.5 P | 100.0 P |
-| e_hub | 97.9 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 |
-| e_nested | 96.0 P | 0 (exit 1) | 97.1 P | 96.8 P | 99.5 P | 97.1 P | 99.5 P | 99.0 P | 98.5 |
+| Task | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| s8 | 99.9 P | 99.5 P | 100.0 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 98.3 | 99.1 | 100.0 P | 100.0 P |
+| s16 | 96.0 P | 90.7 P | 90.1 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.4 P | 93.1 | 97.5 P | 97.5 P |
+| m30 | 93.7 P | 92.1 P | 92.1 P | 94.2 P | 94.5 | 93.5 P | 95.6 P | 93.8 P | 93.3 | 95.6 P | 94.6 P |
+| l60 | 91.2 P | 0 (exit 1) | 0 (exit 1) | 91.3 P | 90.4 | 91.5 P | 92.3 P | 82.5 | 89.5 | 92.3 P | 90.5 P |
+| l120 | 89.9 P | 0 (exit 1) | 0 (exit 1) | 89.6 P | 86.4 | 89.2 P | 89.8 P | 83.5 | 84.0 | 89.8 P | 89.8 P |
+| xl300 | 89.7 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 81.1 | 87.2 | 87.7 | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 87.8 |
+| home_umlimator | 93.2 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 | 96.0 P | 96.0 P |
+| home_archify | 99.1 P | 99.2 P | 100.0 P | 99.1 P | 99.5 P | 99.2 P | 99.5 P | 98.3 P | 99.5 P | 99.5 P | 97.9 |
+| e_cycles | 97.6 P | 98.8 P | 97.9 P | 99.0 P | 99.9 P | 99.6 P | 100.0 P | 93.0 | 99.6 P | 100.0 P | 100.0 P |
+| e_labels | 97.0 P | 0 (exit 1) | 0 (exit 1) | 98.5 P | 96.5 P | 96.6 P | 99.4 | 98.3 P | 99.3 P | 99.8 P | 98.1 P |
+| e_disconnected | 100.0 P | 100.0 P | 99.9 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 99.5 P | 100.0 P | 100.0 P | 100.0 P |
+| e_hub | 98.8 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 | 99.1 P | 99.1 P |
+| e_nested | 97.1 P | 0 (exit 1) | 96.6 P | 96.6 P | 99.5 P | 97.1 P | 99.5 P | 98.9 P | 98.5 | 99.5 P | 99.5 P |
 
 ### Mean score and passes per block
 
-| Block | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre |
-|---|---|---|---|---|---|---|---|---|---|
-| Scale ladder | 92.7 (6/6) | 47.3 (3/6) | 47.3 (3/6) | 78.6 (5/6) | 91.0 (1/6) | 93.0 (5/6) | 93.8 (5/6) | 75.6 (2/6) | 76.5 (0/6) |
-| Home and away | 95.1 (2/2) | 49.6 (1/2) | 50.0 (1/2) | 96.7 (2/2) | 96.8 (1/2) | 95.9 (2/2) | 97.7 (2/2) | 95.4 (2/2) | 96.2 (1/2) |
-| Edge cases | 96.3 (4/5) | 39.8 (2/5) | 77.8 (4/5) | 98.6 (5/5) | 97.7 (4/5) | 98.6 (5/5) | 99.6 (4/5) | 97.1 (4/5) | 98.0 (3/5) |
-| All | 94.5 (12/13) | 44.8 (6/13) | 59.5 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) |
+| Block | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Scale ladder | 93.4 (6/6) | 47.0 (3/6) | 47.0 (3/6) | 78.6 (5/6) | 91.0 (1/6) | 93.0 (5/6) | 93.8 (5/6) | 75.6 (2/6) | 76.5 (0/6) | 79.2 (5/6) | 93.4 (5/6) |
+| Home and away | 96.1 (2/2) | 49.6 (1/2) | 50.0 (1/2) | 96.7 (2/2) | 96.8 (1/2) | 95.9 (2/2) | 97.7 (2/2) | 95.4 (2/2) | 96.2 (1/2) | 97.7 (2/2) | 96.9 (1/2) |
+| Edge cases | 98.1 (5/5) | 39.7 (2/5) | 77.6 (4/5) | 98.6 (5/5) | 97.7 (4/5) | 98.6 (5/5) | 99.6 (4/5) | 97.1 (4/5) | 98.0 (3/5) | 99.7 (5/5) | 99.3 (5/5) |
+| All | 95.6 (13/13) | 44.6 (6/13) | 59.2 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) | 89.9 (12/13) | 96.2 (11/13) |
 
 ### Edit stability (m30 with one node and two edges added; m30 with one node removed)
 
@@ -95,7 +104,9 @@ Snapshot of 2026-12-15: umlimator 2026.12.3, measured on macOS 27 on arm64 (10 c
 | graphviz | 90% | 1% | 71% | 4% | 61.1 |
 | likec4 | 89% | 2% | 68% | 8% | 56.5 |
 | mermaid-dagre | 74% | 8% | 95% | 1% | 69.1 |
-| umlimator (diff, stableFrom) | 83% | 1% | 77% | 1% | 60.3 |
+| graphviz-native | 90% | 1% | 71% | 4% | 61.1 |
+| plantuml | 89% | 1% | 67% | 4% | 56.7 |
+| umlimator (diff, stableFrom) | 100% | 0% | 100% | 0% | 100.0 |
 
 ### Robustness (not scored)
 
@@ -110,13 +121,30 @@ Snapshot of 2026-12-15: umlimator 2026.12.3, measured on macOS 27 on arm64 (10 c
 | graphviz | FAIL | PASS |
 | likec4 | PASS | PASS |
 | mermaid-dagre | FAIL | PASS |
+| graphviz-native | FAIL | PASS |
+| plantuml | FAIL | PASS |
 
-### Addition: bigger graphs
+### Addition: bigger graphs (not in the blocks or means)
 
-Not in this snapshot (added after it was measured).
+| Task | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| big400 | 89.8 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.9 | 87.8 P | 89.4 P | 82.8 | 0 (exit 1) | 89.4 P | 89.3 P |
+| big600 | 89.6 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.1 | 87.9 | 88.8 | 0 (exit 1) | 0 (exit 1) | 88.8 | 88.8 P |
+| big1000 | 88.8 | 0 (timeout) | 0 (timeout) | 60.0 | 0 (exit 1) | 0 (exit 1) | 80.6 | 0 (exit 1) | 60.0 | 0 (exit 1) | 83.4 |
 
-### Addition: edit stability over five edits
+### Addition: edit stability over five edits (score per edit, mean)
 
-Not in this snapshot (added after it was measured).
+| Tool | m30_add | m30_del | m30_ren | m30_edge | m30_move | mean |
+|---|---|---|---|---|---|---|
+| umlimator | 66.0 | 86.2 | 77.0 | 67.4 | 42.1 | 67.7 |
+| mermaid | 0.0 | 0.0 | 100.0 | 44.8 | 44.8 | 37.9 |
+| d2 | 78.9 | 50.7 | 100.0 | 87.6 | 50.8 | 73.6 |
+| d2-elk | 0.0 | 32.0 | 100.0 | 0.0 | 60.5 | 38.5 |
+| graphviz | 79.3 | 42.9 | 100.0 | 22.3 | 21.8 | 53.3 |
+| likec4 | 77.0 | 36.0 | 100.0 | 0.0 | 0.0 | 42.6 |
+| mermaid-dagre | 49.0 | 89.2 | 99.5 | 43.4 | 87.6 | 73.7 |
+| graphviz-native | 79.3 | 42.9 | 100.0 | 22.3 | 21.8 | 53.3 |
+| plantuml | 78.4 | 35.0 | 100.0 | 9.9 | 23.2 | 49.3 |
+| umlimator (diff, stableFrom) | 100.0 | 100.0 | 100.0 | 100.0 | 87.1 | 97.4 |
 
 <!-- snapshot:end -->
