@@ -39,7 +39,7 @@ The [README](https://github.com/cyberskill-official/umlimator/blob/main/bench/co
 
 How to read this snapshot:
 
-- umlimator is this repository's code as released in the version named below. The release before it (2026.12.3), measured the same way on the same machine, drew 12 of the 13 tasks in full with a mean of 94.3: it left out self-loops, merged parallel edges into one line, and took 1.8 to 6.0 s a picture.
+- umlimator is this repository's code as released in the version named below. The release before it (2026.12.4), measured the same way on the same machine, drew 12 of the 13 tasks in full with a mean of 94.3: it left out self-loops, merged parallel edges into one line, and took 1.8 to 6.0 s a picture.
 - umlimator was started with the Python interpreter's own path. The bench machine's `python3` is a version-manager wrapper that takes about 1.1 s to start; item 13 of DEVIATIONS.md says how the two ways compare. No other tool is started through such a wrapper.
 - `graphviz-native` and `plantuml` run in containers, so their time includes starting one; their T is not comparable with the other tools'.
 - A higher mean does not mean more tasks drawn in full: a tool can score well on a task and still fail it on one hard defect (a line through a box, a dropped edge). Read the pass counts beside the means.
