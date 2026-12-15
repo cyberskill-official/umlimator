@@ -96,9 +96,9 @@ test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, l
   }
 });
 
-test('README and docs/index list all 187 diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
+test('README and docs/index list all 187 registered diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
   for (const p of ['README.md', 'docs/index.md'])
-    assert.match(read(p).replace(/\s+/g, ' '), /187 diagram types\W[^.]*information flow/, p);
+    assert.match(read(p).replace(/\s+/g, ' '), /187 registered diagram types\W[^.]*information flow/, p);
   assert.match(read('examples/README.md').replace(/\s+/g, ' '), /28 diagram types\W[^.]*information flow/);
 });
 
@@ -313,4 +313,29 @@ test('the live diagram frames follow the site\'s light/dark switch, on load and 
   assert.equal(late.d.documentElement.dataset.theme, 'dark'); assert.equal(other.d.documentElement.dataset.theme, undefined);
   cls.delete('dark'); obs[0].f(); assert.equal(a.d.documentElement.dataset.theme, 'light');
   stop(); assert.ok(obs[0].off); assert.equal(listeners.length, 0);
+});
+
+// audit 2026-12-15: public claims that did not hold. Wrapper packages that do not exist, an "under 80 KB" size that is
+// true only of a core that cannot draw, "187 diagram types" read as 187 standard notations in full, UML's 14 kinds
+// counted as 15, and compliance pages that read as certifications. The README, the site's pages, its theme and the
+// plugin's text keep none of these phrases; each compliance page says it is a mapping, not a certification
+test('the README, the site and the plugin text make no claim the code does not back (audit 2026-12-15)', () => {
+  const FORBIDDEN = [
+    [/\b(?:React|Vue|Svelte)\b[^.\n<`]{0,30}\bwrappers\b/i, 'React, Vue or Svelte wrappers: none exist; say <umlimator-map> or the recipes'],
+    [/(?:under|<)\s*`?\s*80\s*KB/i, 'an "under 80 KB" size: give the size of each entry (install.md\'s table)'],
+    [/\b187 diagram types\b/, '"187 diagram types": say 187 registered diagram types'],
+    [/\bAll 15 UML\b/, 'UML 2.5.1 has 14 diagram kinds, plus the information flow diagram'],
+  ];
+  const site = walk().filter(p => /\.(md|vue|mts)$/.test(p) && !/^(diagrams\/|module-api\.md$|node_modules\/|\.vitepress\/dist\/)/.test(p)).map(p => `docs/${p}`);
+  const plugin = d => readdirSync(new URL(d, root), { recursive: true }).filter(f => /\.(md|json)$/.test(f)).map(f => `${d}${f}`);
+  const files = ['README.md', 'docs/.vitepress/config.mts', ...readdirSync(new URL('docs/.vitepress/theme/', root)).map(f => `docs/.vitepress/theme/${f}`), ...site, ...plugin('plugins/umlimator/')];
+  assert.ok(files.length > 200, `${files.length} files`);
+  const bad = [];
+  for (const f of files) {
+    const text = read(f).replace(/\s+/g, ' ');
+    for (const [re, why] of FORBIDDEN) { const m = re.exec(text); if (m) bad.push(`${f}: "${m[0]}": ${why}`); }
+  }
+  assert.deepEqual(bad, []);
+  for (const f of ['README.md', 'SOC2_TYPE_II.md', 'ISO_27001_2022.md', 'ISO_42001.md'])
+    assert.match(read(`docs/compliance/${f}`), /A control mapping, not a certification\./, `docs/compliance/${f} says it is no certification`);
 });

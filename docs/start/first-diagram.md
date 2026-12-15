@@ -43,7 +43,7 @@ const map = render(document.getElementById('map'), model, {
 map.speed = 1.25;           // adjust semantic flow and tour speed at runtime
 ```
 
-For layered maps alone (under 80 KB gzipped core), import `{ render } from '@cyberskill/umlimator'`.
+For maps alone, import `{ render } from '@cyberskill/umlimator'` instead: 476 KB gzip against 1.75 MB for `/all` ([sizes per entry](./install.md#npm-modular-packages)).
 
 ### In a page, with no script of your own
 
@@ -68,7 +68,7 @@ The generated HTML page works offline from a single file.
 
 | To | Read |
 |---|---|
-| explore all 187 diagram types & checklists | [Diagrams](../types/index.md): filter by domain, motion archetype, or runtime control |
+| explore all 187 registered diagram types & checklists | [Diagrams](../types/index.md): filter by domain, motion archetype, or runtime control |
 | configure semantic motion, 6 skins & 30 fps video | [Motion, animation & skins](../maps/motion-and-animation.md) |
 | give the map layers, boxes and drill-down | [Views and layers](../maps/views-and-layers.md) |
 | embed it in React, Vue, Svelte, or a docs site | [Embedding](../use/embedding.md) |

@@ -49,7 +49,7 @@ const archetype = ref('');
 const control = ref('');
 const totalCards = ref(181);
 const visibleCards = ref(181);
-const statusText = ref('Showing all 181 diagram pages (187 diagram types).');
+const statusText = ref('Showing all 181 diagram pages (187 registered diagram types).');
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -125,7 +125,7 @@ function applyFilters(announce = true) {
   if (announce) {
     statusText.value = hasFilters.value
       ? `Showing ${shown} of ${totalCards.value} diagram pages matching current filters.`
-      : `Showing all ${totalCards.value} diagram pages (187 diagram types).`;
+      : `Showing all ${totalCards.value} diagram pages (187 registered diagram types).`;
   }
 }
 
@@ -136,7 +136,7 @@ function scheduleFilter() {
   debounceTimer = setTimeout(() => {
     statusText.value = hasFilters.value
       ? `Showing ${visibleCards.value} of ${totalCards.value} diagram pages matching current filters.`
-      : `Showing all ${totalCards.value} diagram pages (187 diagram types).`;
+      : `Showing all ${totalCards.value} diagram pages (187 registered diagram types).`;
   }, 180);
 }
 

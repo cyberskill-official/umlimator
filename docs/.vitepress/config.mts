@@ -92,7 +92,7 @@ function plain(md) {
 
 export default defineConfig({
   title: 'umlimator',
-  description: 'Universal animated diagramming across 187 diagram types and 12 unified domains, driven from one deterministic JSON model.',
+  description: 'Universal animated diagramming across 187 registered diagram types and 12 unified domains, driven from one deterministic JSON model.',
   lang: 'en',
   base: BASE,
   cleanUrls: false,
@@ -103,8 +103,8 @@ export default defineConfig({
     ['link', { rel: 'canonical', href: 'https://umlimator.cyberskill.world/' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'umlimator' }],
-    ['meta', { property: 'og:title', content: 'umlimator — Universal Animated Diagramming (187 Types · 12 Domains)' }],
-    ['meta', { property: 'og:description', content: 'One deterministic JSON model drives 187 diagram types across 12 domains with 8 semantic motion archetypes, 13 runtime controls, and 6 editorial skins.' }],
+    ['meta', { property: 'og:title', content: 'umlimator - Universal Animated Diagramming (187 Registered Types, 12 Domains)' }],
+    ['meta', { property: 'og:description', content: 'One deterministic JSON model drives 187 registered diagram types across 12 domains with 8 semantic motion archetypes, 13 runtime controls, and 6 editorial skins.' }],
     ['meta', { property: 'og:url', content: 'https://umlimator.cyberskill.world/' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
