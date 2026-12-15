@@ -311,3 +311,24 @@ umlimator-map {
   .um-stage-body { height: 390px; min-height: 340px; }
   .um-filter-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* HeroDiagram: the home page's first-screen map, in the hero's picture slot (beside the text on a wide screen, above it
+   on a phone), full size so its labels read */
+.VPHero.has-image .image-bg { display: none; }
+.VPHero.has-image .image-container { width: 100%; height: auto; transform: none; }
+@media (max-width: 959px) { .VPHero.has-image .image { margin: 0 0 24px; } }
+.um-hero-diagram { margin: 0 auto; width: 100%; max-width: 460px; }
+.um-hero-diagram-map { height: 480px; border: 1px solid var(--vp-c-divider); border-radius: 12px; background: var(--vp-c-bg); overflow: hidden; }
+.um-hero-diagram figcaption, .um-hero-diagram-note { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--vp-c-text-2); text-align: center; }
+.um-hero-diagram figcaption a { color: var(--vp-c-brand-1); text-decoration: underline; }
+
+/* a link that skips a live diagram's many Tab stops: shown when focused */
+.um-skip { position: absolute; left: 8px; top: 8px; z-index: 10; padding: 6px 12px; border-radius: 8px; background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1); font-weight: 600; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.um-skip:focus { clip-path: none; width: auto; height: auto; outline: 2px solid var(--vp-c-brand-1); }
+.um-home-block { position: relative; }
+
+/* the search button's text, hidden by sight only on a phone, so the button keeps its name (theme/VPNavBarSearchButton.vue) */
+@media (max-width: 767px) {
+  .DocSearch-Button .DocSearch-Button-Placeholder { display: inline-block; position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

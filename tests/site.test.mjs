@@ -381,3 +381,55 @@ test('robots.txt lets every crawler read the site and names the sitemap; llms.tx
     assert.ok(existsSync(new URL(`docs/${src}`, root)), `llms.txt links ${l}, which has no page`);
   }
 });
+
+// audit 2026-12-15: every page loaded <umlimator-map>'s module (218 KB gzip) and the home page the all-types bundle (1.1 MB)
+// on first paint. theme/lazy.js loads the element's module once an element nears the screen, keeps each element's height
+// until then, and watches for elements a later page adds
+test('the site loads <umlimator-map> only when one nears the screen, keeping its height till then (audit 2026-12-15)', async () => {
+  const { lazyElements } = await import('../docs/.vitepress/theme/lazy.js');
+  assert.match(read('docs/.vitepress/theme/index.js'), /lazyElements\(document, \(\) => import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-element\.js'\)\)/);
+  assert.doesNotMatch(read('docs/.vitepress/theme/index.js'), /^\s*import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-element\.js'\);/m, 'no eager load');
+  const els = [], ios = [], mos = [];
+  const el = h => ({ attrs: { height: h }, style: {}, getAttribute(a) { return this.attrs[a] ?? null; }, setAttribute(a, v) { this.attrs[a] = v; } });
+  const doc = { body: {}, querySelectorAll: () => els.filter(e => !('data-um-watched' in e.attrs)) };
+  class IO { constructor(f) { this.f = f; this.seen = []; ios.push(this); } observe(e) { this.seen.push(e); } disconnect() { this.off = true; } }
+  class MO { constructor(f) { this.f = f; mos.push(this); } observe() {} disconnect() { this.off = true; } }
+  let loads = 0;
+  lazyElements(doc, () => loads++, IO, MO);
+  assert.equal(loads, 0, 'a page with no element loads nothing');
+  els.push(el('500')); mos[0].f();   // a later page adds one
+  assert.deepEqual([ios[0].seen.length, els[0].style.minHeight, loads], [1, '500px', 0], 'watched, its height kept, not loaded yet');
+  ios[0].f([{ isIntersecting: false }]); assert.equal(loads, 0);
+  ios[0].f([{ isIntersecting: true }]); ios[0].f([{ isIntersecting: true }]);
+  assert.equal(loads, 1, 'loaded once, as it nears the screen');
+  assert.ok(ios[0].off && mos[0].off, 'and it stops watching');
+});
+
+// audit 2026-12-15: the home page's first screen had no diagram, its live diagrams opened with 6-7 px labels, its showcase's
+// "Open in Playground" opened the default model, and axe found label-content-name-mismatch (3) and
+// scrollable-region-focusable (4); the playground had no link to the docs, lost edits on reload, kept a stale link and
+// failed silently on a broken one
+test('the home page draws a diagram in its hero, defers the rest, and passes its axe fixes; the playground keeps drafts and links to the docs (audit 2026-12-15)', () => {
+  const theme = read('docs/.vitepress/theme/index.js'), hero = read('docs/.vitepress/theme/HeroDiagram.vue'), stage = read('docs/.vitepress/theme/HomeHeroStage.vue');
+  assert.match(theme, /'home-hero-image': \(\) => h\(HeroDiagram\)/, 'a live diagram in the hero\'s picture slot');
+  assert.match(hero, /import\('\.\.\/\.\.\/\.\.\/lib\/umlimator-canvas\.min\.js'\)/, 'drawn by the smallest entry that draws');
+  assert.match(hero, /layout: \{ web: \[0, 0\], api: \[0, 1\], db: \[0, 2\] \}/, 'one column, so a phone shows it at full size');
+  assert.match(stage, /:href="playgroundHref"/);
+  assert.match(stage, /playgroundHref = computed\(\(\) => `\/examples\/playground\.html#ex=\/examples\/types\/\$\{activeTab\.value\.id\}\.json`\)/, 'the tab\'s own model');
+  assert.match(stage, /new IntersectionObserver\(entries => \{ if \(entries\.some\(e => e\.isIntersecting\)\) \{ near\?\.disconnect\(\); near = null; start\(\); \} \}/, 'drawn when near the screen');
+  for (const f of ['HomeHeroStage.vue', 'MotionShowcase.vue'])
+    assert.doesNotMatch(read(`docs/.vitepress/theme/${f}`), /:aria-label="[^"]*(Play|Pause)/, `${f}: a button named by its own text`);
+  const search = read('docs/.vitepress/theme/VPNavBarSearchButton.vue');
+  assert.match(read('docs/.vitepress/config.mts'), /VPNavBarSearchButton\\\.vue\$\/, replacement: fileURLToPath\(new URL\('\.\/theme\/VPNavBarSearchButton\.vue'/, 'the site\'s own search button');
+  assert.doesNotMatch(search.slice(search.indexOf('<template>')), /aria-label/, 'named by its text'); assert.match(search, /class="DocSearch-Button-Keys" aria-hidden="true"/);
+  const home = read('docs/index.md');
+  assert.doesNotMatch(home, /<pre>/, 'every <pre> on the home page can take focus to scroll');
+  for (const [skip, to] of [[home, 'after-atlas'], [stage, 'um-after-stage']]) { assert.match(skip, new RegExp(`class="um-skip" href="#${to}"`)); assert.match(skip, new RegExp(`id="${to}"`)); }
+  const pg = read('examples/playground.html');
+  for (const p of ['start/first-diagram.html', 'maps/model.html', 'types/']) assert.ok(pg.includes(`href="https://umlimator.cyberskill.world/${p}"`), `the playground links ${p}`);
+  assert.match(pg, /localStorage\.setItem\(DRAFT/, 'the draft is kept');
+  assert.match(pg, /hash\.has\('ex'\)/, 'a link may name a model file');
+  assert.match(pg, /could not be read/, 'a broken link says so');
+  assert.match(pg, /history\.replaceState\(null, '', location\.pathname\); keep\(/, 'an edit takes the stale link out');
+  assert.match(read('.github/workflows/pages.yml'), /node tools\/minify\.mjs _site\/lib\/umlimator-all\.js --out _site\/lib\/umlimator-all\.js/, 'the site serves the playground a minified bundle');
+});

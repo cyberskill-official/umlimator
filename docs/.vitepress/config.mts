@@ -153,6 +153,8 @@ export default defineConfig({
       { find: /^\.\.\/NotFound\.vue$/, replacement: fileURLToPath(new URL('./theme/NotFoundMain.vue', import.meta.url)) },
       // a collapsible sidebar group is one button with aria-expanded, not a button in a button (theme/VPSidebarItem.vue, audit 57)
       { find: /^\.\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) },
+      // the search button named by its own text, its keys left out (theme/VPNavBarSearchButton.vue, audit 2026-12-15)
+      { find: /^\.\/VPNavBarSearchButton\.vue$/, replacement: fileURLToPath(new URL('./theme/VPNavBarSearchButton.vue', import.meta.url)) },
     ] },
   },
   vue: { template: { compilerOptions: { isCustomElement: t => t.startsWith('umlimator-') } } },

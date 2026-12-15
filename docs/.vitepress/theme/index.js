@@ -1,9 +1,12 @@
 // The default theme, umlimator's brand colours, <umlimator-map> for ```umlimator blocks,
 // custom interactive site components, and light/dark syncing on live diagram frames.
+import { h } from 'vue';
 import DefaultTheme from 'vitepress/theme';
 import '../../../lib/umlimator-theme.css';
 import './custom.css';
 import { followSiteTheme } from './frames.js';
+import { lazyElements } from './lazy.js';
+import HeroDiagram from './HeroDiagram.vue';
 import HomeHeroStage from './HomeHeroStage.vue';
 import MotionShowcase from './MotionShowcase.vue';
 import DomainBento from './DomainBento.vue';
@@ -11,13 +14,16 @@ import CatalogFilter from './CatalogFilter.vue';
 
 export default {
   extends: DefaultTheme,
+  // the home page's hero shows a live diagram on its first screen: beside the text on a wide screen, above it on a phone
+  Layout: () => h(DefaultTheme.Layout, null, { 'home-hero-image': () => h(HeroDiagram) }),
   enhanceApp({ app }) {
     app.component('HomeHeroStage', HomeHeroStage);
     app.component('MotionShowcase', MotionShowcase);
     app.component('DomainBento', DomainBento);
     app.component('CatalogFilter', CatalogFilter);
     if (!import.meta.env.SSR) {
-      import('../../../lib/umlimator-element.js');
+      // <umlimator-map> (and the module it draws with) loads only when a page has one, as it nears the screen
+      lazyElements(document, () => import('../../../lib/umlimator-element.js'));
       followSiteTheme(document);
     }
   },

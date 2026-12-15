@@ -52,22 +52,22 @@ features:
     <div class="um-surface-card">
       <h3>Web &amp; Framework Modules</h3>
       <p>Zero-dependency ES modules (<code>@cyberskill/umlimator</code>, <code>/all</code>, <code>&lt;umlimator-map&gt;</code>) which any framework can use; React, Vue and Svelte need no wrapper package (<a href="/use/embedding.html#in-react-vue-and-svelte">recipes</a>).</p>
-      <pre><code>npm install @cyberskill/umlimator</code></pre>
+      <pre tabindex="0"><code>npm install @cyberskill/umlimator</code></pre>
     </div>
     <div class="um-surface-card">
       <h3>CLI, Stills, PDF &amp; 30 fps Video</h3>
       <p>Generate self-contained offline HTML viewers, vector SVGs, print-ready PDFs, and smooth APNG/MP4/WebM/PPTX recordings.</p>
-      <pre><code>python3 umlimator.py record page.html --story s --smooth --fps 30 --out demo.mp4</code></pre>
+      <pre tabindex="0"><code>python3 umlimator.py record page.html --story s --smooth --fps 30 --out demo.mp4</code></pre>
     </div>
     <div class="um-surface-card">
       <h3>GitHub Action &amp; CI Rules</h3>
       <p>Post visual PR diffs directly on pull requests, run architectural rule assertions (<code>check()</code>), and detect SPOFs (<code>diagnose()</code>).</p>
-      <pre><code>uses: cyberskill-official/umlimator@v2026</code></pre>
+      <pre tabindex="0"><code>uses: cyberskill-official/umlimator@v2026</code></pre>
     </div>
     <div class="um-surface-card">
       <h3>MCP Server &amp; Claude Plugin</h3>
       <p>Let coding agents inspect paths, replay traces, generate C4 atlases via <code>map-repo</code>, and apply validated edits live in your browser.</p>
-      <pre><code>claude mcp add umlimator -- python3 umlimator.py mcp model.json</code></pre>
+      <pre tabindex="0"><code>claude mcp add umlimator -- python3 umlimator.py mcp model.json</code></pre>
     </div>
   </div>
 </section>
@@ -78,12 +78,16 @@ features:
     Every atlas opens on an interactive map uniting multiple diagram notations in one shared model. Click any card in the Umlimator atlas below or drill down into its sequence, component, package, and state-machine layers (<a href="/examples/umlimator-atlas.html" target="_self">open full screen</a> or read <a href="/atlas/umlimator.html">its atlas page</a>).
   </p>
 
+<a class="um-skip" href="#after-atlas">Skip the atlas diagram</a>
+
 ```umlimator
 src: /examples/umlimator-atlas.json
 minimap: true
 wheel: ctrl
 height: 500
 ```
+
+<span id="after-atlas"></span>
 
 </section>
 
