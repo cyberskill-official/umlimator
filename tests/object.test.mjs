@@ -5,7 +5,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { history } from '../src/core/history.js';
@@ -17,6 +16,7 @@ import { describe } from '../src/map/insight.js';
 import { svgOf } from '../src/draw/svg.js';
 import { tablesOf } from '../src/page/print.js';
 import { objectProblems, parseSlot, printSlot, slotEdit } from '../src/uml/object.js';
+import { cpuMs } from './clock.mjs';
 
 const OBJ = JSON.parse(readFileSync(new URL('../examples/order-objects.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.object' });
@@ -420,7 +420,10 @@ test('audit 40: a slot for a feature the instance has one for is refused, and a 
   const C = (a, b, type = 'uml.Link') => T.edits.connect(k, v, a, b, null, { type });
   for (const [a, b] of [['ada', 'c1'], ['c1', 'ada'], ['ada', 'k1'], ['ada', 'gone']]) {
     assert.deepEqual(C(a, b), { error: 'A link joins two instance specifications' }, `${a} -> ${b}`);
-    assert.ok(validate(apply(k, [{ op: 'add', element: { id: 'x', type: 'uml.Link', from: a, to: b }, view: v.id }])).some(p => p.rule === 'link-ends'), 'link-ends says so');
+    const add = () => apply(k, [{ op: 'add', element: { id: 'x', type: 'uml.Link', from: a, to: b }, view: v.id }]);
+    // a line to nothing apply() refuses, with validate()'s code (tests/apply-ends.test.mjs)
+    if (b === 'gone') assert.throws(add, e => e.code === 'edge-unknown-end');
+    else assert.ok(validate(add()).some(p => p.rule === 'link-ends'), 'link-ends says so');
   }
   assert.equal(C('ada', 'order-1042'), null); assert.equal(C('ada', 'u1'), null);
   assert.equal(C('c1', 'ada', 'uml.CommentLink'), null, 'another line: the default');
@@ -578,8 +581,8 @@ test('audit 85 #5 & #6: tablesOf and describe on uml.object scale near-linearly 
     fn(fArg);
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); fn(fArg); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(qArg); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); fn(fArg); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(qArg); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5)];
   };
@@ -778,7 +781,7 @@ test('audit 92 [7]: validate on uml.object deep inheritance chains and multi-vie
   const median = (fn, arg) => {
     fn(arg); fn(arg);
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(arg); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(arg); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };

@@ -1,0 +1,169 @@
+{
+ "about": "Size budgets of the package entries, in bytes, raw and gzip -9, each with the lib/ files it imports. tools/size.mjs fails when an entry is more than 5% over its budget; node tools/size.mjs --write records the current sizes.",
+ "entries": {
+  ".": {
+   "raw": 1569953,
+   "gzip": 477567
+  },
+  "./theme.css": {
+   "raw": 52306,
+   "gzip": 7036
+  },
+  "./schema.json": {
+   "raw": 109186,
+   "gzip": 24355
+  },
+  "./all": {
+   "raw": 6475360,
+   "gzip": 1756495
+  },
+  "./element": {
+   "raw": 1576350,
+   "gzip": 480281
+  },
+  "./markdown-it": {
+   "raw": 1973,
+   "gzip": 1043
+  },
+  "./remark": {
+   "raw": 2755,
+   "gzip": 1500
+  },
+  "./core": {
+   "raw": 220343,
+   "gzip": 70443
+  },
+  "./layout": {
+   "raw": 416299,
+   "gzip": 135123
+  },
+  "./map": {
+   "raw": 536817,
+   "gzip": 176470
+  },
+  "./analysis": {
+   "raw": 732763,
+   "gzip": 236964
+  },
+  "./canvas": {
+   "raw": 1008941,
+   "gzip": 320742
+  },
+  "./page": {
+   "raw": 1069680,
+   "gzip": 342630
+  },
+  "./io": {
+   "raw": 831483,
+   "gzip": 247083
+  },
+  "./sync": {
+   "raw": 825509,
+   "gzip": 259660
+  },
+  "./uml": {
+   "raw": 1733854,
+   "gzip": 552278
+  },
+  "./sysml": {
+   "raw": 1895869,
+   "gzip": 599465
+  },
+  "./c4": {
+   "raw": 1832013,
+   "gzip": 583796
+  },
+  "./bpmn": {
+   "raw": 1849678,
+   "gzip": 590808
+  },
+  "./cloud": {
+   "raw": 1770362,
+   "gzip": 565929
+  },
+  "./data": {
+   "raw": 621459,
+   "gzip": 193464
+  },
+  "./editorial": {
+   "raw": 983479,
+   "gzip": 305178
+  },
+  "./ea": {
+   "raw": 570012,
+   "gzip": 184433
+  },
+  "./sec": {
+   "raw": 646289,
+   "gzip": 200787
+  },
+  "./charts": {
+   "raw": 650050,
+   "gzip": 199812
+  },
+  "./ops": {
+   "raw": 569229,
+   "gzip": 183552
+  },
+  "./strategy": {
+   "raw": 664323,
+   "gzip": 204663
+  },
+  "./org": {
+   "raw": 550011,
+   "gzip": 178558
+  },
+  "./tech": {
+   "raw": 565415,
+   "gzip": 184294
+  },
+  "./sci": {
+   "raw": 609998,
+   "gzip": 192793
+  },
+  "./sysml2": {
+   "raw": 666869,
+   "gzip": 203206
+  },
+  "./ai": {
+   "raw": 567446,
+   "gzip": 183043
+  },
+  "./fin": {
+   "raw": 528691,
+   "gzip": 174701
+  },
+  "./cloudext": {
+   "raw": 565223,
+   "gzip": 180949
+  },
+  "./devops": {
+   "raw": 577797,
+   "gzip": 182968
+  },
+  "./proc": {
+   "raw": 591439,
+   "gzip": 187004
+  },
+  "./charts2": {
+   "raw": 584324,
+   "gzip": 186594
+  },
+  "./ux": {
+   "raw": 527141,
+   "gzip": 174401
+  },
+  "./cs": {
+   "raw": 570973,
+   "gzip": 181887
+  },
+  "./hw": {
+   "raw": 544089,
+   "gzip": 175863
+  },
+  "lib/umlimator-all.min.js": {
+   "raw": 4615865,
+   "gzip": 1285188
+  }
+ }
+}

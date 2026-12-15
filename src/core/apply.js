@@ -1585,6 +1585,18 @@ function run(m, c, gone, tx) {
   }
 }
 
+/* A line the transaction added ends on an element (a node, a member, a line, a fragment) or a box of a view, at the end of the
+   transaction (an end added after it counts), else the transaction throws with validate()'s code: a line to nothing drew as a
+   hole and only validate() said so (audit A3). A line added and deleted again is not asked of */
+function endsCheck(m, cmds) {
+  const lines = cmds.filter(c => isObj(c) && c.op === 'add' && c.owner == null && isLine(c.element) && typeof c.element.id === 'string');
+  if (!lines.length) return;
+  const at = index(m), boxes = new Set(arr(m.views).flatMap(v => (isObj(v) ? arr(v.containers) : []).map(c => isObj(c) && c.id)));
+  for (const c of lines) { const e = at.get(c.element.id); if (!e || e.kind !== 'edge') continue;
+    for (const k of ['from', 'to']) { const id = e.x[k];
+      if (!at.has(id) && !boxes.has(id)) { const err = new Error(`add: ${jsonText(id)} is neither a card nor a box: line ${jsonText(c.element.id)} would end on nothing`); err.code = 'edge-unknown-end'; throw err; } } }
+}
+
 /* apply(model, commands): the model after a transaction (a command, or a list of them run in order). See above. */
 export function apply(model, commands) {
   if (!isObj(model)) throw new TypeError('apply() needs a model');
@@ -1607,5 +1619,6 @@ export function apply(model, commands) {
     tx.compactAll();
     tx.flushTypedBoxes(true);
   }
+  endsCheck(m, cmds);
   return m;
 }

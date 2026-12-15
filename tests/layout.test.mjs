@@ -11,6 +11,7 @@ import { layout, check, history, validate } from '../lib/umlimator.js';
 import { leaveIssues, routeAudit } from '../src/layout/audit.js';
 import { mapContext } from '../src/map/context.js';
 import { fit, measured } from '../src/core/text.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 // the bench's geometry hash (bench/bench.py, #bench=1): FNV-1a over node boxes, route points and label spots
@@ -47,8 +48,8 @@ test('edges carry stable ids: the model id, else from->to#n; a drawn line lists 
   const m = { nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ id: 'e1', from: 'a', to: 'b', label: 'calls' }, { from: 'a', to: 'b', label: 'reads' }, { from: 'b', to: 'a', label: 'replies' }],
     views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
   const g = layout(m, 'v');
-  assert.equal(g.edges.length, 1); // parallel and opposite edges merge into one line
-  assert.deepEqual(g.edges[0].ids, ['e1', 'a->b#1', 'b->a#0']);
+  assert.equal(g.edges.length, 2); // each edge the same way is a line of its own; the opposite one joins the line it pairs with
+  assert.deepEqual(g.edges.map(e => e.ids), [['e1'], ['a->b#1', 'b->a#0']]);
 });
 
 test("a view's repair: false turns port repair off", () => {
@@ -727,8 +728,8 @@ test('audit 26: a card whose what or name runs to 16,000 characters is drawn mea
 });
 test('audit 26: a card whose what or name runs to 40,000 characters is drawn in well under a second, in a measurer that reads every character (timed)', () => {
   const measure = (s, px) => { let w = 0; for (let i = 0; i < s.length; i++) w += s.charCodeAt(i) === 32 ? .28 * px : .55 * px; return w; }; // as a canvas does: each character read
-  for (const [k, m] of longCards(40000).entries()) { const t = performance.now(); mapContext(m, { measure }).buildView('v');
-    const ms = performance.now() - t; assert.ok(ms < 1000, `#${k}: ${Math.round(ms)} ms`); }
+  for (const [k, m] of longCards(40000).entries()) { const t = cpuMs(); mapContext(m, { measure }).buildView('v');
+    const ms = cpuMs() - t; assert.ok(ms < 1000, `#${k}: ${Math.round(ms)} ms`); }
 });
 
 test('audit 28: a line whose fromSide or toSide is named like an Object.prototype key is laid out as one with no side, as validate() says', () => {
@@ -779,10 +780,10 @@ test('audit 41: a card with no pin in a pinned view goes by its box\'s pinned ca
     const fx = read('./fixtures/integration.json'); delete fx.views.find(v => v.id === 'system').layout.pricing;
     assert.ok(U.layout(fx, 'system').edges.some(e => (e.all || [e]).some(x => x._id === 's16')));
     // hostile boxes: a parent cycle, a card listed by two boxes, a box that lists itself, pins that are no places: laid out, no throw, soon
-    const t0 = performance.now(), hm = { nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id, kind: 'service' })), edges: [{ from: 'a', to: 'b' }, { from: 'c', to: 'p' }],
+    const t0 = cpuMs(), hm = { nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id, kind: 'service' })), edges: [{ from: 'a', to: 'b' }, { from: 'c', to: 'p' }],
       views: [{ id: 'v', nodeIds: ['a', 'b', 'c', 'd', 'e'], layout: { a: [0, 0], b: ['x', 1], c: [1e308, 0], d: null },
         containers: [{ id: 'p', nodeIds: ['a', 'e', 'p'], parent: 'q' }, { id: 'q', nodeIds: ['a', 'b'], parent: 'p' }, { id: '__proto__', nodeIds: ['d'] }] }] };
-    assert.doesNotThrow(() => { U.layout(hm, 'v'); U.check(hm, 'v'); }); assert.ok(performance.now() - t0 < 5000);
+    assert.doesNotThrow(() => { U.layout(hm, 'v'); U.check(hm, 'v'); }); assert.ok(cpuMs() - t0 < 5000);
   } finally { console.warn = keep; }
 });
 test('audit 41: a box and something inside it is decided by what the box holds, not where it lies; check() says a box lies over a card it does not hold', async () => {
@@ -889,12 +890,11 @@ test('audit cf1: a long author tag is cut to the card in near linear time, to th
 });
 
 test('flat container map lays out in <= 16x time for 4x size (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const mk = n => { const nodes = [], edges = [], containers = [], nodeIds = [];
     for (let i = 0; i < n; i++) { const a = 'a' + i, b = 'b' + i; nodes.push({ id: a, label: 'A' + i }, { id: b, label: 'B' + i });
       edges.push({ id: 'e' + i, from: a, to: b }); containers.push({ id: 'c' + i, label: 'C' + i, nodeIds: [a, b] }); nodeIds.push(a, b); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', nodeIds, containers }] }; };
-  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = performance.now(); g = layout(m, 'v'); b = Math.min(b, performance.now() - t); } return [b, g]; };
+  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = cpuMs(); g = layout(m, 'v'); b = Math.min(b, cpuMs() - t); } return [b, g]; };
   layout(mk(20), 'v');
   const [tq] = best(100, 3), [tf, g] = best(400, 2);
   console.log(`# map containers 100=${tq.toFixed(1)}ms 400=${tf.toFixed(1)}ms (${(tf / Math.max(tq, 1)).toFixed(2)}x)`);
@@ -971,7 +971,6 @@ test('audit 86: svgOf familyDepth strokes and ordering for trees, cycles, duplic
 });
 
 test('svgOf renders deeply nested families linearly (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const { svgOf } = await import('../src/draw/svg.js');
   const baseGeo = layout({ schemaVersion: 2, nodes: [{ id: 'n1', label: 'N1' }], edges: [], views: [{ id: 'v', nodeIds: ['n1'] }] }, 'v');
   const mk = n => {
@@ -981,7 +980,7 @@ test('svgOf renders deeply nested families linearly (timed)', async () => {
   };
   const best = (n, k) => {
     const g = mk(n); let b = Infinity;
-    for (let i = 0; i < k; i++) { const t = performance.now(); svgOf(g); b = Math.min(b, performance.now() - t); }
+    for (let i = 0; i < k; i++) { const t = cpuMs(); svgOf(g); b = Math.min(b, cpuMs() - t); }
     return b;
   };
   svgOf(mk(50));
@@ -1613,3 +1612,47 @@ test('audit 98 [3]: fit(), author tags, and avatar initials keep ZWJ emoji, keyc
   assert.ok(inis.includes('👨‍👩‍👧‍👦T'), `avatar initials keep ZWJ cluster: ${inis}`);
   assert.ok(textW(auGeo.byId.a.tag.text, 10) >= 0);
 });
+
+// a map draws a line from a card to itself as a loop, and parallel edges each as a line with its own label (the
+// benchmark's e_cycles drew 16 of its 20 edges: two loops dropped, two parallel edges merged into one line "first +1")
+const LOOPED = {
+  nodes: ['form', 'check', 'queue', 'timer', 'sign', 'arch'].map(id => ({ id, label: id[0].toUpperCase() + id.slice(1) })),
+  edges: [{ id: 'e1', from: 'form', to: 'check', label: 'submits' }, { id: 'e2', from: 'check', to: 'queue', label: 'accepts' },
+    { id: 'e3', from: 'check', to: 'form', label: 'rejects' }, { id: 'e4', from: 'queue', to: 'timer', label: 'defers' },
+    { id: 'e5', from: 'timer', to: 'timer', label: 'waits' }, { id: 'e6', from: 'queue', to: 'queue', label: 'escalates' },
+    { id: 'e7', from: 'queue', to: 'sign', label: 'approves' }, { id: 'e8', from: 'sign', to: 'arch', label: 'files copy' },
+    { id: 'e9', from: 'sign', to: 'arch', label: 'files receipt' }],
+  views: [{ id: 'v', nodeIds: ['form', 'check', 'queue', 'timer', 'sign', 'arch'], containers: [{ id: 'g', label: 'Intake', nodeIds: ['form', 'check', 'queue'] }] }],
+};
+test('a map draws a line from a card to itself as a loop on its top right corner, with its label, clear of every card and label', () => {
+  const g = layout(LOOPED, 'v'), boxOf = b => ({ x: b.x, y: b.y, w: b.w, h: b.h });
+  assert.deepEqual(check(LOOPED, 'v').filter(p => !/ cross$/.test(p.message)).map(p => p.message), []);
+  const loops = g.edges.filter(e => e.from === e.to);
+  assert.deepEqual(loops.map(e => e.ids), [['e5'], ['e6']]);
+  loops.forEach(e => { const n = g.byId[e.from];
+    assert.equal(e.pts.length, 5);
+    assert.deepEqual([e.pts[0][0], e.pts[4][1]], [n.x + n.w, n.y], 'out of its right side, back into its top');
+    assert.equal(e.lbl && e.lbl.text, e.label, 'its own label drawn');
+    g.nodes.forEach(m => assert.ok(!hitBox(e.lbl, boxOf(m)), `the label of ${e.ids} is on ${m.id}`));
+    g.edges.filter(o => o !== e && o.lbl).forEach(o => assert.ok(!hitBox(e.lbl, o.lbl), `the labels of ${e.ids} and ${o.ids} meet`)); });
+  // the box that holds the queue holds its loop and the loop's label too
+  const box = g.families.find(f => f.id === 'g'), q = loops.find(e => e.from === 'queue');
+  q.pts.forEach(([x, y]) => assert.ok(x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h, 'the loop inside its card\'s box'));
+  // the page draws it: a line and a label, as every other line
+  const c = mapContext(LOOPED); c.planOf('v'); const { markup } = c.buildView('v');
+  assert.match(markup, /<g class="edge-g[^"]*" data-from="timer" data-to="timer"/);
+  assert.match(markup, /class="e-label"[^>]*data-o="timer>timer">waits</);
+  // and validate() no longer says it is not drawn; a line from a box to itself still is not, and says so
+  assert.deepEqual(validate(LOOPED).filter(p => /itself/.test(p.message)), []);
+  assert.deepEqual(validate({ ...LOOPED, edges: [...LOOPED.edges, { id: 'e10', from: 'g', to: 'g' }] }).filter(p => /itself/.test(p.message)).map(p => p.message), ['a line from the box "g" to itself: not drawn']);
+});
+test('a map draws parallel edges each as a line of its own with its own label; a pair the other way is still one two-way line', () => {
+  const g = layout(LOOPED, 'v'), files = g.edges.filter(e => e.from === 'sign' && e.to === 'arch');
+  assert.deepEqual(files.map(e => [e.ids, e.lbl && e.lbl.text]), [[['e8'], 'files copy'], [['e9'], 'files receipt']]);
+  assert.ok(!hitBox(files[0].lbl, files[1].lbl));
+  assert.notDeepEqual(files[0].pts, files[1].pts);
+  const two = g.edges.filter(e => e.ids.includes('e1'));
+  assert.deepEqual(two.map(e => [e.both, e.ids, e.label]), [[true, ['e1', 'e3'], 'submits / rejects']]);
+  assert.ok(g.edges.every(e => !/ \+\d+$/.test(e.label || '')), 'no label ends in +n');
+});
+const hitBox = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

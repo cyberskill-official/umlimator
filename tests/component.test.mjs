@@ -7,7 +7,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { diff } from '../src/map/diff.js';
@@ -21,6 +20,7 @@ import { tablesOf } from '../src/page/print.js';
 import { svgOf } from '../src/draw/svg.js';
 import { SHAPE, drawnPts } from '../src/draw/shapes.js';
 import '../src/uml/component.js';
+import { cpuMs } from './clock.mjs';
 
 const CM = JSON.parse(readFileSync(new URL('../examples/bookshop-components.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.component' }), V = 'components';
@@ -337,9 +337,9 @@ test('a component\'s operation or attribute row is edited as a member, not as a 
 test('layout() of components nested 1,500 deep marks the padded boxes in one pass up (audit 3) (timed)', () => {
   const N = 1500, nodes = Array.from({ length: N }, (_, i) => ({ id: 'p' + i, type: 'uml.Component', label: 'P' + i, ...(i ? { parent: 'p' + (i - 1) } : {}) }));
   nodes.push({ id: 'c', type: 'uml.Component', label: 'C', parent: 'p' + (N - 1) }, { id: 'd', type: 'uml.Component', label: 'D' });
-  const t = performance.now(), g = layout({ schemaVersion: 2, nodes, edges: [{ id: 'e', type: 'uml.Dependency', from: 'c', to: 'd' }], views: [{ id: 'v', diagram: 'uml.component', nodeIds: nodes.map(n => n.id) }] }, 'v');
+  const t = cpuMs(), g = layout({ schemaVersion: 2, nodes, edges: [{ id: 'e', type: 'uml.Dependency', from: 'c', to: 'd' }], views: [{ id: 'v', diagram: 'uml.component', nodeIds: nodes.map(n => n.id) }] }, 'v');
   assert.equal(g.edges.length, 1);
-  assert.ok(performance.now() - t < 10000, 'was cubic in the depth: about a minute and a half here');
+  assert.ok(cpuMs() - t < 10000, 'was cubic in the depth: about a minute and a half here');
 });
 
 test("a box owned by a node is titled without the node's name, as its aria and a closed component are (audit 5)", () => {
@@ -928,9 +928,9 @@ test('tablesOf() scales near-linearly on uml.component with ports and artifacts 
   const run = (n, own = false) => {
     const m = make(n, own), ctx = mapContext(m), v = ctx.V.v;
     const g = { nodes: v.nodeIds.map((id, i) => ({ id, label: m.nodes[i]?.label || v.nodes[i].label })), edges: ctx.viewEdges(v) };
-    const t0 = performance.now();
+    const t0 = cpuMs();
     const ts = tablesOf(ctx, v, g);
-    return [performance.now() - t0, ts];
+    return [cpuMs() - t0, ts];
   };
   run(60); run(60, true);
   const [tq, tsq] = run(450), [tf, tsf] = run(1800);
@@ -1153,7 +1153,7 @@ test('audit 87 [6]: uml.component validate() and cpOwner() scale near-linearly o
     });
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.component', nodeIds: nodes.map(x => x.id) }] };
   };
-  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = performance.now(); out = fn(); b = Math.min(b, performance.now() - t0); } return [b, out]; };
+  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t0); } return [b, out]; };
 
   const warm = mkNested(100);
   validate(warm);
@@ -1202,7 +1202,7 @@ test('audit 87 [6]: cpPlace() scales near-linearly on deeply nested component hi
     const lines = edges.map(e => ({ e, f: { at: e.from, port: null }, t: { at: e.to, port: null }, kind: 'assembly' }));
     return { pic, lines, h };
   };
-  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = performance.now(); out = fn(); b = Math.min(b, performance.now() - t0); } return [b, out]; };
+  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t0); } return [b, out]; };
 
   const w = mkPlace(60);
   cpPlace(w.pic, w.lines);
@@ -1440,8 +1440,8 @@ test('audit 95 [3]: uml.component validate() scales near-linearly across many vi
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };
@@ -1770,8 +1770,8 @@ test('audit 99 [7]: cpRemove cascade scales linearly on reverse-ordered view-own
   for (let w = 0; w < 2; w++) { run(q); run(f); }
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); run(q); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); outF = run(f); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); run(q); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); outF = run(f); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `cpRemove cascade 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);

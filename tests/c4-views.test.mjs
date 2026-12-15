@@ -7,7 +7,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { history } from '../src/core/history.js';
@@ -19,6 +18,7 @@ import { validate } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { svgOf } from '../src/draw/svg.js';
 import '../src/c4/views.js';
+import { cpuMs } from './clock.mjs';
 
 const C4 = JSON.parse(readFileSync(new URL('../examples/bookshop-c4.json', import.meta.url)));
 const DYN = diagramOf({ diagram: 'c4.dynamic' }), DEP = diagramOf({ diagram: 'c4.deployment' }), STATIC = diagramOf({ diagram: 'c4.container' });
@@ -685,7 +685,7 @@ test('audit 82: c4.deployment validate() scales near-linearly for 4x size (<= 16
     const edges = Array.from({ length: n }, (_, i) => ({ id: 'r' + i, type: 'c4.Relationship', from: 'u49', to: 'uEnd', label: 'uses' }));
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'c4.deployment', title: 'V', nodeIds: Array.from({ length: n }, (_, i) => 'c' + i) }] };
   };
-  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = performance.now(); out = validate(m); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = cpuMs(); out = validate(m); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   validate(mkUnshown(300)); validate(mkBoxLine(300)); validate(mkDeepChain(300));
   for (const [name, mk, q, wantBox] of [['unshown', mkUnshown, 2000, 0], ['boxLine', mkBoxLine, 2000, 8000], ['deepChain', mkDeepChain, 2000, 0]]) {
     const [tq] = best(mk(q), 3), [tf, out] = best(mk(4 * q), 2), ratio = tf / Math.max(tq, 1);
@@ -759,7 +759,7 @@ test('audit 83: c4.dynamic validate() and dynProblems() scale near-linearly for 
     }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', title: 'T', diagram: 'c4.dynamic', nodeIds: ['s0', 'c0'], edges: ve }] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   assert.deepEqual(validate(makeDyn(300)), []);
   dynProblems(makeNotes(200, true), makeNotes(200, true).views[0]);
   for (const [name, mk, q, run, wantLen] of [
@@ -793,7 +793,7 @@ test('audit 84 #14: deep C4 DeploymentNode chains scale sub-quadratically across
       views: [{ id: 'v', title: 'Dep', diagram: 'c4.deployment', subject: 'sys', nodeIds: ['n0', `inst${d - 1}`, 'n1', 'inst1'] }],
     };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   validate(mkChain(40));
   describe(mkChain(40), 'v');
   depOwners(mkChain(40), mkChain(40).nodes[2]);
@@ -1287,9 +1287,9 @@ test('audit 94 [9]: multi-view C4 validation (c4Problems, dynProblems, depProble
 
   const measure = fn => {
     fn(); fn();
-    const t0 = performance.now();
+    const t0 = cpuMs();
     fn();
-    return performance.now() - t0;
+    return cpuMs() - t0;
   };
 
   for (const dg of ['c4.landscape', 'c4.context', 'c4.container', 'c4.component', 'c4.dynamic', 'c4.deployment']) {
@@ -1894,8 +1894,8 @@ test('audit 99 [8] sibling: depOwners and deployment owner check scale linearly 
   for (let w = 0; w < 2; w++) { DEP.owners(q.model, q.dn0); DEP.owners(f.model, f.dn0); }
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); DEP.owners(q.model, q.dn0); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); outF = DEP.owners(f.model, f.dn0); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); DEP.owners(q.model, q.dn0); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); outF = DEP.owners(f.model, f.dn0); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `depOwners 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);

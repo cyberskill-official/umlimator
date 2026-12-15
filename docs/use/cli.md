@@ -2,7 +2,7 @@
 
 `umlimator.py` turns a model into files: an interactive page, still pictures, a vector PDF, an animated APNG/MP4/WebM story, or a `16:9` PPTX deck. It also checks models, diagnoses architecture risks, syncs from infrastructure/API specs, imports existing diagrams, and compares versions.
 
-**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
+**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and, when it is installed, for `render`'s layout search and the model's own check in `render`, `check`, `stills` and `pdf` (without Node, `render` searches in Chrome and the model's own check is skipped, or fails `--strict`), and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
 
 ```bash
 git clone --depth 1 --branch v2026.12.3 https://github.com/cyberskill-official/umlimator.git
@@ -26,6 +26,31 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 - In `stills`, `check` and `pdf`, `--views` takes view ids, and a trailing `*` is a prefix; a name that matches no view
   is an error.
 
+### Same model, same bytes
+
+A page records when it was made, to the minute, in its model's `meta.generated` (shown in the page's footer), so two
+renders a minute apart differ. For a page you commit or compare:
+
+```bash
+python3 umlimator.py render model.json --out page.html --no-check --no-stamp     # no time in the page at all
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) python3 umlimator.py render model.json --out page.html   # the last commit's time (UTC)
+```
+
+`SOURCE_DATE_EPOCH` (seconds since 1970-01-01 UTC, as [reproducible-builds.org](https://reproducible-builds.org/docs/source-date-epoch/)
+defines it) is the time every page the CLI writes records (`render`, `diff`, `drift`, `timelapse`); a value that is not
+a whole number is an error. `--no-stamp` leaves the time out of `render`'s page.
+
+With the time fixed, the page is the same bytes for the same model, options and umlimator release. What else it records
+comes from where it is rendered, so keep these the same too:
+
+- `source`: the model's path in its git checkout (else `~/...` under your home folder, else the file's name).
+- `meta.project`: the name of the checkout's folder (two clones in folders of different names differ here).
+- `meta.root`: the checkout's top folder, relative to the page's folder (empty when the page is outside the model's
+  checkout).
+- The layouts baked into map views: `render` bakes them when it finds Chrome or Chromium (the search itself runs in Node
+  when Node is installed). On a machine with neither browser, map views get no baked layout and draw by the page's own
+  first layout.
+
 ## Checks & Diagnosis
 
 ```bash
@@ -34,7 +59,15 @@ python3 umlimator.py check page.html --expand                    # also each vie
 python3 umlimator.py diagnose model.json --format markdown       # SPOFs, dependency cycles (SCCs), hotspots & Well-Architected score
 ```
 
-`check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It exits 1 when the model breaks a rule (one `--ignore` does not leave out) or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
+`render`, `check`, `stills` and `pdf` also run the model's own check (`validate()`, in Node) and say each problem it finds on stderr, one line each with where it is and the ids involved:
+
+```text
+render: warning at edges[10] (e11, billing): a line from the box "billing" to itself: not drawn
+```
+
+`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "ids"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills. A warning does not change the exit status, so a page is still written; add `--strict` to exit 1 on any (after the page or pictures are written), for CI.
+
+`check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It also reads the map view the page opens on as the page drew it, and reports cards drawn on top of each other there (`drawnOverlap`), whatever the layout says. It exits 1 when the model breaks a rule or the page draws cards on top of each other (unless `--ignore` leaves the kind out), or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. `render` without `--no-check` exits 1 on `drawnOverlap` too, after writing the page. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
 
 `diagnose` analyzes architecture topology (Tarjan SPOFs, cyclic SCCs, high fan-in/out hubs, blast radius) on a view (`--view VIEW`) and outputs `--format json|markdown`.
 

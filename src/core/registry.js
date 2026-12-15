@@ -444,6 +444,7 @@ const aKind = (T, x) => aWord((kindWord(drawnKind(T, x)) || untypedKind(T) || 'E
 const diagramOf = view => TYPES.get(view && view.diagram != null ? view.diagram : 'map') || null;
 diagramOf.archetypeFor = archetypeFor;
 diagramOf.defaultMotionFor = defaultMotionFor;
+diagramOf.names = () => [...TYPES.keys()]; // the registered types' ids: validate()'s "did you mean" (src/map/codes.js)
 
 /* What only a registered type's geometry uses, installed at load time by the files under src/typed/, which only
    lib/umlimator-all.js holds (tools/build.mjs): rows, rooms and routes in layoutPass, a typed line's ends in svgOf, the

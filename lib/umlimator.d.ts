@@ -872,8 +872,21 @@ export function loadSubsystem(kind: 'layout' | 'map' | 'analysis' | 'canvas' | '
 /** A model's own problem. path says where: "views[2].nodeIds[4]". Errors draw as holes or not at all (missing,
  *  repeated or dangling ids, a box inside itself); warnings draw other than they say (an unknown kind, weight or side,
  *  a view a card opens that the host has not loaded yet, a line from a card or box to itself, which is not drawn). The JSON Schema is umlimator/schema.json. */
-export interface Problem { level: 'error' | 'warning'; path: string; message: string }
-export function validate(model: MapModel): Problem[];
+export interface Problem {
+  level: 'error' | 'warning'; path: string; message: string;
+  /** a stable code for the kind of problem (the table in docs/api/apply-and-commands.md), a diagram type's rule name for its own */
+  code: string;
+  /** the ids of the elements the problem is on: the view, card, line or box its path runs through, and what the field names */
+  ids: string[];
+  /** what to change to clear it */
+  fix: string;
+  /** a diagram type's rule (as code) */
+  rule?: string;
+}
+/** strict: the strict codes' warnings (a misspelt field, an unknown kind, shape or diagram, a typed diagram with no
+ *  schemaVersion 2) said as errors, and also any field no release reads and any card no view shows. budget: the
+ *  complexity budget's limits (the model's own when left out). */
+export function validate(model: MapModel, options?: { strict?: boolean; budget?: ComplexityBudget | false }): Problem[];
 /** The model at the schema version this release reads (0.17.0). Versions 1 and 2 come back unchanged; lines with no id
  *  keep their positional names. Throws on a newer version (a whole number above 2). */
 export function migrate<M extends MapModel>(model: M): M;

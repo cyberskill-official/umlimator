@@ -14,6 +14,22 @@
    [
     "A first diagram",
     "/start/first-diagram"
+   ],
+   [
+    "Browser support",
+    "/start/browser-support"
+   ],
+   [
+    "Known limits",
+    "/start/known-limits"
+   ],
+   [
+    "Accessibility",
+    "/start/accessibility"
+   ],
+   [
+    "Roadmap",
+    "/start/roadmap"
    ]
   ],
   "maps": [
@@ -98,6 +114,10 @@
     "/api/typed-diagrams"
    ],
    [
+    "Benchmarks",
+    "/benchmarks"
+   ],
+   [
     "Changelog",
     "/changelog"
    ],
@@ -112,15 +132,15 @@
     "/compliance/README"
    ],
    [
-    "SOC 2 Type II",
+    "SOC 2 control mapping",
     "/compliance/SOC2_TYPE_II"
    ],
    [
-    "ISO/IEC 27001:2022",
+    "ISO/IEC 27001:2022 control mapping",
     "/compliance/ISO_27001_2022"
    ],
    [
-    "ISO/IEC 42001",
+    "ISO/IEC 42001 control mapping",
     "/compliance/ISO_42001"
    ],
    [
@@ -452,7 +472,7 @@
   {
    "id": "uml",
    "name": "UML (Unified Modeling Language)",
-   "text": "All 15 UML 2.5.1 diagrams across Structure (class, object, package, composite structure, component, deployment, profile) and Behaviour (use case, activity, state machine, sequence, communication, interaction overview, timing, information flow).",
+   "text": "The 14 UML 2.5.1 diagram kinds and the information flow diagram, across Structure (class, object, package, composite structure, component, deployment, profile) and Behaviour (use case, activity, state machine, sequence, communication, interaction overview, timing, information flow).",
    "groups": [
     {
      "name": "Structure",

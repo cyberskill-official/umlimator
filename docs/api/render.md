@@ -10,7 +10,7 @@ function render(container: HTMLElement, model: MapModel, options?: RenderOptions
 
 Draws one view of `model` into `container`, with pan, zoom, drill-down and keyboard access, and returns a
 [`Handle`](#handle) to drive it. The map is a new element appended to the container, drawn in that element's shadow
-root, so the page's CSS cannot break it, and its colours come from `--um-*` CSS variables (include `umlimator/theme.css`,
+root, so the page's CSS cannot break it, and its colours come from `--um-*` CSS variables (include `@cyberskill/umlimator/theme.css`,
 or set them yourself). Give the container a height.
 
 | Parameter | Type | What it is |
@@ -22,8 +22,8 @@ or set them yourself). Give the container a height.
 Returns a [`Handle`](#handle).
 
 ```js
-import { render } from 'umlimator';
-import 'umlimator/theme.css';
+import { render } from '@cyberskill/umlimator';
+import '@cyberskill/umlimator/theme.css';
 
 const map = render(document.getElementById('map'), model, {
   view: 'system',
@@ -50,7 +50,7 @@ function MapView({ model, onSelect }) {
 }
 ```
 
-`umlimator` draws maps. To draw diagram types in their own notation, import `render` from `umlimator/all` instead
+`@cyberskill/umlimator` draws maps. To draw diagram types in their own notation, import `render` from `@cyberskill/umlimator/all` instead
 ([Typed diagrams](./typed-diagrams.md)).
 
 ## RenderOptions
@@ -103,8 +103,8 @@ interface RenderOptions {
 | `details` | `false` | The selected card's panel under the map, with its tabs. Its Open and Unfold buttons emit `open` and `expand`. |
 | `skin` | `'editorial-light'` | One of 6 editorial rendering skins (`EditorialSkin`). |
 | `grid` | none | Snaps finalized coordinates to multiples of `grid` px (for example, `4`). |
-| `renderer` | `'auto'` | Hybrid renderer backend (`'auto'`, `'svg'`, `'canvas'`, `'webgl'`). `'auto'` engages `LodRenderer` above `lodThreshold` nodes. |
-| `lodThreshold` | `400` | Node count threshold at which `'auto'` engages Canvas/WebGL LOD rendering. |
+| `renderer` | `'auto'` | Renderer backend (`'auto'`, `'svg'`, `'canvas'`, `'webgl'`). `'auto'` draws the whole view as SVG below `lodThreshold` cards and engages `LodRenderer` (Canvas 2D) from there. `'canvas'` and `'webgl'` always draw through `LodRenderer`, on a 2D or a WebGL2 canvas. |
+| `lodThreshold` | `1200` | Card count from which `'auto'` engages `LodRenderer`. It matches the count from which `layout()` lays a map view out with `layered-lod`, so a big view draws where `layout()` puts it. |
 | `on` | none | Listeners by event name, the same as calling [`handle.on()`](#on) for each before anything is drawn. See [Events](./events-and-state.md#events). |
 
 `nav`, `legend`, `hints` and `details` are pieces of the standalone page that `render()` can draw inside the map's
@@ -411,11 +411,11 @@ listeners it added to the document and the window.
 | `stableFrom` | The model before an edit, as `render()`'s [`stableFrom`](#renderoptions). A page the CLI writes with `diff` (unless `--no-stable`), or the MCP page after an edit, holds it in a `#umlimator-base` script. |
 | `docs` | URL of a docs page to link to as **Back to Docs** at the end of the header (`umlimator.py render --docs`). Omitted in a frame and ignored when the URL uses a script scheme such as `javascript:` or `data:`. |
 
-It also adopts the viewer chrome and piece stylesheets onto `document` (`umlimator/theme.css` is optional, for the default `--um-*` colours and fonts; `--um-sans` and `--um-mono` fall back to `sans-serif` and `monospace` when unset).
+It also adopts the viewer chrome and piece stylesheets onto `document` (`@cyberskill/umlimator/theme.css` is optional, for the default `--um-*` colours and fonts; `--um-sans` and `--um-mono` fall back to `sans-serif` and `monospace` when unset).
 
 ```js
-import { mountPage } from 'umlimator';
-import 'umlimator/theme.css';
+import { mountPage } from '@cyberskill/umlimator';
+import '@cyberskill/umlimator/theme.css';
 
 const map = mountPage(document.body, model);
 ```
@@ -455,10 +455,11 @@ the same model gives the same geometry, and Node and a browser give the same res
 | `stableFrom` | none | The model before an edit, as `render()`'s [`stableFrom`](#renderoptions): the cards the edit left alone keep their cells, unless the stable layout draws worse than a fresh one. |
 | `grid` | none | Coordinate grid snapping step in px (e.g. `4`). |
 | `engine`, `layoutEngine` | `'fast-ortho'` | Layout engine id (`LayoutEngineId`). |
-| `lodThreshold`, `lodEngineThreshold` | `400` | Node count threshold for automatic `layered-lod` / `LodRenderer` handoff. |
+| `lodThreshold` | `400` | Card count from which the geometry carries `lodHint`. |
+| `lodEngineThreshold` | `1200` | Card count from which a map view with no engine named is laid out with `layered-lod`: each top-level box is a block of its own, laid out by layer, and the blocks are packed in rows, so a box holds only its own cards. |
 
 ```js
-import { layout } from 'umlimator';
+import { layout } from '@cyberskill/umlimator';
 const g = layout(model, 'system');
 for (const n of g.nodes) console.log(n.id, n.x, n.y, n.w, n.h);
 console.log(g.bounds);   // { x, y, w, h }
@@ -470,7 +471,7 @@ console.log(g.bounds);   // { x, y, w, h }
 function layoutAsync(model: MapModel, viewId: string, options?: LayoutOptions): Promise<Geometry & { unfolded?: string[]; lodHint?: { mode: 'lod'; totalNodes: number } }>;
 ```
 
-Runs layout asynchronously (using `'worker'` or `'elk-wasm'` when selected, and auto-loading modular chunks/packs in `umlimator/core`).
+Runs layout asynchronously (using `'worker'` or `'elk-wasm'` when selected, and auto-loading modular chunks/packs in `@cyberskill/umlimator/core`).
 
 ## Layout engines {#layout-engines}
 
@@ -509,7 +510,7 @@ class LodRenderer {
 }
 ```
 
-Hybrid 3-tier LOD renderer (`Far` WebGL2/Canvas2D instanced quads, `Mid` Canvas2D culled cards/edges, `Near` viewport-culled SVG) supporting `5,000+` nodes cleanly.
+Level-of-detail renderer in three tiers: `far` (every card as a filled box, every line and box outline), `mid` (the cards in view with their names, and the boxes' titles) and `near` (the cards, lines and boxes in view as SVG, which take focus and clicks as the rest of the map does). With `renderer: 'auto'` the far and mid tiers draw on a Canvas 2D context; `renderer: 'webgl'` draws the far tier with WebGL2 instead. Measured in headless Chrome on a shared laptop: a 5,000-card view with 8,750 lines and 60 boxes draws in about 0.5 s with the default renderer and pans and zooms at 60 fps; below 1,200 cards the whole view is SVG, about 1 s for 400 cards and 5.5 s for 1,000, most of it the full layout.
 
 ## Geometry
 
@@ -538,7 +539,7 @@ browser's. The options are those of [`layout()`](#layout), and `throughBoxes: tr
 box holding neither of its ends, on the class, component, deployment, cloud, requirement and C4 views (not in the default list).
 
 ```js
-import { check } from 'umlimator';
+import { check } from '@cyberskill/umlimator';
 for (const issue of check(model, 'system')) console.warn(issue.message, issue.targets);
 ```
 

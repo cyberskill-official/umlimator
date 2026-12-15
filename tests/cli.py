@@ -42,10 +42,11 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
-    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4})
+    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
+    "same bytes": 4, "model warnings": 10, "mermaid export": 2})
 
 
 def ok(name, cond, info=""):
@@ -250,9 +251,19 @@ with tempfile.TemporaryDirectory() as tmp:
         page2 = (t / "diff-stable.html").read_text(encoding="utf-8") if (t / "diff-stable.html").is_file() else ""
         base = re.search(r'<script id="umlimator-base" type="application/json">(.*?)</script>', page2, re.S)
         base0 = re.search(r'<script id="umlimator-base" type="application/json">(.*?)</script>', page, re.S)
-        ok("diff · stable by default: the page holds the model before for the layout to keep its cards' places, and --stable says the same",
-           r2.get("summary") == SAID and base is not None and json.loads(base.group(1)) == fixture
-           and base0 is not None and json.loads(base0.group(1)) == fixture, r2)
+        # the model before as `render` draws it: each view with the cells its layout search baked (the benchmark's m30 edits kept
+        # 83 and 77 percent of the cards' order, where a fresh render kept 83 and 93, with the base laid out without the search
+        # and the page's own search baked over it), and the page after with no search of its own, so it keeps the cards' places
+        cli("render", str(t / "before.json"), "--out", str(t / "before.html"), "--no-check")
+        data = lambda pg: json.loads(m.group(1)) if (m := re.search(r'<script id="visual-data" type="application/json">(.*?)</script>', pg, re.S)) else {}
+        laid = {v["id"]: v.get("layout") for v in data((t / "before.html").read_text(encoding="utf-8")).get("views", [])}
+        drawn_as = {**fixture, "views": [{**v, "layout": laid.get(v["id"])} if not v.get("layout") and laid.get(v["id"]) else v for v in fixture["views"]]}
+        ok("diff · stable by default: the page holds the model before, laid out as `render` bakes it, for the layout to keep its cards' places, and --stable says the same",
+           r2.get("summary") == SAID and base is not None and json.loads(base.group(1)) == drawn_as
+           and base0 is not None and json.loads(base0.group(1)) == drawn_as and drawn_as != fixture, r2)
+        ok("diff · stable: the page's own views carry no layout the search baked, so the cards the edit left alone keep the base's cells",
+           {v["id"] for v in data(page2).get("views", []) if v.get("layout")} == {v["id"] for v in edited(fixture)["views"] if v.get("layout")},
+           [v.get("id") for v in data(page2).get("views", []) if v.get("layout")])
         r4 = cli("diff", str(t / "before.json"), str(t / "after.json"), "--out", str(t / "diff-fresh.html"), "--no-stable") or {}
         page4 = (t / "diff-fresh.html").read_text(encoding="utf-8") if (t / "diff-fresh.html").is_file() else ""
         ok("diff --no-stable · the same summary, and the page holds no model before: each view is drawn fresh",
@@ -3060,6 +3071,28 @@ if part("audit 78"):
        and made2.returncode == 0 and "unfolded" in str(got2.get("checked")) and (got2.get("counts") or {}).get("labelsOverlap") == 0
        and not any("edge labels" in p for p in got2.get("problems") or []),
        (wide.stdout, wide.stderr[-300:], r.stderr[-300:], got.get("counts"), got.get("problems"), r2.stderr[-300:], got2.get("checked"), got2.get("problems")))
+if part("drawn pile"):
+    # audit B3: the canvas drew 400 cards in one pile while the layout the check read was clean, so render and check passed it.
+    # The check reads the page as drawn too: here a page whose cards a script piles up once drawn fails check, and the same
+    # page as written passes; render fails on the same kind
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "m.json").write_text(json.dumps({"title": "t", "nodes": [{"id": x, "label": "Card " + x, "kind": "backend"} for x in "abcd"],
+                                              "edges": [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "d"}], "views": [{"id": "v", "nodeIds": list("abcd")}]}))
+        made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(t / "m.json"), "--out", str(t / "p.html"), "--no-check"], capture_output=True, text=True)
+        html_ = (t / "p.html").read_text(encoding="utf-8")
+        pile = ("<script>setInterval(() => { const find = r => { const s = r.querySelector('svg.map-svg'); if (s) return s; for (const el of r.querySelectorAll('*')) if (el.shadowRoot) { const f = find(el.shadowRoot); if (f) return f; } return null; };"
+                " const svg = find(document); if (svg) svg.querySelectorAll('g.node[data-id]:not([data-piled])').forEach(g => { const b = g.getBBox(); g.setAttribute('transform', `translate(${-b.x},${-b.y})`); g.dataset.piled = 1; }); }, 5);</script>")
+        i = html_.rindex("</body>"); (t / "piled.html").write_text(html_[:i] + pile + html_[i:], encoding="utf-8")
+        good = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "check", str(t / "p.html")], capture_output=True, text=True)
+        bad = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "check", str(t / "piled.html")], capture_output=True, text=True)
+        g1, g2 = (json.loads(r.stdout[r.stdout.find("{"):] or "{}") for r in (good, bad))
+    said = 'view v: 6 pairs of cards are drawn on top of each other, as "Card a" and "Card b"'
+    ok("check · cards drawn on top of each other fail it, as drawnOverlap, whatever the layout says; the same page as drawn passes (audit B3)",
+       made.returncode == 0 and good.returncode == 0 and (g1.get("counts") or {}).get("drawnOverlap") == 0
+       and bad.returncode == 1 and (g2.get("counts") or {}).get("drawnOverlap") == 1 and "drawn on top of each other" in bad.stderr
+       and u.kind_of(said, None, ["v"]) == "drawnOverlap" and u.kind_of('view v: 1 pair of cards is drawn on top of each other, as "A" and "B"', None, ["v"]) == "drawnOverlap",
+       (made.stderr[-300:], good.returncode, g1.get("counts"), bad.returncode, g2.get("counts"), bad.stderr[-300:]))
 if part("bench views"):
     # bench.py times map views only (step 0 of the one-model plan): a version-2 model's typed views are left out with their benchViews,
     # a version-1 model's views are all timed whatever they say, and a benchViews entry naming no view stops the bench
@@ -4667,6 +4700,103 @@ if part("audit 99 fix99-cli-edit"):
            and dec99((next((v for v in vd_fr.get("views", []) if v.get("id") == "v_old"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99
            and dec99((next((v for v in ub_fr.get("views", []) if v.get("id") == "v1"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99,
            (res_root.stderr, res_kept.stderr, res_del.stderr, res_same.stderr, res_fr.stderr))
+
+if part("same bytes"):
+    # render under a clock of the test's (umlimator.datetime replaced): --no-stamp and SOURCE_DATE_EPOCH give the same bytes
+    # whatever the time, and without either the time reaches the page (so the two checks after it test something)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "m.json").write_text((ROOT / "tests" / "fixtures" / "integration.json").read_text(encoding="utf-8"), encoding="utf-8")
+        at = ("import sys, datetime as d; sys.path.insert(0, sys.argv[1]); import umlimator as u; m = int(sys.argv[2])\n"
+              "class F(d.datetime):\n    @classmethod\n    def now(c, tz=None): return d.datetime(2031, 2, 3, 4, m)\n"
+              "u.datetime = type('M', (), {'datetime': F, 'timezone': d.timezone}); sys.argv = ['umlimator.py', *sys.argv[3:]]; u.main()")
+        def page_at(minute, out, *flags, env=None):
+            r = subprocess.run([sys.executable, "-c", at, str(ROOT), str(minute), "render", "m.json", "--out", out, "--no-check", *flags],
+                               cwd=t, capture_output=True, text=True, env={k: v for k, v in {**os.environ, **(env or {})}.items() if v is not None})
+            return (t / out).read_bytes() if r.returncode == 0 else r.stderr[-500:]
+        a, b = page_at(1, "a.html", env={"SOURCE_DATE_EPOCH": None}), page_at(7, "b.html", env={"SOURCE_DATE_EPOCH": None})
+        ok("render · without --no-stamp or SOURCE_DATE_EPOCH the page records the time, to the minute",
+           isinstance(a, bytes) and b'"generated": "2031-02-03T04:01"' in a and isinstance(b, bytes) and b'"generated": "2031-02-03T04:07"' in b, (a[-300:], b[-300:]))
+        c, d = page_at(1, "c.html", "--no-stamp"), page_at(7, "d.html", "--no-stamp")
+        ok("render --no-stamp · two renders minutes apart are the same bytes, with no meta.generated",
+           isinstance(c, bytes) and c == d and b'"generated": "' not in c, (c[-300:], d[-300:]))
+        e, f = page_at(1, "e.html", env={"SOURCE_DATE_EPOCH": "1700000000"}), page_at(7, "f.html", env={"SOURCE_DATE_EPOCH": "1700000000"})
+        ok("render · SOURCE_DATE_EPOCH is the time recorded (UTC), so two renders minutes apart are the same bytes",
+           isinstance(e, bytes) and e == f and b'"generated": "2023-11-14T22:13"' in e, (e[-300:], f[-300:]))
+        g = page_at(1, "g.html", env={"SOURCE_DATE_EPOCH": "soon"})
+        ok("render · a SOURCE_DATE_EPOCH that is no whole number is an error, and no page is written",
+           isinstance(g, str) and "SOURCE_DATE_EPOCH" in g and not (t / "g.html").exists(), g)
+
+if part("model warnings"):
+    # what validate() says of the model (a box's line to itself, which is not drawn; a card's is drawn) reaches render's, check's, stills' and pdf's
+    # report and stderr, with the ids involved; --strict makes it the end of the command, and a clean model passes it
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        loop = {"title": "Loop", "nodes": [{"id": "a", "label": "A", "kind": "lane"}, {"id": "b", "label": "B", "kind": "lane"}],
+                "edges": [{"id": "ab", "from": "a", "to": "b"}, {"id": "aa", "from": "box", "to": "box", "label": "retry"}],
+                "views": [{"id": "main", "title": "Main", "nodeIds": ["a", "b"], "containers": [{"id": "box", "label": "Box", "nodeIds": ["a", "b"]}]}]}
+        (t / "loop.json").write_text(json.dumps(loop), encoding="utf-8")
+        (t / "clean.json").write_text(json.dumps({**loop, "edges": loop["edges"][:1]}), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        said = lambda r: json.loads(r.stdout) if r.stdout.strip().startswith(("{", "[")) else {}
+        w = run("render", "loop.json", "--out", "loop.html", "--no-check")
+        found = said(w).get("validate") or []
+        ok("render · validate()'s warning is in its report with the ids involved, and said on stderr, exit 0 as before",
+           w.returncode == 0 and len(found) == 1 and found[0]["level"] == "warning" and found[0]["path"] == "edges[1]"
+           and found[0]["ids"] == ["aa", "box"] and "itself" in found[0]["message"]
+           and 'render: warning at edges[1] (aa, box): a line from the box "box" to itself: not drawn' in w.stderr, (w.returncode, w.stdout[-500:], w.stderr[-500:]))
+        s = run("render", "loop.json", "--out", "strict.html", "--no-check", "--strict")
+        ok("render --strict · a warning ends it with exit 1, after the page is written and the warning said",
+           s.returncode == 1 and (t / "strict.html").is_file() and "--strict" in s.stderr and "edges[1]" in s.stderr, (s.returncode, s.stderr[-500:]))
+        c = run("render", "clean.json", "--out", "clean.html", "--no-check", "--strict")
+        ok("render --strict · a model validate() finds nothing in passes, with an empty list in its report",
+           c.returncode == 0 and said(c).get("validate") == [] and not c.stderr.strip(), (c.returncode, c.stderr[-500:]))
+        k, ks = run("check", "loop.html"), run("check", "loop.html", "--strict")
+        ok("check · the page's model's warning in its report and on stderr; --strict exits 1 on it",
+           k.returncode == 0 and [f["path"] for f in said(k).get("validate") or []] == ["edges[1]"] and "check: warning at edges[1]" in k.stderr
+           and ks.returncode == 1 and "--strict" in ks.stderr, (k.returncode, k.stderr[-500:], ks.returncode, ks.stderr[-500:]))
+        p = run("pdf", "loop.html", "--out", "loop.pdf")
+        ok("pdf · the page's model's warning in its report and on stderr",
+           p.returncode == 0 and [f["ids"] for f in said(p).get("validate") or []] == [["aa", "box"]] and "pdf: warning at edges[1]" in p.stderr,
+           (p.returncode, p.stderr[-500:]))
+        st = run("stills", "loop.html", "--out", "stills", "--strict")
+        ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
+           st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, box)" in st.stderr
+           and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
+
+if part("mermaid export"):
+    # a map view exported to Mermaid is a flowchart of its cards, lines and boxes (it was one comment, "not written", exit 0);
+    # an export that has nothing to write fails and leaves the file as it was
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        m = {"title": "Shop", "nodes": [{"id": "web", "label": 'Web "shop" <b>#1</b>'}, {"id": "end", "label": "Two\nlines"},
+                                        {"id": "my db", "label": "Store"}, {"id": "off", "label": "Not in the view"}],
+             "edges": [{"id": "e1", "from": "web", "to": "end", "label": "calls"}, {"id": "e2", "from": "end", "to": "my db"},
+                       {"id": "e3", "from": "web", "to": "off", "label": "left out"}],
+             "views": [{"id": "main", "title": "Main", "nodeIds": ["web", "end", "my db"], "nodeOverrides": {"web": {"label": "Web shop"}},
+                        "containers": [{"id": "back", "label": "Back end", "nodeIds": ["end", "my db"]},
+                                       {"id": "data", "label": "Data", "nodeIds": ["my db"], "parent": "back"}]}]}
+        (t / "m.json").write_text(json.dumps(m), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        r = run("export", "m.json", "--out", "m.mmd", "--format", "mermaid")
+        text = (t / "m.mmd").read_text(encoding="utf-8") if (t / "m.mmd").is_file() else ""
+        ok("export --format mermaid · a map view is a flowchart: cards (the view's labels), lines with their labels, boxes nested as subgraphs",
+           r.returncode == 0 and json.loads(r.stdout).get("writer") == "writeMermaidFlowchart" and "flowchart LR" in text and 'web["Web shop"]' in text
+           and 'N_end["Two<br>lines"]' in text and 'my_db["Store"]' in text and 'web -->|"calls"| N_end' in text and "N_end --> my_db" in text
+           and re.search(r'subgraph back \["Back end"\]\s+N_end\s+subgraph data \["Data"\]\s+my_db\s+end\s+end', text)
+           and "off" not in text and "left out" not in text, (r.returncode, r.stderr[-300:], text))
+        (t / "q.json").write_text(json.dumps({**m, "views": [{**m["views"][0], "nodeOverrides": {}}]}), encoding="utf-8")
+        q = run("export", "q.json", "--out", "q.mmd", "--format", "mermaid")
+        qt = (t / "q.mmd").read_text(encoding="utf-8") if (t / "q.mmd").is_file() else ""
+        ok("export --format mermaid · quotes, angle brackets and # in a label are Mermaid's entity codes, never the label's end or markup",
+           q.returncode == 0 and 'web["Web #34;shop#34; #60;b#62;#35;1#60;/b#62;"]' in qt, qt)
+        (t / "c4.mmd").write_text("before", encoding="utf-8")
+        (t / "c4.json").write_text(json.dumps({"schemaVersion": 2, "title": "C4", "nodes": [{"id": "shop", "label": "Shop", "type": "c4.system"}],
+                                               "edges": [], "views": [{"id": "ctx", "title": "Context", "diagram": "c4.context", "nodeIds": ["shop"]}]}), encoding="utf-8")
+        c = run("export", "c4.json", "--out", "c4.mmd", "--format", "mermaid")
+        ok("export --format mermaid · a view no Mermaid writer takes fails with why, and the file is as it was",
+           c.returncode == 1 and "nothing to write" in c.stderr and "c4.context" in c.stderr and (t / "c4.mmd").read_text(encoding="utf-8") == "before",
+           (c.returncode, c.stderr[-300:]))
 
 part.done()
 sys.exit(1 if failed else 0)

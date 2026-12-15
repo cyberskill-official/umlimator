@@ -39,12 +39,11 @@ test('validate() names each error and warning by where it is, and accepts what r
   assert.deepEqual(validate({ nodes: [] }).map(p => p.path), ['views']);
 });
 
-test('validate() warns of a line from a card or a box to itself, which no view draws (F1)', () => {
+test('validate() warns of a line from a box to itself, which no view draws, and not of a card\'s, which a map draws as a loop (F1)', () => {
   const m = { nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'a' }, { from: 'a', to: 'b' }],
     views: [{ id: 'v', nodeIds: ['a', 'b'], edges: [{ from: 'box', to: 'box' }, { from: 'a', to: 'b' }], containers: [{ id: 'box', nodeIds: ['b'] }] }] };
   assert.deepEqual(validate(m).map(p => `${p.level} ${p.path} ${p.message}`), [
-    'warning edges[0] a line from "a" to itself: not drawn',
-    'warning views[0].edges[0] a line from "box" to itself: not drawn',
+    'warning views[0].edges[0] a line from the box "box" to itself: not drawn',
   ]);
   assert.equal(layout(m, 'v').edges.length, 1); // the view's own lines: only a -> b is drawn
 });

@@ -1,0 +1,9 @@
+{
+  "name": "umlimator-bench-likec4",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned install of one benchmarked tool (bench/competitive). Not part of the umlimator package.",
+  "dependencies": {
+    "likec4": "1.61.1"
+  }
+}

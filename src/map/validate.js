@@ -4,6 +4,7 @@ import { XML_BAD } from '../core/text.js';
 import { held } from '../core/warn.js';
 import { SHAPE_NAMES, shapeOf } from '../draw/shapes.js';
 import { CARD_MAX, mainFlow } from '../layout/layered.js';
+import { moreProblems, withCodes } from './codes.js';
 import { boxHolds, mapContext } from './context.js';
 import { ALIAS, KIND, MAPK, hasKey, kindOf } from './kinds.js';
 
@@ -236,11 +237,17 @@ function arrangeProblems(m, views, warn) {
 
 /** A model's own problems, before anything is drawn: errors draw as holes or not at all (ids that are missing,
  *  repeated or name nothing, boxes inside themselves); warnings draw other than they say (an unknown kind or weight,
- *  a side that is not one, a view opened before the host has loaded it, a line to itself, which is not drawn). Each says where: `views[2].nodeIds[4]`. */
+ *  a side that is not one, a view opened before the host has loaded it, a line from a box to itself, which is not drawn). Each says where: `views[2].nodeIds[4]`,
+ *  with a stable code, the ids it involves and a fix (src/map/codes.js); options.strict says the codes marked strict as errors. */
 export function validate(model, options = {}) {
+  const strict = !!(options && typeof options === 'object' && options.strict === true);
+  const read = {}, out = problemsOf(model, options, read); // read.m: the model as the checks read it, for the problems' ids
+  return withCodes(out, read.m, strict);
+}
+function problemsOf(model, options = {}, got = {}) {
   const out = [], err = (path, message) => out.push({ level: 'error', path, message }), warn = (path, message) => out.push({ level: 'warning', path, message });
   // an object with a toString key is no text (String() throws on it): said, and the rest checked without it (audit 19)
-  const read = unreadable(model), left = new Set(read.paths); model = read.model; read.paths.forEach(at => err(at, read.thrown.has(at) ? 'a value that throws when it is read (a getter, a Proxy): left out'
+  const read = unreadable(model), left = new Set(read.paths); model = got.m = read.model; read.paths.forEach(at => err(at, read.thrown.has(at) ? 'a value that throws when it is read (a getter, a Proxy): left out'
     : read.mute.has(at) ? 'a value no text is read from (a Symbol, or a toString, valueOf, toJSON or Symbol.toPrimitive that throws): left out' : 'an object with a "toString" key, which no text is read from: left out'));
   try {
   const arr = x => (Array.isArray(x) ? x : []), m = model && typeof model === 'object' ? model : {}, VIEWS = arr(m.views).map((v, i) => [v, i]).filter(([v]) => v && typeof v === 'object'), views = VIEWS.map(([v]) => v);
@@ -311,7 +318,7 @@ export function validate(model, options = {}) {
   const line = (e, at, ends) => {
     if (!e || typeof e !== 'object') return err(at, 'a line is an object with from and to');
     ['from', 'to'].forEach(k => { if (!ends.has(e[k])) err(`${at}.${k}`, `"${e[k]}" is neither a card nor a box`); });
-    if (e.from != null && e.from === e.to) warn(at, `a line from "${e.from}" to itself: not drawn`); // a self-loop (risks.md F1); typed views will draw one
+    if (e.from != null && e.from === e.to && anyBox.has(e.from) && !ids.has(e.from)) warn(at, `a line from the box "${e.from}" to itself: not drawn`); // a card's loop is drawn (risks.md F1), a box's is not
     if (e.kind != null && !WIRE_KINDS.includes(e.kind)) warn(at + '.kind', `unknown line kind "${e.kind}": drawn as calls`);
     const l = labelProblem(e, at); if (l) out.push(l);
     if (e.weight != null && ![1, 2, 3].includes(e.weight)) warn(at + '.weight', `weight ${jsonText(e.weight)} is not 1, 2 or 3: drawn as 1`);
@@ -590,6 +597,7 @@ export function validate(model, options = {}) {
     if (v.grid != null && !(typeof v.grid === 'number' && Number.isInteger(v.grid) && v.grid >= 1))
       warn(`views[${i}].grid`, `grid ${jsonText(v.grid)} is not a positive integer: ${normalizeGrid(v.grid) ? `normalized to ${normalizeGrid(v.grid)}` : 'ignored'}`);
   });
+  moreProblems(m, warn, !!(options && typeof options === 'object' && options.strict === true)); // a field no release reads, a diagram with no schemaVersion 2, a card no view draws (codes.js)
   // Complexity Budget Guard: checks view against model.budget / view.budget / options.budget when enabled
   {
     const isPlainObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -707,13 +715,12 @@ export function rules(model) {
   }));
   views.forEach(v => {
     const live = liveIn(ctx, v), { box, end } = endsIn(ctx, { ...v, containers: handBoxes(v).filter(live.box) }), order = Object.values(box).map(c => c.id); // what the model after has (audit 57)
-    // a target names the drawn line, which may stand for several edges: grouped as prepEdges groups them (parallel edges, and
-    // A→B with B→A, unless keepPairs), in its order, so select() finds it
+    // a target names the drawn line, which may stand for two edges: grouped as prepEdges groups them (A→B with one B→A,
+    // unless keepPairs), in its order, so select() finds it
     // ponytail: a copy of prepEdges' grouping; share one helper if that grouping changes
-    const lines = viewEdges(v).filter(e => e.from !== e.to && live.line(e)), par = new Map(), drawn = new Map(), ends = new Map();
-    lines.forEach(e => { const k = e.from + '>' + e.to + (v.keepPairs ? '#' + e.id : ''); par.has(k) ? par.get(k).push(e) : par.set(k, [e]); });
-    par.forEach(es => { const back = !v.keepPairs && ends.get(es[0].to + '>' + es[0].from);
-      if (back) back.push(...es); else ends.set(es[0].from + '>' + es[0].to, es); es.forEach(e => drawn.set(e, back || es)); });
+    const lines = viewEdges(v).filter(e => e.from !== e.to && live.line(e)), drawn = new Map(), ends = new Map();
+    lines.forEach(e => { const back = !v.keepPairs && ends.get(e.to + '>' + e.from);
+      if (back) { back.push(e); ends.delete(e.to + '>' + e.from); drawn.set(e, back); } else { const es = [e]; ends.set(e.from + '>' + e.to, es); drawn.set(e, es); } });
     const line = e => ({ type: 'edge', ids: [...new Set(drawn.get(e).map(x => x._id))], view: v.id });
     let rings = null; // the cycles of boxes, worked out for the first noCycles rule: [boxes, the lines between them]
     const cycles = () => {

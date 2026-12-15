@@ -11,6 +11,7 @@ import { MAX_EXPANSIONS } from '../src/layout/layered.js';
 import { mapContext } from '../src/map/context.js';
 import { apply } from '../src/core/apply.js';
 import { overlapIssues } from '../src/layout/audit.js';
+import { cpuMs } from './clock.mjs';
 
 function makeLayeredModel(n, e, schemaVersion = 1) {
   const nodes = Array.from({ length: n }, (_, i) => ({
@@ -123,17 +124,17 @@ test('schemaVersion 1, 2, and 3 models work seamlessly in mapContext and layout'
 
 test('LOD engines scale to 5,000+ nodes and set lodHint at threshold (timed)', () => {
   const big = makeLayeredModel(5000, 7500);
-  const t0 = performance.now();
+  const t0 = cpuMs();
   const gLod = layout(big, 'overview', { layoutEngine: 'layered-lod' });
-  const dtLod = performance.now() - t0;
+  const dtLod = cpuMs() - t0;
   assert.equal(gLod.nodes.length, 5000);
   assert.equal(gLod.edges.length, 7500);
   assert.deepEqual(gLod.lodHint, { mode: 'lod', totalNodes: 5000 });
   assert.ok(dtLod < 250, `layered-lod 5000n took ${dtLod.toFixed(1)}ms (>= 250ms)`);
 
-  const t1 = performance.now();
+  const t1 = cpuMs();
   const gForce = layout(big, 'overview', { layoutEngine: 'force-webgl' });
-  const dtForce = performance.now() - t1;
+  const dtForce = cpuMs() - t1;
   assert.equal(gForce.nodes.length, 5000);
   assert.deepEqual(gForce.lodHint, { mode: 'lod', totalNodes: 5000 });
   assert.ok(dtForce < 500, `force-webgl 5000n took ${dtForce.toFixed(1)}ms (>= 500ms)`);
@@ -145,9 +146,9 @@ test('synchronous fast-ortho meets W2, W4, W4b budgets (timed)', () => {
     for (let w = 0; w < 2; w++) layout(m, 'overview'); // warm JIT
     let best = Infinity;
     for (let i = 0; i < 5; i++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       const g = layout(m, 'overview');
-      const dt = performance.now() - t0;
+      const dt = cpuMs() - t0;
       if (dt < best) best = dt;
       assert.equal(g.nodes.length, n);
     }
@@ -173,9 +174,9 @@ test('W8 stableFrom incremental layout completes under 40ms and preserves cards 
   let best = Infinity;
   let g1 = null;
   for (let i = 0; i < 5; i++) {
-    const t0 = performance.now();
+    const t0 = cpuMs();
     g1 = layout(after, 'overview', { stableFrom: base });
-    const dt = performance.now() - t0;
+    const dt = cpuMs() - t0;
     if (dt < best) best = dt;
   }
   const limit = process.env.CI ? 80 : 40;

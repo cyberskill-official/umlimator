@@ -22,6 +22,7 @@ import { describe } from '../src/map/insight.js';
 import { tablesOf } from '../src/page/print.js';
 import { sqDescribe } from '../src/uml/sequence.js';
 import { TM_TYPE, TM_RULER, tmRowId, tmProblems, tmParse, tmPrint, tmAdd, tmConnect, tmMoveTo, tmRename, tmRemove, tmKeyHook } from '../src/uml/timing.js';
+import { cpuMs } from './clock.mjs';
 
 // an inline copy of docs/diagrams/examples/14-timing.json (6.6 moves and revises the file; these tests keep this copy)
 const EX = () => ({ schemaVersion: 2, title: 'Bookshop: one charge', root: 'charge',
@@ -752,7 +753,7 @@ test('audit 45: a state, the unit or a change\'s state that is not text is said 
 test('audit 50: F2 on a change or a message parses in linear time, a run of spaces too, and a text over 4096 characters is refused (timed)', () => {
   const sp = ' '.repeat(64000);
   for (const s of ['paid' + sp + 'x', 'paid' + sp + '@ 1' + sp + 'x', 'paid @ 1' + sp + '-> 2' + sp + 'x']) {
-    const t = performance.now(), r = tmParse(s); assert.ok(performance.now() - t < 250, `${s.length} characters in ${performance.now() - t} ms`); assert.deepEqual(r.times, []); }
+    const t = cpuMs(), r = tmParse(s); assert.ok(cpuMs() - t < 250, `${s.length} characters in ${cpuMs() - t} ms`); assert.deepEqual(r.times, []); }
   assert.deepEqual(tmParse('paid' + ' '.repeat(5) + '@' + ' '.repeat(5) + '1' + ' '.repeat(5) + '->' + ' '.repeat(5) + '2'), { text: 'paid', times: [1, 2] });
   const m = EX();
   assert.deepEqual(tmRename(m, V(m), 'm-charge', 'charge' + ' '.repeat(5000) + '(total)'), { error: 'a message\'s text is over 4096 characters' });
@@ -762,7 +763,7 @@ test('audit 50: F2 on a change or a message parses in linear time, a run of spac
 });
 
 test('audit 53: F2 and the palette\'s add on a lifeline find its lone colon in linear time, a run of spaces too (timed)', () => {
-  const sp = ' '.repeat(64000), m = EX(), timed = (f, s) => { const t = performance.now(), r = f(s); assert.ok(performance.now() - t < 250, `${s.length} characters in ${performance.now() - t} ms`); return r; };
+  const sp = ' '.repeat(64000), m = EX(), timed = (f, s) => { const t = cpuMs(), r = f(s); assert.ok(cpuMs() - t < 250, `${s.length} characters in ${cpuMs() - t} ms`); return r; };
   timed(s => tmRename(m, V(m), 'worker', s), 'worker' + sp + 'x');
   timed(s => tmAdd(m, V(m), ENTRY('uml.Lifeline'), s, null), 'bank' + sp + 'x');
   assert.deepEqual(timed(s => tmRename(m, V(m), 'worker', s), 'worker' + sp + ':' + sp + 'Shop::Worker' + sp + ': x'),
@@ -808,8 +809,8 @@ test('tablesOf() scales near-linearly on uml.timing with lifelines, changes, mes
   const q = prep(500), f = prep(2000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[0].rows.length, 2000);
@@ -844,8 +845,8 @@ test('uml.timing layout(), describe(), and validate() scale near-linearly withou
     fn(qArg); fn(fArg);
     let tq = Infinity, tf = Infinity, out;
     for (let i = 0; i < 4; i++) {
-      let t = performance.now(); fn(qArg); tq = Math.min(tq, performance.now() - t);
-      t = performance.now(); out = fn(fArg); tf = Math.min(tf, performance.now() - t);
+      let t = cpuMs(); fn(qArg); tq = Math.min(tq, cpuMs() - t);
+      t = cpuMs(); out = fn(fArg); tf = Math.min(tf, cpuMs() - t);
     }
     return { tq, tf, ratio: tf / Math.max(tq, 1), out };
   };
@@ -1332,7 +1333,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.timing view
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };

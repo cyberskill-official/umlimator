@@ -7,6 +7,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>umlimator: playground</title>
+<meta name="description" content="Edit an umlimator model as JSON and see the diagram, its validation problems and its layout check as you type; share it by link.">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="../lib/umlimator-theme.css">
 <style>
   body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh;
@@ -33,9 +35,15 @@
     .side { border-right: 0; border-bottom: 1px solid var(--um-border); }
   }
   header h1 { margin: 0; font-size: inherit; } /* the page's heading, drawn as the bold title it was */
+  header nav { display: flex; gap: 12px; } header nav a { color: var(--um-accent); }
 </style>
 <header>
   <h1>Playground</h1>
+  <nav aria-label="Documentation">
+    <a href="https://umlimator.cyberskill.world/start/first-diagram.html">Docs</a>
+    <a href="https://umlimator.cyberskill.world/maps/model.html">Model fields</a>
+    <a href="https://umlimator.cyberskill.world/types/">Diagram types</a>
+  </nav>
   <label>Example <select id="example">
     <option value="umlimator-atlas.json">Umlimator</option>
     <option value="shapes.json">Card shapes</option>
@@ -44,7 +52,7 @@
   <label>View <select id="view"></select></label>
   <span class="grow"></span>
   <span id="note" aria-live="polite"></span>
-  <button id="share" title="Put the model in the link and copy it">Share</button>
+  <button id="share" title="Put the model, the view and the theme in the link and copy it">Share</button>
   <label>Theme <select id="theme"><option value="">system</option><option value="light">light</option><option value="dark">dark</option></select></label>
   <button id="svg" title="The view as an SVG file">SVG</button>
   <button id="png" title="The view as a PNG file">PNG</button>
@@ -148,14 +156,36 @@ async function unpack(data) {
   const bytes = Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
+// Share: an example left as it was is named by its file (#ex=, a short link); else the model rides in #m=, its JSON
+// minified when it parses (smaller; the same format, so links made before this still open), with the view and theme
 $('share').onclick = async () => {
-  history.replaceState(null, '', '#m=' + await pack($('src').value));
-  try { await navigator.clipboard.writeText(location.href); $('note').textContent = 'Link copied'; } catch { $('note').textContent = 'The link is in the address bar'; }
-  setTimeout(() => { $('note').textContent = ''; }, 2500);
+  const text = $('src').value;
+  let data;
+  if (loaded && loaded.text === text) data = 'ex=' + encodeURIComponent(loaded.file);
+  else { let min = text; try { min = JSON.stringify(JSON.parse(text)); } catch {} data = 'm=' + await pack(min); }
+  const extra = [map?.view && `view=${encodeURIComponent(map.view)}`, $('theme').value && `theme=${$('theme').value}`].filter(Boolean);
+  history.replaceState(null, '', '#' + [data, ...extra].join('&'));
+  try { await navigator.clipboard.writeText(location.href); say('Link copied', 2500); } catch { say('The link is in the address bar', 2500); }
 };
 
-async function load(file) { $('src').value = await (await fetch(file)).text(); history.replaceState(null, '', location.pathname); await run(); }
-$('example').onchange = e => load(e.target.value);
+// the draft is kept in this browser (localStorage) as it is typed, so a reload does not lose it; choosing an example
+// replaces it. `loaded` is the example file the text came from while it is unchanged: Share then names the file
+const DRAFT = 'umlimator-playground-draft';
+const keep = text => { try { localStorage.setItem(DRAFT, text); } catch {} };
+const kept = () => { try { return localStorage.getItem(DRAFT); } catch { return null; } };
+let loaded = null;
+const say = (text, ms = 4000) => { $('note').textContent = text; if (ms) setTimeout(() => { if ($('note').textContent === text) $('note').textContent = ''; }, ms); };
+async function load(file) {
+  const res = await fetch(file);
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  $('src').value = await res.text(); loaded = { file, text: $('src').value };
+  history.replaceState(null, '', location.pathname); await run();
+}
+// a link's #ex= names a model file on this site (an example, a type's model): same origin and .json only
+const siteFile = path => { const u = new URL(path, location.href); return u.origin === location.origin && u.pathname.endsWith('.json') ? u.pathname : null; };
+$('example').onchange = e => { try { localStorage.removeItem(DRAFT); } catch {} load(e.target.value); };   // a chosen example replaces the draft
+// an edit makes a shared link in the address bar stale: it is taken out, and the draft is kept
+$('src').addEventListener('input', () => { loaded = null; if (location.hash) history.replaceState(null, '', location.pathname); keep($('src').value); });
 $('view').onchange = e => map?.setView(e.target.value);
 $('src').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 350); });
 const save = (blob, name) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
@@ -163,6 +193,20 @@ $('svg').onclick = () => map && save(new Blob([map.toSVG({ scale: 2 })], { type:
 $('png').onclick = async () => { const png = await map?.toPNG(); if (png) save(png, `${map.view}.png`); };
 $('theme').onchange = e => { if (e.target.value) document.documentElement.dataset.theme = e.target.value; else delete document.documentElement.dataset.theme; };
 
-if (location.hash.startsWith('#m=')) { try { $('src').value = await unpack(location.hash.slice(3)); await run(); } catch { await load($('example').value); } }
-else await load($('example').value);
+// what opens: a link's model (#m=, or a file: #ex=) with its view and theme, else the draft kept from last time, else
+// the first example. A link that cannot be read says so, and the example opens
+const hash = new URLSearchParams(location.hash.slice(1));
+const theme = hash.get('theme'), view = hash.get('view');
+if (theme === 'light' || theme === 'dark') { $('theme').value = theme; $('theme').onchange({ target: $('theme') }); }
+try {
+  if (hash.has('m')) { $('src').value = await unpack(hash.get('m')); if (!$('src').value.includes('\n')) try { $('src').value = JSON.stringify(JSON.parse($('src').value), null, 2); } catch {} await run(); }   // a minified link's model is laid out to read
+  else if (hash.has('ex') && siteFile(hash.get('ex'))) { const h = location.hash; await load(siteFile(hash.get('ex'))); history.replaceState(null, '', h); }
+  else if (location.hash) throw new Error('not a playground link');
+  else if (kept()) { $('src').value = kept(); await run(); say('Your draft from last time is back; pick an example to start again', 6000); }
+  else await load($('example').value);
+} catch {
+  say('This link\'s model could not be read: the first example is shown instead', 8000);
+  await load($('example').value);
+}
+if (view && map && model?.views?.some(v => v.id === view)) { await map.setView(view); views(); }
 </script>

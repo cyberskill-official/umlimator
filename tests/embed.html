@@ -180,6 +180,11 @@ try {
   enter('db'); enter('db');
   check('Enter on a selected card with no inner view sends select again, as a click does', JSON.stringify(sels3) === '["db","db"]', sels3);
   offSel();
+  { // Space presses a card and a line's key as Enter does: each has role button (WCAG 2.1.1, audit B10)
+    h3.select(null); const space = el => { el.focus(); el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true })); };
+    space(card('svc')); const onCard = h3.selection && h3.selection.type === 'node' && h3.selection.id === 'svc';
+    const lk = sr3.querySelector('.line-key'); h3.select(null); space(lk); const onLine = h3.selection && h3.selection.type === 'edge';
+    check('Space on a focused card selects it, and on a line\'s key selects the line, as Enter does (audit B10)', onCard && onLine, [onCard, onLine, h3.selection]); h3.select(null); }
   // focus back into the map: a dialog that gives focus back calls host.focus() or handle.focus(); container.focus() stays outside
   const host3 = el3.querySelector('.umlimator'), stage3 = sr3.querySelector('.stage'), outside = document.body.appendChild(document.createElement('button'));
   const focused = () => sr3.activeElement && (sr3.activeElement.dataset.id || sr3.activeElement.className);
@@ -819,6 +824,29 @@ try {
       }
     }
     check('audit 98 [3]: render().toSVG() keeps ZWJ emoji and keycap clusters intact in measure: true and measure: false', bad.length === 0, { bad, res });
+  }
+  { // every element of a typed view is a Tab stop, as a map's cards are: its own key (role button) where the type gives no reading order,
+    // with no control inside another (axe nested-interactive); Enter and Space on a key select its element (audit B10)
+    const all = await import('../lib/umlimator-all.js'), bad = [], el = document.createElement('div'); el.style.cssText = 'width:900px;height:600px'; document.body.appendChild(el);
+    let views = 0, keys = 0;
+    for (const f of ['c4', 'bpmn', 'er', 'mindmap', 'cloud', 'flowchart', 'class', 'state', 'deployment', 'component']) {
+      const M = await (await fetch(`./${f}-minimal.json`)).json();
+      for (const v of M.views || []) {
+        if (!v.diagram || v.diagram === 'map') continue;
+        el.innerHTML = ''; const h = all.render(el, M, { view: v.id, flow: false }), sr = el.querySelector('.umlimator').shadowRoot, svg = sr.querySelector('svg.map-svg');
+        views++;
+        const stops = new Set([...svg.querySelectorAll('[tabindex="0"]')]);
+        for (const n of svg.querySelectorAll('.node[data-id]')) { const k = n.getAttribute('tabindex') === '0' ? n : [...svg.querySelectorAll('.node-key')].find(x => x.dataset.node === n.dataset.id);
+          if (!k || !stops.has(k)) bad.push(`${f}/${v.id}: ${n.dataset.id} no Tab stop`); }
+        for (const x of stops) if ([...stops].some(y => y !== x && x.contains(y))) bad.push(`${f}/${v.id}: a control inside another`);
+        const nk = svg.querySelector('.node-key');
+        if (nk) { keys++; for (const key of ['Enter', ' ']) { h.select(null); nk.focus(); nk.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
+          if (!(h.selection && h.selection.id === nk.dataset.node)) bad.push(`${f}/${v.id}: ${JSON.stringify(key)} on ${nk.dataset.node}'s key selects ${JSON.stringify(h.selection)}`); } }
+        h.destroy();
+      }
+    }
+    el.remove();
+    check(`every element of a typed view is a Tab stop, none inside another, and Enter and Space select it (${views} views, audit B10)`, views > 8 && keys === views && !bad.length, bad.slice(0, 8));
   }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);

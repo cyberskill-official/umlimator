@@ -1189,6 +1189,7 @@ def mermaid(text, name):
         return m
     for no, what in said:
         m.say(no, what)
+    d = re.match(r"^\s*(TB|TD|BT|RL|LR)?", lines[0][1][head.end():])[1]  # a map is drawn left to right: a view keeps "down" for export
     rest = re.sub(r"^\s*(TB|TD|BT|RL|LR)?\s*;?", "", lines[0][1][head.end():])
     body = ([(lines[0][0], rest)] if rest.strip() else []) + lines[1:]
     if head.group(1).startswith("C4"):
@@ -1197,7 +1198,7 @@ def mermaid(text, name):
                 m.say(no, f"{q[0]}: accessibility text is not imported")
         c4([(no, s) for no, s in body if not re.match(r"acc(Title|Descr)\b", s)], m)
     else:
-        flowchart(body, m)
+        flowchart(body, m, "down" if d in ("TB", "TD", "BT") else None)
     return m
 
 
@@ -1211,6 +1212,13 @@ LINK = re.compile(r"""\s*(?:(?P<plain>[<ox]?(?:-{2,}[->ox]|={2,}[=>ox]|-?\.+-[>o
 # quote with no partner is one character, so each " reads one way and a link with no close fails in linear time
 WS, BREAK = re.compile(r"\s*"), re.compile(r'[\s"&|]')  # an edge id ends at a break (statement())
 FLOW_QUIET = re.compile(r"(classDef|class|style|linkStyle|click|direction|accTitle|accDescr)\b")
+# a bracket form (opener and closer) as Mermaid names its shape; a plain [ ] is a rect. The map card shape drawn for it, where
+# the map has one (a database's cylinder comes from its kind); any other is drawn as a card. The name is kept in
+# props.mermaidShape, so writeMermaidFlowchart (src/readers/mermaid-flowchart.js) writes the shape back
+SHAPE_NAMES = {"((()))": "double-circle", "([])": "stadium", "[[]]": "subroutine", "[()]": "cylinder", "(())": "circle", "{{}}": "hexagon",
+               "[//]": "lean-right", "[/\\]": "trapezoid", "[\\\\]": "lean-left", "[\\/]": "inv-trapezoid", "[]": None, "(--)": "ellipse",
+               "()": "rounded", "{}": "diamond", ">]": "asymmetric"}
+MAP_SHAPES = {"hexagon": "hexagon", "cylinder": None}
 
 
 ENTITY = {"quot": '"', "lt": "<", "gt": ">", "amp": "&"}
@@ -1261,7 +1269,7 @@ def fnode(s, i, find=None, bad=None):
             # of the closers this opener takes ([/ takes /] and \]), the nearest: [/a\] --> B[\b/] is two trapezoids
             k, c = min(((k, c) for p, c in SHAPES if p == o and (k := find(c, j)) > 0), default=(-1, ""))
             if j and k > 0:  # j is 0 when a quote opens and never closes: find no ] behind it
-                i, label, shape, md = k + len(c), text(s[i + len(o):k], bad), o, markdown(s[i + len(o):k])
+                i, label, shape, md = k + len(c), text(s[i + len(o):k], bad), o + c, markdown(s[i + len(o):k])
                 break
     else:
         label = shape = md = None
@@ -1312,7 +1320,7 @@ def statement(s, bad=None):
         i = lk.end()
 
 
-def flowchart(lines, m):
+def flowchart(lines, m, direction=None):
     nodes, subs, boxes, claimed, links, nsub, over = {}, [], {}, {}, [], 0, False
     lines = list(lines)
     for k, (no, line) in enumerate(lines):  # a quoted label over several lines (Mermaid's lexer allows it) is one line
@@ -1387,10 +1395,14 @@ def flowchart(lines, m):
     for nid, n in nodes.items():
         if nid not in sgs:  # a subgraph's id in a link is its box
             m.ids.add(nid)
-            m.card(nid, n["label"], "database" if n["shape"] == "[(" else guess([n["label"], nid]))
+            name = SHAPE_NAMES.get(n["shape"])
+            more = {"props": {"mermaidShape": name}} if name else {}
+            if name in MAP_SHAPES:
+                more["shape"] = MAP_SHAPES[name]
+            m.card(nid, n["label"], "database" if name == "cylinder" else guess([n["label"], nid]), **{k: v for k, v in more.items() if v})
     for b in boxes.values():
         b["nodeIds"] = [n for n in b["nodeIds"] if n not in sgs]
-    ids = m.view("flowchart", list(m.nodes), list(boxes.values()))
+    ids = m.view("flowchart", list(m.nodes), list(boxes.values()), **({"direction": direction} if direction else {}))
     for a, b, (lk, eid), no in links:
         arrow = lk["plain"] or lk["open"] + lk["close"]
         if arrow.startswith("~"):  # an invisible link only spaces Mermaid's layout

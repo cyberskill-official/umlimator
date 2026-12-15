@@ -15,6 +15,7 @@ import { layout, check } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { validate } from '../src/map/validate.js';
 import { SHAPE } from '../src/draw/shapes.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const MINIMAL = read('./package-minimal.json'), STRESS = read('./package-stress.json');
@@ -108,8 +109,8 @@ test('the stress fixture lays out clean, right and down; its crossings are the o
 test('performance (risks.md P1): the stress fixture lays out in under 1 s, and an edit that moves nothing is laid out and drawn (SVG markup) in under 100 ms (timed)', () => {
   const runs = [], id = STRESS.nodes.find(n => n.label === 'Book').id;
   for (let i = 0; i < 3; i++) { // the first run is cold (the JIT warms up on it); a page lays out warm after its first draw
-    const memos = {}, t0 = performance.now(); mapContext(STRESS, { memos }).buildGeo('all'); const full = performance.now() - t0;
-    const t1 = performance.now(), out = mapContext(apply(STRESS, [{ op: 'set', id, path: 'label', value: 'Tome' }]), { memos }).buildView('all').markup; const paint = performance.now() - t1;
+    const memos = {}, t0 = cpuMs(); mapContext(STRESS, { memos }).buildGeo('all'); const full = cpuMs() - t0;
+    const t1 = cpuMs(), out = mapContext(apply(STRESS, [{ op: 'set', id, path: 'label', value: 'Tome' }]), { memos }).buildView('all').markup; const paint = cpuMs() - t1;
     assert.ok(out.includes('>Tome<'), 'the markup holds the edit');
     assert.equal(memos.all.runs, 1, 'a rename to a name of the same width laid out nothing again');
     runs.push({ full, paint });

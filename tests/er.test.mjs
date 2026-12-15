@@ -8,7 +8,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { readMermaidEr } from '../src/readers/mermaid-er.js';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
@@ -23,6 +22,7 @@ import { tablesOf } from '../src/page/print.js';
 import { ENDS } from '../src/typed/draw.js';
 import { ER_RULES, ER_TYPE, erEnd, erMember, erProblems, parseColumn, printColumn } from '../src/er/er.js';
 import { targets } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 const T = diagramOf({ diagram: 'er' });
 const EX = JSON.parse(readFileSync(targets().find(([f]) => f === '20-entity-relationship.json')[1]));
@@ -587,7 +587,7 @@ test('audit 84 #13: erRef dot-ambiguity, validate(), and describe() scale sub-qu
     nodes.unshift(ent('t', 'T', tCols));
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'er', title: 'V', nodeIds, edges: edges.map(e => e.id) }] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   describe(mkDescribeFk(40), 'v');
   validate(mkValidateFks(40));
   for (const [name, mk, q, run] of [
@@ -1165,7 +1165,7 @@ test('audit 96 [13]: erProblems() skips pk-exists on untyped cards removed from 
 
   const v1Er0 = { schemaVersion: 1, nodes: [{ id: 'c1', label: 'MapCard' }], edges: [], views: [{ id: 'vm', title: 'Map', nodeIds: ['c1'] }, { id: 'ver', title: 'ER', diagram: 'er', notation: 'bogus', nodeIds: ['c1'] }] };
   const v2Er1 = { schemaVersion: 2, nodes: [{ id: 'c1', label: 'MapCard' }], edges: [], views: [{ id: 'vm', title: 'Map', nodeIds: ['c1'] }] };
-  assert.deepEqual(validate(v1Er0), []);
+  assert.deepEqual(validate(v1Er0).map(p => [p.level, p.code]), [['warning', 'diagram-needs-schema-version']]); // its er view is drawn as a map, and said
   assert.deepEqual(validate(v2Er1), []);
   assert.deepEqual(validate(diff(v1Er0, v2Er1).model), []);
 

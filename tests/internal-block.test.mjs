@@ -20,6 +20,7 @@ import { describe } from '../src/map/insight.js';
 import { tablesOf } from '../src/page/print.js';
 import { SYS_AS_UML } from '../src/sysml/sysml.js';
 import { SYS_IB_GEO, SYS_IB_SPOT } from '../src/sysml/internal.js';
+import { cpuMs } from './clock.mjs';
 
 const M18 = JSON.parse(readFileSync(new URL('sysml-targets.json', import.meta.url)))['18-internal-block'];
 const T = diagramOf({ diagram: 'sysml.internal-block' }), VID = 'inside-ebike';
@@ -674,8 +675,8 @@ test('audit 83 [18]: IBD describe(), layout(), validate(), and tablesOf() scale 
     const tq = [], tf = [];
     let outF;
     for (let i = 0; i < runs; i++) {
-      let t = performance.now(); outF = fn(f); tf.push(performance.now() - t);
-      t = performance.now(); fn(q); tq.push(performance.now() - t);
+      let t = cpuMs(); outF = fn(f); tf.push(cpuMs() - t);
+      t = cpuMs(); fn(q); tq.push(cpuMs() - t);
     }
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const mq = med(tq), mf = med(tf);
@@ -1095,10 +1096,10 @@ test('audit 97 [15]: sysml.internal-block multi-view validate() scales near-line
   for (let w = 0; w < 3; w++) { validate(q); validate(f); runT(mq); runT(mf); }
   let bq = Infinity, bf = Infinity, tq = Infinity, tf = Infinity;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); runT(mf); tf = Math.min(tf, performance.now() - t);
-    t = performance.now(); runT(mq); tq = Math.min(tq, performance.now() - t);
+    let t = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); runT(mf); tf = Math.min(tf, cpuMs() - t);
+    t = cpuMs(); runT(mq); tq = Math.min(tq, cpuMs() - t);
   }
   const rVal = bf / Math.max(bq, 1), rType = tf / Math.max(tq, 1);
   assert.ok(rVal < 8, `ibd validate() 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${rVal.toFixed(2)}x)`);
@@ -1307,8 +1308,8 @@ test('audit 99 [6] sibling: sysml.internal-block remove scales linearly across p
   for (let w = 0; w < 2; w++) { run(q); run(f); }
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); run(q); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); outF = run(f); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); run(q); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); outF = run(f); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `IBD remove 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);
@@ -1458,8 +1459,8 @@ test('audit 100 [10]: shared-subject multi-view sysml.internal-block validate() 
     for (let w = 0; w < 2; w++) { fn(q); fn(f); }
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t0);
-      t0 = performance.now(); fn(f); bf = Math.min(bf, performance.now() - t0);
+      let t0 = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t0);
+      t0 = cpuMs(); fn(f); bf = Math.min(bf, cpuMs() - t0);
     }
     const ratio = bf / Math.max(bq, 1);
     assert.ok(ratio < 8, `${label} 4x ratio ${ratio.toFixed(2)}x (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms)`);

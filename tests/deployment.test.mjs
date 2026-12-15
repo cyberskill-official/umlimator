@@ -7,7 +7,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { routeAudit } from '../src/layout/audit.js';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
@@ -23,6 +22,7 @@ import { svgOf } from '../src/draw/svg.js';
 import { layoutTyped } from '../src/typed/layout.js';
 import { padRun } from '../src/layout/layered.js';
 import '../src/uml/deployment.js';
+import { cpuMs } from './clock.mjs';
 
 const DEP = JSON.parse(readFileSync(new URL('../examples/bookshop-deployment.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.deployment' });
@@ -419,7 +419,7 @@ test('audit 89 [5]: routeAudit(..., only) ignores unrelated families and deploym
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.deployment', nodeIds }] };
   };
   layout(chain(20), 'v');
-  const best = fn => { let lo = Infinity; for (let i = 0; i < 2; i++) { const t0 = performance.now(); fn(); lo = Math.min(lo, performance.now() - t0); } return lo; };
+  const best = fn => { let lo = Infinity; for (let i = 0; i < 2; i++) { const t0 = cpuMs(); fn(); lo = Math.min(lo, cpuMs() - t0); } return lo; };
   const t100 = best(() => layout(chain(100), 'v')), t400 = best(() => layout(chain(400), 'v'));
   assert.ok(t400 < 16 * Math.max(t100, 5), `deployment 100->400 took ${(t400 / Math.max(t100, 5)).toFixed(2)}x (${t100.toFixed(1)}ms -> ${t400.toFixed(1)}ms)`);
 });
@@ -685,9 +685,9 @@ test('tablesOf() scales near-linearly on uml.deployment with targets, artifacts 
   const run = n => {
     const m = make(n), ctx = mapContext(m), v = ctx.V.v;
     const g = { nodes: m.nodes.map(x => ({ id: x.id, label: x.label })), edges: ctx.viewEdges(v) };
-    const t0 = performance.now();
+    const t0 = cpuMs();
     const ts = tablesOf(ctx, v, g);
-    return [performance.now() - t0, ts];
+    return [cpuMs() - t0, ts];
   };
   run(30);
   const [tq] = run(600), [tf, tsf] = run(2400);
@@ -708,7 +708,7 @@ test('audit 87 [7]: uml.deployment validate() and describe() scale near-linearly
     }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.deployment', nodeIds: showAll ? nodes.map(x => x.id) : ['a0', 'b0'] }] };
   };
-  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = performance.now(); out = fn(); b = Math.min(b, performance.now() - t0); } return [b, out]; };
+  const best = (fn, k = 3) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t0 = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t0); } return [b, out]; };
 
   validate(mkNested(200, 1, false));
   const wAll = mkNested(100, 1, true);
@@ -847,8 +847,8 @@ test('audit 95 [3]: uml.deployment validate() scales near-linearly across many v
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };

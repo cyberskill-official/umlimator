@@ -1309,13 +1309,13 @@ function mapContext(model, opts = {}) {
   // pos: the cells, given, a main line that blockPos takes out of a box to the item under (or over) it, or back, comes into its
   // card at the top or bottom facing the card it leaves, so it turns once (two turns, by the sides, where the score counts each)
   function prepEdges(vid, edges, backKeys, pos) {
-    const dep = depOf(vid), M = mainOf(vid), dir = dirOf(vid), par = {}, X = pos && M && EXITS[vid];
-    const side = e => { const p = pos[e.from], q = pos[e.to]; return X.has(e.from + '>' + e.to) && e.toSide == null && p && q && p[0] < q[0] && p[1] !== q[1] ? (q[1] > p[1] ? 'top' : 'bottom') : undefined; }; // parallel edges between one pair read as one edge listing every relation
-    const merged = edges.filter(e => { const k = e.from + '>' + e.to + ((V[vid] || {}).keepPairs ? '#' + e.id : ''), m = par[k]; if (!m) { par[k] = e; e.all = [e]; return true; } m.all.push(e); return false; })
-      .map(e => e.all.length < 2 ? e : { ...e, label: (e.label || '') + ' +' + (e.all.length - 1), when: e.all.map(x => (x.step != null ? x.step + '. ' : '') + (x.label || '')).join('\n') });
-    const out = merged.map(e => ({ ...e, back: !(V[vid] || {}).keepPairs && backKeys && backKeys.has(e.from + '>' + e.to) }));
-    const pair = {}; // A→B plus B→A reads as one two-way edge
-    return out.filter(e => { const r = !(V[vid] || {}).keepPairs && pair[e.to + '>' + e.from]; if (r) { r.both = true; r.back = false; r.all = [...(r.all || [r]), ...(e.all || [e])]; if (e.label && e.label !== r.label) r.label = (r.label ? r.label + ' / ' : '') + e.label;
+    const dep = depOf(vid), M = mainOf(vid), dir = dirOf(vid), X = pos && M && EXITS[vid];
+    const side = e => { const p = pos[e.from], q = pos[e.to]; return X.has(e.from + '>' + e.to) && e.toSide == null && p && q && p[0] < q[0] && p[1] !== q[1] ? (q[1] > p[1] ? 'top' : 'bottom') : undefined; };
+    // each edge its own line with its own label, parallel edges between one pair too (the benchmark's e_cycles: a second edge
+    // A→B was one line labelled "first +1", its own label hidden)
+    const out = edges.map(e => { e.all = [e]; return { ...e, back: !(V[vid] || {}).keepPairs && backKeys && backKeys.has(e.from + '>' + e.to) }; });
+    const pair = {}; // A→B plus B→A reads as one two-way edge, each A→B with one B→A at most
+    return out.filter(e => { const r = !(V[vid] || {}).keepPairs && e.from !== e.to && pair[e.to + '>' + e.from]; if (r) { delete pair[e.to + '>' + e.from]; r.both = true; r.back = false; r.all = [...(r.all || [r]), ...(e.all || [e])]; if (e.label && e.label !== r.label) r.label = (r.label ? r.label + ' / ' : '') + e.label;
       if (r.all.some(x => x.step != null)) r.when = r.all.map(x => (x.step != null ? x.step + '. ' : '') + (x.label || '')).join('\n'); else if (e.when) r.when = [r.when, e.when].filter(Boolean).join(' · '); return false; } pair[e.from + '>' + e.to] = e; return true; })
       .map(e => { const all = e.all || [e], subs = [...new Set(all.map(x => x.sublabel).filter(x => x != null && x !== '').map(String))];
         const d = !e.back && !e.both && !all.every(dep) ? dir(e) : undefined, ts = X && !e.back && !e.both ? side(e) : undefined;

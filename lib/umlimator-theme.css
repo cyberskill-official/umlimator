@@ -476,3 +476,25 @@ umlimator-map[theme="light"][data-skin="blueprint-cad"], :host([data-skin="bluep
   --um-sans: var(--um-mono);
   color-scheme: light;
 }
+
+/* a tone's tint mixed with the panel of the element the palette is set on: a skin, or a map's own theme, sets its palette
+   below :root, and the tints :root mixed from the page's panel would come down as they are (audit B10: the current
+   breadcrumb's text on its chip was 1.05:1 in the dark skins) */
+[data-skin], :host([data-skin]), umlimator-map[theme] {
+  --um-accent-f: color-mix(in srgb, var(--um-accent) 12%, var(--um-panel));
+  --um-cyan-f: color-mix(in srgb, var(--um-cyan) 9%, var(--um-panel));
+  --um-green-f: color-mix(in srgb, var(--um-green) 9%, var(--um-panel));
+  --um-violet-f: color-mix(in srgb, var(--um-violet) 9%, var(--um-panel));
+  --um-amber-f: color-mix(in srgb, var(--um-amber) 10%, var(--um-panel));
+  --um-rose-f: color-mix(in srgb, var(--um-rose) 8%, var(--um-panel));
+  --um-orange-f: color-mix(in srgb, var(--um-orange) 9%, var(--um-panel));
+  --um-slate-f: color-mix(in srgb, var(--um-slate) 8%, var(--um-panel));
+  --um-fuchsia-f: color-mix(in srgb, var(--um-fuchsia) 8%, var(--um-panel));
+  --um-k-public-f: color-mix(in srgb, var(--um-k-public) 8%, var(--um-panel));
+  --um-k-lane-f: color-mix(in srgb, var(--um-k-lane) 8%, var(--um-panel));
+  --um-k-ext-f: color-mix(in srgb, var(--um-k-ext) 7%, var(--um-panel));
+  --um-k-verb-f: color-mix(in srgb, var(--um-k-verb) 7%, var(--um-panel));
+  --um-k-script-f: color-mix(in srgb, var(--um-k-script) 5%, var(--um-panel));
+  --um-k-hook-f: color-mix(in srgb, var(--um-k-hook) 12%, var(--um-panel));
+  --um-k-board-f: color-mix(in srgb, var(--um-k-board) 9%, var(--um-panel));
+}

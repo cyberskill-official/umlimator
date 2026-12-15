@@ -9,7 +9,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { diff } from '../src/map/diff.js';
 import { apply } from '../src/core/apply.js';
@@ -26,6 +25,7 @@ import { ownerChoices, ownerProblems } from '../src/uml/owners.js';
 import '../src/uml/package.js';
 import { STY_RULES } from '../src/uml/stereotypes.js';
 import { PR_RULES, prProblems } from '../src/uml/profile.js';
+import { cpuMs } from './clock.mjs';
 
 const T = diagramOf({ diagram: 'uml.profile' });
 const N = (id, type, label, parent, more = {}) => ({ id, type: 'uml.' + type, label, ...(parent ? { parent } : {}), ...more });
@@ -722,9 +722,9 @@ test('tablesOf() scales near-linearly on uml.profile with stereotypes, extension
   const run = n => {
     const m = make(n), ctx = mapContext(m), v = ctx.V.v;
     const g = { nodes: m.nodes.map(x => ({ id: x.id, label: x.label })), edges: ctx.viewEdges(v) };
-    const t0 = performance.now();
+    const t0 = cpuMs();
     const ts = tablesOf(ctx, v, g);
-    return [performance.now() - t0, ts];
+    return [cpuMs() - t0, ts];
   };
   run(30);
   const [tq] = run(600), [tf, tsf] = run(2400);
@@ -741,8 +741,8 @@ test('audit 84 #6: uml.profile boxes(), describe(), touches(), and layout() scal
     fn(mk(Math.min(25, q)));
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < k; i++) {
-      const mq = mk(q); const t0 = performance.now(); outQ = fn(mq); bq = Math.min(bq, performance.now() - t0);
-      const mf = mk(f); const t1 = performance.now(); outF = fn(mf); bf = Math.min(bf, performance.now() - t1);
+      const mq = mk(q); const t0 = cpuMs(); outQ = fn(mq); bq = Math.min(bq, cpuMs() - t0);
+      const mf = mk(f); const t1 = cpuMs(); outF = fn(mf); bf = Math.min(bf, cpuMs() - t1);
     }
     return [bq, bf, bf / Math.max(bq, 1), outQ, outF];
   };
@@ -1278,8 +1278,8 @@ test('audit 95 [3]: uml.profile validate() scales near-linearly across many view
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };

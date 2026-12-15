@@ -20,6 +20,7 @@ import { validate } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { tablesOf } from '../src/page/print.js';
 import { commProblems, commConnect, commMoveTo, commAdd, commRemove, cmRank } from '../src/uml/communication.js';
+import { cpuMs } from './clock.mjs';
 
 const block = id => JSON.parse(readFileSync(new URL(`./communication-${id}.json`, import.meta.url), 'utf8'));
 const MINIMAL = block('minimal'), STRESS = block('stress');
@@ -350,7 +351,7 @@ test('performance (§10, risks.md P1): the stress view lays out in under 1 s, an
     add: commConnect(STRESS, V, 'gateway', 'auth', { after: 'a100' }, { type: 'uml.Message', props: { sort: 'call' } }),
     rename: [{ op: 'set', id: 'a5', path: 'label', value: 'renamed(with, a, longer, label)' }],
     reorder: commMoveTo(STRESS, V, 'a40', { by: [0, -1] }) };
-  const timed = f => { const c = process.cpuUsage(), t = performance.now(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, performance.now() - t]; };
+  const timed = f => { const c = process.cpuUsage(), t = cpuMs(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, cpuMs() - t]; };
   const runs = [];
   for (let i = 0; i < 6; i++) { // the first run is cold (the JIT warms up on it) and is dropped below
     const memos = {}, r = {};
@@ -518,9 +519,9 @@ test('audit 42: the rows\' names count and place the messages drawn alone, as de
 });
 
 test('audit 54: a lifeline named with a run of 200,000 dashes is added in linear time (before: 16 s); the id keeps its inner run and loses its ends (timed)', () => {
-  const m = { schemaVersion: 2, nodes: [], edges: [], views: [{ id: 'v', diagram: 'uml.communication', nodeIds: [], edges: [] }] }, d = '-'.repeat(200000), t = performance.now();
+  const m = { schemaVersion: 2, nodes: [], edges: [], views: [{ id: 'v', diagram: 'uml.communication', nodeIds: [], edges: [] }] }, d = '-'.repeat(200000), t = cpuMs();
   const [c] = commAdd(m, m.views[0], { type: 'uml.Lifeline' }, `-a${d}b-`);
-  assert.ok(performance.now() - t < 500, `${Math.round(performance.now() - t)} ms`);
+  assert.ok(cpuMs() - t < 500, `${Math.round(cpuMs() - t)} ms`);
   assert.equal(c.element.id, `a${d}b`);
 });
 
@@ -726,8 +727,8 @@ test('audit 83 [11]: commDescribe scales <= 9x for 4x lifelines and connectors (
     const tq = [], tf = [];
     let outF;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); outF = fn(f); tf.push(performance.now() - t);
-      t = performance.now(); fn(q); tq.push(performance.now() - t);
+      let t = cpuMs(); outF = fn(f); tf.push(cpuMs() - t);
+      t = cpuMs(); fn(q); tq.push(cpuMs() - t);
     }
     const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
     const mq = med(tq), mf = med(tf);
@@ -785,8 +786,8 @@ test('tablesOf() scales near-linearly on uml.communication with many messages (a
   const q = prep(1000), f = prep(4000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[1].rows.length, 4001);
@@ -1368,7 +1369,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.communicati
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -1647,8 +1648,8 @@ test('audit 98 [11]: commRemove(!fromModel) resolves replyTo cascades and connec
     for (let w = 0; w < 2; w++) { qFn(); fFn(); }
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); const rq = qFn(); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); const rf = fFn(); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); const rq = qFn(); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); const rf = fFn(); bf = Math.min(bf, cpuMs() - t);
       assert.ok(rq && rf);
     }
     return { bq, bf, ratio: bf / Math.max(bq, 1) };

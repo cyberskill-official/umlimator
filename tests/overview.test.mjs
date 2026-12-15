@@ -26,6 +26,7 @@ import { FLOW_RULES } from '../src/uml/flow.js';
 import { sqInput } from '../src/uml/sequence.js';
 import { ovProblems, ovAdd, ovRename } from '../src/uml/overview.js';
 import '../src/uml/activity.js'; // a call behavior action's V (audit 89 [9])
+import { cpuMs } from './clock.mjs';
 
 const EX = JSON.parse(readFileSync(new URL('../examples/buy-book-overview.json', import.meta.url), 'utf8'));
 const VIEW = m => m.views[0], errors = m => validate(m).filter(p => p.level === 'error');
@@ -460,7 +461,7 @@ test('overview describe() scales linearly for 4x chain and fan-out graphs (timed
     for (let i = 0; i < n; i++) { nodes.push({ id: 'n' + i, type: 'uml.InteractionUse', label: 'S' + i }); nodeIds.push('n' + i);
       edges.push({ id: 'e' + i, type: 'uml.ControlFlow', from: 'root', to: 'n' + i }); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.interaction-overview', nodeIds }] }; };
-  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = performance.now(); s = describe(m, 'v'); b = Math.min(b, performance.now() - t); } return [b, s]; };
+  const best = (m, k) => { let b = Infinity, s = ''; for (let i = 0; i < k; i++) { const t = cpuMs(); s = describe(m, 'v'); b = Math.min(b, cpuMs() - t); } return [b, s]; };
   describe(mkChain(100), 'v'); describe(mkStar(100), 'v');
   for (const [name, mk] of [['chain', mkChain], ['star', mkStar]]) {
     const [tq] = best(mk(2500), 2), [tf, s] = best(mk(10000), 2);
@@ -495,8 +496,8 @@ test('tablesOf() scales near-linearly on uml.interaction-overview (audit 84 #9) 
   const q = prep(2500), f = prep(10000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[0].rows.length, 10002);
@@ -694,7 +695,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.interaction
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -778,9 +779,9 @@ test('audit 96 [8]: ovDescribe() and ovGeo() scale linearly with inline uml.Inte
     fn(); fn();
     let best = Infinity;
     for (let i = 0; i < 3; i++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       fn();
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
     }
     return best;
   };

@@ -1,0 +1,6 @@
+# Fetched or written by setup.sh and run.mjs; never committed
+out/
+deps/d2/
+deps/.archify/
+deps/mermaid/puppeteer.json
+data/home_archify.json

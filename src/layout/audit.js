@@ -317,4 +317,24 @@ function auditSvg(svg, geo, where) {
   return issues;
 }
 
-export { SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues };
+/* the cards a page has drawn (svg: its live picture), not its layout: two drawn on top of each other is said, once for the
+   view with how many pairs and the first few. Audit B3: the canvas drew 400 cards in one pile while the layout it was
+   given, which the check read, was clean. A card's box is its .n-body in the picture's own units, transforms included */
+function drawnIssues(svg, where) {
+  const inv = svg.getScreenCTM && svg.getScreenCTM(); if (!inv) return [];
+  const toSvg = inv.inverse(), cards = [];
+  for (const g of svg.querySelectorAll('g.node[data-id]')) {
+    const b0 = g.querySelector('.n-body') || g; let b; try { b = b0.getBBox(); } catch (_) { continue; }
+    const m = toSvg.multiply(b0.getScreenCTM()), p = [new DOMPoint(b.x, b.y).matrixTransform(m), new DOMPoint(b.x + b.width, b.y + b.height).matrixTransform(m)];
+    if (b.width && b.height) cards.push({ id: g.dataset.id, name: ((g.querySelector('.n-label') || {}).textContent || g.dataset.id).trim(), x: Math.min(p[0].x, p[1].x), y: Math.min(p[0].y, p[1].y), w: Math.abs(p[1].x - p[0].x), h: Math.abs(p[1].y - p[0].y) });
+  }
+  cards.sort((a, b) => a.x - b.x);
+  let pairs = 0; const first = [];
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length && cards[j].x < cards[i].x + cards[i].w - 1; j++) {
+    const a = cards[i], b = cards[j]; if (!hit(a, b, -1)) continue;
+    pairs++; if (first.length < 3) first.push(`"${a.name}" and "${b.name}"`);
+  }
+  return pairs ? [`${where}: ${pairs} ${pairs === 1 ? 'pair of cards is' : 'pairs of cards are'} drawn on top of each other, as ${first.join(', ')}`] : [];
+}
+
+export { drawnIssues, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues };

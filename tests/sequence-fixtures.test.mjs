@@ -11,6 +11,7 @@ import { layout, check } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { validate } from '../src/map/validate.js';
 import { tagSize, guardSize } from '../src/uml/frame.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const MINIMAL = read('./sequence-minimal.json'), STRESS = read('./sequence-stress.json');
@@ -80,7 +81,7 @@ test('both views of the stress fixture lay out clean: nothing that holds text me
 });
 
 test('performance (risks.md P1, notes/stage-3.md §10): the view all lays out and draws as SVG markup in under 100 ms (best of three) (timed)', () => {
-  const runs = [0, 1, 2].map(() => { const t = performance.now(); mapContext(STRESS, {}).buildView('all'); return performance.now() - t; });
+  const runs = [0, 1, 2].map(() => { const t = cpuMs(); mapContext(STRESS, {}).buildView('all'); return cpuMs() - t; });
   console.log(`# 20 lifelines, 200 messages, 10 fragments: laid out and drawn in ${runs.map(t => t.toFixed(1)).join(', ')} ms`);
   assert.ok(Math.min(...runs) < 100, `${Math.min(...runs)} ms`);
 });

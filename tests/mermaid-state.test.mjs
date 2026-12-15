@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readMermaidState as read, writeMermaidState as write } from '../src/readers/mermaid-state.js';
 import { validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/state.mmd', import.meta.url), 'utf8');
@@ -614,7 +615,7 @@ test('audit 81: validate() of a composite state of 8,000 regions grows near line
   const texts = [n => 'stateDiagram-v2\nstate P {\n' + Array.from({ length: n }, (_, i) => `a${i} --> b${i}\n--`).join('\n') + '\n}',
     n => 'stateDiagram-v2\nstate P {\n' + Array.from({ length: n }, (_, i) => `s${i}`).join('\n--\n') + '\n}'];
   for (const [k, text] of texts.entries()) {
-    const time = n => { const m = read(text(n)).model, t = performance.now(), out = validate(m); return [performance.now() - t, out, m]; };
+    const time = n => { const m = read(text(n)).model, t = cpuMs(), out = validate(m); return [cpuMs() - t, out, m]; };
     time(500);
     const q = Math.min(time(2000)[0], time(2000)[0]), [ms, , m] = time(8000); // quadratic was about 9x to 16x a quarter, here about 4x
     assert.ok(ms < 200 || ms / Math.max(q, 1) < 8, `machine ${k}: ${Math.round(ms)} ms, a quarter ${Math.round(q)} ms`);

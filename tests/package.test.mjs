@@ -18,6 +18,7 @@ import { SHAPE } from '../src/draw/shapes.js';
 import { svgOf } from '../src/draw/svg.js';
 import { ownerProblems, ownersOn, readingOrder, ownerChoices, placeTabs } from '../src/uml/owners.js';
 import '../src/uml/package.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const EX = read('../examples/bookshop-packages.json');
@@ -194,7 +195,7 @@ test('a line\'s accessible name qualifies a member\'s owner as it is drawn', () 
 test('ownersOn groups a view by owner once: a view of 8,800 elements reads its boxes and order in linear time (timed)', () => {
   const big = P => { const nodes = []; for (let i = 0; i < P; i++) { nodes.push(N('p' + i, 'Package', 'p' + i)); for (let j = 0; j < 10; j++) nodes.push(N(`c${i}_${j}`, 'Class', 'C' + j, 'p' + i)); }
     return { schemaVersion: 2, nodes, edges: [], views: [{ id: 'v', diagram: 'uml.package', nodeIds: nodes.map(n => n.id) }] }; };
-  const time = m => { const t = performance.now(); const pic = ownersOn(m, m.views[0]); assert.equal(readingOrder(pic).length, m.nodes.length); return performance.now() - t; };
+  const time = m => { const t = cpuMs(); const pic = ownersOn(m, m.views[0]); assert.equal(readingOrder(pic).length, m.nodes.length); return cpuMs() - t; };
   // the best of five runs of each, after a warm-up, so a busy CI runner's pause does not read as quadratic time
   const [small, large] = [big(200), big(800)], best = m => Math.min(...Array.from({ length: 5 }, () => time(m))); time(small); time(large);
   assert.ok(best(large) < 10 * Math.max(2, best(small)), 'about 4x the time for 4x the elements, not 16x or more');
@@ -379,7 +380,7 @@ test('pins that ignore the packages settle clean, in milliseconds (audit 59) (ti
   const classes = (N, P, view = 'uml.package', chain = false) => { const nodes = [...Array.from({ length: P }, (_, i) => ({ id: 'p' + i, type: 'uml.Package', label: 'package' + i })),
     ...Array.from({ length: N }, (_, i) => ({ id: 'c' + i, type: 'uml.Class', label: 'Class' + i, parent: 'p' + (i % P) }))];
     return { schemaVersion: 2, nodes, edges: chain ? Array.from({ length: N - 1 }, (_, i) => ({ id: 'e' + i, type: 'uml.Dependency', from: 'c' + i, to: 'c' + (i + 1) })) : [], views: [{ id: 'v', diagram: view, nodeIds: nodes.map(n => n.id) }] }; };
-  const timed = (m, ms, what) => { const t = performance.now(); layout(m, 'v'); const dt = performance.now() - t; assert.ok(dt < ms, `${what}: ${Math.round(dt)} ms`); assert.deepEqual(bad(m, 'v'), [], what); };
+  const timed = (m, ms, what) => { const t = cpuMs(); layout(m, 'v'); const dt = cpuMs() - t; assert.ok(dt < ms, `${what}: ${Math.round(dt)} ms`); assert.deepEqual(bad(m, 'v'), [], what); };
   // 40 classes in 4 packages, each pinned where it was drawn, then 6 moved to another package (apply reparent, which keeps pins)
   let seed = 11; const R = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, m = classes(40, 4);
   m.edges = Array.from({ length: 39 }, (_, i) => ({ id: 'e' + i, type: 'uml.Association', from: 'c' + i, to: 'c' + Math.floor(R() * 40) })).filter(e => e.from !== e.to);
@@ -589,8 +590,8 @@ test('audit 84 #23: placeTabs scales near-linearly with closed packages and edge
     placeTabs(fRuns[1]);
     let bq = Infinity, bf = Infinity;
     for (let i = 2; i <= 6; i++) {
-      let t = performance.now(); placeTabs(fRuns[i]); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); placeTabs(qRuns[i]); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); placeTabs(fRuns[i]); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); placeTabs(qRuns[i]); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 1)];
   };
@@ -629,8 +630,8 @@ test('audit 85 #6: describe on uml.package scales near-linearly with packages, n
   describe(fM, 'v');
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 5; i++) {
-    let t = performance.now(); describe(fM, 'v'); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); describe(qM, 'v'); bq = Math.min(bq, performance.now() - t);
+    let t = cpuMs(); describe(fM, 'v'); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); describe(qM, 'v'); bq = Math.min(bq, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 0.5);
   console.log(`# pkg describe 500=${bq.toFixed(1)}ms 2000=${bf.toFixed(1)}ms (${ratio.toFixed(2)}x)`);
@@ -643,8 +644,8 @@ test('audit 91 [8]: ownersOn() and ownerProblems() scale near-linearly across de
     fn(mq); fn(mf); fn(mq); fn(mf);
     let tq = Infinity, tf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(mf); tf = Math.min(tf, performance.now() - t0);
-      t0 = performance.now(); fn(mq); tq = Math.min(tq, performance.now() - t0);
+      let t0 = cpuMs(); fn(mf); tf = Math.min(tf, cpuMs() - t0);
+      t0 = cpuMs(); fn(mq); tq = Math.min(tq, cpuMs() - t0);
     }
     return [tq, tf, tf / Math.max(tq, 1)];
   };
@@ -699,8 +700,8 @@ test('audit 95 [3]: uml.package validate() scales near-linearly across many view
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };
@@ -727,8 +728,8 @@ test('audit 100 [11] sibling: ownerChoices() scales linearly on deeply nested Pa
   for (let w = 0; w < 2; w++) { ownerChoices(q.m, q.c); ownerChoices(f.m, f.c); }
   let bq = Infinity, bf = Infinity, outQ, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); for (let r = 0; r < 2; r++) outQ = ownerChoices(q.m, q.c); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); for (let r = 0; r < 2; r++) outF = ownerChoices(f.m, f.c); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); for (let r = 0; r < 2; r++) outQ = ownerChoices(q.m, q.c); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); for (let r = 0; r < 2; r++) outF = ownerChoices(f.m, f.c); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.equal(outQ.length, 2000);

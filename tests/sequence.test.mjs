@@ -17,6 +17,7 @@ import { tablesOf } from '../src/page/print.js';
 import { tagSize, guardSize } from '../src/uml/frame.js';
 import { SEQ_TYPE, SQ_RULES, sqProblems, sqConnect, sqMoveTo, sqWrap, sqAdd, sqRemove, sqOwner } from '../src/uml/sequence.js';
 import { check } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 const SEQ = JSON.parse(readFileSync(new URL('../examples/checkout-sequence.json', import.meta.url)));
 const V = m => m.views[0], ids = list => list.map(x => (typeof x === 'string' ? x : x.id)), at = (m, id) => V(m).edges.find(e => e.id === id);
@@ -378,7 +379,7 @@ function stress() {
 test('P1: a stress view of 20 lifelines, 200 messages and 10 nested fragments lays out and draws as SVG markup in under 100 ms (best of three) (timed)', () => {
   const m = stress();
   assert.deepEqual(sqProblems(m, V(m)).filter(p => p.level === 'error'), []);
-  const best = Math.min(...[0, 1, 2].map(() => { const t = performance.now(); mapContext(m, {}).buildView('all'); return performance.now() - t; }));
+  const best = Math.min(...[0, 1, 2].map(() => { const t = cpuMs(); mapContext(m, {}).buildView('all'); return cpuMs() - t; }));
   const g = layout(m, 'all');
   assert.deepEqual([g.edges.length, g.ta.frames.length, g.problems], [200, 10, []]);
   assert.ok(best < 100, `${best.toFixed(1)} ms`);
@@ -776,7 +777,7 @@ test('audit 82 [10]: sequence validate(), layout(), and describe() handle deeply
   const ops = Array.from({ length: 200 }, (_, i) => `p${i}`);
   const parEdges = ops.map((op, i) => ({ ...M(`e${i}`, 'A', 'B', 'async', { parent: op }), ...(i === 0 ? { change: 'removed' } : {}) }));
   const parM = seq(parEdges, [FR('par1', 'par', null, ...ops)]);
-  assert.deepEqual(validate(parM), [
+  assert.deepEqual(validate(parM).map(({ code, fix, ...p }) => p), [ // less validate()'s code and fix (tests/validate-codes.test.mjs)
     { level: 'warning', rule: 'empty', path: 'views[0].fragments[0].members[0]', ids: ['p0', 'par1'], message: 'empty: operand p0 of par1 holds nothing' },
   ]);
   const parOpGone = structuredClone(parM);
@@ -793,8 +794,8 @@ test('audit 82 [9]: sequence layout() grows <= 9x (<= 16x) for 4x plain call mes
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 2; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); outQ = fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); outQ = fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.1), outQ, outF];
   };
@@ -820,8 +821,8 @@ test('audit 82 [10]: sequence validate() and layout() grow <= 9x (<= 16x) for 4x
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 2; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); outQ = fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); outQ = fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.1), outQ, outF];
   };
@@ -894,8 +895,8 @@ test('audit 83 [10]: sequence validate(), describe(), and layout() scale <= 9x f
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < 3; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5), outF];
   };
@@ -927,8 +928,8 @@ test('tablesOf() scales near-linearly on uml.sequence with many messages (audit 
   const q = prep(1000), f = prep(4000);
   let tq = Infinity, tf = Infinity, out;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); tablesOf(...q); tq = Math.min(tq, performance.now() - t);
-    t = performance.now(); out = tablesOf(...f); tf = Math.min(tf, performance.now() - t);
+    let t = cpuMs(); tablesOf(...q); tq = Math.min(tq, cpuMs() - t);
+    t = cpuMs(); out = tablesOf(...f); tf = Math.min(tf, cpuMs() - t);
   }
   const ratio = tf / Math.max(tq, 1);
   assert.equal(out[1].rows.length, 4000);
@@ -1300,7 +1301,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.sequence vi
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -1677,8 +1678,8 @@ test('audit 98 [12]: sqRemove() unwraps multiple multi-operand fragments in line
     }
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); const rq = SEQ_TYPE.edits.remove(q.model, q.model.views[0], q.toRemove, fromModel); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); const rf = SEQ_TYPE.edits.remove(f.model, f.model.views[0], f.toRemove, fromModel); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); const rq = SEQ_TYPE.edits.remove(q.model, q.model.views[0], q.toRemove, fromModel); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); const rf = SEQ_TYPE.edits.remove(f.model, f.model.views[0], f.toRemove, fromModel); bf = Math.min(bf, cpuMs() - t);
       assert.equal(rq.length, 400);
       assert.equal(rf.length, 1600);
     }

@@ -1,0 +1,474 @@
+{
+ "id": "m30_move",
+ "title": "Shop platform (30)",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g00",
+   "label": "Clients",
+   "parent": null
+  },
+  {
+   "id": "g01",
+   "label": "Edge",
+   "parent": null
+  },
+  {
+   "id": "g02",
+   "label": "Experience",
+   "parent": null
+  },
+  {
+   "id": "g03",
+   "label": "Core services",
+   "parent": null
+  },
+  {
+   "id": "g04",
+   "label": "Domain services",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n000",
+   "label": "Audit queue",
+   "group": "g00"
+  },
+  {
+   "id": "n001",
+   "label": "Stock queue",
+   "group": "g00"
+  },
+  {
+   "id": "n002",
+   "label": "Reviews adapter",
+   "group": "g00"
+  },
+  {
+   "id": "n003",
+   "label": "Exports queue",
+   "group": "g00"
+  },
+  {
+   "id": "n004",
+   "label": "Routing index",
+   "group": "g00"
+  },
+  {
+   "id": "n005",
+   "label": "Ledger queue",
+   "group": "g00"
+  },
+  {
+   "id": "n006",
+   "label": "Search store",
+   "group": "g01"
+  },
+  {
+   "id": "n007",
+   "label": "Orders scheduler",
+   "group": "g01"
+  },
+  {
+   "id": "n008",
+   "label": "Returns cache",
+   "group": "g01"
+  },
+  {
+   "id": "n009",
+   "label": "Accounts service",
+   "group": "g03"
+  },
+  {
+   "id": "n010",
+   "label": "Alerts adapter",
+   "group": "g01"
+  },
+  {
+   "id": "n011",
+   "label": "Ledger worker",
+   "group": "g01"
+  },
+  {
+   "id": "n012",
+   "label": "Audit cache",
+   "group": "g02"
+  },
+  {
+   "id": "n013",
+   "label": "Audit API",
+   "group": "g02"
+  },
+  {
+   "id": "n014",
+   "label": "Pricing cache",
+   "group": null
+  },
+  {
+   "id": "n015",
+   "label": "Ledger API",
+   "group": "g02"
+  },
+  {
+   "id": "n016",
+   "label": "Orders adapter",
+   "group": "g02"
+  },
+  {
+   "id": "n017",
+   "label": "Exports adapter",
+   "group": "g02"
+  },
+  {
+   "id": "n018",
+   "label": "Returns store",
+   "group": "g03"
+  },
+  {
+   "id": "n019",
+   "label": "Imports worker",
+   "group": "g03"
+  },
+  {
+   "id": "n020",
+   "label": "Returns service",
+   "group": "g03"
+  },
+  {
+   "id": "n021",
+   "label": "Accounts queue",
+   "group": "g03"
+  },
+  {
+   "id": "n022",
+   "label": "Pricing adapter",
+   "group": "g03"
+  },
+  {
+   "id": "n023",
+   "label": "Quotas scheduler",
+   "group": "g03"
+  },
+  {
+   "id": "n024",
+   "label": "Reports service",
+   "group": "g04"
+  },
+  {
+   "id": "n025",
+   "label": "Shipping adapter",
+   "group": "g04"
+  },
+  {
+   "id": "n026",
+   "label": "Pricing queue",
+   "group": "g04"
+  },
+  {
+   "id": "n027",
+   "label": "Imports store",
+   "group": "g04"
+  },
+  {
+   "id": "n028",
+   "label": "Returns worker",
+   "group": "g04"
+  },
+  {
+   "id": "n029",
+   "label": "Reviews index",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e001",
+   "from": "n000",
+   "to": "n001",
+   "label": "writes"
+  },
+  {
+   "id": "e002",
+   "from": "n000",
+   "to": "n002",
+   "label": "subscribes to"
+  },
+  {
+   "id": "e003",
+   "from": "n002",
+   "to": "n003",
+   "label": "checks"
+  },
+  {
+   "id": "e004",
+   "from": "n000",
+   "to": "n004",
+   "label": null
+  },
+  {
+   "id": "e005",
+   "from": "n002",
+   "to": "n005",
+   "label": null
+  },
+  {
+   "id": "e006",
+   "from": "n005",
+   "to": "n006",
+   "label": null
+  },
+  {
+   "id": "e007",
+   "from": "n001",
+   "to": "n007",
+   "label": "routes to"
+  },
+  {
+   "id": "e008",
+   "from": "n005",
+   "to": "n008",
+   "label": "reports to"
+  },
+  {
+   "id": "e009",
+   "from": "n008",
+   "to": "n009",
+   "label": "routes to"
+  },
+  {
+   "id": "e010",
+   "from": "n000",
+   "to": "n010",
+   "label": "fills"
+  },
+  {
+   "id": "e011",
+   "from": "n001",
+   "to": "n011",
+   "label": "reports to"
+  },
+  {
+   "id": "e012",
+   "from": "n011",
+   "to": "n012",
+   "label": "checks"
+  },
+  {
+   "id": "e013",
+   "from": "n001",
+   "to": "n013",
+   "label": "fills"
+  },
+  {
+   "id": "e014",
+   "from": "n003",
+   "to": "n014",
+   "label": "publishes to"
+  },
+  {
+   "id": "e015",
+   "from": "n004",
+   "to": "n015",
+   "label": "reports to"
+  },
+  {
+   "id": "e016",
+   "from": "n013",
+   "to": "n016",
+   "label": null
+  },
+  {
+   "id": "e017",
+   "from": "n010",
+   "to": "n017",
+   "label": null
+  },
+  {
+   "id": "e018",
+   "from": "n008",
+   "to": "n018",
+   "label": "reads"
+  },
+  {
+   "id": "e019",
+   "from": "n006",
+   "to": "n019",
+   "label": "reads"
+  },
+  {
+   "id": "e020",
+   "from": "n009",
+   "to": "n020",
+   "label": null
+  },
+  {
+   "id": "e021",
+   "from": "n007",
+   "to": "n021",
+   "label": null
+  },
+  {
+   "id": "e022",
+   "from": "n015",
+   "to": "n022",
+   "label": "fills"
+  },
+  {
+   "id": "e023",
+   "from": "n021",
+   "to": "n023",
+   "label": null
+  },
+  {
+   "id": "e024",
+   "from": "n015",
+   "to": "n024",
+   "label": "reads"
+  },
+  {
+   "id": "e025",
+   "from": "n018",
+   "to": "n025",
+   "label": null
+  },
+  {
+   "id": "e026",
+   "from": "n014",
+   "to": "n026",
+   "label": null
+  },
+  {
+   "id": "e027",
+   "from": "n026",
+   "to": "n027",
+   "label": null
+  },
+  {
+   "id": "e028",
+   "from": "n016",
+   "to": "n028",
+   "label": "fills"
+  },
+  {
+   "id": "e029",
+   "from": "n026",
+   "to": "n029",
+   "label": "subscribes to"
+  },
+  {
+   "id": "e030",
+   "from": "n020",
+   "to": "n029",
+   "label": "checks"
+  },
+  {
+   "id": "e031",
+   "from": "n016",
+   "to": "n018",
+   "label": null
+  },
+  {
+   "id": "e032",
+   "from": "n018",
+   "to": "n026",
+   "label": null
+  },
+  {
+   "id": "e033",
+   "from": "n025",
+   "to": "n022",
+   "label": null
+  },
+  {
+   "id": "e034",
+   "from": "n023",
+   "to": "n026",
+   "label": null
+  },
+  {
+   "id": "e035",
+   "from": "n025",
+   "to": "n024",
+   "label": "calls"
+  },
+  {
+   "id": "e036",
+   "from": "n010",
+   "to": "n023",
+   "label": null
+  },
+  {
+   "id": "e037",
+   "from": "n014",
+   "to": "n018",
+   "label": "reports to"
+  },
+  {
+   "id": "e038",
+   "from": "n025",
+   "to": "n026",
+   "label": "calls"
+  },
+  {
+   "id": "e039",
+   "from": "n021",
+   "to": "n029",
+   "label": null
+  },
+  {
+   "id": "e040",
+   "from": "n020",
+   "to": "n026",
+   "label": "publishes to"
+  },
+  {
+   "id": "e041",
+   "from": "n015",
+   "to": "n016",
+   "label": null
+  },
+  {
+   "id": "e042",
+   "from": "n010",
+   "to": "n016",
+   "label": "calls"
+  },
+  {
+   "id": "e043",
+   "from": "n000",
+   "to": "n006",
+   "label": null
+  },
+  {
+   "id": "e044",
+   "from": "n004",
+   "to": "n013",
+   "label": "publishes to"
+  },
+  {
+   "id": "e045",
+   "from": "n016",
+   "to": "n020",
+   "label": null
+  },
+  {
+   "id": "e046",
+   "from": "n014",
+   "to": "n023",
+   "label": "reports to"
+  },
+  {
+   "id": "e047",
+   "from": "n001",
+   "to": "n012",
+   "label": "reports to"
+  },
+  {
+   "id": "e048",
+   "from": "n003",
+   "to": "n010",
+   "label": "reports to"
+  }
+ ]
+}

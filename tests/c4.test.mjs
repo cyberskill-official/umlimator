@@ -23,6 +23,7 @@ import { tablesOf } from '../src/page/print.js';
 import { C4_SHAPES, c4Zoom, c4Owners, c4Problems, c4Add, c4Describe, c4ImpliedProps } from '../src/c4/c4.js';
 import '../src/dfd/dfd.js';
 import '../src/uml/deployment.js';
+import { cpuMs } from './clock.mjs';
 
 const C4 = JSON.parse(readFileSync(new URL('../examples/bookshop-c4.json', import.meta.url)));
 const T = diagramOf({ diagram: 'c4.container' });
@@ -896,7 +897,7 @@ test('audit 83: c4 storyFlow with view.nodes and c4Problems scale near-linearly 
     if (withViewNode) v.nodes = [{ id: 's0', type: 'c4.Person', label: 'S0', props: { description: 'd' } }];
     return { schemaVersion: 2, nodes, edges, views: [v] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   mapContext(makeC4(50, false)).storyFlow('v');
   mapContext(makeC4(50, true)).storyFlow('v');
   const [tq] = best(() => mapContext(makeC4(1000, true)).storyFlow('v'), 3);
@@ -1522,8 +1523,8 @@ test('audit 99 [8]: c4Owners and c4Owner scale linearly across flat systems, com
     for (let w = 0; w < 2; w++) { qFn(); fFn(); }
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); qFn(); bq = Math.min(bq, performance.now() - t0);
-      t0 = performance.now(); outF = fFn(); bf = Math.min(bf, performance.now() - t0);
+      let t0 = cpuMs(); qFn(); bq = Math.min(bq, cpuMs() - t0);
+      t0 = cpuMs(); outF = fFn(); bf = Math.min(bf, cpuMs() - t0);
     }
     return [bq, bf, bf / Math.max(bq, 1), outF];
   };

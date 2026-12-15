@@ -99,7 +99,7 @@ const DOMAINS: DomainCard[] = [
   <section class="um-domain-bento" aria-label="12 Unified Diagram Domains">
     <div class="um-section-head">
       <div>
-        <h2>187 Diagram Types Across 12 Unified Domains</h2>
+        <h2>187 Registered Diagram Types Across 12 Unified Domains</h2>
         <p class="um-section-lead">
           From C4 maps, UML 2.5.1, and SysML v2 to AI agents, cloud topologies, security trees, 29 BI charts, and exploded 3D views — every type has live examples and formal conformance specs.
         </p>

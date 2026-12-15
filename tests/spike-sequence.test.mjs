@@ -13,6 +13,7 @@ import { mapContext } from '../src/map/context.js';
 import { layout } from '../src/map/api.js';
 import { validate } from '../src/map/validate.js';
 import { check } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 
 const SEQ = JSON.parse(readFileSync(new URL('../examples/checkout-sequence.json', import.meta.url)));
@@ -170,7 +171,7 @@ test('validate: each typed view\'s type rules, a problem said once however many 
 test('delete: a node with many lines goes about as fast as a leaf (each line is taken without a scan of the model) (timed)', () => {
   const nodes = Array.from({ length: 2000 }, (_, i) => ({ id: 'n' + i })), m = { nodes, views: [{ id: 'v', nodeIds: nodes.map(n => n.id) }],
     edges: Array.from({ length: 4000 }, (_, i) => ({ id: 'e' + i, from: 'n0', to: 'n' + (1 + (i % 1999)) })) };
-  const best = id => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); apply(m, { op: 'delete', id }); return performance.now() - t; }));
+  const best = id => Math.min(...Array.from({ length: 5 }, () => { const t = cpuMs(); apply(m, { op: 'delete', id }); return cpuMs() - t; }));
   const hub = best('n0'), leaf = best('n1999'); // 0.18.0's first cut: the hub about 12 times the leaf
   assert.ok(hub < 4 * leaf, `hub ${hub.toFixed(1)} ms, leaf ${leaf.toFixed(1)} ms`);
   assert.equal(apply(m, { op: 'delete', id: 'n0' }).edges.length, 0);

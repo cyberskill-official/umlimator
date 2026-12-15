@@ -1,0 +1,185 @@
+{
+ "id": "e_nested",
+ "title": "Three levels of boxes",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g_cloud",
+   "label": "Cloud account",
+   "parent": null
+  },
+  {
+   "id": "g_net",
+   "label": "Private network",
+   "parent": "g_cloud"
+  },
+  {
+   "id": "g_app",
+   "label": "App subnet",
+   "parent": "g_net"
+  },
+  {
+   "id": "g_dat",
+   "label": "Data subnet",
+   "parent": "g_net"
+  },
+  {
+   "id": "g_edge",
+   "label": "Public edge",
+   "parent": "g_cloud"
+  },
+  {
+   "id": "g_office",
+   "label": "Office",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n_user",
+   "label": "Staff laptop",
+   "group": "g_office"
+  },
+  {
+   "id": "n_vpn",
+   "label": "VPN client",
+   "group": "g_office"
+  },
+  {
+   "id": "n_cdn",
+   "label": "CDN",
+   "group": "g_edge"
+  },
+  {
+   "id": "n_waf",
+   "label": "Firewall",
+   "group": "g_edge"
+  },
+  {
+   "id": "n_lb",
+   "label": "Load balancer",
+   "group": "g_net"
+  },
+  {
+   "id": "n_web",
+   "label": "Web app",
+   "group": "g_app"
+  },
+  {
+   "id": "n_api",
+   "label": "Orders API",
+   "group": "g_app"
+  },
+  {
+   "id": "n_job",
+   "label": "Batch job",
+   "group": "g_app"
+  },
+  {
+   "id": "n_db",
+   "label": "Orders store",
+   "group": "g_dat"
+  },
+  {
+   "id": "n_rep",
+   "label": "Read replica",
+   "group": "g_dat"
+  },
+  {
+   "id": "n_obj",
+   "label": "File bucket",
+   "group": "g_cloud"
+  },
+  {
+   "id": "n_mon",
+   "label": "Monitoring",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_user",
+   "to": "n_cdn",
+   "label": "browses"
+  },
+  {
+   "id": "e2",
+   "from": "n_cdn",
+   "to": "n_waf",
+   "label": "forwards"
+  },
+  {
+   "id": "e3",
+   "from": "n_waf",
+   "to": "n_lb",
+   "label": "allows"
+  },
+  {
+   "id": "e4",
+   "from": "n_lb",
+   "to": "n_web",
+   "label": "balances"
+  },
+  {
+   "id": "e5",
+   "from": "n_web",
+   "to": "n_api",
+   "label": "calls"
+  },
+  {
+   "id": "e6",
+   "from": "n_api",
+   "to": "n_db",
+   "label": "writes"
+  },
+  {
+   "id": "e7",
+   "from": "n_db",
+   "to": "n_rep",
+   "label": "replicates"
+  },
+  {
+   "id": "e8",
+   "from": "n_web",
+   "to": "n_rep",
+   "label": "reads"
+  },
+  {
+   "id": "e9",
+   "from": "n_job",
+   "to": "n_db",
+   "label": "cleans"
+  },
+  {
+   "id": "e10",
+   "from": "n_job",
+   "to": "n_obj",
+   "label": "exports"
+  },
+  {
+   "id": "e11",
+   "from": "n_vpn",
+   "to": "n_lb",
+   "label": "admin access"
+  },
+  {
+   "id": "e12",
+   "from": "n_api",
+   "to": "n_mon",
+   "label": "metrics"
+  },
+  {
+   "id": "e13",
+   "from": "n_db",
+   "to": "n_mon",
+   "label": "metrics"
+  },
+  {
+   "id": "e14",
+   "from": "n_user",
+   "to": "n_vpn",
+   "label": "connects"
+  }
+ ]
+}

@@ -6,7 +6,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { measured } from '../src/core/text.js';
 import { apply } from '../src/core/apply.js';
@@ -20,6 +19,7 @@ import { describe } from '../src/map/insight.js';
 import { svgOf } from '../src/draw/svg.js';
 import { tablesOf } from '../src/page/print.js';
 import '../src/flowchart/flowchart.js';
+import { cpuMs } from './clock.mjs';
 
 const EX = JSON.parse(readFileSync(new URL('../examples/returns-flowchart.json', import.meta.url)));
 const T = diagramOf({ diagram: 'flowchart' });
@@ -408,7 +408,7 @@ test('audit 34: 2000 connectors of one label, each with a flow in, and 2000 more
   const K = 2000, nodes = [N('s', 'Terminator', 'S'), N('e', 'Terminator', 'E')], edges = [];
   for (let i = 0; i < K; i++) { nodes.push(N(`c${i}`, 'Connector', 'A')); edges.push(F(`f${i}`, 's', `c${i}`)); }
   for (let i = 0; i < K; i++) { nodes.push(N(`d${i}`, 'Connector', ' a ')); edges.push(F(`g${i}`, `d${i}`, 'e')); }
-  const M = one(nodes, edges), at = f => { const t = performance.now(), r = f(); return [r, performance.now() - t]; };
+  const M = one(nodes, edges), at = f => { const t = cpuMs(), r = f(); return [r, cpuMs() - t]; };
   const [found, tv] = at(() => validate(M)), [said, td] = at(() => describe(M, 'v'));
   assert.ok(tv < 1000, `validate() ${Math.round(tv)} ms`); assert.ok(td < 1000, `describe() ${Math.round(td)} ms`);
   // the pairs still join: every connector is reached from the one start, and the reading order goes S, c0, d0, E, then the rest
@@ -424,7 +424,7 @@ test('audit 34: 2000 connectors of one label, each with a flow in, and 2000 more
 test('audit 35: 15000 connectors of one label with no flow in, one start into the first: validate(), describe() and layout() linear, in reading order (timed)', () => {
   const K = 15000, nodes = [N('s', 'Terminator', 'S')];
   for (let i = 0; i < K; i++) nodes.push(N(`c${i}`, 'Connector', 'A'));
-  const M = one(nodes, [F('f', 's', 'c0')]), at = f => { const t = performance.now(), r = f(); return [r, performance.now() - t]; };
+  const M = one(nodes, [F('f', 's', 'c0')]), at = f => { const t = cpuMs(), r = f(); return [r, cpuMs() - t]; };
   assert.ok(JSON.stringify(M).length < 1 << 20, 'under 1 MiB');
   const [found, tv] = at(() => validate(M)), [said, td] = at(() => describe(M, 'v')), [L, tl] = at(() => layout(M, 'v'));
   assert.ok(tv < 1000, `validate() ${Math.round(tv)} ms`); assert.ok(td < 1000, `describe() ${Math.round(td)} ms`); assert.ok(tl < 3000, `layout() ${Math.round(tl)} ms`);
@@ -479,7 +479,7 @@ test('zoneOf: the start terminal first, an end terminal last, a data or document
 // walked every pair of lines (1,000 steps 8 s, 14 s arranged flow). Timed by growth against a quarter, the quarter's best of two
 const fcView = (nodes, edges, more) => ({ schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'flowchart', nodeIds: nodes.map(n => n.id), ...more }] });
 // (the full size's best of two as well, so one slow run on a loaded machine does not fail it)
-const fcGrowth = (make, n) => { const time = m => { const t = performance.now(), g = layout(m, 'v'); return [performance.now() - t, g]; };
+const fcGrowth = (make, n) => { const time = m => { const t = cpuMs(), g = layout(m, 'v'); return [cpuMs() - t, g]; };
   const q = Math.min(time(make(n / 4))[0], time(make(n / 4))[0]), [ms, g] = time(make(n)), [ms2] = time(make(n)); return [Math.min(ms, ms2), q, g]; };
 test('a long flowchart chain, plain and arranged flow, lays out in near-quadratic time (audit 70) (timed)', () => {
   const chain = (n, more) => { const nodes = [{ id: 's', type: 'flow.Terminator', label: 'Start' }], edges = [];
@@ -578,7 +578,7 @@ test('audit 83: flowchart storyFlow and fcZoneOf scale near-linearly with non-em
     if (withViewNode) v.nodes = [N('t0', 'Terminator', 'T0')];
     return { schemaVersion: 2, nodes, edges, views: [v] };
   };
-  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (fn, k) => { let b = Infinity, out; for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   for (const [name, mk, q] of [['chain', makeFc, 1000], ['terminators', makeTerms, 500]]) {
     mapContext(mk(50, false)).storyFlow('v');
     mapContext(mk(50, true)).storyFlow('v');
@@ -603,7 +603,7 @@ test('audit 85 [16]: validate() arrangeProblems scales near-linearly (<= 8x for 
     }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', title: 'V', diagram: 'flowchart', arrange: 'flow', nodeIds }] };
   };
-  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = performance.now(); out = validate(m); b = Math.min(b, performance.now() - t); } return [b, out]; };
+  const best = (m, k) => { let b = Infinity, out = []; for (let i = 0; i < k; i++) { const t = cpuMs(); out = validate(m); b = Math.min(b, cpuMs() - t); } return [b, out]; };
   assert.deepEqual(validate(makeFc(200)), []);
   const m1 = makeFc(1800), m2 = makeFc(7200);
   assert.ok(JSON.stringify(m2).length < 1048576);
@@ -750,12 +750,12 @@ test('audit 95 [10]: validate() scales linearly across multi-view flowchart mode
     for (let w = 0; w < 2; w++) { validate(mQ); validate(mN); }
     let dq = Infinity, dn = Infinity, outQ = null, outN = null;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now();
+      let t0 = cpuMs();
       const rn = validate(mN);
-      dn = Math.min(dn, performance.now() - t0);
-      t0 = performance.now();
+      dn = Math.min(dn, cpuMs() - t0);
+      t0 = cpuMs();
       const rq = validate(mQ);
-      dq = Math.min(dq, performance.now() - t0);
+      dq = Math.min(dq, cpuMs() - t0);
       if (i === 0) { outQ = rq; outN = rn; }
     }
     return [dq, dn, outQ, outN];

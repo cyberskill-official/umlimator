@@ -1,7 +1,7 @@
 // Builds lib/ from src/: monolithic bundles (lib/umlimator.js, lib/umlimator-all.js), CSS theme (lib/umlimator-theme.css),
 // minified core (lib/umlimator-core.min.js), split subsystem chunks (layout, map, analysis, canvas, page, io, sync),
 // and modular diagram packs (lib/packs/*.js). Zero external dependencies.
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -11,7 +11,7 @@ const ORDER = [
   'core/model', 'core/registry', 'core/warn', 'core/text', 'core/history', 'core/apply',
   'draw/shapes', 'draw/lines', 'draw/svg',
   'layout/tune', 'layout/layered', 'layout/audit', 'layout/engine',
-  'map/kinds', 'map/typed', 'map/cards', 'map/context', 'map/api', 'map/validate', 'sync/telemetry', 'map/diff', 'map/insight', 'map/stories', 'map/lens',
+  'map/kinds', 'map/typed', 'map/cards', 'map/context', 'map/api', 'map/codes', 'map/validate', 'sync/telemetry', 'map/diff', 'map/insight', 'map/stories', 'map/lens',
   'canvas/styles', 'canvas/lod', 'canvas/camera', 'canvas/edit', 'canvas/render', 'canvas/pieces',
   'page/page', 'page/print',
 ];
@@ -201,6 +201,8 @@ writeFileSync(new URL('lib/umlimator-theme.css', root), readFileSync(new URL('sr
   parts.push("registerOverlayProvider('diagnosis', diagnosisOverlayProvider);");
   parts.push(`export { ${allExports.join(', ')} };`);
   writeAndCheck('lib/umlimator-all.js', [head, ...parts].join('\n') + '\n');
+  // the same module without comments and spaces, for a page that loads everything (the docs playground); its licence header kept
+  writeAndCheck('lib/umlimator-all.min.js', head + '\n' + minifyJs(parts.join('\n')));
 }
 
 // 4. Modular Core: lib/umlimator-core.min.js
@@ -289,7 +291,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
 {
   const layoutExports = [
     'MAX_EXPANSIONS', 'CARD_MAX', 'CHG', 'chgW', 'NW', 'padRun', 'OWN_ROUTE', 'LABEL_TRIES', 'LABEL_CAP',
-    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'labelW', 'pillW', 'stepW', 'stepOrder', 'hit',
+    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'labelW', 'pillW', 'selfLoops', 'stepW', 'stepOrder', 'hit',
     'mainFlow', 'untangle', 'pullSources', 'rowsFor', 'layoutGraph', 'settlePins', 'pinCells', 'unpile', 'snapGeoToGrid',
     'LN', 'laneOrder', 'laneRows', 'laneBands', 'TREE', 'layoutTree', 'TA', 'layoutTimeAxis', 'TR', 'layoutTimeRuler',
   ];
@@ -338,6 +340,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
     `import { mapContext, boxHolds } from './umlimator-map.min.js';`,
     `const { CARD_MAX, mainFlow } = _layout;`,
     scopedBody('sync/telemetry', ['normalizeObserved']),
+    body('map/codes', { stripExportKeyword: true }),
     body('map/validate', { stripExportKeyword: true }),
     body('map/diff', { stripExportKeyword: true }),
     body('map/insight', { stripExportKeyword: true }),
@@ -444,7 +447,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
 const PACK_CORE_BIND = `import { _um } from '../umlimator-core.min.js';
 import { _layout } from '../umlimator-layout.min.js';
 const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, layoutAsync } = _um;
-const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
+const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
 
 {
   const typedExports = [
@@ -550,4 +553,32 @@ for (const [srcName, ex] of SCOPED_PACKS) {
     `export { storyFromFlow, storyFromDiff } from '../umlimator-analysis.min.js';`,
   ].join('\n');
   writeAndCheck('lib/packs/editorial.js', src + '\n');
+}
+
+// 17. lib/types/<entry>.d.ts: the types of each package entry (package.json "exports", a "types" under lib/types/), as
+// exactly the names that entry exports at run time. A name lib/umlimator.d.ts (hand-written, the module's one description of
+// the API) declares as a value is re-exported from it with its signature; a name it does not describe (a chunk's internals,
+// a pack's constants) is declared loosely, a function as one, so TypeScript accepts exactly the imports that load. Every
+// interface and type alias of lib/umlimator.d.ts is re-exported by each entry: types have no run-time existence.
+// tests/types-entries.test.mjs compares each file with its entry's run-time exports.
+{
+  const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  const master = readFileSync(new URL('lib/umlimator.d.ts', root), 'utf8');
+  const values = new Set([...master.matchAll(/^export (?:declare )?(?:function|class|const|let|var) (\w+)/gm)].map(m => m[1]));
+  const typeNames = [...new Set([...master.matchAll(/^export (?:declare )?(?:interface|type) (\w+)/gm)].map(m => m[1]))].sort();
+  rmSync(new URL('lib/types/', root), { recursive: true, force: true });
+  for (const [entry, target] of Object.entries(pkg.exports)) {
+    if (typeof target !== 'object' || !target.types || !target.types.startsWith('./lib/types/')) continue;
+    const mod = await import(new URL(target.default, root).href);
+    const names = Object.keys(mod).sort();
+    const known = names.filter(n => values.has(n)), loose = names.filter(n => !values.has(n));
+    const lines = [
+      `// Types for ${JSON.stringify(pkg.name + entry.slice(1))} (${target.default.slice(2)}), written by tools/build.mjs from its run-time exports`,
+      '// and lib/umlimator.d.ts: edit those, not this file.',
+      `export type { ${typeNames.filter(n => !names.includes(n)).join(', ')} } from '../umlimator.js';`,
+      ...(known.length ? [`export { ${known.join(', ')} } from '../umlimator.js';`] : []),
+      ...loose.map(n => `/** Exported by this entry for the module's other bundles; not part of the documented API. */\nexport declare const ${n}: ${typeof mod[n] !== 'function' ? 'unknown' : /^class\b/.test(Function.prototype.toString.call(mod[n])) ? 'new (...args: any[]) => any' : '(...args: any[]) => any'};`),
+    ];
+    writeAndCheck(target.types.slice(2), lines.join('\n') + '\n');
+  }
 }

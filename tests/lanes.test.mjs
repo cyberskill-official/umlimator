@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LN, laneOrder, laneRows, laneBands } from '../src/layout/lanes.js';
 import { layoutTyped } from '../src/typed/layout.js';
+import { cpuMs } from './clock.mjs';
 
 // lanes: shop, then warehouse holding pick and pack (nested), then an empty lane, then mail; `order` puts mail last
 const LANES = [{ id: 'mail', parent: null, order: 9 }, { id: 'shop', parent: null, order: 0 }, { id: 'warehouse', parent: null, order: 1 },
@@ -144,9 +145,9 @@ test('200 nodes in 10 lanes: rows and bands in under 5 ms (best of three) (timed
   for (let i = 0; i < 200; i++) { pos['n' + i] = [i % 20, (i * 7) % 13]; lane['n' + i] = 'L' + (i % 10); }
   const of = id => lane[id];
   let best = Infinity, out;
-  for (let k = 0; k < 3; k++) { const t = performance.now(), p = laneRows(pos, of, lanes);
+  for (let k = 0; k < 3; k++) { const t = cpuMs(), p = laneRows(pos, of, lanes);
     const g = { nodes: Object.keys(p).map(id => ({ id, col: p[id][0], row: p[id][1], x: p[id][0] * 180, y: p[id][1] * 108, w: 120, h: 64 })), bounds: { x: -36, y: -36, w: 3700, h: 4000 } };
-    out = laneBands(g, lanes, of, false); best = Math.min(best, performance.now() - t); }
+    out = laneBands(g, lanes, of, false); best = Math.min(best, cpuMs() - t); }
   assert.equal(out.bands.length, 10);
   assert.ok(best < 5, `${best.toFixed(2)} ms`);
 });
@@ -165,8 +166,8 @@ test('audit 91 [9]: laneBands() scales near-linearly across deeply nested lanes 
   laneBands(mf.g, mf.lanes, mf.laneOf, false);
   let tq = Infinity, tf = Infinity, rq, rf;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); rf = laneBands(mf.g, mf.lanes, mf.laneOf, false); tf = Math.min(tf, performance.now() - t0);
-    t0 = performance.now(); rq = laneBands(mq.g, mq.lanes, mq.laneOf, false); tq = Math.min(tq, performance.now() - t0);
+    let t0 = cpuMs(); rf = laneBands(mf.g, mf.lanes, mf.laneOf, false); tf = Math.min(tf, cpuMs() - t0);
+    t0 = cpuMs(); rq = laneBands(mq.g, mq.lanes, mq.laneOf, false); tq = Math.min(tq, cpuMs() - t0);
   }
   const ratio = tf / Math.max(tq, 1);
   console.log(`# laneBands 2000=${tq.toFixed(2)}ms 8000=${tf.toFixed(2)}ms (${ratio.toFixed(2)}x)`);

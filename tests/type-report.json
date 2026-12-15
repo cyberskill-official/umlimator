@@ -1,0 +1,2800 @@
+{
+ "about": "Written by node tools/type-report.mjs: per registered diagram type, the asserts of the tests that name it (tests naming more than three type ids not counted), the hard layout issues (src/layout/score.js) of its example and of its minimal and stress fixtures (null: none, or one failed to lay out), the distinct shape kinds its example draws, and those that are notation beyond plain rectangles. A snapshot for reading, not a gate.",
+ "types": [
+  {
+   "id": "ai.agent-graph",
+   "asserts": 9,
+   "example": "examples/types/ai-agent-graph.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 22,
+   "notation": [
+    "circle.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ai.context-budget",
+   "asserts": 9,
+   "example": "examples/types/ai-context-budget.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "path.ai-budget-ceiling"
+   ]
+  },
+  {
+   "id": "ai.eval-chart",
+   "asserts": 0,
+   "example": "examples/types/ai-eval-chart.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 9,
+   "notation": [
+    "circle.node",
+    "path."
+   ]
+  },
+  {
+   "id": "ai.mlops",
+   "asserts": 0,
+   "example": "examples/types/ai-mlops.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 23,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ai.nn-arch",
+   "asserts": 0,
+   "example": "examples/types/ai-nn-arch.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.node",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ai.rag-pipeline",
+   "asserts": 0,
+   "example": "examples/types/ai-rag-pipeline.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.",
+    "ellipse.node",
+    "path.",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "aws",
+   "asserts": 177,
+   "example": "examples/types/aws.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 16,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "azure",
+   "asserts": 114,
+   "example": "examples/types/azure.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 12,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "bpmn",
+   "asserts": 664,
+   "example": "examples/types/bpmn.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 27,
+   "notation": [
+    "path.bp-mark",
+    "path.bp-ring",
+    "path.bz-pools",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "c4.component",
+   "asserts": 65,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.n-dot",
+    "ellipse.node",
+    "path.n-body",
+    "path.n-det",
+    "path.n-floor",
+    "path.node"
+   ]
+  },
+  {
+   "id": "c4.container",
+   "asserts": 231,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.n-det",
+    "circle.n-dot",
+    "ellipse.node",
+    "path.n-body",
+    "path.n-det",
+    "path.n-floor",
+    "path.node"
+   ]
+  },
+  {
+   "id": "c4.context",
+   "asserts": 205,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 10,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "c4.deployment",
+   "asserts": 234,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 18,
+   "notation": [
+    "circle.n-det",
+    "circle.n-dot",
+    "ellipse.node",
+    "path.n-body",
+    "path.n-det",
+    "path.n-floor",
+    "path.node"
+   ]
+  },
+  {
+   "id": "c4.dynamic",
+   "asserts": 179,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.n-det",
+    "circle.n-dot",
+    "ellipse.node",
+    "path.n-body",
+    "path.n-det",
+    "path.n-floor",
+    "path.node"
+   ]
+  },
+  {
+   "id": "c4.landscape",
+   "asserts": 97,
+   "example": "examples/types/c4.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": 0,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-dot",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "chart.alluvial",
+   "asserts": 37,
+   "example": "examples/types/chart-alluvial.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "path.ch2-alluvial-ribbons"
+   ]
+  },
+  {
+   "id": "chart.bar",
+   "asserts": 0,
+   "example": "examples/types/chart-bar.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "line.chart-axes",
+    "path.chart-axes",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.boxplot",
+   "asserts": 0,
+   "example": "examples/types/chart-boxplot.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 8,
+   "notation": [
+    "circle.node",
+    "path.chart-boxplot-axes",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "chart.bullet",
+   "asserts": 0,
+   "example": "examples/types/chart-bullet.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "path.chart-bullet-prev",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.bump",
+   "asserts": 0,
+   "example": "examples/types/chart-bump.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 9,
+   "notation": [
+    "circle.chart-bump-pt",
+    "circle.node",
+    "line.chart-bump-grid",
+    "path.chart-bump-ribbon",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.calendar",
+   "asserts": 0,
+   "example": "examples/types/chart-calendar.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "circle.n-det",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.candlestick",
+   "asserts": 0,
+   "example": "examples/types/chart-candlestick.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "line.n-det",
+    "path.ch2-candle-axes",
+    "path.ch2-candle-ma"
+   ]
+  },
+  {
+   "id": "chart.chord",
+   "asserts": 0,
+   "example": "examples/types/chart-chord.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "path.chart-chord-arc",
+    "path.chart-chord-diagram",
+    "path.chart-chord-ribbon",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.donut",
+   "asserts": 0,
+   "example": "examples/types/chart-donut.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "path.chart-donut-ring",
+    "path.chart-donut-slice",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.dumbbell",
+   "asserts": 0,
+   "example": "examples/types/chart-dumbbell.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.chart-db-start",
+    "circle.n-body",
+    "line.n-det",
+    "line.node",
+    "path.chart-dumbbell-axes"
+   ]
+  },
+  {
+   "id": "chart.forest",
+   "asserts": 0,
+   "example": "examples/types/chart-forest.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "line.ch2-forest-grid",
+    "line.n-det",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "chart.heatmap",
+   "asserts": 0,
+   "example": "examples/types/chart-heatmap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 4,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.hexmap",
+   "asserts": 0,
+   "example": "examples/types/chart-hexmap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 4,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.line",
+   "asserts": 0,
+   "example": "examples/types/chart-line.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.chart-line-axes",
+    "circle.n-det",
+    "path.chart-line-axes",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "chart.marimekko",
+   "asserts": 18,
+   "example": "examples/types/chart-marimekko.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 4,
+   "notation": []
+  },
+  {
+   "id": "chart.parallel",
+   "asserts": 0,
+   "example": "examples/types/chart-parallel.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 8,
+   "notation": [
+    "circle.ch2-parallel-plot",
+    "line.ch2-parallel-plot",
+    "path.ch2-par-line",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.pareto",
+   "asserts": 0,
+   "example": "examples/types/chart-pareto.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.chart-pareto-dot",
+    "path.chart-pareto-axes",
+    "path.chart-pareto-curve",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.ridgeline",
+   "asserts": 0,
+   "example": "examples/types/chart-ridgeline.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.node",
+    "line.ch2-ridge-grid",
+    "line.node",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.sankey",
+   "asserts": 0,
+   "example": "examples/types/chart-sankey.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "path.chart-sankey-ribbons"
+   ]
+  },
+  {
+   "id": "chart.scatter",
+   "asserts": 0,
+   "example": "examples/types/chart-scatter.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 8,
+   "notation": [
+    "circle.chart-scatter-axes",
+    "path.chart-scatter-axes",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.slope",
+   "asserts": 0,
+   "example": "examples/types/chart-slope.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 8,
+   "notation": [
+    "circle.chart-slope-dot",
+    "circle.node",
+    "path.chart-slope-line",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.sunburst",
+   "asserts": 0,
+   "example": "examples/types/chart-sunburst.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "circle.chart-sunburst-rings",
+    "path.chart-sunburst-arc",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.treemap",
+   "asserts": 0,
+   "example": "examples/types/chart-treemap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.unit-grid",
+   "asserts": 0,
+   "example": "examples/types/chart-unit-grid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": []
+  },
+  {
+   "id": "chart.upset",
+   "asserts": 0,
+   "example": "examples/types/chart-upset.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.ch2-upset-col",
+    "line.ch2-upset-col",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "chart.waterfall",
+   "asserts": 0,
+   "example": "examples/types/chart-waterfall.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "path.chart-wf-axes",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "cloud.alibaba",
+   "asserts": 0,
+   "example": "examples/types/cloud-alibaba.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.n-dot",
+    "ellipse.n-accent",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cloud.cloudflare",
+   "asserts": 0,
+   "example": "examples/types/cloud-cloudflare.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 22,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cloud.cncf",
+   "asserts": 0,
+   "example": "examples/types/cloud-cncf.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cloud.hybrid",
+   "asserts": 0,
+   "example": "examples/types/cloud-hybrid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 24,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cloud.oci",
+   "asserts": 0,
+   "example": "examples/types/cloud-oci.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.n-accent",
+    "circle.n-dot",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cs.ast",
+   "asserts": 0,
+   "example": "examples/types/cs-ast.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "cs.automata",
+   "asserts": 0,
+   "example": "examples/types/cs-automata.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "cs.data-struct",
+   "asserts": 0,
+   "example": "examples/types/cs-data-struct.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.n-det",
+    "line.node",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "cs.kmap",
+   "asserts": 3,
+   "example": "examples/types/cs-kmap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "circle.n-det",
+    "line.kmap-axes"
+   ]
+  },
+  {
+   "id": "cs.memory",
+   "asserts": 0,
+   "example": "examples/types/cs-memory.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.n-det",
+    "line.pattern"
+   ]
+  },
+  {
+   "id": "cs.railroad",
+   "asserts": 0,
+   "example": "examples/types/cs-railroad.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 18,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "cs.statechart",
+   "asserts": 0,
+   "example": "examples/types/cs-statechart.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "line.node",
+    "path.family",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "data.chen-er",
+   "asserts": 0,
+   "example": "examples/types/data-chen-er.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-accent",
+    "ellipse.n-accent",
+    "ellipse.n-body",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "data.db-schema",
+   "asserts": 12,
+   "example": "examples/types/data-db-schema.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.node",
+    "path.",
+    "path.n-accent",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.dimensional",
+   "asserts": 0,
+   "example": "examples/types/data-dimensional.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "data.dp-integration",
+   "asserts": 0,
+   "example": "examples/types/data-dp-integration.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.n-dot",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.event-modeling",
+   "asserts": 0,
+   "example": "examples/types/data-event-modeling.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.event-storming",
+   "asserts": 0,
+   "example": "examples/types/data-event-storming.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "data.lineage",
+   "asserts": 0,
+   "example": "examples/types/data-lineage.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.dt-p4-col-port",
+    "circle.dt-p4-splines",
+    "circle.n-accent",
+    "path.dt-p4-lin-spline",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.medallion",
+   "asserts": 0,
+   "example": "examples/types/data-medallion.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 23,
+   "notation": [
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.ontology",
+   "asserts": 0,
+   "example": "examples/types/data-ontology.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.n-dot",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "data.query-plan",
+   "asserts": 0,
+   "example": "examples/types/data-query-plan.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": []
+  },
+  {
+   "id": "data.vault",
+   "asserts": 0,
+   "example": "examples/types/data-vault.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "path.n-body",
+    "path.node"
+   ]
+  },
+  {
+   "id": "devops.blast-radius",
+   "asserts": 16,
+   "example": "examples/types/devops-blast-radius.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.",
+    "circle.blast-ring",
+    "circle.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "devops.cicd",
+   "asserts": 0,
+   "example": "examples/types/devops-cicd.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "devops.telemetry",
+   "asserts": 0,
+   "example": "examples/types/devops-telemetry.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "devops.traffic-mesh",
+   "asserts": 26,
+   "example": "examples/types/devops-traffic-mesh.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "dfd",
+   "asserts": 227,
+   "example": "examples/types/dfd.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "dist.consensus",
+   "asserts": 0,
+   "example": "examples/types/dist-consensus.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "path.n-accent",
+    "path.node"
+   ]
+  },
+  {
+   "id": "dist.streaming",
+   "asserts": 0,
+   "example": "examples/types/dist-streaming.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "path.",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "ea.arch-delta",
+   "asserts": 21,
+   "example": "examples/types/ea-arch-delta.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ea.archimate",
+   "asserts": 10,
+   "example": "examples/types/ea-archimate.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ea.capability-map",
+   "asserts": 0,
+   "example": "examples/types/ea-capability-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 7,
+   "notation": [
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "ea.control-stack",
+   "asserts": 0,
+   "example": "examples/types/ea-control-stack.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "path.",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ea.it-state",
+   "asserts": 0,
+   "example": "examples/types/ea-it-state.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ea.rbac-matrix",
+   "asserts": 0,
+   "example": "examples/types/ea-rbac-matrix.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "circle.rbac-cell",
+    "path.",
+    "path.n-det",
+    "path.node",
+    "path.rbac-cell"
+   ]
+  },
+  {
+   "id": "ed.argument-map",
+   "asserts": 0,
+   "example": "examples/types/ed-argument-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ed.concept-map",
+   "asserts": 0,
+   "example": "examples/types/ed-concept-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-det"
+   ]
+  },
+  {
+   "id": "ed.fishbone",
+   "asserts": 0,
+   "example": "examples/types/ed-fishbone.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-body",
+    "line.ed-fishbone",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ed.freeform",
+   "asserts": 2,
+   "example": "examples/types/ed-freeform.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-dot",
+    "circle.pattern",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ed.timeline",
+   "asserts": 0,
+   "example": "examples/types/ed-timeline.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.ed-timeline",
+    "line.ed-timeline",
+    "path.ed-timeline",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "er",
+   "asserts": 382,
+   "example": "examples/types/er.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 13,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "fin.entity-tree",
+   "asserts": 44,
+   "example": "examples/types/fin-entity-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "fin.fund-flow",
+   "asserts": 9,
+   "example": "examples/types/fin-fund-flow.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.",
+    "ellipse.",
+    "path.",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "flowchart",
+   "asserts": 251,
+   "example": "examples/types/flowchart.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.n-det",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "gcp",
+   "asserts": 234,
+   "example": "examples/types/gcp.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 16,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "hw.logic-gates",
+   "asserts": 0,
+   "example": "examples/types/hw-logic-gates.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "circle.",
+    "circle.n-det",
+    "path.",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "hw.schematic",
+   "asserts": 0,
+   "example": "examples/types/hw-schematic.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ind.fluid",
+   "asserts": 0,
+   "example": "examples/types/ind-fluid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.n-det",
+    "line.node",
+    "path.n-det",
+    "polygon.node"
+   ]
+  },
+  {
+   "id": "ind.ladder",
+   "asserts": 1,
+   "example": "examples/types/ind-ladder.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "line.ladder-rails",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "ind.pid",
+   "asserts": 0,
+   "example": "examples/types/ind-pid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "path.",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "infra.floorplan",
+   "asserts": 0,
+   "example": "examples/types/infra-floorplan.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.n-accent",
+    "path.n-accent",
+    "path.node"
+   ]
+  },
+  {
+   "id": "infra.k8s",
+   "asserts": 6,
+   "example": "examples/types/infra-k8s.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "ellipse.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "infra.network",
+   "asserts": 0,
+   "example": "examples/types/infra-network.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 23,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "infra.rack",
+   "asserts": 0,
+   "example": "examples/types/infra-rack.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "circle.rack-rails",
+    "path.",
+    "path.node",
+    "path.rack-rails"
+   ]
+  },
+  {
+   "id": "lean.vsm",
+   "asserts": 0,
+   "example": "examples/types/lean-vsm.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "path.n-body",
+    "path.node"
+   ]
+  },
+  {
+   "id": "math.markov",
+   "asserts": 1,
+   "example": "examples/types/math-markov.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "mindmap",
+   "asserts": 504,
+   "example": "examples/types/mindmap.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 5,
+   "notation": [
+    "path.mm-branch",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ops.gantt",
+   "asserts": 0,
+   "example": "examples/types/ops-gantt.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.n-accent",
+    "path.n-accent",
+    "path.n-body",
+    "path.ops-gantt-grid"
+   ]
+  },
+  {
+   "id": "ops.kanban",
+   "asserts": 0,
+   "example": "examples/types/ops-kanban.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 8,
+   "notation": [
+    "circle.node",
+    "path."
+   ]
+  },
+  {
+   "id": "ops.procedure",
+   "asserts": 0,
+   "example": "examples/types/ops-procedure.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "ops.schedule-network",
+   "asserts": 0,
+   "example": "examples/types/ops-schedule-network.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "ops.service-blueprint",
+   "asserts": 0,
+   "example": "examples/types/ops-service-blueprint.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.ops-bands"
+   ]
+  },
+  {
+   "id": "ops.swimlane",
+   "asserts": 0,
+   "example": "examples/types/ops-swimlane.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.n-accent",
+    "circle.node",
+    "path."
+   ]
+  },
+  {
+   "id": "org.chart",
+   "asserts": 0,
+   "example": "examples/types/org-chart.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.",
+    "circle.node",
+    "path."
+   ]
+  },
+  {
+   "id": "org.nested",
+   "asserts": 0,
+   "example": "examples/types/org-nested.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-det"
+   ]
+  },
+  {
+   "id": "org.tree",
+   "asserts": 0,
+   "example": "examples/types/org-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-body",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "proc.cmmn",
+   "asserts": 0,
+   "example": "examples/types/proc-cmmn.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.n-accent",
+    "circle.n-body",
+    "path.family-box",
+    "path.n-accent"
+   ]
+  },
+  {
+   "id": "proc.dmn",
+   "asserts": 0,
+   "example": "examples/types/proc-dmn.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.proc-dmn-table"
+   ]
+  },
+  {
+   "id": "proc.epc",
+   "asserts": 0,
+   "example": "examples/types/proc-epc.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.n-accent",
+    "circle.n-body",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "proc.idef0",
+   "asserts": 4,
+   "example": "examples/types/proc-idef0.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.n-accent",
+    "circle.node"
+   ]
+  },
+  {
+   "id": "proc.petri-net",
+   "asserts": 0,
+   "example": "examples/types/proc-petri-net.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-accent",
+    "circle.n-body",
+    "circle.node"
+   ]
+  },
+  {
+   "id": "proc.sipoc",
+   "asserts": 0,
+   "example": "examples/types/proc-sipoc.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "path.proc-sipoc-cols"
+   ]
+  },
+  {
+   "id": "rel.event-tree",
+   "asserts": 0,
+   "example": "examples/types/rel-event-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.n-accent",
+    "line.eta-headers",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "rel.fault-tree",
+   "asserts": 0,
+   "example": "examples/types/rel-fault-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "ellipse.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "sci.axonometric",
+   "asserts": 18,
+   "example": "examples/types/sci-axonometric.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.node",
+    "path.sci-axo-shadow"
+   ]
+  },
+  {
+   "id": "sci.chem",
+   "asserts": 0,
+   "example": "examples/types/sci-chem.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.",
+    "circle.node",
+    "path.",
+    "path.n-body",
+    "path.node",
+    "polygon.node"
+   ]
+  },
+  {
+   "id": "sci.exploded",
+   "asserts": 20,
+   "example": "examples/types/sci-exploded.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "circle.node",
+    "line.sci-exploded-axis",
+    "path.",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sci.genogram",
+   "asserts": 0,
+   "example": "examples/types/sci-genogram.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "line.node",
+    "line.sci-p4-geno-marks",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sci.math-plot",
+   "asserts": 0,
+   "example": "examples/types/sci-math-plot.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "circle.node",
+    "line.sci-p4-plot",
+    "path.n-det",
+    "path.sci-p4-curve",
+    "path.sci-p4-integral",
+    "path.sci-p4-plot"
+   ]
+  },
+  {
+   "id": "sci.network-graph",
+   "asserts": 1,
+   "example": "examples/types/sci-network-graph.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-body",
+    "circle.node",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sci.phylo",
+   "asserts": 0,
+   "example": "examples/types/sci-phylo.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-det",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "sci.sbgn",
+   "asserts": 18,
+   "example": "examples/types/sci-sbgn.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "ellipse.n-det",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sec.attack-matrix",
+   "asserts": 0,
+   "example": "examples/types/sec-attack-matrix.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "path.",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "sec.attack-tree",
+   "asserts": 0,
+   "example": "examples/types/sec-attack-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-accent",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sec.auth-flow",
+   "asserts": 8,
+   "example": "examples/types/sec-auth-flow.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.n-accent",
+    "ellipse.node",
+    "line.auth-stems",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sec.bowtie",
+   "asserts": 0,
+   "example": "examples/types/sec-bowtie.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.bowtie-wings",
+    "path.n-accent",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "sec.compliance-map",
+   "asserts": 0,
+   "example": "examples/types/sec-compliance-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sec.privacy-flow",
+   "asserts": 0,
+   "example": "examples/types/sec-privacy-flow.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "ellipse.node",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sec.threat-model",
+   "asserts": 0,
+   "example": "examples/types/sec-threat-model.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 20,
+   "notation": [
+    "circle.",
+    "circle.n-accent",
+    "ellipse.",
+    "ellipse.n-det",
+    "path.",
+    "path.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.canvas",
+   "asserts": 0,
+   "example": "examples/types/strat-canvas.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.causal-loop",
+   "asserts": 0,
+   "example": "examples/types/strat-causal-loop.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.flywheel-ring",
+    "circle.loop-marks",
+    "circle.n-body",
+    "circle.n-det",
+    "ellipse.flywheel-ring",
+    "line.loop-marks"
+   ]
+  },
+  {
+   "id": "strat.double-diamond",
+   "asserts": 0,
+   "example": "examples/types/strat-double-diamond.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-det",
+    "line.double-diamond-poly",
+    "path.double-diamond-poly",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "strat.driver-tree",
+   "asserts": 0,
+   "example": "examples/types/strat-driver-tree.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.driver-ops",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "strat.empathy-map",
+   "asserts": 0,
+   "example": "examples/types/strat-empathy-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.feature-matrix",
+   "asserts": 0,
+   "example": "examples/types/strat-feature-matrix.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 9,
+   "notation": [
+    "circle.fm-cell",
+    "circle.n-det",
+    "path.fm-cell",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.five-forces",
+   "asserts": 1,
+   "example": "examples/types/strat-five-forces.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "ellipse.five-forces-rings",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "strat.funnel",
+   "asserts": 9,
+   "example": "examples/types/strat-funnel.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.journey",
+   "asserts": 0,
+   "example": "examples/types/strat-journey.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.journey-curve",
+    "line.journey-curve",
+    "path.family",
+    "path.journey-curve",
+    "path.n-det",
+    "polygon.journey-curve"
+   ]
+  },
+  {
+   "id": "strat.loop-venn-pyramid",
+   "asserts": 15,
+   "example": "examples/types/strat-loop-venn-pyramid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.flywheel-ring",
+    "circle.loop-marks",
+    "circle.n-body",
+    "circle.n-det",
+    "ellipse.flywheel-ring",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.matrix-2x2",
+   "asserts": 0,
+   "example": "examples/types/strat-matrix-2x2.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.polar",
+   "asserts": 0,
+   "example": "examples/types/strat-polar.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 10,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "circle.polar-chart",
+    "line.polar-chart"
+   ]
+  },
+  {
+   "id": "strat.pyramid",
+   "asserts": 0,
+   "example": "examples/types/strat-pyramid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 4,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.quadrant",
+   "asserts": 0,
+   "example": "examples/types/strat-quadrant.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "line.node",
+    "line.quadrant-grid",
+    "polygon.quadrant-grid"
+   ]
+  },
+  {
+   "id": "strat.radar",
+   "asserts": 0,
+   "example": "examples/types/strat-radar.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 11,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "circle.radar-chart",
+    "line.radar-chart",
+    "polygon.radar-chart"
+   ]
+  },
+  {
+   "id": "strat.roadmap",
+   "asserts": 0,
+   "example": "examples/types/strat-roadmap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 10,
+   "notation": [
+    "circle.n-det",
+    "path.n-body"
+   ]
+  },
+  {
+   "id": "strat.story-map",
+   "asserts": 0,
+   "example": "examples/types/strat-story-map.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "line.story-cuts",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "strat.venn",
+   "asserts": 0,
+   "example": "examples/types/strat-venn.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 5,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "circle.venn-sets"
+   ]
+  },
+  {
+   "id": "strat.vpc",
+   "asserts": 0,
+   "example": "examples/types/strat-vpc.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "circle.vpc-canvas",
+    "line.vpc-canvas",
+    "path.n-body",
+    "path.n-det",
+    "path.vpc-canvas"
+   ]
+  },
+  {
+   "id": "strat.wardley",
+   "asserts": 3,
+   "example": "examples/types/strat-wardley.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "circle.node",
+    "line.wardley-grid",
+    "path.n-body",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sys.queuing",
+   "asserts": 21,
+   "example": "examples/types/sys-queuing.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-det",
+    "line.node",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sys.stock-flow",
+   "asserts": 0,
+   "example": "examples/types/sys-stock-flow.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 18,
+   "notation": [
+    "ellipse.n-det",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml.block-definition",
+   "asserts": 312,
+   "example": "examples/types/sysml-block-definition.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 12,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml.internal-block",
+   "asserts": 225,
+   "example": "examples/types/sysml-internal-block.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "path.ib-flow",
+    "path.ib-item",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml.parametric",
+   "asserts": 136,
+   "example": "examples/types/sysml-parametric.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 18,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml.requirement",
+   "asserts": 409,
+   "example": "examples/types/sysml-requirement.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 13,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "sysml.v2",
+   "asserts": 0,
+   "example": "examples/types/sysml-v2.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "line.node",
+    "path.family-box",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml2.action-flow",
+   "asserts": 5,
+   "example": "examples/types/sysml2-action-flow.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml2.browser",
+   "asserts": 0,
+   "example": "examples/types/sysml2-browser.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 10,
+   "notation": [
+    "circle.",
+    "path.",
+    "path.sysml2-p4-browser-bg"
+   ]
+  },
+  {
+   "id": "sysml2.general",
+   "asserts": 2,
+   "example": "examples/types/sysml2-general.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "line.node",
+    "path.family-box",
+    "path.n-det",
+    "path.node"
+   ]
+  },
+  {
+   "id": "sysml2.grid",
+   "asserts": 3,
+   "example": "examples/types/sysml2-grid.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 6,
+   "notation": [
+    "circle.n-accent"
+   ]
+  },
+  {
+   "id": "sysml2.interconnection",
+   "asserts": 0,
+   "example": "examples/types/sysml2-interconnection.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 18,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml2.sequence",
+   "asserts": 4,
+   "example": "examples/types/sysml2-sequence.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "line.sysml2-lifeline-stem",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "sysml2.state-transition",
+   "asserts": 0,
+   "example": "examples/types/sysml2-state-transition.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 14,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "line.node",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "tech.dependency",
+   "asserts": 0,
+   "example": "examples/types/tech-dependency.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "tech.git-graph",
+   "asserts": 0,
+   "example": "examples/types/tech-git-graph.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 13,
+   "notation": [
+    "circle.",
+    "circle.n-body",
+    "circle.n-det",
+    "line.git-lanes",
+    "path.",
+    "path.node"
+   ]
+  },
+  {
+   "id": "tech.packet",
+   "asserts": 0,
+   "example": "examples/types/tech-packet.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 12,
+   "notation": [
+    "line.packet-ruler",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "tech.wavedrom",
+   "asserts": 0,
+   "example": "examples/types/tech-wavedrom.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "circle.n-body",
+    "circle.n-det",
+    "line.pattern",
+    "line.wavedrom",
+    "path.wavedrom",
+    "polygon.n-det"
+   ]
+  },
+  {
+   "id": "tech.wireviz",
+   "asserts": 0,
+   "example": "examples/types/tech-wireviz.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 16,
+   "notation": [
+    "circle.node",
+    "ellipse.node",
+    "ellipse.wireviz-harness",
+    "line.node",
+    "path.n-body",
+    "path.n-det",
+    "path.wireviz-harness"
+   ]
+  },
+  {
+   "id": "uml.activity",
+   "asserts": 272,
+   "example": "examples/types/uml-activity.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 22,
+   "notation": [
+    "circle.fl-dot",
+    "circle.fl-hit",
+    "circle.n-det",
+    "path.ac-head",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "uml.class",
+   "asserts": 1582,
+   "example": "examples/types/uml-class.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "uml.communication",
+   "asserts": 383,
+   "example": "examples/types/uml-communication.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 12,
+   "notation": [
+    "path.mr-arrow",
+    "path.n-accent",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "uml.component",
+   "asserts": 402,
+   "example": "examples/types/uml-component.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 23,
+   "notation": [
+    "circle.fl-hit",
+    "circle.n-det",
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "uml.composite-structure",
+   "asserts": 448,
+   "example": "examples/types/uml-composite-structure.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 21,
+   "notation": [
+    "ellipse.family-box",
+    "path.cs-rule",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "uml.deployment",
+   "asserts": 153,
+   "example": "examples/types/uml-deployment.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 18,
+   "notation": [
+    "path.dp-face",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "uml.information-flow",
+   "asserts": 218,
+   "example": "examples/types/uml-information-flow.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 19,
+   "notation": [
+    "circle.n-accent",
+    "path.if-icon",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "uml.interaction-overview",
+   "asserts": 94,
+   "example": "examples/types/uml-interaction-overview.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 24,
+   "notation": [
+    "circle.fl-dot",
+    "circle.fl-hit",
+    "circle.n-det",
+    "path.n-body",
+    "path.n-det",
+    "path.ov-msg",
+    "path.seq-stem"
+   ]
+  },
+  {
+   "id": "uml.object",
+   "asserts": 173,
+   "example": "examples/types/uml-object.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "uml.package",
+   "asserts": 349,
+   "example": "examples/types/uml-package.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 13,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "uml.profile",
+   "asserts": 302,
+   "example": "examples/types/uml-profile.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 18,
+   "notation": [
+    "path.n-body",
+    "path.n-det",
+    "path.pk-tab"
+   ]
+  },
+  {
+   "id": "uml.sequence",
+   "asserts": 830,
+   "example": "examples/types/uml-sequence.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 25,
+   "notation": [
+    "path.frame-box",
+    "path.ll-hit",
+    "path.n-body",
+    "path.n-det",
+    "path.seq-cross",
+    "path.seq-stem"
+   ]
+  },
+  {
+   "id": "uml.state-machine",
+   "asserts": 549,
+   "example": "examples/types/uml-state-machine.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 24,
+   "notation": [
+    "circle.fl-dot",
+    "circle.fl-hit",
+    "circle.n-det",
+    "path.n-body",
+    "path.n-det",
+    "path.st-dec",
+    "path.st-div",
+    "path.st-head"
+   ]
+  },
+  {
+   "id": "uml.timing",
+   "asserts": 388,
+   "example": "examples/types/uml-timing.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 16,
+   "notation": [
+    "path.n-accent",
+    "path.n-det",
+    "path.node",
+    "path.tm-band",
+    "path.tm-under"
+   ]
+  },
+  {
+   "id": "uml.use-case",
+   "asserts": 207,
+   "example": "examples/types/uml-use-case.json",
+   "exampleHard": 0,
+   "minimalHard": 0,
+   "stressHard": 0,
+   "shapeKinds": 17,
+   "notation": [
+    "circle.n-accent",
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ux.sitemap",
+   "asserts": 0,
+   "example": "examples/types/ux-sitemap.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 15,
+   "notation": [
+    "path.n-body",
+    "path.n-det"
+   ]
+  },
+  {
+   "id": "ux.wireframe",
+   "asserts": 0,
+   "example": "examples/types/ux-wireframe.json",
+   "exampleHard": 0,
+   "minimalHard": null,
+   "stressHard": null,
+   "shapeKinds": 21,
+   "notation": [
+    "circle.",
+    "circle.n-dot",
+    "path.",
+    "path.n-det"
+   ]
+  }
+ ]
+}

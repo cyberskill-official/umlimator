@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { layout } from '../lib/umlimator.js';
 import { svgOf } from '../src/draw/svg.js';
 import { STYLES } from '../src/canvas/styles.js';
+import { cpuMs } from './clock.mjs';
 
 const model = { root: 'v', nodes: [['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']].map(([id, label]) => ({ id, label, kind: 'backend' })),
   edges: [{ from: 'a', to: 'b', weight: 1, what: 'one import' }, { from: 'a', to: 'c', weight: 2, what: '60 imports' }, { from: 'a', to: 'd', weight: 3 }],
@@ -117,10 +118,10 @@ test("audit 54: a weighted line's first sentence ends at no abbreviation, its fi
 test('audit 54 follow-up: firstSentence checks only a 9-character tail for an abbreviation (constant work per period on any regex engine) and still cuts as before (timed)', async () => {
   const { firstSentence } = await import('../src/core/text.js');
   const s = 'x e.g. '.repeat(40000) + 'end. tail';
-  const t0 = performance.now();
+  const t0 = cpuMs();
   const out = firstSentence(s);
   assert.ok(out.endsWith('end.'), 'cuts after the first real sentence');
-  assert.ok(performance.now() - t0 < 250, 'under 250 ms');
+  assert.ok(cpuMs() - t0 < 250, 'under 250 ms');
   assert.equal(firstSentence('Carries orders, e.g. book orders. Then more.'), 'Carries orders, e.g. book orders.');
   assert.equal(firstSentence('vs. this. next'), 'vs. this.');
   assert.equal(firstSentence('Canvas. next'), 'Canvas.');

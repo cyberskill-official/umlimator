@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { readMermaidRequirement as read, writeMermaidRequirement as write } from '../src/readers/mermaid-requirement.js';
 import { validate } from '../lib/umlimator-all.js';
 import { check } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/requirement.mmd', import.meta.url), 'utf8');
@@ -522,8 +523,8 @@ test('a %% comment line inside a "string" over lines is taken out, as Mermaid\'s
 });
 
 test('audit 54: a requirement whose name holds a run of 200,000 dashes and a space is read in linear time (before: 16 s), its id keeping the run (timed)', () => {
-  const d = '-'.repeat(200000), t = performance.now(), r = read(`requirementDiagram\nrequirement "a${d}b x-" {\nid: 1\n}\n`);
-  assert.ok(performance.now() - t < 1000, `${Math.round(performance.now() - t)} ms`);
+  const d = '-'.repeat(200000), t = cpuMs(), r = read(`requirementDiagram\nrequirement "a${d}b x-" {\nid: 1\n}\n`);
+  assert.ok(cpuMs() - t < 1000, `${Math.round(cpuMs() - t)} ms`);
   assert.equal(r.model.nodes[0].id, `a${d}b-x`);
 });
 

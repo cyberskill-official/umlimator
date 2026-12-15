@@ -7,7 +7,7 @@ import { esc, hostMeasure, linesW, measured, sansW } from '../core/text.js';
 import { boxTabAt, cardLook, drawnPts, num, sidePorts, tabAfter, tabLine } from '../draw/shapes.js';
 import { svgOf } from '../draw/svg.js';
 import { hit } from '../layout/layered.js';
-import { edgeRefIds } from '../map/api.js';
+import { edgeRefIds, lodGeo } from '../map/api.js';
 import { badgesOf, boxTitleW, mapTabs, tabW, toneOf } from '../map/cards.js';
 import { warn } from '../core/warn.js';
 import { CONTROLS_FOR_TYPE, diagramOf, idTable } from '../core/registry.js';
@@ -125,9 +125,11 @@ export function render(container, model, options = {}) {
     defs.insertAdjacentHTML('beforeend', SKETCH_FILTER);
   };
   const rendererOpt = ['auto', 'svg', 'canvas', 'webgl'].includes(options.renderer) ? options.renderer : 'auto';
-  const lodThreshold = Number.isFinite(options.lodThreshold) && options.lodThreshold > 0 ? options.lodThreshold : 400;
+  // from 1,200 cards, where layout() hands a map view to the layered-lod engine, the view draws through LodRenderer; below
+  // it the whole SVG draws (smooth to about 1,000 cards), each card where layout() puts it (audit B3)
+  const lodThreshold = Number.isFinite(options.lodThreshold) && options.lodThreshold > 0 ? options.lodThreshold : 1200;
   let lodActive = false, lastNearKey = '';
-  const drawNearSlice = (visNodeIdx, visEdgeIdx) => {
+  const drawNearSlice = (visNodeIdx, visEdgeIdx, view) => {
     if (!lodActive || !geo || !svg) return;
     if ((geo.nodes || []).length < lodThreshold) return;
     const key = visNodeIdx.join(',');
@@ -135,11 +137,13 @@ export function render(container, model, options = {}) {
     lastNearKey = key;
     const nodes = visNodeIdx.map(i => geo.nodes[i]).filter(Boolean);
     const ids = new Set(nodes.map(n => n.id));
-    const edges = (visEdgeIdx || []).map(i => geo.edges[i]).filter(e => e && (ids.has(e.from) || ids.has(e.to)));
-    const sliceGeo = { ...geo, nodes, edges, groups: [], lanes: [], families: [] };
+    const at = (visEdgeIdx || []).filter(i => { const e = geo.edges[i]; return e && (ids.has(e.from) || ids.has(e.to)); }), edges = at.map(i => geo.edges[i]);
+    const families = view ? (geo.families || []).filter(f => f && f.x <= view.maxX && f.x + f.w >= view.minX && f.y <= view.maxY && f.y + f.h >= view.minY) : [];
+    const sliceGeo = { ...geo, nodes, edges, groups: [], lanes: [], families };
     const markup = svgOf(sliceGeo, { openHint: P.openHint !== false, tour: false });
     const innerStart = markup.indexOf('>') + 1, innerEnd = markup.lastIndexOf('</svg>');
     svg.innerHTML = innerStart > 0 && innerEnd > innerStart ? markup.slice(innerStart, innerEnd) : '';
+    svg.querySelectorAll('[data-i]').forEach(x => { x.dataset.i = at[+x.dataset.i]; }); // a line's index in the view, not in the slice
     if (skinNow() === 'sketchy-handdrawn') ensureSketchFilter(svg);
     tabKeys(); paint(); drawMarks();
   };
@@ -172,7 +176,9 @@ export function render(container, model, options = {}) {
     const spec = resolveMotion(vid);
     return !!spec.T && (spec.archetype === 'packet-flow' || spec.archetype === 'state-transition' || spec.archetype === 'sequence-cascade');
   };
-  const pic = vid => ctx.geoCache[vid] ||= ctx.buildView(vid, { tour: P.tour !== false, openHint: P.openHint !== false, flowPackets: viewFlowPackets(vid) }); // a view's picture: laid out once
+  const bigOf = vid => lodGeo(ctx, vid, options); // a big map view, laid out as layout() lays it out; null for the rest
+  const pic = vid => ctx.geoCache[vid] ||= (g => g ? { g, markup: svgOf(g, { title: labelOr(ctx.V[vid].title, vid), subject: ctx.subjectOf(ctx.V[vid]), icons: ctx.D.icons, tour: false, openHint: P.openHint !== false }) }
+    : ctx.buildView(vid, { tour: P.tour !== false, openHint: P.openHint !== false, flowPackets: viewFlowPackets(vid) }))(bigOf(vid)); // a view's picture: laid out once
   // each card's look, for what is drawn over the picture: rings, the minimap, a tour's or replay's dot
   const lookIn = g => { const m = new Map(), ports = sidePorts(g); return n => { if (!m.has(n)) m.set(n, g.map ? cardLook(n, true, !!(n.kids || n.opens) && P.openHint !== false, ports.get(n)) : cardLook(n, false, false, null)); return m.get(n); }; };
   const looker = () => lookIn(geo);
@@ -776,9 +782,7 @@ export function render(container, model, options = {}) {
     } else {
       const largeView = rendererOpt !== 'svg' && (v.nodeIds || []).length >= lodThreshold;
       if (largeView) {
-        const cached = ctx.geoCache[vid];
-        geo = cached ? cached.g : ctx.buildGeo(vid, { tour: P.tour !== false, openHint: P.openHint !== false });
-        if (!cached) ctx.geoCache[vid] = { g: geo, markup: '' };
+        geo = (ctx.geoCache[vid] ||= { g: bigOf(vid) || ctx.buildGeo(vid), markup: '' }).g; // its positions as layout() gives them, drawn by LodRenderer
         const b = geo.bounds || { x: 0, y: 0, w: 400, h: 300 };
         stage.insertAdjacentHTML('afterbegin', `<svg class="map-svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" xmlns="http://www.w3.org/2000/svg"></svg>`);
       } else {
@@ -1114,9 +1118,10 @@ export function render(container, model, options = {}) {
 
   /* keys on the canvas; the page forwards the same keys when the focus is elsewhere */
   function key(e) {
-    const k = e.key, nk = e.target && e.target.closest && e.target.closest('.node-key'), g = nk ? nodeG(nk.dataset.node) : e.target && e.target.closest && e.target.closest('.node'); // a node's ring (svg.js): the node
+    let k = e.key; const nk = e.target && e.target.closest && e.target.closest('.node-key'), g = nk ? nodeG(nk.dataset.node) : e.target && e.target.closest && e.target.closest('.node'); // a node's ring (svg.js): the node
     if (k === 'Escape' && cancelGesture()) return true; // Escape stops a gesture in progress before anything else
     if (story) { const r = storyKey(e); if (r != null) return r; } // a story's keys first (#69)
+    if (k === ' ' && e.target && e.target.closest && e.target.closest('.node, .um-key, .family [data-badge]')) k = 'Enter'; // Space presses what has role button, as Enter does (WCAG 2.1.1, audit B10)
     if (k === 'Escape' && trip && trip.kind) { const was = trip.kind; endTrip(); say(was === 'replay' ? 'Replay stopped' : 'Tour stopped'); return true; } // Esc ends a tour or a replay first
     if (E && (typed() ? tx.key(e) : editKey(e))) return true;
     if (e.altKey) return false;

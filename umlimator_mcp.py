@@ -650,7 +650,7 @@ def map_edges_by_view(m, vs=None, drawn_anywhere=None, owner=None):
             if e.get("type") != "uml.InteractionUse"
             and (ef := resolve_end(e, "from")) in valid_ends
             and (et := resolve_end(e, "to")) in valid_ends
-            and (typed or ef != et)
+            and (typed or ef != et or ef in drawn_cards)  # a card's line to itself is drawn as a loop; a box's is not
             and not inside(ef, et)
             and not inside(et, ef)
         }

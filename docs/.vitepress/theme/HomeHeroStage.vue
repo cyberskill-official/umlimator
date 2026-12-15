@@ -103,12 +103,15 @@ const renderError = ref('');
 let renderFn: ((el: HTMLElement, model: Record<string, unknown>, opts?: Record<string, unknown>) => any) | null = null;
 let mapHandle: any = null;
 let observer: IntersectionObserver | null = null;
+let near: IntersectionObserver | null = null;
 let mounted = false;
 let renderSeq = 0;
 
 const activeTab = computed(() => TABS[activeIndex.value] || TABS[0]);
 const effectivePaused = computed(() => userPaused.value || autoPaused.value || reducedMotion.value);
 const typePageHref = computed(() => `/types/${activeTab.value.id}.html`);
+// the playground opens the tab's own model: its example, which the site build copies to /examples/types/
+const playgroundHref = computed(() => `/examples/playground.html#ex=/examples/types/${activeTab.value.id}.json`);
 
 function syncPausedOnHandle() {
   if (!mapHandle || !stageHostRef.value) return;
@@ -228,7 +231,7 @@ function toggleMotionPause() {
 }
 
 watch(activeIndex, () => {
-  mountCurrentTab();
+  if (renderFn || renderSeq) mountCurrentTab();
 });
 
 watch(isDark, dark => {
@@ -248,6 +251,10 @@ onMounted(() => {
   reducedMotion.value = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   selectedSkin.value = isDark.value ? 'editorial-dark' : 'editorial-light';
   if (reducedMotion.value) userPaused.value = true;
+  // drawn (and its module and pack fetched) only once it nears the screen: the home page's first screen has its own
+  // diagram, and this one waits below it (audit 2026-12-15)
+  let started = false;
+  const start = () => { if (!started) { started = true; mountCurrentTab(); } };
   if (typeof IntersectionObserver !== 'undefined' && wrapperRef.value) {
     observer = new IntersectionObserver(
       entries => {
@@ -259,8 +266,9 @@ onMounted(() => {
       { threshold: 0.05 },
     );
     observer.observe(wrapperRef.value);
-  }
-  mountCurrentTab();
+    near = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { near?.disconnect(); near = null; start(); } }, { rootMargin: '50% 0px' });
+    near.observe(wrapperRef.value);
+  } else start();
 });
 
 onBeforeUnmount(() => {
@@ -269,6 +277,8 @@ onBeforeUnmount(() => {
     observer.disconnect();
     observer = null;
   }
+  near?.disconnect();
+  near = null;
   destroyHandle();
 });
 </script>
@@ -315,7 +325,6 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="um-stage-btn"
-          :aria-label="effectivePaused ? 'Play semantic motion' : 'Pause semantic motion'"
           @click="toggleMotionPause"
         >
           {{ effectivePaused ? 'Play motion' : 'Pause motion' }}
@@ -330,6 +339,7 @@ onBeforeUnmount(() => {
       class="um-stage-body"
       :class="{ 'um-stage-paused': effectivePaused }"
     >
+      <a class="um-skip" href="#um-after-stage">Skip the live diagram</a>
       <div ref="stageHostRef" class="um-stage-canvas" />
       <div v-if="loading && !renderError" class="um-stage-overlay" aria-live="polite">
         Loading live diagram…
@@ -339,7 +349,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="um-stage-footer">
+    <div id="um-after-stage" class="um-stage-footer" tabindex="-1">
       <div class="um-stage-meta">
         <span class="um-pill um-pill-arch">Archetype: <code>{{ activeTab.archetype }}</code></span>
         <span v-if="activeTab.controls.length" class="um-pill um-pill-ctl">
@@ -349,7 +359,7 @@ onBeforeUnmount(() => {
       </div>
       <div class="um-stage-links">
         <a :href="typePageHref">Open type spec</a>
-        <a href="/examples/playground.html" target="_self" rel="noopener">Open in Playground</a>
+        <a :href="playgroundHref" target="_self">Open in Playground</a>
       </div>
     </div>
   </section>

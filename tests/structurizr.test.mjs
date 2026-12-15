@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readStructurizr as read } from '../src/readers/structurizr.js';
 import { check } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 const both = JSON.parse(readFileSync(new URL('import/structurizr.json', import.meta.url), 'utf8'));
 const lines = r => r.report.map(x => [x.path, x.status, x.message]);
@@ -682,9 +683,9 @@ test('audit 91 [17]: readStructurizr scales linearly on dynamicViews impliedStep
     fn();
     let best = Infinity, out;
     for (let k = 0; k < 5; k++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       out = fn();
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
     }
     return [best, out];
   };

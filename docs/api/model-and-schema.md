@@ -260,8 +260,9 @@ type Ref =
 ```
 
 What a click, a selection or a result is about, named only by ids from the model, so a host can map it back to its
-own data. A drawn line can stand for several model edges (A→B and B→A, parallel edges), so an edge Ref lists `ids`, in
-model order. Events, [`select()`](./render.md#select), [`highlight()`](./render.md#highlight), [`paths()`](./apply-and-commands.md#paths)
+own data. A drawn line can stand for two model edges (A→B and B→A, drawn as one two-way line unless the view sets
+`keepPairs`), so an edge Ref lists `ids`, in model order. Parallel edges (two edges A→B) are drawn as lines of their own,
+each with its own label, and a line from a card to itself as a small loop round the card's top right corner. Events, [`select()`](./render.md#select), [`highlight()`](./render.md#highlight), [`paths()`](./apply-and-commands.md#paths)
 and [`reach()`](./apply-and-commands.md#reach) all use Refs.
 
 ```js
@@ -391,14 +392,14 @@ with no id keep their positional names. It throws on a newer version, a whole nu
 wrongly. [`validate()`](./apply-and-commands.md#validate) reports the same problem without throwing.
 
 ```js
-import { migrate } from 'umlimator';
+import { migrate } from '@cyberskill/umlimator';
 try { model = migrate(model); }
 catch (err) { showError(err.message); }   // "schemaVersion 3 is newer than this release reads (2): upgrade umlimator to read it"
 ```
 
 ## JSON Schema
 
-`umlimator/schema.json` (`lib/umlimator.schema.json`) is the model's JSON Schema. A model file that names it gets
+`@cyberskill/umlimator/schema.json` (`lib/umlimator.schema.json`) is the model's JSON Schema. A model file that names it gets
 completion and checks in editors:
 
 ```json
@@ -408,7 +409,7 @@ completion and checks in editors:
 Any JSON Schema validator can use it too:
 
 ```js
-import schema from 'umlimator/schema.json' with { type: 'json' };
+import schema from '@cyberskill/umlimator/schema.json' with { type: 'json' };
 ```
 
 The schema checks shapes. [`validate()`](./apply-and-commands.md#validate) checks what a schema cannot: ids that are

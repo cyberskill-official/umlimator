@@ -4,6 +4,36 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.4 (2026-12-15, dist-tag `latest`) - Big Views, Faster CLI, Problem Codes & a Cross-Tool Benchmark
+
+The fixes from the 15 Dec 2026 audit and cross-tool benchmark. On that benchmark's 13 scored tasks the release before drew 12 in full; this one draws all 13, and `render` takes 0.6 to 3.3 s where it took 1.8 to 6.0 s (same machine, same way of starting Python). The method and the numbers are on the docs site's Benchmarks page.
+
+### Behaviour changes to know before upgrading
+
+- **`apply()` refuses a new line to a missing end.** An `add` whose `from` or `to` names no element or box at the end of the transaction throws with `code: 'edge-unknown-end'` (it was accepted, and `validate()` then reported it).
+- **Parallel lines are drawn one each.** Two lines from A to B were one line labelled "first +1"; each is now its own line with its own label. A->B with B->A is still one two-headed line.
+- **A line from a card to itself is drawn** as a small loop on the card's top right corner, with its label. `validate()` no longer warns about it (it still warns about a box's line to itself).
+- **`lodThreshold` defaults to 1200** (it was 400). Below it a view is all SVG.
+- **`check`, and `render` without `--no-check`, exit 1 when the page draws cards on top of each other** (`drawnOverlap`).
+- **`export --format mermaid` of a view no Mermaid writer takes exits 1** and leaves the file as it was (it wrote a file of comments and exited 0).
+
+### What is in it
+
+- **Big views draw correctly.** With the default renderer a view of 400 or more cards drew as a pile, a view of about 500 drew blank, and from 1,000 WebGL failed. Every card is now drawn where `layout()` puts it; from 1,200 cards a map is laid out with layered-lod and drawn by the Canvas level-of-detail renderer (a 5,000-card view in about half a second). `renderer: 'webgl'` draws again.
+- **Faster `render`.** Map layouts are baked in Node instead of a headless Chrome start, git is asked once per folder instead of five times, the layout check takes no screenshots nothing reads, and `render` and `check` read the page once instead of once per finding (a checked render of 300 cards: 7.7 s to 3.0 s). Pages are byte-identical to before apart from the time stamp.
+- **Reproducible pages.** `render --no-stamp` leaves the time out of the page, and `SOURCE_DATE_EPOCH` sets it, so one model gives one set of bytes.
+- **`validate()` problems have a stable `code`, the `ids` involved and a one-sentence `fix`**; the table of codes is in the API docs. New warnings: a misspelt field (with the nearest name), a typed `diagram` in a model without schema version 2 or 3, a map view's own card left out of its `nodeIds`. `validate(model, { strict: true })` turns the strict codes into errors and reports every unknown field.
+- **The CLI says what `validate()` finds.** `render`, `check`, `stills` and `pdf` print each problem on stderr and list them in their JSON; `--strict` exits 1 on any.
+- **Stable diff pages.** `umlimator.py diff` draws the page after against the cells `render` baked for the model before, so cards an edit left alone stay where they were.
+- **Mermaid flowcharts round-trip as maps.** Import keeps each node's shape and the TD direction, and `writeMermaidFlowchart()` writes map views (shapes, nested subgraphs, dotted and thick links, the view's own labels), so import, export and import again gives the same model.
+- **Accessibility.** Space selects a focused card or line, every element of a typed diagram is a Tab stop, a focused card has a 3 px ring, and the current breadcrumb is readable in the dark skins (it was 1.05:1). `<umlimator-map>` draws typed views of schema version 3 too.
+- **Types and sizes per entry.** Each package entry has its own type declarations that match its runtime exports, a minified `umlimator-all.min.js` is built (about 27% smaller gzipped), and CI fails when an entry grows more than 5%.
+- **Docs and site.** The README and site state the size of each entry and drop the wrapper-package and "under 80 KB" claims; the first-diagram samples run as written and are tested; new pages cover browser support, known limits, accessibility, the roadmap and the benchmark; each page has its own canonical URL, and the site has a sitemap, `robots.txt` and `llms.txt`; the home page shows a readable live diagram on its first screen and loads about 400 KB of JavaScript instead of 1.75 MB; the playground keeps a draft, shares short links and links to the docs.
+- **Tests and CI.** Timed tests read the thread's CPU time and a failed one runs again; CI adds an OS and Node matrix, axe-core checks and a coverage summary; one render check covers every diagram type.
+- **A cross-tool benchmark in `bench/competitive/`** (not in the npm package): pinned versions of each tool, fixed datasets, geometry read from what headless Chrome draws, one scorer, and a manual workflow that reruns it.
+
+---
+
 ## v2026.12.3 (2026-12-10, dist-tag `latest`) — Universal Animated Docs, Web Component Embedding & Release Hardening
 
 Documentation, npm package metadata, and release-pipeline alignment following `v2026.12.2` so `@cyberskill/umlimator` on npmjs.com ships the updated README, homepage, and docs site parity.

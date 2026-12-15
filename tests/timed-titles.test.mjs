@@ -9,20 +9,25 @@ import { scan } from '../tools/protect.mjs';
 const dir = new URL('./', import.meta.url);
 // a wall or CPU clock, read in the test's body or in any top-level helper it calls (this file, which names the clocks in
 // its data, is not scanned)
-const CLOCK = /performance\s*\.\s*now|process\s*\.\s*hrtime|process\s*\.\s*cpuUsage|Date\s*\.\s*now\s*\(/;
+const CLOCK = /performance\s*\.\s*now|process\s*\.\s*hrtime|process\s*\.\s*(?:thread)?[cC]puUsage|Date\s*\.\s*now\s*\(/;
+// tests/clock.mjs, the timed tests' shared clock: a test that calls a name it exports, directly or through a helper, reads a
+// clock (the file must read one itself)
+const CLOCK_MODULE = './clock.mjs';
 // the tests that read a clock but assert no time: each with why
 const NOT_TIMED = {
   'model.test.mjs': { 'the layout search render bakes stops on work, not on a clock: a slow machine bakes the same layout (audit 7)': 'slows the clock down and asserts the same layout' },
 };
 
 test('every test that reads a clock is marked timed in its title, and every test so marked reads one', () => {
+  assert.match(readFileSync(new URL(CLOCK_MODULE, dir), 'utf8'), CLOCK, `${CLOCK_MODULE} reads no clock`);
   const untitled = [], idle = [], stale = [];
   for (const f of readdirSync(dir).filter(f => f.endsWith('.test.mjs') && f !== 'timed-titles.test.mjs').sort()) {
     const s = scan(readFileSync(new URL(f, dir), 'utf8'));
     for (const [title, t] of s.tests) {
       const seen = new Set(), todo = [...t.refs], texts = [t.body];
       while (todo.length) { const n = todo.pop(); if (seen.has(n) || !s.decls.has(n)) continue; seen.add(n); texts.push(s.decls.get(n).text); todo.push(...s.decls.get(n).refs); }
-      const clock = texts.some(x => CLOCK.test(x)), named = /\(timed\)/.test(title), exempt = NOT_TIMED[f] && title in NOT_TIMED[f];
+      const viaModule = [...t.refs, ...[...seen].flatMap(n => [...s.decls.get(n).refs])].some(n => s.imports.get(n)?.module === CLOCK_MODULE);
+      const clock = texts.some(x => CLOCK.test(x)) || viaModule, named = /\(timed\)/.test(title), exempt = NOT_TIMED[f] && title in NOT_TIMED[f];
       if (clock && !named && !exempt) untitled.push(`${f}: ${title}`);
       if (named && !clock) idle.push(`${f}: ${title}`);
     }

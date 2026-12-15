@@ -8,7 +8,7 @@ python3 umlimator.py render examples/umlimator-atlas.json --out page.html   # th
 ```
 
 The same viewer is `mountPage(container, model)` in the module, built on `render()` through the public API: it adopts the
-viewer layout stylesheet itself, taking `--um-*` colours and fonts from `umlimator/theme.css` (or your own CSS variables,
+viewer layout stylesheet itself, taking `--um-*` colours and fonts from `@cyberskill/umlimator/theme.css` (or your own CSS variables,
 falling back to `sans-serif` and `monospace`).
 
 ## What the page has
@@ -40,7 +40,7 @@ A view, a selected card, a story step, a lens or a motion speed can be linked to
 
 ## Keyboard and screen readers
 
-Cards, then lines, are in the Tab order (a card's tabs and chips too, for a host that listens for click). Arrow keys move between cards. Enter selects the focused card, and Enter on the selected card opens its view. Esc or Backspace clears the selection, and with nothing selected goes back up. Selections are announced in the map's live region, and `describe(model, viewId)` gives a view in plain sentences for a text alternative.
+Cards, then lines, are in the Tab order (a card's tabs and chips too, for a host that listens for click); in a typed diagram each element is a Tab stop too, in the type's reading order or else in drawing order. Arrow keys move between cards. Enter selects the focused card, and Enter on the selected card opens its view. Esc or Backspace clears the selection, and with nothing selected goes back up. Space selects a focused card or line as Enter does. A focused card has a 3 px ring in the text colour outside its border. Selections are announced in the map's live region, and `describe(model, viewId)` gives a view in plain sentences for a text alternative.
 
 ## Exports
 

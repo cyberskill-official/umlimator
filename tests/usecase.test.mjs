@@ -21,6 +21,7 @@ import { validate } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { svgOf } from '../src/draw/svg.js';
 import { ucProblems } from '../src/uml/usecase.js';
+import { cpuMs } from './clock.mjs';
 
 const UC = JSON.parse(readFileSync(new URL('../examples/shopping-use-cases.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.use-case' });
@@ -691,8 +692,8 @@ test('audit 83 [12]: use case validate() and describe() scale <= 8x for 4x subje
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < 3; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5), outF];
   };
@@ -996,7 +997,7 @@ test('audit 95 [6]: multi-view validate() scales linearly across uml.use-case vi
   const measure = fn => {
     fn(); fn();
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };
@@ -1037,7 +1038,6 @@ test('audit 96 [7]: ucCtx invalidates on single-view views[0] replacement and T.
 });
 
 test('audit 96 [9 sibling]: ucRemove scales linearly on mixed plain-Delete of view-owned extension points and model elements (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const mk = n => {
     const members = [], edges = [];
     for (let i = 0; i < n; i++) {
@@ -1053,7 +1053,7 @@ test('audit 96 [9 sibling]: ucRemove scales linearly on mixed plain-Delete of vi
   };
   const best = (fn, k) => {
     let b = Infinity, out;
-    for (let i = 0; i < k; i++) { const t = performance.now(); out = fn(); b = Math.min(b, performance.now() - t); }
+    for (let i = 0; i < k; i++) { const t = cpuMs(); out = fn(); b = Math.min(b, cpuMs() - t); }
     return [b, out];
   };
   for (const n of [50, 100, 150]) {
@@ -1196,8 +1196,8 @@ test('audit 98 [10]: multi-view validate() scales linearly across uml.use-case v
     fn(qM); fn(fM);
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t0 = performance.now(); fn(fM); bf = Math.min(bf, performance.now() - t0);
-      t0 = performance.now(); fn(qM); bq = Math.min(bq, performance.now() - t0);
+      let t0 = cpuMs(); fn(fM); bf = Math.min(bf, cpuMs() - t0);
+      t0 = cpuMs(); fn(qM); bq = Math.min(bq, cpuMs() - t0);
     }
     return [bq, bf, bf / Math.max(bq, 1)];
   };

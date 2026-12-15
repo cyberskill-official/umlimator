@@ -6,6 +6,7 @@ import { diff, drift, validate, layout } from '../lib/umlimator.js';
 import { svgOf } from '../src/draw/svg.js';
 // the integration fixture holds typed views: the full bundle validates them, as the page draws them
 import { validate as validateAll, diff as diffAll, apply as applyAll } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 // an example by its name, or the integration fixture by 'integration'
 const modelUrl = f => new URL(f === 'integration' ? './fixtures/integration.json' : `../examples/${f}.json`, import.meta.url);
@@ -343,8 +344,8 @@ test('audit 21: diff() of a 20,000-step trace view pairs its steps in linear mem
   const n = 20000, nodes = Array.from({ length: 20 }, (_, i) => ({ id: 's' + i, label: 'svc' + i })), spans = [{ id: 'root', service: 's0', start: 0, end: n + 10 }];
   for (let i = 0; i < n; i++) spans.push({ id: 'x' + i, parent: i ? 'x' + (i - 1) : 'root', service: 's' + ((i + 1) % 20), name: 'op' + (i % 7), start: i + 1, end: i + 2 });
   const m = sequenceFromTrace({ nodes, edges: [], views: [{ id: 'all', nodeIds: nodes.map(x => x.id) }] }, spans, { view: 'trace' });
-  const run = (f, label) => { const h = process.memoryUsage().heapUsed, t = performance.now(), d = diff(m, f(structuredClone(m)));
-    const ms = performance.now() - t, mb = (process.memoryUsage().heapUsed - h) / 1e6; console.log(`# ${label}: ${Math.round(ms)} ms, heap ${Math.round(mb)} MB more`);
+  const run = (f, label) => { const h = process.memoryUsage().heapUsed, t = cpuMs(), d = diff(m, f(structuredClone(m)));
+    const ms = cpuMs() - t, mb = (process.memoryUsage().heapUsed - h) / 1e6; console.log(`# ${label}: ${Math.round(ms)} ms, heap ${Math.round(mb)} MB more`);
     assert.ok(ms < 1500 && mb < 400, `${label}: ${ms} ms, ${mb} MB`); return d.summary; }; // a (n+1) x (n+1) table: gigabytes, out of memory at 25,000
   assert.equal(m.views[1].edges.length, n);
   assert.deepEqual(run(x => { x.views[1].edges[0].label = 'renamed'; return x; }, 'one label'), ['changes the line from svc0 to svc1 (label op0 → renamed)']);
@@ -405,7 +406,7 @@ test('audit 21: drift() reads match as a table by name (a service may be named t
 
 test('audit 21: validate() says a value it leaves out once, at its path, and not again as a missing end, type or name', () => {
   const m = JSON.parse('{"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"id":"ab","from":"a","to":"b"},{"from":{"toString":1},"to":"b"}],"views":[{"id":"v","nodeIds":["a","b","c"]}]}');
-  assert.deepEqual(validate(m), [{ level: 'error', path: 'edges[1].from', message: 'an object with a "toString" key, which no text is read from: left out' }]);
+  assert.deepEqual(validate(m).map(({ level, path, message }) => ({ level, path, message })), [{ level: 'error', path: 'edges[1].from', message: 'an object with a "toString" key, which no text is read from: left out' }]);
   m.edges[1].from = 'z'; assert.deepEqual(validate(m).map(p => p.message), ['"z" is neither a card nor a box'], 'an end that names nothing is still said');
   // a typed model: a member's type, a timing change's lifeline; every example, each text value in turn
   // the integration fixture's map part only: its strings are the ones this bundle's validate reads, and the three typed files cover the
@@ -447,8 +448,8 @@ test('audit 24: diff()\'s order check past the cap leaves out the steps no pairi
   const n = 30000, all = Array.from({ length: n }, (_, i) => ['x' + i, 'r']), none = Array.from({ length: n }, (_, i) => ['y' + i, 'r']);
   const half = all.map((s, i) => (i % 2 ? ['y' + i, 'r'] : s));
   for (const [what, p, q, want] of [['every step new', all, none, true], ['every other step new', all, half, true], ['two swapped among new ones', all, [...half.slice(0, 10), all[12], half[11], all[10], ...half.slice(13)], false]]) {
-    const t = performance.now(); assert.equal(sameOrder(p, q), want, what);
-    assert.ok(performance.now() - t < 2000, `${what}: ${Math.round(performance.now() - t)} ms`); } // before: about 6,000 ms or more each
+    const t = cpuMs(); assert.equal(sameOrder(p, q), want, what);
+    assert.ok(cpuMs() - t < 2000, `${what}: ${Math.round(cpuMs() - t)} ms`); } // before: about 6,000 ms or more each
   // kinds one list alone has, among shared ones, past the cap as under it
   let seed = 24; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   for (let t = 0; t < 20000; t++) { const gen = (n, k) => Array.from({ length: n }, () => ['k' + Math.floor(rnd() * k), 'r' + Math.floor(rnd() * 3)]);
@@ -779,12 +780,12 @@ test('audit 43: diff() of many views whose cards trade places lays out only the 
     for (let i = 0; i < N; i++) { const id = `n${v}_${i}`; nodes.push({ id, label: id }); ids.push(id); if (i) edges.push({ id: `e${v}_${i}`, from: `n${v}_${Math.floor((i - 1) / 3)}`, to: id }); }
     views.push({ id: `v${v}`, title: `v${v}`, nodeIds: ids }); }
   const A = { title: 't', nodes, edges, views }, B = structuredClone(A); B.views.forEach(v => { const x = v.nodeIds; [x[1], x[2]] = [x[2], x[1]]; });
-  let t = performance.now(); const d = diff(A, B), ms = performance.now() - t; console.log(`# ${V} trees of ${N} cards, siblings swapped: ${Math.round(ms)} ms`);
+  let t = cpuMs(); const d = diff(A, B), ms = cpuMs() - t; console.log(`# ${V} trees of ${N} cards, siblings swapped: ${Math.round(ms)} ms`);
   assert.deepEqual([d.summary, d.views], [[], []]); assert.ok(ms < 1500, `${ms} ms`);
   // all pinned, with no lines: the same picture, said by its pins alone (with lines, the view is laid out: audit 44)
   const P = { ...structuredClone(A), edges: [] }; P.views.forEach(v => { v.layout = Object.fromEntries(v.nodeIds.map((id, i) => [id, [i % 6, Math.floor(i / 6)]])); });
   const Q = structuredClone(P); Q.views.forEach(v => { v.nodeIds.reverse(); });
-  t = performance.now(); assert.deepEqual(diff(P, Q).summary, []); assert.ok(performance.now() - t < 1500);
+  t = cpuMs(); assert.deepEqual(diff(P, Q).summary, []); assert.ok(cpuMs() - t < 1500);
   // cards with no lines that trade slots are still said, the view laid out
   const F = { nodes: ['a', 'b', 'c', 'd'].map(id => ({ id, label: id.toUpperCase() })), edges: [], views: [{ id: 'v', title: 'V', nodeIds: ['a', 'b', 'c', 'd'] }] }, G = structuredClone(F); G.views[0].nodeIds = ['b', 'a', 'c', 'd'];
   assert.deepEqual([diff(F, G).summary, diff(F, G).views], [['moves B to the start in the view V'], ['v']]);
@@ -1496,7 +1497,9 @@ test('audit 51: a two-way or parallel line that stands for a removed or added ed
   for (const id of ['ab', 'ba']) for (const t of said([m, without(m, id)])) assert.match(t, /, removed$/, `${id} removed: ${t}`);
   for (const t of said([without(m, 'ba'), m])) assert.match(t, /, new$/, 'a reply added');
   const p = { ...m, edges: [{ id: 'x1', from: 'a', to: 'b', label: 'reads' }, { id: 'x2', from: 'a', to: 'b', label: 'writes' }] };
-  for (const t of said([p, without(p, 'x2')])) assert.match(t, /reads \+1, removed$/, 'a parallel line removed');
+  // a parallel line is a line of its own: the one removed says so in its title and key, the other says nothing
+  const lines = x => { const s = svgOf(layout(diff(...x).model, 'v')); return [[...s.matchAll(/<title>(A → B[^<\n]*)/g)].map(r => r[1]), [...s.matchAll(/line-key[^>]*aria-label="([^"]*)"/g)].map(r => r[1])]; };
+  assert.deepEqual(lines([p, without(p, 'x2')]), [['A → B: reads', 'A → B: writes, removed'], ['Line from A to B: reads', 'Line from A to B: writes, removed']], 'a parallel line removed');
   assert.doesNotMatch(said([m, m])[0], /, (removed|new)/, 'no change: no word');
 });
 
@@ -2563,8 +2566,8 @@ test('audit 97 [3]: diff() scales linearly with node and edge count (timed)', ()
     fnQ(); fnF(); fnQ(); fnF();
     let bestQ = Infinity, bestF = Infinity;
     for (let i = 0; i < 5; i++) {
-      const t0 = performance.now(); fnQ(); bestQ = Math.min(bestQ, performance.now() - t0);
-      const t1 = performance.now(); fnF(); bestF = Math.min(bestF, performance.now() - t1);
+      const t0 = cpuMs(); fnQ(); bestQ = Math.min(bestQ, cpuMs() - t0);
+      const t1 = cpuMs(); fnF(); bestF = Math.min(bestF, cpuMs() - t1);
     }
     return [bestQ, bestF];
   };

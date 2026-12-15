@@ -1,0 +1,87 @@
+name: competitive-bench
+
+# The cross-tool benchmark (bench/competitive/README.md) on a Linux runner: the second machine and the second OS of its
+# reproduction. Manual only (or called by another workflow); it publishes nothing, deploys nothing and writes nothing
+# back. The results are this run's artifact and its step summary. No secret.
+on:
+  workflow_dispatch:
+    inputs:
+      tools:
+        description: "Comma list of adapters (bench/competitive/adapters)"
+        default: "umlimator,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml"
+      data:
+        description: "Comma list of datasets (bench/competitive/data)"
+        default: "s8,s16,m30,l60,l120,xl300,home_umlimator,home_archify,e_cycles,e_labels,e_disconnected,e_hub,e_nested,r_dangling,r_single,m30_add,m30_del,m30_ren,m30_edge,m30_move,big400,big600,big1000"
+      runs:
+        description: "Cold runs per task (empty: the protocol's 5, or 3 above 200 nodes)"
+        default: ""
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: competitive-bench-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      TOOLS: ${{ inputs.tools || 'umlimator,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml' }}
+      DATA: ${{ inputs.data || 's8,s16,m30,l60,l120,xl300,home_umlimator,home_archify,e_cycles,e_labels,e_disconnected,e_hub,e_nested,r_dangling,r_single,m30_add,m30_del,m30_ren,m30_edge,m30_move,big400,big600,big1000' }}
+      RUNS: ${{ inputs.runs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24.20.0"
+
+      - name: Let Chrome use its sandbox (Ubuntu 24.04 restricts unprivileged user namespaces)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install every tool at its pinned version (bench/competitive/setup.sh)
+        run: bash bench/competitive/setup.sh
+
+      - name: The scorer gives its known answers
+        run: node --test bench/competitive/metrics.test.mjs
+
+      - name: Every adapter reads back the sample (nodes, groups and edges)
+        run: |
+          for t in ${TOOLS//,/ }; do node bench/competitive/adapters/selftest.mjs "$t"; done
+
+      - name: Cold runs
+        run: node bench/competitive/run.mjs --tools "$TOOLS" --data "$DATA" ${RUNS:+--runs "$RUNS"}
+
+      - name: umlimator's opt-in stable layout on the edit pairs (a labelled variant)
+        if: contains(env.TOOLS, 'umlimator')
+        run: node bench/competitive/extra-edit-stable.mjs
+
+      - name: Report
+        run: node bench/competitive/report.mjs
+
+      - name: Summary tables
+        run: sed '/^## Issues per task/,$d' bench/competitive/out/results/results.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results, the per-run records and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: competitive-bench-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            bench/competitive/out/results/
+            bench/competitive/out/raw/machine.json
+            bench/competitive/out/raw/*/*.json
+            bench/competitive/out/raw/*/*.png
+            bench/competitive/out/edit-stable/
+            bench/competitive/out/selftest/*/*.png

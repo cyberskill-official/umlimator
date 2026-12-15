@@ -25,6 +25,7 @@ import { tablesOf } from '../src/page/print.js';
 import { SHAPE } from '../src/draw/shapes.js';
 import { textW } from '../src/core/text.js';
 import { rqWrap, rqRank } from '../src/sysml/requirement.js';
+import { cpuMs } from './clock.mjs';
 
 const T = diagramOf({ diagram: 'sysml.requirement' }), V = 'requirements';
 const R = (id, label, parent, reqId, text, more = {}) => ({ id, type: 'sysml.Requirement', label, ...(parent ? { parent } : {}), props: { reqId, text }, ...more });
@@ -461,7 +462,7 @@ test('audit 55: 150 sub-requirements of one requirement, with and without a deri
     for (let i = 0; i < 150; i++) { nodes.push({ id: 'q' + i, type: 'sysml.Requirement', label: 'Req ' + i, parent: 'r', props: { reqId: 'R' + i, text: 'text ' + i } });
       if (chain && i) edges.push({ id: 'd' + i, type: 'sysml.DeriveReqt', from: 'q' + i, to: 'q' + (i - 1) }); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'sysml.requirement', nodeIds: nodes.map(x => x.id) }] }; };
-  for (const [chain, cap] of [[false, 4000], [true, 6000]]) { const t = performance.now(), g = layout(mk(chain), 'v'), ms = performance.now() - t;
+  for (const [chain, cap] of [[false, 4000], [true, 6000]]) { const t = cpuMs(), g = layout(mk(chain), 'v'), ms = cpuMs() - t;
     assert.ok(ms < cap, `${chain ? 'with' : 'without'} a derive chain: ${Math.round(ms)} ms`);
     assert.equal(g.edges.filter(e => e.pts && e.pts.length >= 2).length, chain ? 299 : 150, 'every line drawn'); }
 });
@@ -661,8 +662,8 @@ test('audit 83 [17]: requirement describe() and tablesOf() scale <= 8x for 4x re
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < 4; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5), outF];
   };
@@ -1310,8 +1311,8 @@ test('audit 94 [15]: rqRank() buckets links by LCA, handles >64 deep packages, a
   for (let w = 0; w < 2; w++) { rqRank(qIn.frame, qIn.boxes, qIn.links); rqRank(fIn.frame, fIn.boxes, fIn.links); }
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); rqRank(qIn.frame, qIn.boxes, qIn.links); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); rqRank(fIn.frame, fIn.boxes, fIn.links); bf = Math.min(bf, performance.now() - t);
+    let t = cpuMs(); rqRank(qIn.frame, qIn.boxes, qIn.links); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); rqRank(fIn.frame, fIn.boxes, fIn.links); bf = Math.min(bf, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `rqRank 4x flat scaling: B=500,L=1000=${bq.toFixed(2)}ms, B=2000,L=4000=${bf.toFixed(2)}ms, ratio=${ratio.toFixed(2)}x`);
@@ -1485,10 +1486,10 @@ test('audit 97 [15]: sysml.requirement multi-view validate() scales near-linearl
   for (let w = 0; w < 2; w++) { validate(q); validate(f); runT(q); runT(f); }
   let bq = Infinity, bf = Infinity, tq = Infinity, tf = Infinity;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); runT(f); tf = Math.min(tf, performance.now() - t);
-    t = performance.now(); runT(q); tq = Math.min(tq, performance.now() - t);
+    let t = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); runT(f); tf = Math.min(tf, cpuMs() - t);
+    t = cpuMs(); runT(q); tq = Math.min(tq, cpuMs() - t);
   }
   const rVal = bf / Math.max(bq, 1), rType = tf / Math.max(tq, 1);
   assert.ok(rVal < 8, `req validate() 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${rVal.toFixed(2)}x)`);
@@ -1579,8 +1580,8 @@ test('audit 99 [12]: sysml.requirement rqRemove() scales linearly using Set for 
     for (let w = 0; w < 2; w++) { T.edits.remove(q.m, q.m.views[0], q.sel, fromModel); T.edits.remove(f.m, f.m.views[0], f.sel, fromModel); }
     let bq = Infinity, bf = Infinity, rq, rf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); rq = T.edits.remove(q.m, q.m.views[0], q.sel, fromModel); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); rf = T.edits.remove(f.m, f.m.views[0], f.sel, fromModel); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); rq = T.edits.remove(q.m, q.m.views[0], q.sel, fromModel); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); rf = T.edits.remove(f.m, f.m.views[0], f.sel, fromModel); bf = Math.min(bf, cpuMs() - t);
     }
     assert.equal(rq.commands.length, 3000);
     assert.equal(rf.commands.length, 12000);
