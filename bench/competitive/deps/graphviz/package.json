@@ -1,0 +1,9 @@
+{
+  "name": "umlimator-bench-graphviz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned install of one benchmarked tool (bench/competitive). Not part of the umlimator package.",
+  "dependencies": {
+    "@hpcc-js/wasm-graphviz": "1.32.1"
+  }
+}

@@ -939,6 +939,10 @@
     "link": "/api/typed-diagrams"
    },
    {
+    "text": "Benchmarks",
+    "link": "/benchmarks"
+   },
+   {
     "text": "Changelog",
     "link": "/changelog"
    },

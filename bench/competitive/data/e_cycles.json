@@ -1,0 +1,201 @@
+{
+ "id": "e_cycles",
+ "title": "Cycles, loops and pairs",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g_a",
+   "label": "Intake",
+   "parent": null
+  },
+  {
+   "id": "g_b",
+   "label": "Review",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n_form",
+   "label": "Request form",
+   "group": "g_a"
+  },
+  {
+   "id": "n_check",
+   "label": "Checker",
+   "group": "g_a"
+  },
+  {
+   "id": "n_queue",
+   "label": "Work queue",
+   "group": "g_a"
+  },
+  {
+   "id": "n_review",
+   "label": "Reviewer",
+   "group": "g_b"
+  },
+  {
+   "id": "n_fix",
+   "label": "Fix-up",
+   "group": "g_b"
+  },
+  {
+   "id": "n_sign",
+   "label": "Sign-off",
+   "group": "g_b"
+  },
+  {
+   "id": "n_ledger",
+   "label": "Ledger",
+   "group": null
+  },
+  {
+   "id": "n_notify",
+   "label": "Notifier",
+   "group": null
+  },
+  {
+   "id": "n_retry",
+   "label": "Retry timer",
+   "group": null
+  },
+  {
+   "id": "n_arch",
+   "label": "Archive",
+   "group": null
+  },
+  {
+   "id": "n_audit",
+   "label": "Audit log",
+   "group": null
+  },
+  {
+   "id": "n_report",
+   "label": "Report",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_form",
+   "to": "n_check",
+   "label": "submits"
+  },
+  {
+   "id": "e2",
+   "from": "n_check",
+   "to": "n_queue",
+   "label": "accepts"
+  },
+  {
+   "id": "e3",
+   "from": "n_check",
+   "to": "n_form",
+   "label": "rejects"
+  },
+  {
+   "id": "e4",
+   "from": "n_queue",
+   "to": "n_review",
+   "label": "assigns"
+  },
+  {
+   "id": "e5",
+   "from": "n_review",
+   "to": "n_fix",
+   "label": "asks for changes"
+  },
+  {
+   "id": "e6",
+   "from": "n_fix",
+   "to": "n_review",
+   "label": "resubmits"
+  },
+  {
+   "id": "e7",
+   "from": "n_review",
+   "to": "n_sign",
+   "label": "approves"
+  },
+  {
+   "id": "e8",
+   "from": "n_sign",
+   "to": "n_ledger",
+   "label": "posts"
+  },
+  {
+   "id": "e9",
+   "from": "n_ledger",
+   "to": "n_notify",
+   "label": "tells"
+  },
+  {
+   "id": "e10",
+   "from": "n_notify",
+   "to": "n_form",
+   "label": "reopens"
+  },
+  {
+   "id": "e11",
+   "from": "n_retry",
+   "to": "n_retry",
+   "label": "waits"
+  },
+  {
+   "id": "e12",
+   "from": "n_queue",
+   "to": "n_retry",
+   "label": "defers"
+  },
+  {
+   "id": "e13",
+   "from": "n_retry",
+   "to": "n_queue",
+   "label": "requeues"
+  },
+  {
+   "id": "e14",
+   "from": "n_review",
+   "to": "n_review",
+   "label": "escalates"
+  },
+  {
+   "id": "e15",
+   "from": "n_sign",
+   "to": "n_arch",
+   "label": "files copy"
+  },
+  {
+   "id": "e16",
+   "from": "n_sign",
+   "to": "n_arch",
+   "label": "files receipt"
+  },
+  {
+   "id": "e17",
+   "from": "n_ledger",
+   "to": "n_audit",
+   "label": "records"
+  },
+  {
+   "id": "e18",
+   "from": "n_ledger",
+   "to": "n_audit",
+   "label": "records totals"
+  },
+  {
+   "id": "e19",
+   "from": "n_audit",
+   "to": "n_report",
+   "label": null
+  },
+  {
+   "id": "e20",
+   "from": "n_report",
+   "to": "n_ledger",
+   "label": "reconciles"
+  }
+ ]
+}

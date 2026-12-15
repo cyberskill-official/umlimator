@@ -1,0 +1,140 @@
+{
+ "id": "e_disconnected",
+ "title": "Three islands and strays",
+ "direction": "LR",
+ "groups": [],
+ "nodes": [
+  {
+   "id": "n_a1",
+   "label": "Intake API",
+   "group": null
+  },
+  {
+   "id": "n_a2",
+   "label": "Intake queue",
+   "group": null
+  },
+  {
+   "id": "n_a3",
+   "label": "Intake worker",
+   "group": null
+  },
+  {
+   "id": "n_a4",
+   "label": "Intake store",
+   "group": null
+  },
+  {
+   "id": "n_b1",
+   "label": "Mail in",
+   "group": null
+  },
+  {
+   "id": "n_b2",
+   "label": "Mail parser",
+   "group": null
+  },
+  {
+   "id": "n_b3",
+   "label": "Mail store",
+   "group": null
+  },
+  {
+   "id": "n_c1",
+   "label": "Night job",
+   "group": null
+  },
+  {
+   "id": "n_c2",
+   "label": "Report maker",
+   "group": null
+  },
+  {
+   "id": "n_c3",
+   "label": "Report store",
+   "group": null
+  },
+  {
+   "id": "n_c4",
+   "label": "Report mailer",
+   "group": null
+  },
+  {
+   "id": "n_x1",
+   "label": "Unused cache",
+   "group": null
+  },
+  {
+   "id": "n_x2",
+   "label": "Old importer",
+   "group": null
+  },
+  {
+   "id": "n_x3",
+   "label": "Sandbox",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_a1",
+   "to": "n_a2",
+   "label": "queues"
+  },
+  {
+   "id": "e2",
+   "from": "n_a2",
+   "to": "n_a3",
+   "label": "feeds"
+  },
+  {
+   "id": "e3",
+   "from": "n_a3",
+   "to": "n_a4",
+   "label": "writes"
+  },
+  {
+   "id": "e4",
+   "from": "n_a1",
+   "to": "n_a4",
+   "label": "reads"
+  },
+  {
+   "id": "e5",
+   "from": "n_b1",
+   "to": "n_b2",
+   "label": "passes"
+  },
+  {
+   "id": "e6",
+   "from": "n_b2",
+   "to": "n_b3",
+   "label": "stores"
+  },
+  {
+   "id": "e7",
+   "from": "n_c1",
+   "to": "n_c2",
+   "label": "starts"
+  },
+  {
+   "id": "e8",
+   "from": "n_c2",
+   "to": "n_c3",
+   "label": "writes"
+  },
+  {
+   "id": "e9",
+   "from": "n_c2",
+   "to": "n_c4",
+   "label": "hands over"
+  },
+  {
+   "id": "e10",
+   "from": "n_c4",
+   "to": "n_c3",
+   "label": "reads"
+  }
+ ]
+}

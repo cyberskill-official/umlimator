@@ -1,0 +1,143 @@
+{
+ "id": "e_labels",
+ "title": "Labels that stress text handling",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g_vn",
+   "label": "Dịch vụ nội bộ (Việt Nam)",
+   "parent": null
+  },
+  {
+   "id": "g_x",
+   "label": "Edge & \"quoted\" <zone>",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n_vi",
+   "label": "Dịch vụ đặt hàng",
+   "group": "g_vn"
+  },
+  {
+   "id": "n_vi2",
+   "label": "Kho dữ liệu khách hàng đã xác thực",
+   "group": "g_vn"
+  },
+  {
+   "id": "n_cjk",
+   "label": "注文サービス 订单服务",
+   "group": "g_vn"
+  },
+  {
+   "id": "n_emoji",
+   "label": "Alerts 🚨 pager",
+   "group": "g_x"
+  },
+  {
+   "id": "n_rtl",
+   "label": "خدمة الطلبات",
+   "group": "g_x"
+  },
+  {
+   "id": "n_long",
+   "label": "Customer order reconciliation and settlement batch processor for the nightly finance close",
+   "group": "g_x"
+  },
+  {
+   "id": "n_html",
+   "label": "Parser <b>bold</b> & \"quotes\"",
+   "group": null
+  },
+  {
+   "id": "n_pipe",
+   "label": "Filter | map {x} \\ path",
+   "group": null
+  },
+  {
+   "id": "n_num",
+   "label": "3rd-party tax engine (v2.1) #7",
+   "group": null
+  },
+  {
+   "id": "n_short",
+   "label": "A",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_vi",
+   "to": "n_vi2",
+   "label": "ghi dữ liệu"
+  },
+  {
+   "id": "e2",
+   "from": "n_vi",
+   "to": "n_cjk",
+   "label": "同期する"
+  },
+  {
+   "id": "e3",
+   "from": "n_cjk",
+   "to": "n_emoji",
+   "label": "raises 🚨"
+  },
+  {
+   "id": "e4",
+   "from": "n_emoji",
+   "to": "n_rtl",
+   "label": "يرسل"
+  },
+  {
+   "id": "e5",
+   "from": "n_rtl",
+   "to": "n_long",
+   "label": "hands over the full nightly settlement file for reconciliation"
+  },
+  {
+   "id": "e6",
+   "from": "n_long",
+   "to": "n_html",
+   "label": "emits <xml> & \"json\""
+  },
+  {
+   "id": "e7",
+   "from": "n_html",
+   "to": "n_pipe",
+   "label": "a | b {c}"
+  },
+  {
+   "id": "e8",
+   "from": "n_pipe",
+   "to": "n_num",
+   "label": "rate = 7.5%; cap > 100"
+  },
+  {
+   "id": "e9",
+   "from": "n_num",
+   "to": "n_short",
+   "label": null
+  },
+  {
+   "id": "e10",
+   "from": "n_short",
+   "to": "n_vi",
+   "label": "x"
+  },
+  {
+   "id": "e11",
+   "from": "n_vi2",
+   "to": "n_long",
+   "label": "đối soát"
+  },
+  {
+   "id": "e12",
+   "from": "n_html",
+   "to": "n_num",
+   "label": "it's \\n fine"
+  }
+ ]
+}

@@ -1,0 +1,415 @@
+{
+ "id": "home_umlimator",
+ "title": "umlimator bench b26",
+ "direction": "LR",
+ "groups": [
+  {
+   "id": "g_core",
+   "label": "Core",
+   "parent": null
+  },
+  {
+   "id": "g_data",
+   "label": "Data",
+   "parent": null
+  }
+ ],
+ "nodes": [
+  {
+   "id": "n00",
+   "label": "Orders 0",
+   "group": null
+  },
+  {
+   "id": "n01",
+   "label": "Billing 1",
+   "group": null
+  },
+  {
+   "id": "n02",
+   "label": "Catalog 2",
+   "group": null
+  },
+  {
+   "id": "n03",
+   "label": "Search 3",
+   "group": null
+  },
+  {
+   "id": "n04",
+   "label": "Auth 4",
+   "group": "g_core"
+  },
+  {
+   "id": "n05",
+   "label": "Ledger 5",
+   "group": "g_core"
+  },
+  {
+   "id": "n06",
+   "label": "Notify 6",
+   "group": "g_core"
+  },
+  {
+   "id": "n07",
+   "label": "Reports 7",
+   "group": "g_core"
+  },
+  {
+   "id": "n08",
+   "label": "Gateway 8",
+   "group": "g_core"
+  },
+  {
+   "id": "n09",
+   "label": "Inventory 9",
+   "group": "g_core"
+  },
+  {
+   "id": "n10",
+   "label": "Pricing 10",
+   "group": "g_core"
+  },
+  {
+   "id": "n11",
+   "label": "Profile 11",
+   "group": "g_core"
+  },
+  {
+   "id": "n12",
+   "label": "Audit 12",
+   "group": null
+  },
+  {
+   "id": "n13",
+   "label": "Export 13",
+   "group": null
+  },
+  {
+   "id": "n14",
+   "label": "Import 14",
+   "group": null
+  },
+  {
+   "id": "n15",
+   "label": "Rules 15",
+   "group": null
+  },
+  {
+   "id": "n16",
+   "label": "Sessions 16",
+   "group": "g_data"
+  },
+  {
+   "id": "n17",
+   "label": "Payments 17",
+   "group": "g_data"
+  },
+  {
+   "id": "n18",
+   "label": "Shipping 18",
+   "group": "g_data"
+  },
+  {
+   "id": "n19",
+   "label": "Tasks 19",
+   "group": "g_data"
+  },
+  {
+   "id": "n20",
+   "label": "Orders 20",
+   "group": "g_data"
+  },
+  {
+   "id": "n21",
+   "label": "Billing 21",
+   "group": "g_data"
+  },
+  {
+   "id": "n22",
+   "label": "Catalog 22",
+   "group": null
+  },
+  {
+   "id": "n23",
+   "label": "Search 23",
+   "group": null
+  },
+  {
+   "id": "n24",
+   "label": "Auth 24",
+   "group": null
+  },
+  {
+   "id": "n25",
+   "label": "Ledger 25",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n03",
+   "to": "n20",
+   "label": "writes"
+  },
+  {
+   "id": "e2",
+   "from": "n11",
+   "to": "n20",
+   "label": null
+  },
+  {
+   "id": "e3",
+   "from": "n11",
+   "to": "n18",
+   "label": "calls"
+  },
+  {
+   "id": "e4",
+   "from": "n01",
+   "to": "n03",
+   "label": null
+  },
+  {
+   "id": "e5",
+   "from": "n19",
+   "to": "n24",
+   "label": "writes"
+  },
+  {
+   "id": "e6",
+   "from": "n19",
+   "to": "n00",
+   "label": null
+  },
+  {
+   "id": "e7",
+   "from": "n01",
+   "to": "n09",
+   "label": "subscribes"
+  },
+  {
+   "id": "e8",
+   "from": "n05",
+   "to": "n14",
+   "label": null
+  },
+  {
+   "id": "e9",
+   "from": "n01",
+   "to": "n13",
+   "label": null
+  },
+  {
+   "id": "e10",
+   "from": "n17",
+   "to": "n04",
+   "label": "validates"
+  },
+  {
+   "id": "e11",
+   "from": "n20",
+   "to": "n24",
+   "label": "reads"
+  },
+  {
+   "id": "e12",
+   "from": "n06",
+   "to": "n16",
+   "label": "checks token"
+  },
+  {
+   "id": "e13",
+   "from": "n16",
+   "to": "n24",
+   "label": null
+  },
+  {
+   "id": "e14",
+   "from": "n10",
+   "to": "n18",
+   "label": null
+  },
+  {
+   "id": "e15",
+   "from": "n02",
+   "to": "n14",
+   "label": "writes"
+  },
+  {
+   "id": "e16",
+   "from": "n12",
+   "to": "n14",
+   "label": "validates"
+  },
+  {
+   "id": "e17",
+   "from": "n13",
+   "to": "n19",
+   "label": "calls"
+  },
+  {
+   "id": "e18",
+   "from": "n16",
+   "to": "n21",
+   "label": "publishes"
+  },
+  {
+   "id": "e19",
+   "from": "n06",
+   "to": "n15",
+   "label": null
+  },
+  {
+   "id": "e20",
+   "from": "n04",
+   "to": "n02",
+   "label": null
+  },
+  {
+   "id": "e21",
+   "from": "n13",
+   "to": "n15",
+   "label": "publishes"
+  },
+  {
+   "id": "e22",
+   "from": "n01",
+   "to": "n07",
+   "label": "publishes"
+  },
+  {
+   "id": "e23",
+   "from": "n18",
+   "to": "n23",
+   "label": null
+  },
+  {
+   "id": "e24",
+   "from": "n08",
+   "to": "n16",
+   "label": null
+  },
+  {
+   "id": "e25",
+   "from": "n18",
+   "to": "n21",
+   "label": null
+  },
+  {
+   "id": "e26",
+   "from": "n19",
+   "to": "n22",
+   "label": null
+  },
+  {
+   "id": "e27",
+   "from": "n16",
+   "to": "n25",
+   "label": "uploads"
+  },
+  {
+   "id": "e28",
+   "from": "n10",
+   "to": "n17",
+   "label": "calls"
+  },
+  {
+   "id": "e29",
+   "from": "n19",
+   "to": "n21",
+   "label": "caches"
+  },
+  {
+   "id": "e30",
+   "from": "n20",
+   "to": "n21",
+   "label": null
+  },
+  {
+   "id": "e31",
+   "from": "n15",
+   "to": "n22",
+   "label": null
+  },
+  {
+   "id": "e32",
+   "from": "n02",
+   "to": "n10",
+   "label": "writes"
+  },
+  {
+   "id": "e33",
+   "from": "n15",
+   "to": "n25",
+   "label": null
+  },
+  {
+   "id": "e34",
+   "from": "n14",
+   "to": "n22",
+   "label": "uploads"
+  },
+  {
+   "id": "e35",
+   "from": "n02",
+   "to": "n12",
+   "label": null
+  },
+  {
+   "id": "e36",
+   "from": "n24",
+   "to": "n08",
+   "label": null
+  },
+  {
+   "id": "e37",
+   "from": "n03",
+   "to": "n16",
+   "label": null
+  },
+  {
+   "id": "e38",
+   "from": "n14",
+   "to": "n21",
+   "label": null
+  },
+  {
+   "id": "e39",
+   "from": "n08",
+   "to": "n14",
+   "label": null
+  },
+  {
+   "id": "e40",
+   "from": "n17",
+   "to": "n24",
+   "label": null
+  },
+  {
+   "id": "e41",
+   "from": "n02",
+   "to": "n11",
+   "label": null
+  },
+  {
+   "id": "e42",
+   "from": "n01",
+   "to": "n05",
+   "label": null
+  },
+  {
+   "id": "e43",
+   "from": "n16",
+   "to": "n23",
+   "label": null
+  },
+  {
+   "id": "e44",
+   "from": "n21",
+   "to": "n10",
+   "label": null
+  }
+ ]
+}

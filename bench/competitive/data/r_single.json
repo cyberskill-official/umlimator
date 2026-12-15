@@ -1,0 +1,14 @@
+{
+ "id": "r_single",
+ "title": "One node",
+ "direction": "LR",
+ "groups": [],
+ "nodes": [
+  {
+   "id": "n_only",
+   "label": "Only service",
+   "group": null
+  }
+ ],
+ "edges": []
+}

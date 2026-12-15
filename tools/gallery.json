@@ -114,6 +114,10 @@
     "/api/typed-diagrams"
    ],
    [
+    "Benchmarks",
+    "/benchmarks"
+   ],
+   [
     "Changelog",
     "/changelog"
    ],

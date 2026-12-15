@@ -1,0 +1,303 @@
+{
+ "id": "e_hub",
+ "title": "One hub, 24 neighbours",
+ "direction": "LR",
+ "groups": [],
+ "nodes": [
+  {
+   "id": "n_hub",
+   "label": "Event bus",
+   "group": null
+  },
+  {
+   "id": "n_s01",
+   "label": "Orders producer 1",
+   "group": null
+  },
+  {
+   "id": "n_s02",
+   "label": "Billing producer 2",
+   "group": null
+  },
+  {
+   "id": "n_s03",
+   "label": "Catalog producer 3",
+   "group": null
+  },
+  {
+   "id": "n_s04",
+   "label": "Stock producer 4",
+   "group": null
+  },
+  {
+   "id": "n_s05",
+   "label": "Search producer 5",
+   "group": null
+  },
+  {
+   "id": "n_s06",
+   "label": "Pricing producer 6",
+   "group": null
+  },
+  {
+   "id": "n_s07",
+   "label": "Returns producer 7",
+   "group": null
+  },
+  {
+   "id": "n_s08",
+   "label": "Shipping producer 8",
+   "group": null
+  },
+  {
+   "id": "n_s09",
+   "label": "Reviews producer 9",
+   "group": null
+  },
+  {
+   "id": "n_s10",
+   "label": "Accounts producer 10",
+   "group": null
+  },
+  {
+   "id": "n_s11",
+   "label": "Offers producer 11",
+   "group": null
+  },
+  {
+   "id": "n_s12",
+   "label": "Reports producer 12",
+   "group": null
+  },
+  {
+   "id": "n_s13",
+   "label": "Alerts consumer 13",
+   "group": null
+  },
+  {
+   "id": "n_s14",
+   "label": "Ledger consumer 14",
+   "group": null
+  },
+  {
+   "id": "n_s15",
+   "label": "Routing consumer 15",
+   "group": null
+  },
+  {
+   "id": "n_s16",
+   "label": "Imports consumer 16",
+   "group": null
+  },
+  {
+   "id": "n_s17",
+   "label": "Exports consumer 17",
+   "group": null
+  },
+  {
+   "id": "n_s18",
+   "label": "Audit consumer 18",
+   "group": null
+  },
+  {
+   "id": "n_s19",
+   "label": "Quotas consumer 19",
+   "group": null
+  },
+  {
+   "id": "n_s20",
+   "label": "Sessions consumer 20",
+   "group": null
+  },
+  {
+   "id": "n_s21",
+   "label": "Orders consumer 21",
+   "group": null
+  },
+  {
+   "id": "n_s22",
+   "label": "Billing consumer 22",
+   "group": null
+  },
+  {
+   "id": "n_s23",
+   "label": "Catalog consumer 23",
+   "group": null
+  },
+  {
+   "id": "n_s24",
+   "label": "Stock consumer 24",
+   "group": null
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "from": "n_s01",
+   "to": "n_hub",
+   "label": "publishes"
+  },
+  {
+   "id": "e2",
+   "from": "n_s02",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e3",
+   "from": "n_s03",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e4",
+   "from": "n_s04",
+   "to": "n_hub",
+   "label": "publishes"
+  },
+  {
+   "id": "e5",
+   "from": "n_s05",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e6",
+   "from": "n_s06",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e7",
+   "from": "n_s07",
+   "to": "n_hub",
+   "label": "publishes"
+  },
+  {
+   "id": "e8",
+   "from": "n_s08",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e9",
+   "from": "n_s09",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e10",
+   "from": "n_s10",
+   "to": "n_hub",
+   "label": "publishes"
+  },
+  {
+   "id": "e11",
+   "from": "n_s11",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e12",
+   "from": "n_s12",
+   "to": "n_hub",
+   "label": null
+  },
+  {
+   "id": "e13",
+   "from": "n_hub",
+   "to": "n_s13",
+   "label": "delivers"
+  },
+  {
+   "id": "e14",
+   "from": "n_hub",
+   "to": "n_s14",
+   "label": null
+  },
+  {
+   "id": "e15",
+   "from": "n_hub",
+   "to": "n_s15",
+   "label": null
+  },
+  {
+   "id": "e16",
+   "from": "n_hub",
+   "to": "n_s16",
+   "label": "delivers"
+  },
+  {
+   "id": "e17",
+   "from": "n_hub",
+   "to": "n_s17",
+   "label": null
+  },
+  {
+   "id": "e18",
+   "from": "n_hub",
+   "to": "n_s18",
+   "label": null
+  },
+  {
+   "id": "e19",
+   "from": "n_hub",
+   "to": "n_s19",
+   "label": "delivers"
+  },
+  {
+   "id": "e20",
+   "from": "n_hub",
+   "to": "n_s20",
+   "label": null
+  },
+  {
+   "id": "e21",
+   "from": "n_hub",
+   "to": "n_s21",
+   "label": null
+  },
+  {
+   "id": "e22",
+   "from": "n_hub",
+   "to": "n_s22",
+   "label": "delivers"
+  },
+  {
+   "id": "e23",
+   "from": "n_hub",
+   "to": "n_s23",
+   "label": null
+  },
+  {
+   "id": "e24",
+   "from": "n_hub",
+   "to": "n_s24",
+   "label": null
+  },
+  {
+   "id": "e25",
+   "from": "n_s01",
+   "to": "n_s13",
+   "label": "direct"
+  },
+  {
+   "id": "e26",
+   "from": "n_s02",
+   "to": "n_s24",
+   "label": "direct"
+  },
+  {
+   "id": "e27",
+   "from": "n_s12",
+   "to": "n_s14",
+   "label": null
+  },
+  {
+   "id": "e28",
+   "from": "n_s06",
+   "to": "n_s18",
+   "label": "bypass"
+  }
+ ]
+}
