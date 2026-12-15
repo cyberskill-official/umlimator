@@ -74,7 +74,7 @@ Regenerate into a scratch folder with `node bench/competitive/gen.mjs /tmp/bench
 
 | Adapter | Tool | Version | Installed by `setup.sh` from | Selftest on `sample` |
 |---|---|---|---|---|
-| `umlimator` | umlimator | this checkout | the repository itself | 8/8 nodes, 3/3 groups, 10/10 edges |
+| `umlimator` | umlimator | this checkout | the repository itself | 8/8 nodes, 3/3 groups, 10/10 edges (one two-headed line for the pair) |
 | `archify`, `archify-standard` | Archify | 3.3.5, git 3383334 | `git fetch` of that commit from github.com/tt-a1i/archify into `deps/.archify/` | 8/8, 3/3, 10/10 |
 | `mermaid`, `mermaid-dagre` (`mermaid-elk` draws the same as `mermaid`) | Mermaid | 12.4.1 (mermaid-cli 12.2.0, puppeteer 25.19.0, system Chrome) | `deps/mermaid/package-lock.json` | 8/8, 3/3, 10/10 |
 | `d2`, `d2-elk` | D2 | 0.11.0 | the official release archive for the platform, SHA-256 checked | 8/8, 3/3, 10/10 |
