@@ -8,6 +8,8 @@
                                                        # --reader: no CHECK tab and no drill-down pill (pictures for documents)
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
+  render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
+  stills'); --strict makes any of them exit 1
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -29,7 +31,7 @@ needs @dbml/core, which umlimator never installs).
 BPMN XML is read and written by the module's adapter in Node through bpmn-moddle, which umlimator never installs: `npm
 install bpmn-moddle@10.3.1` in the working folder, or name its folder with --moddle or UMLIMATOR_BPMN_MODDLE.
 """
-import argparse, atexit, base64, contextlib, datetime, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, zipfile, zlib
+import argparse, atexit, base64, contextlib, datetime, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, zipfile, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -1255,6 +1257,66 @@ def js(fn, *args, module=LIB):
     return json.loads(r.stdout)
 
 
+def validating(m):
+    """validate() of the model `m`, started now in Node beside whatever the command does next; the call it returns waits for
+    it: each problem the model has as {level, path, message, ids}, ids naming what its path passes through (a view's, a
+    card's, a line's ends), or None when there is no Node to ask."""
+    node, box = shutil.which("node"), []
+    if not node:
+        return lambda: None
+    code = (f"import {{ validate }} from {json.dumps(LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8');"
+            "for await (const c of process.stdin) s += c; process.stdout.write(JSON.stringify(validate(JSON.parse(s))));")
+    t = threading.Thread(target=lambda: box.append(run([node, "--input-type=module", "-e", code], input=json.dumps(m))), daemon=True)
+    t.start()
+
+    def said():
+        t.join()
+        r = box[0] if box else None
+        try:
+            found = json.loads(r.stdout) if r and r.returncode == 0 else None
+        except ValueError:
+            found = None
+        if not isinstance(found, list):
+            print(f"the model's own check (validate()) did not run: {node_error(r.stderr, r.returncode) if r else 'Node did not start'}", file=sys.stderr)
+            return None
+        for f in found:
+            f["ids"] = ids_on(m, f.get("path", ""))
+        return found
+    return said
+
+
+def ids_on(m, path):
+    """The ids the place `path` (validate()'s, as views[2].nodeIds[4] or edges[10]) passes through: each object's id, a line's
+    ends, and the id it ends on."""
+    out, at = [], m
+    for key, i in re.findall(r"([^.\[\]]+)|\[(\d+)\]", str(path)):
+        at = (at.get(key) if isinstance(at, dict) else None) if key else (at[int(i)] if isinstance(at, list) and int(i) < len(at) else None)
+        if isinstance(at, dict):
+            out += [at[k] for k in ("id", "from", "to") if isinstance(at.get(k), str)]
+    if isinstance(at, str) and at not in out and re.search(r"(?:Ids?|from|to|parent|opensView|view)$", str(path).split(".")[-1].split("[")[0]):
+        out.append(at)
+    return list(dict.fromkeys(out))
+
+
+def warn_model(found, cmd, strict, say=True):
+    """validate()'s problems said on stderr, one line each (unless not `say`); with --strict, the end of the command when
+    there are any, or when there was no Node to ask."""
+    for f in (found or []) if say else []:
+        where = f.get("path") or "the model"
+        print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
+              file=sys.stderr)
+    if strict and found is None:
+        sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
+    if strict and found:
+        sys.exit(f"{cmd} --strict: the model has {len(found)} problem{'s' if len(found) > 1 else ''} validate() finds (above)")
+
+
+def page_model_of(page):
+    """The model a page draws (a diff page's is under `map`), for validate()."""
+    data = page_data(page)[0]
+    return data if "nodes" in data else (data.get("map") if isinstance(data.get("map"), dict) else {})
+
+
 MODDLE = "bpmn-moddle@10.3.1"  # the version the adapter is tested with (notes/milestone-4b.md §12.1, decision 24)
 
 
@@ -1315,17 +1377,20 @@ def cmd_render(a):
             brand_skin = prof["skin"].strip()
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
+    found = validating(read_json(a.model))  # beside the engine's run
     model = page_model(a.model, a.out, skin=skin, grid=grid)
     try:
-        render(a, model, brand_css=brand_css, skin=skin)
+        said = render(a, model, brand_css=brand_css, skin=skin, found=found)
     finally:
         untemp(model)
+    warn_model(said.get("validate"), "render", a.strict)
 
 
-def render(a, model, show=print, brand_css=None, skin=None):
+def render(a, model, show=print, brand_css=None, skin=None, found=None):
     """The page at a.out, then (without --no-check) the engine's layout check. The engine writes a file of its own beside
     a.out, which replaces a.out once it succeeded: a model it rejects leaves the previous page as it was, and only the
-    reason is said (stderr, exit 1). The check's screenshots, which nothing reads, stay in a temp folder."""
+    reason is said (stderr, exit 1). The check's screenshots, which nothing reads, stay in a temp folder. found: validating()'s
+    call, whose problems the report holds as `validate`."""
     args = ["render", "--map", model, "--no-open"]
     if a.no_check:
         args.append("--no-check")
@@ -1367,6 +1432,8 @@ def render(a, model, show=print, brand_css=None, skin=None):
     counts = counts_of(chk.get("overlaps", []), None, views_of(a.out)) if isinstance(chk.get("counts"), dict) else chk.get("counts")
     said = {"out": str(Path(a.out).resolve()), "bytes": rep.get("bytes"), "checked": not (a.no_check or chk.get("skipped")), "counts": counts,
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
+    if found:
+        said["validate"] = found()
     show(json.dumps(said, indent=1))
     return said
 
@@ -2104,6 +2171,7 @@ def cmd_check(a):
         sys.exit(f"--ignore: unknown kind {', '.join(bad)}; known: right-to-left, {', '.join(k for k in KINDS if k != 'rightToLeft')}")
     views = pick(a.page, a.views)
     data = page_data(a.page)[0]
+    found = validating(page_model_of(a.page))
     packs().check(data if "nodes" in data else (data.get("map") if isinstance(data.get("map"), dict) else {}))  # icon ids the cached pack lacks, with the nearest
     url = Path(a.page).resolve().as_uri() + "#check=1&theme=light" + (f"&views={fragment(views)}" if a.views else "") + ("&expand=1" if a.expand else "")
     dom = headless(chrome(), "--virtual-time-budget=6000", "--window-size=1440,900", "--dump-dom", url, timeout=a.timeout)
@@ -2119,11 +2187,13 @@ def cmd_check(a):
     counts = counts_of(ov, rules, views_of(a.page))
     shown = [o for o, k in zip(ov, of) if k not in asked]
     print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
-                      "problems": shown, "errors": rep.get("errors", [])}, indent=1))
+                      "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
+    warn_model(said, "check", False)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
         sys.exit(f"{broken} broken rule{'s' if broken > 1 else ''}")
+    warn_model(said, "check", a.strict, say=False)
 
 
 DATA = re.compile(r'<script id="visual-data" type="application/json">(.*?)</script>', re.S)
@@ -2331,6 +2401,7 @@ def stills(page, out, views, scale=2.0, theme="light", reader=False, again=False
 
 def cmd_stills(a):
     page, out = Path(a.page).resolve(), Path(a.out)
+    found = validating(page_model_of(page))
     done, failed, skipped = stills(page, out, pick(page, a.views), a.scale, a.theme, a.reader, a.all)
     names = set(still_names(views_of(page)).values())
     if gone := sorted(urllib.parse.unquote(r.stem) for r in (out / ".stills").glob("*.json") if r.stem not in names):
@@ -2338,8 +2409,9 @@ def cmd_stills(a):
     if failed:
         sys.exit(f"stills: {len(failed)} view(s) failed ({len(done)} exported, {len(skipped)} unchanged): "
                  + "; ".join(f"{v}: {why}" for v, why in failed.items()))
-    print(json.dumps(done, indent=1))
+    print(json.dumps(done, indent=1))  # a list, as before: the model's problems are said on stderr
     print(f"{len(done)} still(s) exported, {len(skipped)} unchanged and skipped (--all exports every view)", file=sys.stderr)
+    warn_model(found(), "stills", a.strict)
 
 
 def cmd_pdf(a):
@@ -2351,6 +2423,7 @@ def cmd_pdf(a):
     previous PDF."""
     page, out = Path(a.page).resolve(), Path(a.out)
     views = pick(page, a.views)
+    found = validating(page_model_of(page))
     url = page.as_uri() + f"#pdf=1&reader=1&theme={a.theme}&paper={a.paper}" + (f"&views={fragment(views)}" if a.views else "")
     with replacing(out) as tmp:  # no header or footer: Chrome's would print the page's file path (the older flag too, for an older Chrome)
         headless(chrome(), "--virtual-time-budget=20000", "--no-pdf-header-footer", "--print-to-pdf-no-header", "--generate-pdf-document-outline",
@@ -2359,7 +2432,8 @@ def cmd_pdf(a):
         if pages < 2:  # the cover and a view; a page from before 0.13.0 has no #pdf and prints as one screen
             sys.exit(f"pdf: no view printed ({pages} page(s)): the views have no cards, or the page is older than umlimator 0.13.0"
                      f" (render it again){f'; {a.out} is as it was' if out.exists() else ''}")
-    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size}, indent=1))
+    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
+    warn_model(said, "pdf", a.strict)
 
 
 def step_ms(d):
@@ -2717,16 +2791,18 @@ def main():
     r.add_argument("--brand", metavar="PROFILE.json", help="brand profile JSON from `brand init` to inject --um-* CSS overrides")
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
+    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])
     s.add_argument("--reader", action="store_true", help="reader copy: no CHECK tab, no drill-down pill (as stillsv.js)")
     s.add_argument("--all", action="store_true", help="export every view, even one whose inputs are unchanged since its last export")
+    s.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     s.set_defaults(f=cmd_stills)
     pd = sub.add_parser("pdf", help="every view in one PDF, a document for a review: a cover with the contents, each view with its legend and tables, the rules")
     pd.add_argument("page"); pd.add_argument("--out", required=True)
     pd.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); pd.add_argument("--theme", default="light", choices=["light", "dark"])
-    pd.add_argument("--paper", default="a4", choices=["a4", "letter"], help="the paper, across (default a4)"); pd.set_defaults(f=cmd_pdf)
+    pd.add_argument("--paper", default="a4", choices=["a4", "letter"], help="the paper, across (default a4)"); pd.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)"); pd.set_defaults(f=cmd_pdf)
     rc = sub.add_parser("record", help="a story as APNG/MP4/WebM, views as a 16:9 PPTX deck, or an OG social card PNG"); rc.add_argument("page")
     rc.add_argument("--story"); rc.add_argument("--out", required=True, help="output file (.png, .mp4, .webm, .pptx)")
     rc.add_argument("--format", choices=["apng", "mp4", "webm", "pptx", "og"], help="media format (default: apng, or inferred from .mp4/.webm/.pptx)")
@@ -2748,6 +2824,7 @@ def main():
     c.add_argument("--timeout", type=seconds, default=600, help="how long Chrome may take, in seconds, 1 to 86400 (default 600)")
     c.add_argument("--expand", action="store_true", help="also check each view with each stacked card unfolded in place, one at a time (#71)")
     c.add_argument("--ignore", help=f"kinds left out of the report: right-to-left, {', '.join(k for k in KINDS if k not in ('rules', 'rightToLeft'))} (comma list)")
+    c.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     c.set_defaults(f=cmd_check)
     d = sub.add_parser("diff", help="what changed between two models, or in every model changed since a git ref (--base)")
     d.add_argument("files", nargs="*", metavar="BEFORE.json AFTER.json"); d.add_argument("--out", required=True, help="the page (with --base: a folder)")

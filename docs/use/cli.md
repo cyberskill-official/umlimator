@@ -59,6 +59,14 @@ python3 umlimator.py check page.html --expand                    # also each vie
 python3 umlimator.py diagnose model.json --format markdown       # SPOFs, dependency cycles (SCCs), hotspots & Well-Architected score
 ```
 
+`render`, `check`, `stills` and `pdf` also run the model's own check (`validate()`, in Node) and say each problem it finds on stderr, one line each with where it is and the ids involved:
+
+```text
+render: warning at edges[10] (e11, n_retry): a line from "n_retry" to itself: not drawn
+```
+
+`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "ids"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills. A warning does not change the exit status, so a page is still written; add `--strict` to exit 1 on any (after the page or pictures are written), for CI.
+
 `check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It exits 1 when the model breaks a rule (one `--ignore` does not leave out) or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
 
 `diagnose` analyzes architecture topology (Tarjan SPOFs, cyclic SCCs, high fan-in/out hubs, blast radius) on a view (`--view VIEW`) and outputs `--format json|markdown`.

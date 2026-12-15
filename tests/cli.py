@@ -46,7 +46,7 @@ part = shards.Parts(__file__, {
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
-    "same bytes": 4})
+    "same bytes": 4, "model warnings": 10})
 
 
 def ok(name, cond, info=""):
@@ -4694,6 +4694,43 @@ if part("same bytes"):
         g = page_at(1, "g.html", env={"SOURCE_DATE_EPOCH": "soon"})
         ok("render · a SOURCE_DATE_EPOCH that is no whole number is an error, and no page is written",
            isinstance(g, str) and "SOURCE_DATE_EPOCH" in g and not (t / "g.html").exists(), g)
+
+if part("model warnings"):
+    # what validate() says of the model (a line to itself, which is not drawn) reaches render's, check's, stills' and pdf's
+    # report and stderr, with the ids involved; --strict makes it the end of the command, and a clean model passes it
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        loop = {"title": "Loop", "nodes": [{"id": "a", "label": "A", "kind": "lane"}, {"id": "b", "label": "B", "kind": "lane"}],
+                "edges": [{"id": "ab", "from": "a", "to": "b"}, {"id": "aa", "from": "a", "to": "a", "label": "retry"}],
+                "views": [{"id": "main", "title": "Main", "nodeIds": ["a", "b"]}]}
+        (t / "loop.json").write_text(json.dumps(loop), encoding="utf-8")
+        (t / "clean.json").write_text(json.dumps({**loop, "edges": loop["edges"][:1]}), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        said = lambda r: json.loads(r.stdout) if r.stdout.strip().startswith(("{", "[")) else {}
+        w = run("render", "loop.json", "--out", "loop.html", "--no-check")
+        found = said(w).get("validate") or []
+        ok("render · validate()'s warning is in its report with the ids involved, and said on stderr, exit 0 as before",
+           w.returncode == 0 and len(found) == 1 and found[0]["level"] == "warning" and found[0]["path"] == "edges[1]"
+           and found[0]["ids"] == ["aa", "a"] and "itself" in found[0]["message"]
+           and 'render: warning at edges[1] (aa, a): a line from "a" to itself: not drawn' in w.stderr, (w.returncode, w.stdout[-500:], w.stderr[-500:]))
+        s = run("render", "loop.json", "--out", "strict.html", "--no-check", "--strict")
+        ok("render --strict · a warning ends it with exit 1, after the page is written and the warning said",
+           s.returncode == 1 and (t / "strict.html").is_file() and "--strict" in s.stderr and "edges[1]" in s.stderr, (s.returncode, s.stderr[-500:]))
+        c = run("render", "clean.json", "--out", "clean.html", "--no-check", "--strict")
+        ok("render --strict · a model validate() finds nothing in passes, with an empty list in its report",
+           c.returncode == 0 and said(c).get("validate") == [] and not c.stderr.strip(), (c.returncode, c.stderr[-500:]))
+        k, ks = run("check", "loop.html"), run("check", "loop.html", "--strict")
+        ok("check · the page's model's warning in its report and on stderr; --strict exits 1 on it",
+           k.returncode == 0 and [f["path"] for f in said(k).get("validate") or []] == ["edges[1]"] and "check: warning at edges[1]" in k.stderr
+           and ks.returncode == 1 and "--strict" in ks.stderr, (k.returncode, k.stderr[-500:], ks.returncode, ks.stderr[-500:]))
+        p = run("pdf", "loop.html", "--out", "loop.pdf")
+        ok("pdf · the page's model's warning in its report and on stderr",
+           p.returncode == 0 and [f["ids"] for f in said(p).get("validate") or []] == [["aa", "a"]] and "pdf: warning at edges[1]" in p.stderr,
+           (p.returncode, p.stderr[-500:]))
+        st = run("stills", "loop.html", "--out", "stills", "--strict")
+        ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
+           st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, a)" in st.stderr
+           and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
 
 part.done()
 sys.exit(1 if failed else 0)
