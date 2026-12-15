@@ -22,6 +22,7 @@ const STYLES = `
   .ctl button { min-width: 30px; height: 28px; border: 0; background: none; color: var(--um-text); font: 600 13px var(--um-mono, monospace); border-radius: 8px; cursor: pointer; padding: 0 7px; }
   .ctl button:hover:not(:disabled) { background: var(--um-panel-2); color: var(--um-cyan); }
   .ctl button:disabled { opacity: .35; cursor: default; }
+  .ctl button:focus-visible { outline: 2px solid var(--um-text); outline-offset: -2px; }
   .ctl .pct { min-width: 54px; font-weight: 500; color: var(--um-muted); }
   .ctl [data-z="speed"] { min-width: 44px; font-weight: 500; } /* the motion speed, 0.5× to 2×: one width, so the bar keeps still as it steps */
   .ctl .sep { width: 1px; height: 18px; background: var(--um-border-2); margin: 0 3px; }
@@ -104,7 +105,7 @@ const STYLES = `
   svg .node:hover .n-body, svg .node:focus-visible .n-body { stroke-width: 3; }
   svg .node.priv:hover .n-body { stroke-opacity: 1; }
   svg .node.priv:hover .n-label { fill: var(--um-text); }
-  svg .node:focus-visible .n-mask { stroke: var(--um-cyan); stroke-width: 3; }
+  svg .node:focus-visible .n-mask { stroke: var(--um-text); stroke-width: 9; } /* the keyboard's ring: 3 px of text colour outside the card's border, 4.5:1 or more on the stage in every palette (audit B10) */
   svg .edge-g.hov .edge, svg .edge-g.hot .edge { stroke-width: calc(2.6px * var(--um-ew, 1)); }
   .focusing:not(.um-lit) svg .node:not(.sel):not(.nb) { opacity: .28; }
   .focusing:not(.um-lit) svg .edge-g:not(.hot) { opacity: .15; }
