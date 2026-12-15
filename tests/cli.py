@@ -45,7 +45,8 @@ part = shards.Parts(__file__, {
     "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
-    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4})
+    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
+    "same bytes": 4})
 
 
 def ok(name, cond, info=""):
@@ -4667,6 +4668,32 @@ if part("audit 99 fix99-cli-edit"):
            and dec99((next((v for v in vd_fr.get("views", []) if v.get("id") == "v_old"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99
            and dec99((next((v for v in ub_fr.get("views", []) if v.get("id") == "v1"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99,
            (res_root.stderr, res_kept.stderr, res_del.stderr, res_same.stderr, res_fr.stderr))
+
+if part("same bytes"):
+    # render under a clock of the test's (umlimator.datetime replaced): --no-stamp and SOURCE_DATE_EPOCH give the same bytes
+    # whatever the time, and without either the time reaches the page (so the two checks after it test something)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "m.json").write_text((ROOT / "tests" / "fixtures" / "integration.json").read_text(encoding="utf-8"), encoding="utf-8")
+        at = ("import sys, datetime as d; sys.path.insert(0, sys.argv[1]); import umlimator as u; m = int(sys.argv[2])\n"
+              "class F(d.datetime):\n    @classmethod\n    def now(c, tz=None): return d.datetime(2031, 2, 3, 4, m)\n"
+              "u.datetime = type('M', (), {'datetime': F, 'timezone': d.timezone}); sys.argv = ['umlimator.py', *sys.argv[3:]]; u.main()")
+        def page_at(minute, out, *flags, env=None):
+            r = subprocess.run([sys.executable, "-c", at, str(ROOT), str(minute), "render", "m.json", "--out", out, "--no-check", *flags],
+                               cwd=t, capture_output=True, text=True, env={k: v for k, v in {**os.environ, **(env or {})}.items() if v is not None})
+            return (t / out).read_bytes() if r.returncode == 0 else r.stderr[-500:]
+        a, b = page_at(1, "a.html", env={"SOURCE_DATE_EPOCH": None}), page_at(7, "b.html", env={"SOURCE_DATE_EPOCH": None})
+        ok("render · without --no-stamp or SOURCE_DATE_EPOCH the page records the time, to the minute",
+           isinstance(a, bytes) and b'"generated": "2031-02-03T04:01"' in a and isinstance(b, bytes) and b'"generated": "2031-02-03T04:07"' in b, (a[-300:], b[-300:]))
+        c, d = page_at(1, "c.html", "--no-stamp"), page_at(7, "d.html", "--no-stamp")
+        ok("render --no-stamp · two renders minutes apart are the same bytes, with no meta.generated",
+           isinstance(c, bytes) and c == d and b'"generated": "' not in c, (c[-300:], d[-300:]))
+        e, f = page_at(1, "e.html", env={"SOURCE_DATE_EPOCH": "1700000000"}), page_at(7, "f.html", env={"SOURCE_DATE_EPOCH": "1700000000"})
+        ok("render · SOURCE_DATE_EPOCH is the time recorded (UTC), so two renders minutes apart are the same bytes",
+           isinstance(e, bytes) and e == f and b'"generated": "2023-11-14T22:13"' in e, (e[-300:], f[-300:]))
+        g = page_at(1, "g.html", env={"SOURCE_DATE_EPOCH": "soon"})
+        ok("render · a SOURCE_DATE_EPOCH that is no whole number is an error, and no page is written",
+           isinstance(g, str) and "SOURCE_DATE_EPOCH" in g and not (t / "g.html").exists(), g)
 
 part.done()
 sys.exit(1 if failed else 0)

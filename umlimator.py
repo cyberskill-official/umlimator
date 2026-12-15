@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """umlimator: layered, animated architecture maps, built on super-board's /visual renderer (MIT).
 
-  umlimator.py render MODEL.json --out PAGE.html [--no-check] [--docs HREF]   # interactive drill-down page (one self-contained file);
-                                                       # --docs: a "Back to Docs" link in its header to HREF
+  umlimator.py render MODEL.json --out PAGE.html [--no-check] [--docs HREF] [--no-stamp]   # interactive drill-down page (one self-contained file);
+                                                       # --docs: a "Back to Docs" link in its header to HREF; --no-stamp: no time
+                                                       # in the page (SOURCE_DATE_EPOCH, when set, is the time it records)
   umlimator.py stills PAGE.html --out DIR [--views a,b] [--scale 2] [--theme light|dark] [--reader]   # each view as DIR/<view>.svg and .png;
                                                        # --reader: no CHECK tab and no drill-down pill (pictures for documents)
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
@@ -28,7 +29,7 @@ needs @dbml/core, which umlimator never installs).
 BPMN XML is read and written by the module's adapter in Node through bpmn-moddle, which umlimator never installs: `npm
 install bpmn-moddle@10.3.1` in the working folder, or name its folder with --moddle or UMLIMATOR_BPMN_MODDLE.
 """
-import argparse, atexit, base64, contextlib, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, zipfile, zlib
+import argparse, atexit, base64, contextlib, datetime, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, zipfile, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -319,6 +320,21 @@ def bake(chrome_bake, page):
     return chrome_bake(page)
 
 
+def stamp(none=False):
+    """The page's meta.generated: the time now to the minute, as the engine writes it; SOURCE_DATE_EPOCH's time in UTC when it is
+    set (reproducible-builds.org), so a build of the same model gives the same bytes; "" (none at all) for --no-stamp."""
+    if none:
+        return ""
+    if (epoch := os.environ.get("SOURCE_DATE_EPOCH")) is None:
+        return datetime.datetime.now().isoformat(timespec="minutes")
+    if not re.fullmatch(r"[0-9]+", epoch.strip()):
+        sys.exit(f"SOURCE_DATE_EPOCH {epoch!r} is not a whole number of seconds since 1970-01-01 UTC")
+    try:
+        return datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M")
+    except (OverflowError, OSError, ValueError):
+        sys.exit(f"SOURCE_DATE_EPOCH {epoch!r} is out of range")
+
+
 def script_json(x):
     """`x` as JSON to sit in a <script> block: every '<' escaped (the same value), so text such as '<!--' then '<script'
     in a label never opens a state where the block's own </script> no longer closes it (audit 8)."""
@@ -333,6 +349,11 @@ def write_page(v, out, data):
     t = v.TEMPLATE.read_text(encoding="utf8")
     if v.PLACEHOLDER not in t:
         sys.exit("template placeholder missing")
+    if isinstance(meta := data.get("meta"), dict) and "generated" in meta and "UMLIMATOR_STAMP" in os.environ:  # render's own run
+        if os.environ["UMLIMATOR_STAMP"]:
+            meta["generated"] = os.environ["UMLIMATOR_STAMP"]
+        else:
+            del meta["generated"]
     fill = {v.PLACEHOLDER: json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), "__VISUAL_TITLE__": v.escape(data.get("title", "Visual"))}
     pat = re.compile(r'<script id="umlimator-docs"[^>]*>.*?</script>|' + "|".join(map(re.escape, fill)), re.S)
     rendered = pat.sub(lambda x: fill.pop(x.group(0), x.group(0)), t)
@@ -1322,7 +1343,8 @@ def render(a, model, show=print, brand_css=None, skin=None):
                 vc_kw["brand_css"] = brand_css
             if skin or (isinstance(model_data.get("skin"), str) and model_data["skin"].strip()):
                 vc_kw["skin"] = skin or model_data["skin"].strip()
-        env = {"UMLIMATOR_GIT_TOPS": json.dumps(TOPS)}  # the engine asks git what page_model and replacing asked already
+        # the engine asks git what page_model and replacing asked already (TOPS); stamp: what write_page puts in meta.generated
+        env = {"UMLIMATOR_GIT_TOPS": json.dumps(TOPS), "UMLIMATOR_STAMP": stamp(getattr(a, "no_stamp", False))}
         r = run(visual_cmd(tmp, *args, "--out", str(page), *([] if a.no_check else ["--shots", tmp]), **vc_kw),
                 env=env, **(getattr(a, "bound", None) or {}))
         out = r.stdout + r.stderr
@@ -2694,6 +2716,7 @@ def main():
     r.add_argument("--grid", type=at_least_1, help="snap layout coordinates to multiples of N pixels (e.g. 4)")
     r.add_argument("--brand", metavar="PROFILE.json", help="brand profile JSON from `brand init` to inject --um-* CSS overrides")
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
+    r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])

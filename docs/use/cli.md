@@ -26,6 +26,31 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 - In `stills`, `check` and `pdf`, `--views` takes view ids, and a trailing `*` is a prefix; a name that matches no view
   is an error.
 
+### Same model, same bytes
+
+A page records when it was made, to the minute, in its model's `meta.generated` (shown in the page's footer), so two
+renders a minute apart differ. For a page you commit or compare:
+
+```bash
+python3 umlimator.py render model.json --out page.html --no-check --no-stamp     # no time in the page at all
+SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) python3 umlimator.py render model.json --out page.html   # the last commit's time (UTC)
+```
+
+`SOURCE_DATE_EPOCH` (seconds since 1970-01-01 UTC, as [reproducible-builds.org](https://reproducible-builds.org/docs/source-date-epoch/)
+defines it) is the time every page the CLI writes records (`render`, `diff`, `drift`, `timelapse`); a value that is not
+a whole number is an error. `--no-stamp` leaves the time out of `render`'s page.
+
+With the time fixed, the page is the same bytes for the same model, options and umlimator release. What else it records
+comes from where it is rendered, so keep these the same too:
+
+- `source`: the model's path in its git checkout (else `~/...` under your home folder, else the file's name).
+- `meta.project`: the name of the checkout's folder (two clones in folders of different names differ here).
+- `meta.root`: the checkout's top folder, relative to the page's folder (empty when the page is outside the model's
+  checkout).
+- The layouts baked into map views: `render` bakes them when it finds Chrome or Chromium (the search itself runs in Node
+  when Node is installed). On a machine with neither browser, map views get no baked layout and draw by the page's own
+  first layout.
+
 ## Checks & Diagnosis
 
 ```bash
