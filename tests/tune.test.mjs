@@ -23,7 +23,7 @@ const flatten = values => {
 const pinsText = pins => '{\n "note": ' + JSON.stringify(pins.note) + ',\n "values": {\n'
   + Object.keys(pins.values).map(k => `  ${JSON.stringify(k)}: ${JSON.stringify(pins.values[k]).replace(/,/g, ', ')}`).join(',\n') + '\n }\n}\n';
 
-const NAMES = ['BARY_SWEEPS', 'ROW_SWEEPS', 'FLOW_MIN', 'FLOW_CAP', 'FLOW_WAYS', 'FAN_IN', 'FAN_TRIES', 'CROSS_CAP', 'OUTSIDE_TRIES', 'SCORE_WEIGHTS', 'LABEL_PASSES', 'BRANCH_BALANCE', 'STABLE_SLACK', 'STABLE_WEIGHTS', 'SNAKE_AT', 'SNAKE_SLACK'];
+const NAMES = ['BARY_SWEEPS', 'ROW_SWEEPS', 'FLOW_MIN', 'FLOW_CAP', 'FLOW_WAYS', 'FAN_IN', 'FAN_TRIES', 'CROSS_CAP', 'CROSS_ROUNDS', 'CROSS_WORK', 'OUTSIDE_TRIES', 'SCORE_WEIGHTS', 'LABEL_PASSES', 'BRANCH_BALANCE', 'STABLE_SLACK', 'STABLE_WEIGHTS', 'SNAKE_AT', 'SNAKE_SLACK'];
 const WEIGHTS = ['issue', 'cross', 'dropped', 'lengthPer', 'corner', 'areaPer'];
 // the values pinned here rather than in bench/tune-pins.json
 const FIXED = {
@@ -75,6 +75,9 @@ const READS = {
     BRANCH_BALANCE: /held\(rank\[i\], s\) - held\(rank\[i\], -s\) >= BRANCH_BALANCE\)/,
     STABLE_SLACK: /\+ STABLE_SLACK \* STABLE_WEIGHTS\.labels;/,
     STABLE_WEIGHTS: /const W = STABLE_WEIGHTS,/,
+    CROSS_CAP: /nodeIds \|\| \[\]\)\.length <= CROSS_CAP,/,
+    CROSS_ROUNDS: /round < CROSS_ROUNDS && work < CROSS_WORK/,
+    CROSS_WORK: /y < g\.length && work < CROSS_WORK/,
   },
 };
 

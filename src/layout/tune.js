@@ -3,6 +3,8 @@
 
 // untangle (layered.js): alternating barycentre sweeps over the columns, down then up, the order that crosses least kept
 const BARY_SWEEPS = 8;
+// uncross (context.js): the rounds of swaps of two cards of one column and box that a plain map view's cells take at most
+const CROSS_ROUNDS = 6, CROSS_WORK = 2e6;
 // rowsFor (layered.js): the sweeps that set each card's row from its neighbours', in order; 1 runs left to right from the
 // lines coming in, -1 right to left from the lines going out
 const ROW_SWEEPS = Object.freeze([1, -1, 1]);
@@ -34,4 +36,4 @@ const STABLE_WEIGHTS = Object.freeze({ hard: 1000, cross: 100, through: 100, lab
 // the middle
 const SNAKE_AT = 10, SNAKE_SLACK = 2;
 
-export { BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK };
+export { BARY_SWEEPS, CROSS_ROUNDS, CROSS_WORK, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK };

@@ -487,7 +487,7 @@ test("lines into a card that six or more lines come into are routed first, and c
 test("lines into a busy card that still cross: one at a time goes round the outside, or its target to the foot of its column, kept with fewer issues: r19's logger (#149)", () => {
   const m = read('../bench/models/r19.json');
   const into = v => { const is = check(m, v).map(i => i.message); return [is.filter(s => / (cross|share a line)$/.test(s) && /→logger /.test(s.replace(/ (cross|share a line)$/, ' '))).length, is.length]; };
-  assert.deepEqual([into('boxed'), into('plain')], [[1, 7], [3, 10]]); // [5, 12] and [6, 13] before
+  assert.deepEqual([into('boxed'), into('plain')], [[1, 7], [2, 8]]); // [5, 12] and [6, 13] before; plain [3, 10] before uncross
 });
 
 test("two cards that both feed the same two cards: one line goes round the outside, so the generated monorepo map checks clean (#111)", () => {
@@ -1657,3 +1657,17 @@ test('a map draws parallel edges each as a line of its own with its own label; a
   assert.ok(g.edges.every(e => !/ \+\d+$/.test(e.label || '')), 'no label ends in +n');
 });
 const hitBox = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+// uncross (src/map/context.js): two cards of one column and one box swap cells while that crosses fewer straight lines,
+// kept only when the layout draws no more hard problems and scores lower. r19's plain view drew 10 crossings before it
+test('a plain map swaps two cards of one column when the view then crosses fewer lines, and keeps a pinned view\'s cells', () => {
+  const m = read('../bench/models/r19.json'), crossings = g => routeAudit(g, '').filter(s => / cross/.test(s)).length;
+  const g = layout(m, 'plain');
+  assert.ok(crossings(g) <= 8, String(crossings(g)));
+  assert.deepEqual(routeAudit(g, '').filter(s => / share a line$/.test(s)), []);
+  assert.deepEqual(check(m, 'plain').filter(p => !/ cross$/.test(p.message)), []);
+  assert.equal(hash(layout(m, 'plain')), hash(g));
+  // a view with its own layout keeps it: the cells its layout gives are the cells drawn
+  const cells = mapContext(m).cellsOf('plain'), pinned = { ...m, views: m.views.map(v => v.id === 'plain' ? { ...v, layout: cells } : v) };
+  assert.deepEqual({ ...mapContext(pinned).cellsOf('plain') }, { ...cells });
+});
