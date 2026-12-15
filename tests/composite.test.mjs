@@ -7,7 +7,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { diff } from '../src/map/diff.js';
@@ -26,6 +25,7 @@ import '../src/uml/object.js';
 import '../src/uml/deployment.js';
 import '../src/uml/activity.js';
 import '../src/uml/information.js';
+import { cpuMs } from './clock.mjs';
 
 const CS = JSON.parse(readFileSync(new URL('../examples/order-service-structure.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.composite-structure' }), V = CS.views[0];
@@ -1013,7 +1013,7 @@ test('connect: a comment link drawn to a comment is added from it on the other U
 test('audit 50: a part\'s text parses in linear time, a run of spaces too (as the timing view\'s F2), and as before (timed)', () => {
   const sp = ' '.repeat(64000);
   for (const s of ['a' + sp + 'x', 'a' + sp + ': T' + sp + 'x', 'a : T' + sp + '[1' + sp + 'x]', 'a' + sp + '[1]']) {
-    const t = performance.now(); csParse(s); assert.ok(performance.now() - t < 250, `${s.length} characters in ${performance.now() - t} ms`); }
+    const t = cpuMs(); csParse(s); assert.ok(cpuMs() - t < 250, `${s.length} characters in ${cpuMs() - t} ms`); }
   assert.deepEqual(csParse('a' + sp + '[1]'), { label: 'a', valueType: undefined, multiplicity: '1' });
   for (const [s, r] of [['engine : ns::Engine  [0..1]', { label: 'engine', valueType: 'ns::Engine', multiplicity: '0..1' }], [': Engine [1]', { label: undefined, valueType: 'Engine', multiplicity: '1' }],
     ['a:::b', { label: 'a::', valueType: 'b', multiplicity: undefined }], ['list : T[]', { label: 'list', valueType: 'T[]', multiplicity: undefined }], ['a : b : c', { error: 'A part is name : Type [multiplicity]' }]])
@@ -1047,8 +1047,8 @@ test('audit 53: a part\'s two lineless type ports pinned to a side where four or
 });
 
 test('audit 54: a part named with a run of 200,000 dashes is added in linear time (before: 16 s), its id keeping the run (timed)', () => {
-  const d = '-'.repeat(200000), t = performance.now(), r = T.edits.add(CS, V, { type: 'uml.Property' }, `a${d}b- : T`, { sel: [] });
-  assert.ok(performance.now() - t < 500, `${Math.round(performance.now() - t)} ms`);
+  const d = '-'.repeat(200000), t = cpuMs(), r = T.edits.add(CS, V, { type: 'uml.Property' }, `a${d}b- : T`, { sel: [] });
+  assert.ok(cpuMs() - t < 500, `${Math.round(cpuMs() - t)} ms`);
   assert.match(r[0].element.id, new RegExp(`\\.a-{200000}b$`));
 });
 
@@ -1114,8 +1114,8 @@ test('audit 83 [18]: csGeo() with port-bearing parts and composite validate()/de
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < runs; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5), outF];
   };
@@ -1720,8 +1720,8 @@ test('audit 95 [3]: uml.composite-structure validate() scales near-linearly acro
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };
@@ -1920,8 +1920,8 @@ test('audit 99 [6]: csRemove scales linearly across parts, connected and unconne
   for (let w = 0; w < 2; w++) { run(q); run(f); }
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); run(q); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); outF = run(f); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); run(q); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); outF = run(f); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `csRemove 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${ratio.toFixed(2)}x)`);
@@ -1949,8 +1949,8 @@ test('audit 100 [10] sibling: shared-subject multi-view uml.composite-structure 
   for (let w = 0; w < 2; w++) { validate(q); validate(f); }
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 5; i++) {
-    let t0 = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t0);
-    t0 = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t0);
+    let t0 = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t0);
+    t0 = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t0);
   }
   const ratio = bf / Math.max(bq, 1);
   assert.ok(ratio < 8, `CS multi-view validate 4x ratio ${ratio.toFixed(2)}x (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms)`);

@@ -7,6 +7,7 @@ import { endLabels } from '../src/typed/draw.js';
 import { svgOf } from '../src/draw/svg.js';
 import { mapNodeW } from '../src/map/cards.js';
 import { mapContext } from '../src/map/context.js';
+import { cpuMs } from './clock.mjs';
 
 const prop = (label, props = {}) => ({ type: 'uml.Property', label, props: { visibility: 'public', ...props } });
 const op = (label, props = {}) => ({ type: 'uml.Operation', label, props: { visibility: 'public', ...props } });
@@ -143,8 +144,8 @@ test('audit 83 [18]: endLabels() with large obstacle lists and svgOf() with many
   svgOf(q); svgOf(f);
   let bq = Infinity, bf = Infinity, svgF;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); svgF = svgOf(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); svgOf(q); bq = Math.min(bq, performance.now() - t);
+    let t = cpuMs(); svgF = svgOf(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); svgOf(q); bq = Math.min(bq, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 0.5);
   assert.ok(svgF.includes('class="end-lab"'));

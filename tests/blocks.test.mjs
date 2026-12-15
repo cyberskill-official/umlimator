@@ -25,6 +25,7 @@ import '../src/uml/profile.js';
 import '../src/uml/usecase.js';
 import { classProblems } from '../src/uml/class.js';
 import { BD_RULES, bdProblems, bdParse, bdPrint } from '../src/sysml/blocks.js';
+import { cpuMs } from './clock.mjs';
 
 const T = diagramOf({ diagram: 'sysml.block-definition' }), V = 'blocks';
 const M17 = {"schemaVersion":2,"title":"Cargo e-bike: blocks","root":"blocks","nodes":[{"id":"delivery-vehicle","type":"sysml.Block","label":"DeliveryVehicle"},{"id":"ebike","type":"sysml.Block","label":"CargoBike","members":[{"id":"ebike.battery","type":"sysml.PartProperty","label":"battery","props":{"valueType":"Battery","multiplicity":"1"}},{"id":"ebike.controller","type":"sysml.PartProperty","label":"controller","props":{"valueType":"Controller","multiplicity":"1"}},{"id":"ebike.motor","type":"sysml.PartProperty","label":"motor","props":{"valueType":"Motor","multiplicity":"1"}},{"id":"ebike.wheels","type":"sysml.PartProperty","label":"wheels","props":{"valueType":"Wheel","multiplicity":"2"}},{"id":"ebike.dock","type":"sysml.ReferenceProperty","label":"dock","props":{"valueType":"Dock","multiplicity":"0..1"}},{"id":"ebike.rangeEq","type":"sysml.ConstraintProperty","label":"rangeEq","props":{"valueType":"RangeEquation"}}]},{"id":"battery","type":"sysml.Block","label":"Battery","members":[{"id":"battery.capacity","type":"sysml.ValueProperty","label":"capacity","props":{"valueType":"Energy"}},{"id":"battery.cellVoltage","type":"sysml.ValueProperty","label":"cellVoltage","props":{"valueType":"Voltage","multiplicity":"10"}},{"id":"battery.charge","type":"sysml.Port","label":"charge","props":{"valueType":"ChargeInterface"}}]},{"id":"motor","type":"sysml.Block","label":"Motor","members":[{"id":"motor.ratedPower","type":"sysml.ValueProperty","label":"ratedPower","props":{"valueType":"Power"}}]},{"id":"controller","type":"sysml.Block","label":"Controller","members":[{"id":"controller.setAssistLevel","type":"uml.Operation","label":"setAssistLevel","props":{"parameters":[{"name":"level","valueType":"Integer"}]}}]},{"id":"dock","type":"sysml.Block","label":"Dock","members":[{"id":"dock.charge","type":"sysml.Port","label":"charge","props":{"valueType":"~ChargeInterface"}}]},{"id":"charge-interface","type":"sysml.InterfaceBlock","label":"ChargeInterface","members":[{"id":"charge-interface.dc","type":"sysml.FlowProperty","label":"dc","props":{"valueType":"DCPower","direction":"in"}},{"id":"charge-interface.stateOfCharge","type":"sysml.FlowProperty","label":"stateOfCharge","props":{"valueType":"Percent","direction":"out"}}]},{"id":"range-equation","type":"sysml.ConstraintBlock","label":"RangeEquation","props":{"constraint":"range = energy / consumption"},"members":[{"id":"range-equation.range","type":"sysml.ConstraintParameter","label":"range","props":{"valueType":"Distance"}},{"id":"range-equation.energy","type":"sysml.ConstraintParameter","label":"energy","props":{"valueType":"Energy"}},{"id":"range-equation.consumption","type":"sysml.ConstraintParameter","label":"consumption","props":{"valueType":"EnergyPerDistance"}}]},{"id":"voltage","type":"sysml.ValueType","label":"Voltage","props":{"unit":"V","quantityKind":"voltage"}},{"id":"energy","type":"sysml.ValueType","label":"Energy","props":{"unit":"Wh","quantityKind":"energy"}}],"edges":[{"id":"ebike-battery","type":"uml.Association","from":"ebike","to":"battery","props":{"ends":{"from":{"aggregation":"composite","multiplicity":"0..1"},"to":{"role":"battery","multiplicity":"1"}}}},{"id":"ebike-motor","type":"uml.Association","from":"ebike","to":"motor","props":{"ends":{"from":{"aggregation":"composite","multiplicity":"1"},"to":{"role":"motor","multiplicity":"1"}}}},{"id":"ebike-controller","type":"uml.Association","from":"ebike","to":"controller","props":{"ends":{"from":{"aggregation":"composite","multiplicity":"1"},"to":{"role":"controller","multiplicity":"1"}}}},{"id":"ebike-is-delivery-vehicle","type":"uml.Generalization","from":"ebike","to":"delivery-vehicle"},{"id":"dock-uses-charge-interface","type":"uml.Dependency","from":"dock","to":"charge-interface","props":{"stereotypes":["use"]}}],"views":[{"id":"blocks","diagram":"sysml.block-definition","title":"Cargo bike blocks","parent":null,"direction":"down","nodeIds":["delivery-vehicle","ebike","battery","motor","controller","dock","charge-interface","range-equation","voltage","energy"]}]};
@@ -884,8 +885,8 @@ test('audit 84 #22: tablesOf() and BD_TYPE word/rows/text scale near-linearly on
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 3; i++) {
-      let t = performance.now(); const r = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); const r = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(q); bq = Math.min(bq, cpuMs() - t);
       if (i === 0) fullTables = r;
     }
     return [bq, bf, bf / Math.max(bq, 0.5)];
@@ -1255,10 +1256,10 @@ test('audit 97 [15]: sysml.block-definition multi-view validate() scales near-li
   for (let w = 0; w < 2; w++) { validate(q); validate(f); runT(q); runT(f); }
   let bq = Infinity, bf = Infinity, tq = Infinity, tf = Infinity;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); runT(f); tf = Math.min(tf, performance.now() - t);
-    t = performance.now(); runT(q); tq = Math.min(tq, performance.now() - t);
+    let t = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); runT(f); tf = Math.min(tf, cpuMs() - t);
+    t = cpuMs(); runT(q); tq = Math.min(tq, cpuMs() - t);
   }
   const rVal = bf / Math.max(bq, 1), rType = tf / Math.max(tq, 1);
   assert.ok(rVal < 8, `bdd validate() 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${rVal.toFixed(2)}x)`);

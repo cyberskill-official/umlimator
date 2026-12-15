@@ -11,6 +11,7 @@ import { layout, check } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { validate } from '../src/map/validate.js';
 import { endLabels } from '../src/typed/draw.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const MINIMAL = read('./class-minimal.json'), STRESS = read('./class-stress.json');
@@ -80,10 +81,10 @@ test('the stress fixture lays out with no overlap, no line through a node and no
 test('performance (risks.md P1): the stress fixture lays out in under 1 s, and an edit that moves nothing is laid out and drawn (SVG markup) in under 100 ms (timed)', () => {
   const runs = [];
   for (let i = 0; i < 3; i++) { // the first run is cold (the JIT warms up on it); a page lays out warm after its first draw
-    const memos = {}, t0 = performance.now(); mapContext(STRESS, { memos }).buildGeo('all'); const full = performance.now() - t0;
-    const t1 = performance.now(), out = mapContext(apply(STRESS, [{ op: 'set', id: 'buys', path: 'props.ends.to.role', value: 'buyer' }]), { memos }).buildView('all').markup; const paint = performance.now() - t1;
+    const memos = {}, t0 = cpuMs(); mapContext(STRESS, { memos }).buildGeo('all'); const full = cpuMs() - t0;
+    const t1 = cpuMs(), out = mapContext(apply(STRESS, [{ op: 'set', id: 'buys', path: 'props.ends.to.role', value: 'buyer' }]), { memos }).buildView('all').markup; const paint = cpuMs() - t1;
     assert.ok(out.includes('>buyer<'), 'the markup holds the edit');
-    const t2 = performance.now(); mapContext(apply(STRESS, [{ op: 'set', id: 'book', path: 'label', value: 'BookWithALongerName' }]), { memos }).buildGeo('all'); const grow = performance.now() - t2;
+    const t2 = cpuMs(); mapContext(apply(STRESS, [{ op: 'set', id: 'book', path: 'label', value: 'BookWithALongerName' }]), { memos }).buildGeo('all'); const grow = cpuMs() - t2;
     assert.equal(memos.all.runs, 2, 'the role laid out nothing again; the longer name laid out once');
     runs.push({ full, paint, grow });
   }

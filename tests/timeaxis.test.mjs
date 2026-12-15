@@ -8,6 +8,7 @@ import { textW } from '../src/core/text.js';
 import { SHAPE } from '../src/draw/shapes.js';
 import { TA, layoutTimeAxis } from '../src/layout/timeaxis.js';
 import { frame, tagSize, guardSize, useSize } from '../src/uml/frame.js';
+import { cpuMs } from './clock.mjs';
 
 const CASES = JSON.parse(/<script type="application\/json" id="cases">([\s\S]*?)<\/script>/.exec(readFileSync(new URL('./timeaxis.html', import.meta.url), 'utf8'))[1]);
 const BY = Object.fromEntries(CASES.map(c => [c.id, c]));
@@ -227,7 +228,7 @@ test('200 rows lay out in under 5 ms (best of seven, after a warm-up): 20 lifeli
   const inp = { heads, rows, groups, bars };
   let best = Infinity, o;
   layoutTimeAxis(inp); // a warm-up: the first call compiles, and a busy CI runner pauses at random
-  for (let k = 0; k < 7; k++) { const t = performance.now(); o = layoutTimeAxis(inp); best = Math.min(best, performance.now() - t); }
+  for (let k = 0; k < 7; k++) { const t = cpuMs(); o = layoutTimeAxis(inp); best = Math.min(best, cpuMs() - t); }
   assert.ok(best < 5, `best of seven: ${best.toFixed(2)} ms`);
   assert.deepEqual(o.problems, []);
   assert.deepEqual(clean(o, inp), []);
@@ -311,8 +312,8 @@ test('audit 82 [9, 10]: layoutTimeAxis scales <= 9x (<= 16x) for 4x size across 
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 2; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); outQ = fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); outQ = fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.1), outQ, outF];
   };
@@ -362,8 +363,8 @@ test('audit 83 [10]: layoutTimeAxis scales <= 8x for 4x nested fragment depth (2
   layoutTimeAxis(q); layoutTimeAxis(f);
   let bq = Infinity, bf = Infinity, outF;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); outF = layoutTimeAxis(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); layoutTimeAxis(q); bq = Math.min(bq, performance.now() - t);
+    let t = cpuMs(); outF = layoutTimeAxis(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); layoutTimeAxis(q); bq = Math.min(bq, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 0.5);
   assert.deepEqual([outF.frames.length, outF.lines.length, outF.problems.length], [1000, 1000, 0]);

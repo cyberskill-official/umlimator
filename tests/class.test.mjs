@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { history } from '../src/core/history.js';
@@ -16,6 +15,7 @@ import '../src/uml/package.js';
 import { describe } from '../src/map/insight.js';
 import { tablesOf } from '../src/page/print.js';
 import { multBounds, parseMember, printMember, memberEdit, classProblems } from '../src/uml/class.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const CLASS = read('../examples/sales-classes.json');
@@ -207,10 +207,10 @@ test('performance (risks.md P1): a 40-element class view lays out once in well u
   for (let i = 0; i < 40; i++) nodes.push({ id: 'c' + i, type: 'uml.Class', label: 'Class' + i, members: [P(`c${i}.a`, 'a', { valueType: 'Int' }), P(`c${i}.b`, 'b', { valueType: 'String' })] });
   for (let i = 1; i < 40; i++) edges.push(i % 3 ? { id: 'e' + i, type: 'uml.Association', from: 'c' + Math.floor((i - 1) / 2), to: 'c' + i, props: { ends: { to: { multiplicity: '*' } } } } : { id: 'e' + i, type: 'uml.Generalization', from: 'c' + i, to: 'c' + Math.floor((i - 1) / 2) });
   const m = { schemaVersion: 2, nodes, edges, views: [{ id: 'big', diagram: 'uml.class', nodeIds: nodes.map(n => n.id) }] };
-  const memos = {}, t0 = performance.now(), g = mapContext(m, { memos }).buildGeo('big'), full = performance.now() - t0;
+  const memos = {}, t0 = cpuMs(), g = mapContext(m, { memos }).buildGeo('big'), full = cpuMs() - t0;
   noOverlap(g);
-  const m2 = apply(m, [{ op: 'set', id: 'e1', path: 'props.ends.to.role', value: 'kids' }]), t1 = performance.now();
-  mapContext(m2, { memos }).buildGeo('big'); const again = performance.now() - t1;
+  const m2 = apply(m, [{ op: 'set', id: 'e1', path: 'props.ends.to.role', value: 'kids' }]), t1 = cpuMs();
+  mapContext(m2, { memos }).buildGeo('big'); const again = cpuMs() - t1;
   console.log(`# 40 classes, 39 lines: full layout ${Math.round(full)} ms, an edit that moves nothing ${again.toFixed(1)} ms`);
   assert.ok(full < 1000, `full layout ${full} ms`); assert.ok(again < 100, `edit ${again} ms`); assert.equal(memos.big.runs, 1);
 });
@@ -765,7 +765,7 @@ test('a pile of pins on one cell lays out in about the time the view takes with 
     return { schemaVersion: 2, nodes: [...pk, ...cs], edges: cs.slice(1).map((c, i) => ({ id: 'e' + i, type: et, from: cs[i].id, to: c.id })),
       views: [{ id: 'v', diagram, nodeIds: [...pk, ...cs].map(x => x.id), ...(pinned ? { layout: Object.fromEntries(cs.map(c => [c.id, [0, 0]])) } : {}) }] };
   };
-  const time = m => { let best = Infinity, g; for (let k = 0; k < 2; k++) { const t = performance.now(); g = U.layout(structuredClone(m), 'v'); best = Math.min(best, performance.now() - t); } return [best, g]; };
+  const time = m => { let best = Infinity, g; for (let k = 0; k < 2; k++) { const t = cpuMs(); g = U.layout(structuredClone(m), 'v'); best = Math.min(best, cpuMs() - t); } return [best, g]; };
   const [t20] = time(pile(20));
   for (const n of [80, 120]) { const m = pile(n), [t, g] = time(m), cards = g.nodes.filter(x => /^c/.test(x.id));
     // the layout is linear in the cards or near it: before, 80 took 65 times what 20 took, 120 some 70 times
@@ -799,7 +799,7 @@ test('audit 77: a class view of many random associations lays out near quadratic
     for (let i = 0; i < n; i++) nodes.push({ id: 'c' + i, type: 'uml.Class', label: 'C' + i });
     for (let i = 0; i < n * per; i++) { const a = Math.floor(r() * n), b = Math.floor(r() * n); if (a !== b) edges.push({ id: 'a' + i, type: i % 5 ? 'uml.Association' : 'uml.Dependency', from: 'c' + a, to: 'c' + b }); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.class', nodeIds: nodes.map(x => x.id) }] }; };
-  const time = (m, k) => { let best = Infinity, g; for (let i = 0; i < k; i++) { const t = performance.now(); g = layout(structuredClone(m), 'v'); best = Math.min(best, performance.now() - t); } return [best, g]; };
+  const time = (m, k) => { let best = Infinity, g; for (let i = 0; i < k; i++) { const t = cpuMs(); g = layout(structuredClone(m), 'v'); best = Math.min(best, cpuMs() - t); } return [best, g]; };
   // 1.5 lines a class (a model made from code, the finding's), and 3 (the densest): before, 240 classes took 29 times what 60
   // did and 300 some 48 times 75 (each grid of the router held every line before it, every line searched in full, and port
   // repair listed every crossing pair with every line before trying a few)
@@ -892,7 +892,7 @@ test('uml.class package containers lay out in <= 16x time for 4x size (timed)', 
       nodes.push({ id: p, type: 'uml.Package', label: 'P' + i }, { id: a, type: 'uml.Class', label: 'A' + i, parent: p }, { id: b, type: 'uml.Class', label: 'B' + i, parent: p });
       edges.push({ id: 'e' + i, type: 'uml.Association', from: a, to: b }); nodeIds.push(p, a, b); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.class', nodeIds }] }; };
-  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = performance.now(); g = layout(m, 'v'); b = Math.min(b, performance.now() - t); } return [b, g]; };
+  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = cpuMs(); g = layout(m, 'v'); b = Math.min(b, cpuMs() - t); } return [b, g]; };
   layout(mk(20), 'v');
   const [tq] = best(100, 3), [tf, g] = best(400, 2);
   const ratio = tf / Math.max(tq, 1);
@@ -922,9 +922,9 @@ test('tablesOf() scales near-linearly on uml.class including association classes
   const run = (n, withAssoc = false) => {
     const m = make(n, withAssoc), ctx = mapContext(m), v = ctx.V.v;
     const g = { nodes: m.nodes.map(x => ({ id: x.id, label: x.label })), edges: ctx.viewEdges(v) };
-    const t0 = performance.now();
+    const t0 = cpuMs();
     const ts = tablesOf(ctx, v, g);
-    return [performance.now() - t0, ts];
+    return [cpuMs() - t0, ts];
   };
   run(40, true);
   const [tq] = run(600), [tf, tsf] = run(2400);
@@ -1006,8 +1006,8 @@ test('audit 85 #6: describe on uml.class scales near-linearly with classifiers, 
   describe(fM, 'v');
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 5; i++) {
-    let t = performance.now(); describe(fM, 'v'); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); describe(qM, 'v'); bq = Math.min(bq, performance.now() - t);
+    let t = cpuMs(); describe(fM, 'v'); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); describe(qM, 'v'); bq = Math.min(bq, cpuMs() - t);
   }
   const ratio = bf / Math.max(bq, 0.5);
   console.log(`# class describe 500=${bq.toFixed(1)}ms 2000=${bf.toFixed(1)}ms (${ratio.toFixed(2)}x)`);
@@ -1341,8 +1341,8 @@ test('audit 95 [3]: uml.class validate() scales near-linearly across many views 
     for (let i = 0; i < 2; i++) { validate(qM); validate(fM); }
     let bq = Infinity, bf = Infinity, pq, pf;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); pq = validate(qM); bq = Math.min(bq, performance.now() - t);
-      t = performance.now(); pf = validate(fM); bf = Math.min(bf, performance.now() - t);
+      let t = cpuMs(); pq = validate(qM); bq = Math.min(bq, cpuMs() - t);
+      t = cpuMs(); pf = validate(fM); bf = Math.min(bf, cpuMs() - t);
     }
     return [bq, bf, pq, pf];
   };

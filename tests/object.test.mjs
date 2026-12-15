@@ -5,7 +5,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { performance } from 'node:perf_hooks';
 import { diagramOf } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { history } from '../src/core/history.js';
@@ -17,6 +16,7 @@ import { describe } from '../src/map/insight.js';
 import { svgOf } from '../src/draw/svg.js';
 import { tablesOf } from '../src/page/print.js';
 import { objectProblems, parseSlot, printSlot, slotEdit } from '../src/uml/object.js';
+import { cpuMs } from './clock.mjs';
 
 const OBJ = JSON.parse(readFileSync(new URL('../examples/order-objects.json', import.meta.url)));
 const T = diagramOf({ diagram: 'uml.object' });
@@ -578,8 +578,8 @@ test('audit 85 #5 & #6: tablesOf and describe on uml.object scale near-linearly 
     fn(fArg);
     let bq = Infinity, bf = Infinity;
     for (let i = 0; i < 5; i++) {
-      let t = performance.now(); fn(fArg); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); fn(qArg); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); fn(fArg); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); fn(qArg); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.5)];
   };
@@ -778,7 +778,7 @@ test('audit 92 [7]: validate on uml.object deep inheritance chains and multi-vie
   const median = (fn, arg) => {
     fn(arg); fn(arg);
     const ts = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(arg); ts.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(arg); ts.push(cpuMs() - t0); }
     ts.sort((a, b) => a - b);
     return ts[2];
   };

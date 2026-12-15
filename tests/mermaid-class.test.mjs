@@ -13,6 +13,7 @@ import { readMermaidSequence } from '../src/readers/mermaid-sequence.js';
 import { readMermaidMindmap } from '../src/readers/mermaid-mindmap.js';
 import { readMermaidRequirement } from '../src/readers/mermaid-requirement.js';
 import { validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/classes.mmd', import.meta.url), 'utf8');
@@ -244,22 +245,22 @@ test('text over the size limit is refused with a report; a large file under it r
   const big = read('classDiagram\n' + 'x'.repeat(1 << 20));
   assert.deepEqual([big.model.nodes, big.report.map(x => x.status)], [[], ['skipped']]);
   assert.match(big.report[0].message, /over the limit/);
-  const lines = Array.from({ length: 25000 }, (_, k) => `C${k} "1" *--> "0..*" D${k} : owns`).join('\n'), t0 = performance.now();
+  const lines = Array.from({ length: 25000 }, (_, k) => `C${k} "1" *--> "0..*" D${k} : owns`).join('\n'), t0 = cpuMs();
   const r = read('classDiagram\n' + lines);
   assert.equal(r.model.edges.length, 25000);
-  assert.ok(performance.now() - t0 < 5000, `${performance.now() - t0} ms`);
-  const t1 = performance.now(); read('classDiagram\nclass A{\n' + '+x : ' + 'List~'.repeat(150000) + '\n}\n'); // tilde runs, unbalanced
-  assert.ok(performance.now() - t1 < 2000, `${performance.now() - t1} ms`);
+  assert.ok(cpuMs() - t0 < 5000, `${cpuMs() - t0} ms`);
+  const t1 = cpuMs(); read('classDiagram\nclass A{\n' + '+x : ' + 'List~'.repeat(150000) + '\n}\n'); // tilde runs, unbalanced
+  assert.ok(cpuMs() - t1 < 2000, `${cpuMs() - t1} ms`);
   // one name repeated: a relation, a member, a hinted note, each id one more -<n>; finding the next is not a count from 2
   for (const each of ['A-->B\n', 'A : x\n', '%% id: x\nnote "a"\n']) { // a repeated member is reported, and its id still made
-    const t2 = performance.now(), r2 = read('classDiagram\n' + each.repeat(40000));
-    assert.ok(performance.now() - t2 < 3000, `${JSON.stringify(each)}: ${performance.now() - t2} ms`);
+    const t2 = cpuMs(), r2 = read('classDiagram\n' + each.repeat(40000));
+    assert.ok(cpuMs() - t2 < 3000, `${JSON.stringify(each)}: ${cpuMs() - t2} ms`);
     const ids = [...r2.model.nodes.flatMap(n => [n.id, ...(n.members || []).map(x => x.id)]), ...r2.model.edges.map(e => e.id)];
     assert.equal(new Set(ids).size, ids.length);
   }
   const w = { schemaVersion: 2, nodes: [{ id: 'A', type: 'uml.Class', label: 'A' }], edges: Array.from({ length: 20000 }, (_, k) => ({ id: `e${k}`, type: 'uml.Dependency', from: 'A', to: 'A' })), views: [] };
-  const t3 = performance.now(), wrote = write(w);
-  assert.ok(performance.now() - t3 < 3000, `${performance.now() - t3} ms`);
+  const t3 = cpuMs(), wrote = write(w);
+  assert.ok(cpuMs() - t3 < 3000, `${cpuMs() - t3} ms`);
   assert.equal(read(wrote).model.edges.at(-1).id, 'e19999');
 });
 
@@ -434,11 +435,11 @@ test('deep namespaces read in linear time: braces at any depth, past 64 read fla
   const dots = 'a.'.repeat(32) + 'a', d = read(`classDiagram\nnamespace ${dots} {\nclass C\n}`);
   assert.deepEqual([d.model.nodes.map(n => [n.id, n.parent]), d.report.map(x => x.message)], [[[dots, undefined], ['C', dots]], [`namespace ${dots}: over 32 dotted parts, so read as one name`]]);
   assert.equal(read(`classDiagram\nnamespace ${'a.'.repeat(31)}a {\n}`).model.nodes.length, 32);
-  const t0 = performance.now(), big = read('classDiagram\nnamespace ' + 'a.'.repeat(500000) + 'a {\n}');
-  assert.ok(performance.now() - t0 < 2000, `${performance.now() - t0} ms`);
+  const t0 = cpuMs(), big = read('classDiagram\nnamespace ' + 'a.'.repeat(500000) + 'a {\n}');
+  assert.ok(cpuMs() - t0 < 2000, `${cpuMs() - t0} ms`);
   assert.equal(big.model.nodes.length, 1);
-  const t1 = performance.now(), deep = read('classDiagram\n' + 'namespace a {\n'.repeat(70000));
-  assert.ok(performance.now() - t1 < 3000, `${performance.now() - t1} ms`);
+  const t1 = cpuMs(), deep = read('classDiagram\n' + 'namespace a {\n'.repeat(70000));
+  assert.ok(cpuMs() - t1 < 3000, `${cpuMs() - t1} ms`);
   // past 64 deep each namespace is read beside the 64th (audit 72), so the 69,936 deeper ones, all named a, are that one
   assert.equal(new Set(deep.model.nodes.map(n => n.id)).size, 64);
   assert.deepEqual(deep.report[0], { line: 66, status: 'approximated', message: 'namespace a is nested over 64 deep: it and the namespaces deeper still are read flat, 64 deep, in a' });
@@ -474,8 +475,8 @@ test('a dotted namespace is written dotted beside a class or an unwritten namesp
 test('the writer is linear in a namespace\'s dotted children, and writes a model nested thousands deep (nothing throws) (timed)', () => {
   const nodes = [{ id: 'P', type: 'uml.Package', label: 'P' }];
   for (let k = 0; k < 40000; k++) nodes.push({ id: `P.c${k}`, type: 'uml.Package', label: `c${k}`, parent: 'P' }, { id: `K${k}`, type: 'uml.Class', label: `K${k}`, parent: `P.c${k}` });
-  const t0 = performance.now(), wide = write({ schemaVersion: 2, nodes, views: [] });
-  assert.ok(performance.now() - t0 < 1500, `${performance.now() - t0} ms`);
+  const t0 = cpuMs(), wide = write({ schemaVersion: 2, nodes, views: [] });
+  assert.ok(cpuMs() - t0 < 1500, `${cpuMs() - t0} ms`);
   assert.ok(wide.includes('\nnamespace P.c39999 {\n')); // over 1 MiB: unindented
   // one repeated name, 5000 deep: the reader keys each by its parent, and reads past 64 deep flat, beside the 64th (audit 72),
   // so the model is 64 deep, C in the 64th; it is written, and reads back as it was
@@ -487,8 +488,8 @@ test('the writer is linear in a namespace\'s dotted children, and writes a model
   const deep = [{ id: 'a', type: 'uml.Package', label: 'a' }];
   for (let k = 2; k <= 5000; k++) deep.push({ id: `a-${k}`, type: 'uml.Package', label: 'a', parent: k === 2 ? 'a' : `a-${k - 1}` });
   deep.push({ id: 'C', type: 'uml.Class', label: 'C', parent: 'a-5000' });
-  const t1 = performance.now(), dt = write({ schemaVersion: 2, nodes: deep, views: [] });
-  assert.ok(performance.now() - t1 < 1500, `${performance.now() - t1} ms`);
+  const t1 = cpuMs(), dt = write({ schemaVersion: 2, nodes: deep, views: [] });
+  assert.ok(cpuMs() - t1 < 1500, `${cpuMs() - t1} ms`);
   assert.equal(dt.split('\n').filter(l => /^\s*namespace a(-\d+\["a"\])? \{$/.test(l)).length, 5000);
   assert.ok(!dt.includes(' '.repeat(2 * 33) + 'namespace'), 'indented 32 deep at most');
 });
@@ -518,14 +519,14 @@ test('a member the reader would read as another, and a stereotype holding » or 
 
 test('the writer is linear in notes and in a view that lists its edges by id (audit 1) (timed)', () => {
   const notes = read('classDiagram\nclass A\n' + 'note for A "x"\n'.repeat(30000)).model;
-  let t0 = performance.now();
+  let t0 = cpuMs();
   write(notes);
-  assert.ok(performance.now() - t0 < 1500, `notes: ${performance.now() - t0} ms`);
+  assert.ok(cpuMs() - t0 < 1500, `notes: ${cpuMs() - t0} ms`);
   const nodes = [{ id: 'A', type: 'uml.Class', label: 'A' }, { id: 'B', type: 'uml.Class', label: 'B' }];
   const edges = Array.from({ length: 40000 }, (_, k) => ({ id: `e${k}`, type: 'uml.Dependency', from: 'A', to: 'B' }));
-  t0 = performance.now();
+  t0 = cpuMs();
   write({ schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['A', 'B'], edges: edges.map(e => e.id) }] });
-  assert.ok(performance.now() - t0 < 1500, `edges by id: ${performance.now() - t0} ms`);
+  assert.ok(cpuMs() - t0 < 1500, `edges by id: ${cpuMs() - t0} ms`);
 });
 
 test('a class model of 20000 nested namespaces, once written, reads again: unindented over the limit (audit 2), past 64 deep read flat (audit 72)', () => {
@@ -914,8 +915,8 @@ test('a raw character XML cannot hold (not an entity code) is read as U+FFFD and
     assert.ok(!all.some(l => bad.test(l)), JSON.stringify(text));
   }
   // hostile: a million controls on one line say it once, in linear time
-  const t0 = performance.now(), big = readMermaidFlowchart('flowchart LR\n  A["' + '\x01'.repeat(1e6 - 40) + '"]');
-  assert.ok(performance.now() - t0 < 2000);
+  const t0 = cpuMs(), big = readMermaidFlowchart('flowchart LR\n  A["' + '\x01'.repeat(1e6 - 40) + '"]');
+  assert.ok(cpuMs() - t0 < 2000);
   assert.equal(big.report.filter(x => x.message.includes('U+0001')).length, 1);
 });
 
@@ -1045,7 +1046,7 @@ test('namespaces nested by braces past 64 deep are read flat, 64 deep, reported 
 // view's names looked through the whole model for each node): 4,000 deep took 6 s, quadratic. Timed by growth against a
 // quarter on the worst inputs: the reader's, and models past any reader, a class view, and a deployment view of nodes and of packages
 test('validate() of namespaces and nodes thousands deep grows about linearly (audit 72) (timed)', () => {
-  const time = m => { const t = performance.now(); validate(m); return performance.now() - t; };
+  const time = m => { const t = cpuMs(); validate(m); return cpuMs() - t; };
   const chainOf = (type, diagram) => n => { const nodes = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, type, label: 'P' + i, ...(i ? { parent: 'p' + (i - 1) } : {}) }));
     nodes.push({ id: 'x', type: 'uml.Class', label: 'X', parent: 'p' + (n - 1) });
     return { schemaVersion: 2, nodes, edges: [], views: [{ id: 'v', diagram, nodeIds: nodes.map(x => x.id) }] }; };
@@ -1513,7 +1514,7 @@ test('audit 90 [20]: writeMermaidClass quotes non-text objects with jsonText acr
 
 test('audit 92 [17]: readMermaidClass() parses single-line brace class and namespace declarations in linear O(N) time (timed)', () => {
   const median = fn => {
-    const runs = [0, 1, 2].map(() => { const t0 = performance.now(); const res = fn(); return [performance.now() - t0, res]; });
+    const runs = [0, 1, 2].map(() => { const t0 = cpuMs(); const res = fn(); return [cpuMs() - t0, res]; });
     runs.sort((a, b) => a[0] - b[0]);
     return runs[1];
   };

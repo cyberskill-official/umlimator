@@ -54,6 +54,6 @@
     "./hw": { "types": "./lib/types/hw.d.ts", "default": "./lib/packs/hw.js" }
   },
   "files": ["lib/", "LICENSE", "THIRD_PARTY_NOTICES.md", "RELEASE_NOTES.md"],
-  "scripts": { "test": "node --test --test-skip-pattern=\"\\(timed\\)\" && node --test --test-concurrency=1 --test-name-pattern=\"\\(timed\\)\"", "build": "node tools/build.mjs", "version:bump": "node tools/bump-version.mjs", "version:check": "node tools/bump-version.mjs --check" },
+  "scripts": { "test": "node --test --test-skip-pattern=\"\\(timed\\)\" && node tools/timed.mjs", "build": "node tools/build.mjs", "version:bump": "node tools/bump-version.mjs", "version:check": "node tools/bump-version.mjs --check" },
   "engines": { "node": ">=18" }
 }

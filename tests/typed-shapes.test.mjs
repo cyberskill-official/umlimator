@@ -15,6 +15,7 @@ import { mapContext } from '../src/map/context.js';
 import { layoutTyped } from '../src/typed/layout.js';
 import '../src/typed/draw.js';
 import { ownersOn, readingOrder } from '../src/uml/owners.js';
+import { cpuMs } from './clock.mjs';
 
 // ---- the stand-in shapes (4.2 builds the real ones in src/uml/flow.js): size, inset (how far inside the box's side the
 // outline is at t), draw; and onOutline, how far a point is from the outline
@@ -206,7 +207,7 @@ const spikeStates = (scattered = false) => {
   }
   return { schemaVersion: 2, nodes, edges, views: [{ id: 'all', diagram: 'test.shapes', nodeIds: nodes.map(n => n.id), cut: 280 }] };
 };
-const timed = f => { const c = process.cpuUsage(), t = performance.now(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, performance.now() - t]; };
+const timed = f => { const c = process.cpuUsage(), t = cpuMs(), out = f(), u = process.cpuUsage(c); return [out, (u.user + u.system) / 1000, cpuMs() - t]; };
 function spike(M, edits) {
   const runs = [];
   for (let i = 0; i < 3; i++) { // the first run is cold (the JIT warms up on it)

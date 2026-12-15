@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { interactionWalk, activationBars, messageNumbers, replyCallFor, INTERACTION_RULES, interactionProblems } from '../src/uml/interaction.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const SEQ = read('../examples/checkout-sequence.json'), COM = read('../examples/checkout-communication.json');
@@ -246,8 +247,8 @@ test('audit 82 [9]: activationBars, messageNumbers, replyCallFor, and communicat
     fn(q); fn(f);
     let bq = Infinity, bf = Infinity, outQ, outF;
     for (let i = 0; i < 2; i++) {
-      let t = performance.now(); outF = fn(f); bf = Math.min(bf, performance.now() - t);
-      t = performance.now(); outQ = fn(q); bq = Math.min(bq, performance.now() - t);
+      let t = cpuMs(); outF = fn(f); bf = Math.min(bf, cpuMs() - t);
+      t = cpuMs(); outQ = fn(q); bq = Math.min(bq, cpuMs() - t);
     }
     return [bq, bf, bf / Math.max(bq, 0.1), outQ, outF];
   };

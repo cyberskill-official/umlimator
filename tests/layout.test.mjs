@@ -11,6 +11,7 @@ import { layout, check, history, validate } from '../lib/umlimator.js';
 import { leaveIssues, routeAudit } from '../src/layout/audit.js';
 import { mapContext } from '../src/map/context.js';
 import { fit, measured } from '../src/core/text.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 // the bench's geometry hash (bench/bench.py, #bench=1): FNV-1a over node boxes, route points and label spots
@@ -727,8 +728,8 @@ test('audit 26: a card whose what or name runs to 16,000 characters is drawn mea
 });
 test('audit 26: a card whose what or name runs to 40,000 characters is drawn in well under a second, in a measurer that reads every character (timed)', () => {
   const measure = (s, px) => { let w = 0; for (let i = 0; i < s.length; i++) w += s.charCodeAt(i) === 32 ? .28 * px : .55 * px; return w; }; // as a canvas does: each character read
-  for (const [k, m] of longCards(40000).entries()) { const t = performance.now(); mapContext(m, { measure }).buildView('v');
-    const ms = performance.now() - t; assert.ok(ms < 1000, `#${k}: ${Math.round(ms)} ms`); }
+  for (const [k, m] of longCards(40000).entries()) { const t = cpuMs(); mapContext(m, { measure }).buildView('v');
+    const ms = cpuMs() - t; assert.ok(ms < 1000, `#${k}: ${Math.round(ms)} ms`); }
 });
 
 test('audit 28: a line whose fromSide or toSide is named like an Object.prototype key is laid out as one with no side, as validate() says', () => {
@@ -779,10 +780,10 @@ test('audit 41: a card with no pin in a pinned view goes by its box\'s pinned ca
     const fx = read('./fixtures/integration.json'); delete fx.views.find(v => v.id === 'system').layout.pricing;
     assert.ok(U.layout(fx, 'system').edges.some(e => (e.all || [e]).some(x => x._id === 's16')));
     // hostile boxes: a parent cycle, a card listed by two boxes, a box that lists itself, pins that are no places: laid out, no throw, soon
-    const t0 = performance.now(), hm = { nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id, kind: 'service' })), edges: [{ from: 'a', to: 'b' }, { from: 'c', to: 'p' }],
+    const t0 = cpuMs(), hm = { nodes: ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, label: id, kind: 'service' })), edges: [{ from: 'a', to: 'b' }, { from: 'c', to: 'p' }],
       views: [{ id: 'v', nodeIds: ['a', 'b', 'c', 'd', 'e'], layout: { a: [0, 0], b: ['x', 1], c: [1e308, 0], d: null },
         containers: [{ id: 'p', nodeIds: ['a', 'e', 'p'], parent: 'q' }, { id: 'q', nodeIds: ['a', 'b'], parent: 'p' }, { id: '__proto__', nodeIds: ['d'] }] }] };
-    assert.doesNotThrow(() => { U.layout(hm, 'v'); U.check(hm, 'v'); }); assert.ok(performance.now() - t0 < 5000);
+    assert.doesNotThrow(() => { U.layout(hm, 'v'); U.check(hm, 'v'); }); assert.ok(cpuMs() - t0 < 5000);
   } finally { console.warn = keep; }
 });
 test('audit 41: a box and something inside it is decided by what the box holds, not where it lies; check() says a box lies over a card it does not hold', async () => {
@@ -889,12 +890,11 @@ test('audit cf1: a long author tag is cut to the card in near linear time, to th
 });
 
 test('flat container map lays out in <= 16x time for 4x size (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const mk = n => { const nodes = [], edges = [], containers = [], nodeIds = [];
     for (let i = 0; i < n; i++) { const a = 'a' + i, b = 'b' + i; nodes.push({ id: a, label: 'A' + i }, { id: b, label: 'B' + i });
       edges.push({ id: 'e' + i, from: a, to: b }); containers.push({ id: 'c' + i, label: 'C' + i, nodeIds: [a, b] }); nodeIds.push(a, b); }
     return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', nodeIds, containers }] }; };
-  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = performance.now(); g = layout(m, 'v'); b = Math.min(b, performance.now() - t); } return [b, g]; };
+  const best = (n, k) => { let b = Infinity, g; for (let i = 0; i < k; i++) { const m = mk(n), t = cpuMs(); g = layout(m, 'v'); b = Math.min(b, cpuMs() - t); } return [b, g]; };
   layout(mk(20), 'v');
   const [tq] = best(100, 3), [tf, g] = best(400, 2);
   console.log(`# map containers 100=${tq.toFixed(1)}ms 400=${tf.toFixed(1)}ms (${(tf / Math.max(tq, 1)).toFixed(2)}x)`);
@@ -971,7 +971,6 @@ test('audit 86: svgOf familyDepth strokes and ordering for trees, cycles, duplic
 });
 
 test('svgOf renders deeply nested families linearly (timed)', async () => {
-  const { performance } = await import('node:perf_hooks');
   const { svgOf } = await import('../src/draw/svg.js');
   const baseGeo = layout({ schemaVersion: 2, nodes: [{ id: 'n1', label: 'N1' }], edges: [], views: [{ id: 'v', nodeIds: ['n1'] }] }, 'v');
   const mk = n => {
@@ -981,7 +980,7 @@ test('svgOf renders deeply nested families linearly (timed)', async () => {
   };
   const best = (n, k) => {
     const g = mk(n); let b = Infinity;
-    for (let i = 0; i < k; i++) { const t = performance.now(); svgOf(g); b = Math.min(b, performance.now() - t); }
+    for (let i = 0; i < k; i++) { const t = cpuMs(); svgOf(g); b = Math.min(b, cpuMs() - t); }
     return b;
   };
   svgOf(mk(50));

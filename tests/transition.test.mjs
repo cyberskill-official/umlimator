@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseTransition as parse, printTransition as print, transitionText } from '../src/uml/transition.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const P = (trigger, guard, effect) => ({ trigger, guard, effect });
@@ -90,7 +91,7 @@ test('print(parse(x)) is stable for 500 generated texts; each is read or refused
 test('linear: 4,096 characters of nested brackets and of slashes read in a few milliseconds; no regular expression in the parser (timed)', () => {
   const deep = `t [${'('.repeat(2045)}${')'.repeat(2045)}]`, wide = 'a('.repeat(1000) + '/'.repeat(2000), flat = '[]'.repeat(2048);
   for (const x of [deep, wide, flat]) { let best = Infinity;
-    for (let k = 0; k < 3; k++) { const t0 = performance.now(); parse(x); best = Math.min(best, performance.now() - t0); }
+    for (let k = 0; k < 3; k++) { const t0 = cpuMs(); parse(x); best = Math.min(best, cpuMs() - t0); }
     assert.ok(best < 20, `${x.slice(0, 12)}…: ${best.toFixed(2)} ms`); }
   assert.ok(!parse(deep).error && parse(wide).error && parse(flat).error);
   // R2: no regular expression with nested repetition. The parser has none at all; flow.js's two have no quantified group

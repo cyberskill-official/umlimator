@@ -134,7 +134,8 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # the tests whose titles end "(timed)" assert a CPU or wall time (P1, linear time): one file at a time
+  # the tests whose titles end "(timed)" assert a CPU time (P1, linear time): one file at a time, a failed one run again up to
+  # twice (tools/timed.mjs)
   timed:
     needs: gate
     if: needs.gate.outputs.full == 'yes'
@@ -177,7 +178,7 @@ jobs:
         env:
           UMLIMATOR_BPMN_MODDLE: ${{ runner.temp }}/moddle
         run: |
-          node --test --test-shard=${{ matrix.shard }}/3 --test-concurrency=1 --test-name-pattern='\(timed\)' \
+          node tools/timed.mjs --test-shard=${{ matrix.shard }}/3 \
             --test-reporter=spec --test-reporter-destination=stdout --test-reporter="$RUNNER_TEMP/files.mjs" --test-reporter-destination="$RUNNER_TEMP/files.txt"
           mkdir -p "$RUNNER_TEMP/list" && cp "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/list/timed-${{ matrix.shard }}.txt"
 

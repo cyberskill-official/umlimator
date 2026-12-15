@@ -23,6 +23,7 @@ import { validate } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { tablesOf } from '../src/page/print.js';
 import { MM_TYPE, MM_INK, mmProblems, mmAdd, mmMoveTo, mmRemove, mmRename, mmConnect, mmShow, mmRows, mmRun } from '../src/mindmap/mindmap.js';
+import { cpuMs } from './clock.mjs';
 
 const EX = () => JSON.parse(readFileSync(new URL('../examples/bookshop-opening-plan.json', import.meta.url), 'utf8'));
 const V = m => m.views[0], VID = 'mm-plan', T = 'mindmap.Topic';
@@ -675,8 +676,8 @@ test('audit 84 #21: mindmap tablesOf() and MM_TYPE.rows() scale near-linearly wi
     fn(mk(30));
     let bq = Infinity, bf = Infinity, outF;
     for (let i = 0; i < k; i++) {
-      const mq = mk(q); const t0 = performance.now(); fn(mq); bq = Math.min(bq, performance.now() - t0);
-      const mf = mk(f); const t1 = performance.now(); outF = fn(mf); bf = Math.min(bf, performance.now() - t1);
+      const mq = mk(q); const t0 = cpuMs(); fn(mq); bq = Math.min(bq, cpuMs() - t0);
+      const mf = mk(f); const t1 = cpuMs(); outF = fn(mf); bf = Math.min(bf, cpuMs() - t1);
     }
     return [bq, bf, bf / Math.max(bq, 1), outF];
   };
@@ -1305,8 +1306,8 @@ test('audit 95 [15]: mmRemove(fromModel=false) computes top topics in linear O(N
   for (let w = 0; w < 2; w++) { mmRemove(qIn.m, V(qIn.m), qIn.sel, false); mmRemove(fIn.m, V(fIn.m), fIn.sel, false); }
   let bq = Infinity, bf = Infinity;
   for (let i = 0; i < 4; i++) {
-    let t = performance.now(); const rq = mmRemove(qIn.m, V(qIn.m), qIn.sel, false); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); const rf = mmRemove(fIn.m, V(fIn.m), fIn.sel, false); bf = Math.min(bf, performance.now() - t);
+    let t = cpuMs(); const rq = mmRemove(qIn.m, V(qIn.m), qIn.sel, false); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); const rf = mmRemove(fIn.m, V(fIn.m), fIn.sel, false); bf = Math.min(bf, cpuMs() - t);
     assert.equal(rq.commands.filter(c => c.op === 'hide').length, 2500);
     assert.equal(rf.commands.filter(c => c.op === 'hide').length, 10000);
   }
@@ -1382,10 +1383,10 @@ test('audit 97 [15]: mindmap multi-view validate() scales near-linearly via pass
   for (let w = 0; w < 2; w++) { validate(q); validate(f); runT(q); runT(f); }
   let bq = Infinity, bf = Infinity, tq = Infinity, tf = Infinity;
   for (let i = 0; i < 3; i++) {
-    let t = performance.now(); validate(f); bf = Math.min(bf, performance.now() - t);
-    t = performance.now(); validate(q); bq = Math.min(bq, performance.now() - t);
-    t = performance.now(); runT(f); tf = Math.min(tf, performance.now() - t);
-    t = performance.now(); runT(q); tq = Math.min(tq, performance.now() - t);
+    let t = cpuMs(); validate(f); bf = Math.min(bf, cpuMs() - t);
+    t = cpuMs(); validate(q); bq = Math.min(bq, cpuMs() - t);
+    t = cpuMs(); runT(f); tf = Math.min(tf, cpuMs() - t);
+    t = cpuMs(); runT(q); tq = Math.min(tq, cpuMs() - t);
   }
   const rVal = bf / Math.max(bq, 1), rType = tf / Math.max(tq, 1);
   assert.ok(rVal < 8, `mindmap validate() 4x scaling (${bq.toFixed(2)}ms -> ${bf.toFixed(2)}ms, ${rVal.toFixed(2)}x)`);
@@ -1466,7 +1467,7 @@ test('audit 98 [17]: multi-view validate() scales linearly with per-view view.no
   const med = fn => {
     for (let i = 0; i < 3; i++) fn();
     const xs = [];
-    for (let i = 0; i < 5; i++) { const t0 = performance.now(); fn(); xs.push(performance.now() - t0); }
+    for (let i = 0; i < 5; i++) { const t0 = cpuMs(); fn(); xs.push(cpuMs() - t0); }
     return xs.sort((a, b) => a - b)[2];
   };
   const q = mk(30, 30, false), full = mk(120, 30, false);

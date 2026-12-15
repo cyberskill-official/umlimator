@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as U from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const F12 = read('../bench/models/f12.json');
@@ -273,7 +274,7 @@ const fcAlike = (N, chain) => { const n = (id, t, label) => ({ id, type: 'flow.'
   for (let i = 0; i < N; i++) nodes.push(n('c' + i, 'Connector', 'Z'));
   const edges = [fl('f1', 's', 'd'), fl('f2', 'd', 'e', chain ? 'yes' : ''), ...(chain ? [fl('f3', 'd', 'c0', 'no')] : [])];
   return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'flowchart', title: 'v', nodeIds: nodes.map(x => x.id), edges: edges.map(e => e.id) }] }; };
-const bestOf = (f, r = 3) => { let best = Infinity; for (let k = 0; k < r; k++) { const t = performance.now(); f(); best = Math.min(best, performance.now() - t); } return best; };
+const bestOf = (f, r = 3) => { let best = Infinity; for (let k = 0; k < r; k++) { const t = cpuMs(); f(); best = Math.min(best, cpuMs() - t); } return best; };
 test('a flowchart story over many connectors of one label: four times the connectors take at most a small multiple of the time (audit 69) (timed)', () => {
   for (const [chain, q] of [[false, 100], [true, 40]]) {
     const s = U.storyFromFlow(fcAlike(q, chain), 'v');

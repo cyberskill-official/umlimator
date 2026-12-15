@@ -7,6 +7,7 @@ import { mapContext } from '../src/map/context.js';
 import { lensOf } from '../src/map/lens.js';
 // the integration fixture holds typed views since step 3 of the one-model plan: the full bundle validates them, as the page draws them
 import { validate as validateAll } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const fx = read('./fixtures/integration.json');
@@ -186,7 +187,7 @@ const ladder = (L, back = false) => { const nodes = [], edges = [];
     edges.push({ id: `${s}${i}-${t}${i + 1}`, from: `${s}${i}`, to: `${t}${i + 1}`, latency: 1, cost: s === t ? 1 : 2 });
     if (back) edges.push({ id: `${t}${i + 1}-${s}${i}`, from: `${t}${i + 1}`, to: `${s}${i}`, latency: 1 }); }
   return { schemaVersion: 2, nodes, edges, views: [{ id: 'v', nodeIds: nodes.map(n => n.id) }] }; };
-const timeOf = f => { let best = Infinity; for (let k = 0; k < 3; k++) { const t = performance.now(); f(); best = Math.min(best, performance.now() - t); } return best; };
+const timeOf = f => { let best = Infinity; for (let k = 0; k < 3; k++) { const t = cpuMs(); f(); best = Math.min(best, cpuMs() - t); } return best; };
 
 test('audit bh1: critical() on a ladder of cards whose lines never loop finds the longest path in time linear in the lines (timed)', { timeout: 120000 }, () => {
   const run = L => () => { const m = ladder(L), r = critical(m, 'v', { from: 'a0' }), c = critical(m, 'v', { by: 'cost' });
@@ -485,8 +486,8 @@ test('lensOf() owner coloring scales linearly with distinct owners and cards und
   const qt = [], ft = [];
   let rq, rf;
   for (let r = 0; r < 5; r++) {
-    let t0 = performance.now(); rq = lensOf(cq, 'v1', lq); qt.push(performance.now() - t0);
-    t0 = performance.now(); rf = lensOf(cf, 'v1', lf); ft.push(performance.now() - t0);
+    let t0 = cpuMs(); rq = lensOf(cq, 'v1', lq); qt.push(cpuMs() - t0);
+    t0 = cpuMs(); rf = lensOf(cf, 'v1', lf); ft.push(cpuMs() - t0);
   }
   assert.equal(rq.owners.length, 2500);
   assert.equal(rf.owners.length, 10000);

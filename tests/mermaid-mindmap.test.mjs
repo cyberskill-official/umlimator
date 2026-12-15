@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { readMermaidMindmap as read, writeMermaidMindmap as write } from '../src/readers/mermaid-mindmap.js';
 import { validate } from '../lib/umlimator-all.js';
 import { check, targets } from '../docs/diagrams/examples/check.mjs';
+import { cpuMs } from './clock.mjs';
 
 const text = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const every = text('import/mindmap.mmd');
@@ -347,12 +348,12 @@ test('audit 82 [22]: unclosed brackets and quotes before a long closer line scan
     const texts = cases.map(fn => fn(n, w));
     let best = Infinity;
     for (let run = 0; run < 3; run++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       for (const s of texts) {
         const r = read(s);
         assert.ok(r.model.nodes.length >= n, 'every unclosed line still read');
       }
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
     }
     return best;
   };
@@ -568,9 +569,9 @@ test('audit 86 [13]: repeated unclosed Markdown topics before a mismatched close
     const s = make(n);
     let best = Infinity;
     for (let run = 0; run < 3; run++) {
-      const t0 = performance.now();
+      const t0 = cpuMs();
       const r = read(s);
-      best = Math.min(best, performance.now() - t0);
+      best = Math.min(best, cpuMs() - t0);
       assert.ok(r.model.nodes.length >= n);
     }
     return best;

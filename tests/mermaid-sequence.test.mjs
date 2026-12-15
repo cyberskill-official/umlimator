@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readMermaidSequence as read, writeMermaidSequence as write } from '../src/readers/mermaid-sequence.js';
 import { validate } from '../lib/umlimator-all.js';
+import { cpuMs } from './clock.mjs';
 
 const json = p => JSON.parse(readFileSync(new URL(p, import.meta.url)));
 const every = readFileSync(new URL('import/sequence.mmd', import.meta.url), 'utf8');
@@ -199,34 +200,34 @@ test('text over the size limit is refused with a report; a large file under it r
   const big = read('sequenceDiagram\n' + 'x'.repeat(1 << 20));
   assert.deepEqual([big.model.nodes, big.report.map(x => x.status)], [[], ['skipped']]);
   assert.match(big.report[0].message, /over the limit/);
-  const t0 = performance.now(), r = read('sequenceDiagram\n' + Array.from({ length: 25000 }, (_, k) => `A${k % 50}->>+B${k % 7}: call ${k}\nB${k % 7}-->>-A${k % 50}: done`).join('\n'));
+  const t0 = cpuMs(), r = read('sequenceDiagram\n' + Array.from({ length: 25000 }, (_, k) => `A${k % 50}->>+B${k % 7}: call ${k}\nB${k % 7}-->>-A${k % 50}: done`).join('\n'));
   assert.equal(r.model.views[0].edges.length, 50000);
-  assert.ok(performance.now() - t0 < 5000, `${performance.now() - t0} ms`);
+  assert.ok(cpuMs() - t0 < 5000, `${cpuMs() - t0} ms`);
   assert.deepEqual(r.report, []);
   // hostile shapes: calls answered only inside an alt, a deep nest, a long list of names, statements split by ;
   const hostile = ['sequenceDiagram\n' + 'A->>B: c\n'.repeat(30000) + 'alt x\n' + 'B-->>A: r\n'.repeat(30000) + 'end\n',
     'sequenceDiagram\n' + 'alt x\nrect y\n'.repeat(20000) + 'A->>B: deep\n'.repeat(20000),
     'sequenceDiagram\n%% use: u\nNote over ' + Array.from({ length: 100000 }, (_, k) => `P${k}`).join(',') + ': ref x\n',
     'sequenceDiagram\n' + 'A->>B: x;'.repeat(60000)];
-  for (const h of hostile) { const t = performance.now(); read(h); assert.ok(performance.now() - t < 5000, `${h.slice(16, 40)}: ${performance.now() - t} ms`); }
+  for (const h of hostile) { const t = cpuMs(); read(h); assert.ok(cpuMs() - t < 5000, `${h.slice(16, 40)}: ${cpuMs() - t} ms`); }
   // a reply that walks past many answered calls under one open call; an alt or a par with many operands (review of 3.6)
   const past = 'sequenceDiagram\n' + 'A->>B\n'.repeat(80000) + 'A->>B\nopt\nB-->>A\nend\n' + 'B-->>A\n'.repeat(80000);
   for (const h of [past, 'sequenceDiagram\npar\n' + 'and\n'.repeat(260000) + 'end\n', 'sequenceDiagram\nalt\n' + 'else\n'.repeat(209000) + 'end\n']) {
     assert.ok(h.length < 1 << 20);
-    const t = performance.now(), back = read(h).model, t2 = performance.now();
+    const t = cpuMs(), back = read(h).model, t2 = cpuMs();
     write(back);
-    assert.ok(t2 - t < 2000 && performance.now() - t2 < 2000, `${h.slice(16, 40)}: read ${t2 - t} ms, write ${performance.now() - t2} ms`);
+    assert.ok(t2 - t < 2000 && cpuMs() - t2 < 2000, `${h.slice(16, 40)}: read ${t2 - t} ms, write ${cpuMs() - t2} ms`);
   }
   // the writer on models small text gives: a deep nest, a use over many lifelines
   for (const h of ['sequenceDiagram\n' + 'alt x\n'.repeat(5000) + 'A->>B: deep\n'.repeat(5000), 'sequenceDiagram\n%% use: u\nNote over ' + Array.from({ length: 30000 }, (_, k) => `P${k}`).join(',') + ': ref x\n']) {
-    const back = read(h).model, t = performance.now();
+    const back = read(h).model, t = cpuMs();
     write(back);
-    assert.ok(performance.now() - t < 1000, `${h.slice(16, 40)}: write ${performance.now() - t} ms`);
+    assert.ok(cpuMs() - t < 1000, `${h.slice(16, 40)}: write ${cpuMs() - t} ms`);
   }
   const many = { schemaVersion: 2, nodes: [{ id: 'A', type: 'uml.Lifeline', label: 'A' }, { id: 'B', type: 'uml.Lifeline', label: 'B' }],
     views: [{ id: 'v', diagram: 'uml.sequence', nodeIds: ['A', 'B'], edges: Array.from({ length: 20000 }, (_, k) => ({ id: `e${k}`, type: 'uml.Message', from: 'A', to: 'B', props: { sort: 'call' } })) }] };
-  const t3 = performance.now(), wrote = write(many);
-  assert.ok(performance.now() - t3 < 3000, `${performance.now() - t3} ms`);
+  const t3 = cpuMs(), wrote = write(many);
+  assert.ok(cpuMs() - t3 < 3000, `${cpuMs() - t3} ms`);
   assert.equal(read(wrote).model.views[0].edges.at(-1).id, 'e19999');
 });
 
@@ -460,7 +461,7 @@ test('audit 56: a reply after a break does not answer a call inside it, nor one 
 
 test('audit 56: replies after thousands of calls in breaks are matched in linear time: each call passed is charged (timed)', () => {
   const make = n => 'sequenceDiagram\n' + 'break x\n  A->>B: in\nend\n'.repeat(n) + 'B-->>A: r\n'.repeat(n);
-  const time = text => { const t = performance.now(), r = read(text); return [performance.now() - t, r]; };
+  const time = text => { const t = cpuMs(), r = read(text); return [cpuMs() - t, r]; };
   const [q] = time(make(1500)), [ms, { model }] = time(make(6000)); // linear by growth, not a wall clock: quadratic was 1.5 s and 16x a quarter
   assert.ok(ms < 250 || (ms < 1000 && ms / Math.max(q, 1) < 8), `${ms} ms, a quarter ${q} ms`);
   assert.equal(model.views[0].edges.filter(e => e.props?.replyTo != null).length, 0); // every call is in a break the replies follow
@@ -497,7 +498,7 @@ test('a self-message after create or destroy is an ordinary message, a create an
 });
 
 test('audit 68: thousands of created and destroyed lifelines are read and validated in linear time: create-once and delete-once look at the receiver\'s messages alone (timed)', () => {
-  const time = f => { const t = performance.now(), r = f(); return [performance.now() - t, r]; };
+  const time = f => { const t = cpuMs(), r = f(); return [cpuMs() - t, r]; };
   const grows = (make, n, check) => { check(make(n / 4)); const [q] = time(() => check(make(n / 4))), [ms, r] = time(() => check(make(n))); // warmed; linear by growth: quadratic was 8 to 10x a quarter, 4 s in all
     assert.ok(ms < 500 || (ms < 3000 && ms / Math.max(q, 1) < 7), `${ms} ms, a quarter ${q} ms`); return r; };
   const pairs = n => 'sequenceDiagram\nA->>B: m\n' + Array.from({ length: n }, (_, i) => `create participant C${i}\nA->>C${i}: new\ndestroy C${i}\nA-xC${i}: kill`).join('\n');
