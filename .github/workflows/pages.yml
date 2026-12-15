@@ -55,12 +55,12 @@ jobs:
           UMLIMATOR_ICON_CACHE: ${{ runner.temp }}/icons
         run: |
           mkdir -p _site/examples
-          cp -r lib icons _site/
+          cp -R lib icons _site/
           # the site's copy of the all-types bundle, which the playground and the host examples import, minified by the
           # build's own minifier (1.75 MB to 1.28 MB gzip); lib/ in the repository and the npm package keep it as built
           node tools/minify.mjs _site/lib/umlimator-all.js --out _site/lib/umlimator-all.js
           cp examples/*.json examples/*.html examples/*.js examples/*.mjs examples/README.md _site/examples/
-          cp -r examples/traces _site/examples/
+          cp -R examples/traces _site/examples/
           for m in examples/*.json; do
             n=$(basename "$m" .json)
             python3 umlimator.py render "$m" --out "_site/examples/$n.html" --no-check --docs "$(node tools/gallery.mjs --docs-of "$m")"
@@ -83,7 +83,7 @@ jobs:
         run: |
           npm ci --prefix docs
           npm --prefix docs run build
-          cp -r docs/.vitepress/dist/. _site/
+          cp -R docs/.vitepress/dist/. _site/
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

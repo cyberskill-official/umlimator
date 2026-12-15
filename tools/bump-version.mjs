@@ -168,6 +168,15 @@ function updateReleaseNotes(targetVersion) {
   return true;
 }
 
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function replaceVersionInLine(line, current, target) {
+  const re = new RegExp(`(?<![0-9])(?<!\\d\\.)${escapeRegExp(current)}(?![0-9]|\\.\\d)`, 'g');
+  return line.replace(re, target);
+}
+
 function replaceAllOccurrences(current, target) {
   const roots = ['package.json', 'README.md', 'action.yml', '.claude-plugin', 'packages', 'plugins', 'docs', 'tools'];
   let fileCount = 0;
@@ -182,9 +191,12 @@ function replaceAllOccurrences(current, target) {
       let changed = false;
       for (let i = 0; i < lines.length; i++) {
         if (lines[i].includes(current) && !/^Since\b|since\s*:|Added in\b/.test(lines[i])) {
-          lines[i] = lines[i].split(current).join(target);
-          lineCount++;
-          changed = true;
+          const next = replaceVersionInLine(lines[i], current, target);
+          if (next !== lines[i]) {
+            lines[i] = next;
+            lineCount++;
+            changed = true;
+          }
         }
       }
       if (changed) {

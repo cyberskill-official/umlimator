@@ -81,7 +81,7 @@ test('Supply-chain workflow and Enterprise Compliance docs are complete', () => 
   const workflow = readRepoFile('.github/workflows/supply-chain.yml');
   assert.match(workflow, /tools\/sbom\.mjs/);
   assert.match(workflow, /tools\/wcag-audit\.mjs/);
-  assert.match(workflow, /actions\/attest-build-provenance@v4/);
+  assert.match(workflow, /actions\/attest-build-provenance@(?:v4|[0-9a-f]{40}\s*#\s*v4)/);
   assert.match(workflow, /sha256sum/);
   assert.match(workflow, /attestations:\s*write/);
   assert.match(workflow, /id-token:\s*write/);

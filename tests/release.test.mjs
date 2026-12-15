@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compareSemver, determineReleasePolicy, nextCalver, parseCalver, parseSemver } from '../tools/semver.mjs';
-import { checkVersions } from '../tools/bump-version.mjs';
+import { checkVersions, replaceVersionInLine } from '../tools/bump-version.mjs';
+
+test('replaceVersionInLine replaces exact CalVer tokens without corrupting supersets like 2026.12.10', () => {
+  assert.equal(replaceVersionInLine('version: "2026.12.1", tag: "v2026.12.1"', '2026.12.1', '2026.12.2'), 'version: "2026.12.2", tag: "v2026.12.2"');
+  assert.equal(replaceVersionInLine('umlimator-v2026.12.1.plugin and umlimator-v2026.12.1-plugin.zip', '2026.12.1', '2026.12.2'), 'umlimator-v2026.12.2.plugin and umlimator-v2026.12.2-plugin.zip');
+  assert.equal(replaceVersionInLine('previous v2026.12.10 and 1.2026.12.1 and 2026.12.1.2 stay untouched', '2026.12.1', '2026.12.2'), 'previous v2026.12.10 and 1.2026.12.1 and 2026.12.1.2 stay untouched');
+});
 
 test('parseSemver and compareSemver handle stable, pre-release, and CalVer triplets', () => {
   assert.deepEqual(parseSemver('v2026.12.1'), { major: 2026, minor: 12, patch: 1, pre: [] });

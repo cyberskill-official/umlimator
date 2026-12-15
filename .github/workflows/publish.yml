@@ -504,7 +504,7 @@ jobs:
               if (parseSemver(npmVer) && compareSemver(npmVer, "11.21.0") >= 0) {
                 execFileSync("npm", ["dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
               } else {
-                execFileSync("npx", ["--yes", "npm@latest", "dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
+                execFileSync("npx", ["--yes", "npm@11.21.0", "dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
               }
             }
 
@@ -596,29 +596,37 @@ jobs:
     needs: [plan, publish, tag-and-release]
     if: needs.plan.outputs.mode == 'release' && inputs.dry_run != true && needs.publish.outputs.should_update_floating == 'true'
     runs-on: ubuntu-latest
+    environment: release-tags
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
-          token: ${{ secrets.FLOATING_TAG_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Update floating major tag (${{ needs.publish.outputs.major }})
         env:
+          GH_TOKEN: ${{ secrets.FLOATING_TAG_TOKEN || github.token }}
           MAJOR: ${{ needs.publish.outputs.major }}
           TARGET_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -f "$MAJOR" "$TARGET_SHA"
-          if ! push_out=$(git push origin "refs/tags/$MAJOR" --force 2>&1); then
+          b64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          set +e
+          push_out=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${b64}" git push origin "refs/tags/$MAJOR" --force 2>&1)
+          push_rc=$?
+          set -e
+          if [ "$push_rc" -ne 0 ]; then
             echo "$push_out"
-            if printf '%s\n' "$push_out" | grep -qE "GH013|protected ref|without .*workflows.* permission"; then
+            if grep -qE "GH013|protected ref|without .*workflows.* permission" <<< "$push_out"; then
               echo "::warning::Could not force-move protected floating tag ${MAJOR} with the default token (org ruleset lock-tags or workflow-file edits). Run as OrganizationAdmin: git fetch --tags origin && git tag -f ${MAJOR} ${TARGET_SHA} && git push origin refs/tags/${MAJOR} --force (or configure secrets.FLOATING_TAG_TOKEN with workflows:write + ruleset bypass)."
               exit 0
             fi
-            exit 1
+            exit "$push_rc"
           fi
 
   deploy-pages:
