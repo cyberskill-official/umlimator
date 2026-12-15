@@ -829,8 +829,8 @@ try {
     // with no control inside another (axe nested-interactive); Enter and Space on a key select its element (audit B10)
     const all = await import('../lib/umlimator-all.js'), bad = [], el = document.createElement('div'); el.style.cssText = 'width:900px;height:600px'; document.body.appendChild(el);
     let views = 0, keys = 0;
-    for (const f of ['bookshop-c4', 'bookshop-order-to-shipment', 'bookshop-schema', 'bookshop-opening-plan', 'bookshop-gcp', 'returns-flowchart', 'sales-classes', 'order-states']) {
-      const M = await (await fetch(`../examples/${f}.json`)).json();
+    for (const f of ['c4', 'bpmn', 'er', 'mindmap', 'cloud', 'flowchart', 'class', 'state', 'deployment', 'component']) {
+      const M = await (await fetch(`./${f}-minimal.json`)).json();
       for (const v of M.views || []) {
         if (!v.diagram || v.diagram === 'map') continue;
         el.innerHTML = ''; const h = all.render(el, M, { view: v.id, flow: false }), sr = el.querySelector('.umlimator').shadowRoot, svg = sr.querySelector('svg.map-svg');
