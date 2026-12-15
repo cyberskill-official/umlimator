@@ -420,7 +420,10 @@ test('audit 40: a slot for a feature the instance has one for is refused, and a 
   const C = (a, b, type = 'uml.Link') => T.edits.connect(k, v, a, b, null, { type });
   for (const [a, b] of [['ada', 'c1'], ['c1', 'ada'], ['ada', 'k1'], ['ada', 'gone']]) {
     assert.deepEqual(C(a, b), { error: 'A link joins two instance specifications' }, `${a} -> ${b}`);
-    assert.ok(validate(apply(k, [{ op: 'add', element: { id: 'x', type: 'uml.Link', from: a, to: b }, view: v.id }])).some(p => p.rule === 'link-ends'), 'link-ends says so');
+    const add = () => apply(k, [{ op: 'add', element: { id: 'x', type: 'uml.Link', from: a, to: b }, view: v.id }]);
+    // a line to nothing apply() refuses, with validate()'s code (tests/apply-ends.test.mjs)
+    if (b === 'gone') assert.throws(add, e => e.code === 'edge-unknown-end');
+    else assert.ok(validate(add()).some(p => p.rule === 'link-ends'), 'link-ends says so');
   }
   assert.equal(C('ada', 'order-1042'), null); assert.equal(C('ada', 'u1'), null);
   assert.equal(C('c1', 'ada', 'uml.CommentLink'), null, 'another line: the default');

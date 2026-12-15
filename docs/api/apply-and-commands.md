@@ -79,7 +79,7 @@ type Command =
 |---|---|
 | `set` with `id` | Sets a field of an element. `path` is a dotted path (`props.ends.to.multiplicity`), or a list of keys when a key holds a dot. `value: undefined` removes the field. `id`, `members`, `parent`, `from` and `to` change by their own commands, not by `set`. |
 | `set` with `view` | Sets a field of a view the same way (`['present', 'order.total', 'collapsed']`). |
-| `add` | Adds an element to the model: a node, a line (with `from` and `to`), or with `owner` a member of that element, at `index`. With `view`, the view shows it too. |
+| `add` | Adds an element to the model: a node, a line (with `from` and `to`), or with `owner` a member of that element, at `index`. With `view`, the view shows it too. A model line whose `from` or `to` names no element or box when the transaction ends throws, with `code` `edge-unknown-end` as `validate()` says it; an end added later in the same transaction counts. |
 | `add` with `in: 'view'` | Adds an element to the view's own list for its kind: a line or an inline item to `edges`, a node to `nodes`, else `fragments`. |
 | `move` | Moves an element to `index` among its owner's members, to a new `owner`, or within a view's list. A model element's member never goes under a node one view alone holds: that `move` throws, as `reparent` does. |
 | `hide` | Takes an element out of one view, and everything the view says of it. Refused for the view's `subject` (or an element that holds it as a member), for an element that lives only in that view (its own node or line: use `delete`), and for a member (shown with its owner). |
