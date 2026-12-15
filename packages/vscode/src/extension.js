@@ -340,7 +340,7 @@ export class McpBridgeClient {
   buildInitializeRequest() {
     return this.buildRequest('initialize', {
       protocolVersion: '2025-11-25',
-      clientInfo: { name: 'umlimator-vscode', version: '2026.12.4' },
+      clientInfo: { name: 'umlimator-vscode', version: '2026.12.5' },
       capabilities: {},
     });
   }
