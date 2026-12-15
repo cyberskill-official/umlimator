@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """umlimator: layered, animated architecture maps, built on super-board's /visual renderer (MIT).
 
-  umlimator.py render MODEL.json --out PAGE.html [--no-check] [--docs HREF]   # interactive drill-down page (one self-contained file);
-                                                       # --docs: a "Back to Docs" link in its header to HREF
+  umlimator.py render MODEL.json --out PAGE.html [--no-check] [--docs HREF] [--no-stamp]   # interactive drill-down page (one self-contained file);
+                                                       # --docs: a "Back to Docs" link in its header to HREF; --no-stamp: no time
+                                                       # in the page (SOURCE_DATE_EPOCH, when set, is the time it records)
   umlimator.py stills PAGE.html --out DIR [--views a,b] [--scale 2] [--theme light|dark] [--reader]   # each view as DIR/<view>.svg and .png;
                                                        # --reader: no CHECK tab and no drill-down pill (pictures for documents)
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
+  render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
+  stills'); --strict makes any of them exit 1
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -28,7 +31,7 @@ needs @dbml/core, which umlimator never installs).
 BPMN XML is read and written by the module's adapter in Node through bpmn-moddle, which umlimator never installs: `npm
 install bpmn-moddle@10.3.1` in the working folder, or name its folder with --moddle or UMLIMATOR_BPMN_MODDLE.
 """
-import argparse, atexit, base64, contextlib, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, urllib.parse, urllib.request, zipfile, zlib
+import argparse, atexit, base64, contextlib, datetime, hashlib, html, inspect, io, itertools, json, math, os, re, shutil, signal, struct, subprocess, sys, tempfile, threading, urllib.parse, urllib.request, zipfile, zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -202,6 +205,9 @@ def visual_cmd(tmp, *args, docs=None, model_data=None, all_packs=False, brand_cs
            "v.write_page = lambda out, data: u.write_page(v, out, data); v.subprocess.run = u.soft_git(v.subprocess.run)\n"
            "e = v.embed_avatars; v.embed_avatars = lambda d: u.avatars(e, d)\n"
            "el = v.embed_logos; v.embed_logos = lambda d, base: u.logos(el, d, base)\n"
+           "pl = v.page_layouts; v.page_layouts = lambda page: u.bake(pl, page)\n"
+           # the check's screenshots (two to four Chrome starts) are read by nothing: render reports the check's findings only
+           "ch = v.chrome; v.chrome = lambda b, *x, **k: '' if any(s.startswith('--screenshot=') for s in x) else ch(b, *x, **k)\n"
            "sys.argv = [sys.argv[1]] + sys.argv[4:]; v.main()")
     # -I: no folder of the caller's on sys.path, so a base64.py where it runs (a mapped repository, a pull request) never loads
     return [sys.executable, "-I", "-c", run, str(VISUAL), str(Path(__file__).resolve()), str(page), *args]
@@ -284,6 +290,55 @@ def logos(embed, d, base):
         d["views"] = views
 
 
+# the page's own bake (engine/assets/template.html, mapAudit with &optimize=1) run in Node on the same lib chunks the page
+# inlines: mapContext with no measure is the font-independent estimate, so it is the layout Chrome bakes, without starting Chrome
+BAKE = """import fs from 'node:fs';
+const [page, lib, ...packs] = process.argv.slice(1);
+const t = fs.readFileSync(page, 'utf8'), m = /<script id="visual-data" type="application\\/json">([\\s\\S]*?)<\\/script>/.exec(t);
+const D = JSON.parse(m[1]) || {};
+for (const c of ['core', 'layout', 'map', 'analysis', 'canvas', 'page']) await import(new URL(`umlimator-${c}.min.js`, lib));
+if (packs.length) await import(new URL('packs/_typed.js', lib));
+for (const p of packs) await import(new URL(`packs/${p}.js`, lib));
+const { mapContext } = await import(new URL('umlimator-map.min.js', lib));
+const approx = mapContext(D, { kinds: true, images: 'local' }), layouts = {};
+const typed = id => { const v = D.schemaVersion === 2 && (D.views || []).find(x => x && x.id === id); return !!v && v.diagram != null && v.diagram !== 'map'; };
+approx.views.forEach(v => { if (!v.layout && !typed(v.id) && !approx.planOf(v.id).hub) layouts[v.id] = approx.optimize(v.id).pos; });
+process.stdout.write(JSON.stringify(layouts));
+"""
+
+
+def bake(chrome_bake, page):
+    """upstream's page_layouts (`chrome_bake`, which loads the page in headless Chrome with #check=1&optimize=1 and also
+    audits every view, about a second before any work), as the page's own search in Node: the same code on the same model.
+    No Node, or a split lib missing, or a Node run that fails: upstream's Chrome bake, as before."""
+    node, lib = shutil.which("node"), HERE / "lib"
+    chunks = [lib / f"umlimator-{c}.min.js" for c in ("core", "layout", "map", "analysis", "canvas", "page")]
+    if node and all(c.is_file() for c in chunks):
+        data = DATA.search(Path(page).read_text(encoding="utf-8"))
+        packs = _needed_packs(json.loads(data.group(1))) if data else []
+        if data and all((lib / "packs" / f"{p}.js").is_file() for p in (["_typed", *packs] if packs else [])):
+            r = run([node, "--input-type=module", "-e", BAKE, str(page), lib.as_uri() + "/", *packs])
+            if r.returncode == 0:
+                with contextlib.suppress(ValueError):
+                    return json.loads(r.stdout)
+    return chrome_bake(page)
+
+
+def stamp(none=False):
+    """The page's meta.generated: the time now to the minute, as the engine writes it; SOURCE_DATE_EPOCH's time in UTC when it is
+    set (reproducible-builds.org), so a build of the same model gives the same bytes; "" (none at all) for --no-stamp."""
+    if none:
+        return ""
+    if (epoch := os.environ.get("SOURCE_DATE_EPOCH")) is None:
+        return datetime.datetime.now().isoformat(timespec="minutes")
+    if not re.fullmatch(r"[0-9]+", epoch.strip()):
+        sys.exit(f"SOURCE_DATE_EPOCH {epoch!r} is not a whole number of seconds since 1970-01-01 UTC")
+    try:
+        return datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M")
+    except (OverflowError, OSError, ValueError):
+        sys.exit(f"SOURCE_DATE_EPOCH {epoch!r} is out of range")
+
+
 def script_json(x):
     """`x` as JSON to sit in a <script> block: every '<' escaped (the same value), so text such as '<!--' then '<script'
     in a label never opens a state where the block's own </script> no longer closes it (audit 8)."""
@@ -298,6 +353,11 @@ def write_page(v, out, data):
     t = v.TEMPLATE.read_text(encoding="utf8")
     if v.PLACEHOLDER not in t:
         sys.exit("template placeholder missing")
+    if isinstance(meta := data.get("meta"), dict) and "generated" in meta and "UMLIMATOR_STAMP" in os.environ:  # render's own run
+        if os.environ["UMLIMATOR_STAMP"]:
+            meta["generated"] = os.environ["UMLIMATOR_STAMP"]
+        else:
+            del meta["generated"]
     fill = {v.PLACEHOLDER: json.dumps(data, ensure_ascii=False).replace("</", "<\\/"), "__VISUAL_TITLE__": v.escape(data.get("title", "Visual"))}
     pat = re.compile(r'<script id="umlimator-docs"[^>]*>.*?</script>|' + "|".join(map(re.escape, fill)), re.S)
     rendered = pat.sub(lambda x: fill.pop(x.group(0), x.group(0)), t)
@@ -481,11 +541,29 @@ def upstream_view(d):
     return d
 
 
+# git rev-parse --show-toplevel's answer by folder, for one command (soft_git); the engine's run starts with the CLI's
+TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
+
+
 def soft_git(run):
     """subprocess.run, but a git that is not installed is a run that printed nothing (status 127), as git outside any
     checkout prints nothing: render, diff and drift need no git, which docs/use/cli.md does not ask for (audit 60).
     It wraps the engine's subprocess.run too (visual_cmd), so visual.py's load_map takes the model's folder as its root."""
     def soft(cmd, *a, **k):
+        # the checkout around a folder, asked up to five times a render (page_model, linked_on_way, the engine's repo_root and
+        # load_map), each a git start (50-250 ms): asked once per folder, the engine told the answers (TOPS, render)
+        top = isinstance(cmd, list) and cmd == ["git", "rev-parse", "--show-toplevel"]
+        at = os.path.realpath(k.get("cwd") or ".")
+        if top and at in TOPS:
+            code, said = TOPS[at]
+            text = k.get("text") or k.get("universal_newlines") or k.get("encoding")
+            return subprocess.CompletedProcess(cmd, code, said if text else os.fsencode(said), "" if text else b"")
+        r = soft_run(cmd, *a, **k)
+        if top and r.stdout is not None:
+            TOPS[at] = [r.returncode, r.stdout if isinstance(r.stdout, str) else os.fsdecode(r.stdout)]
+        return r
+
+    def soft_run(cmd, *a, **k):
         # git's text is read as the file system names paths, never with the locale's code page: the engine's own
         # rev-parse --show-toplevel read a checkout path's letters as mojibake under Latin-1, and recorded a wrong root (audit 74)
         if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" and (k.get("text") or k.get("universal_newlines")) and not k.get("encoding"):
@@ -506,16 +584,16 @@ def no_git(what):
         sys.exit(f"{what} needs git, and none is installed")
 
 
-def run(cmd, timeout=None, input=None, started=None):
+def run(cmd, timeout=None, input=None, started=None, env=None):
     """A child process (Chrome, the engine, Node) in a session of its own, so that it and whatever it starts (Chrome's
     helpers, the engine's Chrome) end together: on a timeout, Ctrl-C or SIGTERM the whole group is killed. started: called
-    with the process once it runs (the MCP server stops a cancelled call's child)."""
+    with the process once it runs (the MCP server stops a cancelled call's child). env: variables added for the child."""
     # UTF-8 both ways, whatever the locale: Node writes UTF-8, and a locale's code page (Latin-1, Windows' ANSI page) read
     # its output as mojibake and could not encode a DBML file's letters (audit 73); a Python child (the engine) is told to
     # write UTF-8 too. A byte that is no UTF-8 is replaced, never a traceback
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
-                         env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})})
     try:
         if started:
             started(p)
@@ -892,6 +970,7 @@ def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=
     inner markup, drawn in the card's kind colour; a brand mark as a data URI on a white tile, never recoloured.
     Returns the path of a temporary copy next to the model, so relative paths still resolve. The copy's name is its
     own (renders of one model can run at once), and the page records the model's path (or `source`) as its source."""
+    TOPS.clear()  # a long-lived caller (the MCP server) asks git again for each page: a folder may have become a checkout
     m = read_json(model_path)
     if bad := not_objects(m):  # before the engine, whose loader reads a view as an object before it checks anything
         sys.exit(f"{source or model_path}: " + "; ".join(bad))
@@ -1180,6 +1259,66 @@ def js(fn, *args, module=LIB):
     return json.loads(r.stdout)
 
 
+def validating(m):
+    """validate() of the model `m`, started now in Node beside whatever the command does next; the call it returns waits for
+    it: each problem the model has as {level, path, message, ids}, ids naming what its path passes through (a view's, a
+    card's, a line's ends), or None when there is no Node to ask."""
+    node, box = shutil.which("node"), []
+    if not node:
+        return lambda: None
+    code = (f"import {{ validate }} from {json.dumps(LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8');"
+            "for await (const c of process.stdin) s += c; process.stdout.write(JSON.stringify(validate(JSON.parse(s))));")
+    t = threading.Thread(target=lambda: box.append(run([node, "--input-type=module", "-e", code], input=json.dumps(m))), daemon=True)
+    t.start()
+
+    def said():
+        t.join()
+        r = box[0] if box else None
+        try:
+            found = json.loads(r.stdout) if r and r.returncode == 0 else None
+        except ValueError:
+            found = None
+        if not isinstance(found, list):
+            print(f"the model's own check (validate()) did not run: {node_error(r.stderr, r.returncode) if r else 'Node did not start'}", file=sys.stderr)
+            return None
+        for f in found:
+            f["ids"] = ids_on(m, f.get("path", ""))
+        return found
+    return said
+
+
+def ids_on(m, path):
+    """The ids the place `path` (validate()'s, as views[2].nodeIds[4] or edges[10]) passes through: each object's id, a line's
+    ends, and the id it ends on."""
+    out, at = [], m
+    for key, i in re.findall(r"([^.\[\]]+)|\[(\d+)\]", str(path)):
+        at = (at.get(key) if isinstance(at, dict) else None) if key else (at[int(i)] if isinstance(at, list) and int(i) < len(at) else None)
+        if isinstance(at, dict):
+            out += [at[k] for k in ("id", "from", "to") if isinstance(at.get(k), str)]
+    if isinstance(at, str) and at not in out and re.search(r"(?:Ids?|from|to|parent|opensView|view)$", str(path).split(".")[-1].split("[")[0]):
+        out.append(at)
+    return list(dict.fromkeys(out))
+
+
+def warn_model(found, cmd, strict, say=True):
+    """validate()'s problems said on stderr, one line each (unless not `say`); with --strict, the end of the command when
+    there are any, or when there was no Node to ask."""
+    for f in (found or []) if say else []:
+        where = f.get("path") or "the model"
+        print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
+              file=sys.stderr)
+    if strict and found is None:
+        sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
+    if strict and found:
+        sys.exit(f"{cmd} --strict: the model has {len(found)} problem{'s' if len(found) > 1 else ''} validate() finds (above)")
+
+
+def page_model_of(page):
+    """The model a page draws (a diff page's is under `map`), for validate()."""
+    data = page_data(page)[0]
+    return data if "nodes" in data else (data.get("map") if isinstance(data.get("map"), dict) else {})
+
+
 MODDLE = "bpmn-moddle@10.3.1"  # the version the adapter is tested with (notes/milestone-4b.md §12.1, decision 24)
 
 
@@ -1240,17 +1379,20 @@ def cmd_render(a):
             brand_skin = prof["skin"].strip()
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
+    found = validating(read_json(a.model))  # beside the engine's run
     model = page_model(a.model, a.out, skin=skin, grid=grid)
     try:
-        render(a, model, brand_css=brand_css, skin=skin)
+        said = render(a, model, brand_css=brand_css, skin=skin, found=found)
     finally:
         untemp(model)
+    warn_model(said.get("validate"), "render", a.strict)
 
 
-def render(a, model, show=print, brand_css=None, skin=None):
+def render(a, model, show=print, brand_css=None, skin=None, found=None):
     """The page at a.out, then (without --no-check) the engine's layout check. The engine writes a file of its own beside
     a.out, which replaces a.out once it succeeded: a model it rejects leaves the previous page as it was, and only the
-    reason is said (stderr, exit 1). The check's screenshots, which nothing reads, stay in a temp folder."""
+    reason is said (stderr, exit 1). The check takes no screenshots (visual_cmd): nothing read them. found: validating()'s
+    call, whose problems the report holds as `validate`."""
     args = ["render", "--map", model, "--no-open"]
     if a.no_check:
         args.append("--no-check")
@@ -1268,8 +1410,10 @@ def render(a, model, show=print, brand_css=None, skin=None):
                 vc_kw["brand_css"] = brand_css
             if skin or (isinstance(model_data.get("skin"), str) and model_data["skin"].strip()):
                 vc_kw["skin"] = skin or model_data["skin"].strip()
+        # the engine asks git what page_model and replacing asked already (TOPS); stamp: what write_page puts in meta.generated
+        env = {"UMLIMATOR_GIT_TOPS": json.dumps(TOPS), "UMLIMATOR_STAMP": stamp(getattr(a, "no_stamp", False))}
         r = run(visual_cmd(tmp, *args, "--out", str(page), *([] if a.no_check else ["--shots", tmp]), **vc_kw),
-                **(getattr(a, "bound", None) or {}))
+                env=env, **(getattr(a, "bound", None) or {}))
         out = r.stdout + r.stderr
         if r.returncode not in (0, 2) or not page.is_file():
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
@@ -1290,6 +1434,8 @@ def render(a, model, show=print, brand_css=None, skin=None):
     counts = counts_of(chk.get("overlaps", []), None, views_of(a.out)) if isinstance(chk.get("counts"), dict) else chk.get("counts")
     said = {"out": str(Path(a.out).resolve()), "bytes": rep.get("bytes"), "checked": not (a.no_check or chk.get("skipped")), "counts": counts,
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
+    if found:
+        said["validate"] = found()
     show(json.dumps(said, indent=1))
     return said
 
@@ -2027,6 +2173,7 @@ def cmd_check(a):
         sys.exit(f"--ignore: unknown kind {', '.join(bad)}; known: right-to-left, {', '.join(k for k in KINDS if k != 'rightToLeft')}")
     views = pick(a.page, a.views)
     data = page_data(a.page)[0]
+    found = validating(page_model_of(a.page))
     packs().check(data if "nodes" in data else (data.get("map") if isinstance(data.get("map"), dict) else {}))  # icon ids the cached pack lacks, with the nearest
     url = Path(a.page).resolve().as_uri() + "#check=1&theme=light" + (f"&views={fragment(views)}" if a.views else "") + ("&expand=1" if a.expand else "")
     dom = headless(chrome(), "--virtual-time-budget=6000", "--window-size=1440,900", "--dump-dom", url, timeout=a.timeout)
@@ -2042,11 +2189,13 @@ def cmd_check(a):
     counts = counts_of(ov, rules, views_of(a.page))
     shown = [o for o, k in zip(ov, of) if k not in asked]
     print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
-                      "problems": shown, "errors": rep.get("errors", [])}, indent=1))
+                      "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
+    warn_model(said, "check", False)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
         sys.exit(f"{broken} broken rule{'s' if broken > 1 else ''}")
+    warn_model(said, "check", a.strict, say=False)
 
 
 DATA = re.compile(r'<script id="visual-data" type="application/json">(.*?)</script>', re.S)
@@ -2254,6 +2403,7 @@ def stills(page, out, views, scale=2.0, theme="light", reader=False, again=False
 
 def cmd_stills(a):
     page, out = Path(a.page).resolve(), Path(a.out)
+    found = validating(page_model_of(page))
     done, failed, skipped = stills(page, out, pick(page, a.views), a.scale, a.theme, a.reader, a.all)
     names = set(still_names(views_of(page)).values())
     if gone := sorted(urllib.parse.unquote(r.stem) for r in (out / ".stills").glob("*.json") if r.stem not in names):
@@ -2261,8 +2411,9 @@ def cmd_stills(a):
     if failed:
         sys.exit(f"stills: {len(failed)} view(s) failed ({len(done)} exported, {len(skipped)} unchanged): "
                  + "; ".join(f"{v}: {why}" for v, why in failed.items()))
-    print(json.dumps(done, indent=1))
+    print(json.dumps(done, indent=1))  # a list, as before: the model's problems are said on stderr
     print(f"{len(done)} still(s) exported, {len(skipped)} unchanged and skipped (--all exports every view)", file=sys.stderr)
+    warn_model(found(), "stills", a.strict)
 
 
 def cmd_pdf(a):
@@ -2274,6 +2425,7 @@ def cmd_pdf(a):
     previous PDF."""
     page, out = Path(a.page).resolve(), Path(a.out)
     views = pick(page, a.views)
+    found = validating(page_model_of(page))
     url = page.as_uri() + f"#pdf=1&reader=1&theme={a.theme}&paper={a.paper}" + (f"&views={fragment(views)}" if a.views else "")
     with replacing(out) as tmp:  # no header or footer: Chrome's would print the page's file path (the older flag too, for an older Chrome)
         headless(chrome(), "--virtual-time-budget=20000", "--no-pdf-header-footer", "--print-to-pdf-no-header", "--generate-pdf-document-outline",
@@ -2282,7 +2434,8 @@ def cmd_pdf(a):
         if pages < 2:  # the cover and a view; a page from before 0.13.0 has no #pdf and prints as one screen
             sys.exit(f"pdf: no view printed ({pages} page(s)): the views have no cards, or the page is older than umlimator 0.13.0"
                      f" (render it again){f'; {a.out} is as it was' if out.exists() else ''}")
-    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size}, indent=1))
+    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
+    warn_model(said, "pdf", a.strict)
 
 
 def step_ms(d):
@@ -2503,6 +2656,68 @@ MERMAID_WRITERS = {
     "flowchart": "writeMermaidFlowchart",
 }
 
+MERMAID_WORDS = {"end", "graph", "flowchart", "subgraph", "direction", "style", "class", "classdef", "click", "linkstyle", "default"}
+
+
+def mermaid_map(m, v):
+    """A map view as a Mermaid flowchart (the module's writeMermaidFlowchart writes typed flowcharts only): its cards with their
+    labels (the view's overrides first), its lines with theirs (the view's own `edges`, else every model line between its
+    cards and boxes, as the page draws them), and its boxes (`containers`) as subgraphs, nested by `parent`. A card in more
+    than one box sits in the deepest. Each id Mermaid cannot take as written (a keyword, a space) is written n1, n2 ..."""
+    d = lambda x: x if isinstance(x, dict) else {}
+    lst = lambda x: x if isinstance(x, list) else []
+    cards = {n["id"]: n for n in [*lst(m.get("nodes")), *lst(v.get("nodes"))] if isinstance(n, dict) and isinstance(n.get("id"), str)}
+    shown = [i for i in dict.fromkeys(x for x in lst(v.get("nodeIds")) if isinstance(x, str)) if i in cards]
+    boxes = {c["id"]: c for c in lst(v.get("containers")) if isinstance(c, dict) and isinstance(c.get("id"), str)}
+    names, made = {}, itertools.count(1)
+    taken = set(cards) | set(boxes)
+    def name(i):
+        if i not in names:
+            names[i] = i if re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", i) and i.lower() not in MERMAID_WORDS else next(
+                n for n in (f"n{k}" for k in made) if n not in taken)
+            taken.add(names[i])
+        return names[i]
+    for i in [*shown, *boxes]:  # named in the view's order, whatever order they are written in
+        name(i)
+    def text(x):  # Mermaid's entity codes for what would end or mark up a quoted label
+        x = str(x).replace("#", "#35;").replace('"', "#quot;").replace("<", "#lt;").replace(">", "#gt;")
+        return re.sub(r"\s*\n\s*", "<br>", x.strip())
+    def depth(b, seen=()):
+        p = d(boxes.get(b)).get("parent")
+        return 1 + depth(p, (*seen, b)) if p in boxes and p not in seen else 0
+    home = {}
+    for b in sorted(boxes, key=depth):  # deepest last, so it wins
+        for i in lst(boxes[b].get("nodeIds")):
+            if i in shown:
+                home[i] = b
+    def card(i):
+        n = {**cards[i], **d(d(v.get("nodeOverrides")).get(i))}
+        return f'{name(i)}["{text(n.get("label") or i)}"]'
+    out = [f"%% {text(m['title'])} - view {text(v['id'])}" if m.get("title") else f"%% view {text(v['id'])}", "flowchart LR"]
+    done = set()
+    def box(b, pad):  # once each: a box in a ring of parents (validate()'s error) is written at the top
+        done.add(b)
+        out.append(f'{pad}subgraph {name(b)}["{text(boxes[b].get("label") or boxes[b].get("title") or b)}"]')
+        for k in boxes:
+            if boxes[k].get("parent") == b and k not in done:
+                box(k, pad + "  ")
+        out.extend(f"{pad}  {card(i)}" for i in shown if home.get(i) == b)
+        out.append(f"{pad}end")
+    out.extend(f"  {card(i)}" for i in shown if i not in home)
+    for b in [*(b for b in boxes if boxes[b].get("parent") not in boxes), *boxes]:
+        if b not in done:
+            box(b, "  ")
+    ends = set(shown) | set(boxes)
+    lines = lst(v["edges"]) if isinstance(v.get("edges"), list) else [e for e in lst(m.get("edges")) if d(e).get("from") in ends and d(e).get("to") in ends]
+    by_id = {e["id"]: e for e in lst(m.get("edges")) if isinstance(e, dict) and isinstance(e.get("id"), str)}
+    for e in lines:
+        e = by_id.get(e) if isinstance(e, str) else e
+        if isinstance(e, dict) and e.get("from") in ends and e.get("to") in ends:
+            lbl = f'|"{text(e["label"])}"|' if e.get("label") not in (None, "") else ""
+            out.append(f"  {name(e['from'])} -->{lbl} {name(e['to'])}")
+    return "\n".join(out) + "\n"
+
+
 BIDIR_WRITERS = {
     "drawio": "writeDrawio",
     "excalidraw": "writeExcalidraw",
@@ -2550,9 +2765,15 @@ def cmd_export(a):
     vid = target_v["id"] if target_v else None
 
     if fmt == "mermaid":
-        diag = target_v.get("diagram") if (target_v and is_v23) else "flowchart"
-        fn = MERMAID_WRITERS.get(diag, "writeMermaidFlowchart")
-        out_text = js(fn, m, vid) if vid is not None else js(fn, m)
+        diag = target_v.get("diagram") if (target_v and is_v23) else "map"
+        if diag in (None, "map") and target_v:  # a map view: the CLI's own flowchart of it, as the module writes typed views only
+            fn, out_text = "map", mermaid_map(m, target_v)
+        else:
+            fn = MERMAID_WRITERS.get(diag, "writeMermaidFlowchart")
+            out_text = js(fn, m, vid) if vid is not None else js(fn, m)
+        if not any(x.strip() and not x.strip().startswith("%%") and not x.strip().startswith(("---", "title:")) for x in str(out_text).splitlines()):
+            said = "; ".join(x.strip()[2:].strip() for x in str(out_text).splitlines() if x.strip().startswith("%%"))
+            sys.exit(f"export: nothing to write to {a.out} as Mermaid" + (f" ({said})" if said else "") + (f"; {a.out} is as it was" if Path(a.out).exists() else ""))
         write(a.out, out_text)
         print(json.dumps({"out": a.out, "format": "mermaid", "writer": fn, "view": vid}, indent=1))
         return
@@ -2639,16 +2860,19 @@ def main():
     r.add_argument("--grid", type=at_least_1, help="snap layout coordinates to multiples of N pixels (e.g. 4)")
     r.add_argument("--brand", metavar="PROFILE.json", help="brand profile JSON from `brand init` to inject --um-* CSS overrides")
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
+    r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
+    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])
     s.add_argument("--reader", action="store_true", help="reader copy: no CHECK tab, no drill-down pill (as stillsv.js)")
     s.add_argument("--all", action="store_true", help="export every view, even one whose inputs are unchanged since its last export")
+    s.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     s.set_defaults(f=cmd_stills)
     pd = sub.add_parser("pdf", help="every view in one PDF, a document for a review: a cover with the contents, each view with its legend and tables, the rules")
     pd.add_argument("page"); pd.add_argument("--out", required=True)
     pd.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); pd.add_argument("--theme", default="light", choices=["light", "dark"])
-    pd.add_argument("--paper", default="a4", choices=["a4", "letter"], help="the paper, across (default a4)"); pd.set_defaults(f=cmd_pdf)
+    pd.add_argument("--paper", default="a4", choices=["a4", "letter"], help="the paper, across (default a4)"); pd.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)"); pd.set_defaults(f=cmd_pdf)
     rc = sub.add_parser("record", help="a story as APNG/MP4/WebM, views as a 16:9 PPTX deck, or an OG social card PNG"); rc.add_argument("page")
     rc.add_argument("--story"); rc.add_argument("--out", required=True, help="output file (.png, .mp4, .webm, .pptx)")
     rc.add_argument("--format", choices=["apng", "mp4", "webm", "pptx", "og"], help="media format (default: apng, or inferred from .mp4/.webm/.pptx)")
@@ -2670,6 +2894,7 @@ def main():
     c.add_argument("--timeout", type=seconds, default=600, help="how long Chrome may take, in seconds, 1 to 86400 (default 600)")
     c.add_argument("--expand", action="store_true", help="also check each view with each stacked card unfolded in place, one at a time (#71)")
     c.add_argument("--ignore", help=f"kinds left out of the report: right-to-left, {', '.join(k for k in KINDS if k not in ('rules', 'rightToLeft'))} (comma list)")
+    c.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     c.set_defaults(f=cmd_check)
     d = sub.add_parser("diff", help="what changed between two models, or in every model changed since a git ref (--base)")
     d.add_argument("files", nargs="*", metavar="BEFORE.json AFTER.json"); d.add_argument("--out", required=True, help="the page (with --base: a folder)")

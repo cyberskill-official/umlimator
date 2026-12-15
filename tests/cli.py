@@ -45,7 +45,8 @@ part = shards.Parts(__file__, {
     "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
-    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4})
+    "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
+    "same bytes": 4, "model warnings": 10, "mermaid export": 2})
 
 
 def ok(name, cond, info=""):
@@ -4667,6 +4668,103 @@ if part("audit 99 fix99-cli-edit"):
            and dec99((next((v for v in vd_fr.get("views", []) if v.get("id") == "v_old"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99
            and dec99((next((v for v in ub_fr.get("views", []) if v.get("id") == "v1"), {}).get("intake") or [{}])[0].get("logo")) == svg_before99,
            (res_root.stderr, res_kept.stderr, res_del.stderr, res_same.stderr, res_fr.stderr))
+
+if part("same bytes"):
+    # render under a clock of the test's (umlimator.datetime replaced): --no-stamp and SOURCE_DATE_EPOCH give the same bytes
+    # whatever the time, and without either the time reaches the page (so the two checks after it test something)
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        (t / "m.json").write_text((ROOT / "tests" / "fixtures" / "integration.json").read_text(encoding="utf-8"), encoding="utf-8")
+        at = ("import sys, datetime as d; sys.path.insert(0, sys.argv[1]); import umlimator as u; m = int(sys.argv[2])\n"
+              "class F(d.datetime):\n    @classmethod\n    def now(c, tz=None): return d.datetime(2031, 2, 3, 4, m)\n"
+              "u.datetime = type('M', (), {'datetime': F, 'timezone': d.timezone}); sys.argv = ['umlimator.py', *sys.argv[3:]]; u.main()")
+        def page_at(minute, out, *flags, env=None):
+            r = subprocess.run([sys.executable, "-c", at, str(ROOT), str(minute), "render", "m.json", "--out", out, "--no-check", *flags],
+                               cwd=t, capture_output=True, text=True, env={k: v for k, v in {**os.environ, **(env or {})}.items() if v is not None})
+            return (t / out).read_bytes() if r.returncode == 0 else r.stderr[-500:]
+        a, b = page_at(1, "a.html", env={"SOURCE_DATE_EPOCH": None}), page_at(7, "b.html", env={"SOURCE_DATE_EPOCH": None})
+        ok("render · without --no-stamp or SOURCE_DATE_EPOCH the page records the time, to the minute",
+           isinstance(a, bytes) and b'"generated": "2031-02-03T04:01"' in a and isinstance(b, bytes) and b'"generated": "2031-02-03T04:07"' in b, (a[-300:], b[-300:]))
+        c, d = page_at(1, "c.html", "--no-stamp"), page_at(7, "d.html", "--no-stamp")
+        ok("render --no-stamp · two renders minutes apart are the same bytes, with no meta.generated",
+           isinstance(c, bytes) and c == d and b'"generated": "' not in c, (c[-300:], d[-300:]))
+        e, f = page_at(1, "e.html", env={"SOURCE_DATE_EPOCH": "1700000000"}), page_at(7, "f.html", env={"SOURCE_DATE_EPOCH": "1700000000"})
+        ok("render · SOURCE_DATE_EPOCH is the time recorded (UTC), so two renders minutes apart are the same bytes",
+           isinstance(e, bytes) and e == f and b'"generated": "2023-11-14T22:13"' in e, (e[-300:], f[-300:]))
+        g = page_at(1, "g.html", env={"SOURCE_DATE_EPOCH": "soon"})
+        ok("render · a SOURCE_DATE_EPOCH that is no whole number is an error, and no page is written",
+           isinstance(g, str) and "SOURCE_DATE_EPOCH" in g and not (t / "g.html").exists(), g)
+
+if part("model warnings"):
+    # what validate() says of the model (a line to itself, which is not drawn) reaches render's, check's, stills' and pdf's
+    # report and stderr, with the ids involved; --strict makes it the end of the command, and a clean model passes it
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        loop = {"title": "Loop", "nodes": [{"id": "a", "label": "A", "kind": "lane"}, {"id": "b", "label": "B", "kind": "lane"}],
+                "edges": [{"id": "ab", "from": "a", "to": "b"}, {"id": "aa", "from": "a", "to": "a", "label": "retry"}],
+                "views": [{"id": "main", "title": "Main", "nodeIds": ["a", "b"]}]}
+        (t / "loop.json").write_text(json.dumps(loop), encoding="utf-8")
+        (t / "clean.json").write_text(json.dumps({**loop, "edges": loop["edges"][:1]}), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        said = lambda r: json.loads(r.stdout) if r.stdout.strip().startswith(("{", "[")) else {}
+        w = run("render", "loop.json", "--out", "loop.html", "--no-check")
+        found = said(w).get("validate") or []
+        ok("render · validate()'s warning is in its report with the ids involved, and said on stderr, exit 0 as before",
+           w.returncode == 0 and len(found) == 1 and found[0]["level"] == "warning" and found[0]["path"] == "edges[1]"
+           and found[0]["ids"] == ["aa", "a"] and "itself" in found[0]["message"]
+           and 'render: warning at edges[1] (aa, a): a line from "a" to itself: not drawn' in w.stderr, (w.returncode, w.stdout[-500:], w.stderr[-500:]))
+        s = run("render", "loop.json", "--out", "strict.html", "--no-check", "--strict")
+        ok("render --strict · a warning ends it with exit 1, after the page is written and the warning said",
+           s.returncode == 1 and (t / "strict.html").is_file() and "--strict" in s.stderr and "edges[1]" in s.stderr, (s.returncode, s.stderr[-500:]))
+        c = run("render", "clean.json", "--out", "clean.html", "--no-check", "--strict")
+        ok("render --strict · a model validate() finds nothing in passes, with an empty list in its report",
+           c.returncode == 0 and said(c).get("validate") == [] and not c.stderr.strip(), (c.returncode, c.stderr[-500:]))
+        k, ks = run("check", "loop.html"), run("check", "loop.html", "--strict")
+        ok("check · the page's model's warning in its report and on stderr; --strict exits 1 on it",
+           k.returncode == 0 and [f["path"] for f in said(k).get("validate") or []] == ["edges[1]"] and "check: warning at edges[1]" in k.stderr
+           and ks.returncode == 1 and "--strict" in ks.stderr, (k.returncode, k.stderr[-500:], ks.returncode, ks.stderr[-500:]))
+        p = run("pdf", "loop.html", "--out", "loop.pdf")
+        ok("pdf · the page's model's warning in its report and on stderr",
+           p.returncode == 0 and [f["ids"] for f in said(p).get("validate") or []] == [["aa", "a"]] and "pdf: warning at edges[1]" in p.stderr,
+           (p.returncode, p.stderr[-500:]))
+        st = run("stills", "loop.html", "--out", "stills", "--strict")
+        ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
+           st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, a)" in st.stderr
+           and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
+
+if part("mermaid export"):
+    # a map view exported to Mermaid is a flowchart of its cards, lines and boxes (it was one comment, "not written", exit 0);
+    # an export that has nothing to write fails and leaves the file as it was
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        m = {"title": "Shop", "nodes": [{"id": "web", "label": 'Web "shop" <b>#1</b>'}, {"id": "end", "label": "Two\nlines"},
+                                        {"id": "my db", "label": "Store"}, {"id": "off", "label": "Not in the view"}],
+             "edges": [{"id": "e1", "from": "web", "to": "end", "label": "calls"}, {"id": "e2", "from": "end", "to": "my db"},
+                       {"id": "e3", "from": "web", "to": "off", "label": "left out"}],
+             "views": [{"id": "main", "title": "Main", "nodeIds": ["web", "end", "my db"], "nodeOverrides": {"web": {"label": "Web shop"}},
+                        "containers": [{"id": "back", "label": "Back end", "nodeIds": ["end", "my db"]},
+                                       {"id": "data", "label": "Data", "nodeIds": ["my db"], "parent": "back"}]}]}
+        (t / "m.json").write_text(json.dumps(m), encoding="utf-8")
+        run = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        r = run("export", "m.json", "--out", "m.mmd", "--format", "mermaid")
+        text = (t / "m.mmd").read_text(encoding="utf-8") if (t / "m.mmd").is_file() else ""
+        ok("export --format mermaid · a map view is a flowchart: cards (the view's labels), lines with their labels, boxes nested as subgraphs",
+           r.returncode == 0 and json.loads(r.stdout).get("writer") == "map" and "flowchart LR" in text and 'web["Web shop"]' in text
+           and 'n1["Two<br>lines"]' in text and 'n2["Store"]' in text and 'web -->|"calls"| n1' in text and "n1 --> n2" in text
+           and re.search(r'subgraph back\["Back end"\]\s+subgraph data\["Data"\]\s+n2\["Store"\]\s+end\s+n1\["Two<br>lines"\]\s+end', text)
+           and "off" not in text and "left out" not in text, (r.returncode, r.stderr[-300:], text))
+        (t / "q.json").write_text(json.dumps({**m, "views": [{**m["views"][0], "nodeOverrides": {}}]}), encoding="utf-8")
+        q = run("export", "q.json", "--out", "q.mmd", "--format", "mermaid")
+        qt = (t / "q.mmd").read_text(encoding="utf-8") if (t / "q.mmd").is_file() else ""
+        ok("export --format mermaid · quotes, angle brackets and # in a label are Mermaid's entity codes, never the label's end or markup",
+           q.returncode == 0 and 'web["Web #quot;shop#quot; #lt;b#gt;#35;1#lt;/b#gt;"]' in qt, qt)
+        (t / "c4.mmd").write_text("before", encoding="utf-8")
+        (t / "c4.json").write_text(json.dumps({"schemaVersion": 2, "title": "C4", "nodes": [{"id": "shop", "label": "Shop", "type": "c4.system"}],
+                                               "edges": [], "views": [{"id": "ctx", "title": "Context", "diagram": "c4.context", "nodeIds": ["shop"]}]}), encoding="utf-8")
+        c = run("export", "c4.json", "--out", "c4.mmd", "--format", "mermaid")
+        ok("export --format mermaid · a view no Mermaid writer takes fails with why, and the file is as it was",
+           c.returncode == 1 and "nothing to write" in c.stderr and "c4.context" in c.stderr and (t / "c4.mmd").read_text(encoding="utf-8") == "before",
+           (c.returncode, c.stderr[-300:]))
 
 part.done()
 sys.exit(1 if failed else 0)
