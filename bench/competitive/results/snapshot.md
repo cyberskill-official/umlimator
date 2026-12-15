@@ -1,14 +1,14 @@
 # Competitive benchmark snapshot, 2026-12-15
 
-Machine: Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. umlimator 2026.12.4. Written by `node bench/competitive/snapshot.mjs` from report.mjs's output; see README.md.
+Machine: Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. umlimator 2026.12.5. Written by `node bench/competitive/snapshot.mjs` from report.mjs's output; see README.md.
 
-Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59; last run 2026-12-15T14:43:59.633Z.
+Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59; last run 2026-12-15T17:54:09.640Z.
 
 ## Tools
 
 | Tool | Version | Role | Configuration | Artifact |
 |---|---|---|---|---|
-| umlimator | 2026.12.4 | direct | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction | html |
+| umlimator | 2026.12.5 | direct | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction | html |
 | archify | 3.3.5 (git 3383334) | direct | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality showcase, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline | html |
 | archify-standard | 3.3.5 (git 3383334) | direct | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality standard, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline | html |
 | mermaid | 12.4.1 | direct | mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, no config at all (in this version the default layout is ELK, bundled), default theme, fonts embedded (mmdc default), maxEdges 500 and maxTextSize 50000 left at default | svg |
@@ -25,17 +25,17 @@ Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8
 | Task | nodes/edges | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | s8 | 8/10 | 99.9 P | 99.5 P | 100.0 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 98.3 | 99.1 | 100.0 P | 100.0 P |
-| s16 | 16/24 | 96.0 P | 90.7 P | 90.1 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.4 P | 93.1 | 97.5 P | 97.5 P |
+| s16 | 16/24 | 96.2 P | 90.7 P | 90.1 P | 96.7 P | 93.9 | 96.3 P | 97.5 P | 95.4 P | 93.1 | 97.5 P | 97.5 P |
 | m30 | 30/48 | 93.7 P | 92.1 P | 92.1 P | 94.2 P | 94.5 | 93.5 P | 95.6 P | 93.8 P | 93.3 | 95.6 P | 94.6 P |
 | l60 | 60/110 | 91.2 P | 0 (exit 1) | 0 (exit 1) | 91.3 P | 90.4 | 91.5 P | 92.3 P | 82.5 | 89.5 | 92.3 P | 90.5 P |
 | l120 | 120/220 | 89.9 P | 0 (exit 1) | 0 (exit 1) | 89.6 P | 86.4 | 89.2 P | 89.8 P | 83.5 | 84.0 | 89.8 P | 89.8 P |
 | xl300 | 300/520 | 89.7 P | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 81.1 | 87.2 | 87.7 | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 87.8 |
-| home_umlimator | 26/44 | 93.2 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 | 96.0 P | 96.0 P |
+| home_umlimator | 26/44 | 93.3 P | 0 (exit 1) | 0 (exit 1) | 94.2 P | 94.2 | 92.6 P | 96.0 P | 92.5 P | 92.9 | 96.0 P | 96.0 P |
 | home_archify | 12/12 | 99.1 P | 99.2 P | 100.0 P | 99.1 P | 99.5 P | 99.2 P | 99.5 P | 98.3 P | 99.5 P | 99.5 P | 97.9 |
 | e_cycles | 12/20 | 97.6 P | 98.8 P | 97.9 P | 99.0 P | 99.9 P | 99.6 P | 100.0 P | 93.0 | 99.6 P | 100.0 P | 100.0 P |
 | e_labels | 10/12 | 97.0 P | 0 (exit 1) | 0 (exit 1) | 98.5 P | 96.5 P | 96.6 P | 99.4 | 98.3 P | 99.3 P | 99.8 P | 98.1 P |
 | e_disconnected | 14/10 | 100.0 P | 100.0 P | 99.9 P | 99.9 P | 100.0 P | 100.0 P | 100.0 P | 99.5 P | 100.0 P | 100.0 P | 100.0 P |
-| e_hub | 25/28 | 98.8 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 | 99.1 P | 99.1 P |
+| e_hub | 25/28 | 98.9 P | 0 (exit 1) | 93.7 P | 98.8 P | 92.3 | 99.5 P | 99.1 P | 95.7 P | 92.4 | 99.1 P | 99.1 P |
 | e_nested | 12/14 | 97.1 P | 0 (exit 1) | 96.6 P | 96.6 P | 99.5 P | 97.1 P | 99.5 P | 98.9 P | 98.5 | 99.5 P | 99.5 P |
 
 ## Mean score and passes per block
@@ -43,9 +43,9 @@ Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8
 | Block | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Scale ladder (6) | 93.4 (6/6 pass) | 47.0 (3/6 pass) | 47.0 (3/6 pass) | 78.6 (5/6 pass) | 91.0 (1/6 pass) | 93.0 (5/6 pass) | 93.8 (5/6 pass) | 75.6 (2/6 pass) | 76.5 (0/6 pass) | 79.2 (5/6 pass) | 93.4 (5/6 pass) |
-| Home and away (2) | 96.1 (2/2 pass) | 49.6 (1/2 pass) | 50.0 (1/2 pass) | 96.7 (2/2 pass) | 96.8 (1/2 pass) | 95.9 (2/2 pass) | 97.7 (2/2 pass) | 95.4 (2/2 pass) | 96.2 (1/2 pass) | 97.7 (2/2 pass) | 96.9 (1/2 pass) |
+| Home and away (2) | 96.2 (2/2 pass) | 49.6 (1/2 pass) | 50.0 (1/2 pass) | 96.7 (2/2 pass) | 96.8 (1/2 pass) | 95.9 (2/2 pass) | 97.7 (2/2 pass) | 95.4 (2/2 pass) | 96.2 (1/2 pass) | 97.7 (2/2 pass) | 96.9 (1/2 pass) |
 | Edge cases (5) | 98.1 (5/5 pass) | 39.7 (2/5 pass) | 77.6 (4/5 pass) | 98.6 (5/5 pass) | 97.7 (4/5 pass) | 98.6 (5/5 pass) | 99.6 (4/5 pass) | 97.1 (4/5 pass) | 98.0 (3/5 pass) | 99.7 (5/5 pass) | 99.3 (5/5 pass) |
-| All graph tasks (13) | 95.6 (13/13) | 44.6 (6/13) | 59.2 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) | 89.9 (12/13) | 96.2 (11/13) |
+| All graph tasks (13) | 95.7 (13/13) | 44.6 (6/13) | 59.2 (8/13) | 89.1 (12/13) | 94.5 (6/13) | 95.6 (12/13) | 96.6 (11/13) | 86.9 (8/13) | 87.8 (4/13) | 89.9 (12/13) | 96.2 (11/13) |
 
 ## Fidelity F and what was drawn (nodes, edges, edge labels, group membership; ph = phantom nodes+edges)
 
@@ -87,19 +87,19 @@ Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8
 
 | Task | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| s8 | 0.649s = 473+176 ms | 1.435s = 1350+85 ms | 0.833s = 749+84 ms | 1.001s = 1001+0 ms | 0.046s = 46+0 ms | 0.052s = 52+0 ms | 0.119s = 119+0 ms | 1.445s = 898+547 ms | 0.993s = 993+0 ms | 0.399s = 399+0 ms | 0.665s = 665+0 ms |
-| s16 | 1.523s = 1175+348 ms | 7.202s = 7103+99 ms | 7.688s = 7592+96 ms | 1.001s = 1001+0 ms | 0.041s = 41+0 ms | 0.042s = 42+0 ms | 0.117s = 117+0 ms | 1.467s = 892+575 ms | 1.005s = 1005+0 ms | 0.403s = 403+0 ms | 0.679s = 679+0 ms |
-| m30 | 1.826s = 1424+402 ms | 2.202s = 2090+112 ms | 2.116s = 2003+113 ms | 1.128s = 1128+0 ms | 0.042s = 42+0 ms | 0.053s = 53+0 ms | 0.115s = 115+0 ms | 1.561s = 965+596 ms | 1.078s = 1078+0 ms | 0.479s = 479+0 ms | 0.702s = 702+0 ms |
-| l60 | 1.758s = 939+819 ms | exit 1 | exit 1 | 1.507s = 1507+0 ms | 0.049s = 49+0 ms | 0.052s = 52+0 ms | 0.125s = 125+0 ms | 1.774s = 1103+671 ms | 1.118s = 1118+0 ms | 0.434s = 434+0 ms | 0.731s = 731+0 ms |
-| l120 | 2.112s = 1659+453 ms | exit 1 | exit 1 | 2.157s = 2157+0 ms | 0.067s = 67+0 ms | 0.066s = 66+0 ms | 0.153s = 153+0 ms | 2.051s = 1216+835 ms | 1.435s = 1435+0 ms | 0.477s = 477+0 ms | 0.818s = 818+0 ms |
-| xl300 | 1.741s = 932+809 ms | exit 1 | exit 1 | exit 1 | 0.116s = 116+0 ms | 0.125s = 125+0 ms | 0.212s = 212+0 ms | exit 1 | exit 1 | exit 1 | 1.088s = 1088+0 ms |
-| home_umlimator | 3.278s = 2539+739 ms | exit 1 | exit 1 | 1.189s = 1189+0 ms | 0.044s = 44+0 ms | 0.052s = 52+0 ms | 0.122s = 122+0 ms | 1.528s = 929+599 ms | 0.971s = 971+0 ms | 0.399s = 399+0 ms | 0.702s = 702+0 ms |
-| home_archify | 0.647s = 515+132 ms | 0.765s = 686+79 ms | 0.559s = 481+78 ms | 1.066s = 1066+0 ms | 0.043s = 43+0 ms | 0.044s = 44+0 ms | 0.106s = 106+0 ms | 1.426s = 868+558 ms | 0.907s = 907+0 ms | 0.398s = 398+0 ms | 0.695s = 695+0 ms |
-| e_cycles | 0.676s = 493+183 ms | 2.044s = 1945+99 ms | 2.893s = 2793+100 ms | 1.019s = 1019+0 ms | 0.043s = 43+0 ms | 0.045s = 45+0 ms | 0.118s = 118+0 ms | 1.448s = 891+557 ms | 0.878s = 878+0 ms | 0.407s = 407+0 ms | 0.729s = 729+0 ms |
-| e_labels | 0.67s = 527+143 ms | exit 1 | exit 1 | 1.091s = 1091+0 ms | 0.044s = 44+0 ms | 0.046s = 46+0 ms | 0.108s = 108+0 ms | 1.49s = 891+599 ms | 0.95s = 950+0 ms | 0.417s = 417+0 ms | 0.676s = 676+0 ms |
-| e_disconnected | 0.692s = 570+122 ms | 0.5s = 416+84 ms | 0.433s = 354+79 ms | 1.03s = 1030+0 ms | 0.043s = 43+0 ms | 0.044s = 44+0 ms | 0.113s = 113+0 ms | 1.432s = 884+548 ms | 0.968s = 968+0 ms | 0.403s = 403+0 ms | 0.72s = 720+0 ms |
-| e_hub | 2.23s = 1814+416 ms | exit 1 | 0.986s = 899+87 ms | 1.117s = 1117+0 ms | 0.047s = 47+0 ms | 0.043s = 43+0 ms | 0.125s = 125+0 ms | 1.447s = 876+571 ms | 0.957s = 957+0 ms | 0.44s = 440+0 ms | 0.76s = 760+0 ms |
-| e_nested | 0.716s = 494+222 ms | exit 1 | 2.142s = 2065+77 ms | 1.146s = 1146+0 ms | 0.043s = 43+0 ms | 0.048s = 48+0 ms | 0.117s = 117+0 ms | 1.551s = 989+562 ms | 1.002s = 1002+0 ms | 0.391s = 391+0 ms | 0.679s = 679+0 ms |
+| s8 | 0.509s = 354+155 ms [1.2s] | 1.435s = 1350+85 ms | 0.833s = 749+84 ms | 1.001s = 1001+0 ms | 0.046s = 46+0 ms | 0.052s = 52+0 ms | 0.119s = 119+0 ms | 1.445s = 898+547 ms | 0.993s = 993+0 ms | 0.399s = 399+0 ms | 0.665s = 665+0 ms |
+| s16 | 1.377s = 1067+310 ms [2.0s] | 7.202s = 7103+99 ms | 7.688s = 7592+96 ms | 1.001s = 1001+0 ms | 0.041s = 41+0 ms | 0.042s = 42+0 ms | 0.117s = 117+0 ms | 1.467s = 892+575 ms | 1.005s = 1005+0 ms | 0.403s = 403+0 ms | 0.679s = 679+0 ms |
+| m30 | 1.568s = 1208+360 ms [2.6s] | 2.202s = 2090+112 ms | 2.116s = 2003+113 ms | 1.128s = 1128+0 ms | 0.042s = 42+0 ms | 0.053s = 53+0 ms | 0.115s = 115+0 ms | 1.561s = 965+596 ms | 1.078s = 1078+0 ms | 0.479s = 479+0 ms | 0.702s = 702+0 ms |
+| l60 | 1.597s = 831+766 ms [2.8s] | exit 1 | exit 1 | 1.507s = 1507+0 ms | 0.049s = 49+0 ms | 0.052s = 52+0 ms | 0.125s = 125+0 ms | 1.774s = 1103+671 ms | 1.118s = 1118+0 ms | 0.434s = 434+0 ms | 0.731s = 731+0 ms |
+| l120 | 1.854s = 1461+393 ms [2.7s] | exit 1 | exit 1 | 2.157s = 2157+0 ms | 0.067s = 67+0 ms | 0.066s = 66+0 ms | 0.153s = 153+0 ms | 2.051s = 1216+835 ms | 1.435s = 1435+0 ms | 0.477s = 477+0 ms | 0.818s = 818+0 ms |
+| xl300 | 1.426s = 722+704 ms [2.9s] | exit 1 | exit 1 | exit 1 | 0.116s = 116+0 ms | 0.125s = 125+0 ms | 0.212s = 212+0 ms | exit 1 | exit 1 | exit 1 | 1.088s = 1088+0 ms |
+| home_umlimator | 3.004s = 2302+702 ms [4.0s] | exit 1 | exit 1 | 1.189s = 1189+0 ms | 0.044s = 44+0 ms | 0.052s = 52+0 ms | 0.122s = 122+0 ms | 1.528s = 929+599 ms | 0.971s = 971+0 ms | 0.399s = 399+0 ms | 0.702s = 702+0 ms |
+| home_archify | 0.494s = 377+117 ms [1.2s] | 0.765s = 686+79 ms | 0.559s = 481+78 ms | 1.066s = 1066+0 ms | 0.043s = 43+0 ms | 0.044s = 44+0 ms | 0.106s = 106+0 ms | 1.426s = 868+558 ms | 0.907s = 907+0 ms | 0.398s = 398+0 ms | 0.695s = 695+0 ms |
+| e_cycles | 0.577s = 418+159 ms [1.2s] | 2.044s = 1945+99 ms | 2.893s = 2793+100 ms | 1.019s = 1019+0 ms | 0.043s = 43+0 ms | 0.045s = 45+0 ms | 0.118s = 118+0 ms | 1.448s = 891+557 ms | 0.878s = 878+0 ms | 0.407s = 407+0 ms | 0.729s = 729+0 ms |
+| e_labels | 0.535s = 406+129 ms [1.2s] | exit 1 | exit 1 | 1.091s = 1091+0 ms | 0.044s = 44+0 ms | 0.046s = 46+0 ms | 0.108s = 108+0 ms | 1.49s = 891+599 ms | 0.95s = 950+0 ms | 0.417s = 417+0 ms | 0.676s = 676+0 ms |
+| e_disconnected | 0.551s = 442+109 ms [1.3s] | 0.5s = 416+84 ms | 0.433s = 354+79 ms | 1.03s = 1030+0 ms | 0.043s = 43+0 ms | 0.044s = 44+0 ms | 0.113s = 113+0 ms | 1.432s = 884+548 ms | 0.968s = 968+0 ms | 0.403s = 403+0 ms | 0.72s = 720+0 ms |
+| e_hub | 1.826s = 1468+358 ms [2.7s] | exit 1 | 0.986s = 899+87 ms | 1.117s = 1117+0 ms | 0.047s = 47+0 ms | 0.043s = 43+0 ms | 0.125s = 125+0 ms | 1.447s = 876+571 ms | 0.957s = 957+0 ms | 0.44s = 440+0 ms | 0.76s = 760+0 ms |
+| e_nested | 0.57s = 375+195 ms [1.4s] | exit 1 | 2.142s = 2065+77 ms | 1.146s = 1146+0 ms | 0.043s = 43+0 ms | 0.048s = 48+0 ms | 0.117s = 117+0 ms | 1.551s = 989+562 ms | 1.002s = 1002+0 ms | 0.391s = 391+0 ms | 0.679s = 679+0 ms |
 
 ## Stability: same geometry on every run / same bytes on every run; artifact size
 
@@ -156,9 +156,9 @@ Measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8
 
 | Task | nodes/edges | umlimator | archify | archify-standard | mermaid | d2 | d2-elk | graphviz | likec4 | mermaid-dagre | graphviz-native | plantuml |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| big400 | 400/700 | 89.8 P: n 400/400 e 700/700 ov 0 th 0 x 10481 cl 0, 2.15s | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.9: n 400/400 e 700/700 ov 0 th 998 x 7312 cl 2, 0.142s | 87.8 P: n 400/400 e 700/700 ov 0 th 0 x 6297 cl 0, 0.123s | 89.4 P: n 400/400 e 700/700 ov 0 th 0 x 11565 cl 0, 0.309s | 82.8: n 400/400 e 700/700 ov 0 th 0 x 11984 cl 0, 3.161s | 0 (exit 1) | 89.4 P: n 400/400 e 700/700 ov 0 th 0 x 11541 cl 0, 1.004s | 89.3 P: n 400/400 e 700/700 ov 0 th 0 x 11409 cl 0, 1.062s |
-| big600 | 600/1000 | 89.6 P: n 600/600 e 1000/1000 ov 0 th 0 x 20385 cl 0, 3.375s | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.1: n 600/600 e 997/1000 ov 0 th 1810 x 14529 cl 2, 0.233s | 87.9: n 600/600 e 1000/1000 ov 0 th 0 x 13796 cl 2, 0.172s | 88.8: n 600/600 e 1000/1000 ov 0 th 1 x 25330 cl 2, 0.598s | 0 (exit 1) | 0 (exit 1) | 88.8: n 600/600 e 1000/1000 ov 0 th 1 x 25209 cl 2, 1.762s | 88.8 P: n 600/600 e 1000/1000 ov 0 th 0 x 24448 cl 0, 1.436s |
-| big1000 | 1000/1700 | 88.8: n 1000/1000 e 1700/1700 ov 0 th 6 x 67991 cl 0, 8.304s | 0 (timeout) | 0 (timeout) | 60.0: n 0/1000 e 0/1700 ov 0 th 0 x 0 cl 0, 1.019s | 0 (exit 1) | 0 (exit 1) | 80.6: n 1000/1000 e 1689/1700 ov 27 th 577 x 114267 cl 17, 1.576s | 0 (exit 1) | 60.0: n 0/1000 e 0/1700 ov 0 th 0 x 0 cl 0, 0.824s | 0 (exit 1) | 83.4: n 1000/1000 e 1696/1700 ov 0 th 482 x 98705 cl 10, 2.866s |
+| big400 | 400/700 | 89.8 P: n 400/400 e 700/700 ov 0 th 0 x 10481 cl 0, 1.758s | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.9: n 400/400 e 700/700 ov 0 th 998 x 7312 cl 2, 0.142s | 87.8 P: n 400/400 e 700/700 ov 0 th 0 x 6297 cl 0, 0.123s | 89.4 P: n 400/400 e 700/700 ov 0 th 0 x 11565 cl 0, 0.309s | 82.8: n 400/400 e 700/700 ov 0 th 0 x 11984 cl 0, 3.161s | 0 (exit 1) | 89.4 P: n 400/400 e 700/700 ov 0 th 0 x 11541 cl 0, 1.004s | 89.3 P: n 400/400 e 700/700 ov 0 th 0 x 11409 cl 0, 1.062s |
+| big600 | 600/1000 | 89.6 P: n 600/600 e 1000/1000 ov 0 th 0 x 20385 cl 0, 2.733s | 0 (exit 1) | 0 (exit 1) | 0 (exit 1) | 80.1: n 600/600 e 997/1000 ov 0 th 1810 x 14529 cl 2, 0.233s | 87.9: n 600/600 e 1000/1000 ov 0 th 0 x 13796 cl 2, 0.172s | 88.8: n 600/600 e 1000/1000 ov 0 th 1 x 25330 cl 2, 0.598s | 0 (exit 1) | 0 (exit 1) | 88.8: n 600/600 e 1000/1000 ov 0 th 1 x 25209 cl 2, 1.762s | 88.8 P: n 600/600 e 1000/1000 ov 0 th 0 x 24448 cl 0, 1.436s |
+| big1000 | 1000/1700 | 89.0 P: n 1000/1000 e 1700/1700 ov 0 th 0 x 67941 cl 0, 7.4s | 0 (timeout) | 0 (timeout) | 60.0: n 0/1000 e 0/1700 ov 0 th 0 x 0 cl 0, 1.019s | 0 (exit 1) | 0 (exit 1) | 80.6: n 1000/1000 e 1689/1700 ov 27 th 577 x 114267 cl 17, 1.576s | 0 (exit 1) | 60.0: n 0/1000 e 0/1700 ov 0 th 0 x 0 cl 0, 0.824s | 0 (exit 1) | 83.4: n 1000/1000 e 1696/1700 ov 0 th 482 x 98705 cl 10, 2.866s |
 
 ## Addition: edit stability over five edits of m30 (2026-12-15; order kept / mean shift of the diagonal, score per pair, mean of the five)
 

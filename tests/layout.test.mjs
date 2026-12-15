@@ -264,6 +264,25 @@ test('a line that still runs through a card is named in a console.warn (#40)', (
   assert.ok(warns.some(w => /edge a-to-c\b.*card "b"/.test(w)), warns.join('\n'));
 });
 
+// a layered map of n cards in k boxes, tier after tier, with m lines, most to the next tier or the one after (fixed seed, no clock)
+const tiered = (n, m, k, seed) => { const r = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const pick = a => a[Math.floor(r() * a.length)], tiers = Math.min(k, 10), per = Math.ceil(k / tiers), nodes = [], edges = [], pairs = new Set();
+  for (let i = 0; i < n; i++) { const loose = r() < 0.08, g = Math.min(k - 1, Math.floor(i * k / n)); nodes.push({ id: 'n' + i, label: 'Card ' + i, kind: 'backend', g: loose ? null : g, t: Math.floor(g / per) }); }
+  const add = (a, b) => { if (a.id === b.id || pairs.has(a.id + '>' + b.id) || pairs.has(b.id + '>' + a.id)) return; pairs.add(a.id + '>' + b.id); edges.push({ id: 'e' + edges.length, from: a.id, to: b.id, ...(r() < 0.6 ? { label: 'calls' } : {}) }); };
+  for (let i = 1; i < n; i++) { const b = nodes[i], c = nodes.slice(0, i).filter(a => a.t <= b.t && a.t >= b.t - 2); add(pick(c.length ? c : nodes.slice(0, i)), b); }
+  for (let guard = 0; edges.length < m && guard < m * 50; guard++) { const a = pick(nodes), x = r(), t = x < 0.62 ? a.t + 1 : x < 0.80 ? a.t + 2 : x < 0.92 ? a.t : a.t - 1, pool = nodes.filter(o => o.t === Math.max(0, Math.min(tiers - 1, t))); if (pool.length) add(a, pick(pool)); }
+  return { nodes: nodes.map(({ g, t, ...o }) => o), edges, views: [{ id: 'v', nodeIds: nodes.map(o => o.id), containers: Array.from({ length: k }, (_, i) => ({ id: 'g' + i, label: 'Group ' + i, nodeIds: nodes.filter(o => o.g === i).map(o => o.id) })) }] }; };
+
+test('a view of more than 260 lines routes a line left through a card again, round the cards (2026.12.4 drew one of 1,700 lines through six cards)', () => {
+  // each of these drew a line through a card in 2026.12.4: a big view skipped the last resort for every line. The third needs
+  // the whole view's grid, not the window round its ends
+  const warns = [], warn = console.warn; console.warn = w => warns.push(String(w));
+  try { for (const seed of [5, 7, 10]) { const g = layout(tiered(200, 350, 12, seed), 'v');
+    assert.ok(g.edges.length > 260, `seed ${seed}: ${g.edges.length} lines`);
+    assert.deepEqual(throughCards(g), [], `seed ${seed}`); } } finally { console.warn = warn; }
+  assert.deepEqual(warns.filter(w => /runs through card/.test(w)), []);
+});
+
 // #46: a system in context: three people use it, it sends to one outside system, and three outside systems have no line
 const context = (wide = false) => {
   const card = (id, kind) => ({ id, label: id === 'archive' && wide ? 'Archive of every signed contract since the shop opened' : id[0].toUpperCase() + id.slice(1), kind });

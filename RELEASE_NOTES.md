@@ -4,6 +4,15 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.5 (2026-12-15, dist-tag `latest`) - No Line Through a Card in Big Views
+
+One layout fix, found by rerunning the cross-tool benchmark after 2026.12.4.
+
+- **A big view no longer leaves a line through a card.** A view of more than 260 lines skipped the router's last resort for every line, so a line whose first searches found no route kept the plain elbow, which can run through cards. That was 1 of the 1,700 lines of the benchmark's 1,000-card graph (through six cards), and at least one line in 15 of 102 generated maps of 60 to 600 cards. Such a line is now routed again round the cards, first near its ends and then over the whole view. All 102 maps draw with no line through a card, in the same layout time (within 1%), and no view of 260 lines or fewer changes.
+- **The benchmark's 400, 600 and 1,000-card graphs all pass** its hard criteria now (no overlap, no line through a box, no label clash, every element drawn); 1,000 cards failed on that one line. The [Benchmarks](https://umlimator.cyberskill.world/benchmarks.html) page has the rerun.
+
+---
+
 ## v2026.12.4 (2026-12-15, dist-tag `latest`) - Big Views, Faster CLI, Problem Codes & a Cross-Tool Benchmark
 
 The fixes from the 15 Dec 2026 audit and cross-tool benchmark. On that benchmark's 13 scored tasks the release before drew 12 in full; this one draws all 13, and `render` takes 0.6 to 3.3 s where it took 1.8 to 6.0 s (same machine, same way of starting Python). The method and the numbers are on the docs site's Benchmarks page.
