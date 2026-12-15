@@ -27,10 +27,13 @@ function answers(U, model) {
   const views = model.views.map(v => v.id), first = model.nodes.find(n => n && typeof n.id === 'string');
   const out = {};
   views.forEach(id => { out[`layout ${id}`] = hash(geo(model, id)); out[`describe ${id}`] = hash(said(() => U.describe(model, id))); });
-  out.validate = hash(said(() => U.validate(model)));
+  // validate()'s problems as main gave them: level, path and message (and a type's ids and rule); the code, ids and fix each
+  // problem carries since validate()'s codes (src/map/codes.js) are left out, as no answer before had them
+  const asBefore = ps => (Array.isArray(ps) ? ps.map(({ code, fix, ids, ...p }) => (p.rule != null && ids ? { ...p, ids } : p)) : ps);
+  out.validate = hash(said(() => asBefore(U.validate(model))));
   const [edited] = said(() => U.apply(model, [{ op: 'set', id: first.id, path: 'label', value: 'Edited' }, { op: 'add', element: { id: 'diet-new', type: 'core.Node', label: 'New' }, view: views[0] }]));
   out.edit = hash(edited);
-  if (edited && typeof edited === 'object') { out[`edited layout ${views[0]}`] = hash(geo(edited, views[0])); out['edited validate'] = hash(said(() => U.validate(edited))); }
+  if (edited && typeof edited === 'object') { out[`edited layout ${views[0]}`] = hash(geo(edited, views[0])); out['edited validate'] = hash(said(() => asBefore(U.validate(edited)))); }
   return out;
 }
 

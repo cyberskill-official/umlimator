@@ -405,7 +405,7 @@ test('audit 21: drift() reads match as a table by name (a service may be named t
 
 test('audit 21: validate() says a value it leaves out once, at its path, and not again as a missing end, type or name', () => {
   const m = JSON.parse('{"nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"},{"id":"c","label":"C"}],"edges":[{"id":"ab","from":"a","to":"b"},{"from":{"toString":1},"to":"b"}],"views":[{"id":"v","nodeIds":["a","b","c"]}]}');
-  assert.deepEqual(validate(m), [{ level: 'error', path: 'edges[1].from', message: 'an object with a "toString" key, which no text is read from: left out' }]);
+  assert.deepEqual(validate(m).map(({ level, path, message }) => ({ level, path, message })), [{ level: 'error', path: 'edges[1].from', message: 'an object with a "toString" key, which no text is read from: left out' }]);
   m.edges[1].from = 'z'; assert.deepEqual(validate(m).map(p => p.message), ['"z" is neither a card nor a box'], 'an end that names nothing is still said');
   // a typed model: a member's type, a timing change's lifeline; every example, each text value in turn
   // the integration fixture's map part only: its strings are the ones this bundle's validate reads, and the three typed files cover the

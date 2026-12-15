@@ -79,7 +79,7 @@ type Command =
 |---|---|
 | `set` with `id` | Sets a field of an element. `path` is a dotted path (`props.ends.to.multiplicity`), or a list of keys when a key holds a dot. `value: undefined` removes the field. `id`, `members`, `parent`, `from` and `to` change by their own commands, not by `set`. |
 | `set` with `view` | Sets a field of a view the same way (`['present', 'order.total', 'collapsed']`). |
-| `add` | Adds an element to the model: a node, a line (with `from` and `to`), or with `owner` a member of that element, at `index`. With `view`, the view shows it too. |
+| `add` | Adds an element to the model: a node, a line (with `from` and `to`), or with `owner` a member of that element, at `index`. With `view`, the view shows it too. A model line whose `from` or `to` names no element or box when the transaction ends throws, with `code` `edge-unknown-end` as `validate()` says it; an end added later in the same transaction counts. |
 | `add` with `in: 'view'` | Adds an element to the view's own list for its kind: a line or an inline item to `edges`, a node to `nodes`, else `fragments`. |
 | `move` | Moves an element to `index` among its owner's members, to a new `owner`, or within a view's list. A model element's member never goes under a node one view alone holds: that `move` throws, as `reparent` does. |
 | `hide` | Takes an element out of one view, and everything the view says of it. Refused for the view's `subject` (or an element that holds it as a member), for an element that lives only in that view (its own node or line: use `delete`), and for a member (shown with its owner). |
@@ -159,7 +159,7 @@ reference). Later releases may add kinds.
 ## validate
 
 ```ts
-function validate(model: MapModel): Problem[];
+function validate(model: MapModel, options?: { strict?: boolean; budget?: ComplexityBudget | false }): Problem[];
 ```
 
 The model's own problems, before anything is drawn. Errors draw as holes or not at all: ids that are missing, repeated
@@ -170,16 +170,97 @@ say: an unknown kind, weight or side, a view a card opens that is not loaded yet
 ```js
 import { validate } from 'umlimator';
 validate({ nodes: [{ id: 'a' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] });
-// [ { level: 'error', path: 'views[0].nodeIds[1]', message: '"b" is not a card' } ]
+// [ { level: 'error', path: 'views[0].nodeIds[1]', message: '"b" is not a card',
+//     code: 'unknown-card', ids: ['v', 'b'], fix: 'Add the card to the model\'s nodes, or take its id out of the list.' } ]
 ```
+
+It also warns of what no release reads or draws, which is most often a slip: a misspelt field on a card, line, view or
+box (`labl` on a card, with the nearest known name in the fix), an unknown card kind or shape, a diagram type id it does
+not know (with the nearest one), a view with a `diagram` in a model with no `schemaVersion` 2 or 3 (the view is drawn as
+a map), and a map view's own card (in its `nodes`) that its `nodeIds` leaves out. Each is a warning, so a model that was
+valid stays valid. `validate(model, { strict: true })` says the codes marked strict in the table below as errors, for a
+CI gate or an agent that should not go on with a slip. With `strict` it also says every field no release reads (a host's
+own fields too, and the model's top-level ones) and every card with no `type` that no view lists (`hide` leaves such a
+card on purpose, so it is not said without `strict`).
 
 ## Problem
 
 ```ts
-interface Problem { level: 'error' | 'warning'; path: string; message: string }
+interface Problem { level: 'error' | 'warning'; path: string; message: string; code: string; ids: string[]; fix: string; rule?: string }
 ```
 
-`path` says where, as `views[2].nodeIds[4]`.
+`path` says where, as `views[2].nodeIds[4]`. `code` names the problem and stays the same from release to release, so a
+script or an agent can act on it; the message may be reworded. `ids` are the ids involved: the elements the path runs
+through (the view, the card, the line), then the id the field names (a missing end, a card a list names). `fix` says in
+one sentence what to change. A diagram type's own rule has its `rule` id as `code`. The codes:
+
+<!-- validation-codes:start (node tools/validation-codes.mjs) -->
+
+| Code | Level | Fix |
+|---|---|---|
+| `unreadable-value` | error | Write the value as plain JSON: text, a number, a list or an object with no getter, Symbol or "toString" key. |
+| `schema-version-newer` | error | Upgrade umlimator, or write the model at schemaVersion 3 or lower. |
+| `schema-version-invalid` | warning | Set schemaVersion to 2 (typed views) or 3, or remove it for a map. |
+| `nodes-not-a-list` | error | Give the model a "nodes" list, even an empty one. |
+| `no-views` | error | Add a view: { "id": "overview", "nodeIds": [...] }. |
+| `not-an-object` | error | Write this entry as a JSON object with the fields the message names. |
+| `not-a-list` | error or warning | Write this field as a JSON list ([...]), or remove it. |
+| `unknown-property` | warning when a likely misspelling (error, for any unknown field, with `strict`) | Remove "&lt;field>": no release reads it. |
+| `diagram-needs-schema-version` | warning (error with `strict`) | Add "schemaVersion": 2 to the model, or remove "diagram" for a map view. |
+| `unknown-diagram` | warning (error with `strict`) | Use a registered diagram type id (docs/types/), and import umlimator/all or its pack. |
+| `diagram-malformed` | warning | Write the diagram id as &lt;notation> or &lt;notation>.&lt;kind>, as "uml.class". |
+| `missing-id` | error | Give the entry an "id": text that is unique in the model. |
+| `duplicate-id` | error | Rename one of the two so every id is unique. |
+| `id-shared` | error | Rename the line or box: a card, a line and a box never share an id. |
+| `id-has-arrow` | error | Rename the element: "->" in an id is kept for the names of lines with no id. |
+| `listed-twice` | warning | Remove the second entry from the list. |
+| `edge-unknown-end` | error | Point the line at the id of a card, element or box that exists, or add that card first. |
+| `unknown-part` | error | Name an element of the model in the end's part, or remove it. |
+| `unknown-card` | error | Add the card to the model's nodes, or take its id out of the list. |
+| `unknown-view` | error | Name the id of a view of the model. |
+| `unknown-box` | error | Name a box of the same view (its containers), or remove the reference. |
+| `unknown-line` | error | List the id of a line of the model, or remove it from the list. |
+| `unknown-parent` | error | Set parent to the id of a node, member or fragment, or remove it. |
+| `unknown-subject` | error | Set the view's subject to the id of an element, or remove it. |
+| `unknown-element` | warning | Remove the entry, or rename its key to the id of an element. |
+| `edge-end-not-in-view` | warning | Add the card to the view's nodeIds, or take the line out of the view's edges. |
+| `not-in-view` | error or warning | Add the card to the view's nodeIds, or take it out of this list. |
+| `parent-in-other-view` | warning | Choose a parent the model holds, or add this element to that view's own nodes. |
+| `cycle` | error | Break the loop: one of the boxes or elements on it needs another parent, or none. |
+| `box-overlap` | warning | Keep the card in one box, or nest one box in the other with parent. |
+| `empty-box` | warning | List a card of the view in the box's nodeIds, or remove the box. |
+| `edge-self-loop` | warning | Point the line at another card, or remove it. |
+| `edge-into-own-box` | warning | Join the line to a card or box outside the box, or remove it. |
+| `line-not-drawn` | warning | Take the line out of the view's edges, or give it a line type this diagram draws. |
+| `node-not-shown` | error (with strict only) | List "&lt;id>" in a view's nodeIds, or remove the card. |
+| `view-node-not-listed` | warning (error with `strict`) | Add "&lt;id>" to the view's nodeIds. |
+| `opens-unknown-view` | warning | Add the view to the model, or make sure the host loads it when it is opened. |
+| `unknown-kind` | warning (error with `strict`) | Use a kind the map knows (docs/maps/model.md), or remove kind. |
+| `unknown-shape` | warning (error with `strict`) | Use one of the shapes the message lists, or remove shape. |
+| `unknown-line-kind` | warning (error with `strict`) | Use calls, feeds, triggers, state or guard, or remove kind. |
+| `type-malformed` | warning | Give the element a type written &lt;notation>.&lt;Name>, as "uml.Class". |
+| `person-icon-on-browser` | warning | Set kind "person" (or shape "person") to draw a person. |
+| `not-text` | warning | Write the value as text (in quotes). |
+| `wrong-value-type` | warning | Write the value as text, as the message says. |
+| `size-over-max` | warning | Use a smaller number, or remove the field to size it by its content. |
+| `pin-off-grid` | warning | Pin the card nearer the others, or remove its place to lay it out. |
+| `change-case` | warning | Write the change mark in lower case. |
+| `main-flow` | warning | Mark one path of lines flow "main", with no loop and one line in and out of each card, or number the steps as one chain. |
+| `arrange-ignored` | warning | Remove arrange from this view. |
+| `xml-bad-character` | warning | Remove the control character, U+FFFE, U+FFFF or lone surrogate from the text. |
+| `invalid-value` | warning | Use one of the values the message names, or remove the field. |
+| `rule-incomplete` | error | Give the rule from, to or noCycles: true. |
+| `selector-unknown-kind` | warning | Use a kind the map knows, or remove it from the selector. |
+| `selector-unknown-key` | warning | Use id, kind, container, owner, line (a lens) or not, or remove the key. |
+| `selector-picks-nothing` | warning | Name a card, box, owner or line kind the model has, or remove it from the selector. |
+| `story-no-steps` | error | Give it a list of steps, each with a view. |
+| `step-target` | error or warning | Name a card, box or line the step's view draws, or a Ref object of the right type. |
+| `unclassified` | error or warning | Read the message: it says what is wrong and how it is drawn meanwhile. |
+| `complexity-budget` | warning (error with budget strict) | Split the view (splitView()), or raise the budget in model.budget or view.budget. |
+
+A diagram type's own rule has its rule id as code, with the fix "Change the element so it keeps this diagram type's rule..." and the message's words: `action-self-control`, `agent-guardrail`, `agent-self-loop`, `ali-cidr`, `ali-vswitch-vpc`, `alluvial-flow`, `application-ends`, `architecture-rule`, `argument-cycle`, `argument-evidence`, `association-class`, `ast-cycle`, `attack-tree-cycle`, `attack-tree-gate-children`, `attack-tree-likelihood`, `auth-pkce`, `auth-tls`, `automata-accept`, `automata-start`, `automata-symbol`, `axo-layer`, `bar-numeric`, `blast-circuit-breaker`, `blast-origin`, `blast-radius`, `blueprint-failpoint`, `bowtie-effectiveness`, `bowtie-hazard`, `boxplot-order`, `browser-cycle`, `budget-overflow`, `budget-tokens`, `bullet-ranges`, `bump-rank`, `calendar-date`, `candle-ohlc`, `canvas-block`, `canvas-coverage`, `cf-tunnel-origin`, `chem-stoich`, `chem-yield`, `chen-entity-key`, `chen-rel-degree`, `chord-value`, `cicd-gate-prod`, `circular-dependency`, `classifier-names`, `cmmn-case-plan`, `cncf-maturity`, `comment-link`, `communication-kinds`, `compliance-evidence`, `compliance-status`, `concept-focus`, `concept-linking-phrase`, `consensus-single-leader`, `consensus-term`, `control-coverage`, `control-layer`, `delta-retired-flow`, `delta-state`, `dep-cycle`, `dep-hotspot`, `diamond-phase`, `dim-fact-present`, `dim-join-target`, `direct-db-access`, `dmn-decision-inputs`, `dmn-hit-policy`, `donut-value`, `dp-contract`, `dp-flow`, `driver-cycle`, `driver-operator`, `ds-btree-sorted`, `dumbbell-numeric`, `dv-hub-bk`, `dv-sat-parent`, `em-command-event`, `em-event-lineage`, `empathy-quadrant`, `entity-cycle`, `entity-ownership-pct`, `epc-alternation`, `epc-start-end-event`, `es-hotspot-label`, `es-policy-flow`, `eta-branch-sum`, `eta-prob-range`, `eval-score-range`, `exploded-offset`, `extension-ends`, `feature-support`, `fishbone-effect`, `floorplan-cooling`, `floorplan-power`, `flow-ends`, `fluid-source`, `forces-intensity`, `forest-ci`, `freeform-bounds`, `fta-acyclic`, `fta-gate-kind`, `fta-probability`, `fund-amount`, `fund-currency`, `gantt-cycle`, `gantt-duration`, `general-cycle`, `general-req-id`, `generalization-cycle`, `geno-age`, `geno-sex`, `git-cycle`, `git-merge`, `grid-rel-type`, `heatmap-dup`, `hexmap-dup`, `hotspot`, `hybrid-asn`, `ic-port-dir`, `idef0-icom-sides`, `idef0-node-number`, `import-ends`, `it-legacy-owner`, `it-lifecycle`, `journey-pain`, `journey-score`, `k8s-hpa-bounds`, `k8s-namespace`, `kanban-blocked-reason`, `kanban-wip`, `kmap-value`, `ladder-coil`, `line-inside`, `line-numeric`, `lineage-acyclic`, `lineage-column-ref`, `logic-level`, `lvp-items`, `lvp-mode`, `marimekko-positive`, `markov-prob`, `markov-row-sum`, `matrix-bounds`, `medallion-direction`, `medallion-quality`, `memory-overlap`, `memory-size`, `mesh-split-sum`, `message-link`, `missing-auth-boundary`, `mitre-coverage`, `mitre-technique-id`, `mlops-metric`, `mlops-promote`, `multiplicity`, `nested-cycle`, `nested-parent`, `net-centrality`, `net-cidr`, `net-subnet-tier`, `net-weight`, `nn-cycle`, `nn-heads`, `oci-cidr`, `oci-compartment`, `onto-predicate-label`, `onto-subclass-acyclic`, `org-cycle`, `org-multi-manager`, `orphan-nodes`, `package-names`, `packet-bits`, `packet-overlap`, `parallel-dims`, `parameter-bound`, `pareto-nonneg`, `part-multiplicity`, `part-type`, `pert-cycle`, `pert-estimates`, `petri-bipartite`, `petri-tokens-nonneg`, `phylo-acyclic`, `phylo-bootstrap`, `phylo-branch`, `pid-tag`, `plot-coord`, `plot-domain`, `polar-value`, `present-values`, `privacy-cross-border`, `privacy-lawful-basis`, `procedure-gate-owner`, `procedure-stage-empty`, `qp-cost-nonneg`, `qp-root-operator`, `quadrant-range`, `queuing-rate`, `rack-u-bounds`, `rack-u-overlap`, `radar-axes`, `radar-values`, `rag-dim`, `rag-index`, `railroad-empty`, `rbac-effect`, `rbac-ends`, `ridgeline-values`, `roadmap-horizon`, `sankey-value`, `sbgn-catalysis`, `sbgn-process`, `scatter-size`, `schematic-value`, `sd-polarity`, `seq-message-ends`, `seq-sort`, `sipoc-five-columns`, `sipoc-forward-flow`, `sitemap-cycle`, `sitemap-slug`, `slope-numeric`, `spof`, `sql-column-unique`, `sql-fk-target`, `sql-pk`, `state-initial-in`, `statechart-history`, `story-orphan`, `story-release`, `stream-lag-warn`, `stride-category`, `sunburst-positive`, `swimlane-assignment`, `sysml2-kerml`, `sysml2-req-id`, `sysml2-satisfy`, `sysml2-specialize-cycle`, `sysml2-verify`, `tel-slo-threshold`, `timeline-date`, `timeline-order`, `timing-kinds`, `topic-parent`, `tree-cycle`, `tree-root`, `treemap-positive`, `trust-boundary-crossing`, `unit-nonneg`, `unmitigated-threat`, `upset-sets`, `use-case-owner`, `vpc-balance`, `vsm-cycle-time`, `vsm-value-stream`, `wavedrom-data`, `wavedrom-wave`, `wf-kind`, `wireframe-cta`, `wireviz-pin`.
+
+<!-- validation-codes:end -->
 
 ## rules
 
