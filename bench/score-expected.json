@@ -1,9 +1,9 @@
 {
- "commit": "0465b0ab",
+ "commit": "e6bef49",
  "corpus": "fixed",
  "total": {
   "views": 263,
-  "score": 509656.62
+  "score": 509265.41
  },
  "views": {
   "a8/dsl-context": {
@@ -11,9 +11,9 @@
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
+   "straight": null,
    "reverse": 0,
-   "score": 601.23
+   "score": 560.75
   },
   "a8/dsl-containers": {
    "hard": 0,
@@ -166,7 +166,7 @@
    "labels": 1,
    "straight": 0,
    "reverse": 0,
-   "score": 877.73
+   "score": 829.77
   },
   "f12/signup": {
    "hard": 0,
@@ -337,7 +337,7 @@
    "labels": 0,
    "straight": null,
    "reverse": 0,
-   "score": 777.14
+   "score": 785.96
   },
   "i59/api": {
    "hard": 0,
@@ -409,7 +409,7 @@
    "labels": 0,
    "straight": null,
    "reverse": 1,
-   "score": 1072.46
+   "score": 1048.93
   },
   "r19/boxed": {
    "hard": 0,
@@ -422,12 +422,12 @@
   },
   "r19/plain": {
    "hard": 0,
-   "cross": 10,
+   "cross": 8,
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 3,
-   "score": 3766.59
+   "reverse": 4,
+   "score": 3502.06
   },
   "s16/site": {
    "hard": 0,
@@ -1156,7 +1156,7 @@
    "labels": 0,
    "straight": null,
    "reverse": 1,
-   "score": 1072.46
+   "score": 1048.93
   },
   "examples/order-information-flow/order-flows": {
    "hard": 0,

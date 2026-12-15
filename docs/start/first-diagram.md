@@ -27,7 +27,7 @@ A model has cards (`nodes`), lines (`edges`), and `views`, each showing a subset
 
 The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture. [The model](../maps/model.md) lists every field.
 
-This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map and `validate()` reports nothing. Each type's page has a complete example model.
+This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map, and `validate()` warns about it (`diagram-needs-schema-version`). Each type's page has a complete example model.
 
 ## Draw it
 

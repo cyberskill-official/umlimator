@@ -33,7 +33,7 @@ test('the ids name the line and the end that is missing, and a slip gets a "did 
 });
 
 test('strict says the strict codes as errors and leaves every other warning a warning', () => {
-  const m = { nodes: [{ id: 'a', labl: 'A', kind: 'databse' }, { id: 'b' }], edges: [{ from: 'a', to: 'a' }], views: [{ id: 'v', nodeIds: ['a'] }] };
+  const m = { nodes: [{ id: 'a', labl: 'A', kind: 'databse' }, { id: 'b' }], edges: [{ from: 'box', to: 'box' }], views: [{ id: 'v', nodeIds: ['a'], containers: [{ id: 'box', nodeIds: ['a'] }] }] };
   const lax = validate(m), strict = validate(m, { strict: true });
   assert.deepEqual(lax.map(p => [p.code, p.level]), [['unknown-kind', 'warning'], ['edge-self-loop', 'warning'], ['unknown-property', 'warning']]);
   assert.deepEqual(strict.map(p => [p.code, p.level]), [['unknown-kind', 'error'], ['edge-self-loop', 'warning'], ['unknown-property', 'error'], ['node-not-shown', 'error']]);

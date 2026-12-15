@@ -81,7 +81,7 @@ test('audit 4: two lines to two cards with one label that break a rule are two b
   const m = { nodes: [{ id: 'web', label: 'Web' }, { id: 'orders-db', label: 'Postgres', kind: 'db' }, { id: 'users-db', label: 'Postgres', kind: 'db' }],
     edges: [{ id: 'e1', from: 'web', to: 'orders-db' }, { id: 'e2', from: 'web', to: 'users-db' }, { id: 'e3', from: 'web', to: 'users-db' }],
     views: [{ id: 'v', nodeIds: ['web', 'orders-db', 'users-db'] }], rules: [{ id: 'no-db', from: { id: 'web' }, to: { kind: 'db' } }] };
-  assert.deepEqual(rules(m).map(r => r.targets[0].ids), [['e1'], ['e2', 'e3']], 'parallel lines still read as one');
+  assert.deepEqual(rules(m).map(r => r.targets[0].ids), [['e1'], ['e2'], ['e3']], 'parallel lines are drawn, and break the rule, each as a line of its own');
 });
 
 test('audit 12: rules() leaves out a self-loop the view does not draw', () => {

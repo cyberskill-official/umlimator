@@ -1,9 +1,9 @@
 {
- "commit": "47ed2653",
+ "commit": "e6bef49",
  "corpus": "edits",
  "total": {
   "views": 236,
-  "score": 316612.92
+  "score": 307291.91
  },
  "views": {
   "edits/a8/dsl-context/1-add-card": {
@@ -11,60 +11,60 @@
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
+   "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 632.96
+   "score": 626.23
   },
   "edits/a8/dsl-context/2-remove-line": {
    "hard": 0,
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
+   "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 242.78
+   "score": 405.76
   },
   "edits/a8/dsl-context/3-rename": {
    "hard": 0,
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
+   "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 606.23
+   "score": 565.76
   },
   "edits/a8/dsl-context/4-add-line": {
    "hard": 0,
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
+   "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 743.66
+   "score": 755.35
   },
   "edits/a8/dsl-context/5-move-into-box": {
    "hard": 0,
    "cross": 0,
    "through": null,
    "labels": 0,
-   "straight": 0,
-   "reverse": 0,
-   "moved": 0,
-   "score": 608.59
-  },
-  "edits/a8/dsl-containers/1-add-card": {
-   "hard": 0,
-   "cross": 1,
-   "through": null,
-   "labels": 0,
    "straight": null,
    "reverse": 1,
    "moved": 0,
-   "score": 1502.25
+   "score": 579.86
+  },
+  "edits/a8/dsl-containers/1-add-card": {
+   "hard": 0,
+   "cross": 0,
+   "through": null,
+   "labels": 0,
+   "straight": null,
+   "reverse": 0,
+   "moved": 1,
+   "score": 1301.39
   },
   "edits/a8/dsl-containers/2-remove-line": {
    "hard": 0,
@@ -470,11 +470,11 @@
    "hard": 0,
    "cross": 3,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": null,
-   "reverse": 0,
+   "reverse": 1,
    "moved": 0,
-   "score": 1260.1
+   "score": 1314.72
   },
   "edits/b10/norepair/3-rename": {
    "hard": 0,
@@ -538,23 +538,23 @@
   },
   "edits/b26/overview/4-add-line": {
    "hard": 0,
-   "cross": 112,
+   "cross": 73,
    "through": null,
    "labels": 3,
    "straight": null,
-   "reverse": 10,
-   "moved": 0,
-   "score": 17237.13
+   "reverse": 12,
+   "moved": 0.375,
+   "score": 13473.37
   },
   "edits/b26/overview/5-move-into-box": {
    "hard": 0,
-   "cross": 124,
+   "cross": 89,
    "through": null,
    "labels": 1,
    "straight": null,
-   "reverse": 11,
-   "moved": 0,
-   "score": 18536.43
+   "reverse": 9,
+   "moved": 0.92,
+   "score": 14678.62
   },
   "edits/b26/n01/1-add-card": {
    "hard": 0,
@@ -658,13 +658,13 @@
   },
   "edits/b69/back/1-add-card": {
    "hard": 0,
-   "cross": 8,
+   "cross": 5,
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 2,
-   "moved": 0,
-   "score": 2735.07
+   "reverse": 4,
+   "moved": 0.722,
+   "score": 2595
   },
   "edits/b69/back/2-remove-line": {
    "hard": 0,
@@ -810,21 +810,21 @@
    "hard": 0,
    "cross": 1,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 924.6
+   "score": 978.79
   },
   "edits/f12/order/2-remove-line": {
    "hard": 0,
    "cross": 0,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 682.87
+   "score": 693.58
   },
   "edits/f12/order/3-rename": {
    "hard": 0,
@@ -834,7 +834,7 @@
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 883.98
+   "score": 843.14
   },
   "edits/f12/order/4-add-line": {
    "hard": 0,
@@ -844,17 +844,17 @@
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 980.62
+   "score": 932.66
   },
   "edits/f12/order/5-add-line": {
    "hard": 0,
    "cross": 0,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 773.58
+   "score": 794.11
   },
   "edits/f12/signup/1-add-card": {
    "hard": 0,
@@ -924,7 +924,7 @@
    "straight": 0,
    "reverse": 0,
    "moved": 0,
-   "score": 459.14
+   "score": 457.81
   },
   "edits/f12/ticket/3-rename": {
    "hard": 0,
@@ -1534,7 +1534,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 487.35
+   "score": 591.92
   },
   "edits/i59/ride-end/4-add-line": {
    "hard": 0,
@@ -1552,9 +1552,9 @@
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 0,
+   "reverse": 1,
    "moved": 0,
-   "score": 830.8
+   "score": 1026.05
   },
   "edits/i59/overview/2-remove-line": {
    "hard": 0,
@@ -1564,7 +1564,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 696.34
+   "score": 704.63
   },
   "edits/i59/overview/3-rename": {
    "hard": 0,
@@ -1574,7 +1574,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 777.14
+   "score": 785.96
   },
   "edits/i59/overview/4-add-line": {
    "hard": 0,
@@ -1582,9 +1582,9 @@
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 0,
+   "reverse": 1,
    "moved": 0,
-   "score": 896.38
+   "score": 1029.2
   },
   "edits/i59/overview/5-add-line": {
    "hard": 0,
@@ -1594,7 +1594,7 @@
    "straight": null,
    "reverse": 2,
    "moved": 0,
-   "score": 912.22
+   "score": 984.71
   },
   "edits/i59/api/1-add-card": {
    "hard": 0,
@@ -1634,7 +1634,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 239.3
+   "score": 281.13
   },
   "edits/i59/api/5-add-line": {
    "hard": 0,
@@ -1674,7 +1674,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 278.66
+   "score": 321.4
   },
   "edits/i59/checkout/4-move-into-box": {
    "hard": 3,
@@ -1774,7 +1774,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 303.74
+   "score": 372.73
   },
   "edits/i59/help/1-add-card": {
    "hard": 0,
@@ -1864,7 +1864,7 @@
    "straight": null,
    "reverse": 1,
    "moved": 0,
-   "score": 1120.55
+   "score": 1097.03
   },
   "edits/r15/plain/2-rename": {
    "hard": 0,
@@ -1874,7 +1874,7 @@
    "straight": null,
    "reverse": 1,
    "moved": 0,
-   "score": 1072.49
+   "score": 1048.97
   },
   "edits/r15/plain/3-add-line": {
    "hard": 0,
@@ -1884,7 +1884,7 @@
    "straight": null,
    "reverse": 1,
    "moved": 0,
-   "score": 1172.5
+   "score": 1148.98
   },
   "edits/r15/plain/4-add-line": {
    "hard": 0,
@@ -1894,7 +1894,7 @@
    "straight": null,
    "reverse": 2,
    "moved": 0,
-   "score": 1180.35
+   "score": 1164.03
   },
   "edits/r19/boxed/1-add-card": {
    "hard": 0,
@@ -1938,43 +1938,43 @@
   },
   "edits/r19/plain/1-add-card": {
    "hard": 0,
-   "cross": 10,
+   "cross": 9,
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 3,
+   "reverse": 2,
    "moved": 0,
-   "score": 3799.64
+   "score": 3436.05
   },
   "edits/r19/plain/2-rename": {
    "hard": 0,
-   "cross": 10,
+   "cross": 8,
    "through": null,
    "labels": 0,
    "straight": null,
    "reverse": 3,
    "moved": 0,
-   "score": 3766.59
+   "score": 3420.72
   },
   "edits/r19/plain/3-add-line": {
    "hard": 0,
-   "cross": 16,
+   "cross": 10,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": null,
-   "reverse": 5,
-   "moved": 0,
-   "score": 4595.43
+   "reverse": 4,
+   "moved": 0.235,
+   "score": 3842.8
   },
   "edits/r19/plain/4-add-line": {
    "hard": 0,
-   "cross": 18,
+   "cross": 11,
    "through": null,
    "labels": 0,
    "straight": null,
-   "reverse": 3,
+   "reverse": 6,
    "moved": 0,
-   "score": 4740.68
+   "score": 3932.64
   },
   "edits/s16/site/1-add-card": {
    "hard": 0,
@@ -2150,11 +2150,11 @@
    "hard": 0,
    "cross": 0,
    "through": null,
-   "labels": 0,
+   "labels": 1,
    "straight": null,
-   "reverse": 2,
+   "reverse": 1,
    "moved": 0,
-   "score": 953.79
+   "score": 882.88
   },
   "edits/u21/teams/1-add-card": {
    "hard": 0,
@@ -2310,11 +2310,11 @@
    "hard": 0,
    "cross": 0,
    "through": null,
-   "labels": 1,
+   "labels": 2,
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 372.92
+   "score": 519.32
   },
   "edits/u21/warehouse/4-add-line": {
    "hard": 0,
@@ -2354,7 +2354,7 @@
    "straight": null,
    "reverse": 0,
    "moved": 0,
-   "score": 111.55
+   "score": 210.1
   },
   "edits/u21/catalog/4-add-line": {
    "hard": 0,

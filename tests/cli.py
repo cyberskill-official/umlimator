@@ -251,9 +251,19 @@ with tempfile.TemporaryDirectory() as tmp:
         page2 = (t / "diff-stable.html").read_text(encoding="utf-8") if (t / "diff-stable.html").is_file() else ""
         base = re.search(r'<script id="umlimator-base" type="application/json">(.*?)</script>', page2, re.S)
         base0 = re.search(r'<script id="umlimator-base" type="application/json">(.*?)</script>', page, re.S)
-        ok("diff · stable by default: the page holds the model before for the layout to keep its cards' places, and --stable says the same",
-           r2.get("summary") == SAID and base is not None and json.loads(base.group(1)) == fixture
-           and base0 is not None and json.loads(base0.group(1)) == fixture, r2)
+        # the model before as `render` draws it: each view with the cells its layout search baked (the benchmark's m30 edits kept
+        # 83 and 77 percent of the cards' order, where a fresh render kept 83 and 93, with the base laid out without the search
+        # and the page's own search baked over it), and the page after with no search of its own, so it keeps the cards' places
+        cli("render", str(t / "before.json"), "--out", str(t / "before.html"), "--no-check")
+        data = lambda pg: json.loads(m.group(1)) if (m := re.search(r'<script id="visual-data" type="application/json">(.*?)</script>', pg, re.S)) else {}
+        laid = {v["id"]: v.get("layout") for v in data((t / "before.html").read_text(encoding="utf-8")).get("views", [])}
+        drawn_as = {**fixture, "views": [{**v, "layout": laid.get(v["id"])} if not v.get("layout") and laid.get(v["id"]) else v for v in fixture["views"]]}
+        ok("diff · stable by default: the page holds the model before, laid out as `render` bakes it, for the layout to keep its cards' places, and --stable says the same",
+           r2.get("summary") == SAID and base is not None and json.loads(base.group(1)) == drawn_as
+           and base0 is not None and json.loads(base0.group(1)) == drawn_as and drawn_as != fixture, r2)
+        ok("diff · stable: the page's own views carry no layout the search baked, so the cards the edit left alone keep the base's cells",
+           {v["id"] for v in data(page2).get("views", []) if v.get("layout")} == {v["id"] for v in edited(fixture)["views"] if v.get("layout")},
+           [v.get("id") for v in data(page2).get("views", []) if v.get("layout")])
         r4 = cli("diff", str(t / "before.json"), str(t / "after.json"), "--out", str(t / "diff-fresh.html"), "--no-stable") or {}
         page4 = (t / "diff-fresh.html").read_text(encoding="utf-8") if (t / "diff-fresh.html").is_file() else ""
         ok("diff --no-stable · the same summary, and the page holds no model before: each view is drawn fresh",

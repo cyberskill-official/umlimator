@@ -1397,7 +1397,7 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
     if a.no_check:
         args.append("--no-check")
     model_data = json.loads(Path(model).read_text(encoding="utf-8"))
-    if all(isinstance(v, dict) and v.get("layout") for v in model_data.get("views") or [{}]):
+    if getattr(a, "no_optimize", False) or all(isinstance(v, dict) and v.get("layout") for v in model_data.get("views") or [{}]):
         args.append("--no-optimize")  # every view laid out already: the layout search would bake nothing (and stalls on a large page)
     with tempfile.TemporaryDirectory() as tmp, replacing(a.out) as page:
         docs = getattr(a, "docs", None)  # passed only when given: a test's stand-in for visual_cmd takes (tmp, *args)
@@ -1453,18 +1453,52 @@ def render_model(m, near, out, base=None, base_near=None, view_sources=None, bas
     the before model's own file (default `near`), whose folder its intake logos are read from, as the page's own are (unless
     base_folder is False because the before folder is missing or blocked). bound: run()'s timeout and started, for the
     engine's run (the MCP server stops a render that runs too long, or is cancelled)."""
+    stable = isinstance(base, dict)
+    if stable:
+        base = baked(base, base_near or near, bound)
     tmp = temp_json(m, near, ".change.json")
     try:
         model = page_model(tmp, out, source=near, view_sources=view_sources)
-        try:
-            rep = render(argparse.Namespace(out=str(out), no_check=True, bound=bound), model, show=quiet)
+        try:  # drawn against base: the page's own layout search would bake cells of its own over the ones base gives
+            rep = render(argparse.Namespace(out=str(out), no_check=True, no_optimize=stable, bound=bound), model, show=quiet)
         finally:
             untemp(model)
     finally:
         untemp(tmp)
-    if isinstance(base, dict):
+    if stable:
         with_base(Path(rep["out"]), base, Path(base_near or near).resolve().parent if base_folder else None)
     return rep
+
+
+def baked(base, near, bound=None):
+    """base with each view's cells as `render` bakes them (the layout search, visual.py's page_layouts), so a page drawn
+    against base keeps each card the edit left alone where `render` drew it before the edit. Drawn against base as laid
+    out without the search, and with the page's own search baked over it, the benchmark's m30 edits kept 83 and 77 percent
+    of the cards' order, where a fresh render kept 83 and 93. A view with a layout of its own keeps it."""
+    views = base.get("views") if isinstance(base.get("views"), list) else []
+    if all(not isinstance(v, dict) or v.get("layout") for v in views):
+        return base
+    tmp = temp_json(base, near, ".base.json")
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "base.html"
+            model = page_model(tmp, page, source=near)
+            try:
+                render(argparse.Namespace(out=str(page), no_check=True, bound=bound or {}), model, show=quiet)
+            finally:
+                untemp(model)
+            data = page_data(page)[0]
+    except SystemExit:  # a base the engine does not draw: drawn against as it is
+        return base
+    finally:
+        untemp(tmp)
+    vs = data.get("views") if data.get("views") is not None else (data.get("map") or {}).get("views")
+    laid = {v["id"]: v["layout"] for v in (vs if isinstance(vs, list) else []) if isinstance(v, dict) and isinstance(v.get("id"), str) and isinstance(v.get("layout"), dict)}
+    out = json.loads(json.dumps(base))
+    for v in out["views"]:
+        if isinstance(v, dict) and not v.get("layout") and isinstance(v.get("id"), str) and v["id"] in laid:
+            v["layout"] = laid[v["id"]]
+    return out
 
 
 def with_base(page, base, folder):

@@ -70,6 +70,8 @@ export declare const pullSources: (...args: any[]) => any;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const rowsFor: (...args: any[]) => any;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
+export declare const selfLoops: (...args: any[]) => any;
+/** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const settlePins: (...args: any[]) => any;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const snapGeoToGrid: (...args: any[]) => any;

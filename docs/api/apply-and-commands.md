@@ -164,7 +164,8 @@ function validate(model: MapModel, options?: { strict?: boolean; budget?: Comple
 
 The model's own problems, before anything is drawn. Errors draw as holes or not at all: ids that are missing, repeated
 or name nothing, a box inside itself, a schema version newer than this release reads. Warnings draw other than they
-say: an unknown kind, weight or side, a view a card opens that is not loaded yet, a line from a card to itself. With
+say: an unknown kind, weight or side, a view a card opens that is not loaded yet. A line from a card to itself is drawn
+as a small loop round the card's top right corner, with its label. With
 `@cyberskill/umlimator/all`, each diagram type's own rules are checked too. An empty list means the model is sound.
 
 ```js
@@ -229,7 +230,7 @@ one sentence what to change. A diagram type's own rule has its `rule` id as `cod
 | `cycle` | error | Break the loop: one of the boxes or elements on it needs another parent, or none. |
 | `box-overlap` | warning | Keep the card in one box, or nest one box in the other with parent. |
 | `empty-box` | warning | List a card of the view in the box's nodeIds, or remove the box. |
-| `edge-self-loop` | warning | Point the line at another card, or remove it. |
+| `edge-self-loop` | warning | Point the line at another card or box, or remove it. |
 | `edge-into-own-box` | warning | Join the line to a card or box outside the box, or remove it. |
 | `line-not-drawn` | warning | Take the line out of the view's edges, or give it a line type this diagram draws. |
 | `node-not-shown` | error (with strict only) | List "&lt;id>" in a view's nodeIds, or remove the card. |

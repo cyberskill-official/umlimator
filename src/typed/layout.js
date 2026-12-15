@@ -1,6 +1,6 @@
 import { TYPED } from '../core/registry.js';
 import { held, warn } from '../core/warn.js';
-import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, SPAN, TURNS, labelW, layoutGraph, padRun } from '../layout/layered.js';
+import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
 import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
 
 /* A typed view's layout (work package 1.4): layoutGraph's plain layout with what a typed view needs, none of it on a map.
@@ -310,25 +310,10 @@ TYPED.frame = (b, turned) => { const d = b.pad > 12 ? b.pad - 12 : 0, k = b.roun
   if (!d && k === 1) return b;
   const w = (b.w + 2 * d) * k, h = (b.h + 2 * d) * k; return Object.assign(b, { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }); };
 
-// A typed view's lines from a node to itself (risks.md F1) are loops round its top right corner, nested, the first innermost:
-// each one's top run D px above the node, its label on that run clear of the node's stub room and of the loop inside; its
-// right run R px right of the node, far enough for the top run to hold the label. out: how far each loop's port on the
-// node's top lies left of its right side (0 before ports are known, for the room: above the node's row, right of its column)
-const loopDims = (dg, STUB, SEP) => (list, out) => { let D = 0, R = 0, half = 0;
-  return list.map((e, k) => { const lw = e.label || e.step != null ? labelW(e) : 0, [bw, bh] = dg.turned ? [lw && 18, lw] : [lw, lw && 18];
-    D = k ? D + half + bh / 2 + 10 : STUB + 6 + bh / 2; half = bh / 2;
-    R = Math.max(k ? R + 2 * SEP : STUB + 4, bw + 12 - out[k]); return { D, R, top: D + half }; }); };
-// layoutPass's loops (LP): fills loops (by node id, the lines from it to itself) and makes room for them; then mark(edges),
-// each such line routed here, not by the router; ports(pushSide, sides): the top port of the node's right side and the right port
-// of its top, the inner loop the nearer the corner, then the ends of lines that name a port (placePorts, above); route(): each
-// loop out of the right side, up, left and down into the top, and its corners, which the other routes keep SEP px off, so none
-// touches it or turns where it does
-TYPED.loops = (loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) => {
-  const dims = loopDims(dg, STUB, SEP); let edges = [];
-  (dg.edges || []).forEach(e => { if (e.from === e.to && byId[e.from]) (loops[e.from] ||= []).push(e); });
-  Object.entries(loops).forEach(([id, list]) => { const n = byId[id], d = dims(list, list.map(() => 0)).at(-1);
-    extraY[n.row - .5] = Math.max(extraY[n.row - .5] || 0, d.top + STUB + 7 - RG);
-    extraX[n.col] = Math.max(extraX[n.col] || 0, d.R + STUB + 6 - Math.max(CG, gapAfter[n.col] || 0)); });
+// A typed view's lines from a node to itself (risks.md F1): selfLoops' (layered.js), a map's too, and the room a port with
+// several lines on one face needs, and the ends of lines that name a port (placePorts, above)
+TYPED.loops = (loops, dg, o) => {
+  const { byId, extraX, extraY, RG, CG, SEP, STUB, gapAfter } = o, LP = selfLoops(loops, dg, o);
   // a port with k lines on one face (5.1) needs k tracks between its stubs and the next column's (row's): room beside it. A
   // box's port: beside the column (row) of its cards its border faces, and its pad more
   const boxes = dg.containers || [], inBox = (id, seen = new Set()) => seen.has(id) ? [] : (seen.add(id), boxes.filter(f => f.id === id)
@@ -339,21 +324,7 @@ TYPED.loops = (loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter })
     const need = m * SEP + 2 * STUB + 8 + (byId[id] ? 0 : Math.max(12, ...boxes.filter(f => f.id === id).map(f => f.pad || 0))), at = x => ns.map(n => n[x]);
     if (side === 'R' || side === 'L') { const c = side === 'R' ? Math.floor(Math.max(...at('col'))) : Math.ceil(Math.min(...at('col'))) - 1; extraX[c] = Math.max(extraX[c] || 0, need - Math.max(CG, gapAfter[c] || 0)); }
     else { const r = side === 'B' ? Math.max(...at('row')) + .5 : Math.min(...at('row')) - .5; extraY[r] = Math.max(extraY[r] || 0, need - RG); } });
-  const loopsOf = n => edges.filter(e => e[OWN_ROUTE] === 'loop' && e.s === n);
-  return {
-    // how far a node's loops reach: above its top (to the outer label's far side) and right of its right side (audit 26: a box laid
-    // out down holds them, so a loop and its label keep inside the box that holds the node)
-    reach(id) { const list = loops[id]; if (!list) return null; const d = dims(list, list.map(() => 0)).at(-1); return { top: d.top, right: d.R }; },
-    mark(all) { edges = all; edges.forEach(e => { if (e.s === e.t) Object.assign(e, { [OWN_ROUTE]: 'loop', fixed: true, fs: 'R', ts: 'T', stubs: [], how: 'self' }); }); }, // its loop is drawn once its ports are known
-    ports(pushSide, sides) { edges.filter(e => e[OWN_ROUTE] === 'loop').forEach(e => { const n = e.s, k = loopsOf(n).indexOf(e);
-      pushSide(n, 'R', e, { x: n.x + n.w, y: -1e6 + k, w: 0, h: 0 }); pushSide(n, 'T', e, { x: 1e6 - k, y: n.y, w: 0, h: 0 }); });
-      if (sides) placePorts(sides, dg.turned, !!dg[PORTS_PLAIN]); },
-    route() { const corners = []; [...new Set(edges.filter(e => e[OWN_ROUTE] === 'loop').map(e => e.s))].forEach(n => { const list = loopsOf(n);
-      dims(list, list.map(e => n.x + n.w - e.p2[0])).forEach(({ D, R }, k) => { const e = list[k], x = n.x + n.w + R, y = n.y - D;
-        e.pts = e.fixed = [e.p1, [x, e.p1[1]], [x, y], [e.p2[0], y], e.p2];
-        e.pts.slice(1, 4).forEach(([px, py]) => corners.push({ x: px - SEP, y: py - SEP, w: 2 * SEP, h: 2 * SEP })); }); });
-      return corners; },
-  };
+  return { ...LP, ports(pushSide, sides) { LP.ports(pushSide); if (sides) placePorts(sides, dg.turned, !!dg[PORTS_PLAIN]); } };
 };
 
 // a typed view's rows (stage 1 note §4): each as tall as its tallest node, a node on a half row counting toward both rows, and

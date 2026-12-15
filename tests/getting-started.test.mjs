@@ -31,7 +31,7 @@ test('first-diagram.md says what "diagram" needs: without schemaVersion 2 it is 
   assert.match(read('docs/start/first-diagram.md').replace(/\s+/g, ' '), /needs `"schemaVersion": 2`[^.]*`"diagram": "<type>"`[^.]*\. Without a `schemaVersion` of 2 \(or 3\), `diagram` is ignored/);
   const typed = v => { const m = model(); m.views[0].diagram = 'uml.class'; if (v) m.schemaVersion = v; return m; };
   const types = m => layout(m, 'overview').nodes.map(n => n.type ?? null);
-  assert.deepEqual(validate(typed()), [], 'nothing reported: the reason the page says so');
+  assert.deepEqual(validate(typed()).map(p => p.code), ['diagram-needs-schema-version'], 'validate() says so, as the page says');
   assert.deepEqual(types(typed()), [null, null, null], 'no schemaVersion: drawn as a map');
   assert.deepEqual(types(typed(2)), ['uml.Class', 'uml.Class', 'uml.Class'], 'schemaVersion 2: drawn as a class diagram');
 });

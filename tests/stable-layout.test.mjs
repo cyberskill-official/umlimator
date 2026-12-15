@@ -128,10 +128,10 @@ test('stable: a fresh layout that moves unchanged cards pays for them in the gua
 const hardIn = (model, view, base) => check(model, view, { stableFrom: base }).filter(i => / share a line$| which it does not hold$| overlap$/.test(i.message));
 
 test('stable: the ends of an added line may take their slots in the fresh layout, the other cards their old cells', async () => {
-  // i59's overview with a line added: the fresh layout moves eleven cards the edit left alone; the stable one keeps them and
-  // both ends of the new line take their fresh slots (f12's pipeline showed this until its arranged layout, D13's fixes, no
-  // longer moved its cards for that edit)
-  const { before, after, view, touched } = await pairOf('i59/overview/5-add-line'), b = cells(layout(before, view));
+  // i59's context view with a line added: the fresh layout moves four cards the edit left alone; the stable one keeps them
+  // and both ends of the new line take their fresh slots (f12's pipeline showed this until its arranged layout, D13's fixes,
+  // no longer moved its cards for that edit; i59's overview until uncross, whose base cells let the ends keep theirs too)
+  const { before, after, view, touched } = await pairOf('i59/context/5-add-line'), b = cells(layout(before, view));
   assert.ok(moved(b, cells(layout(after, view)), touched).length >= 2, 'laid out afresh, cards move');
   const s = cells(layout(after, view, { stableFrom: before }));
   assert.deepEqual(moved(b, s, touched), [], 'against the base, none does');
@@ -283,4 +283,35 @@ test('keepHub() preserves views[].lanes edits across stableFrom, prev, base, dif
     boxed: true,
     lanes: [['Guard', ['auth', 'val']], ['Persist', ['db', 'mail', 'log']]],
   });
+});
+
+// three edits more, on a view with boxes (as the benchmark's m30 has): a card renamed, a line added between two cards, a card
+// moved into another box. Laid out against the model before, the cards keep their order (left of, above each other) at least
+// as well as laid out afresh, and nine pairs in ten or more
+const ORDER_IDS = ['web', 'app', 'api', 'auth', 'orders', 'pay', 'stock', 'ship', 'mail', 'audit', 'report', 'ledger'];
+const ORDER_LINES = [['web', 'api'], ['app', 'api'], ['api', 'auth'], ['api', 'orders'], ['orders', 'pay'], ['orders', 'stock'], ['pay', 'ledger'], ['stock', 'ship'], ['pay', 'ship'], ['ship', 'mail'], ['ship', 'audit'], ['audit', 'report'], ['ledger', 'report']];
+const BOXES = [{ id: 'front', label: 'Front', nodeIds: ['web', 'app'] }, { id: 'core', label: 'Core', nodeIds: ['api', 'auth', 'orders', 'pay', 'stock'] }, { id: 'back', label: 'Back office', nodeIds: ['ship', 'mail', 'audit', 'report', 'ledger'] }];
+const boxed = { nodes: ORDER_IDS.map(i => ({ id: i, label: i[0].toUpperCase() + i.slice(1) })), edges: ORDER_LINES.map(([from, to]) => ({ id: `${from}-${to}`, from, to, label: 'calls' })),
+  views: [{ id: 'v', nodeIds: [...ORDER_IDS], containers: BOXES }] };
+// the share of pairs of cards drawn before and after whose left/right and above/below order is the same (the benchmark's order)
+const orderKept = (a, b) => { const B = new Map(b.nodes.map(n => [n.id, n])), C = a.nodes.filter(n => B.has(n.id)), c = n => [n.x + n.w / 2, n.y + n.h / 2], sg = d => Math.sign(Math.round(d));
+  let same = 0, pairs = 0;
+  for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a1 = c(C[i]), a2 = c(C[j]), b1 = c(B.get(C[i].id)), b2 = c(B.get(C[j].id)); pairs++;
+    if (sg(a1[0] - a2[0]) === sg(b1[0] - b2[0]) && sg(a1[1] - a2[1]) === sg(b1[1] - b2[1])) same++; }
+  return same / pairs; };
+const orderOf = cmds => { const after = apply(boxed, cmds), g0 = layout(boxed, 'v');
+  return { fresh: orderKept(g0, layout(after, 'v')), stable: orderKept(g0, layout(after, 'v', { stableFrom: boxed })) }; };
+test('stable: a card renamed keeps every card where it was', () => {
+  const { stable } = orderOf([{ op: 'set', id: 'orders', path: 'label', value: 'Orders (renamed)' }]);
+  assert.equal(stable, 1);
+});
+test('stable: a line added between two cards keeps the order of the cards, where laid out afresh it moves them', () => {
+  const { fresh, stable } = orderOf([{ op: 'add', element: { id: 'auth-audit', from: 'auth', to: 'audit', label: 'logs' } }]);
+  assert.ok(fresh < 0.9, `laid out afresh the order moves (the case is worth testing): ${fresh}`);
+  assert.ok(stable >= 0.9 && stable >= fresh, `against the base: ${stable}, afresh: ${fresh}`);
+});
+test('stable: a card moved into another box keeps the order of the others, where laid out afresh it moves them', () => {
+  const { fresh, stable } = orderOf([{ op: 'set', view: 'v', path: 'containers', value: BOXES.map(c => c.id === 'core' ? { ...c, nodeIds: c.nodeIds.filter(i => i !== 'stock') } : c.id === 'back' ? { ...c, nodeIds: ['stock', ...c.nodeIds] } : c) }]);
+  assert.ok(fresh < 0.9, `laid out afresh the order moves (the case is worth testing): ${fresh}`);
+  assert.ok(stable >= 0.9 && stable >= fresh, `against the base: ${stable}, afresh: ${fresh}`);
 });

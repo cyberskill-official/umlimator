@@ -44,7 +44,7 @@ const CODES = [
   { code: 'cycle', level: 'error', re: /ends up inside itself$/, fix: 'Break the loop: one of the boxes or elements on it needs another parent, or none.' },
   { code: 'box-overlap', level: 'warning', re: /neither box holds the other: they overlap$/, fix: 'Keep the card in one box, or nest one box in the other with parent.' },
   { code: 'empty-box', level: 'warning', re: /holds no cards: it is not drawn/, fix: 'List a card of the view in the box\'s nodeIds, or remove the box.' },
-  { code: 'edge-self-loop', level: 'warning', re: /to itself: not drawn$/, fix: 'Point the line at another card, or remove it.' },
+  { code: 'edge-self-loop', level: 'warning', re: /to itself: not drawn$/, fix: 'Point the line at another card or box, or remove it.' },
   { code: 'edge-into-own-box', level: 'warning', re: /^joins the box .* which it holds: not drawn/, fix: 'Join the line to a card or box outside the box, or remove it.' },
   { code: 'line-not-drawn', level: 'warning', re: /^view .* lists .* does not draw: not drawn$/, fix: 'Take the line out of the view\'s edges, or give it a line type this diagram draws.' },
   { code: 'node-not-shown', level: 'error (with strict only)', strict: true, re: /^card ".*" is in no view: it is never drawn$/, fix: p => `List "${p.ids[0]}" in a view's nodeIds, or remove the card.` },
