@@ -339,3 +339,45 @@ test('the README, the site and the plugin text make no claim the code does not b
   for (const f of ['README.md', 'SOC2_TYPE_II.md', 'ISO_27001_2022.md', 'ISO_42001.md'])
     assert.match(read(`docs/compliance/${f}`), /A control mapping, not a certification\./, `docs/compliance/${f} says it is no certification`);
 });
+
+// audit 2026-12-15: every page named the home page as its canonical URL and og:url, there was no sitemap.xml and no
+// llms.txt, and Cloudflare's email obfuscation turned "umlimator@<version>" in the install snippets into "[email protected]"
+test('the built site\'s pages each name their own canonical URL and og:url, keep their text from email obfuscation, and are all in sitemap.xml (audit 2026-12-15)', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
+  const SITE = 'https://umlimator.cyberskill.world/', dist = new URL('docs/.vitepress/dist/', root);
+  const sitemap = read('docs/.vitepress/dist/sitemap.xml'), listed = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]));
+  const bad = [];
+  for (const p of pages()) {
+    const name = p.pathname.split('/dist/')[1], page = readFileSync(p, 'utf8');
+    if (!/<body><!--email_off-->[\s\S]*<!--\/email_off--><\/body>/.test(page)) bad.push(`${name}: not inside email_off`);
+    if (name === '404.html') { if (/rel="canonical"/.test(page)) bad.push('404.html names a canonical URL'); continue; }
+    const url = SITE + name.replace(/(^|\/)index\.html$/, '$1'), canon = [...page.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(m => m[1]);
+    const og = [...page.matchAll(/<meta property="og:url" content="([^"]+)"/g)].map(m => m[1]);
+    if (canon.join() !== url) bad.push(`${name}: canonical ${canon.join(' ') || 'none'}, not ${url}`);
+    if (og.join() !== url) bad.push(`${name}: og:url ${og.join(' ') || 'none'}, not ${url}`);
+    if ((page.match(/property="og:title"/g) || []).length !== 1) bad.push(`${name}: not one og:title`);
+    if (!listed.has(url)) bad.push(`${name}: not in sitemap.xml`);
+  }
+  assert.ok(pages().length > 200, `${pages().length} pages`);
+  assert.deepEqual(bad, []);
+  for (const u of listed) if (!u.includes('/examples/')) {
+    const file = u.slice(SITE.length) || 'index.html';
+    assert.ok(existsSync(new URL(file.endsWith('/') ? `${file}index.html` : file, dist)), `sitemap.xml lists ${u}, which the site does not have`);
+  }
+  assert.ok(listed.has(`${SITE}examples/playground.html`), 'the playground is in the sitemap');
+});
+
+test('robots.txt lets every crawler read the site and names the sitemap; llms.txt describes the package and links pages that exist (audit 2026-12-15)', () => {
+  const robots = read('docs/public/robots.txt');
+  assert.match(robots, /^User-agent: \*\nAllow: \/$/m);
+  assert.doesNotMatch(robots, /Disallow: \/\s*$/m, 'nothing is shut out');
+  assert.match(robots, /^Sitemap: https:\/\/umlimator\.cyberskill\.world\/sitemap\.xml$/m);
+  const llms = read('docs/public/llms.txt');
+  assert.match(llms, /^# umlimator\n\n> /, 'a title and a one-paragraph summary, as llms.txt has them');
+  assert.match(llms, /npm install @cyberskill\/umlimator/);
+  const links = [...llms.matchAll(/\]\(https:\/\/umlimator\.cyberskill\.world\/([^)]*)\)/g)].map(m => m[1]);
+  assert.ok(links.length >= 10, `${links.length} links`);
+  for (const l of links) {
+    const src = l === '' ? 'index.md' : l.endsWith('/') ? `${l}index.md` : l.replace(/\.html$/, '.md');
+    assert.ok(existsSync(new URL(`docs/${src}`, root)), `llms.txt links ${l}, which has no page`);
+  }
+});

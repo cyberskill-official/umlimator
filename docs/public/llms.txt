@@ -1,0 +1,37 @@
+# umlimator
+
+> umlimator (npm package @cyberskill/umlimator) is a zero-dependency JavaScript library that draws diagrams from one JSON model: layered architecture maps with drill-down views, and 187 registered diagram types (UML, SysML, C4, BPMN, ER, cloud, charts and more) in their own notation. The same model always gives the same layout. It ships an ES module (`render()`, `layout()`, `validate()`), a `<umlimator-map>` custom element, a Python CLI for pages, pictures, PDFs and video, a GitHub Action that diffs models in pull requests, and an MCP server.
+
+Install: `npm install @cyberskill/umlimator`
+
+A model has `nodes` (cards), `edges` (lines) and `views`. A typed diagram needs `"schemaVersion": 2` at the top of the model and `"diagram": "<type>"` on the view; without the version, `diagram` is ignored. Import `@cyberskill/umlimator` to draw maps and `@cyberskill/umlimator/all` to draw every diagram type. Run `validate(model)` before drawing: it returns a list of problems, empty when the model is sound.
+
+## Start
+
+- [Install](https://umlimator.cyberskill.world/start/install.html): npm, the custom element, the CLI, the GitHub Action, the MCP server, and the size of each entry
+- [A first diagram](https://umlimator.cyberskill.world/start/first-diagram.html): a three-card model and a page that draws it
+
+## Model and API
+
+- [The model](https://umlimator.cyberskill.world/maps/model.html): every field of a map model
+- [API overview](https://umlimator.cyberskill.world/api/): the entry points and what each exports
+- [render](https://umlimator.cyberskill.world/api/render.html): drawing a model in a page, and layout() in Node
+- [Apply and commands](https://umlimator.cyberskill.world/api/apply-and-commands.html): editing a model, validate(), diff()
+- [Model and schema](https://umlimator.cyberskill.world/api/model-and-schema.html): the JSON Schema and migrate()
+- [Typed diagrams](https://umlimator.cyberskill.world/api/typed-diagrams.html): what the diagram types share
+
+## Diagram types
+
+- [Diagram types](https://umlimator.cyberskill.world/types/): one page per type, each with a live example, how to write it, and a conformance note on what is drawn and left out
+
+## Tools
+
+- [Command line](https://umlimator.cyberskill.world/use/cli.html)
+- [MCP server](https://umlimator.cyberskill.world/use/mcp.html)
+- [GitHub Action and diff](https://umlimator.cyberskill.world/use/github-action.html)
+- [Import and export](https://umlimator.cyberskill.world/use/import-export.html)
+
+## Optional
+
+- [Changelog](https://umlimator.cyberskill.world/changelog.html)
+- [Source code](https://github.com/cyberskill-official/umlimator)
