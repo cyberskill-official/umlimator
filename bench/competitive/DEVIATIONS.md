@@ -61,3 +61,12 @@ comparable.
     as before). Runs made with it set to the interpreter's own path are labelled "direct interpreter"; the baseline
     records made through the shim are kept as they were, and the released version was measured again both ways so a
     before and after pair uses one way of starting Python. F, R and S do not depend on this.
+
+## A second umlimator row (2026-12-16)
+
+14. `adapters/umlimator-screen.mjs` is umlimator with two view options that are off by default: `density: "compact"`
+    (narrower cards, a 16 px name) and `aspect: "screen"` (a flat view's columns wrapped onto bands when that reads
+    better). It is a row of its own, as `d2-elk`, `archify-standard` and `mermaid-dagre` are; the `umlimator` row stays
+    the tool at its defaults, and what the site says about the default tool is read from that row only. No weight,
+    formula, pass criterion or dataset changes. The adapter reads the name's size as drawn (the median of the cards'
+    names, as before), so the row's fitted label size is 16 px times the fit, not 13.

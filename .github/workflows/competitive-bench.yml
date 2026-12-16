@@ -8,7 +8,7 @@ on:
     inputs:
       tools:
         description: "Comma list of adapters (bench/competitive/adapters)"
-        default: "umlimator,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml"
+        default: "umlimator,umlimator-screen,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml"
       data:
         description: "Comma list of datasets (bench/competitive/data)"
         default: "s8,s16,m30,l60,l120,xl300,home_umlimator,home_archify,e_cycles,e_labels,e_disconnected,e_hub,e_nested,r_dangling,r_single,m30_add,m30_del,m30_ren,m30_edge,m30_move,big400,big600,big1000"
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      TOOLS: ${{ inputs.tools || 'umlimator,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml' }}
+      TOOLS: ${{ inputs.tools || 'umlimator,umlimator-screen,archify,archify-standard,mermaid,mermaid-dagre,d2,d2-elk,graphviz,likec4,graphviz-native,plantuml' }}
       DATA: ${{ inputs.data || 's8,s16,m30,l60,l120,xl300,home_umlimator,home_archify,e_cycles,e_labels,e_disconnected,e_hub,e_nested,r_dangling,r_single,m30_add,m30_del,m30_ren,m30_edge,m30_move,big400,big600,big1000' }}
       RUNS: ${{ inputs.runs }}
     steps:
