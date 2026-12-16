@@ -1,11 +1,6 @@
 name: Release (npm, Tag, Pages & Plugins)
 
-# Manual-only release pipeline on main (filename kept as publish.yml for npm OIDC Trusted Publishing):
-# - Run #1 (mode=prepare): when `version` is passed or package.json is already tagged, bumps versions everywhere,
-#   updates RELEASE_NOTES.md, creates a signed commit PR, merges to main (via App token), and dispatches
-#   Run #2 on the new main SHA.
-# - Run #2 (mode=release): preflight -> full ci.yml -> npm-release approval + OIDC publish -> tag & GitHub Release
-#   -> parallel [floating v2026 tag, GitHub Pages, cyberskill-official/plugins dispatch] -> step summary.
+# CyberSkill Unified Release Standard (keep filename as .github/workflows/publish.yml for npm OIDC Trusted Publishing).
 on:
   workflow_dispatch:
     inputs:
@@ -34,269 +29,32 @@ concurrency:
 
 jobs:
   plan:
-    runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      mode: ${{ steps.plan.outputs.mode }}
-      version: ${{ steps.plan.outputs.version }}
-      tag: ${{ steps.plan.outputs.tag }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26.14.0"
-      - id: plan
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-          PROMOTE_LATEST: ${{ inputs.promote_latest }}
-        run: |
-          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
-            echo "ERROR: releases run from main only (got ${GITHUB_REF})." >&2
-            exit 1
-          fi
-
-          cur_ver="$(node -p 'require("./package.json").version')"
-          req_ver="${INPUT_VERSION#v}"
-          req_ver="$(printf '%s' "$req_ver" | tr -d '[:space:]')"
-
-          check_tag_absent() {
-            local tag_name="$1"
-            set +e
-            git ls-remote --exit-code --tags origin -- "refs/tags/${tag_name}" >/dev/null 2>&1
-            local rc=$?
-            set -e
-            if [ "$rc" -eq 0 ]; then
-              return 1
-            elif [ "$rc" -eq 2 ]; then
-              return 0
-            else
-              echo "ERROR: git ls-remote failed with exit code $rc." >&2
-              exit "$rc"
-            fi
-          }
-
-          if [ -n "$req_ver" ] && [ "$req_ver" != "$cur_ver" ]; then
-            node --input-type=module -e '
-              import { parseCalver } from "./tools/semver.mjs";
-              const v = process.argv[1];
-              if (!parseCalver(v)) {
-                console.error(`ERROR: "${v}" is not a valid YYYY.M.INT version.`);
-                process.exit(1);
-              }
-            ' "$req_ver"
-            if ! check_tag_absent "v${req_ver}"; then
-              echo "ERROR: tag v${req_ver} already exists on origin." >&2
-              exit 1
-            fi
-            echo "mode=prepare" >> "$GITHUB_OUTPUT"
-            echo "version=${req_ver}" >> "$GITHUB_OUTPUT"
-            echo "tag=v${req_ver}" >> "$GITHUB_OUTPUT"
-            echo "Plan: mode=prepare target=v${req_ver} (requested version differs from package.json ${cur_ver})."
-            exit 0
-          fi
-
-          if check_tag_absent "v${cur_ver}" || [ "$PROMOTE_LATEST" = "true" ]; then
-            echo "mode=release" >> "$GITHUB_OUTPUT"
-            echo "version=${cur_ver}" >> "$GITHUB_OUTPUT"
-            echo "tag=v${cur_ver}" >> "$GITHUB_OUTPUT"
-            echo "Plan: mode=release target=v${cur_ver}. Running preflight..."
-            node tools/bump-version.mjs --check
-            node tools/generate-schema.mjs --check
-            exit 0
-          fi
-
-          if [ -n "$req_ver" ]; then
-            echo "ERROR: tag v${cur_ver} already exists on origin. Leave version blank to auto-bump or specify a newer version." >&2
-            exit 1
-          fi
-
-          next_ver="$(node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            import { nextCalver } from "./tools/semver.mjs";
-            const cur = JSON.parse(readFileSync("package.json", "utf8")).version;
-            console.log(nextCalver(cur));
-          ')"
-          if ! check_tag_absent "v${next_ver}"; then
-            echo "ERROR: computed next CalVer tag v${next_ver} already exists on origin." >&2
-            exit 1
-          fi
-          echo "mode=prepare" >> "$GITHUB_OUTPUT"
-          echo "version=${next_ver}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${next_ver}" >> "$GITHUB_OUTPUT"
-          echo "Plan: mode=prepare target=v${next_ver} (v${cur_ver} is already tagged)."
+    uses: cyberskill-official/.github/.github/workflows/release-plan.yml@main
+    with:
+      version: ${{ inputs.version }}
+      promote-latest: ${{ inputs.promote_latest }}
+      preflight-command: "node tools/bump-version.mjs --check\nnode tools/generate-schema.mjs --check"
+      node-version: "26.14.0"
 
   prepare:
     needs: plan
     if: needs.plan.outputs.mode == 'prepare'
-    runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "26.14.0"
-      - name: Bump version, update plugin manifests, and prepare release notes
-        env:
-          TARGET_VER: ${{ needs.plan.outputs.version }}
-          DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          node tools/bump-version.mjs "$TARGET_VER" --release-notes
-          node tools/bump-version.mjs --check
-          if [ "$DRY_RUN" = "true" ]; then
-            echo "=== [DRY RUN] Modified files for v${TARGET_VER} ==="
-            git status --short
-            {
-              echo "### [DRY RUN] Prepare Release \`v${TARGET_VER}\`"
-              echo ""
-              echo "Version bump and \`RELEASE_NOTES.md\` parity passed locally without creating a PR."
-              echo ""
-              echo "\`\`\`text"
-              git status --short
-              echo "\`\`\`"
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - name: Check GitHub App credentials for auto-merge and release dispatch
-        id: app_check
-        if: inputs.dry_run != true
-        env:
-          APP_ID: ${{ secrets.RELEASE_APP_ID || secrets.PLUGINS_SYNC_APP_ID }}
-          APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY || secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
-        run: |
-          if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::PLUGINS_SYNC_APP_ID / PLUGINS_SYNC_APP_PRIVATE_KEY not configured on this repo; will open signed PR for manual merge."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Generate GitHub App installation token
-        id: app_token
-        if: inputs.dry_run != true && steps.app_check.outputs.configured == 'true'
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ secrets.RELEASE_APP_ID || secrets.PLUGINS_SYNC_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY || secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
-          owner: cyberskill-official
-          repositories: ${{ github.event.repository.name }}
-      - name: Create signed release commit via GitHub App
-        id: app_commit
-        if: inputs.dry_run != true && steps.app_token.outputs.token != ''
-        continue-on-error: true
-        uses: cyberskill-official/.github/actions/signed-commit@main
-        with:
-          GH_TOKEN: ${{ steps.app_token.outputs.token }}
-          REPO: ${{ github.repository }}
-          BASE: main
-          BRANCH: chore/release-${{ needs.plan.outputs.tag }}
-          MESSAGE: "chore(release): ${{ needs.plan.outputs.tag }}"
-      - name: Create signed release commit via GITHUB_TOKEN fallback
-        id: fallback_commit
-        if: inputs.dry_run != true && steps.app_commit.outcome != 'success'
-        uses: cyberskill-official/.github/actions/signed-commit@main
-        with:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BASE: main
-          BRANCH: chore/release-${{ needs.plan.outputs.tag }}
-          MESSAGE: "chore(release): ${{ needs.plan.outputs.tag }}"
-      - name: Open release PR, auto-merge, and trigger Release run
-        if: inputs.dry_run != true
-        env:
-          APP_TOKEN: ${{ steps.app_token.outputs.token }}
-          DEFAULT_TOKEN: ${{ github.token }}
-          SIGNED_BY_APP: ${{ steps.app_commit.outcome == 'success' }}
-          TARGET_VER: ${{ needs.plan.outputs.version }}
-          TAG: ${{ needs.plan.outputs.tag }}
-          SKIP_PAGES: ${{ inputs.skip_pages }}
-          PROMOTE_LATEST: ${{ inputs.promote_latest }}
-          BASE_SHA: ${{ github.sha }}
-        run: |
-          branch="chore/release-${TAG}"
-          signed_by_app="$SIGNED_BY_APP"
-
-          pr_token="$DEFAULT_TOKEN"
-          if [ "$signed_by_app" = "true" ]; then
-            pr_token="$APP_TOKEN"
-          fi
-
-          pr_url="$(GH_TOKEN="$pr_token" gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json url --jq '.[0].url' 2>/dev/null || true)"
-          if [ -z "$pr_url" ]; then
-            if ! pr_url="$(GH_TOKEN="$pr_token" gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-              --title "chore(release): ${TAG}" \
-              --body "Automated release preparation for \`${TAG}\`.")"; then
-              pr_token="$DEFAULT_TOKEN"
-              signed_by_app=false
-              pr_url="$(GH_TOKEN="$pr_token" gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json url --jq '.[0].url')"
-              if [ -z "$pr_url" ]; then
-                pr_url="$(GH_TOKEN="$pr_token" gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
-                  --title "chore(release): ${TAG}" \
-                  --body "Automated release preparation for \`${TAG}\`.")"
-              fi
-            fi
-          fi
-          echo "Release PR: $pr_url"
-
-          if [ "$signed_by_app" != "true" ]; then
-            {
-              echo "### Release PR Opened: \`${TAG}\`"
-              echo ""
-              echo "- **Pull Request:** ${pr_url}"
-              echo "- **Next step:** Merge the PR into \`main\`, then click **Run workflow** on \`Release (npm, Tag, Pages & Plugins)\`."
-              echo "- **Tip:** Grant \`CyberSkill Plugins Sync\` (\`Contents: Read & write\`, \`Pull requests: Read & write\`, \`Actions: Read & write\`) on \`${GITHUB_REPOSITORY}\` for 1-click auto-merge and release dispatch."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-
-          for _ in $(seq 1 24); do
-            mstate="$(GH_TOKEN="$APP_TOKEN" gh pr view "$pr_url" --repo "$GITHUB_REPOSITORY" --json mergeStateStatus --jq .mergeStateStatus 2>/dev/null || true)"
-            if [ "$mstate" = "CLEAN" ]; then
-              break
-            fi
-            sleep 5
-          done
-
-          merged=false
-          if GH_TOKEN="$APP_TOKEN" gh pr merge "$pr_url" --repo "$GITHUB_REPOSITORY" --merge --delete-branch; then
-            for _ in $(seq 1 12); do
-              main_sha="$(GH_TOKEN="$APP_TOKEN" gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)"
-              if [ -n "$main_sha" ] && [ "$main_sha" != "$BASE_SHA" ]; then
-                merged=true
-                break
-              fi
-              sleep 3
-            done
-          else
-            GH_TOKEN="$APP_TOKEN" gh pr merge "$pr_url" --repo "$GITHUB_REPOSITORY" --auto --merge --delete-branch || true
-          fi
-
-          if [ "$merged" = "true" ]; then
-            if GH_TOKEN="$APP_TOKEN" gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref main -f skip_pages="$SKIP_PAGES" -f promote_latest="$PROMOTE_LATEST"; then
-              {
-                echo "### Prepared & Dispatched Release \`${TAG}\`"
-                echo ""
-                echo "- **Merged PR:** ${pr_url}"
-                echo "- **Next step:** Approve \`npm-release\` in the newly dispatched **Release (npm, Tag, Pages & Plugins)** run on \`main\`."
-              } >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            else
-              echo "::warning::Merged ${pr_url}, but App token lacked Actions:write to dispatch Run #2 automatically."
-            fi
-          fi
-
-          {
-            echo "### Release PR Ready: \`${TAG}\`"
-            echo ""
-            echo "- **Pull Request:** ${pr_url} (merged=${merged})"
-            echo "- **Next step:** Once merged into \`main\`, run **Release (npm, Tag, Pages & Plugins)** on \`main\`."
-          } >> "$GITHUB_STEP_SUMMARY"
+    uses: cyberskill-official/.github/.github/workflows/release-prepare.yml@main
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      tag: ${{ needs.plan.outputs.tag }}
+      prepare-command: "node tools/bump-version.mjs \"$TARGET_VER\" --release-notes\nnode tools/bump-version.mjs --check"
+      dry-run: ${{ inputs.dry_run }}
+      skip-pages: ${{ inputs.skip_pages }}
+      promote-latest: ${{ inputs.promote_latest }}
+      pass-promote-latest: true
+      node-version: "26.14.0"
+    secrets: inherit
 
   # Publishing is gated on the full CI suite for this exact SHA.
   ci:
@@ -317,11 +75,12 @@ jobs:
       contents: read
       id-token: write
     outputs:
-      version: ${{ steps.release_meta.outputs.version }}
-      npm_tag: ${{ steps.release_meta.outputs.npm_tag }}
-      major: ${{ steps.release_meta.outputs.major }}
-      should_update_floating: ${{ steps.release_meta.outputs.should_update_floating }}
-      skip_reason: ${{ steps.release_meta.outputs.skip_reason }}
+      version: ${{ steps.publish.outputs.version }}
+      package_name: ${{ steps.publish.outputs.package_name }}
+      npm_tag: ${{ steps.publish.outputs.npm_tag }}
+      major: ${{ steps.publish.outputs.major }}
+      is_prerelease: ${{ steps.publish.outputs.is_prerelease }}
+      should_update_floating: ${{ steps.publish.outputs.should_update_floating }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -342,295 +101,41 @@ jobs:
           node tools/generate-schema.mjs --check
           node --test tests/release.test.mjs tests/bundles.test.mjs tests/smoke.test.mjs tests/readme.test.mjs
 
-      - name: Fetch git tags for release verification
-        run: git fetch --tags --force origin
-
-      - name: Verify tarball excludes repo-only paths
-        run: |
-          node --input-type=module -e '
-            import { execFileSync } from "node:child_process";
-            const raw = execFileSync("npm", ["pack", "--dry-run", "--json"], { encoding: "utf8" });
-            const parsed = JSON.parse(raw);
-            const first = Array.isArray(parsed) ? parsed[0] : Object.values(parsed || {})[0];
-            const files = first && Array.isArray(first.files) ? first.files.map((f) => String(f.path || "")) : [];
-            if (files.length === 0) {
-              console.error("ERROR: npm pack --dry-run --json produced an empty file list.");
-              process.exit(1);
-            }
-            const forbiddenRe = /^(?:docs|fixtures|scripts|examples|bench|notes|reviews|tests|packages|plugins|src|deploy|tools|engine|icons|\.github)(?:\/|$)|^action\.yml$|^umlimator(?:\.py)?$|(^|\/)(?:\.?evolve(?:\/|$)|\.DS_Store$)/i;
-            const leaked = files.filter((p) => forbiddenRe.test(p));
-            if (leaked.length > 0) {
-              console.error("ERROR: non-publishable repo path(s) leaked into npm tarball:", leaked);
-              process.exit(1);
-            }
-            console.log(`Tarball check passed: ${files.length} files, 0 forbidden paths.`);
-          '
-
       - name: Smoke-test packed tarball in an isolated folder (Node + Chrome CLI)
         run: |
-          TGZ=$(npm pack --pack-destination "$RUNNER_TEMP" | tail -n1)
-          node tools/smoke.mjs "$RUNNER_TEMP/$TGZ" --repo .
+          TGZ=$(npm pack --pack-destination "$RUNNER_TEMP" | tail -n1) && node tools/smoke.mjs "$RUNNER_TEMP/$TGZ" --repo .
 
-      - name: Determine npm dist-tag & floating major tag policy
-        id: release_meta
-        env:
-          PROMOTE_LATEST: ${{ inputs.promote_latest || false }}
-        run: |
-          node --input-type=module -e '
-            import { readFileSync, appendFileSync } from "node:fs";
-            import { execSync } from "node:child_process";
-            import { determineReleasePolicy } from "./tools/semver.mjs";
-
-            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-            const allTags = execSync("git tag -l \"v*.*.*\"", { encoding: "utf8" })
-              .split(/\r?\n/)
-              .map((s) => s.trim())
-              .filter(Boolean);
-
-            const promoteRequested = process.env.PROMOTE_LATEST === "true";
-            const policy = determineReleasePolicy({
-              version: pkg.version,
-              publishConfigTag: promoteRequested ? "latest" : (pkg.publishConfig?.tag || ""),
-              allTags,
-              refType: "tag",
-              refName: `v${pkg.version}`,
-            });
-
-            const outFile = process.env.GITHUB_OUTPUT;
-            if (outFile) {
-              appendFileSync(
-                outFile,
-                `version=${pkg.version}\nnpm_tag=${policy.npmTag}\nmajor=${policy.major}\nshould_update_floating=${policy.shouldUpdateFloating ? "true" : "false"}\nskip_reason=${policy.skipReason}\n`,
-              );
-            }
-            console.log(`Release policy: version=v${pkg.version} npm_tag=${policy.npmTag} major=${policy.major} should_update_floating=${policy.shouldUpdateFloating}`);
-          '
-
-      - name: Verify bundled npm supports OIDC Trusted Publishing (>= 11.5.1)
-        run: |
-          node --input-type=module -e '
-            import { execFileSync } from "node:child_process";
-            import { parseSemver, compareSemver } from "./tools/semver.mjs";
-            const ver = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
-            if (!parseSemver(ver) || compareSemver(ver, "11.5.1") < 0) {
-              console.error(`ERROR: npm >= 11.5.1 required for OIDC Trusted Publishing (found ${ver}).`);
-              process.exit(1);
-            }
-            console.log(`Bundled npm v${ver} satisfies >= 11.5.1 OIDC Trusted Publishing requirement.`);
-          '
-
-      - name: Refuse a commit that is not on main
-        env:
+      - name: Publish @cyberskill/umlimator to npm
+        id: publish
+        uses: cyberskill-official/.github/actions/release-npm-publish@main
+        with:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq .status)
-          case "$status" in
-            ahead|identical) echo "Commit is on main ($status)." ;;
-            *) echo "ERROR: ${GITHUB_SHA} is not an ancestor of main (compare status: $status)." >&2; exit 1 ;;
-          esac
-
-      - name: Publish @cyberskill/umlimator with provenance
-        id: npm_publish
-        env:
-          VERSION: ${{ steps.release_meta.outputs.version }}
-          NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
-        run: |
-          if [ "$(npm view "@cyberskill/umlimator@${VERSION}" version --prefer-online --registry=https://registry.npmjs.org 2>/dev/null || true)" = "${VERSION}" ]; then
-            echo "::notice::@cyberskill/umlimator@${VERSION} is already on npm; skipping npm publish."
-            echo "already_published=true" >> "$GITHUB_OUTPUT"
-          else
-            npm publish --provenance --access public --tag "$NPM_TAG"
-            echo "already_published=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Ensure npm dist-tag latest points to GA release
-        if: steps.release_meta.outputs.npm_tag == 'latest' || inputs.promote_latest == true
-        env:
-          VERSION: ${{ steps.release_meta.outputs.version }}
+          PROVENANCE: "auto"
+          PROMOTE_LATEST: ${{ inputs.promote_latest || false }}
+          FORBIDDEN_TARBALL_REGEX: '^(?:docs|fixtures|scripts|examples|bench|notes|reviews|tests|packages|plugins|src|deploy|tools|engine|icons|\.github)(?:/|$)|^action\.yml$|^umlimator(?:\.py)?$|(^|/)(?:\.?evolve(?:/|$)|\.DS_Store$)'
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          ALREADY_PUBLISHED: ${{ steps.npm_publish.outputs.already_published }}
-          NPM_TAG: ${{ steps.release_meta.outputs.npm_tag }}
-        run: |
-          node --input-type=module -e '
-            import { execFileSync } from "node:child_process";
-            import { parseSemver, compareSemver } from "./tools/semver.mjs";
 
-            const pkgName = "@cyberskill/umlimator";
-            const version = process.env.VERSION;
-            const registry = "https://registry.npmjs.org";
-            const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-            const readLatest = () => {
-              try {
-                return execFileSync("npm", ["view", pkgName, "dist-tags.latest", "--prefer-online", `--registry=${registry}`], {
-                  encoding: "utf8",
-                  stdio: ["ignore", "pipe", "pipe"],
-                }).trim();
-              } catch {
-                return "";
-              }
-            };
-            const pollLatest = (maxAttempts, waitMs, phase) => {
-              let latest = "";
-              for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-                latest = readLatest();
-                if (latest === version) return latest;
-                if (attempt < maxAttempts) {
-                  console.log(`Waiting for ${pkgName} dist-tags.latest=${version} (${phase}, attempt ${attempt}/${maxAttempts}, saw ${latest || "<empty>"})...`);
-                  sleep(waitMs);
-                }
-              }
-              return latest;
-            };
-
-            const current = (process.env.ALREADY_PUBLISHED === "false" && process.env.NPM_TAG === "latest")
-              ? pollLatest(12, 10000, "after publish")
-              : pollLatest(4, 5000, "initial check");
-            if (current === version) {
-              console.log(`dist-tags.latest already points to ${pkgName}@${version}.`);
-              process.exit(0);
-            }
-
-            if (current && parseSemver(current) && compareSemver(version, current) < 0) {
-              console.log(`Keeping newer dist-tags.latest (${current}) rather than downgrading to ${version}.`);
-              process.exit(0);
-            }
-
-            const token = (process.env.NPM_TOKEN || "").trim();
-            if (token) {
-              execFileSync("npm", ["config", "set", "//registry.npmjs.org/:_authToken", token], { stdio: "inherit" });
-              execFileSync("npm", ["dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
-            } else {
-              const npmVer = execFileSync("npm", ["--version"], { encoding: "utf8" }).trim();
-              if (parseSemver(npmVer) && compareSemver(npmVer, "11.21.0") >= 0) {
-                execFileSync("npm", ["dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
-              } else {
-                execFileSync("npx", ["--yes", "npm@11.21.0", "dist-tag", "add", `${pkgName}@${version}`, "latest", `--registry=${registry}`], { stdio: "inherit" });
-              }
-            }
-
-            const after = pollLatest(36, 15000, "after dist-tag add");
-            if (after !== version) {
-              console.error(`ERROR: expected ${pkgName} dist-tags.latest=${version}, got ${after || "<empty>"} after waiting for npm registry propagation. Re-running this failed job is safe once npm finishes processing.`);
-              process.exit(1);
-            }
-            console.log(`Promoted ${pkgName} dist-tags.latest: ${current || "<none>"} -> ${after}.`);
-          '
-
-  tag-and-release:
+  finalize:
     needs: [plan, publish]
     if: needs.plan.outputs.mode == 'release' && inputs.dry_run != true
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Package plugin archive and checksums for direct Claude upload
-        env:
-          V: ${{ needs.publish.outputs.version }}
-        run: |
-          python3 -I - "plugins/umlimator" "$RUNNER_TEMP/umlimator-v${V}.plugin" "$RUNNER_TEMP/umlimator-v${V}-plugin.zip" <<'PY'
-          import os, sys, zipfile
-          root, plugin_out, zip_out = sys.argv[1], sys.argv[2], sys.argv[3]
-          if os.path.islink(root):
-              raise SystemExit(f"Symlink not permitted at plugin root: {root}")
-          entries = []
-          for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
-              for d in dirnames:
-                  dp = os.path.join(dirpath, d)
-                  if os.path.islink(dp):
-                      raise SystemExit(f"Symlink directory not permitted inside plugin archive: {dp}")
-              dirnames[:] = sorted(d for d in dirnames if d not in {".DS_Store", "__pycache__", "node_modules"})
-              for fname in sorted(filenames):
-                  if fname in {".DS_Store"}:
-                      continue
-                  full = os.path.join(dirpath, fname)
-                  if os.path.islink(full):
-                      raise SystemExit(f"Symlink file not permitted inside plugin archive: {full}")
-                  rel = os.path.relpath(full, root).replace(os.sep, "/")
-                  entries.append((full, rel))
-          entries.sort(key=lambda x: x[1])
-          assert any(rel == ".claude-plugin/plugin.json" for _, rel in entries), "missing .claude-plugin/plugin.json at archive root"
-          for out_path in (plugin_out, zip_out):
-              with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-                  for full, rel in entries:
-                      zf.write(full, rel)
-          print(f"Packaged {len(entries)} files into {plugin_out} and {zip_out}")
-          PY
-          (cd "$RUNNER_TEMP" && sha256sum "umlimator-v${V}.plugin" "umlimator-v${V}-plugin.zip" > SHA256SUMS.txt)
-
-      - name: Create tag and GitHub Release from RELEASE_NOTES.md
-        env:
-          GH_TOKEN: ${{ github.token }}
-          V: ${{ needs.publish.outputs.version }}
-          NPM_TAG: ${{ needs.publish.outputs.npm_tag }}
-        run: |
-          python3 -I - "$V" "$NPM_TAG" <<'PY'
-          import re, sys
-          v, npm_tag = sys.argv[1], sys.argv[2]
-          txt = open("RELEASE_NOTES.md", encoding="utf-8").read()
-          m = re.search(rf"^## v{re.escape(v)}\b([^\n]*)\n(.*?)(?=^## |\Z)", txt, re.M | re.S)
-          if not m:
-              sys.exit(f"::error::RELEASE_NOTES.md has no '## v{v}' section")
-          suffix = m.group(1).strip()
-          body = m.group(2).strip()
-          open("title.txt", "w").write(f"v{v} {suffix}".strip() if suffix else f"v{v}")
-          install = f'Install: `npm install @cyberskill/umlimator@{v}`, or `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v{v}"`.'
-          open("notes.md", "w").write(f"{install}\n\n{body}\n")
-          PY
-          pre=""
-          if [ "$NPM_TAG" != "latest" ]; then pre="--prerelease"; fi
-          plugin_asset="$RUNNER_TEMP/umlimator-v${V}.plugin"
-          zip_asset="$RUNNER_TEMP/umlimator-v${V}-plugin.zip"
-          sums_asset="$RUNNER_TEMP/SHA256SUMS.txt"
-          if ! gh release view "v$V" > /dev/null 2>&1; then
-            gh release create "v$V" --target "$GITHUB_SHA" $pre --title "$(cat title.txt)" --notes-file notes.md \
-              "$plugin_asset" "$zip_asset" "$sums_asset"
-          else
-            gh release upload "v$V" "$plugin_asset" "$zip_asset" "$sums_asset" --clobber
-          fi
-
-  update-floating-tag:
-    needs: [plan, publish, tag-and-release]
-    if: needs.plan.outputs.mode == 'release' && inputs.dry_run != true && needs.publish.outputs.should_update_floating == 'true'
-    runs-on: ubuntu-latest
-    environment: release-tags
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Update floating major tag (${{ needs.publish.outputs.major }})
-        env:
-          GH_TOKEN: ${{ secrets.FLOATING_TAG_TOKEN || github.token }}
-          MAJOR: ${{ needs.publish.outputs.major }}
-          TARGET_SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "$MAJOR" "$TARGET_SHA"
-          b64="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
-          set +e
-          push_out=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${b64}" git push origin "refs/tags/$MAJOR" --force 2>&1)
-          push_rc=$?
-          set -e
-          if [ "$push_rc" -ne 0 ]; then
-            echo "$push_out"
-            if grep -qE "GH013|protected ref|without .*workflows.* permission" <<< "$push_out"; then
-              echo "::warning::Could not force-move protected floating tag ${MAJOR} with the default token (org ruleset lock-tags or workflow-file edits). Run as OrganizationAdmin: git fetch --tags origin && git tag -f ${MAJOR} ${TARGET_SHA} && git push origin refs/tags/${MAJOR} --force (or configure secrets.FLOATING_TAG_TOKEN with workflows:write + ruleset bypass)."
-              exit 0
-            fi
-            exit "$push_rc"
-          fi
+    uses: cyberskill-official/.github/.github/workflows/release-finalize.yml@main
+    with:
+      version: ${{ needs.publish.outputs.version }}
+      tag: ${{ needs.plan.outputs.tag }}
+      major-tag: ${{ needs.publish.outputs.major }}
+      is-prerelease: ${{ needs.publish.outputs.is_prerelease == 'true' }}
+      should-update-floating: ${{ needs.publish.outputs.should_update_floating == 'true' }}
+      include-title-suffix: true
+      install-header: 'Install: `npm install @cyberskill/umlimator@${{ needs.publish.outputs.version }}`, or `"@cyberskill/umlimator": "github:cyberskill-official/umlimator#v${{ needs.publish.outputs.version }}"`.'
+      plugin-dir: plugins/umlimator
+      plugin-slug: umlimator
+      notify-plugins-enabled: true
+    secrets: inherit
 
   deploy-pages:
-    needs: [plan, tag-and-release]
+    needs: [plan, finalize]
     if: needs.plan.outputs.mode == 'release' && inputs.dry_run != true && inputs.skip_pages != true
     permissions:
       contents: read
@@ -638,78 +143,27 @@ jobs:
       id-token: write
     uses: ./.github/workflows/pages.yml
 
-  notify-plugins:
-    needs: [plan, publish, tag-and-release]
-    if: needs.plan.outputs.mode == 'release' && inputs.dry_run != true
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Check plugins sync GitHub App configuration
-        id: check
-        env:
-          APP_ID: ${{ secrets.PLUGINS_SYNC_APP_ID }}
-          APP_KEY: ${{ secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
-        run: |
-          if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::PLUGINS_SYNC_APP_ID / PLUGINS_SYNC_APP_PRIVATE_KEY not configured; skipping instant dispatch to cyberskill-official/plugins (scheduled cron sync will pick up the release)."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Generate GitHub App installation token
-        id: app_token
-        if: steps.check.outputs.configured == 'true'
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ secrets.PLUGINS_SYNC_APP_ID }}
-          private-key: ${{ secrets.PLUGINS_SYNC_APP_PRIVATE_KEY }}
-          owner: cyberskill-official
-          repositories: plugins
-      - name: Dispatch sync-plugin event to cyberskill-official/plugins
-        if: steps.check.outputs.configured == 'true'
-        env:
-          GH_TOKEN: ${{ steps.app_token.outputs.token }}
-          TAG: v${{ needs.publish.outputs.version }}
-          SHA: ${{ github.sha }}
-        run: |
-          payload="$(jq -nc --arg plugin "umlimator" --arg repo "$GITHUB_REPOSITORY" --arg ref "$TAG" --arg sha "$SHA" \
-            '{event_type: "sync-plugin", client_payload: {plugin: $plugin, repo: $repo, ref: $ref, sha: $sha}}')"
-          gh api repos/cyberskill-official/plugins/dispatches --method POST --input - <<< "$payload"
-
   summary:
-    needs: [plan, ci, publish, tag-and-release, update-floating-tag, deploy-pages, notify-plugins]
-    if: always() && needs.plan.outputs.mode == 'release'
+    needs: [plan, prepare, ci, publish, finalize, deploy-pages]
+    if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Write release summary
-        env:
+        uses: cyberskill-official/.github/actions/release-summary@main
+        with:
+          MODE: ${{ needs.plan.outputs.mode }}
           VERSION: ${{ needs.plan.outputs.version }}
           TAG: ${{ needs.plan.outputs.tag }}
           DRY_RUN: ${{ inputs.dry_run }}
-          CI_RES: ${{ needs.ci.result }}
-          PUB_RES: ${{ needs.publish.result }}
-          NPM_TAG: ${{ needs.publish.outputs.npm_tag }}
-          TAG_RES: ${{ needs.tag-and-release.result }}
-          FLOAT_RES: ${{ needs.update-floating-tag.result }}
-          MAJOR: ${{ needs.publish.outputs.major }}
-          PAGES_RES: ${{ needs.deploy-pages.result }}
+          PACKAGE_NAME: ${{ needs.publish.outputs.package_name }}
+          DOCS_URL: https://umlimator.cyberskill.world/
           PAGE_URL: ${{ needs.deploy-pages.outputs.page_url }}
-          PLUGINS_RES: ${{ needs.notify-plugins.result }}
-        run: |
-          {
-            if [ "$DRY_RUN" = "true" ]; then
-              echo "### [DRY RUN] Release Preflight & CI — \`${TAG}\`"
-            else
-              echo "### Release Summary — \`${TAG}\`"
-            fi
-            echo ""
-            echo "| Step | Result | Details |"
-            echo "|---|---|---|"
-            echo "| CI (\`ci.yml\`) | ${CI_RES} | Verified release SHA |"
-            echo "| npm Publish | ${PUB_RES} | https://www.npmjs.com/package/@cyberskill/umlimator/v/${VERSION} (\`${NPM_TAG:-n/a}\`) |"
-            echo "| GitHub Release | ${TAG_RES} | https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG} |"
-            echo "| Floating Tag | ${FLOAT_RES} | \`${MAJOR:-n/a}\` |"
-            echo "| GitHub Pages | ${PAGES_RES} | ${PAGE_URL:-https://umlimator.cyberskill.world/} |"
-            echo "| Plugins Hub Sync | ${PLUGINS_RES} | \`cyberskill-official/plugins\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          NPM_TAG: ${{ needs.publish.outputs.npm_tag }}
+          MAJOR_TAG: ${{ needs.publish.outputs.major }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          PREPARE_RESULT: ${{ needs.prepare.result }}
+          CI_RESULT: ${{ needs.ci.result }}
+          PUBLISH_RESULT: ${{ needs.publish.result }}
+          FINALIZE_RESULT: ${{ needs.finalize.result }}
+          PAGES_RESULT: ${{ needs.deploy-pages.result }}
