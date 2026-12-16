@@ -318,6 +318,19 @@ try {
     check('opening: twice as fast at motion speed 2', Math.abs(end2 - end1 / 2) < 20, [end1, end2]);
     const h3 = render(box, { ...FX, motion: { intro: false } }, { view: 'overview' });
     check('opening: motion.intro false turns it off', !opening().length && h3.motion === 'full', opening().length); h3.destroy(); box.innerHTML = '';
+    // a typed view's entrance follows the same rule: when its view opens, not on a redraw after an edit, and not with intro: false
+    const typed = async model => { const f = document.createElement('iframe'); f.style.cssText = 'width:800px;height:500px;border:0';
+      f.srcdoc = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${themeHref}"><body style="margin:0"><div id="m" style="width:100%;height:100dvh"></div>`
+        + `<script type="module">import { render } from '${allHref}'; window.__h = render(document.getElementById('m'), ${JSON.stringify(model)});<\/script></body>`;
+      await new Promise(r => { f.addEventListener('load', r, { once: true }); document.body.appendChild(f); });
+      for (let i = 0; i < 200 && !f.contentDocument.querySelector('.umlimator')?.shadowRoot?.querySelector('.stage svg .node'); i++) await wait(20);
+      const anims = () => f.contentDocument.querySelector('.umlimator').shadowRoot.querySelector('.stage svg').getAnimations({ subtree: true }).filter(a => a.playState !== 'finished' && Number.isFinite(a.effect.getComputedTiming().endTime)).length; // its ambient motion runs on
+      return { f, anims, h: f.contentWindow.__h }; };
+    const cm = JSON.parse(clsModel), t1 = await typed(cm), n1 = t1.anims();
+    t1.f.contentDocument.querySelector('.umlimator').shadowRoot.querySelector('.stage svg').getAnimations({ subtree: true }).filter(a => Number.isFinite(a.effect.getComputedTiming().endTime)).forEach(a => a.finish());
+    const cm2 = structuredClone(cm); cm2.nodes[0].label = 'Order 2'; t1.h.update(cm2); await wait(50); const n2 = t1.anims(); t1.f.remove();
+    const t3 = await typed({ ...cm, motion: { intro: false } }), n3 = t3.anims(); t3.f.remove();
+    check('opening: a typed view enters when it opens, not on a redraw after an edit, and not with motion.intro false', n1 > 0 && n2 === 0 && n3 === 0, { n1, n2, n3 });
   }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 removeEventListener('error', onError);

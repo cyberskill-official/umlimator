@@ -87,12 +87,22 @@ name, so a picture fitted to a screen is easier to read. The name is 16 px, and 
 two lines, split where the wider line is narrowest; the mark is 20 px and a card is at least 110 px wide. Under a
 two-line name the card shows no sub-line and no chips: its tooltip, its accessible name and the details panel keep
 them. Shapes, colours, tabs and ports are as without it, and the layout keeps every card, line and label clear as
-always. On the 16-card benchmark graph, cards are 118 px wide on average (170 without it) and the picture is 17 percent
-narrower. Typed views ignore it, and `validate()` warns on any other value.
+always. On the 16-card benchmark graph, cards are 118 px wide on average (170 without it) and the picture is about a
+sixth narrower. Typed views ignore it, and `validate()` warns on any other value.
 
 ```json
 { "id": "overview", "nodeIds": ["web", "api", "db"], "density": "compact" }
 ```
+
+### The two options side by side
+
+The same 12-card view fitted to a 1920x1080 window, first as it lays out by default (63% zoom, names about 8 px on
+screen), then with `"density": "compact"` and `"aspect": "screen"` (92% zoom, names about 15 px): its columns wrap
+onto two bands and its cards are narrower, so the picture is drawn larger.
+
+![The view laid out by default: one long row of cards, drawn small](/img/aspect-default.png)
+
+![The same view with compact cards on two bands, drawn larger](/img/aspect-compact-screen.png)
 
 ## Card shapes
 

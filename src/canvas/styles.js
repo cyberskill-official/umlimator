@@ -90,6 +90,7 @@ const STYLES = `
   svg .node.pub .n-far { font-weight: 700; } svg .node.main-step .n-far { font-weight: 800; }
   svg .node.priv .n-far { fill: var(--um-muted); font-weight: 500; } svg .node.priv:hover .n-far { fill: var(--um-text); }
   svg .node.planned .n-far { opacity: .58; }
+  svg .n-far-step { fill: var(--um-accent, var(--um-text)); font-weight: 800; } /* a card's step number, ahead of its far name */
   /* typed node styles (map) */
   svg .node { cursor: pointer; outline: none; }
   svg .node .n-ring { fill: none; stroke-width: 1.2; stroke-opacity: .38; }

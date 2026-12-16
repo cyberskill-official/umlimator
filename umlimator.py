@@ -293,6 +293,7 @@ def logos(embed, d, base):
 # the page's own bake (engine/assets/template.html, mapAudit with &optimize=1) run in Node on the same lib chunks the page
 # inlines: mapContext with no measure is the font-independent estimate, so it is the layout Chrome bakes, without starting Chrome
 BAKE = """import fs from 'node:fs';
+import { Worker } from 'node:worker_threads';
 const [page, lib, ...packs] = process.argv.slice(1);
 const t = fs.readFileSync(page, 'utf8'), m = /<script id="visual-data" type="application\\/json">([\\s\\S]*?)<\\/script>/.exec(t);
 const D = JSON.parse(m[1]) || {};
@@ -302,8 +303,23 @@ for (const p of packs) await import(new URL(`packs/${p}.js`, lib));
 const { mapContext } = await import(new URL('umlimator-map.min.js', lib));
 const approx = mapContext(D, { kinds: true, images: 'local' }), layouts = {};
 const typed = id => { const v = D.schemaVersion === 2 && (D.views || []).find(x => x && x.id === id); return !!v && v.diagram != null && v.diagram !== 'map'; };
-approx.views.forEach(v => { if (!v.layout && !typed(v.id) && !approx.planOf(v.id).hub) layouts[v.id] = approx.optimize(v.id).pos; });
-process.stdout.write(JSON.stringify(layouts));
+const ids = approx.views.filter(v => !v.layout && !typed(v.id) && !approx.planOf(v.id).hub).map(v => v.id), n = ids.length;
+// a worker lays out each view's first way in full and scores it (startScore) while the search runs here; optimize takes
+// that score when the worker's first way is this one's (the same hash), else, or when the worker fails, scores it itself
+const sab = new SharedArrayBuffer(16 * Math.max(1, n)), done = new Int32Array(sab, 0, n), hash = new Int32Array(sab, 4 * n, n), score = new Float64Array(sab, 8 * n, n);
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h | 0; };
+const work = n > 0 && new Worker(`const { workerData: w } = require('node:worker_threads'), L = new URL(w.lib);
+  const done = new Int32Array(w.sab, 0, w.ids.length), hash = new Int32Array(w.sab, 4 * w.ids.length, w.ids.length), score = new Float64Array(w.sab, 8 * w.ids.length, w.ids.length);
+  const fnv = ${fnv.toString()}, end = (i, k) => { Atomics.store(done, i, k); Atomics.notify(done, i); };
+  (async () => { try { for (const c of ['core', 'layout', 'map', 'analysis', 'canvas', 'page']) await import(new URL('umlimator-' + c + '.min.js', L));
+    if (w.packs.length) await import(new URL('packs/_typed.js', L)); for (const p of w.packs) await import(new URL('packs/' + p + '.js', L));
+    const ctx = (await import(new URL('umlimator-map.min.js', L))).mapContext(w.D, { kinds: true, images: 'local' });
+    w.ids.forEach((id, i) => { try { const r = ctx.startScore(id); score[i] = r.score; hash[i] = fnv(r.start); end(i, 1); } catch { end(i, 2); } });
+  } catch { w.ids.forEach((_, i) => { if (!Atomics.load(done, i)) end(i, 2); }); } })();`, { eval: true, execArgv: [], workerData: { D, lib, packs, ids, sab } }); // execArgv: not this run's --input-type=module (the source is a script)
+if (work) { work.unref(); work.on('error', () => {}); }
+const given = i => s => { if (!work || Atomics.wait(done, i, 0, 120000) === 'timed-out' || Atomics.load(done, i) !== 1 || hash[i] !== fnv(s)) return undefined; return score[i]; };
+ids.forEach((id, i) => { layouts[id] = approx.optimize(id, undefined, { startScore: given(i) }).pos; });
+process.stdout.write(JSON.stringify(layouts), () => process.exit(0)); // not waiting on a worker still laying out
 """
 
 

@@ -1900,7 +1900,10 @@ function mapContext(model, opts = {}) {
     const s = bad * W.issue + ((st.cross || 0) + (st.fallback || 0)) * W.cross + drop * W.dropped + len / W.lengthPer + bends * W.corner + g.bounds.w * g.bounds.h / W.areaPer;
     return Number.isFinite(s) ? s : Number.MAX_VALUE; // a score past any number (a card ever so large) is the worst there is, never NaN, which loses to nothing (audit 77)
   }
-  function optimize(vid, budget = 160) {
+  /* the full layout of a view's first way (autoPos), scored as optimize's last step scores it: the CLI's bake runs it in a
+     worker beside the search (optimize's startScore), so that layout costs no time of its own */
+  const startScore = vid => { const start = JSON.stringify(autoPos(vid)); return { start, score: scoreGeo(buildGeo(vid, JSON.parse(start))) }; };
+  function optimize(vid, budget = 160, { startScore: given } = {}) {
     budget = Math.max(budget, Math.min(400, 20 * (V[vid].nodeIds || []).length));
     const v = V[vid], ids = (v.nodeIds || []).filter(i => N[i]);
     let pos = JSON.parse(JSON.stringify(autoPos(vid)));
@@ -1951,7 +1954,8 @@ function mapContext(model, opts = {}) {
     }
     // it scores without port repair: render()'s layout stays unless the one it found routes better as the page draws it (#86: for
     // r15's monorepo it baked in a crossing that render()'s layout has not)
-    if (JSON.stringify(pos) !== start && scoreGeo(buildGeo(vid, JSON.parse(start))) <= scoreGeo(buildGeo(vid, pos))) pos = JSON.parse(start);
+    // given(start): that score, worked out elsewhere for the same first way, or nothing (then it is worked out here)
+    if (JSON.stringify(pos) !== start && (given?.(start) ?? scoreGeo(buildGeo(vid, JSON.parse(start)))) <= scoreGeo(buildGeo(vid, pos))) pos = JSON.parse(start);
     return { pos, score: best, evals };
   }
   // what a view's picture is drawn from: an update keeps the layout of every view whose key did not change (jsonText: a host's cycle or BigInt in a card is no throw, audit 28)
@@ -2111,7 +2115,7 @@ function mapContext(model, opts = {}) {
     }
   };
   return { D, views, nodes, N, V, rootId, nodeIn, childOf, opensOf, subjectOf, viewsWith, kidsOf, chain, viewEdges, isState, planOf: withM(planOf), planCache,
-    layoutCache, geoCache, memos, buildGeo: withM(buildGeo), geoOf: withM(vid => (geoCache[vid] ||= buildGeo(vid))), plainOf: withM(vid => { cellsOf(vid); return plainMain.get(vid) || false; }), cellsOf: withM(cellsOf), homeOf, flowKeys, softOf: withM(softOf), guardScore, storyFlow: withM(storyFlow), buildView: withM(buildView), optimize: withM(optimize), flowPos, kidCount, viewKey, brokenIn, unfoldable, unfolded, gridKey: withM(gridKey), memoBase };
+    layoutCache, geoCache, memos, buildGeo: withM(buildGeo), geoOf: withM(vid => (geoCache[vid] ||= buildGeo(vid))), plainOf: withM(vid => { cellsOf(vid); return plainMain.get(vid) || false; }), cellsOf: withM(cellsOf), homeOf, flowKeys, softOf: withM(softOf), guardScore, storyFlow: withM(storyFlow), buildView: withM(buildView), optimize: withM(optimize), startScore: withM(startScore), flowPos, kidCount, viewKey, brokenIn, unfoldable, unfolded, gridKey: withM(gridKey), memoBase };
 }
 
 export { mapContext, boxHolds, elementCount };

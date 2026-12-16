@@ -1,18 +1,18 @@
 {
  "date": "2026-12-16",
- "generated": "2026-12-16T08:57:00.914Z",
- "umlimator": "2026.12.6",
+ "generated": "2026-12-16T13:09:18.451Z",
+ "umlimator": "2026.12.7",
  "tools": {
   "umlimator": {
    "tool": "umlimator",
-   "version": "2026.12.6",
+   "version": "2026.12.7",
    "role": "direct",
    "config": "map model (no schemaVersion), every node kind \"backend\", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction",
    "artifact": "html"
   },
   "umlimator-screen": {
    "tool": "umlimator-screen",
-   "version": "2026.12.6",
+   "version": "2026.12.7",
    "role": "direct",
    "config": "map model (no schemaVersion), every node kind \"backend\", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction; the view sets density \"compact\" and aspect \"screen\" (both opt-in)",
    "artifact": "html"
@@ -97,11 +97,11 @@
     "R": 99.66314775208681,
     "T": 100,
     "S": 100,
-    "seconds": 0.53,
-    "renderMs": 363,
-    "loadMs": 167,
-    "validatedMs": 1212.5,
-    "bytes": 1215552,
+    "seconds": 0.542,
+    "renderMs": 372,
+    "loadMs": 170,
+    "validatedMs": 1217.5,
+    "bytes": 1216331,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -159,11 +159,11 @@
     "R": 99.63233258492147,
     "T": 100,
     "S": 100,
-    "seconds": 0.547,
-    "renderMs": 387,
-    "loadMs": 160,
-    "validatedMs": 1206.5,
-    "bytes": 1215601,
+    "seconds": 0.544,
+    "renderMs": 377,
+    "loadMs": 167,
+    "validatedMs": 1200,
+    "bytes": 1216380,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -817,17 +817,17 @@
   },
   "s16": {
    "umlimator": {
-    "score": 96.27115123472552,
+    "score": 96.34115123472552,
     "pass": true,
     "F": 100,
     "R": 90.3112257500094,
-    "T": 96.62222222222222,
+    "T": 97.32222222222222,
     "S": 100,
-    "seconds": 1.304,
-    "renderMs": 990,
-    "loadMs": 314,
-    "validatedMs": 2244,
-    "bytes": 1217134,
+    "seconds": 1.241,
+    "renderMs": 934,
+    "loadMs": 307,
+    "validatedMs": 1998,
+    "bytes": 1217913,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -879,17 +879,17 @@
     ]
    },
    "umlimator-screen": {
-    "score": 96.50604822080446,
+    "score": 96.53160377636001,
     "pass": true,
     "F": 100,
     "R": 91.22680444039368,
-    "T": 95.76666666666667,
+    "T": 96.02222222222223,
     "S": 100,
-    "seconds": 1.381,
-    "renderMs": 1009,
-    "loadMs": 372,
-    "validatedMs": 2427.5,
-    "bytes": 1217183,
+    "seconds": 1.358,
+    "renderMs": 987,
+    "loadMs": 371,
+    "validatedMs": 2115,
+    "bytes": 1217962,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -1549,11 +1549,11 @@
     "R": 81.96956323910524,
     "T": 100,
     "S": 100,
-    "seconds": 1.478,
-    "renderMs": 1132,
-    "loadMs": 346,
-    "validatedMs": 2472.5,
-    "bytes": 1219835,
+    "seconds": 1.389,
+    "renderMs": 1035,
+    "loadMs": 354,
+    "validatedMs": 2053,
+    "bytes": 1220614,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -1611,11 +1611,11 @@
     "R": 87.34577812609061,
     "T": 100,
     "S": 100,
-    "seconds": 1.564,
-    "renderMs": 1206,
-    "loadMs": 358,
-    "validatedMs": 2618,
-    "bytes": 1219884,
+    "seconds": 1.415,
+    "renderMs": 1073,
+    "loadMs": 342,
+    "validatedMs": 2166,
+    "bytes": 1220663,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -2275,11 +2275,11 @@
     "R": 74.98637211107827,
     "T": 100,
     "S": 100,
-    "seconds": 1.507,
+    "seconds": 1.502,
     "renderMs": 796,
-    "loadMs": 711,
-    "validatedMs": 2685,
-    "bytes": 1226479,
+    "loadMs": 706,
+    "validatedMs": 2648.5,
+    "bytes": 1227258,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -2331,17 +2331,17 @@
     ]
    },
    "umlimator-screen": {
-    "score": 90.83309497906573,
+    "score": 91.02309497906575,
     "pass": true,
     "F": 100,
     "R": 75.27868406717195,
-    "T": 94.85555555555555,
+    "T": 96.75555555555556,
     "S": 100,
-    "seconds": 2.926,
-    "renderMs": 2088,
-    "loadMs": 838,
-    "validatedMs": 4256.5,
-    "bytes": 1226528,
+    "seconds": 2.584,
+    "renderMs": 1833,
+    "loadMs": 751,
+    "validatedMs": 4140.5,
+    "bytes": 1227307,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -2907,11 +2907,11 @@
     "R": 71.02798035788946,
     "T": 100,
     "S": 100,
-    "seconds": 1.886,
-    "renderMs": 1489,
-    "loadMs": 397,
-    "validatedMs": 2680,
-    "bytes": 1238890,
+    "seconds": 1.559,
+    "renderMs": 1160,
+    "loadMs": 399,
+    "validatedMs": 2529.5,
+    "bytes": 1239669,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -2969,11 +2969,11 @@
     "R": 70.7785542979089,
     "T": 100,
     "S": 100,
-    "seconds": 1.334,
-    "renderMs": 900,
-    "loadMs": 434,
-    "validatedMs": 2282.5,
-    "bytes": 1238939,
+    "seconds": 1.364,
+    "renderMs": 947,
+    "loadMs": 417,
+    "validatedMs": 2508.5,
+    "bytes": 1239718,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -3539,11 +3539,11 @@
     "R": 70.70573617184263,
     "T": 100,
     "S": 100,
-    "seconds": 1.451,
-    "renderMs": 735,
-    "loadMs": 716,
-    "validatedMs": 3058.5,
-    "bytes": 1274529,
+    "seconds": 1.442,
+    "renderMs": 711,
+    "loadMs": 731,
+    "validatedMs": 2629.5,
+    "bytes": 1275308,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -3601,11 +3601,11 @@
     "R": 70.7419235197777,
     "T": 100,
     "S": 100,
-    "seconds": 1.771,
-    "renderMs": 894,
-    "loadMs": 877,
-    "validatedMs": 3128.5,
-    "bytes": 1274578,
+    "seconds": 1.833,
+    "renderMs": 1027,
+    "loadMs": 806,
+    "validatedMs": 3371,
+    "bytes": 1275357,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -3977,18 +3977,18 @@
   },
   "home_umlimator": {
    "umlimator": {
-    "score": 93.18217351157793,
+    "score": 93.5799512893557,
     "pass": true,
     "F": 100,
     "R": 82.47287669974648,
-    "T": 93.16666666666666,
+    "T": 97.14444444444445,
     "S": 100,
-    "seconds": 3.23,
-    "renderMs": 2511,
-    "loadMs": 719,
-    "validatedMs": 4195,
-    "bytes": 1218486,
-    "bytesSame": true,
+    "seconds": 2.514,
+    "renderMs": 1845,
+    "loadMs": 669,
+    "validatedMs": 3663,
+    "bytes": 1219265,
+    "bytesSame": false,
     "failed": null,
     "fidelity": {
      "NR": 1,
@@ -4035,21 +4035,26 @@
       "what": "run1",
       "nodeShare": 0,
       "edgesSame": true
+     },
+     {
+      "what": "run2",
+      "nodeShare": 0,
+      "edgesSame": true
      }
     ]
    },
    "umlimator-screen": {
-    "score": 94.17525595236272,
+    "score": 94.23581150791827,
     "pass": true,
     "F": 100,
     "R": 85.62930272103635,
-    "T": 92.05,
+    "T": 92.65555555555555,
     "S": 100,
-    "seconds": 3.431,
-    "renderMs": 2585,
-    "loadMs": 846,
-    "validatedMs": 4959.5,
-    "bytes": 1218535,
+    "seconds": 3.322,
+    "renderMs": 2408,
+    "loadMs": 914,
+    "validatedMs": 4526.5,
+    "bytes": 1219314,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -4615,12 +4620,12 @@
     "R": 97.54186237612045,
     "T": 100,
     "S": 100,
-    "seconds": 0.569,
-    "renderMs": 434,
-    "loadMs": 135,
-    "validatedMs": 1248,
-    "bytes": 1216426,
-    "bytesSame": false,
+    "seconds": 0.509,
+    "renderMs": 383,
+    "loadMs": 126,
+    "validatedMs": 1233.5,
+    "bytes": 1217205,
+    "bytesSame": true,
     "failed": null,
     "fidelity": {
      "NR": 1,
@@ -4667,11 +4672,6 @@
       "what": "run1",
       "nodeShare": 0,
       "edgesSame": true
-     },
-     {
-      "what": "run4",
-      "nodeShare": 0,
-      "edgesSame": true
      }
     ]
    },
@@ -4682,11 +4682,11 @@
     "R": 99.84027553213252,
     "T": 100,
     "S": 100,
-    "seconds": 0.569,
-    "renderMs": 446,
-    "loadMs": 123,
-    "validatedMs": 1266.5,
-    "bytes": 1216475,
+    "seconds": 0.517,
+    "renderMs": 396,
+    "loadMs": 121,
+    "validatedMs": 1221.5,
+    "bytes": 1217254,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -5346,11 +5346,11 @@
     "R": 93.13432081975795,
     "T": 100,
     "S": 100,
-    "seconds": 0.547,
-    "renderMs": 379,
-    "loadMs": 168,
-    "validatedMs": 1553.5,
-    "bytes": 1216658,
+    "seconds": 0.576,
+    "renderMs": 404,
+    "loadMs": 172,
+    "validatedMs": 1227,
+    "bytes": 1217437,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -5408,12 +5408,12 @@
     "R": 99.75180870706339,
     "T": 100,
     "S": 100,
-    "seconds": 0.71,
-    "renderMs": 572,
-    "loadMs": 138,
-    "validatedMs": 1352,
-    "bytes": 1216707,
-    "bytesSame": false,
+    "seconds": 0.649,
+    "renderMs": 513,
+    "loadMs": 136,
+    "validatedMs": 1320,
+    "bytes": 1217486,
+    "bytesSame": true,
     "failed": null,
     "fidelity": {
      "NR": 1,
@@ -5458,11 +5458,6 @@
      },
      {
       "what": "run1",
-      "nodeShare": 0,
-      "edgesSame": true
-     },
-     {
-      "what": "run4",
       "nodeShare": 0,
       "edgesSame": true
      }
@@ -6077,11 +6072,11 @@
     "R": 91.36125827153572,
     "T": 100,
     "S": 100,
-    "seconds": 0.603,
-    "renderMs": 459,
+    "seconds": 0.541,
+    "renderMs": 397,
     "loadMs": 144,
-    "validatedMs": 1440,
-    "bytes": 1216251,
+    "validatedMs": 1230.5,
+    "bytes": 1217030,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -6139,11 +6134,11 @@
     "R": 99.74508666581877,
     "T": 100,
     "S": 100,
-    "seconds": 0.673,
-    "renderMs": 532,
-    "loadMs": 141,
-    "validatedMs": 1387,
-    "bytes": 1216300,
+    "seconds": 0.642,
+    "renderMs": 506,
+    "loadMs": 136,
+    "validatedMs": 1302,
+    "bytes": 1217079,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -6709,11 +6704,11 @@
     "R": 99.89883281746226,
     "T": 100,
     "S": 100,
-    "seconds": 0.633,
-    "renderMs": 514,
-    "loadMs": 119,
-    "validatedMs": 1528,
-    "bytes": 1215788,
+    "seconds": 0.589,
+    "renderMs": 474,
+    "loadMs": 115,
+    "validatedMs": 1302,
+    "bytes": 1216567,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -6771,11 +6766,11 @@
     "R": 99.88277408119212,
     "T": 100,
     "S": 100,
-    "seconds": 0.629,
-    "renderMs": 506,
-    "loadMs": 123,
-    "validatedMs": 1476.5,
-    "bytes": 1215837,
+    "seconds": 0.575,
+    "renderMs": 457,
+    "loadMs": 118,
+    "validatedMs": 1287,
+    "bytes": 1216616,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -7429,17 +7424,17 @@
   },
   "e_hub": {
    "umlimator": {
-    "score": 98.87956790808886,
+    "score": 98.91956790808887,
     "pass": true,
     "F": 100,
     "R": 96.91305116596818,
-    "T": 99.6,
+    "T": 100,
     "S": 100,
-    "seconds": 2.072,
-    "renderMs": 1703,
-    "loadMs": 369,
-    "validatedMs": 3210.5,
-    "bytes": 1217864,
+    "seconds": 1.793,
+    "renderMs": 1431,
+    "loadMs": 362,
+    "validatedMs": 2808,
+    "bytes": 1218643,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -7497,11 +7492,11 @@
     "R": 99.05646697070574,
     "T": 100,
     "S": 100,
-    "seconds": 1.927,
-    "renderMs": 1482,
-    "loadMs": 445,
-    "validatedMs": 3091,
-    "bytes": 1217913,
+    "seconds": 1.636,
+    "renderMs": 1263,
+    "loadMs": 373,
+    "validatedMs": 2598.5,
+    "bytes": 1218692,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -8114,11 +8109,11 @@
     "R": 91.85039624786062,
     "T": 100,
     "S": 100,
-    "seconds": 0.677,
-    "renderMs": 461,
-    "loadMs": 216,
-    "validatedMs": 1514,
-    "bytes": 1216449,
+    "seconds": 0.603,
+    "renderMs": 402,
+    "loadMs": 201,
+    "validatedMs": 1413.5,
+    "bytes": 1217228,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -8176,11 +8171,11 @@
     "R": 98.37550388293911,
     "T": 100,
     "S": 100,
-    "seconds": 0.789,
-    "renderMs": 611,
-    "loadMs": 178,
-    "validatedMs": 1638.5,
-    "bytes": 1216497,
+    "seconds": 0.725,
+    "renderMs": 563,
+    "loadMs": 162,
+    "validatedMs": 1358.5,
+    "bytes": 1217276,
     "bytesSame": true,
     "failed": null,
     "fidelity": {
@@ -8789,12 +8784,12 @@
  "blocks": {
   "Scale ladder": {
    "umlimator": {
-    "mean": 93.44910518432107,
+    "mean": 93.46077185098773,
     "passes": 6,
     "of": 6
    },
    "umlimator-screen": {
-    "mean": 93.71894153081912,
+    "mean": 93.75486745674505,
     "passes": 6,
     "of": 6
    },
@@ -8851,12 +8846,12 @@
   },
   "Home and away": {
    "umlimator": {
-    "mean": 96.16091267161005,
+    "mean": 96.35980156049894,
     "passes": 2,
     "of": 2
    },
    "umlimator-screen": {
-    "mean": 97.05967619430456,
+    "mean": 97.08995397208233,
     "passes": 2,
     "of": 2
    },
@@ -8913,7 +8908,7 @@
   },
   "Edge cases": {
    "umlimator": {
-    "mean": 98.11305015258094,
+    "mean": 98.12105015258093,
     "passes": 5,
     "of": 5
    },
@@ -8975,12 +8970,12 @@
   },
   "All": {
    "umlimator": {
-    "mean": 95.66013132400393,
+    "mean": 95.69919115306374,
     "passes": 13,
     "of": 13
    },
    "umlimator-screen": {
-    "mean": 96.56285197547888,
+    "mean": 96.58409129171818,
     "passes": 13,
     "of": 13
    },
@@ -9240,26 +9235,6 @@
     "score": 35
    },
    "score": 56.7
-  },
-  "umlimator (diff, stableFrom)": {
-   "add": {
-    "ms": 1991,
-    "order": 1,
-    "shift": 0,
-    "moved": 0,
-    "common": 30,
-    "score": 100
-   },
-   "del": {
-    "ms": 1824,
-    "order": 1,
-    "shift": 0,
-    "moved": 0,
-    "common": 30,
-    "score": 100
-   },
-   "score": 100,
-   "variant": true
   }
  },
  "robustness": {
@@ -9322,7 +9297,7 @@
     "R": 70.71846789988481,
     "T": 100,
     "S": 100,
-    "seconds": 2.054,
+    "seconds": 1.895,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -9365,7 +9340,7 @@
     "R": 70.74920781451361,
     "T": 100,
     "S": 100,
-    "seconds": 2.062,
+    "seconds": 1.859,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -9708,7 +9683,7 @@
     "R": 70.3311263831056,
     "T": 100,
     "S": 100,
-    "seconds": 3.04,
+    "seconds": 2.88,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -9751,7 +9726,7 @@
     "R": 70.37193974453876,
     "T": 100,
     "S": 100,
-    "seconds": 3.457,
+    "seconds": 2.889,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -10054,14 +10029,14 @@
   },
   "big1000": {
    "umlimator": {
-    "score": 88.89015407777381,
+    "score": 88.95233589595563,
     "pass": true,
     "failed": null,
     "F": 100,
     "R": 69.70381684558751,
-    "T": 94.93818181818182,
+    "T": 95.56,
     "S": 100,
-    "seconds": 7.784,
+    "seconds": 7.442,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -10097,14 +10072,14 @@
     }
    },
    "umlimator-screen": {
-    "score": 88.86369555272147,
+    "score": 88.99424100726692,
     "pass": true,
     "failed": null,
     "F": 100,
     "R": 69.75081846232108,
-    "T": 94.50909090909092,
+    "T": 95.81454545454545,
     "S": 100,
-    "seconds": 8.02,
+    "seconds": 7.302,
     "fidelity": {
      "NR": 1,
      "ER": 1,
@@ -10753,50 +10728,6 @@
     "score": 23.2
    },
    "score": 49.3
-  },
-  "umlimator (diff, stableFrom)": {
-   "m30_add": {
-    "ms": 1991,
-    "order": 1,
-    "shift": 0,
-    "moved": 0,
-    "common": 30,
-    "score": 100
-   },
-   "m30_del": {
-    "ms": 1824,
-    "order": 1,
-    "shift": 0,
-    "moved": 0,
-    "common": 30,
-    "score": 100
-   },
-   "m30_ren": {
-    "ms": 1859,
-    "order": 1,
-    "shift": 0.0113,
-    "moved": 0.4,
-    "common": 30,
-    "score": 100
-   },
-   "m30_edge": {
-    "ms": 1915,
-    "order": 1,
-    "shift": 0.0007,
-    "moved": 0,
-    "common": 30,
-    "score": 100
-   },
-   "m30_move": {
-    "ms": 1946,
-    "order": 0.9356,
-    "shift": 0.0253,
-    "moved": 0.433,
-    "common": 30,
-    "score": 87.1
-   },
-   "score": 97.42,
-   "variant": true
   }
  },
  "machine": "Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59"

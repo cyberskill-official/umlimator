@@ -135,7 +135,7 @@
     },
     "intro": {
      "type": "boolean",
-     "description": "A map view's opening when it is first shown or moved to: its cards in flow order, its lines drawing themselves in (default true; false turns it off). Never in a still, an export, a recording or under reduced motion."
+     "description": "A view's opening when it is first shown or moved to: on a map view its cards in flow order and its lines drawing themselves in, on a typed view its type's entrance (default true; false turns both off). Never on a redraw, in a still, an export or under reduced motion; a recording draws a map view at rest and a typed view's entrance."
     }
    },
    "description": "How the map moves when it is played."

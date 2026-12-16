@@ -744,9 +744,9 @@ export function render(container, model, options = {}) {
     mountCrosshairAndHover(svg, geo, curSpec);
     mountMotionControls(svg, geo, curSpec);
     if (isStatic()) return;
-    const spec = curSpec;
+    const spec = curSpec, enters = seekMode || (opening && introOn()); // a type's entrance, as a map's opening: when its view opens (a recording always)
     if (spec.tm && typeof spec.tm.enter === 'function') {
-      if (!(seekMode && typeof spec.tm.scrub === 'function')) {
+      if (enters && !(seekMode && typeof spec.tm.scrub === 'function')) {
         try {
           const res = spec.tm.enter(svg, geo, { still: isStatic(), seekMode, speed: speedNow() });
           if (Array.isArray(res)) {
@@ -754,23 +754,23 @@ export function render(container, model, options = {}) {
               if (!a) return;
               if (seekMode && typeof a.pause === 'function') a.pause();
               const end = a.effect && typeof a.effect.getComputedTiming === 'function' ? a.effect.getComputedTiming().endTime : NaN;
-              activeAnims.push({ anim: a, total: Number.isFinite(end) && end > 0 ? end : 600 });
+              activeAnims.push({ anim: a, total: Number.isFinite(end) && end > 0 ? end : 600 }); if (!seekMode) intro.push(a); // a redraw for late fonts plays it again (introLive)
             });
           } else if (res && typeof res.stop === 'function') {
             customStops.push(() => res.stop());
           }
         } catch {}
       }
-    } else if (seekMode || spec.T) {
+    } else if (enters && spec.T) {
       // Lightweight WAAPI compositor entrance (zero SVG DOM attribute mutations at rest)
-      const nodes = [...svg.querySelectorAll('.node')];
+      const nodes = [...svg.querySelectorAll('.node')], keep = a => { if (a && !seekMode) intro.push(a); };
       const maxStagger = Math.min(nodes.length, 32);
       if (spec.archetype === 'timeline-sweep') {
-        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 320, delay: i * 28 }));
+        nodes.slice(0, maxStagger).forEach((el, i) => keep(trackAnim(el, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 320, delay: i * 28 })));
       } else if (spec.archetype === 'hierarchy-unfold' || spec.archetype === 'data-morph') {
-        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, delay: i * 24 }));
+        nodes.slice(0, maxStagger).forEach((el, i) => keep(trackAnim(el, [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 300, delay: i * 24 })));
       } else {
-        nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 280, delay: i * 22 }));
+        nodes.slice(0, maxStagger).forEach((el, i) => keep(trackAnim(el, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 280, delay: i * 22 })));
       }
     } else if (opening && !still() && !lodActive && geo.map && introOn()) playIntro();
     if (spec.tm && typeof spec.tm.ambient === 'function' && !seekMode && !isStatic()) {
@@ -868,7 +868,7 @@ export function render(container, model, options = {}) {
   }
   /* far titles: zoomed out until a card's 13 px name is under 9 px on screen, each map card shows its name alone, centred,
      as large as its body holds and about 10.5 px on screen (font-size from --um-k; --fmax, the body's limit, is measured
-     once per picture, on the way in). The mark, sub-line, chips, tabs, step and badges give way; cards and lines never move. In
+     once per picture, on the way in). The mark, sub-line, chips, tabs and badges give way (a step number leads the name); cards and lines never move. In
      and back out at different zooms (no flicker on the edge), and gone from the DOM above it: stills, records and exports
      (standalone() takes them off) are drawn as before */
   let farOn = false, farSvg = null, farEls = [], farK = 0, farRaf = 0; // on the svg, not the stage: the stage's pieces stay as they were
@@ -880,14 +880,16 @@ export function render(container, model, options = {}) {
     const W = c2 ? (s, px) => { c2.font = `700 ${px}px ${fam}`; return c2.measureText(s).width; } : null;
     measured(W, () => svg.querySelectorAll('.node[data-id]').forEach(g => {
       const n = Object.hasOwn(geo.byId, g.dataset.id) && geo.byId[g.dataset.id]; if (!n) return;
-      const name = String(n.label || n.id), fc = String(g.dataset.face || '').split(' ').map(Number), [ft, fb] = fc.length === 2 && fc.every(Number.isFinite) ? fc : [n.y, n.y + n.h];
+      const st = n.step != null && g.querySelector(':scope > .step') ? String(n.step) : '', name = (st ? st + ' ' : '') + String(n.label || n.id), fc = String(g.dataset.face || '').split(' ').map(Number), [ft, fb] = fc.length === 2 && fc.every(Number.isFinite) ? fc : [n.y, n.y + n.h];
       const top = ft + 5, H = fb - 5 - top, room = n.w - (/^(pipe|hexagon|mobile)$/.test(g.dataset.shape) ? 44 : 28); // clear of a shape's ends (a queue's cap, a phone's frame)
       const two = wrap2(name, P, Infinity), f1 = Math.min(P * room / textW(name, P), H / 1.25), f2 = two ? Math.min(P * room / Math.max(textW(two[0], P), textW(two[1], P)), H / 2.4) : 0;
       const lines = f2 > f1 ? two : [name], fmax = Math.max(f1, f2); if (!(fmax >= 13)) return; // no room for more than drawn: the card keeps its own name
       const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'), x = n.x + n.w / 2;
       t.setAttribute('class', 'n-far'); t.setAttribute('aria-hidden', 'true'); t.setAttribute('x', x); t.setAttribute('y', (top + fb - 5) / 2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('style', `--fmax:${fmax.toFixed(1)}px`);
-      if (lines.length < 2) t.textContent = name; // two lines with a space between, so its words read as the card's name does (WCAG 2.5.3)
-      else lines.forEach((l, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', x); s.setAttribute('dy', i ? '1.2em' : '-.6em'); s.textContent = l; if (i) t.appendChild(document.createTextNode(' ')); t.appendChild(s); });
+      // a card's step number leads its name, in the step's own colour, as its badge (hidden with the rest) said it
+      const put = (to, l, i) => { if (i || !st || !l.startsWith(st + ' ')) return void (to.textContent = l); const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('class', 'n-far-step'); s.textContent = st; to.append(s, l.slice(st.length)); };
+      if (lines.length < 2) put(t, name, 0); // two lines with a space between, so its words read as the card's name does (WCAG 2.5.3)
+      else lines.forEach((l, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', x); s.setAttribute('dy', i ? '1.2em' : '-.6em'); put(s, l, i); if (i) t.appendChild(document.createTextNode(' ')); t.appendChild(s); });
       const l = g.querySelector(':scope > .n-label'), td = l && l.getAttribute('text-decoration'); if (td) t.setAttribute('text-decoration', td); // a removed card's name is struck through as drawn
       out.push([g, t, l]); }));
     return out;
