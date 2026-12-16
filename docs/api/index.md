@@ -45,9 +45,9 @@ nothing else changes.
 From a CDN, with no install:
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.5/lib/umlimator-theme.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.6/lib/umlimator-theme.css">
 <script type="module">
-  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.5/lib/umlimator.js';
+  import { render } from 'https://cdn.jsdelivr.net/npm/@cyberskill/umlimator@2026.12.6/lib/umlimator.js';
 </script>
 ```
 
