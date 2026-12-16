@@ -4,6 +4,17 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.7 (2026-12-16, dist-tag `latest`) - A Faster Render, Step Numbers When Zoomed Out and Typed Views That Open Once
+
+Small follow-ups to 2026.12.6. A model lays out exactly as before: the same cells, the same pictures.
+
+- **`umlimator.py render` is faster on a view its layout search changes.** The search ends by laying out the view's first way in full to check the way it found is better; that layout now runs in a worker while the search runs, so it costs no time of its own. On the cross-tool benchmark, the 26-card home graph takes 2.5 s where it took 3.2 s, and the 60-card graph with compact cards 2.6 s where it took 2.9 s; a view the search leaves as it was takes about as long as before. The baked layout is the same, byte for byte, on every benchmark model.
+- **A card's step number stays when a map is zoomed out.** Below 69% zoom, a numbered card (a process view, `mainSteps`) shows its step number ahead of its name, in the larger far type, where it was hidden with the card's other details.
+- **A typed view's entrance plays when the view opens, as a map view's does.** It played on every redraw, so an edit or a late font made the whole picture fade in again; it now plays when the view is first shown or moved to, and `"motion": { "intro": false }` turns it off too. A recording still plays it.
+- **Docs.** [Views and layers](https://umlimator.cyberskill.world/maps/views-and-layers.html) shows a view before and after `density: "compact"` and `aspect: "screen"`.
+
+---
+
 ## v2026.12.6 (2026-12-16, dist-tag `latest`) - Readable at First Sight: Names When Zoomed Out, an Opening Motion, Compact Cards and Screen-Shaped Views
 
 Four additions for the first look at a map. A model that sets none of the new fields lays out exactly as before: `layout()`, stills, checks, recordings and exports are unchanged.
