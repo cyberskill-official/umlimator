@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator",
-  "version": "2026.12.5",
+  "version": "2026.12.6",
   "description": "Universal animated diagramming across 187 registered diagram types and 12 domains: deterministic orthogonal layout, semantic motion, and an interactive canvas in one ES module.",
   "keywords": ["architecture", "diagram", "c4", "uml", "sysml", "bpmn", "animation", "map", "svg", "layout", "orthogonal-routing", "drill-down", "mcp"],
   "homepage": "https://umlimator.cyberskill.world/",

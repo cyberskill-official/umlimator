@@ -1,6 +1,6 @@
 {
   "name": "@cyberskill/umlimator-collab",
-  "version": "2026.12.5",
+  "version": "2026.12.6",
   "description": "Enterprise multiplayer collaboration for Umlimator: CRDT transactions over apply(), live presence & cursors, Ref-anchored comments, and baseline approval workflow.",
   "license": "SEE LICENSE IN LICENSE-ENTERPRISE.md",
   "umlimatorTier": "enterprise-l3",
