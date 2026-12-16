@@ -24,7 +24,7 @@ What is still a limit:
 
 - **Between about 600 and 1,200 cards the page blocks for seconds** while the full layout runs. Pass a lower `lodThreshold` to get the fast path sooner.
 - **From 1,200 cards the lines are simple corridors** that can cross a card, and a nested box is only the bounds of its own cards.
-- **Labels are not readable when a big view is fitted to the screen**; zoom in, or split the model into views (a card can open a view of its own).
+- **Line labels and sub-lines are not readable when a big view is fitted to the screen**; zoom in, or split the model into views (a card can open a view of its own). A card's name is shown alone and larger there, as large as the card holds ([Card names when zoomed out](../maps/motion-and-animation.md#card-names-when-zoomed-out)); on the smallest cards of a very big view that is still too small to read.
 
 ## Models and validation
 
@@ -35,6 +35,7 @@ What is still a limit:
 ## Layout and pictures
 
 - **The browser and Node can place cards differently.** `render()` measures text with the page's fonts by default; `layout()` in Node uses a font-independent estimate. Pass `render(..., { measure: false })` to draw exactly what Node computes.
+- **`aspect: "screen"` wraps a view of under 30 cards only.** A larger view stays flat, and so does a view whose lines would cross over a quarter more once wrapped ([Wide views on a screen](../maps/views-and-layers.md#wide-views-on-a-screen-aspect)).
 - **Identical output across machines is not verified.** The same model gives the same geometry in Node and on one machine; a machine with other fonts may give other stills.
 
 ## Tools

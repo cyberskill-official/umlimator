@@ -90,6 +90,15 @@ export function buildSchema() {
       wcag: { enum: ['AA', 'AAA'] },
     },
   };
+  const densityProp = {
+    enum: ['compact'],
+    description: 'compact: map cards drawn narrower, their name 16 px (18 emphasised) on two lines once it is wider than 60 px, a 20 px mark, and no sub-line or chips under a two-line name. Absent: as always. On a view, or on the model for every map view that sets none; typed views ignore it. validate() warns on any other value.',
+  };
+  base.properties.density = densityProp;
+  base.properties.motion.properties.intro = {
+    type: 'boolean',
+    description: "A map view's opening when it is first shown or moved to: its cards in flow order, its lines drawing themselves in (default true; false turns it off). Never in a still, an export, a recording or under reduced motion.",
+  };
   base.properties.grid = gridProp;
   base.properties.layoutEngine = engineProp;
   base.properties.budget = budgetProp;
@@ -119,7 +128,12 @@ export function buildSchema() {
       anyOf: [{ enum: diagramTypes }, { type: 'string' }],
       examples: diagramTypes,
     };
+    vp.aspect = {
+      enum: ['screen'],
+      description: 'screen: a map view laid out much wider than a screen also tries its columns wrapped onto 2 or 3 bands (docs/diagrams/notes/layout-flow.md section 15) and keeps the way that reads best on a 16:9 screen: larger titles once fitted, weighed against crossings and longer lines; a way with a hard defect is never kept. Absent: the view lays out as always. Not read on a view with layout, a hub view, a view the snake wraps, or a typed view. validate() warns of another value.',
+    };
     vp.grid = gridProp;
+    vp.density = densityProp;
     vp.layoutEngine = engineProp;
     vp.budget = budgetProp;
     vp.skin = skinProp;

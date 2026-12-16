@@ -3,7 +3,7 @@ import { typedEditor } from './edit.js';
 import { LodRenderer } from './lod.js';
 import { hintHTML, hinter, pieces } from './pieces.js';
 import { PAGE_STYLES, SKETCH_FILTER, STYLES } from './styles.js';
-import { esc, hostMeasure, linesW, measured, sansW } from '../core/text.js';
+import { esc, hostMeasure, linesW, measured, sansW, textW, wrap2 } from '../core/text.js';
 import { boxTabAt, cardLook, drawnPts, num, sidePorts, tabAfter, tabLine } from '../draw/shapes.js';
 import { svgOf } from '../draw/svg.js';
 import { hit } from '../layout/layered.js';
@@ -218,8 +218,30 @@ export function render(container, model, options = {}) {
     const lk = a.closest('.line-key'), k = a.closest('[data-node]'), g = a.closest('.node');
     return lk && geo.edges[+lk.dataset.i] ? edgeRef(geo.edges[+lk.dataset.i]) : k ? nodeRef(k.dataset.node) : g ? nodeRef(g.dataset.id) : {}; };
   const refocus = ref => { if (!ref) return; if ((ref.type === 'node' || ref.type === 'edge') && exists(ref)) focusMap(ref, false); else stage.focus({ preventScroll: true }); };
-  let activeAnims = [], customStops = [], motionRaf = 0, motionTimer = 0, curSpec = null;
+  let activeAnims = [], customStops = [], motionRaf = 0, motionTimer = 0, curSpec = null, intro = [];
+  /* a map view's opening (motion.intro, on unless false): its boxes, then its cards in flow order (along the view's tour,
+     else column by column), each line drawing itself from its later end's card on, then its label; about 900 ms at speed 1.
+     Opacity and dash only, on the compositor (WAAPI): nothing moves, so geometry read at once is the final one. Played when
+     a view is first shown and on a move to one, never on a redraw, in a still, a record (seekMode) or under reduced motion */
+  const introOn = () => { const mo = current && typeof current === 'object' ? current.motion : null; return !(mo && typeof mo === 'object' && !Array.isArray(mo) && mo.intro === false); };
+  const introLive = () => intro.some(a => a.playState === 'running' || a.playState === 'pending');
+  function playIntro() {
+    const b = geo.bounds, tour = Array.isArray(geo.tour) && geo.tour.length > 1 ? geo.tour : [], at = O(), cards = [...svg.querySelectorAll(':scope > .nodes > .node[data-id]')];
+    const key = g => { const n = Object.hasOwn(geo.byId, g.dataset.id) && geo.byId[g.dataset.id], i = tour.indexOf(g.dataset.id); return n ? [i < 0 ? 1 : 0, i < 0 ? n.x + n.y * .05 : i] : [1, Infinity]; };
+    const order = cards.map(g => [g, key(g)]).sort((p, q) => p[1][0] - q[1][0] || p[1][1] - q[1][1]);
+    const add = (el, kf, duration, delay) => { const a = trackAnim(el, kf, { duration, delay, easing: 'ease-out' }); if (a) intro.push(a); };
+    // ranked along the tour, else by where it stands across the view: a column comes in together
+    order.forEach(([g, k], i) => { const n = geo.byId[g.dataset.id], d = k[0] || !tour.length ? (tour.length ? .5 + .5 * (n.x - b.x) / Math.max(1, b.w) : (n.x - b.x) / Math.max(1, b.w)) : .5 * i / Math.max(1, tour.length - 1);
+      at[g.dataset.id] = 420 * Math.min(1, Math.max(0, d)); add(g, [{ opacity: 0 }, { opacity: 1 }], 260, at[g.dataset.id]); });
+    svg.querySelectorAll('.family, .lane, .grp, .intake').forEach(f => add(f, [{ opacity: 0 }, { opacity: 1 }], 300, 0));
+    svg.querySelectorAll('.edge-g[data-i]').forEach(eg => {
+      const d = Math.max(at[eg.dataset.from] ?? 0, at[eg.dataset.to] ?? 0) + 120, p = eg.querySelector(':scope > .edge'); add(eg, [{ opacity: 0 }, { opacity: 1 }], 340, d);
+      if (p && !p.hasAttribute('stroke-dasharray') && !p.classList.contains('flow') && typeof p.getTotalLength === 'function') { const L = p.getTotalLength(); // a solid line draws itself; a dashed one keeps its dashes and fades
+        if (L > 0) add(p, [{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }], 340, d); }
+      const lab = svg.querySelector(`.labels > .e-lab[data-i="${eg.dataset.i}"]`); if (lab) add(lab, [{ opacity: 0 }, { opacity: 1 }], 160, d + 260); });
+  }
   function clearMotion() {
+    intro = [];
     activeAnims.forEach(a => {
       const anim = a && (a.anim || a);
       try { anim && typeof anim.cancel === 'function' && anim.cancel(); } catch {}
@@ -713,7 +735,7 @@ export function render(container, model, options = {}) {
       }
     }
   }
-  function mountMotion(vid) {
+  function mountMotion(vid, opening = false) { // opening: a view first shown, or moved to (its opening plays)
     clearMotion();
     if (options._page) stage.classList.toggle('um-still', !!(instant && !seekMode));
     stage.classList.toggle('um-seeking', seekMode);
@@ -750,7 +772,7 @@ export function render(container, model, options = {}) {
       } else {
         nodes.slice(0, maxStagger).forEach((el, i) => trackAnim(el, [{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 280, delay: i * 22 }));
       }
-    }
+    } else if (opening && !still() && !lodActive && geo.map && introOn()) playIntro();
     if (spec.tm && typeof spec.tm.ambient === 'function' && !seekMode && !isStatic()) {
       try {
         const st = spec.tm.ambient(svg, geo, { still: isStatic(), speed: speedNow() });
@@ -763,7 +785,7 @@ export function render(container, model, options = {}) {
     }
     if (P.tourAt != null) seek(P.tourAt);
   }
-  function mount(vid, keepSel) { // vid: a view of the model, checked first (one it lacks changes nothing: false), or null for a model with no views
+  function mount(vid, keepSel, opening = false) { // vid: a view of the model, checked first (one it lacks changes nothing: false), or null for a model with no views; opening: mountMotion's
     const v = vid == null ? null : ctx.V[vid]; if (vid != null && !v) return false;
     clearMotion();
     const back = focusOf();
@@ -805,7 +827,7 @@ export function render(container, model, options = {}) {
     sub = null; tabKeys(); paint(); // no select event here: the caller reports, once, what became of the selection
     refreshProviders();
     endTrip(); relens(); drawMarks(); // a new picture: a tour or replay on the old one ends; the host's marks and the lens go on again (#63, #94)
-    mountMotion(vid);
+    mountMotion(vid, opening);
     if (naming) { if (naming.ref && !exists(naming.ref)) naming.close(false); else naming.place(); }
     refocus(back);
     if (pc) pc.chrome();
@@ -844,8 +866,42 @@ export function render(container, model, options = {}) {
     }
     clear = { geo, key, sets }; return sets;
   }
+  /* far titles: zoomed out until a card's 13 px name is under 9 px on screen, each map card shows its name alone, centred,
+     as large as its body holds and about 10.5 px on screen (font-size from --um-k; --fmax, the body's limit, is measured
+     once per picture, on the way in). The mark, sub-line, chips, tabs, step and badges give way; cards and lines never move. In
+     and back out at different zooms (no flicker on the edge), and gone from the DOM above it: stills, records and exports
+     (standalone() takes them off) are drawn as before */
+  let farOn = false, farSvg = null, farEls = [], farK = 0, farRaf = 0; // on the svg, not the stage: the stage's pieces stay as they were
+  function farOff() { if (!farOn) return; farOn = false; if (farSvg) { farSvg.classList.remove('um-far'); farSvg.style.removeProperty('--um-k'); if (!farSvg.getAttribute('style')) farSvg.removeAttribute('style'); } farK = 0; farEls.forEach(([g, t]) => { g.classList.remove('um-ft'); t.remove(); }); }
+  function farBuild() { // [card, its far name] for each map card whose body holds its name at 13 px or more
+    const lab = svg.querySelector('.n-label'), fam = lab ? getComputedStyle(lab).fontFamily : '';
+    const c2 = fam && (document.createElement('canvas').getContext('2d') || null), out = [], P = 20; // measured at 700, the widest weight a name takes
+    // each far name goes in its card's name's place, so a card's text reads in the order its name says it (WCAG 2.5.3)
+    const W = c2 ? (s, px) => { c2.font = `700 ${px}px ${fam}`; return c2.measureText(s).width; } : null;
+    measured(W, () => svg.querySelectorAll('.node[data-id]').forEach(g => {
+      const n = Object.hasOwn(geo.byId, g.dataset.id) && geo.byId[g.dataset.id]; if (!n) return;
+      const name = String(n.label || n.id), fc = String(g.dataset.face || '').split(' ').map(Number), [ft, fb] = fc.length === 2 && fc.every(Number.isFinite) ? fc : [n.y, n.y + n.h];
+      const top = ft + 5, H = fb - 5 - top, room = n.w - (/^(pipe|hexagon|mobile)$/.test(g.dataset.shape) ? 44 : 28); // clear of a shape's ends (a queue's cap, a phone's frame)
+      const two = wrap2(name, P, Infinity), f1 = Math.min(P * room / textW(name, P), H / 1.25), f2 = two ? Math.min(P * room / Math.max(textW(two[0], P), textW(two[1], P)), H / 2.4) : 0;
+      const lines = f2 > f1 ? two : [name], fmax = Math.max(f1, f2); if (!(fmax >= 13)) return; // no room for more than drawn: the card keeps its own name
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text'), x = n.x + n.w / 2;
+      t.setAttribute('class', 'n-far'); t.setAttribute('aria-hidden', 'true'); t.setAttribute('x', x); t.setAttribute('y', (top + fb - 5) / 2); t.setAttribute('text-anchor', 'middle'); t.setAttribute('style', `--fmax:${fmax.toFixed(1)}px`);
+      if (lines.length < 2) t.textContent = name; // two lines with a space between, so its words read as the card's name does (WCAG 2.5.3)
+      else lines.forEach((l, i) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'tspan'); s.setAttribute('x', x); s.setAttribute('dy', i ? '1.2em' : '-.6em'); s.textContent = l; if (i) t.appendChild(document.createTextNode(' ')); t.appendChild(s); });
+      const l = g.querySelector(':scope > .n-label'), td = l && l.getAttribute('text-decoration'); if (td) t.setAttribute('text-decoration', td); // a removed card's name is struck through as drawn
+      out.push([g, t, l]); }));
+    return out;
+  }
+  function farTitles(k) {
+    if (instant || seekMode || lodActive || !svg || !geo || !geo.map || !(farOn ? k < 0.76 : k < 0.69)) return farOff();
+    if (farOn && farSvg !== svg) farOff(); // a new picture: its own far names
+    if (!farOn) { if (farSvg !== svg) { farEls = farBuild(); farSvg = svg; } farEls.forEach(([g, t, l]) => { g.classList.add('um-ft'); g.insertBefore(t, l ? l.nextSibling : null); }); farOn = true; svg.classList.add('um-far'); }
+    const q = Math.pow(1.02, Math.round(Math.log(k) / Math.log(1.02))); // in 2% steps: a glide restyles the names a few times, not every frame
+    if (q !== farK) { farK = q; svg.style.setProperty('--um-k', q.toFixed(4)); }
+  }
   function onCam(c) {
     camMoved(); // the state event says where the camera comes to rest, once
+    if (!farRaf) farRaf = requestAnimationFrame(() => { farRaf = 0; if (!dead && cam) farTitles(cam.s.k); }); // a frame on: what is read right after render() or a move is the picture as drawn
     if (naming) naming.place(); // a name field stays over what it names
     if (lodActive && lod) {
       const st = lod.renderFrame(c.s, c.size());
@@ -1029,7 +1085,7 @@ export function render(container, model, options = {}) {
         delete asked[prev]; // an unfold asked for on the view left is not waited for (#71)
         if (P.onNavigate) P.onNavigate(vid, prev, mode);
         const at = trail.indexOf(vid); trail = at >= 0 ? trail.slice(0, at + 1) : trail.length === 1 && vid === (ctx.V[prev] || {}).parent ? [vid] : [...trail, vid];
-        mount(vid); emitSel(); left = false;
+        mount(vid, null, true); emitSel(); left = false;
         const fitS = startView(), back = mode === 'out' ? geo.nodes.find(n => ctx.childOf(n.id, cur) === prev) : null;
         if (prev && !still()) {
           if (mode === 'in') cam.set({ ...fitS, k: fitS.k * 0.55 });
@@ -1441,7 +1497,7 @@ export function render(container, model, options = {}) {
   if (win) win.addEventListener('resize', onWinResize);
   stage.addEventListener('dblclick', e => { const g = e.target.closest('.node'), id = (hit1 && hit1.two && fresh()) || g && g.dataset.id; hit1 = null;
     if (!id) return; e.preventDefault(); if (e.target.closest('.open-hint') || (e.altKey && !E)) return; // Alt: its click unfolded
-    if (can('rename') && sel && sel.type === 'node' && sel.id === id && g && g.dataset.id === id && e.target.closest('.n-label')) return rename(sel); // a selected card's name edits
+    if (can('rename') && sel && sel.type === 'node' && sel.id === id && g && g.dataset.id === id && e.target.closest('.n-label, .n-far')) return rename(sel); // a selected card's name edits
     open(id); });
   stage.addEventListener('keydown', e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || (e.altKey && !E) || e.target.closest('input')) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) return; // a button of the map's own (zoom, ↑, ≋, Back) presses itself
@@ -1497,7 +1553,8 @@ export function render(container, model, options = {}) {
     }
     if (off) { const mine = layers.get('lens'), L = mine && arrOf(ctx.D.lenses).find(x => x && x.id === lensId); // the host's marks, on another view too (#63), and the lens as it lights that view
       if (L) layers.set('lens', lensOf(ctx, vid, L).layer); drawMarks(s, g, vid); if (L) layers.set('lens', mine); }
-    const s0 = sel, wasStill = stage.classList.contains('um-still'), flowing = stage.classList.contains('flowing'), hov = [...svg.querySelectorAll('.hov')], kon = [...svg.querySelectorAll('.key-on')];
+    const s0 = sel, wasStill = stage.classList.contains('um-still'), flowing = stage.classList.contains('flowing'), hov = [...svg.querySelectorAll('.hov')], kon = [...svg.querySelectorAll('.key-on')], far = farOn;
+    intro.forEach(a => { try { a.finish(); } catch {} }); farOff(); // a file is the picture at rest: the opening's end, each card's own name
     sel = null; paint(); stage.classList.remove('flowing'); hov.forEach(x => x.classList.remove('hov')); kon.forEach(x => x.classList.remove('key-on')); stage.classList.add('um-still');
     const clone = s.cloneNode(true), b = g.bounds;
     const src = s.querySelectorAll('*'), dst = clone.querySelectorAll('*');
@@ -1507,7 +1564,7 @@ export function render(container, model, options = {}) {
       [...d.attributes].forEach(a => { if (a.value.includes('var(')) d.setAttribute(a.name, unvar(a.value, cs)); });
       props.forEach(p => { const v = cs.getPropertyValue(p); if (v) d.style.setProperty(p, v); });
       if (cs.textTransform === 'uppercase' && !d.childElementCount) d.textContent = d.textContent.toUpperCase(); }); } // tab text, as drawn
-    finally { stage.classList.toggle('um-still', wasStill); hov.forEach(x => x.classList.add('hov')); kon.forEach(x => x.classList.add('key-on')); if (flowing) stage.classList.add('flowing'); sel = s0; paint(); if (off) off.remove(); }
+    finally { stage.classList.toggle('um-still', wasStill); hov.forEach(x => x.classList.add('hov')); kon.forEach(x => x.classList.add('key-on')); if (flowing) stage.classList.add('flowing'); sel = s0; paint(); if (off) off.remove(); if (far && cam) farTitles(cam.s.k); }
     clone.querySelectorAll('title, .flowline, .um-edit, .um-ghost, .um-link, .keys, .um-key, .um-trip').forEach(t => t.remove());
     clone.setAttribute('role', 'img');
     clone.querySelectorAll('[tabindex], [aria-pressed], [role], [aria-label]').forEach(t => {
@@ -1589,14 +1646,14 @@ export function render(container, model, options = {}) {
     if (!cur) { // nothing shown yet (a first model with no views): this model's first view is drawn
       syncSpeed(false, true);
       const v0 = ctx.V[options.view] ? options.view : ctx.rootId;
-      if (cam) { mount(v0 ?? null); cam.set(startView()); cam.touched = false; emitSel(); if (cur) emit('viewchange', { view: cur, from: null }); }
+      if (cam) { mount(v0 ?? null, null, true); cam.set(startView()); cam.touched = false; emitSel(); if (cur) emit('viewchange', { view: cur, from: null }); }
       return; }
     if (!ctx.V[cur]) { // the view shown is gone: the root, or the empty card of a model with no views
       syncSpeed(false, true);
       const from = cur; mount(ctx.rootId ?? null); cam.set(startView()); cam.touched = false; emitSel(); if (cur) emit('viewchange', { view: cur, from }); return; }
     if (ctx.geoCache[cur] && keys[cur] === ctx.viewKey(cur)) { applySkin(cur); syncSpeed(lensId == null, true); if (lensId != null) { relens(); drawMarks(); } if (pc) pc.chrome(); if (P.onMount) P.onMount(inner); return; } // this view's picture did not change (its lens or the views may have; the page reads the new model, issue 133)
     const keep = sel, keepMore = more, touched = cam.touched, prev = [geo, svg];
-    mount(cur, { sel: keep, more: keepMore });
+    mount(cur, { sel: keep, more: keepMore }, relayout && introLive()); // a redraw for late fonts during the opening plays it again; an edit's does not
     if (touched) cam.set({}); else cam.set(startView());
     cam.touched = touched;
     // ponytail: the models' JSON, kept for 20 moves; a hash of them if models grow large enough for that to weigh
@@ -2162,7 +2219,7 @@ export function render(container, model, options = {}) {
     if (options.view != null && !ctx.V[options.view]) warn(`render(…, { view: "${options.view}" }): the model has no such view; it starts on ${ctx.rootId ? `"${ctx.rootId}"` : 'none'}`);
     if (!cam) { // a view shown already (a setView() before a deferred first draw) stays
       const v0 = ctx.V[options.view] ? options.view : ctx.rootId;
-      mount(v0 ?? null); cam.set(startView()); cam.touched = false; // no views: the empty card, until an update() brings one
+      mount(v0 ?? null, null, true); cam.set(startView()); cam.touched = false; // no views: the empty card, until an update() brings one
       if (v0 && options.select) select(options.select, { reveal: false });
     }
     if (P.onReady) P.onReady();

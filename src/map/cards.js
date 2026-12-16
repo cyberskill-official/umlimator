@@ -1,4 +1,4 @@
-import { spanCounts, textW } from '../core/text.js';
+import { spanCounts, textW, wrap2 } from '../core/text.js';
 
 /* wire kinds on maps: colour says what the line means; state reads/writes stay light */
 const WIRES = [['calls', 'calls', 'runs or invokes it'], ['feeds', 'feeds', 'hands work on'], ['triggers', 'triggers', 'suggests, offers, fires'], ['state', 'state', 'reads or writes a file, board, config'], ['guard', 'guard', 'a hook steps in']];
@@ -20,6 +20,14 @@ const mapTabs = (n, c) => { const b = badgesOf(n); // the text as given: the she
   if (b.length) return b.map((x, i) => ({ text: x.text, fill: toneOf(x), badge: i, w: tabW(x.text) }));
   const t = n.k === 'm-public' ? 'PUBLIC' : n.k === 'm-ext' ? 'EXTERNAL' : n.k === 'm-lane' ? 'LANE' : ''; return t ? [{ text: t, fill: c, w: tabW(t) }] : []; };
 const mapNodeW = n => {
+  // a compact card (a view's density "compact", not a script card's): a 16 px name (18 emphasised) on two balanced lines once
+  // it is wider than 60 px, a 20 px mark, 38 px in and 12 px right; the sub-line and chips take no width (svg.js drops them
+  // under a two-line name)
+  // (a name whose two lines pass the widest card at that size is measured 3 px smaller, as svg.js then draws it: whole)
+  if (n.compact && n.k !== 'm-script') { const wide = px => { const one = textW(n.label, px), two = one > 60 && wrap2(n.label, px, Infinity); return [two ? Math.max(textW(two[0], px), textW(two[1], px)) : one, !!two]; };
+    const px = n.emphasis ? 18 : 16, [w3, two] = wide(px), w = two && w3 > 336 ? wide(px - 3)[0] : w3, tabs = badgesOf(n);
+    return Math.min(386, Math.max(110, Math.ceil(w + 50),
+      tabs.length ? Math.ceil(tabs.reduce((a, b) => a + tabW(b.text), 0) + (tabs.length - 1) * 4 + 120) : 0)); }
   const px = n.emphasis ? 15 : 13, tabs = badgesOf(n);
   const sub = n.sub || n.sublabel || '', chips = (Array.isArray(n.verbs) ? n.verbs : []).reduce((a, v) => a + textW(v, 9.5) + 14, -4); // its chips as svgOf draws them: each verb and 10 px, 4 px apart (#84)
   return Math.min(n.emphasis ? 205 : 386, Math.max(n.emphasis ? 146 : 138,

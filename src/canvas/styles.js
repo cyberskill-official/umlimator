@@ -83,6 +83,13 @@ const STYLES = `
   /* reading depths (archify): far out = shapes + names; closer = subs, verbs, edge labels */
   .depth-read { transition: opacity .18s; }
   [data-depth="map"] .depth-read { opacity: 0; pointer-events: none; }
+  /* far titles (render.js farTitles): zoomed out, a card's name alone, about 10.5 px on screen (--um-k, the zoom) and no
+     larger than its body holds (--fmax); what else sits in the body gives way. Only there while zoomed out */
+  svg.um-far .node.um-ft > :is(.n-label, .n-sigil, .n-logo, image, .n-sub, .verbs, .pub-tab, .step, .open-hint, .edited, g.depth-read:not(.ntag)) { visibility: hidden; }
+  svg .n-far { fill: var(--um-text); font: 650 13px var(--um-sans, sans-serif); font-size: min(calc(10.5px / var(--um-k, 1)), var(--fmax, 13px)); dominant-baseline: central; }
+  svg .node.pub .n-far { font-weight: 700; } svg .node.main-step .n-far { font-weight: 800; }
+  svg .node.priv .n-far { fill: var(--um-muted); font-weight: 500; } svg .node.priv:hover .n-far { fill: var(--um-text); }
+  svg .node.planned .n-far { opacity: .58; }
   /* typed node styles (map) */
   svg .node { cursor: pointer; outline: none; }
   svg .node .n-ring { fill: none; stroke-width: 1.2; stroke-opacity: .38; }
@@ -439,11 +446,11 @@ const STYLES = `
   :is(:host([data-skin="sketchy-handdrawn"]), .stage[data-skin="sketchy-handdrawn"]) :is(.ctl, .minimap, .m-legend, .um-story, .um-editor, .um-lens) { box-shadow: none; border-width: 1.5px; }
   :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) { font-family: var(--um-mono, monospace); background-image: linear-gradient(var(--um-gridline) 1px, transparent 1px), linear-gradient(90deg, var(--um-gridline) 1px, transparent 1px); background-size: 16px 16px; }
   :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) :is(.canvas, .ctl, .ctl button, .minimap, .m-legend, .um-story, .um-editor, .um-lens, .um-pick, .panel, .ibtn) { border-radius: 0; box-shadow: none; }
-  :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) svg :is(.n-label, .n-sub, .e-label, .e-sub, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
+  :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) svg :is(.n-label, .n-far, .n-sub, .e-label, .e-sub, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
   :is(:host([data-skin="terminal-cli"]), .stage[data-skin="terminal-cli"]) svg rect { rx: 0; ry: 0; }
   :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) { font-family: var(--um-mono, monospace); background-image: linear-gradient(var(--um-dot) 1px, transparent 1px), linear-gradient(90deg, var(--um-dot) 1px, transparent 1px), linear-gradient(var(--um-gridline) 1px, transparent 1px), linear-gradient(90deg, var(--um-gridline) 1px, transparent 1px); background-size: 4px 4px, 4px 4px, 16px 16px, 16px 16px; }
   :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) :is(.ctl, .minimap, .m-legend, .um-story, .um-editor, .um-lens, .um-pick, .um-motion-ctl) { border-radius: 2px; box-shadow: none; }
-  :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) svg :is(.n-label, .n-sub, .e-label, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
+  :is(:host([data-skin="blueprint-cad"]), .stage[data-skin="blueprint-cad"]) svg :is(.n-label, .n-far, .n-sub, .e-label, .family-title, .g-label) { font-family: var(--um-mono, monospace); }
   /* Phase 3 semantic motion keyframes, micro-interactions, crosshairs, and contextual controls */
   @keyframes um-fade-slide { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes um-stroke-flow { to { stroke-dashoffset: -36; } }

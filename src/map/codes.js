@@ -85,10 +85,10 @@ const TYPE_RULE_FIX = 'Change the element so it keeps this diagram type\'s rule;
    description, drawn in the About box; a view's cardSteps, a card's step number). A test keeps
    them equal to the schema's and these */
 const KEYS = {
-  model: ['$schema', 'title', 'schemaVersion', 'root', 'nodes', 'edges', 'views', 'icons', 'iconPacks', 'authors', 'sourcesBase', 'rules', 'stories', 'lenses', 'motion', 'brand', 'grid', 'layoutEngine', 'budget', 'skin', 'collab', 'policy', 'meta'],
+  model: ['$schema', 'title', 'schemaVersion', 'root', 'nodes', 'edges', 'views', 'icons', 'iconPacks', 'authors', 'sourcesBase', 'rules', 'stories', 'lenses', 'motion', 'brand', 'grid', 'layoutEngine', 'budget', 'skin', 'collab', 'policy', 'density', 'meta'],
   node: ['id', 'label', 'kind', 'sublabel', 'sub', 'badge', 'badges', 'verbs', 'icon', 'shape', 'noSub', 'opensView', 'opensCount', 'owner', 'edited', 'change', 'emphasis', 'what', 'when', 'how', 'note', 'source', 'author', 'origin', 'zone', 'credits', 'examples', 'type', 'parent', 'props', 'members', 'w', 'h'],
   edge: ['id', 'from', 'to', 'label', 'sublabel', 'kind', 'weight', 'step', 'latency', 'cost', 'style', 'change', 'edited', 'drift', 'fromSide', 'toSide', 'loop', 'flow', 'what', 'when', 'type', 'parent', 'props'],
-  view: ['id', 'parent', 'title', 'caption', 'note', 'nodeIds', 'edges', 'nodes', 'nodeOverrides', 'layout', 'containers', 'render', 'mainSteps', 'stepIds', 'lanes', 'tour', 'browserOrder', 'node', 'intake', 'gap', 'rgap', 'keepPairs', 'repair', 'subAndChips', 'kindsFromLabels', 'arrange', 'zones', 'diagram', 'subject', 'direction', 'notation', 'present', 'fragments', 'timeline', 'diffMarks', 'grid', 'layoutEngine', 'budget', 'skin', 'props', 'description', 'cardSteps'],
+  view: ['id', 'parent', 'title', 'caption', 'note', 'nodeIds', 'edges', 'nodes', 'nodeOverrides', 'layout', 'containers', 'render', 'mainSteps', 'stepIds', 'lanes', 'tour', 'browserOrder', 'node', 'intake', 'gap', 'rgap', 'keepPairs', 'repair', 'subAndChips', 'kindsFromLabels', 'arrange', 'aspect', 'zones', 'diagram', 'subject', 'direction', 'notation', 'present', 'fragments', 'timeline', 'diffMarks', 'grid', 'layoutEngine', 'budget', 'skin', 'density', 'props', 'description', 'cardSteps'],
   container: ['id', 'label', 'nodeIds', 'parent', 'badges', 'tone', 'change'],
 };
 const KEYSET = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [k, new Set(v)]));

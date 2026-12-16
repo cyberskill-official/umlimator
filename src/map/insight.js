@@ -1048,6 +1048,7 @@ function splitView(model, viewId, options = {}) {
       ...(v.diagram != null ? { diagram: v.diagram } : {}),
       ...(v.direction != null ? { direction: v.direction } : {}),
       ...(v.arrange != null ? { arrange: v.arrange } : {}),
+      ...(v.aspect != null ? { aspect: v.aspect } : {}),
       nodeIds: [...c.nodes],
     };
     // Preserve matching containers & ancestors

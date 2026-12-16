@@ -1675,3 +1675,25 @@ test('a map draws parallel edges each as a line of its own with its own label; a
   assert.ok(g.edges.every(e => !/ \+\d+$/.test(e.label || '')), 'no label ends in +n');
 });
 const hitBox = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+test('a map view\'s density "compact" draws narrower cards with a 16 px name and no hard defect; without it nothing changes', async () => {
+  const { toSource } = await import('../bench/competitive/adapters/umlimator.mjs');
+  const { svgOf } = await import('../src/draw/svg.js');
+  const m = JSON.parse(toSource(read('../bench/competitive/data/s16.json')).text), c = structuredClone(m); c.views[0].density = 'compact';
+  const g0 = layout(m, 'overview'), g1 = layout(c, 'overview'), meanW = g => g.nodes.reduce((a, n) => a + n.w, 0) / g.nodes.length;
+  const box = g => g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h]); // geometry only: a layout's stats hold its time
+  assert.deepEqual(box(layout({ ...structuredClone(m), density: undefined }, 'overview')), box(g0), 'absent is as before');
+  assert.deepEqual(layout({ ...structuredClone(m), density: 'compact' }, 'overview').bounds, g1.bounds, 'the model\'s density is every view\'s default');
+  assert.ok(meanW(g1) <= 130 && meanW(g0) >= 160, `${meanW(g0)} -> ${meanW(g1)}`);
+  assert.ok(g1.bounds.w <= g0.bounds.w * .85, `${g0.bounds.w} -> ${g1.bounds.w}`);
+  assert.match(svgOf(g1), /class="n-label"[^>]*font-size:16\.0px/); assert.doesNotMatch(svgOf(g0), /font-size:16\.0px/);
+  // what check() says beyond crossings and a label on a line or a box's border (as without it): nothing
+  assert.deepEqual(check(c, 'overview').map(i => i.message).filter(t => !/ cross$| lies on edge | on the border of family /.test(t)), []);
+  const over = g1.nodes.some((a, i) => g1.nodes.slice(i + 1).some(b => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y)));
+  assert.ok(!over, 'no two cards overlap'); assert.ok(g1.edges.every(e => !e.label || e.lbl), 'every labelled line has its label');
+  assert.ok(validate({ ...c, views: [{ ...c.views[0], density: 'loose' }] }).some(q => q.path === 'views[0].density' && q.code === 'invalid-value'));
+  // a name too long for two 16 px lines keeps 13 px and is drawn whole (it was cut short with an ellipsis); a sub-line that would be cut is left out
+  const long = 'Customer order reconciliation and settlement batch processor nightly close', l = structuredClone(c); l.nodes[0].label = long;
+  const sv = svgOf(layout(l, 'overview')), name = sv.match(new RegExp(`class="n-label" data-o="${l.nodes[0].id}"[^>]*font-size:([\\d.]+)px[^>]*>(.*?)</text>`));
+  assert.equal(name[1], '13.0'); assert.equal(name[2].replace(/<[^>]+>/g, ''), long); assert.doesNotMatch(svgOf(g1), /class="n-sub[^>]*>[^<]*\u2026/);
+});

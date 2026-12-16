@@ -1044,6 +1044,16 @@ test('motion speed: validate() says a motion that is not an object and a speed t
   assert.equal(JSON.parse(readFileSync(new URL('./fixtures/integration.json', import.meta.url))).motion, undefined);
 });
 
+// a view's opening: motion.intro, true by default; false turns it off, and anything else is said and ignored
+test('motion intro: validate() says an intro that is not true or false', () => {
+  const m = { nodes: [{ id: 'a', label: 'A' }], views: [{ id: 'v', title: 'V', nodeIds: ['a'] }] };
+  const said = motion => validate({ ...m, motion }).map(p => `${p.level} ${p.path}: ${p.message}`);
+  for (const ok of [{ intro: true }, { intro: false }, { intro: null }, { speed: 2, intro: false }]) assert.deepEqual(said(ok), [], JSON.stringify(ok));
+  for (const [bad, text] of [[0, '0'], ['false', '"false"'], [[false], '[false]'], [{}, '{}']])
+    assert.deepEqual(said({ intro: bad }), [`warning motion.intro: intro ${text} is not false (or true, the default): ignored`], String(bad));
+  assert.equal(validate({ ...m, motion: { intro: 'no' } })[0].code, 'invalid-value');
+});
+
 // audit cf1: a model's entries left out of a list (unreadable()) are taken out once per list, and a problem's path in the copy
 // is said as the model has it in one pass. Before: a splice per entry (quadratic: 40,000 of them 3.8 s) and back() of each
 // prefix again for each [n] (2^depth: 24 brackets 2.4 s, 40 days). Timed by growth against a quarter, CPU, best of two
