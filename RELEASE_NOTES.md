@@ -4,6 +4,19 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+## v2026.12.6 (2026-12-16, dist-tag `latest`) - Readable at First Sight: Names When Zoomed Out, an Opening Motion, Compact Cards and Screen-Shaped Views
+
+Four additions for the first look at a map. A model that sets none of the new fields lays out exactly as before: `layout()`, stills, checks, recordings and exports are unchanged.
+
+- **Card names stay readable when a map is zoomed out.** A map fitted to the window is often shown at 40 to 60% zoom, where a 13 px name is 5 to 8 px on screen. Below 69% zoom each card now shows its name alone, about 10.5 px on screen and as large as the card's body holds; its mark, sub-line, chips and step number come back when you zoom in past 76%. Cards and lines do not move.
+- **A view opens with motion.** On the first render and when you navigate to a view, boxes fade in, cards appear in reading order (or the view's `tour` order), lines draw in and their labels follow, in under a second. It does not play under reduced motion, in stills, checks or recordings, or in typed views; `"motion": { "intro": false }` in the model turns it off.
+- **`density: "compact"`** on a map view, or on the model for all its map views: narrower cards with a 16 px name where it was 13 px. On the benchmark's 16-card graph the mean card is 118 px wide where it was 170 px and the picture is about a sixth narrower, so its names are about 15 px when fitted to a 1920x1080 window where they were about 10 px. A name too long for two lines at 16 px keeps 13 px and is drawn whole; a sub-line that would be cut is left out.
+- **`aspect: "screen"`** on a map view: a view much flatter than a screen also tries its columns wrapped onto two or three bands, and keeps a wrapped way only where it reads better: no overlap, no line through a card, every label drawn, at most a quarter more crossings than flat. A box is never split between bands. It is tried on views of under 30 cards; a pinned view, a hub view and a typed view are left alone.
+- **The benchmark has a second umlimator column, `umlimator-screen`:** the same code with both options on its view, a variant in a column of its own as the other tools' variants are. It passes all 13 scored tasks with a mean of 96.6, where the default column has 95.7 (13 of 13) and the best mean in the table is 96.6 with 11 of 13 passed (unrounded, 96.56 to 96.64). On the graphs of up to 60 nodes its names are 6 to 16 px once fitted to 1920x1080, where the default's are 4 to 13 px. The `umlimator` column stays the tool at its defaults. The [Benchmarks](https://umlimator.cyberskill.world/benchmarks.html) page has the tables.
+- **`validate()` warns** about a `density` other than `"compact"`, an `aspect` other than `"screen"` and a `motion.intro` that is not true or false (`invalid-value`); the JSON schema and the TypeScript types have the three fields.
+
+---
+
 ## v2026.12.5 (2026-12-15, dist-tag `latest`) - No Line Through a Card in Big Views
 
 One layout fix, found by rerunning the cross-tool benchmark after 2026.12.4.
