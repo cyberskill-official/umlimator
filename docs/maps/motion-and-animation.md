@@ -91,9 +91,9 @@ You can set the default motion speed inside the model JSON (`"motion": { "speed"
 
 When a map view is first shown, and when the reader moves to another map view, the view opens in about 900 ms at speed 1: its boxes and lanes fade in, then its cards in flow order (along the view's `tour` when it has one, else column by column from the left), then each line draws itself in from its later end's card, then its label. The usual flow along the lines carries on from there. The motion speed scales it: at `speed: 2` it takes about 450 ms.
 
-It is opacity and a line's dash only, so nothing moves: a host that reads a card's position right after `render()` or `setView()` reads where it stays. It does not play on a redraw (an edit, `update()`, a theme change or a resize), under reduced motion, in a still or a check (`#still`, `#check`), in an export (`toSVG()` and the files draw the picture at rest, even mid-opening), or in `umlimator.py record`, whose frames come from its own clock. Typed views (UML, BPMN...) keep their own entrances.
+It is opacity and a line's dash only, so nothing moves: a host that reads a card's position right after `render()` or `setView()` reads where it stays. It does not play on a redraw (an edit, `update()`, a theme change or a resize), under reduced motion, in a still or a check (`#still`, `#check`), in an export (`toSVG()` and the files draw the picture at rest, even mid-opening), or in `umlimator.py record`, whose frames come from its own clock. Typed views (UML, BPMN...) keep their own entrances, which follow the same rule: they play when the view is first shown or moved to, not on a redraw.
 
-An author turns it off in the model:
+An author turns it off in the model, for map and typed views alike (a recording still plays a typed view's entrance, as its frames show it):
 
 ```json
 "motion": { "intro": false }
@@ -103,7 +103,7 @@ An author turns it off in the model:
 
 ## Card names when zoomed out
 
-Zoom works on the whole picture, so a card's 13 px name is about 5 px on screen when a large map is fitted to the window. When a map card's name would fall under about 9 px on screen (below 69% zoom), each card shows its name alone, centred in its body and about 10.5 px on screen, wrapped onto two lines where that makes it larger: as large as the card's body holds, never past its edges. The card's mark, sub-line, chips, tabs, step number and badges give way while it does (a line's step number stays); cards and lines stay where they are. Zooming back in past 76% brings the card back as drawn (two thresholds, so a zoom resting near one does not flicker).
+Zoom works on the whole picture, so a card's 13 px name is about 5 px on screen when a large map is fitted to the window. When a map card's name would fall under about 9 px on screen (below 69% zoom), each card shows its name alone, centred in its body and about 10.5 px on screen, wrapped onto two lines where that makes it larger: as large as the card's body holds, never past its edges. The card's mark, sub-line, chips, tabs and badges give way while it does; a card's step number leads its name, and a line's step number stays; cards and lines stay where they are. Zooming back in past 76% brings the card back as drawn (two thresholds, so a zoom resting near one does not flicker).
 
 A card whose body cannot hold its name at 13 px keeps it as drawn. Stills, checks, exports and recordings always draw the cards as they are at 100%. Typed views and line labels are unchanged.
 

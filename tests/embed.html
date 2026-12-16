@@ -866,6 +866,13 @@ try {
     check('far titles: an export zoomed out is the picture at 100%, with no far name in it', h.toSVG() === file100 && far().length && svgNow().classList.contains('um-far'));
     await z('in'); check('far titles: kept at 71% coming back up (they go above 76%)', far().length > 0 && h.state.camera.zoom < .76, h.state.camera.zoom);
     await z('in'); check('far titles: gone at 100%, the picture exactly as it was drawn', !far().length && svgNow().innerHTML === at100 && !svgNow().classList.contains('um-far') && !svgNow().style.getPropertyValue('--um-k') && stage.className === 'stage');
+    { // a process view numbers its cards: zoomed out, a card's step number leads its far name
+      const ids = Array.from({ length: 12 }, (_, i) => 'p' + i), PM = { nodes: ids.map(id => ({ id, label: 'Process step ' + id })), edges: ids.slice(1).map((id, i) => ({ id: 'e' + i, from: ids[i], to: id })), views: [{ id: 'p', nodeIds: ids, render: 'process' }] };
+      const el2 = document.createElement('div'); el2.style.cssText = 'width:1000px;height:700px'; document.body.appendChild(el2);
+      const h2 = render(el2, PM, { view: 'p' }), sr2 = el2.querySelector('.umlimator').shadowRoot; sr2.querySelector('[data-z="fit"]')?.click(); await wait(120);
+      const fs = [...sr2.querySelectorAll('svg.map-svg .n-far')], stepOf = t => (t.closest('.node').querySelector(':scope > .step text') || {}).textContent;
+      check('far titles: a card with a step number shows it ahead of its name', h2.state.camera.zoom < .69 && fs.length === 12 && fs.every(t => { const s = t.querySelector('.n-far-step'); return stepOf(t) && s && s.textContent === stepOf(t) && t.textContent.startsWith(stepOf(t) + ' '); }), { zoom: h2.state.camera.zoom, n: fs.length, first: fs.slice(0, 3).map(t => t.textContent) });
+      h2.destroy?.(); el2.remove(); }
     h.destroy(); el.remove();
   }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }

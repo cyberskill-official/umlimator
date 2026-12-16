@@ -385,7 +385,7 @@ motion?: { speed?: number; intro?: boolean };
 "motion": { "speed": 1.5 }
 ```
 
-`intro` is `true` by default: a map view opens with its cards in flow order and its lines drawing themselves in, when it is first shown or moved to (see [Opening a view](../maps/motion-and-animation.md#opening-a-view)). `false` turns it off. `validate()` warns on an `intro` that is not `true` or `false`, and ignores it.
+`intro` is `true` by default: a map view opens with its cards in flow order and its lines drawing themselves in, when it is first shown or moved to (see [Opening a view](../maps/motion-and-animation.md#opening-a-view)). A typed view's entrance plays at the same moments. `false` turns both off. `validate()` warns on an `intro` that is not `true` or `false`, and ignores it.
 
 ## migrate
 

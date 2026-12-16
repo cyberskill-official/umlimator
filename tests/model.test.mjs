@@ -247,6 +247,15 @@ test('the layout search render bakes stops on work, not on a clock: a slow machi
   try { assert.equal(run(), fast); } finally { performance.now = now; }
 });
 
+test('the bake\'s worker scores the first way as optimize would: a given startScore for that way bakes the same layout, one for another way is not taken', () => {
+  const m = JSON.parse(readFileSync(new URL('./fixtures/integration.json', import.meta.url)));
+  const run = given => { const c = mapContext(m); c.planOf('overview'); return JSON.stringify(c.optimize('overview', undefined, { startScore: given }).pos); };
+  const own = run(), w = mapContext(m), r = w.startScore('overview'); let asked = null;
+  assert.equal(run(s => { asked = s; return s === r.start ? r.score : undefined; }), own);
+  assert.equal(asked, r.start, 'asked about the same first way the worker laid out');
+  assert.equal(run(() => undefined), own, 'nothing given: scored here');
+});
+
 test('an entry that is no object in nodes, edges, a view\'s nodes or containers is left out: the view draws, and validate() says so (audit 9)', () => {
   const base = () => ({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ id: 'ab', from: 'a', to: 'b' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] });
   for (const [what, f] of [['a model line', m => m.edges.unshift(null)], ['a card', m => m.nodes.unshift(null)],
