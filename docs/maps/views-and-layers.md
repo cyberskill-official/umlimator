@@ -28,6 +28,7 @@ Each view lists the cards it shows in `nodeIds`, and draws every model edge betw
 | `render: "process"` | a compact left-to-right process of four to six bold, numbered steps |
 | `lanes` | swimlanes for a sequence view, or `false` to turn derived lanes off |
 | `nodeOverrides` | a card's label, sub-line or drill-down changed in this view only |
+| `aspect: "screen"` | a wide view may wrap its columns onto bands to fit a screen ([below](#wide-views-on-a-screen-aspect)) |
 
 The full list is in [`engine/references/schema.md`](../../engine/references/schema.md) (§ Map model) and in
 [The model](./model.md).
@@ -53,9 +54,45 @@ The layout is automatic and deterministic: the same model gives the same picture
 - Lines are orthogonal and never run through a card, every label gets room, and containers are kept apart.
 - Cards with no lines go in a row of their own, under the view or at the bottom of their box.
 
+### Wide views on a screen: `aspect`
+
+A view laid out left to right in columns comes out wide: a chain of 16 to 30 cards is about four times as wide as it is
+tall, so fitted to a 1920x1080 window its titles shrink to 5 to 9 px. Set `"aspect": "screen"` on a map view to let the
+layout also try the view with its columns wrapped onto two or three bands, each under the one before:
+
+```json
+{ "id": "checkout", "title": "Checkout", "nodeIds": ["..."], "aspect": "screen" }
+```
+
+The layout keeps whichever way reads best on a screen: the flat one, or a wrapped one whose bands all read left to right,
+or one whose every other band reads right to left (a snake). It weighs the title size once the picture is fitted to the
+screen against the crossings and the length of the lines, and never keeps a way with cards or boxes over each other, a
+line through a card or a label it could not draw, nor one with over a quarter more crossings than flat. So a chain-like
+view wraps and a dense view, whose lines would cross more, stays flat. A view whose title already fits at 12 px or more
+is left flat too: there is nothing to gain. A box is never split between bands. Without `aspect` the view lays out exactly as before.
+
+`aspect` is not read on a view with `layout` (your pins win), a hub view, a view whose long main flow already wraps
+(`arrange: "flow"`, see [layout by business flow](../diagrams/notes/layout-flow.md#15-a-wide-view-on-a-screen-aspect-screen)),
+a typed view, or a view of 30 cards or more. `validate()` warns of any value but `"screen"`. The CLI's
+`umlimator.py render` bakes the wrapped picture into the page the same way.
+
 A view's `layout` pins cards where you want them; `gap` and `rgap` set the space between columns and rows. When a
 picture still needs help, [the model's map fields](./model.md#map-fields) list the rest (`keepPairs`, `repair`,
 `fromSide`, `toSide`).
+
+## Card density
+
+A view's `density: "compact"` (or the model's, for every map view that sets none) draws narrower cards with a larger
+name, so a picture fitted to a screen is easier to read. The name is 16 px, and once it is wider than 60 px it goes onto
+two lines, split where the wider line is narrowest; the mark is 20 px and a card is at least 110 px wide. Under a
+two-line name the card shows no sub-line and no chips: its tooltip, its accessible name and the details panel keep
+them. Shapes, colours, tabs and ports are as without it, and the layout keeps every card, line and label clear as
+always. On the 16-card benchmark graph, cards are 118 px wide on average (170 without it) and the picture is 17 percent
+narrower. Typed views ignore it, and `validate()` warns on any other value.
+
+```json
+{ "id": "overview", "nodeIds": ["web", "api", "db"], "density": "compact" }
+```
 
 ## Card shapes
 

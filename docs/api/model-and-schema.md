@@ -51,6 +51,7 @@ interface MapModel {
   layoutEngine?: LayoutEngineId;
   budget?: ComplexityBudget;
   skin?: EditorialSkin;
+  density?: 'compact';
   collab?: { status?: 'draft' | 'review' | 'approved' | 'deprecated'; baselineHash?: string; comments?: unknown[] };
   policy?: { rules?: string[]; strict?: boolean };
   [key: string]: unknown;
@@ -77,6 +78,7 @@ interface MapModel {
 | `layoutEngine` | Schema version 3: `LayoutEngineId` (`'auto'`, `'fast-ortho'`, `'worker'`, `'elk-wasm'`, `'layered-lod'`, `'force-webgl'`). |
 | `budget` | Schema version 3: `ComplexityBudget` thresholds checked by `validate()`. |
 | `skin` | Schema version 3: `EditorialSkin` (`'editorial-light'`, `'editorial-dark'`, `'executive-slide'`, `'sketchy-handdrawn'`, `'terminal-cli'`, `'blueprint-cad'`). |
+| `density` | `'compact'`: every map view that sets no `density` of its own draws compact cards (see [`MapView`](#mapview)). |
 | `collab` | Schema version 3: approval workflow state (`'draft' | 'review' | 'approved' | 'deprecated'`), `baselineHash`, and `comments`. |
 | `policy` | Schema version 3: governance and policy fitness gate metadata. |
 
@@ -214,6 +216,7 @@ interface MapView {
   id: string; parent?: string | null; title?: string; nodeIds: string[];
   edges?: (string | MapEdge | Element)[]; layout?: Record<string, [number, number]>; repair?: boolean;
   subAndChips?: boolean;
+  density?: 'compact';
   kindsFromLabels?: boolean;
   arrange?: 'flow';
   zones?: boolean;
@@ -238,6 +241,7 @@ interface MapView {
 | `repair` | `false` turns off port repair for this map view. A typed view ignores it: its lines are never port-repaired. |
 | `containers` | Boxes: each with a label, the cards it holds, an optional parent box, badges on its border, a `tone` that tints the region behind it, and a `change` mark, as a card's, that [`diff()`](./apply-and-commands.md#diff) sets on a box the view gained or lost, written in lower case (`validate()` warns on another case or a value with no mark). |
 | `subAndChips` | Cards 80 px tall that show their sub-line, then their chips. |
+| `density` | `'compact'`: narrower cards with a larger name, so a picture fitted to a screen reads better. The name is 16 px (18 on an emphasised card) and goes onto two lines, split where the wider line is narrowest, once it is wider than 60 px; the mark is 20 px; a card is at least 110 px wide. Under a two-line name the card shows no sub-line and no chips (its tooltip, its accessible name and the details panel keep them). Shapes, colours, tabs and ports are as without it. Absent: the model's `density`, else cards as always. A typed view ignores it; `validate()` warns on another value. |
 | `kindsFromLabels` | Guess a line's kind from its label's words when its edges name none. The standalone page always guesses. |
 | `arrange` | `'flow'`: lay the view out by business flow, where [`FlowRole`](#flowrole) and [`FlowZone`](#flowzone) apply. On a map view, dependency lines rank nothing: a card whose lines are all dependencies sits in a band under the flow, in the column of the middle card it is joined to (the right one of two), and those lines are routed after the flow lines and may run right to left without `check()` saying so. On a map view, the main flow (see [`FlowRole`](#flowrole)) holds one straight row: each main line leaves its card's right side and comes into the next card's left side at their middles, and each branch keeps to one side of the row, above when one of its lines is a guard, else below (the other side when a column already holds two more cards on that one). With boxes, a box that holds main cards sits so that its first main card is on that row; a flow that leaves a box for one card, or one box that holds no other main card, and comes back keeps the box's cards on that row, the card or box it visits under the box (over it when its branch is above) in columns the box leaves free, its two main lines coming into their cards at the top and the bottom; a flow that comes back into a box after more than that takes a second row in the box. A main flow of more than `SNAKE_AT` (10) cards wraps onto a second row (more than 20, onto as many as it needs) that runs back the other way under the one before, joined by one turn line straight down from the first row's last card (the snake): the cut is the main card nearest the middle that splits no box (one box may hold the whole flow, which then holds both rows), crosses the fewest branches and leaves the turn line with no label; each row's branches keep to its outer side (an exception branch above), a branch that joins both rows sits between them, and so does a store both rows use. With no cut that splits no box, or with half or more of the main cards pinned, the view stays one row. A typed view whose type reads the flow snakes the same way. The geometry says each main card's `run` (0, 1 ...) and each line's reading way, `dir` (`'right'`, `'left'`, the turn line `'down'`), which `check()` reads in place of left to right; a view that does not snake has neither. Cards take their zones ([`FlowZone`](#flowzone)), inside each box too. A map view with boxes is also laid out ranked, as without `arrange` (no main row, no zones, no dependency lines), and drawn so where that draws no more layout check problems than its best arranged way and the layout score puts it lower by more than 2 percent (`RANKED_GAIN`); a typed view is drawn ranked where every arranged way draws more layout check problems ([Typed diagrams](./typed-diagrams.md)); a map view with no box is drawn arranged. A pinned card keeps its pin. A view with no flow line draws as without it. `validate()` warns on another value, on a sequence, timing or mindmap view, which does not rank its elements, and on a typed view whose type reads no flow (no `flowRole` or `zoneOf`: class, ER, component and the other structure types), where it changes nothing. `diff()` reports a change of it, of a line's `flow` and of a card's `zone`. |
 | `zones` | `false`: no default zones in an arranged view; a card's own `zone` still holds. |
@@ -372,7 +376,7 @@ interface StoryStep {
 ## Motion
 
 ```ts
-motion?: { speed?: number };
+motion?: { speed?: number; intro?: boolean };
 ```
 
 `speed` is the author's motion speed, a number from 0.25 to 4 (default 1): one multiplier on a tour's dot, a story step's time and the flow along lines. At 2 a step of 4000 ms lasts 2000 ms and the dot rides twice as fast. The reader's own choice on the speed button, the standalone page's `#speed=` link and a host's [`speed` option](./render.md#renderoptions) outrank it, in that order. Reduced motion still stops the dot and the flow. `validate()` warns on a speed outside the range or not a number, and on a `motion` that is not an object; either is ignored.
@@ -380,6 +384,8 @@ motion?: { speed?: number };
 ```json
 "motion": { "speed": 1.5 }
 ```
+
+`intro` is `true` by default: a map view opens with its cards in flow order and its lines drawing themselves in, when it is first shown or moved to (see [Opening a view](../maps/motion-and-animation.md#opening-a-view)). `false` turns it off. `validate()` warns on an `intro` that is not `true` or `false`, and ignores it.
 
 ## migrate
 

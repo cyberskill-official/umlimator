@@ -292,6 +292,33 @@ try {
     check(`audit 82: motion-on editable class map at ${vw}x${vh} keeps every .ctl button inside stage and clear of .um-editor`, !outBtns.length && !overlap, { vw, outBtns, overlap });
     f.remove();
   }
+  { // a view's opening (motion.intro): the cards fade in in flow order and the lines draw in, on the first picture and on a move
+    // to a view; never on a redraw, nor with intro: false; opacity and dash only (geometry read at once is the final one), its
+    // length divided by the motion speed, and an export mid-opening is the picture at rest
+    const box = document.getElementById('a'); // el is a number in this block (a line's widths above)
+    if (h) { h.destroy(); h = null; } box.innerHTML = '';
+    const opening = () => { const s = box.querySelector('.umlimator').shadowRoot.querySelector('svg.map-svg'); return s.getAnimations({ subtree: true }).filter(a => a.constructor === Animation); };
+    const longest = () => Math.max(0, ...opening().map(a => a.effect.getComputedTiming().endTime));
+    const h1 = render(box, FX, { view: 'overview' }), s1 = box.querySelector('.umlimator').shadowRoot, cards = [...s1.querySelectorAll('svg.map-svg .node[data-id]')];
+    const rect0 = cards.map(c => JSON.stringify(c.getBoundingClientRect())), a0 = opening(), end1 = longest();
+    const byCard = new Set(a0.map(a => a.effect.target.closest('.node')).filter(Boolean)), drawn = a0.filter(a => a.effect.getKeyframes().some(k => k.strokeDashoffset != null));
+    check('opening: on the first picture every card fades in and the solid lines draw in, in about 900 ms at speed 1', byCard.size === cards.length && drawn.length > 0 && end1 > 700 && end1 < 1100, { cards: cards.length, byCard: byCard.size, drawn: drawn.length, end1 });
+    const delays = cards.map(c => [c.getAnimations().find(a => a.constructor === Animation).effect.getTiming().delay, +c.querySelector('.n-body').getBoundingClientRect().left]).sort((p, q) => p[1] - q[1]);
+    check('opening: cards come in column by column, left first (the view has no tour)', delays.every((d, i) => !i || d[0] >= delays[i - 1][0] - 1e-6), delays);
+    check('opening: nothing moves, so a card read at once is where it stays', opening().every(a => a.effect.getKeyframes().every(k => k.transform == null)) && cards.every((c, i) => JSON.stringify(c.getBoundingClientRect()) === rect0[i]));
+    opening().forEach(a => a.finish()); // its end (headless virtual time runs no animation clock to wait on): nothing of it stays
+    check('opening: once over, the cards are at rest', !opening().length && cards.every(c => getComputedStyle(c).opacity === '1'), opening().length);
+    const m2 = structuredClone(FX); m2.nodes = m2.nodes.map(n => n.id === 'api' ? { ...n, label: n.label + ' 2' } : n); h1.update(m2);
+    check('opening: a redraw after an edit does not play it', !opening().length, opening().length);
+    const mv = h1.setView('system'); await until(() => h1.view === 'system' && opening().length > 0, 3000);
+    check('opening: a move to another view plays it there', h1.view === 'system' && opening().length > 0);
+    await mv; check('opening: an export mid-opening is the picture at rest', (() => { const f = h1.toSVG(); return f.includes('class="node') && !/class="node[^>]*style="[^"]*opacity: 0[;.]/.test(f) && !opening().length; })());
+    h1.destroy(); box.innerHTML = '';
+    const h2 = render(box, { ...FX, motion: { speed: 2 } }, { view: 'overview' }), end2 = longest(); h2.destroy(); box.innerHTML = '';
+    check('opening: twice as fast at motion speed 2', Math.abs(end2 - end1 / 2) < 20, [end1, end2]);
+    const h3 = render(box, { ...FX, motion: { intro: false } }, { view: 'overview' });
+    check('opening: motion.intro false turns it off', !opening().length && h3.motion === 'full', opening().length); h3.destroy(); box.innerHTML = '';
+  }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 removeEventListener('error', onError);
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);

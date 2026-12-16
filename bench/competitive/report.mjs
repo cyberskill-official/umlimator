@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const BENCH = new URL('.', import.meta.url).pathname, arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const IN = `${BENCH}${arg('--in', 'out/raw')}`, OUT = `${BENCH}${arg('--out', 'out/results')}`; mkdirSync(OUT, { recursive: true });
 const BLOCKS = { 'Scale ladder': ['s8', 's16', 'm30', 'l60', 'l120', 'xl300'], 'Home and away': ['home_umlimator', 'home_archify'], 'Edge cases': ['e_cycles', 'e_labels', 'e_disconnected', 'e_hub', 'e_nested'] };
-const GRAPH = Object.values(BLOCKS).flat(), ORDER = ['umlimator', 'archify', 'archify-standard', 'mermaid', 'mermaid-elk', 'd2', 'd2-elk', 'graphviz', 'likec4', 'mermaid-dagre', 'graphviz-native', 'plantuml'];
+const GRAPH = Object.values(BLOCKS).flat(), ORDER = ['umlimator', 'umlimator-screen', 'archify', 'archify-standard', 'mermaid', 'mermaid-elk', 'd2', 'd2-elk', 'graphviz', 'likec4', 'mermaid-dagre', 'graphviz-native', 'plantuml'];
 // Additions (2026-12-15, DEVIATIONS.md 9-11): reported in sections of their own, never in the blocks above.
 const BIG = ['big400', 'big600', 'big1000'], PAIRS = ['m30_add', 'm30_del', 'm30_ren', 'm30_edge', 'm30_move'];
 const tools = readdirSync(IN).filter(t => existsSync(`${IN}/${t}/s8.json`)).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);

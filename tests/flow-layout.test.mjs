@@ -553,3 +553,31 @@ test('audit 71: arranged and laid out down, a decision whose [no] line runs stra
     const m = { schemaVersion: 2, title: 't', root: 'v', nodes, edges, views: [{ id: 'v', diagram: 'uml.activity', title: 'A', nodeIds: nodes.map(x => x.id), direction, ...(arrange && { arrange }) }] };
     assert.deepEqual(check(m, 'v').map(p => p.message), [], `${direction} ${arrange || 'ranked'}`); }
 });
+
+// Section 15: aspect "screen". A wide map view also tries its columns wrapped onto 2 or 3 bands and keeps the way that reads
+// best on a 16:9 screen; a way with a hard defect is never kept, a dense view stays flat, and without the field nothing changes.
+const CHAIN = (n, more = {}) => { const ids = Array.from({ length: n }, (_, i) => 'c' + i);
+  return { nodes: ids.map(i => ({ id: i, label: 'Step ' + i.slice(1) })), edges: ids.slice(1).map((to, i) => ({ id: 'e' + i, from: ids[i], to, label: 'next' })),
+    views: [{ id: 'v', nodeIds: ids, ...more }] }; };
+const off169 = g => Math.abs(Math.log(g.bounds.w / g.bounds.h / (16 / 9)));
+
+test('aspect "screen": a 16-card chain comes out nearer 16:9, on bands, with no hard defect; without the field it is one row', () => {
+  const flat = layout(CHAIN(16), 'v'), m = CHAIN(16, { aspect: 'screen' }), g = layout(m, 'v');
+  assert.deepEqual(cells(flat), Object.fromEntries(ids(16).map((id, i) => [id, [i, 0]])), 'without aspect: as before');
+  assert.ok(off169(g) < off169(flat) && g.bounds.w < flat.bounds.w, `${g.bounds.w}x${g.bounds.h} against ${flat.bounds.w}x${flat.bounds.h}`);
+  assert.ok(new Set(g.nodes.map(n => n.row)).size > 1, 'wrapped onto bands');
+  assert.equal(viewMetrics(g, { model: m, view: m.views[0] }).hard, 0); assert.ok(g.edges.every(e => e.lbl), 'every label drawn');
+  assert.deepEqual(cells(layout(m, 'v')), cells(g), 'deterministic');
+  assert.deepEqual(validate(m).filter(p => /aspect/.test(p.message || p)), []);
+  assert.ok(validate(CHAIN(16, { aspect: 'wide' })).some(p => /aspect "wide" is not "screen"/.test(p.message || p)));
+});
+
+test('aspect "screen" leaves alone a dense view, a pinned view and a view the snake wraps', () => {
+  // a dense view: 9 columns of 3 cards (under 30, so it is tried), each fed by all 3 of the column before; wrapping would cross more, so it stays flat
+  const k = 3, dense = { nodes: [], edges: [], views: [{ id: 'v', nodeIds: [] }] }, add = id => { dense.nodes.push({ id, label: 'Card ' + id }); dense.views[0].nodeIds.push(id); };
+  for (let c = 0; c < 9; c++) for (let r = 0; r < k; r++) add(`n${c}_${r}`);
+  for (let c = 1; c < 9; c++) for (let r = 0; r < k; r++) for (const q of [r, (r + 1) % k, (r + 2) % k]) dense.edges.push({ id: `e${c}_${r}_${q}`, from: `n${c - 1}_${q}`, to: `n${c}_${r}` });
+  const was = cells(layout(dense, 'v')), wide = layout(dense, 'v').bounds; assert.ok(wide.w > 1920 && wide.w > 1.5 * wide.h * 16 / 9, 'flat enough to try'); dense.views[0].aspect = 'screen'; assert.deepEqual(cells(layout(dense, 'v')), was, 'dense: flat');
+  const pins = Object.fromEntries(ids(16).map((id, i) => [id, [i, 0]])); assert.deepEqual(cells(layout(CHAIN(16, { aspect: 'screen', layout: pins }), 'v')), pins, 'pins win');
+  const snake = LONG(14, { more: { aspect: 'screen' } }); assert.deepEqual(cells(layout(snake, 'v')), cells(layout(LONG(14), 'v')), 'the snake wraps it already');
+});

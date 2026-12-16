@@ -178,28 +178,34 @@ function svgOf(geo, opts = {}) {
     const rx = verb ? n.h / 2 : map ? 10 : 9;
     const kids = kidsOf(n), stacked = !!(kids || n.opens); // opens a view, loaded or not (#47)
     const subject = opts.subject === n.id;
-    const verbs = map && Array.isArray(n.verbs) && n.verbs.length ? n.verbs : null;
-    const subTxt = n.noSub ? '' : String(n.sub || (map && n.origin ? n.origin : '') || (map ? (n.what ? (typeof n.what === 'string' ? mdPlain(n.what) : firstSentence(String(n.what))) : KIND[n.k][1]) : '')); // a Markdown what as plain words, as a line's (audit 58: a link, ==mark== and bullets were drawn raw); a model's text may be a number or a list: drawn as written
-    const third = !!(verbs && subTxt && !priv && geo.subAndChips); // the view's subAndChips: the sub-line, then the chips on a third line (a script card shows no sub-line)
-    const sw = map ? n.w - 70 : n.w - 24;  // map cards: text runs from 54 px in (after the mark) to 16 px from the right
     // a shape's face: the rows its mark and text use (a box's: the card). A short face takes a two-line sub-line to one, and
     // gives up the sub-line under a two-line name (the tooltip and the details panel keep it)
     const [ft, fb] = L ? S.face(L) : [n.y, n.y + n.h], fh = fb - ft, fy = (ft + fb) / 2;
-    const labelPx = n.emphasis ? 15 : 13;
-    const lw = map ? n.w - 70 : n.w - 72;  // the mark (sigil, icon or logo tile) reaches 27 px in; the name keeps 36 px each side
+    // a compact card (mapNodeW): its name 3 px larger, from 38 px in to 12 px from the right, after a 20 px mark; under a
+    // two-line name it shows no sub-line and no chips (the tooltip, its accessible name and the details panel keep them), nor
+    // a sub-line on a person or robot, whose head reaches down to a 16 px name over one, nor one its width would cut short
+    const cpt = map && !!n.compact && !priv, px0 = n.emphasis ? 15 : 13;
+    const lw = map ? n.w - (cpt ? 50 : 70) : n.w - 72;  // the mark (sigil, icon or logo tile) reaches 27 px in; the name keeps 36 px each side
+    // a compact name too long for two lines at the larger size keeps the size it has without compact, and is drawn whole (the
+    // benchmark's 90-letter name was cut short at 16 px)
+    const cw = cpt && wrap2(n.label, px0 + 3, Infinity), labelPx = px0 + (cpt && !(cw && Math.max(textW(cw[0], px0 + 3), textW(cw[1], px0 + 3)) > lw + 0.5) ? 3 : 0);
     const wraps = map && textW(n.label, labelPx) > lw && (!L || fh >= 30);
-    const sub2 = map && subTxt && !verbs && textW(subTxt, 10) > sw && textW(n.label, n.emphasis ? 15 : 13) <= sw && (!L || fh >= 56) ? wrap2(subTxt, 10, sw) : null;
-    const sub = subTxt && (!verbs || third) && !(L && wraps && fh < 44) ? (sub2 ? sub2.join(' ') : clauseFit(subTxt, 10, sw)) : '';
+    const verbs = map && Array.isArray(n.verbs) && n.verbs.length && !(cpt && wraps) ? n.verbs : null;
+    const subTxt = n.noSub ? '' : String(n.sub || (map && n.origin ? n.origin : '') || (map ? (n.what ? (typeof n.what === 'string' ? mdPlain(n.what) : firstSentence(String(n.what))) : KIND[n.k][1]) : '')); // a Markdown what as plain words, as a line's (audit 58: a link, ==mark== and bullets were drawn raw); a model's text may be a number or a list: drawn as written
+    const third = !!(verbs && subTxt && !priv && geo.subAndChips); // the view's subAndChips: the sub-line, then the chips on a third line (a script card shows no sub-line)
+    const sw = map ? n.w - (cpt ? 50 : 70) : n.w - 24;  // map cards: text runs from 54 px in (after the mark) to 16 px from the right
+    const sub2 = map && !cpt && subTxt && !verbs && textW(subTxt, 10) > sw && textW(n.label, n.emphasis ? 15 : 13) <= sw && (!L || fh >= 56) ? wrap2(subTxt, 10, sw) : null;
+    const sub = subTxt && (!verbs || third) && !(L && wraps && fh < 44) && !(cpt && (wraps || S && S.head || textW(subTxt, 10) > sw)) ? (sub2 ? sub2.join(' ') : clauseFit(subTxt, 10, sw)) : '';
     const two = wraps ? wrap2(n.label, labelPx, lw) : null;
     const lpx = two ? labelPx : textW(n.label, labelPx) > lw ? Math.max(11, labelPx * lw / textW(n.label, labelPx)) : labelPx;
-    const ly = fy + (third ? -14 : sub || verbs ? -3 : 4) - (two ? 8 : 0) - (sub2 ? 6 : 0);
+    const ly = cpt ? fy + (two ? -5.5 : third ? -14 : sub || verbs ? -3 : 6) : fy + (third ? -14 : sub || verbs ? -3 : 4) - (two ? 8 : 0) - (sub2 ? 6 : 0);
     // A card is a button named by what it shows, in the order it shows it, so its visible text is a run of whole words of its
     // name (WCAG 2.5.3, as axe checks it) at every zoom: what always shows comes first (label, tabs, step), then the reading-depth
     // details (sub-line, chips, author tag, change badge, and inner-view hint, all faded out when zoomed far out so corner pills
     // clipping on a narrow viewport never split the title and sub-line). What is not shown, or not in full, goes in parentheses.
     const said = [], plain = t => String(t ?? '').replace(/…/g, '').replace(/\s+/g, ' ').trim();
     const part = (shown, full) => plain(shown) === plain(full) ? plain(full) : `${plain(shown)} (in full: ${plain(full)})`;
-    const tx0 = map ? n.x + 54 : n.x + n.w / 2, anchor = map ? 'start' : 'middle', lines = (t, dy) => `<tspan x="${tx0}">${esc(t[0])}</tspan> <tspan x="${tx0}" dy="${dy}">${esc(t[1])}</tspan>`;
+    const tx0 = map ? n.x + (cpt ? 38 : 54) : n.x + n.w / 2, anchor = map ? 'start' : 'middle', lines = (t, dy) => `<tspan x="${tx0}">${esc(t[0])}</tspan> <tspan x="${tx0}" dy="${dy}">${esc(t[1])}</tspan>`;
     const label = two ? two.join(' ') : fit(n.label, lpx, lw, true), subShown = sub && !priv; // a script card hides its sub-line
     said.push((plain(n.label) ? part(label, n.label) : plain(n.id)) + (subTxt && !subShown ? ` (${subTxt})` : ''));
     const parts = [`<title>${esc(n.label || n.id)}${subTxt ? ' · ' + esc(subTxt) : ''}${n.note ? '\n' + esc(n.note) : ''}${stacked ? '\nDouble-click to open' : ''}</title>`];
@@ -215,11 +221,11 @@ function svgOf(geo, opts = {}) {
       <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${f}" stroke="${c}" ${dash ? 'stroke-dasharray="6 4"' : ''} ${removed ? 'opacity=".6"' : ''}/>`); }
     // the mark, centred on the face
     const mark = L && SIGIL[L.sh] ? L.sh : n.k; // a person's, robot's, phone's, terminal's, folder's or node's own mark
-    parts.push((() => { const I = opts.icons && typeof opts.icons === 'object' && Object.hasOwn(opts.icons, n.icon) ? opts.icons[n.icon] : null, x = map ? n.x + 14 : n.x + (verb ? 14 : 9), y = map ? fy - 14 : n.y + (priv ? 8 : 11), M = map ? 28 : 16;  // map: one 28 px mark, left, centred
+    parts.push((() => { const I = opts.icons && typeof opts.icons === 'object' && Object.hasOwn(opts.icons, n.icon) ? opts.icons[n.icon] : null, M = cpt ? 20 : map ? 28 : 16, x = map ? n.x + (cpt ? 10 : 14) : n.x + (verb ? 14 : 9), y = map ? fy - M / 2 : n.y + (priv ? 8 : 11);  // map: one 28 px mark, left, centred
 return I && I.src ? `<rect x="${x - M * 3 / 28}" y="${y - M * 3 / 28}" width="${M * 34 / 28}" height="${M * 34 / 28}" rx="${M / 4}" class="n-logo${I.dark ? ' dark' : ''}"/><image href="${esc(I.src)}" x="${x}" y="${y}" width="${M}" height="${M}"/>`
   : I && I.g ? `<g transform="translate(${x} ${y}) scale(${M / 24})" class="n-sigil" fill="none" stroke="${c}" stroke-width="${1.75 * 24 / M}" stroke-linecap="round" stroke-linejoin="round">${glyph(I.g)}</g>`
   : `<g transform="translate(${x} ${y}) scale(${M / 16})" class="n-sigil" fill="none" stroke="${c}" stroke-width="${1.75 * 16 / M}" stroke-linecap="round" stroke-linejoin="round">${SIGIL[mark]}</g>`; })());
-    parts.push(`<text x="${tx0}" y="${ly}" text-anchor="${anchor}" class="n-label" data-o="${esc(n.id)}" data-t="nl" style="font-size:${lpx.toFixed(1)}px" ${removed ? 'text-decoration="line-through"' : ''}>${two ? lines(two, 15) : esc(label)}</text>`);
+    parts.push(`<text x="${tx0}" y="${ly}" text-anchor="${anchor}" class="n-label" data-o="${esc(n.id)}" data-t="nl" style="font-size:${lpx.toFixed(1)}px" ${removed ? 'text-decoration="line-through"' : ''}>${two ? lines(two, cpt ? 19 : 15) : esc(label)}</text>`);
     const ty = tabLine(n, L); // the line the tabs, ⤢, the change badge and a step sit on
     if (map) { let tx = n.x + 12; mapTabs(n, c).forEach(t => { const tw = t.w; // each badge is its own tab, clickable on its own
       parts.push(`<g class="pub-tab"${t.badge != null ? ` data-badge="${t.badge}"` : ''}><rect x="${tx}" y="${ty - 8}" width="${tw}" height="15" rx="4" fill="${t.fill}"/><text x="${tx + tw / 2}" y="${ty + 3}" text-anchor="middle" class="tab-tx">${esc(t.text)}</text></g>`);

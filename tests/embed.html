@@ -848,6 +848,26 @@ try {
     el.remove();
     check(`every element of a typed view is a Tab stop, none inside another, and Enter and Space select it (${views} views, audit B10)`, views > 8 && keys === views && !bad.length, bad.slice(0, 8));
   }
+  { // far titles: zoomed out until a card's 13 px name is under 9 px on screen, each map card shows its name alone, about 10.5 px
+    // on screen and inside its body; in below 69%, out above 76% (no flicker), and at 100% the DOM and the export are as before
+    const el = document.createElement('div'); el.style.cssText = 'width:1000px;height:700px'; document.body.appendChild(el);
+    const h = render(el, MODEL, { view: 'overview' }), sr = el.querySelector('.umlimator').shadowRoot, stage = sr.querySelector('.stage'), z = async k => { sr.querySelector(`[data-z="${k}"]`).click(); await wait(60); }; // far names come a frame after the camera
+    const svgNow = () => sr.querySelector('svg.map-svg'), far = () => [...svgNow().querySelectorAll('.n-far')];
+    await z('one'); const at100 = svgNow().innerHTML, file100 = h.toSVG();
+    check('far titles: none at 100%, and no trace of them on the stage', !far().length && !svgNow().classList.contains('um-far') && !svgNow().style.getPropertyValue('--um-k') && stage.className === 'stage');
+    await z('out'); const k1 = h.state.camera.zoom; // 71%: the name is 9.3 px on screen
+    check('far titles: none at 71% coming down (they come in under 69%)', k1 > .69 && k1 < .76 && !far().length, k1);
+    await z('out'); const k2 = h.state.camera.zoom, cards = [...svgNow().querySelectorAll('.node[data-id]')], bad = [];
+    for (const t of far()) { const g = t.closest('.node'), body = g.querySelector('.n-body').getBoundingClientRect(), r = t.getBoundingClientRect(), px = parseFloat(getComputedStyle(t).fontSize) * k2;
+      if (r.left < body.left - .5 || r.right > body.right + .5 || r.top < body.top - .5 || r.bottom > body.bottom + .5) bad.push([g.dataset.id, 'leaves its body']);
+      if (!(px > 8.9 && px < 11)) bad.push([g.dataset.id, 'on screen', px]);
+      if (getComputedStyle(g.querySelector('.n-label')).visibility !== 'hidden' || [...g.querySelectorAll(':scope > .n-sub, :scope > .n-sigil')].some(x => getComputedStyle(x).visibility !== 'hidden')) bad.push([g.dataset.id, 'its name, mark or sub-line still shows']); }
+    check(`far titles at ${Math.round(k2 * 100)}%: most cards show their name alone, ${'9 to 11'} px on screen, inside the body`, k2 < .69 && far().length >= cards.length - 2 && !bad.length && svgNow().classList.contains('um-far'), { k2, n: far().length, of: cards.length, bad: bad.slice(0, 6) });
+    check('far titles: an export zoomed out is the picture at 100%, with no far name in it', h.toSVG() === file100 && far().length && svgNow().classList.contains('um-far'));
+    await z('in'); check('far titles: kept at 71% coming back up (they go above 76%)', far().length > 0 && h.state.camera.zoom < .76, h.state.camera.zoom);
+    await z('in'); check('far titles: gone at 100%, the picture exactly as it was drawn', !far().length && svgNow().innerHTML === at100 && !svgNow().classList.contains('um-far') && !svgNow().style.getPropertyValue('--um-k') && stage.className === 'stage');
+    h.destroy(); el.remove();
+  }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>

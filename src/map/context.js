@@ -676,11 +676,13 @@ function mapContext(model, opts = {}) {
     return P;
   }
   // a typed view whose type lays it out (1.9): the plain flow's ranking, with the lines the type turns round for it
+  // a map view's density (its own, else the model's): "compact" cards are narrower, their name larger and on two lines (cards.js)
+  const dense = vid => { const v = V[vid] || {}; return (v.density ?? D.density) === 'compact' && !(isTypedSchema && v.diagram != null && v.diagram !== 'map'); };
   const ownLayout = vid => { if (!isTypedSchema) return null; const T = diagramOf(V[vid]); return T && T.layout && (T.layout.run || typeof T.layout === 'function') ? T : null; }; // version 1: a map
   // its boxes (registry.js): the type's, from the model; a map's are its containers
   const boxesOf = vid => { const T = ownLayout(vid); return T && T.boxes ? arrOf(T.boxes(D, V[vid])).filter(b => b && b.id != null) : []; };
   const autoPos = vid => { const T = ownLayout(vid), bx = boxesOf(vid);
-    if (!T) return ((V[vid] || {}).containers || []).length ? bestBlock(vid) : bestFlow(vid);
+    if (!T) return screenPos(vid, ((V[vid] || {}).containers || []).length ? bestBlock(vid) : bestFlow(vid));
     const one = oneOf(vid, T, bx); if (flowT(vid) && (V[vid] || {}).arrange === 'flow' && !(V[vid] || {}).layout) return bestTyped(vid, T, one);
     typedWay(vid); return Object.hasOwn(wayPos, vid) ? wayPos[vid] : one(); };
   const oneOf = (vid, T, bx = boxesOf(vid)) => (o = {}) => bx.length ? blockPos(vid, { boxes: bx, flip: T.rankFlip }, o) : flowPos(vid, { flip: T.rankFlip, ...o });
@@ -775,6 +777,63 @@ function mapContext(model, opts = {}) {
     if (fanIn(vid)) delete drawn[vid];
     return k.pos;
   }
+  /* aspect "screen" (layout-flow.md section 15): a map view laid out flat reads left to right in columns, and a chain of 16 to
+     30 cards comes out about 4:1, its 13 px titles 5 to 9 px once fitted to a 1920x1080 screen. Where the flat picture is
+     clearly flatter than a screen (wider than SCREEN_W and than WRAP_FLAT times a screen's shape) and its title fits under
+     12 px, its columns are also wrapped onto 2 and 3 bands, each under the one before with a free row between: plain (every
+     band left to right) and snake (every other band right to left, starting under the last column of the band before). A cut
+     between bands falls in no box's columns (a box, nested or not, stays in one band), nearest its share of the columns.
+     The ways are scouted as optimize scouts (quick, no port repair), and read (readOf) by the title's size fitted to the
+     screen (6 to 12 px, what wrapping buys) against the crossings per line and the lines' detour (what it costs: lines
+     between bands run back and cross more). The way the scout read best on 2 bands and on 3 (within WRAP_SCOUT of flat: a
+     scout's crossings are rough) is then drawn in full, as flat is, and the best is kept where it has no hard defect (hardOf:
+     cards or boxes over each other, a line through a card or on another; or a label not drawn), no more than WRAP_CROSS times
+     flat's crossings (and 2: size is not bought with crossings; a dense view stays flat) and reads WRAP_GAIN better than
+     flat. Not tried: a view the author pinned (layout), a hub view (no columns), a view the snake wrapped already (section
+     14), a typed view (no autoPos here). ponytail: three layouts in full at most, so only up to WRAP_CAP cards, where a full
+     layout is cheap (as bestFlow); a larger view stays flat, and would need a scout whose crossings can be trusted */
+  const SCREEN_W = 1920, SCREEN_H = 1080, WRAP_FLAT = 1.5, WRAP_GAIN = 0.5, WRAP_SCOUT = 3, WRAP_CROSS = 1.25, WRAP_CAP = 29;
+  const readOf = (g, flat, px = 13) => { const A = routeAudit(g, ''), E = g.edges.filter(e => e.from !== e.to && e.pts && e.pts.length > 1), x = A.filter(m => / cross$/.test(m)).length;
+    const hard = hardOf(g, A) + g.edges.filter(e => e.label && !e.lbl).length, clamp = t => Math.max(0, Math.min(1, t)), path = P => P.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - P[i][0], p[1] - P[i][1]), 0);
+    const detour = E.length ? E.reduce((s, e) => { const a = e.pts[0], z = e.pts.at(-1); return s + Math.max(1, path(e.pts) / Math.max(1, Math.abs(a[0] - z[0]) + Math.abs(a[1] - z[1]))); }, 0) / E.length : 1;
+    const fit = px * Math.min(1, SCREEN_W / g.bounds.w, SCREEN_H / g.bounds.h); // px: the title as drawn, 16 on compact cards
+    return { x, r: hard && !flat ? -Infinity : 20 / (1 + x / Math.max(1, E.length)) + 10 * clamp((fit - 6) / 6) + 10 * clamp(2 - detour) }; };
+  function screenPos(vid, flat) {
+    const v = V[vid] || {}, ids = arrOf(v.nodeIds).filter(i => N[i] && Array.isArray(flat[i])), n = ids.length;
+    if (v.aspect !== 'screen' || v.layout || n > WRAP_CAP || n < 4 || (planCache[vid] || O()).hub || snakeOf(vid)) return flat;
+    // scouted as optimize scouts (quick, with no port repair or fan-in search): a view with nothing to gain costs one quick layout
+    const d0 = drawn[vid], px = dense(vid) ? 16 : 13, build = (p, all) => { scouting = !all; try { return all ? buildGeo(vid, p) : buildGeo(vid, p, false, true); } finally { scouting = false; } };
+    const keep = () => { if (d0) drawn[vid] = d0; else delete drawn[vid]; return flat; }; // as autoPos left it
+    const q0 = build(flat), { w, h } = q0.bounds;
+    if (w <= SCREEN_W || w * SCREEN_H <= WRAP_FLAT * h * SCREEN_W || px * Math.min(1, SCREEN_W / w, SCREEN_H / h) >= 12) return keep(); // 12 px fitted: nothing to buy
+    const cs = ids.map(i => flat[i][0]), c0 = Math.min(...cs), C = Math.max(...cs) - c0 + 1;
+    // each box's columns, with the boxes inside it: a cut (a band's first column) inside one would tear it
+    const bx = arrOf(v.containers).filter(b => b && b.id != null), kids = b => { const seen = new Set([b.id]), out = [...arrOf(b.nodeIds)];
+      for (let more = true; more;) { more = false; bx.forEach(x => { if (!seen.has(x.id) && seen.has(x.parent)) { seen.add(x.id); out.push(...arrOf(x.nodeIds)); more = true; } }); } return out; };
+    const spans = bx.map(b => kids(b).filter(i => Array.isArray(flat[i])).map(i => flat[i][0] - c0)).filter(l => l.length).map(l => [Math.min(...l), Math.max(...l)]);
+    const torn = c => spans.some(([a, z]) => a < c && c <= z);
+    const f0 = readOf(q0, true, px), ways = [];
+    for (const nb of [2, 3]) { if (C < 2 * nb) continue;
+      const cuts = [0]; for (let j = 1; j < nb; j++) { const t = Math.round(j * C / nb), ok = Array.from({ length: C }, (_, c) => c).filter(c => c >= cuts.at(-1) + 2 && c <= C - 2 * (nb - j) && !torn(c)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t) || a - b)[0]; if (ok == null) break; cuts.push(ok); }
+      if (cuts.length < nb) continue; cuts.push(C);
+      const bandOf = c => cuts.findIndex((s, b) => c >= s && c < cuts[b + 1]);
+      for (const snake of [false, true]) {
+        const pos = O(); let row = 0, at = 0;
+        for (let b = 0; b < nb; b++) { const own = ids.filter(i => bandOf(flat[i][0] - c0) === b), rs = own.map(i => flat[i][1]), r0 = Math.floor(Math.min(...rs)), back = snake && b % 2;
+          own.forEach(i => { const k = flat[i][0] - c0 - cuts[b]; pos[i] = [back ? at - k : at + k, flat[i][1] - r0 + row]; });
+          if (snake) at = back ? at - (cuts[b + 1] - cuts[b] - 1) : at + (cuts[b + 1] - cuts[b] - 1);
+          row += Math.ceil(Math.max(...rs) - r0) + 2; }
+        const m = Math.min(...ids.map(i => pos[i][0])); ids.forEach(i => { pos[i][0] -= m; });
+        let g; try { g = build(pos); } catch { continue; } const a = readOf(g, true, px); if (a.r > f0.r + WRAP_GAIN - WRAP_SCOUT) ways.push({ r: a.r, pos, nb }); } }
+    if (!ways.length) return keep();
+    // the way the scout liked best on 2 bands and on 3, drawn in full against flat drawn in full: the one that reads best is
+    // kept, where it has no hard defect and still reads WRAP_GAIN better than flat
+    const g0 = d0 && d0.pos === flat ? d0.g : build(flat, true), f = readOf(g0, true, px); let best = { r: f.r + WRAP_GAIN };
+    for (const nb of [2, 3]) { const way = ways.filter(x => x.nb === nb).sort((a, b) => b.r - a.r)[0]; if (!way) continue;
+      let g; try { g = build(way.pos, true); } catch { continue; } const a = readOf(g, false, px); if (a.x <= WRAP_CROSS * f.x + 2 && a.r > best.r) best = { r: a.r, pos: way.pos, g }; }
+    if (best.g) { drawn[vid] = { pos: best.pos, g: best.g }; return best.pos; }
+    drawn[vid] = d0 || { pos: flat, g: g0 }; // flat: drawn already
+    return flat; }
   // the problems a scouted layout draws: what check() says, crossings and lines the router could not place, labels not drawn
   const bad = ({ g }) => { const st = g.stats || {}; return routeAudit(g, '').length + throughIssues(g, '').length + leaveIssues(g, '').length + g.edges.filter(e => e.label && !e.lbl).length + (st.cross || 0) + (st.fallback || 0); };
   /* a typed view's ways (bestTyped, typedWay) by what check() reports first (overlaps, the route audit, lines through or round
@@ -1713,7 +1772,7 @@ function mapContext(model, opts = {}) {
     const mainSteps = v.mainSteps || v.render === 'process';
     const stepIds = v.stepIds || ids;
     const S = snakeOf(vid); // a snake's main cards say their run (section 14.2)
-    const dg = { nodeH: mainSteps ? 82 : v.subAndChips ? 80 : 64, subAndChips: !!v.subAndChips, mainSteps, containers: v.containers, nodes: ids.map(i => { const n = nodeIn(i, vid), step = mainSteps && stepIds.includes(i); return { ...n, ...(S && S.run[i] != null && { run: S.run[i] }), sub: n.sub || n.sublabel, emphasis: !!step || !!n.emphasis, step: step ? stepIds.indexOf(i) + 1 : ownVal(v.cardSteps, i) || null, verbs: step ? [] : Array.isArray(n.verbs) ? n.verbs : undefined, kids: kidCount(i, vid), opens: !!opensOf(i, vid), col: (pos[i] || [0, 0])[0], row: (pos[i] || [0, 0])[1] }; }),
+    const dg = { nodeH: mainSteps ? 82 : v.subAndChips ? 80 : 64, subAndChips: !!v.subAndChips, mainSteps, containers: v.containers, nodes: ids.map(i => { const n = nodeIn(i, vid), step = mainSteps && stepIds.includes(i); return { ...n, ...(S && S.run[i] != null && { run: S.run[i] }), ...(dense(vid) && { compact: true }), sub: n.sub || n.sublabel, emphasis: !!step || !!n.emphasis, step: step ? stepIds.indexOf(i) + 1 : ownVal(v.cardSteps, i) || null, verbs: step ? [] : Array.isArray(n.verbs) ? n.verbs : undefined, kids: kidCount(i, vid), opens: !!opensOf(i, vid), col: (pos[i] || [0, 0])[0], row: (pos[i] || [0, 0])[1] }; }),
       edges: prepEdges(vid, edges, zoneKeys(vid, pos, P.backKeys), pos) };
     dg.authors = D.authors; dg.fan = !scouting; dg.repair = rep; dg.intake = v.intake; dg.tour = v.tour; dg.gap = v.gap; dg.rgap = v.rgap; dg.quick = qk;
     if (stableCache) dg.stableCache = stableCache;
@@ -1779,10 +1838,10 @@ function mapContext(model, opts = {}) {
   function hubGeo(vid, P, edges, repair, quick) {
     const NH = V[vid].subAndChips ? 80 : 64, CG = 108, RG = 44, pitch = NH + RG, hub = P.hub;
     const all = P.lanes.flatMap(l => l.ids).concat(hub);
-    const widths = byId(all.map(i => [i, mapNodeW(nodeIn(i, vid))]));
+    const cpt = dense(vid) ? { compact: true } : null, widths = byId(all.map(i => [i, mapNodeW({ ...nodeIn(i, vid), ...cpt })]));
     const nodeW = widths[hub];
     const stepTxt = id => { const s = (P.steps || O())[id] || []; return s.length > 2 ? s[0] + '+' : s.join('·'); };
-    const nodesOut = [{ ...nodeIn(hub, vid), sub: nodeIn(hub, vid).sub || nodeIn(hub, vid).sublabel, kids: kidCount(hub, vid), opens: !!opensOf(hub, vid), ax: 0, ay: 0, w: nodeW, h: NH }];
+    const nodesOut = [{ ...nodeIn(hub, vid), ...cpt, sub: nodeIn(hub, vid).sub || nodeIn(hub, vid).sublabel, kids: kidCount(hub, vid), opens: !!opensOf(hub, vid), ax: 0, ay: 0, w: nodeW, h: NH }];
     const lanes = [], blocks = [], spine = [];
     let x = nodeW + CG, maxRows = 1;
     const rowAt = O();
@@ -1796,7 +1855,7 @@ function mapContext(model, opts = {}) {
           let row = r;
           if (j > 0) { const src = edges.find(e => e.to === id && rowAt[e.from] != null && P.lanes[li].ids.includes(e.from)); row = src ? rowAt[src.from] : r; while (taken.has(row)) row++; }
           taken.add(row); rowAt[id] = row; maxRows = Math.max(maxRows, row + 1);
-          nodesOut.push({ ...nodeIn(id, vid), sub: nodeIn(id, vid).sub || nodeIn(id, vid).sublabel, kids: kidCount(id, vid), opens: !!opensOf(id, vid), ax: x, ay: row * pitch, w: widths[id], h: NH, lane: li, step: stepTxt(id) });
+          nodesOut.push({ ...nodeIn(id, vid), ...cpt, sub: nodeIn(id, vid).sub || nodeIn(id, vid).sublabel, kids: kidCount(id, vid), opens: !!opensOf(id, vid), ax: x, ay: row * pitch, w: widths[id], h: NH, lane: li, step: stepTxt(id) });
         });
         // a labelled line to the next column holds its label and step mark, with 27 px of line each side (layoutPass's gapAfter;
         // at 54 px its label found no spot and was left off, audit 6)
@@ -2026,8 +2085,9 @@ function mapContext(model, opts = {}) {
   const geoCache = O();
   /* what a plain view's picture takes from the order of its cards, before routing (diff, audit 43): its grid slots, each way
      bestFlow tries, by card; null where only laying it out tells (a type's own layout, a hub plan, a view with some cards pinned,
-     a fully pinned view with lines: it keeps its slots, but its ports and lines are routed in the order of its cards, audit 44) */
-  function gridKey(vid) { const v = V[vid]; if (!v || ownLayout(vid) || (planCache[vid] || O()).hub) return null;
+     a fully pinned view with lines: it keeps its slots, but its ports and lines are routed in the order of its cards, audit 44;
+     a view with aspect "screen" without pins: whether it wraps is read from its routed picture, section 15) */
+  function gridKey(vid) { const v = V[vid]; if (!v || ownLayout(vid) || (planCache[vid] || O()).hub || v.aspect === 'screen' && !v.layout) return null;
     const ids = [...new Set((v.nodeIds || []).filter(i => N[i]))].sort(), key = l => JSON.stringify(l.map(p => ids.map(i => p[i] || null)));
     if (v.layout) { if (viewEdges(v).length) return null; const L = onGrid(vid, v.layout); return ids.every(i => Array.isArray(L[i])) ? key([L]) : null; }
     if ((v.containers || []).length) { if (v.arrange !== 'flow') return key([blockPos(vid)]); const was = plainMain.get(vid), k = key(blockWays(vid).map(w => w.pos)); setPlain(vid, was); return k; }

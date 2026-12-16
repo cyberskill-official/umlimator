@@ -191,6 +191,7 @@ function arrangeProblems(m, views, warn) {
     if (obj(v.nodeOverrides)) Object.entries(v.nodeOverrides).forEach(([id, o]) => zoneIs(o, `${at}.nodeOverrides.${id}`));
     arr(v.edges).forEach((e, j) => { flowIs(e, `${at}.edges[${j}]`); if (obj(e)) edgeAt.set(e, `${at}.edges[${j}]`); });
     if (v.arrange !== undefined && v.arrange !== 'flow') warn(at + '.arrange', `arrange ${jsonText(v.arrange)} is not "flow": the view lays out as without it`);
+    if (v.aspect !== undefined && v.aspect !== 'screen') warn(at + '.aspect', `aspect ${jsonText(v.aspect)} is not "screen": the view lays out as without it`);
     if (v.zones !== undefined && typeof v.zones !== 'boolean') warn(at + '.zones', `zones ${jsonText(v.zones)} is not false (or true, the default): ignored`);
     if (v.arrange !== 'flow') return;
     const T = isTypedModel(m) && v.diagram != null && v.diagram !== 'map' && diagramOf(v), L = T && T.layout;
@@ -422,6 +423,8 @@ function problemsOf(model, options = {}, got = {}) {
   if (m.motion != null && (typeof m.motion !== 'object' || Array.isArray(m.motion))) warn('motion', 'motion is an object, { speed }: ignored');
   else if (m.motion && m.motion.speed != null && !(typeof m.motion.speed === 'number' && m.motion.speed >= 0.25 && m.motion.speed <= 4))
     warn('motion.speed', `speed ${jsonText(m.motion.speed)} is not a number from 0.25 to 4: ignored`);
+  if (m.motion && typeof m.motion === 'object' && !Array.isArray(m.motion) && m.motion.intro != null && typeof m.motion.intro !== 'boolean') // a view's opening: off only with false
+    warn('motion.intro', `intro ${jsonText(m.motion.intro)} is not false (or true, the default): ignored`);
   // stories (#69): each step's view, and the cards, lines and tour it names there
   if (m.stories != null && !Array.isArray(m.stories)) err('stories', 'stories is a list of stories');
   const modelLine = new Map(arr(m.edges).filter(e => e && typeof e === 'object' && typeof e.id === 'string').map(e => [e.id, e])), cardIds = new Set(arr(m.nodes).filter(n => n && typeof n === 'object').map(n => n.id));
@@ -593,9 +596,13 @@ function problemsOf(model, options = {}, got = {}) {
         else if (x && typeof x === 'object') s.push([x, at]); } } }
   if (m.grid != null && !(typeof m.grid === 'number' && Number.isInteger(m.grid) && m.grid >= 1))
     warn('grid', `grid ${jsonText(m.grid)} is not a positive integer: ${normalizeGrid(m.grid) ? `normalized to ${normalizeGrid(m.grid)}` : 'ignored'}`);
+  // a map view's density (its own, else the model's): "compact" or nothing
+  const density = (x, at) => { if (x !== undefined && x !== 'compact') warn(at, `density ${jsonText(x)} is not "compact": the cards are drawn as without it`); };
+  density(m.density, 'density');
   VIEWS.forEach(([v, i]) => {
     if (v.grid != null && !(typeof v.grid === 'number' && Number.isInteger(v.grid) && v.grid >= 1))
       warn(`views[${i}].grid`, `grid ${jsonText(v.grid)} is not a positive integer: ${normalizeGrid(v.grid) ? `normalized to ${normalizeGrid(v.grid)}` : 'ignored'}`);
+    density(v.density, `views[${i}].density`);
   });
   moreProblems(m, warn, !!(options && typeof options === 'object' && options.strict === true)); // a field no release reads, a diagram with no schemaVersion 2, a card no view draws (codes.js)
   // Complexity Budget Guard: checks view against model.budget / view.budget / options.budget when enabled
