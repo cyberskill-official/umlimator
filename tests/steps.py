@@ -173,29 +173,38 @@ PUB_WF = (ROOT / ".github/workflows/publish.yml").read_text(encoding="utf-8")
 PUB_HEADER = PUB_WF.split("\npermissions:", 1)[0]
 JP = jobs(".github/workflows/publish.yml")
 publish_txt = "\n".join(JP.get("publish", []))
-ok("release · publish.yml is manual workflow_dispatch-only (no push triggers) and gates publish on ci.yml inside npm-release with OIDC id-token: write",
+plan_txt = "\n".join(JP.get("plan", []))
+prepare_txt = "\n".join(JP.get("prepare", []))
+finalize_txt = "\n".join(JP.get("finalize", []))
+summary_txt = "\n".join(JP.get("summary", []))
+ok("release · publish.yml is manual workflow_dispatch-only (no push triggers) and wires plan, prepare, and ci.yml cleanly",
    "workflow_dispatch:" in PUB_HEADER
    and "\n  push:" not in PUB_HEADER
+   and "uses: cyberskill-official/.github/.github/workflows/release-plan.yml@main" in plan_txt
+   and "uses: cyberskill-official/.github/.github/workflows/release-prepare.yml@main" in prepare_txt
+   and field(JP["prepare"], "needs") == "plan"
    and "uses: ./.github/workflows/ci.yml" in "\n".join(JP.get("ci", []))
-   and field(JP["publish"], "needs") == "[plan, ci]"
+   and field(JP["ci"], "needs") == "plan", JP.keys())
+ok("release · publish gates npm-release + OIDC id-token: write on [plan, ci], runs integrity + tarball smoke checks, and calls release-npm-publish@main",
+   field(JP["publish"], "needs") == "[plan, ci]"
    and field(JP["publish"], "environment") == "npm-release"
-   and "id-token: write" in publish_txt, JP.get("publish"))
-ok("release · publish runs bump-version check, tarball leak guard, isolated tools/smoke.mjs, idempotent publish, and auto-promote latest",
-   "node tools/bump-version.mjs --check" in publish_txt
-   and "npm pack --dry-run --json" in publish_txt
+   and "id-token: write" in publish_txt
+   and "node tools/bump-version.mjs --check" in publish_txt
+   and "node tools/generate-schema.mjs --check" in publish_txt
    and 'node tools/smoke.mjs "$RUNNER_TEMP/$TGZ" --repo .' in publish_txt
-   and 'npm publish --provenance --access public --tag "$NPM_TAG"' in publish_txt
-   and "is already on npm; skipping npm publish." in publish_txt
-   and "Ensure npm dist-tag latest points to GA release" in publish_txt
-   and '"dist-tag", "add"' in publish_txt
-   and '"latest"' in publish_txt
-   and "./tools/semver.mjs" in publish_txt, publish_txt)
-ok("release · tag-and-release, update-floating-tag, deploy-pages, and notify-plugins wire cleanly after publish",
-   "publish" in field(JP["tag-and-release"], "needs")
-   and "publish" in field(JP["update-floating-tag"], "needs")
-   and 'git push origin "refs/tags/$MAJOR" --force' in "\n".join(JP["update-floating-tag"])
+   and "uses: cyberskill-official/.github/actions/release-npm-publish@main" in publish_txt
+   and "FORBIDDEN_TARBALL_REGEX:" in publish_txt
+   and "PROMOTE_LATEST:" in publish_txt, publish_txt)
+ok("release · finalize, deploy-pages, and summary wire cleanly after publish via centralized release workflows",
+   field(JP["finalize"], "needs") == "[plan, publish]"
+   and "uses: cyberskill-official/.github/.github/workflows/release-finalize.yml@main" in finalize_txt
+   and "plugin-dir: plugins/umlimator" in finalize_txt
+   and "plugin-slug: umlimator" in finalize_txt
+   and "notify-plugins-enabled: true" in finalize_txt
+   and field(JP["deploy-pages"], "needs") == "[plan, finalize]"
    and "uses: ./.github/workflows/pages.yml" in "\n".join(JP.get("deploy-pages", []))
-   and "sync-plugin" in "\n".join(JP.get("notify-plugins", [])), JP.keys())
+   and field(JP["summary"], "needs") == "[plan, prepare, ci, publish, finalize, deploy-pages]"
+   and "uses: cyberskill-official/.github/actions/release-summary@main" in summary_txt, JP.keys())
 
 PAGES_WF = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
 PAGES_HEADER = PAGES_WF.split("\npermissions:", 1)[0]
