@@ -11,6 +11,14 @@ const SQW_CTRL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u
 // the longest name each dialect takes: Postgres 63 bytes, MySQL 64 characters, SQL Server 128 (UTF-16 units), Oracle 128
 // bytes, Snowflake 255 characters; BigQuery 1024 bytes for a table, 300 characters for a column and 128 for anything
 // else (audit R9, R10)
+// BigQuery: a column (or STRUCT field) name holds only letters, marks, numbers, connectors, dashes, spaces and
+// & % = + : ' < > # |, and a table name only letters, marks, numbers, connectors, dashes and spaces; any other character
+// is written "_" (audit R15, R16, R17). A column name never starts with one of the prefixes BigQuery keeps for itself
+const SQW_BQ_COL_BAD = /[^\p{L}\p{M}\p{N}\p{Pc}\p{Pd}\p{Zs}&%=+:'<>#|]/gu;
+const SQW_BQ_COL_PREFIX = /^(?:_TABLE_|_FILE_|_PARTITION|_ROW_TIMESTAMP|__ROOT__|_COLIDENTIFIER|_CHANGE_)/i;
+const sqwBqSafe = s => (SQW_BQ_COL_PREFIX.test(s) ? `c${s}` : s);
+const sqwBqCol = s => sqwBqSafe(s.replace(SQW_BQ_COL_BAD, '_'));
+const SQW_BQ_TABLE_BAD = /[^\p{L}\p{M}\p{N}\p{Pc}\p{Pd}\p{Zs}]/gu;
 const SQW_NAME_MAX = { postgres: 63, mysql: 64, sqlserver: 128, oracle: 128, snowflake: 255, bigquery: 128 };
 const SQW_BQ_NAME_MAX = { table: 1024, column: 300 };
 const sqwNameLen = (s, dialect, kind) => {
@@ -49,7 +57,8 @@ function sqwFitName(s, dialect, kind) {
 // one taken out (audit R4); and for BigQuery, whose quoted names take string escapes, a backslash before each backtick
 // and backslash
 function sqwQuote(name, dialect) {
-  const s = SQW_STR(name, 'col').replace(SQW_CTRL, '') || 'col';
+  // a lone surrogate half is no character, so no name holds one, on any path (audit R18, R19)
+  const s = SQW_STR(name, 'col').replace(SQW_CTRL, '').replace(/\p{Cs}/gu, '_') || 'col';
   if (dialect === 'mysql') return '`' + s.replace(/`/g, '``') + '`';
   if (dialect === 'bigquery') return '`' + s.replace(/[\\`]/g, '\\$&') + '`';
   if (dialect === 'sqlserver') return '[' + s.replace(/\]/g, ']]') + ']';
@@ -229,7 +238,8 @@ const sqwAction = v => { const a = SQW_STR(v).trim().replace(/\s+/g, ' ').toUppe
 // a comment's text on one line, with no control characters, no "$" (so no dollar quote can open) and no start or end of
 // comment in it (Postgres and SQL Server nest comments, so a "/*" in the text would keep the comment open past its own "*/")
 const sqwComment = v => {
-  let s = SQW_STR(v).replace(SQW_CTRL, ' ').replace(/\$/g, '');
+  // a lone surrogate half (no character on its own, and no valid UTF-8) is written as "?" (audit R18)
+  let s = SQW_STR(v).replace(SQW_CTRL, ' ').replace(/\$/g, '').replace(/\p{Cs}/gu, '?');
   while (/\/\*|\*\//.test(s)) s = s.replace(/\*\//g, '* /').replace(/\/\*/g, '/ *');
   return s;
 };
@@ -367,8 +377,16 @@ function sqwBqType(raw) {
       return inner === null || inner.startsWith('ARRAY<') ? null : `ARRAY<${inner}>`;
     }
     if (x.items && x.head === 'struct') {
-      // a field's name is written as it is when it is a plain name and no reserved word, else quoted (a.b, from) (audit R7, R8)
-      const fname = f => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(f) && !SQW_BQ_RESERVED.has(f.toUpperCase()) ? f : sqwQuote(f, 'bigquery'));
+      // a field's name is written as it is when it is a plain name and no reserved word, else quoted (from) (audit R7, R8);
+      // a character BigQuery refuses in a name is "_" (a.b is a_b), and two fields never share a name in any case (audit R16)
+      const seen = new Set();
+      const fname = raw => {
+        const base = sqwBqCol(raw) || '_';
+        let f = base;
+        for (let n = 2; seen.has(f.toLowerCase()); n++) f = sqwBqSafe(`${base}_${n}`); // _file_2 is no _FILE_ name (audit R18)
+        seen.add(f.toLowerCase());
+        return /^[A-Za-z_][A-Za-z0-9_]*$/.test(f) && !SQW_BQ_RESERVED.has(f.toUpperCase()) ? f : sqwQuote(f, 'bigquery');
+      };
       const fs = x.items.map(f => { const ft = map(f.type, false); return ft === null ? null : f.name === null ? ft : `${fname(f.name)} ${ft}`; });
       if (fs.includes(null)) return null;
       el = `STRUCT<${fs.join(', ')}>`;
@@ -455,10 +473,11 @@ function exportSqlDdl(model, dialect = 'postgres') {
   const tRaw = t => SQW_STR(t.label) || SQW_STR(t.id, 'table');
 
   // each name as it is written, once its control characters are out and the dialect has its say (for BigQuery a "." in a
-  // table's name is "_", as a quoted name with one is a path; Oracle's quoted names hold no double quote) (audit R4, R5)
+  // table's name is "_", as a quoted name with one is a path, and the other characters BigQuery refuses in a name are
+  // "_" too; Oracle's quoted names hold no double quote) (audit R4, R5, R15, R16)
   const finalName = (raw, isTable) => {
-    let s = raw.replace(SQW_CTRL, '');
-    if (isTable && d === 'bigquery') s = s.replace(/\./g, '_');
+    let s = raw.replace(SQW_CTRL, '').replace(/\p{Cs}/gu, '_'); // a lone surrogate half is no character (audit R18)
+    if (d === 'bigquery') s = isTable ? s.replace(SQW_BQ_TABLE_BAD, '_') : sqwBqCol(s);
     if (d === 'oracle') s = s.replace(/"/g, '');
     return s || 'col';
   };
@@ -476,7 +495,8 @@ function exportSqlDdl(model, dialect = 'postgres') {
         const full = finalName(raw, isTable), base = fit(full);
         if ((base === raw) !== pass || names.has(obj)) continue;
         let x = base;
-        for (let k = 2; taken.has(key(x)); k++) x = fit(`${full}_${k}`);
+        // a numbered BigQuery column name is checked for a reserved prefix again (_file_2 starts with _FILE_) (audit R18)
+        for (let k = 2; taken.has(key(x)); k++) x = fit(d === 'bigquery' && !isTable ? sqwBqSafe(`${full}_${k}`) : `${full}_${k}`);
         taken.add(key(x));
         names.set(obj, x);
       }
@@ -690,6 +710,8 @@ function exportSqlDdl(model, dialect = 'postgres') {
       } else written = idxCols.map(cn => colIn(t, cn));
       const method = SQW_STR(ip.method).trim().toLowerCase();
       const using = d === 'postgres' && SQW_METHODS.has(method) ? ` USING ${method}` : '';
+      // BigQuery has no CREATE INDEX (only search and vector indexes), so a comment stands in for it (audit R16)
+      if (d === 'bigquery') { createIndexes.push(`-- index not written: ${sqwComment(rawIdx)} on ${sqwComment(tName.get(t))}, BigQuery has no CREATE INDEX`); continue; }
       createIndexes.push(`CREATE${ip.unique ? ' UNIQUE' : ''} INDEX ${sqwQuote(idxName.get(mem), d)} ON ${tbl(t)}${using} (${written.map(cn => sqwQuote(cn, d)).join(', ')});`);
     }
   }

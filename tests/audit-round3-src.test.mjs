@@ -101,7 +101,7 @@ test('exportSqlDdl quotes a name as each dialect escapes it, without line breaks
   assert.equal(ddl('a"b', 'oracle'), '  "ab" NUMBER(10)'); // Oracle's quoted names cannot hold a double quote (round 4, 13)
   assert.equal(ddl('a"b', 'snowflake'), '  "a""b" int');
   assert.equal(ddl('a`b', 'mysql'), '  `a``b` int');
-  assert.equal(ddl('a`b\\', 'bigquery'), '  `a\\`b\\\\` INT64');
+  assert.equal(ddl('a`b\\', 'bigquery'), '  `a_b_` INT64'); // BigQuery refuses ` and \\ in a column name: each is "_" (audit R16)
   assert.equal(ddl('a]b[', 'sqlserver'), '  [a]]b[] int');
   assert.equal(ddl('a\nb\r\u2028c\u2029d\u0000e\u0007f\u0085g', 'postgres'), '  "abcdefg" int');
   // a type comment holds no "$", no line break and no control character

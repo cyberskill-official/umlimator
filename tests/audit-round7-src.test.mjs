@@ -48,9 +48,9 @@ test('sql ddl: inside <...> a multi-word head (national char, long raw) is the t
   assert.equal(bq('STRUCT<a long varchar, b double precision, c character varying(2)>'), 'STRUCT<a STRING, b FLOAT64, c STRING>');
 });
 
-test('sql ddl bigquery: a STRUCT field name that is not a plain name is backtick-quoted', () => {
-  assert.equal(bq('STRUCT<a.b INT64, c STRING>'), 'STRUCT<`a.b` INT64, c STRING>');
-  assert.equal(bq('struct<x.y:int>'), 'STRUCT<`x.y` INT64>');
+test('sql ddl bigquery: a STRUCT field name with a character BigQuery refuses is written with "_"', () => {
+  assert.equal(bq('STRUCT<a.b INT64, c STRING>'), 'STRUCT<a_b INT64, c STRING>'); // a "." is "_" (audit R16)
+  assert.equal(bq('struct<x.y:int>'), 'STRUCT<x_y INT64>');
 });
 
 test('sql ddl: an edge column named id on a table with no columns is its generated id, never a second one', () => {

@@ -133,7 +133,8 @@ test('sql ddl: two columns of one written name take distinct names in every dial
     assert.ok(out.includes(`  ${Q(wa)} `) && out.includes(`  ${Q(wb)} `), `${d}\n${out}`);
     assert.ok(out.includes(`PRIMARY KEY (${Q(wa)}, ${Q(wb)})`), `${d}\n${out}`);
     assert.ok(out.includes(`REFERENCES ${Q('t')} (${Q(wb)})`), `${d}\n${out}`);
-    assert.ok(out.includes(`(${Q(wa)}, ${Q(wb)});`), `${d}\n${out}`);
+    // BigQuery has no CREATE INDEX: a comment stands in for it (audit R16)
+    if (d !== 'bigquery') assert.ok(out.includes(`(${Q(wa)}, ${Q(wb)});`), `${d}\n${out}`);
   }
   // names that differ only in case stay as they are where the dialect tells them apart
   assert.match(exportSqlDdl(m('Id', 'id'), 'postgres'), /"Id" int NOT NULL,\n {2}"id" int NOT NULL/);
