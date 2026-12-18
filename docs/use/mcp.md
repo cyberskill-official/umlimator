@@ -92,7 +92,7 @@ python3 umlimator.py mcp model.json --transport http --host ::1 --mcp-port 0   #
 
 The HTTP endpoint answers only on `/mcp`, issues an `Mcp-Session-Id` on `initialize` (a request that sends an unknown or expired one gets 404, and the client initializes again), and refuses (403) a request whose `Host` or `Origin` is not on loopback or that a browser marks as cross-site, so a web page in your browser cannot reach it. It keeps at most 256 sessions (a new one past that ends the oldest), and each session expires 24 hours after it was created. `--host ::1` serves the endpoint on the IPv6 loopback, at `http://[::1]:7392/mcp`.
 
-On either transport, the `other_model_path` that `diff` and `story_from_diff` take must name a file in the model's folder or in the git checkout it is in (the nearest folder above it with a `.git`); any other path is refused, so a call cannot read other files on the machine.
+On either transport, the `other_model_path` that `diff` and `story_from_diff` take must name a file in the model's folder or in the git checkout it is in (the nearest folder above it with a `.git`); any other path is refused, so a call cannot read other files on the machine. A `.git` in your home folder does not count as the model's checkout, and a model kept in the home folder itself opens only the files directly in it, never its subfolders.
 
 The enterprise tools are off on stdio unless you pass `--enterprise-tools` or set `UMLIMATOR_MCP_ENTERPRISE=1` in the server's environment. `--transport http` always turns them on.
 

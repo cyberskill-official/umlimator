@@ -69,7 +69,8 @@ test('exportSqlDdl writes only the referential actions each dialect has, and say
     edges: [{ id: 'e', type: 'er.Relationship', from: 'u', to: 'o', props: { toColumn: 'uid', ...a } }] });
   const fk = (a, d) => exportSqlDdl(m(a), d).split('\n').find(l => /FOREIGN KEY/.test(l));
   assert.match(fk({ onDelete: 'restrict', onUpdate: 'cascade' }, 'postgres'), / ON DELETE RESTRICT ON UPDATE CASCADE;$/);
-  assert.match(fk({ onDelete: 'restrict', onUpdate: 'set default' }, 'mysql'), / ON DELETE RESTRICT ON UPDATE SET DEFAULT;$/);
+  // MySQL (InnoDB) refuses SET DEFAULT (round 3, 4)
+  assert.match(fk({ onDelete: 'restrict', onUpdate: 'set default' }, 'mysql'), / ON DELETE RESTRICT \/\* not supported by mysql: ON UPDATE SET DEFAULT \*\/;$/);
   assert.match(fk({ onDelete: 'restrict', onUpdate: 'set default' }, 'sqlserver'), /\) ON UPDATE SET DEFAULT \/\* not supported by sqlserver: ON DELETE RESTRICT \*\/;$/);
   assert.match(fk({ onDelete: 'set default', onUpdate: 'cascade' }, 'oracle'), /\) \/\* not supported by oracle: ON DELETE SET DEFAULT, ON UPDATE CASCADE \*\/;$/);
   assert.match(fk({ onDelete: 'set null', onUpdate: 'cascade' }, 'oracle'), /\) ON DELETE SET NULL \/\* not supported by oracle: ON UPDATE CASCADE \*\/;$/);

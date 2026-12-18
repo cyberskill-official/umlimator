@@ -1471,16 +1471,33 @@ def call(name, a):
     return command(fold)
 
 
+class FlatRoot:
+    """A readable root that opens only its own files, none in its subfolders: the model's folder when that folder is the
+    home folder (or holds it), so a model kept in ~ reads ~/before.json but never ~/.ssh/... or any project under ~."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __str__(self):
+        return f"{self.path} (its own files only, not its subfolders)"
+
+    def holds(self, real):
+        return real.parent == self.path
+
+
 def readable_roots():
     """Where diff and story_from_diff read another model from: the model's folder, and the git checkout it is in (the
     nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine. A .git in the
     home folder (dotfiles kept in git) is no checkout of the model's: it would open the whole home, so the search stops
-    there and only the model's folder is read."""
+    there and only the model's folder is read. A model in the home folder itself (or in a folder above it) opens only that
+    folder's own files (FlatRoot), never the home folder as a whole."""
     folder = MODEL.parent.resolve()
     try:
         home = Path.home().resolve()
     except (RuntimeError, OSError):
         home = None
+    if home is not None and (folder == home or folder in home.parents):
+        return [FlatRoot(folder)]
     roots = [folder]
     for up in (folder, *folder.parents):
         if home is not None and up == home:
@@ -1493,12 +1510,12 @@ def readable_roots():
 
 
 def within(path, roots):
-    """Whether path, its links followed, is in one of roots."""
+    """Whether path, its links followed, is in one of roots (directly in a FlatRoot)."""
     try:
         real = Path(os.path.realpath(path))
     except (OSError, ValueError):
         return False
-    return any(real == r or r in real.parents for r in roots)
+    return any(r.holds(real) if isinstance(r, FlatRoot) else (real == r or r in real.parents) for r in roots)
 
 
 def given_story(m, s):

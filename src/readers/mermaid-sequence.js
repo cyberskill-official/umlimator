@@ -1,6 +1,6 @@
 import { unreadable, jsonText } from '../core/model.js';
 import { interactionProblems } from '../uml/interaction.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub } from './mermaid-front.js';
 /* ---------- Mermaid sequenceDiagram: a reader and a writer (notes/stage-3.md §8, S10; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's sequence diagram page (docs/syntax/sequenceDiagram.md, read 12 Nov 2026), as the class
    reader is against its class page. Internal: the CLI (`umlimator.py import`) imports this file through Node; a host
@@ -414,7 +414,7 @@ function msWrite(model, viewId) {
   if (!view) return '%% not written: the model, which has no uml.sequence view\n';
   if (view.diagram !== 'uml.sequence') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a uml.sequence one\n`;
   // text: Mermaid's own characters as entities, a line break as <br>, and a space at either end as an entity, which the reader's trim keeps
-  const enc = s => txt(s).replace(/[#;<>\\\r]/g, c => ({ '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '\\': '#92;', '\r': '#13;' })[c]).replace(/\n/g, '<br>')
+  const enc = s => txt(s).replace(/[#%;<>\\\r]/g, c => ({ '#': '#35;', '%': '#37;', ';': '#59;', '<': '#lt;', '>': '#gt;', '\\': '#92;', '\r': '#13;' })[c]).replace(/\n/g, '<br>')
     .replace(/^\s|\s$/g, c => `#${c.codePointAt(0)};`);
   const encA = s => enc(s).replace(/:/g, '#58;').replace(/@\{/g, '#64;{'); // an alias: under %% represents:, its first colon ends the label; @{ starts a config
   const out = [], notWritten = [], skip = x => { if (isObj(x)) notWritten.push(`${flat(x.id)} (${flat(x.type)})`); }, lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
@@ -626,7 +626,7 @@ function msWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it (long ids, a state or class
   // declared again) cannot be read again, and says so in its last line
-  const text = out.join('\n') + '\n', t = text.length > MS_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MS_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MS_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MS_LIMIT}\n` : t;
 }
 

@@ -1,5 +1,5 @@
 import { unreadable, jsonText } from '../core/model.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
 /* ---------- Mermaid classDiagram: a reader and a writer (plan.md 1.10; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's class diagram page (docs/syntax/classDiagram.md, read 11 Nov 2026). Internal: the CLI
    (`umlimator.py import`) imports this file through Node; a host gets it once the registry is public.
@@ -759,7 +759,7 @@ function mcWrite(model, viewId) {
   const VIS = mcTable({ public: '+', private: '-', protected: '#', package: '~' });
   const ARROW = mcTable({ 'uml.Generalization': '--|>', 'uml.InterfaceRealization': '..|>', 'uml.Dependency': '..>' });
   const has = x => x != null && x !== '', gen = s => txt(s).replace(/[<>]/g, '~');
-  const enc = s => txt(s).replace(/[#\\]/g, c => (c === '#' ? '#35;' : '#92;')).replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;').replace(/\r/g, '#13;').replace(/\n/g, '<br>');
+  const enc = s => txt(s).replace(/[#%\\]/g, c => (c === '#' ? '#35;' : c === '%' ? '#37;' : '#92;')).replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;').replace(/\r/g, '#13;').replace(/\n/g, '<br>');
   // a statement keyword in backticks too: the reader takes a line's first word as one (`note -- Order` is a note)
   const name = id => (/^[\p{L}\p{N}_]+(-[\p{L}\p{N}_]+)*$/u.test(id) && !MC_KEYWORDS.has(id) && !id.startsWith('accTitle') && !id.startsWith('accDescr') ? id : '`' + id + '`');
   // what Mermaid cannot carry: an element, as `<id> (<type>)`, or one property of one, as `<id>: <what>`
@@ -983,7 +983,7 @@ function mcWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it (long ids, a state or class
   // declared again) cannot be read again, and says so in its last line
-  const text = out.join('\n') + '\n', t = text.length > MC_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MC_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MC_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MC_LIMIT}\n` : t;
 }
 

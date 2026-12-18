@@ -1,12 +1,15 @@
 const PUW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
 // a value on one line: every line break (CR, LF, U+2028, U+2029) a space, so no value starts a line of its own (a
-// directive such as !include), no double quote to end the quoted string it sits in, and no "%" that starts a call
-// the preprocessor runs (%getenv(...)): that one is written as the character reference &#x25;, which PlantUML draws as "%"
-const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ').replace(/%(?=[\w$])/g, '&#x25;');
-// a line of a class body whose text starts (after spaces) with "!" (a directive), "@" (@enduml) or "}" (the body's
-// end): that first character is written as its character reference, which PlantUML draws as the character itself
-const PUW_LEAD = { '!': '&#x21;', '@': '&#x40;', '}': '&#x7D;' };
-const puwLead = s => s.replace(/^(\s*)([!@}])/, (_, ws, c) => ws + PUW_LEAD[c]);
+// directive such as !include), every other control character but tab dropped (so none hides a line's real first
+// character), no double quote to end the quoted string it sits in, and no "%" that starts a call the preprocessor runs
+// (%getenv(...)): that one is written as the character reference &#x25;, which PlantUML draws as "%"
+const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ')
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/%(?=[\w$])/g, '&#x25;');
+// a line of a class body whose text starts (after spaces) with "!" (a directive), "@" (@enduml), "}" (the body's end),
+// "'" (a comment) or "/'" (a block comment): that first character is written as its character reference, which
+// PlantUML draws as the character itself
+const PUW_LEAD = { '!': '&#x21;', '@': '&#x40;', '}': '&#x7D;', "'": '&#x27;', '/': '&#x2F;' };
+const puwLead = s => s.replace(/^(\s*)([!@}']|\/(?='))/, (_, ws, c) => ws + PUW_LEAD[c]);
 
 function puwId(id) {
   const s = PUW_STR(id);
@@ -34,10 +37,11 @@ function writePlantUml(model, viewId) {
     : arr(m.edges).filter(e => e && shownSet.has(e.from) && shownSet.has(e.to));
 
   const out = [`@startuml${view && PUW_SAFE(view.id) ? ' ' + PUW_SAFE(view.id) : ''}`];
-  if (title) out.push(`title ${PUW_SAFE(title)}`);
+  if (PUW_SAFE(title).trim()) out.push(`title ${PUW_SAFE(title)}`);
 
   if (diagram.startsWith('c4.')) {
-    out.push('!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml');
+    // PlantUML's bundled standard library, so rendering fetches nothing over the network
+    out.push('!include <C4/C4_Component>');
     const c4Nodes = nodes.filter(n => n.type !== 'uml.Comment');
     const c4ShownSet = new Set(c4Nodes.map(n => n.id));
     const childrenOf = new Map();

@@ -1,5 +1,5 @@
 import { unreadable } from '../core/model.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
 /* ---------- Mermaid flowchart: a reader and a writer (notes/milestone-2.md §8, §8.2, M2.9; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's flowchart page (docs/syntax/flowchart.md) and its shapes' names and aliases
    (rendering-elements/shapes.ts), both read on Mermaid's repository 14 Nov 2026, and ported from the map
@@ -431,7 +431,7 @@ function mfWrite(model, viewId) {
   // text, always quoted: Mermaid's own characters as entity codes, a line break as <br>, a space at either end as an
   // entity, which the reader's trim keeps; # first, so no other text reads as a code
   const ent = c => `#${c.codePointAt(0)};`;
-  const enc = s => `"${String(s).replace(/[#"|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`; // \r too, so it reads back
+  const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`; // \r too, so it reads back
   const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->'); // a hint keeps it
   const out = [], notWritten = [], skip = x => notWritten.push(`${flat(x.id)} (${flat(x.type)})`), lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
@@ -502,7 +502,7 @@ function mfWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it cannot be read again, and
   // says so in its last line, as the class, state and sequence writers do (audit 26)
-  const text = out.join('\n') + '\n', t = text.length > MF_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MF_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MF_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MF_LIMIT}\n` : t;
 }
 
@@ -517,7 +517,7 @@ const MF_MAP_KEEP = new Set(['id', 'label', 'kind', 'shape', 'props']);
 function mfWriteMap(m, view) {
   const arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string';
   const flat = s => mermaidTxt(s).replace(/\r\n|\r|\n/g, '\\n'), ent = c => `#${c.codePointAt(0)};`;
-  const enc = s => `"${String(s).replace(/[#"|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`;
+  const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`;
   const out = [], lost = [], lose = (id, what) => lost.push(`${flat(id)}: ${what}`);
   // the title, as the typed writer writes it (the view's, else the model's)
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
@@ -575,7 +575,7 @@ function mfWriteMap(m, view) {
     out.push(`  ${nameOf(e.from)} ${arrow}${str(label) && label !== '' ? `|${enc(label)}|` : ''} ${nameOf(e.to)}`);
   }
   for (const x of lost) out.push(`  %% not written: ${x}`);
-  return out.join('\n') + '\n';
+  return mermaidNoDirective(out.join('\n') + '\n');
 }
 
 export { readMermaidFlowchart, writeMermaidFlowchart };

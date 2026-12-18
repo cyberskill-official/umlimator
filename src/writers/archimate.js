@@ -35,8 +35,18 @@ function writeArchimateXml(model, viewId) {
   const shownSet = new Set(shownIds);
   const nodes = [...nodeById.values()];
   const edges = arr(m.edges).filter(e => e && e.from != null && e.to != null);
-  // each edge's raw id, the same at its relationship and at every connection that draws it
-  const edgeRaw = new Map(edges.map((e, i) => [e, e.id || `rel-${i + 1}`]));
+  // each edge's raw id, the same at its relationship and at every connection that draws it: its id, else "rel-" and its
+  // place, with "-2", "-3"... where a node, edge or view id (or an earlier such fallback) holds that
+  const named = new Set([...nodes.map(n => AMW_STR(n.id)), ...edges.map(e => AMW_STR(e.id)), ...views.map(v => AMW_STR(v.id))].filter(Boolean));
+  const edgeRaw = new Map();
+  edges.forEach((e, i) => {
+    if (AMW_STR(e.id)) { edgeRaw.set(e, e.id); return; }
+    const b = `rel-${i + 1}`;
+    let r = b;
+    for (let k = 2; named.has(r); k++) r = `${b}-${k}`;
+    named.add(r);
+    edgeRaw.set(e, r);
+  });
 
   /* identifiers are xs:ID, so NCNames: an id that is one is written as is; any other "id-" and its letters (others "_"),
      a suffix where that is taken. The same id is written the same at every reference. */
@@ -52,6 +62,18 @@ function writeArchimateXml(model, viewId) {
     sidOf.set(t, out); sidUsed.add(out);
     return out;
   };
+  /* each identifier written once: an element first, then a relationship or view whose id one written before holds, and
+     every derived one (a view's vn- node and vc- connection), takes the next free "-2", "-3"... */
+  const defined = new Set();
+  const fresh = base => {
+    let out = base, k = 2;
+    while (sidUsed.has(out) || defined.has(out)) out = `${base}-${k++}`;
+    sidUsed.add(out); defined.add(out);
+    return out;
+  };
+  const def = raw => { const x = sid(raw); if (!defined.has(x)) { defined.add(x); return x; } return fresh(x); };
+  const nodeX = new Map(nodes.map(n => [n, def(n.id)]));
+  const relX = new Map(edges.map(e => [e, def(edgeRaw.get(e))]));
 
   let hasStereotype = false;
   const elXml = nodes.map(n => {
@@ -67,7 +89,7 @@ function writeArchimateXml(model, viewId) {
       hasStereotype = true;
       propXml = `\n      <properties>\n        <property propertyDefinitionRef="prop-stereotype">\n          <value xml:lang="en">${AMW_ESC(p.stereotype)}</value>\n        </property>\n      </properties>`;
     }
-    return `    <element identifier="${AMW_ESC(sid(n.id))}" xsi:type="${AMW_ESC(xsi)}">\n      <name xml:lang="en">${AMW_ESC(n.label ?? n.id)}</name>${doc}${propXml}\n    </element>`;
+    return `    <element identifier="${AMW_ESC(nodeX.get(n))}" xsi:type="${AMW_ESC(xsi)}">\n      <name xml:lang="en">${AMW_ESC(n.label ?? n.id)}</name>${doc}${propXml}\n    </element>`;
   });
 
   const relXml = edges.map((e, i) => {
@@ -78,7 +100,7 @@ function writeArchimateXml(model, viewId) {
       ? (p.relationType && !AMW_ARCHI_RELS.has(p.relationType) ? p.relationType : relShort)
       : (p.relationType || 'Serving');
     const nm = e.label ? `\n      <name xml:lang="en">${AMW_ESC(e.label)}</name>` : '';
-    return `    <relationship identifier="${AMW_ESC(sid(eid))}" source="${AMW_ESC(sid(e.from))}" target="${AMW_ESC(sid(e.to))}" xsi:type="${AMW_ESC(xsi)}">${nm}\n    </relationship>`;
+    return `    <relationship identifier="${AMW_ESC(relX.get(e))}" source="${AMW_ESC(sid(e.from))}" target="${AMW_ESC(sid(e.to))}" xsi:type="${AMW_ESC(xsi)}">${nm}\n    </relationship>`;
   });
 
   // Model-level organization tree if any nodes declare parents
@@ -102,7 +124,11 @@ function writeArchimateXml(model, viewId) {
 
   const targetViews = view ? [view] : [{ id: 'archimate-1', title, nodeIds: shownIds }];
   const viewXml = targetViews.map((v, vi) => {
-    const vid = v.id || `archimate-${vi + 1}`;
+    const vid = v.id || `archimate-${vi + 1}`, vx = def(vid);
+    // a node's and a connection's identifiers in this view, each made once and named the same at every reference
+    const vnOf = new Map(), vcOf = new Map();
+    const vn = id => { if (!vnOf.has(id)) vnOf.set(id, fresh(`vn-${vx}-${sid(id)}`)); return vnOf.get(id); };
+    const vc = e => { if (!vcOf.has(e)) vcOf.set(e, fresh(`vc-${vx}-${relX.get(e)}`)); return vcOf.get(e); };
     const vNodes = arr(v.nodeIds).filter(id => nodeById.has(id));
     const vShown = new Set(vNodes.length ? vNodes : shownSet);
     const vPins = (v.ext && v.ext.archimate && v.ext.archimate.pins) || {};
@@ -119,7 +145,7 @@ function writeArchimateXml(model, viewId) {
       const idx = vIndex.get(id) || 0;
       const p = vPins[id] || (v.layout && Array.isArray(v.layout[id]) ? { x: v.layout[id][0] * 200 + 20, y: v.layout[id][1] * 120 + 20, w: 140, h: 64 } : { x: (idx % 4) * 200 + 20, y: Math.floor(idx / 4) * 120 + 20, w: 140, h: 64 });
       const kids = vKids.get(id) || [];
-      const attrs = `identifier="vn-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(id))}" elementRef="${AMW_ESC(sid(id))}" xsi:type="Element" x="${AMW_NUM(p.x, 0)}" y="${AMW_NUM(p.y, 0)}" w="${AMW_NUM(p.w, 140)}" h="${AMW_NUM(p.h, 64)}"`;
+      const attrs = `identifier="${AMW_ESC(vn(id))}" elementRef="${AMW_ESC(sid(id))}" xsi:type="Element" x="${AMW_NUM(p.x, 0)}" y="${AMW_NUM(p.y, 0)}" w="${AMW_NUM(p.w, 140)}" h="${AMW_NUM(p.h, 64)}"`;
       if (!kids.length) return `${pad}<node ${attrs} />`;
       return `${pad}<node ${attrs}>\n${kids.map(k => emitViewNode(k, pad + '  ')).join('\n')}\n${pad}</node>`;
     };
@@ -129,18 +155,18 @@ function writeArchimateXml(model, viewId) {
     });
     const nodeXml = rootIds.map(id => emitViewNode(id, '        '));
     const connXml = edges.filter(e => vShown.has(e.from) && vShown.has(e.to)).map((e, ei) => {
-      const eid = edgeRaw.get(e);
-      return `        <connection identifier="vc-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(eid))}" relationshipRef="${AMW_ESC(sid(eid))}" xsi:type="Relationship" source="vn-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(e.from))}" target="vn-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(e.to))}" />`;
+      return `        <connection identifier="${AMW_ESC(vc(e))}" relationshipRef="${AMW_ESC(relX.get(e))}" xsi:type="Relationship" source="${AMW_ESC(vn(e.from))}" target="${AMW_ESC(vn(e.to))}" />`;
     });
-    return `      <view identifier="${AMW_ESC(sid(vid))}" xsi:type="Diagram">\n        <name xml:lang="en">${AMW_ESC(v.title || vid)}</name>\n${[...nodeXml, ...connXml].join('\n')}\n      </view>`;
+    return `      <view identifier="${AMW_ESC(vx)}" xsi:type="Diagram">\n        <name xml:lang="en">${AMW_ESC(v.title || vid)}</name>\n${[...nodeXml, ...connXml].join('\n')}\n      </view>`;
   });
 
   const propDefsXml = hasStereotype
     ? `  <propertyDefinitions>\n    <propertyDefinition identifier="prop-stereotype" type="string">\n      <name xml:lang="en">stereotype</name>\n    </propertyDefinition>\n  </propertyDefinitions>\n`
     : '';
 
+  const rootX = def(m.root || 'archimate-model');
   return `<?xml version="1.0" encoding="UTF-8"?>\n`
-    + `<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="${AMW_ESC(sid(m.root || 'archimate-model'))}">\n`
+    + `<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="${AMW_ESC(rootX)}">\n`
     + `  <name xml:lang="en">${AMW_ESC(title)}</name>\n`
     + `  <elements>\n${elXml.join('\n')}\n  </elements>\n`
     + `  <relationships>\n${relXml.join('\n')}\n  </relationships>\n`

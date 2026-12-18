@@ -20,10 +20,10 @@ data:
   PORT: "8080"
   HOST: "0.0.0.0"
 ---
-# UMLIMATOR_REQUIRE_AUTH is on: put one of UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS
-# (and optionally UMLIMATOR_JWT_ISSUER / UMLIMATOR_JWT_AUDIENCE) in a Secret named umlimator-hub-auth. Without it the
-# hub starts, but every route but /healthz and /readyz answers 401. UMLIMATOR_JWT_AUDIENCE is required with
-# UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS: the hub refuses to start without it.
+# UMLIMATOR_REQUIRE_AUTH is on: put one of UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS in a
+# Secret named umlimator-hub-auth, with UMLIMATOR_JWT_AUDIENCE (required with UMLIMATOR_JWT_PUBLIC_KEY or
+# UMLIMATOR_JWT_JWKS: the hub refuses to start without it; optional with UMLIMATOR_JWT_SECRET) and, optionally,
+# UMLIMATOR_JWT_ISSUER. Without a key the hub starts, but every route but /healthz and /readyz answers 401.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

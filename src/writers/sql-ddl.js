@@ -2,55 +2,72 @@ const SQW_DIALECTS = ['postgres', 'mysql', 'sqlserver', 'oracle', 'snowflake', '
 
 const SQW_STR = (s, fb = '') => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : fb);
 
+// line breaks, NUL and the other control characters, which no quoted name or one-line comment should carry
+const SQW_CTRL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+
+// a quoted identifier, escaped the way each dialect reads it: the closing quote doubled ("" for ANSI, Postgres, Oracle
+// and Snowflake, `` for MySQL, ]] for SQL Server), and for BigQuery, whose quoted names take string escapes, a backslash
+// before each backtick and backslash
 function sqwQuote(name, dialect) {
-  const s = SQW_STR(name, 'col').replace(/["`[\]]/g, '') || 'col';
-  if (dialect === 'mysql' || dialect === 'bigquery') return '`' + s + '`';
-  if (dialect === 'sqlserver') return '[' + s + ']';
-  return '"' + s + '"';
+  const s = SQW_STR(name, 'col').replace(SQW_CTRL, '') || 'col';
+  if (dialect === 'mysql') return '`' + s.replace(/`/g, '``') + '`';
+  if (dialect === 'bigquery') return '`' + s.replace(/[\\`]/g, '\\$&') + '`';
+  if (dialect === 'sqlserver') return '[' + s.replace(/\]/g, ']]') + ']';
+  return '"' + s.replace(/"/g, '""') + '"';
 }
 
-// a column type as written, kept unless it could end the column and start another column, clause or statement. Kept:
-// words, digits, spaces, balanced (), [] and <>, commas only inside those, and single-quoted literals of [A-Za-z0-9 _.-]
-// only inside parentheses (enum('a','b'), timestamp(3) with time zone, decimal(10,2) unsigned, geometry(Point, 4326),
-// ARRAY<STRING> and varchar2(100 char) are all kept). Refused: ";", "--", "/*", "*/", "#", a backslash, a double quote or
-// backtick, any line break, and (with the literals blanked) any keyword that would carry the definition past its type
-const SQW_TYPE_STOP = /\b(?:REFERENCES|CONSTRAINT|PRIMARY|FOREIGN|CHECK|DEFAULT|NOT|NULL|GENERATED|AS|ON|COLLATE)\b/i;
+// a column type as written, kept only when every character is on an allowlist, so nothing can end the column and start
+// another column, clause or statement. Outside literals only letters, digits, "_", spaces and , ( ) [ ] < > . : appear;
+// (), [] and <> balance; commas sit only inside brackets; a single-quoted literal of [A-Za-z0-9 _.-] appears only inside
+// parentheses, right after "(" or "," and right before "," or ")" (spaces aside). With the literals and the phrases
+// "with time zone" and "without time zone" blanked, no keyword that would carry the definition past its type may appear.
+// Kept: enum('a','b'), timestamp(3) with time zone, decimal(10,2) unsigned, geometry(Point, 4326), ARRAY<STRING>,
+// STRUCT<a INT64, b STRING>, numeric(10,2)[], varchar2(100 char), varchar(max)
+const SQW_TYPE_STOP = /\b(?:REFERENCES|CONSTRAINT|PRIMARY|FOREIGN|KEY|UNIQUE|CHECK|DEFAULT|NOT|NULL|GENERATED|AS|ON|COLLATE|IDENTITY|AUTO_INCREMENT|AUTOINCREMENT|CHARACTER|CHARSET|WITH|USING|COMMENT|ENCODE|COMPRESSION|VIRTUAL|STORED)\b/i;
+const SQW_TYPE_CHAR = /[A-Za-z0-9_ ,()[\]<>.:]/;
 function sqwTypeOk(raw) {
   const t = SQW_STR(raw);
-  if (!t.trim() || /;|--|\/\*|\*\/|#|\\|["`]|[\r\n\u2028\u2029]/.test(t)) return false;
+  if (!t.trim()) return false;
   const close = { '(': ')', '[': ']', '<': '>' }, stack = [];
   let blanked = '';
   for (let i = 0; i < t.length; i++) {
     const ch = t[i];
     if (ch === "'") {
-      if (!stack.includes(')')) return false;
+      if (stack[stack.length - 1] !== ')') return false;
+      const before = blanked.replace(/ +$/, '').slice(-1);
+      if (before !== '(' && before !== ',') return false;
       let j = i + 1;
       for (; j < t.length && t[j] !== "'"; j++) if (!/[A-Za-z0-9 _.-]/.test(t[j])) return false;
       if (j >= t.length) return false;
+      const after = t.slice(j + 1).replace(/^ +/, '').charAt(0);
+      if (after !== ',' && after !== ')') return false;
       i = j;
       blanked += "''";
       continue;
     }
+    if (!SQW_TYPE_CHAR.test(ch)) return false;
     if (close[ch]) stack.push(close[ch]);
     else if (ch === ')' || ch === ']' || ch === '>') { if (stack.pop() !== ch) return false; }
     else if (ch === ',' && !stack.length) return false;
     blanked += ch;
   }
-  return !stack.length && !SQW_TYPE_STOP.test(blanked);
+  if (stack.length) return false;
+  return !SQW_TYPE_STOP.test(blanked.replace(/\bwith(?:out)? +time +zone\b/gi, ' '));
 }
 const SQW_ACTIONS = new Set(['CASCADE', 'SET NULL', 'SET DEFAULT', 'RESTRICT', 'NO ACTION']);
 // the referential actions each dialect accepts, for ON DELETE and ON UPDATE (Oracle has no ON UPDATE)
 const SQW_DIALECT_ACTIONS = {
+  mysql: { 'ON DELETE': new Set(['CASCADE', 'SET NULL', 'RESTRICT', 'NO ACTION']), 'ON UPDATE': new Set(['CASCADE', 'SET NULL', 'RESTRICT', 'NO ACTION']) },
   sqlserver: { 'ON DELETE': new Set(['NO ACTION', 'CASCADE', 'SET NULL', 'SET DEFAULT']), 'ON UPDATE': new Set(['NO ACTION', 'CASCADE', 'SET NULL', 'SET DEFAULT']) },
   oracle: { 'ON DELETE': new Set(['CASCADE', 'SET NULL']), 'ON UPDATE': new Set() },
 };
 const SQW_METHODS = new Set(['btree', 'hash', 'gin', 'gist', 'brin', 'spgist']);
 // a referential action, upper case with single spaces, when it is one SQL names; else ''
 const sqwAction = v => { const a = SQW_STR(v).trim().replace(/\s+/g, ' ').toUpperCase(); return SQW_ACTIONS.has(a) ? a : ''; };
-// a comment's text on one line, with no start or end of comment in it (Postgres and SQL Server nest comments, so a
-// "/*" in the text would keep the comment open past its own "*/")
+// a comment's text on one line, with no control characters, no "$" (so no dollar quote can open) and no start or end of
+// comment in it (Postgres and SQL Server nest comments, so a "/*" in the text would keep the comment open past its own "*/")
 const sqwComment = v => {
-  let s = SQW_STR(v).replace(/[\r\n\u2028\u2029]+/g, ' ');
+  let s = SQW_STR(v).replace(SQW_CTRL, ' ').replace(/\$/g, '');
   while (/\/\*|\*\//.test(s)) s = s.replace(/\*\//g, '* /').replace(/\/\*/g, '/ *');
   return s;
 };

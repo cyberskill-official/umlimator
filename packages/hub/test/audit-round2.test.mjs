@@ -131,19 +131,23 @@ test('models/:id: unsupported methods get 405 with Allow before any lookup, for 
   });
 });
 
-test('models/:id: an unscoped reader gets 404 for a missing id whatever its clearance; a domain-scoped one gets 403', async () => {
+test('models/:id: only an unscoped reader cleared for restricted gets 404 for a missing id; everyone else gets 403', async () => {
   await withHub({ allowHeaderSubject: true }, async base => {
     const get = subject => fetch(`${base}/api/v1/models/nope`, { headers: as(subject) }).then(r => r.status);
-    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'internal' }), 404);
-    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'public', contractor: true }), 404);
-    assert.equal(await get(VIEWER_A), 403);
+    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'restricted' }), 404);
+    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'restricted', domains: ['*'], workspaces: ['*'] }), 404);
+    // Low clearance: a missing id must read like a restricted record it may not see.
+    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'internal' }), 403);
+    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'restricted', contractor: true }), 403);
+    assert.equal(await get({ ...VIEWER_A, clearance: 'restricted' }), 403);
+    assert.equal(await get({ sub: 'v', roles: ['viewer'], clearance: 'restricted', workspaces: [] }), 403);
     assert.equal(await get({ sub: 'n', roles: [] }), 403);
   });
 });
 
-test('hub: with auth off, the default anonymous viewer gets 404 for a missing model id', async () => {
+test('hub: with auth off, the default anonymous viewer (internal clearance) gets 403 for a missing model id', async () => {
   const defaultSubject = { sub: 'anonymous', roles: ['viewer'], clearance: 'internal', contractor: false };
   await withHub({ requireAuth: false, defaultSubject }, async base => {
-    assert.equal((await fetch(`${base}/api/v1/models/nope`)).status, 404);
+    assert.equal((await fetch(`${base}/api/v1/models/nope`)).status, 403);
   });
 });

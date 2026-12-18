@@ -133,6 +133,34 @@ print(json.dumps({"roots": roots, "home_file": home_file, "inside": inside, "swa
   }
 });
 
+test('mcp diff: a model in the home folder itself opens only the home folder\'s own files, not its subfolders', () => {
+  const home = tmp('um-home-flat-');
+  try {
+    const m = { nodes: [{ id: 'x' }], edges: [], views: [{ id: 'v', nodeIds: ['x'] }] };
+    fs.mkdirSync(path.join(home, 'other-project'));
+    fs.writeFileSync(path.join(home, 'model.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'before.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'other-project', 'secret.json'), JSON.stringify(m));
+    const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})
+from pathlib import Path
+import umlimator_mcp as mcp
+mcp.MODEL = Path(sys.argv[1]) / "model.json"
+def said(p):
+    try:
+        return mcp.call("diff", {"other_model_path": p})
+    except mcp.Fail as e:
+        return "Fail: " + str(e)
+print(json.dumps({"sub": said("other-project/secret.json"), "own": said("before.json")}))
+`, home], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME: home }, timeout: 120000 });
+    assert.equal(r.status, 0, r.stderr);
+    const got = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.match(got.sub, /^Fail: .*name a file in the model's folder or its git checkout/);
+    assert.ok(Array.isArray(got.own.summary), JSON.stringify(got.own));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('mcp diff and story_from_diff schemas state the confinement rule, not "else to where the server runs"', () => {
   const got = py(`
 import umlimator_mcp as mcp

@@ -1,5 +1,5 @@
 import { unreadable, jsonText } from '../core/model.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
 import { parseTransition, printTransition, trScan } from '../uml/transition.js';
 /* ---------- Mermaid stateDiagram: a reader and a writer (notes/stage-4.md §13, S12, S22; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's state diagram page (docs/syntax/stateDiagram.md, read 13 Nov 2026) and its lexer, as
@@ -453,7 +453,7 @@ function mtWrite(model, viewId) {
   // text: Mermaid's own characters as entities, a line break as <br>, a space at either end as an entity, which the
   // reader's trim keeps, and the space after "direction", which Mermaid's lexer takes anywhere in a line
   const ent = c => `#${c.codePointAt(0)};`;
-  const enc = s => txt(s).replace(/[#;:"<>\\\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent).replace(/(direction)(\s)/gi, (_, w, c) => w + ent(c));
+  const enc = s => txt(s).replace(/[#%;:"<>\\\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent).replace(/(direction)(\s)/gi, (_, w, c) => w + ent(c));
   const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->'); // a hint keeps it
   const out = [], notWritten = [], skip = x => notWritten.push(`${flat(x.id)} (${flat(x.type)})`), lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
   // a label written as text: a number or true is (audit 30); another (an object, a list) is not written and is said, as
@@ -713,7 +713,7 @@ function mtWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it (long ids, a state or class
   // declared again) cannot be read again, and says so in its last line
-  const text = out.join('\n') + '\n', t = text.length > MT_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MT_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MT_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MT_LIMIT}\n` : t;
 }
 

@@ -50,8 +50,17 @@ export class FederatedAtlas {
   removeRepo(org: string, repo: string): boolean;
   resolveRef(ref: string, org?: string, repo?: string): string | null;
   resolve(): { nodes: number; edges: number; crossRepoEdges: number; unresolvedRefs: number };
-  planIngest(entry: FederatedModelEntry): { org: string; repo: string; repoKey: string; domains: string[]; classifications: string[] };
-  storedRepoScope(repoKey: string): { domains: string[]; classifications: string[] } | null;
+  planIngest(entry: FederatedModelEntry): {
+    org: string;
+    repo: string;
+    repoKey: string;
+    domains: string[];
+    classifications: string[];
+    scopes: Array<{ domain: string; classification: string }>;
+    claimedUrns: Array<{ urn: string; nodeId: string }>;
+    urnConflicts: Array<{ urn: string; nodeId: string; reason: string }>;
+  };
+  storedRepoScope(repoKey: string): { domains: string[]; classifications: string[]; scopes: Array<{ domain: string; classification: string }> } | null;
   getEnterpriseGraph(options?: { visible?: (record: any) => boolean }): {
     nodes: Array<any>;
     edges: Array<any>;
@@ -187,6 +196,8 @@ export class ScimDirectory {
   handleRequest(req: { method: string; path: string; body?: any; query?: Record<string, any> }): { status: number; headers: Record<string, string>; body: any };
 }
 
+export const SUPPORTED_ASYMMETRIC_KEY_TYPES: readonly string[];
+export function supportedJwks(jwks: { keys?: Array<Record<string, any>> }): Array<Record<string, any>>;
 export const ROLES: Record<string, readonly string[]>;
 export const CLASSIFICATION_LEVELS: Record<string, number>;
 export function authorize(subject: AuthSubject, action: string, resource?: Record<string, any>): { allowed: boolean; reason: string };

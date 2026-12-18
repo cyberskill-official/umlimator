@@ -33,8 +33,9 @@ export function parseUrn(raw) {
   if (scheme === 'service') {
     if (rest.length === 1) {
       const segs = rest[0].split('/').filter(Boolean);
-      if (segs.length === 3) {
-        return { valid: true, scheme, org: segs[0], repo: segs[1], id: segs[2], raw };
+      if (segs.length >= 3) {
+        // org/repo/id, where the id may itself hold "/" (a monorepo path such as apps/web).
+        return { valid: true, scheme, org: segs[0], repo: segs[1], id: segs.slice(2).join('/'), raw };
       }
       if (segs.length === 2) {
         return { valid: true, scheme, org: DEFAULT_ORG, repo: segs[0], id: segs[1], raw };
@@ -108,6 +109,10 @@ function ingestBase(entry) {
   if (!repo) {
     throw new Error('ingestModel requires repo name');
   }
+  // Keys are `${org}/${repo}` and `${org}/${repo}#${id}`: a separator inside a part
+  // would let one repo's keys spell another's (org "a", repo "b/c" vs org "a/b", repo "c").
+  if (/[/#]/.test(org)) throw badRequest(`org "${org}" must not contain "/" or "#"`);
+  if (/[/#]/.test(repo)) throw badRequest(`repo "${repo}" must not contain "/" or "#"`);
   return {
     model,
     meta,
@@ -117,6 +122,43 @@ function ingestBase(entry) {
     domain: entry.domain || meta.domain || 'platform',
     classification: entry.classification || meta.classification || 'internal'
   };
+}
+
+function badRequest(message) {
+  const err = new Error(message);
+  err.status = 400;
+  return err;
+}
+
+/**
+ * A node id as used in keys and URNs; refuses ids that would make keys ambiguous.
+ * Keys are org/repo#id and split at the first "#", so "/" is fine in an id (monorepo paths
+ * such as apps/web); "#" is not.
+ */
+function nodeId(node) {
+  const id = String(node.id);
+  if (id.includes('#')) throw badRequest(`node id "${id}" must not contain "#"`);
+  return id;
+}
+
+/** The URNs a node names for itself (node.urn, props.urn, props.urnAliases): unlike the derived ones, the author chose them. */
+function explicitUrns(node) {
+  const props = nodeProps(node);
+  const out = [];
+  const primary = node.urn || props.urn;
+  if (typeof primary === 'string' && primary) out.push(primary);
+  if (Array.isArray(props.urnAliases)) {
+    for (const a of props.urnAliases) if (typeof a === 'string' && a) out.push(a);
+  }
+  return out;
+}
+
+/** True when `urn` parses as a URN of a repo other than org/repo (a claim on someone else's name). */
+function pointsIntoOtherRepo(urn, org, repo) {
+  const parsed = parseUrn(urn);
+  if (!parsed.valid) return false;
+  if (parsed.repo !== repo) return true;
+  return parsed.org !== DEFAULT_ORG && parsed.org !== org;
 }
 
 function nodeProps(node) {
@@ -162,6 +204,10 @@ export class FederatedAtlas {
     this.incoming = new Map();
     /** @type {Map<string, Array<object>>} */
     this.edgeLookup = new Map();
+    /** @type {Map<string, string[]>} canonicalKey -> the urnIndex entries it set (removed with it) */
+    this._claims = new Map();
+    /** @type {Array<{ edge: object, fromKey: string|null, toKey: string|null }>} every raw edge as resolve() resolved it */
+    this._edgeResolution = [];
     this._dirty = false;
   }
 
@@ -171,18 +217,60 @@ export class FederatedAtlas {
    * (the repo's own, from the entry or model.meta, plus every per-node override).
    * Uses the same derivation as ingestModel, so the two cannot drift apart.
    * @param {object} entry
-   * @returns {{ org: string, repo: string, repoKey: string, domains: string[], classifications: string[] }}
+   * scopes lists the distinct (domain, classification) pairs that actually occur (the repo's own
+   * pair plus one per node), so a caller checks O(nodes) pairs, never domains x classifications.
+   * urnConflicts lists the URNs the entry names for its nodes (node.urn, props.urn,
+   * props.urnAliases) that are indexed to a node of another repo, or that parse as a URN of
+   * another repo: ingestModel would skip them, and the hub server refuses the entry (403).
+   * Throws (status 400) for an org, repo or node id containing "/" or "#", which would make keys ambiguous.
+   * @returns {{ org: string, repo: string, repoKey: string, domains: string[], classifications: string[],
+   *   scopes: Array<{ domain: string, classification: string }>,
+   *   claimedUrns: Array<{ urn: string, nodeId: string }>,
+   *   urnConflicts: Array<{ urn: string, nodeId: string, reason: string }> }}
    */
   planIngest(entry) {
     const base = ingestBase(entry);
     const domains = new Set([base.domain]);
     const classifications = new Set([base.classification]);
+    const scopes = new Map([[`${base.domain}\u0000${base.classification}`, { domain: base.domain, classification: base.classification }]]);
+    const claimedUrns = [];
+    const urnConflicts = [];
     for (const node of normalizeNodes(base.model)) {
       if (!node || !node.id) continue;
-      domains.add(nodeDomain(node, base.domain));
-      classifications.add(nodeClassification(node, base.classification));
+      const id = nodeId(node);
+      const domain = nodeDomain(node, base.domain);
+      const classification = nodeClassification(node, base.classification);
+      domains.add(domain);
+      classifications.add(classification);
+      scopes.set(`${domain}\u0000${classification}`, { domain, classification });
+      for (const urn of explicitUrns(node)) {
+        claimedUrns.push({ urn, nodeId: id });
+        const owner = this._urnOwner(urn);
+        if (owner && owner !== base.repoKey) {
+          urnConflicts.push({ urn, nodeId: id, reason: 'mapped to a node of another repo' });
+        } else if (pointsIntoOtherRepo(urn, base.org, base.repo)) {
+          urnConflicts.push({ urn, nodeId: id, reason: 'names a node of another repo' });
+        }
+      }
     }
-    return { org: base.org, repo: base.repo, repoKey: base.repoKey, domains: [...domains].sort(), classifications: [...classifications].sort() };
+    return {
+      org: base.org,
+      repo: base.repo,
+      repoKey: base.repoKey,
+      domains: [...domains].sort(),
+      classifications: [...classifications].sort(),
+      scopes: [...scopes.values()],
+      claimedUrns,
+      urnConflicts
+    };
+  }
+
+  /** The repoKey of the node `urn` is indexed to, or null when it is free (or points at a removed node). */
+  _urnOwner(urn) {
+    const key = this.urnIndex.get(urn);
+    if (!key) return null;
+    const node = this.nodes.get(key);
+    return node ? node.repoKey : null;
   }
 
   /**
@@ -195,18 +283,23 @@ export class FederatedAtlas {
     if (!info) return null;
     const domains = new Set([info.domain]);
     const classifications = new Set([info.classification]);
+    const scopes = new Map([[`${info.domain}\u0000${info.classification}`, { domain: info.domain, classification: info.classification }]]);
     for (const key of info.nodeKeys) {
       const node = this.nodes.get(key);
       if (node) {
         domains.add(node.domain);
         classifications.add(node.classification);
+        scopes.set(`${node.domain}\u0000${node.classification}`, { domain: node.domain, classification: node.classification });
       }
     }
-    return { domains: [...domains].sort(), classifications: [...classifications].sort() };
+    return { domains: [...domains].sort(), classifications: [...classifications].sort(), scopes: [...scopes.values()] };
   }
 
   /**
    * Ingest or replace a single repository's model.json into the federated atlas.
+   * A URN or alias already indexed to a node of another repo is never overwritten:
+   * it is skipped and listed in the result's urnConflicts (the hub server refuses such
+   * an entry with 403 before writing, from planIngest).
    * @param {object} entry
    */
   ingestModel(entry) {
@@ -217,22 +310,43 @@ export class FederatedAtlas {
     const branch = entry.branch || meta.branch || 'main';
     const commitSha = entry.commitSha || meta.commitSha || null;
 
-    // Remove previous nodes/edges for this repo if re-ingesting
+    const rawNodes = normalizeNodes(model);
+    const rawEdges = normalizeEdges(model);
+    // Validate every id before the first write, so a bad entry leaves the atlas as it was.
+    for (const node of rawNodes) if (node && node.id) nodeId(node);
     if (this.repos.has(repoKey)) {
       this.removeRepo(org, repo);
     }
-
-    const rawNodes = normalizeNodes(model);
-    const rawEdges = normalizeEdges(model);
     const repoNodeKeys = [];
+    const urnConflicts = [];
+    const claim = (urn, key, nodeIdValue, explicit) => {
+      const owner = this._urnOwner(urn);
+      if (owner && owner !== repoKey) {
+        if (explicit) urnConflicts.push({ urn, nodeId: nodeIdValue, reason: 'mapped to a node of another repo' });
+        return;
+      }
+      if (explicit && pointsIntoOtherRepo(urn, org, repo)) {
+        urnConflicts.push({ urn, nodeId: nodeIdValue, reason: 'names a node of another repo' });
+        return;
+      }
+      this.urnIndex.set(urn, key);
+      this._claims.get(key).push(urn);
+    };
 
     for (const node of rawNodes) {
       if (!node || !node.id) continue;
       const key = canonicalNodeKey(org, repo, node.id);
       const props = (node.props && typeof node.props === 'object') ? node.props : {};
-      const primaryUrn = node.urn || props.urn || buildUrn({ scheme: 'service', org, repo, id: node.id });
+      const canonicalUrn = buildUrn({ scheme: 'service', org, repo, id: node.id });
+      const chosenUrn = node.urn || props.urn;
+      const chosenFree = typeof chosenUrn === 'string' && chosenUrn
+        && !pointsIntoOtherRepo(chosenUrn, org, repo)
+        && [null, repoKey].includes(this._urnOwner(chosenUrn));
+      // A refused claim (see claim()) must not become the node's displayed urn either.
+      const primaryUrn = chosenFree ? chosenUrn : canonicalUrn;
       const altUrn = buildUrn({ scheme: 'umlimator', org, repo, id: node.id });
-      const shortServiceUrn = `urn:service:${repo}/${node.id}`;
+      // repo/id reads as org/repo/id once the id holds "/", so that short form is left out for such ids.
+      const shortServiceUrn = String(node.id).includes('/') ? null : `urn:service:${repo}/${node.id}`;
       const shortUmlimatorUrn = `urn:umlimator:${repo}:${node.id}`;
 
       const record = {
@@ -251,7 +365,7 @@ export class FederatedAtlas {
         description: props.description || node.description || '',
         technology: props.technology || node.technology || '',
         urn: primaryUrn,
-        aliases: [primaryUrn, altUrn, shortServiceUrn, shortUmlimatorUrn],
+        aliases: [primaryUrn, altUrn, shortServiceUrn, shortUmlimatorUrn].filter(Boolean),
         external: Boolean(props.external),
         props: { ...props },
         rawNode: node
@@ -259,14 +373,14 @@ export class FederatedAtlas {
 
       this.nodes.set(key, record);
       repoNodeKeys.push(key);
+      this._claims.set(key, []);
 
+      const explicit = new Set(explicitUrns(node));
       for (const alias of record.aliases) {
-        if (alias) this.urnIndex.set(alias, key);
+        if (alias) claim(alias, key, node.id, explicit.has(alias));
       }
-      if (Array.isArray(props.urnAliases)) {
-        for (const a of props.urnAliases) {
-          if (typeof a === 'string') this.urnIndex.set(a, key);
-        }
+      for (const a of explicit) {
+        if (!record.aliases.includes(a)) claim(a, key, node.id, true);
       }
     }
 
@@ -338,7 +452,8 @@ export class FederatedAtlas {
     });
 
     this._dirty = true;
-    return this.repos.get(repoKey);
+    const info = this.repos.get(repoKey);
+    return urnConflicts.length ? { ...info, urnConflicts } : info;
   }
 
   /**
@@ -364,12 +479,10 @@ export class FederatedAtlas {
     const info = this.repos.get(repoKey);
     if (!info) return false;
     for (const key of info.nodeKeys) {
-      const node = this.nodes.get(key);
-      if (node) {
-        for (const alias of node.aliases) {
-          if (this.urnIndex.get(alias) === key) this.urnIndex.delete(alias);
-        }
+      for (const urn of this._claims.get(key) || []) {
+        if (this.urnIndex.get(urn) === key) this.urnIndex.delete(urn);
       }
+      this._claims.delete(key);
       this.nodes.delete(key);
     }
     this.rawEdges = this.rawEdges.filter(e => e.repoKey !== repoKey);
@@ -419,11 +532,13 @@ export class FederatedAtlas {
     this.outgoing.clear();
     this.incoming.clear();
     this.edgeLookup.clear();
+    this._edgeResolution = [];
 
     const seenEdge = new Set();
     for (const edge of this.rawEdges) {
       const fromKey = this.resolveRef(edge.fromRef, edge.org, edge.repo);
       const toKey = this.resolveRef(edge.toRef, edge.org, edge.repo);
+      this._edgeResolution.push({ edge, fromKey, toKey });
       if (!fromKey || !toKey) {
         this.unresolvedRefs.push({
           repoKey: edge.repoKey,
@@ -479,20 +594,46 @@ export class FederatedAtlas {
 
   /**
    * Return the unified Enterprise Architecture Graph.
-   */
-  /**
    * @param {{ visible?: (record: { domain: string, classification: string }) => boolean }} [options]
-   *   visible: keep only the nodes and repos it accepts, and the edges and unresolved refs among them.
+   *   visible: keep only the nodes and repos it accepts, and the edges among visible nodes.
+   *   Each repo is a copy whose nodeKeys, nodeCount and edgeCount count only what the caller sees.
+   *   unresolvedRefs keeps refs of visible repos whose from node is visible (or itself unresolved);
+   *   an edge from a visible node to a hidden one is reported as unresolved ("to"), so the caller
+   *   cannot tell a hidden target from a missing one.
    */
   getEnterpriseGraph(options = {}) {
     this._ensureResolved();
     const visible = typeof options.visible === 'function' ? options.visible : null;
     const nodes = [...this.nodes.values()].filter(n => !visible || visible(n));
     const nodeKeys = new Set(nodes.map(n => n.key));
-    const repos = [...this.repos.values()].filter(r => !visible || visible(r));
-    const repoKeys = new Set(repos.map(r => r.repoKey));
     const edges = visible ? this.resolvedEdges.filter(e => nodeKeys.has(e.from) && nodeKeys.has(e.to)) : this.resolvedEdges;
-    const unresolvedRefs = visible ? this.unresolvedRefs.filter(u => repoKeys.has(u.repoKey)) : this.unresolvedRefs;
+    let repos = [...this.repos.values()];
+    if (visible) {
+      const edgesFrom = new Map();
+      for (const e of edges) edgesFrom.set(e.fromRepo, (edgesFrom.get(e.fromRepo) || 0) + 1);
+      repos = repos.filter(r => visible(r)).map(r => {
+        const shownKeys = r.nodeKeys.filter(k => nodeKeys.has(k));
+        return { ...r, nodeKeys: shownKeys, nodeCount: shownKeys.length, edgeCount: edgesFrom.get(r.repoKey) || 0 };
+      });
+    }
+    const repoKeys = new Set(repos.map(r => r.repoKey));
+    let unresolvedRefs = this.unresolvedRefs;
+    if (visible) {
+      unresolvedRefs = [];
+      for (const { edge, fromKey, toKey } of this._edgeResolution) {
+        if (!repoKeys.has(edge.repoKey)) continue;
+        if (fromKey && !nodeKeys.has(fromKey)) continue;
+        const toShown = Boolean(toKey) && nodeKeys.has(toKey);
+        if (fromKey && toShown) continue;
+        unresolvedRefs.push({
+          repoKey: edge.repoKey,
+          edgeId: edge.id,
+          fromRef: edge.fromRef,
+          toRef: edge.toRef,
+          missing: !fromKey && !toShown ? 'both' : !fromKey ? 'from' : 'to'
+        });
+      }
+    }
     const crossRepoEdges = edges.filter(e => e.crossRepo);
     const businessUnits = new Set(nodes.map(n => n.businessUnit));
     const domains = new Set(nodes.map(n => n.domain));
@@ -652,6 +793,14 @@ export class FederatedAtlas {
     const matches = [];
 
     const visible = typeof filters.visible === 'function' ? filters.visible : null;
+    // With visible set, a degree counts only neighbours the caller may see.
+    const degree = set => {
+      if (!set) return 0;
+      if (!visible) return set.size;
+      let n = 0;
+      for (const k of set) if (visible(this.nodes.get(k))) n++;
+      return n;
+    };
     for (const node of this.nodes.values()) {
       if (visible && !visible(node)) continue;
       if (filters.org && node.org !== filters.org) continue;
@@ -692,8 +841,8 @@ export class FederatedAtlas {
         classification: node.classification,
         technology: node.technology,
         description: node.description,
-        inDegree: (this.incoming.get(node.key) || new Set()).size,
-        outDegree: (this.outgoing.get(node.key) || new Set()).size
+        inDegree: degree(this.incoming.get(node.key)),
+        outDegree: degree(this.outgoing.get(node.key))
       });
     }
 

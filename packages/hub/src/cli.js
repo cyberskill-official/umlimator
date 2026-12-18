@@ -23,7 +23,7 @@ import { createPublicKey } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHubServer } from './server.js';
-import { ROLES } from './auth.js';
+import { ROLES, SUPPORTED_ASYMMETRIC_KEY_TYPES, supportedJwks } from './auth.js';
 
 /** The jwt option of createHubServer() from the environment, or null when no verification key is set. */
 export function jwtConfigFromEnv(env = process.env) {
@@ -49,11 +49,31 @@ export function jwtConfigFromEnv(env = process.env) {
       throw new Error('UMLIMATOR_JWT_JWKS is not JSON');
     }
     if (!jwks || !Array.isArray(jwks.keys)) throw new Error('UMLIMATOR_JWT_JWKS has no "keys" list');
-    config.jwks = jwks;
+    if (jwks.keys.some(k => k && typeof k === 'object' && k.d !== undefined)) {
+      throw new Error('UMLIMATOR_JWT_JWKS holds a private key ("d"): give only public keys');
+    }
+    // Keep only keys verifyJwt can use for signatures; a JWKS with none would make every token fail.
+    const keys = supportedJwks(jwks);
+    if (keys.length === 0) {
+      throw new Error('UMLIMATOR_JWT_JWKS has no usable signing key (RSA, OKP Ed25519/Ed448 or oct, with "use" unset or "sig")');
+    }
+    for (const k of keys) {
+      try {
+        if (k.kty !== 'oct') createPublicKey({ key: k, format: 'jwk' });
+      } catch (err) {
+        throw new Error(`UMLIMATOR_JWT_JWKS key ${k.kid ? `"${k.kid}" ` : ''}does not parse: ${err.message}`);
+      }
+    }
+    config.jwks = { ...jwks, keys };
   } else if (publicKey) {
     // Parse it now: text that is not a public key must stop startup, never fall
     // through to verifyJwt as a string, where it would read as an HS256 secret
     // and let anyone who knows the (public) key text sign admin tokens.
+    // createPublicKey() would derive the public half from a private key: refuse private
+    // key text, which does not belong in the hub's configuration.
+    if (/PRIVATE KEY/.test(publicKey)) {
+      throw new Error('UMLIMATOR_JWT_PUBLIC_KEY holds a private key: give the public key only');
+    }
     let keyObject;
     try {
       keyObject = createPublicKey(publicKey);
@@ -61,6 +81,9 @@ export function jwtConfigFromEnv(env = process.env) {
       throw new Error(`UMLIMATOR_JWT_PUBLIC_KEY is not a PEM public key (RS256 or EdDSA): ${err.message}`);
     }
     if (keyObject.type !== 'public') throw new Error('UMLIMATOR_JWT_PUBLIC_KEY must be a public key');
+    if (!SUPPORTED_ASYMMETRIC_KEY_TYPES.includes(keyObject.asymmetricKeyType)) {
+      throw new Error(`UMLIMATOR_JWT_PUBLIC_KEY is a ${keyObject.asymmetricKeyType} key; the hub verifies RS256 (RSA) and EdDSA (Ed25519, Ed448) only`);
+    }
     config.key = keyObject;
   } else {
     config.key = secret;

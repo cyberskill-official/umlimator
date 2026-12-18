@@ -1,5 +1,5 @@
 import { unreadable } from '../core/model.js';
-import { mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
 /* ---------- Mermaid mindmap: a reader and a writer (notes/milestone-4a.md §8, 4a.5; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's mindmap page (docs/syntax/mindmap.md) and its lexer and database
    (diagrams/mindmap/parser/mindmap.jison, mindmapDb.ts), read on Mermaid's repository 14 Nov 2026. Internal: the CLI
@@ -306,8 +306,8 @@ function mmrWrite(model, viewId) {
     if (u != null) { if (!kids.has(u)) kids.set(u, []); kids.get(u).push(n); } else roots.push(n);
   }
   for (const r of roots.slice(1)) lose(r.id, 'a further root, which Mermaid refuses: it and what it holds');
-  const ent = c => `#${c.codePointAt(0)};`, enc = s => s.replace(/[#"<`]/g, c => (c === '"' ? '#quot;' : ent(c)));
-  const bareOk = s => s !== '' && s.trim() === s && !/[()[\]{}\r\n#<]/.test(s) && !MMR_LEAD.test(s);
+  const ent = c => `#${c.codePointAt(0)};`, enc = s => s.replace(/[#"%<`]/g, c => (c === '"' ? '#quot;' : ent(c)));
+  const bareOk = s => s !== '' && s.trim() === s && !/[()[\]{}\r\n#%<]/.test(s) && !MMR_LEAD.test(s);
   const idOk = s => s.trim() === s && !/[()[\]{}\r\n]/.test(s) && !MMR_LEAD.test(s) && s !== '';
   const present = isObj(view.present) ? view.present : {};
   const stack = roots.map((r, k) => [r, 0, !k]).reverse(), done = new Set(); // a further root's branch is walked, not written
@@ -331,7 +331,7 @@ function mmrWrite(model, viewId) {
     if (!sh && !md && bareOk(label) && n.id === mmrSlug(label)) out.push(pad + label);
     else {
       const [o, c] = sh || ['[', ']'];
-      const body = md ? `"\`${enc(label).replace(/\r\n|\r/g, '\n').replace(/\n(\s*)%%/g, '\n$1#37;%')}\`"` : /^[^()[\]{}"#<`\r\n]+$/.test(label) && label.trim() === label && !(o === '(' && label[0] === '-') ? label : `"${enc(label).replace(/\r\n|\r|\n/g, '<br>')}"`;
+      const body = md ? `"\`${enc(label).replace(/\r\n|\r/g, '\n').replace(/\n(\s*)%%/g, '\n$1#37;%')}\`"` : /^[^()[\]{}"#%<`\r\n]+$/.test(label) && label.trim() === label && !(o === '(' && label[0] === '-') ? label : `"${enc(label).replace(/\r\n|\r|\n/g, '<br>')}"`;
       const safeId = idOk(n.id) && !(n.id === '-' && o.startsWith(')')) && !MMR_LEAD.test(n.id + o);
       if (!safeId) out.push(`${pad}%% id: ${n.id}`);
       out.push(`${pad}${safeId ? n.id : 't'}${o}${body}${c}`);
@@ -347,7 +347,7 @@ function mmrWrite(model, viewId) {
   for (const n of shown.values()) if (!done.has(n.id)) lose(n.id, 'in a cycle of parents, so no root holds it');
   for (const e of arr(m.edges)) if (isObj(e) && (shown.has(e.from) || shown.has(e.to))) notWritten.push(`${flat(e.id)} (${flat(e.type)}): a mindmap has no lines`);
   for (const x of notWritten) out.push(`%% not written: ${x}`);
-  const t = out.join('\n') + '\n'; // over the reader's limit, it cannot be read again, and says so in its last line
+  const t = mermaidNoDirective(out.join('\n') + '\n'); // over the reader's limit, it cannot be read again, and says so in its last line
   return t.length > MMR_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MMR_LIMIT}\n` : t;
 }
 

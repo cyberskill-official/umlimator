@@ -199,20 +199,36 @@ export function createHubServer(options = {}) {
         const body = await readJsonBody(req);
         enforce(subject, 'atlas:ingest', {});
         const entries = Array.isArray(body.repos) ? body.repos : [body];
-        // Check every domain and classification the batch would write, derived exactly
+        // Check every (domain, classification) pair the batch would write, derived exactly
         // as ingestModel derives them (entry, then model.meta, plus each node's own
         // override), and those of any repo it replaces: re-ingesting org/repo drops the
-        // stored records, so the subject must be allowed to write those too. All checks
-        // run before the first write.
+        // stored records, so the subject must be allowed to write those too. Only pairs
+        // that occur are checked (O(nodes)), never every domain x classification.
+        // An entry that names a URN of another repo (already indexed to one of its
+        // nodes, parsed as one of its URNs, or claimed by another entry of this batch)
+        // is refused: writing it would redirect that repo's references. All checks run
+        // before the first write.
+        const batchClaims = new Map();
         for (const entry of entries) {
           const plan = atlas.planIngest(entry);
           const stored = atlas.storedRepoScope(plan.repoKey);
           for (const scope of stored ? [plan, stored] : [plan]) {
-            for (const domain of scope.domains) {
-              for (const classification of scope.classifications) {
-                enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
-              }
+            for (const { domain, classification } of scope.scopes) {
+              enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
             }
+          }
+          const conflicts = [...plan.urnConflicts];
+          for (const { urn, nodeId } of plan.claimedUrns) {
+            const other = batchClaims.get(urn);
+            if (other && other !== plan.repoKey) conflicts.push({ urn, nodeId, reason: 'claimed by another entry of this batch' });
+            else batchClaims.set(urn, plan.repoKey);
+          }
+          if (conflicts.length > 0) {
+            recordAudit(subject, 'atlas:ingest', plan.repoKey, 'denied', { reason: 'urn conflict', urns: conflicts.map(c => c.urn) });
+            return sendJson(res, 403, {
+              error: `Ingest of ${plan.repoKey} refused: it names URNs of another repo`,
+              urnConflicts: conflicts.map(c => ({ urn: c.urn, nodeId: c.nodeId }))
+            });
           }
         }
         const ingested = atlas.ingestBatch(entries);
@@ -328,16 +344,16 @@ export function createHubServer(options = {}) {
         const action = method === 'DELETE' ? 'model:delete' : 'model:read';
         const record = await storage.getModel(id);
         if (!record) {
-          // Authorize before answering so a missing id is no existence oracle:
-          // without the role the subject gets 403, and a subject limited by
-          // domain or workspace gets 403 for unknown ids too, the same answer it
-          // gets for a record outside its scope. An unscoped subject with the
-          // role gets 404. Clearance plays no part: it hides records by their
-          // classification, which a missing id does not have.
+          // Authorize before answering so a missing id is no existence oracle.
+          // Only a subject that could read any record there could be (no domain or
+          // workspace limits, or '*', and allowed to read a 'restricted' record) learns
+          // that the id is missing (404). Every other subject gets 403, the answer it
+          // gets for a record it may not read, so it cannot tell "missing" from "hidden".
           enforce(subject, action, { id });
-          const scoped = ['domains', 'workspaces'].some(k => Array.isArray(subject[k]) && subject[k].length > 0 && !subject[k].includes('*'));
-          if (scoped) {
-            recordAudit(subject, action, id, 'denied', { reason: 'not found or outside scope' });
+          const unscoped = ['domains', 'workspaces'].every(k => !Array.isArray(subject[k]) || subject[k].includes('*'));
+          const readsRestricted = authorize(subject, action, { id, classification: 'restricted' }).allowed;
+          if (!unscoped || !readsRestricted) {
+            recordAudit(subject, action, id, 'denied', { reason: 'not found or not readable' });
             return sendJson(res, 403, { error: 'Forbidden' });
           }
           return sendJson(res, 404, { error: `Model ${id} not found` });
