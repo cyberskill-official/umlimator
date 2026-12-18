@@ -6,7 +6,7 @@ import { WIRES, badgesOf } from '../map/cards.js';
 import { critical, msText, paths, reach, whatIf } from '../map/insight.js';
 import { edgeRefIds } from '../map/api.js';
 import { KIND, SIGIL, kindOf } from '../map/kinds.js';
-import { arrOf, runSteps } from '../map/validate.js';
+import { arrOf, citesOf, runSteps } from '../map/validate.js';
 import { elementCount } from '../map/context.js';
 import { wordOf } from '../page/print.js';
 import { labelOr } from '../core/model.js';
@@ -157,20 +157,25 @@ function pieces(X, el, o) {
     const { D, N, V, views, nodeIn, opensOf, kidCount, unfoldable, viewsWith, viewEdges } = X().ctx(), geo = X().geo(), cur = X().view(), panel = el.panel;
     const root = D.meta && D.meta.root ? String(D.meta.root).replace(/\/$/, '') : '';
     const base = D.sourcesBase ? String(D.sourcesBase).replace(/\/$/, '') + '/' : '';
-    const srcPath = p => p.replace(/:\d+(-\d+)?$/, '');
     // meta.root is the repo root relative to this page (older pages: absolute). `~/…` sources live
     // outside the repo, so they get no link.
     // meta.sourceBase (render --source-base): in-pack sources were rewritten to URLs under it and
     // show as their pack-relative path; any other relative source gets no link on a published page.
     const sb = D.meta && D.meta.sourceBase ? String(D.meta.sourceBase) : '';
     const decode = s => { try { return decodeURI(s); } catch { return s; } }; // a bare % (100%off.ts) is no escape: shown as written
-    const srcLabel = p => sb && p.startsWith(sb) ? decode(p.slice(sb.length)).replace(/#L(\d+)(?:-L(\d+))?$/, (_, a, b) => ':' + a + (b ? '-' + b : '')) : p;
-    const srcHref = p => safeUrl(/^https?:/.test(p) ? p
+    // a citation (validate.js citeOf): { path, start, end, text }, text as written, or path:12-20 for a citation object
+    const srcLabel = c => sb && c.text.startsWith(sb) ? decode(c.text.slice(sb.length)).replace(/#L(\d+)(?:-L(\d+))?$/, (_, a, b) => ':' + a + (b ? '-' + b : '')) : c.text;
+    // the host's sourceLink option, else meta.sourceLink (render --source-link): a web address the repository's files are
+    // under, as https://forge/owner/repo/blob/<commit>/; a cited path is linked under it, at its lines (#L12-L20)
+    const sl = String(o.sourceLink ?? (D.meta && D.meta.sourceLink) ?? ''), link = /^https?:\/\/[^\s]/.test(sl) ? sl.replace(/\/?$/, '/') : '';
+    const local = p => !/^https?:/.test(p) && !p.startsWith('~') && !p.startsWith('/') && !/^[a-z]:/i.test(p);
+    const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? c.text
+      : link && local(p) ? link + encodeURI(base + p) + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
       : p.startsWith('~') || sb ? ''
-      : p.startsWith('/') ? 'file://' + encodeURI(srcPath(p))
-      : root.startsWith('/') ? 'file://' + encodeURI(root + '/' + base + srcPath(p))
-      : encodeURI((root ? root + '/' : '') + base + srcPath(p)));
-    const srcList = n => (Array.isArray(n.source) ? n.source : n.source ? [n.source] : []).filter(s => typeof s === 'string'); // a path is text
+      : p.startsWith('/') ? 'file://' + encodeURI(p)
+      : root.startsWith('/') ? 'file://' + encodeURI(root + '/' + base + p)
+      : encodeURI((root ? root + '/' : '') + base + p)); };
+    const srcList = citesOf; // a path as text, or a citation object; anything else is no source
     // a part or a port is no card: its drawn name and type, so its kind word, never the map's "Script INTERNAL" (audit 12)
     const bx = !N[nid] && !geo.byId?.[nid] ? boxIn(nid, cur) : null;
     const n = N[nid] ? nodeIn(nid, cur) : geo.byId?.[nid] ? { ...geo.byId[nid] } : bx || nodeIn(nid, cur);
@@ -205,7 +210,14 @@ function pieces(X, el, o) {
     const text = (h4, body, key) => body ? `<h3>${h4}</h3><ul class="detail-bullets">${detailBullets(body).map(b => `<li title="${esc(b)}">${inline(b)}</li>`).join('')}</ul>` : `<h3>${h4}</h3><div class="pnone">Not written yet — add <code>${key}</code> to this node in the map model.</div>`;
     const vs = Array.isArray(n.verbs) ? n.verbs : [];
     const verbs = vs.length ? `<div class="pverbs">${vs.map(v => { const vid = N[nid + ':' + v] ? nid + ':' + v : null; return `<${vid ? `button data-n="${esc(vid)}"` : 'span'} class="pverb" style="--c:${c}">${esc(v)}</${vid ? 'button' : 'span'}>`; }).join('')}</div>` : '';
-    const srcHtml = srcs.length ? '<ul class="source-list">' + srcs.map(s => `<li class="src">${srcHref(s) ? `<a href="${esc(srcHref(s))}" title="Open ${esc(sb ? srcLabel(s) : base + s)}"${sb ? ' target="_blank" rel="noopener"' : ''}>${esc(srcLabel(s))}</a>` : `<span>${esc(s)}</span>`}<button class="ibtn sm" data-copy="${esc(sb ? srcLabel(s) : base + s)}" title="Copy path" aria-label="Copy path">⧉</button></li>`).join('') + '</ul>' : '<div class="rel-none">No source listed</div>';
+    // each card source, then each source of a line to or from it, "→ B" or "← A" first; a citation's anchor in its title
+    // a drawn line stands for one model edge or several (e.all): each one's citations, once
+    const edgesOf = e => (e && Array.isArray(e.all) ? e.all : [e]).filter(Boolean).map(x => (x._id != null && (D.edges || []).find(y => y && (y._id === x._id || y.id === x._id))) || x);
+    const lineSrcs = [...ups.map(r => ['← ', r]), ...downs.map(r => ['→ ', r])].flatMap(([d, r]) => { const of = d + ((N[r.id] ? nodeIn(r.id, cur).label : '') || r.id), once = new Set();
+      return edgesOf(r.e).flatMap(citesOf).filter(c => !once.has(c.text) && once.add(c.text)).map(c => [c, of]); });
+    const srcRow = (s, of) => { const at = sb ? srcLabel(s) : base + s.text, href = srcHref(s), out = !!sb || !!link && local(s.path), t = `Open ${at}${s.anchor ? ` (${s.anchor})` : ''}`;
+      return `<li class="src">${of ? `<span class="src-of">${esc(of)}</span>` : ''}${href ? `<a href="${esc(href)}" title="${esc(t)}"${out ? ' target="_blank" rel="noopener"' : ''}>${esc(srcLabel(s))}</a>` : `<span title="${esc(s.anchor || '')}">${esc(s.text)}</span>`}<button class="ibtn sm" data-copy="${esc(at)}" title="Copy path" aria-label="Copy path">⧉</button></li>`; };
+    const srcHtml = srcs.length || lineSrcs.length ? '<ul class="source-list">' + srcs.map(s => srcRow(s)).join('') + lineSrcs.map(([s, of]) => srcRow(s, of)).join('') + '</ul>' : '<div class="rel-none">No source listed</div>';
     const bodies = {
       when: text('When to use', n.when, 'when'),
       what: text('What it is', n.what, 'what') + verbs,

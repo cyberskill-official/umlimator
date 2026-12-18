@@ -221,7 +221,7 @@ test('the PDF\'s tables: each element\'s word and rows (DoD 7)', () => {
   const m = FIX.example, ctx = mapContext(m), rows = tablesOf(ctx, ctx.V['order-to-shipment'], ctx.buildGeo('order-to-shipment'));
   const txt = JSON.stringify(rows);
   for (const w of ['Service task', 'Timer boundary event', 'Exclusive gateway', 'Pool', 'Sub-process (collapsed)', 'on Take payment', 'in Sales', 'Nothing to refund: no payment was taken.']) assert.ok(txt.includes(w), w);
-  assert.deepEqual(rows.map(t => t.title.replace(/ <span>.*/, '')), ['Elements', 'Lines', 'Boxes']);
+  assert.deepEqual(rows.map(t => t.title.replace(/ <span>.*/, '')), ['Elements', 'Lines', 'Boxes', 'Sources'], 'the example cites its sources, so the view has a Sources table (code evidence)');
   assert.ok(txt.includes('Take payment → Payment provider</td><td>Charge request</td><td>Message flow'), 'a line\'s ends, name and kind');
 });
 

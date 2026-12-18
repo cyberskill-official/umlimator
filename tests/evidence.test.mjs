@@ -1,0 +1,168 @@
+// Code evidence: a card's and a line's `source` citations ({ path, lines, anchor, hash } or path:12-20 as text), checked
+// against a working tree by `umlimator.py evidence`, printed by `umlimator.py cite`, and read by validate(), describe(),
+// the PDF's tables and render --source-link. Paths are untrusted: nothing outside the root is read.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { validate, describe } from '../lib/umlimator.js';
+import { citeOf, citesOf } from '../src/map/validate.js';
+import { tablesOf } from '../src/page/print.js';
+import { mapContext } from '../src/map/context.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PY = process.env.PYTHON || 'python3';
+const CLI = path.join(ROOT, 'umlimator.py');
+const tmp = prefix => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+const run = (args, opts = {}) => spawnSync(PY, [CLI, ...args], { encoding: 'utf8', timeout: 120000, ...opts, env: { ...process.env, GITHUB_ACTIONS: '', ...(opts.env || {}) } });
+const API = 'header\nexport function handle(req) {\n  return route(req);\n}\n\nexport const other = 1;\n';
+// a repository with one source file, outside it a file no citation may read
+function repo() {
+  const top = tmp('um-evidence-'), dir = path.join(top, 'repo');
+  fs.mkdirSync(path.join(dir, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src', 'api.js'), API);
+  fs.writeFileSync(path.join(top, 'secret.txt'), 'outside the repository\n');
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  return { top, dir };
+}
+const model = (source, edgeSource, extra = {}) => ({ ...extra, nodes: [{ id: 'api', label: 'API', source }, { id: 'db', label: 'DB' }],
+  edges: [{ id: 'q', from: 'api', to: 'db', ...(edgeSource ? { source: edgeSource } : {}) }], views: [{ id: 'v', nodeIds: ['api', 'db'] }] });
+const write = (dir, m) => { const f = path.join(dir, 'map.json'); fs.writeFileSync(f, JSON.stringify(m)); return f; };
+const report = r => JSON.parse(r.stdout);
+
+test('cite prints a citation (path, lines, anchor, hash) that evidence then finds holding, card and line alike', () => {
+  const { top, dir } = repo();
+  try {
+    const r = run(['cite', 'src/api.js:2-4', '--anchor', 'function handle'], { cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    const c = JSON.parse(r.stdout);
+    assert.deepEqual(Object.keys(c), ['path', 'lines', 'anchor', 'hash']);
+    assert.equal(c.path, 'src/api.js'); assert.equal(c.lines, '2-4'); assert.match(c.hash, /^sha256:[0-9a-f]{16}$/);
+    const one = JSON.parse(run(['cite', 'src/api.js:6', '--digits', '8'], { cwd: dir }).stdout);
+    assert.equal(one.lines, 6); assert.match(one.hash, /^sha256:[0-9a-f]{8}$/);
+    const f = write(dir, model([c, 'src/api.js:3', 'src/api.js'], one));
+    const e = run(['evidence', f, '--strict']);
+    assert.equal(e.status, 0, e.stderr);
+    const got = report(e);
+    assert.deepEqual([got.checked, got.ok, got.failed], [4, 4, 0]);
+    assert.deepEqual(got.citations.map(x => [x.where, x.of, x.status]), [['nodes[0].source[0]', 'api', 'ok'], ['nodes[0].source[1]', 'api', 'ok'], ['nodes[0].source[2]', 'api', 'ok'], ['edges[0].source', 'q', 'ok']]);
+    assert.equal(run(['cite', 'src/api.js:2-4', '--anchor', 'not there'], { cwd: dir }).status, 1);
+    assert.equal(run(['cite', 'src/api.js:7-9'], { cwd: dir }).status, 1);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence names each stale, moved, out-of-range or missing citation, says where the cited lines went, and fails only with --strict', () => {
+  const { top, dir } = repo();
+  try {
+    const c = JSON.parse(run(['cite', 'src/api.js:2-4', '--anchor', 'function handle'], { cwd: dir }).stdout);
+    const f = write(dir, model([c, { path: 'src/api.js', lines: 2, anchor: 'function handle' }, 'src/api.js:40', 'src/gone.js', { path: 'src/api.js', lines: '1-2', anchor: 'nowhere' }]));
+    fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// a new first line\n' + API); // the cited lines move down by one
+    const loose = run(['evidence', f]);
+    assert.equal(loose.status, 0, 'without --strict a failed citation is reported, not fatal');
+    const r = run(['evidence', f, '--strict']);
+    assert.equal(r.status, 1);
+    const by = Object.fromEntries(report(r).citations.map(x => [x.where, x]));
+    assert.equal(by['nodes[0].source[0]'].status, 'stale');
+    assert.match(by['nodes[0].source[0]'].message, /changed since they were hashed; the same lines are now at 3-5/);
+    assert.deepEqual(by['nodes[0].source[0]'].suggest, { lines: '3-5' });
+    assert.equal(by['nodes[0].source[1]'].status, 'stale');
+    assert.match(by['nodes[0].source[1]'].message, /anchor 'function handle' is not in line 2; it is at line 3/);
+    assert.equal(by['nodes[0].source[2]'].status, 'out-of-range');
+    assert.equal(by['nodes[0].source[3]'].status, 'missing');
+    assert.match(by['nodes[0].source[4]'].message, /nowhere in the file/);
+    assert.match(r.stderr, /map\.json: nodes\[0\]\.source\[0\] \(api\): src\/api\.js:2-4 - stale: .*\(cite lines 3-5 instead\)/);
+    const out = path.join(top, 'report.json'), gh = run(['evidence', f, '--strict', '--out', out], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.match(gh.stdout, /^::error file=.*map\.json,title=umlimator evidence::nodes\[0\]\.source\[0\] \(api\)/m, 'a pull request shows each failure as an annotation');
+    assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).failed, 5, 'the report went to --out');
+    const loud = run(['evidence', f], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(report(loud).failed, 5, 'without --out the annotations go to stderr and stdout stays the JSON report');
+    assert.match(loud.stderr, /^::warning file=/m);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence never reads outside the root: .., absolute paths, backslashes, .git, a symbolic link out and a sourcesBase that climbs are refused', () => {
+  const { top, dir } = repo();
+  try {
+    let linked = true;
+    try { fs.symlinkSync(path.join(top, 'secret.txt'), path.join(dir, 'src', 'leak.txt')); } catch { linked = false; } // no symlinks without rights on Windows
+    const items = [{ path: '../secret.txt', anchor: 'outside' }, { path: top.replaceAll('\\', '/') + '/secret.txt' }, { path: 'src\\api.js' }, { path: '.git/config' },
+      { path: 'src/../../secret.txt' }, ...(linked ? [{ path: 'src/leak.txt', anchor: 'outside' }] : []), '../secret.txt:1', 'https://example.org/a.js', '~/notes.txt'];
+    const r = run(['evidence', write(dir, model(items)), '--strict']);
+    assert.equal(r.status, 1);
+    const st = report(r).citations.map(x => x.status);
+    assert.deepEqual(st, ['outside', 'outside', 'invalid', 'invalid', 'outside', ...(linked ? ['outside'] : []), 'outside', 'skipped', 'skipped']);
+    assert.ok(!r.stdout.includes('outside the repository\n') && !/nowhere|is at line/.test(r.stdout), 'no refused file was read for its anchor');
+    const based = run(['evidence', write(dir, model(['api.js'], null, { sourcesBase: '../repo/src' })), '--strict']);
+    assert.equal(report(based).citations[0].status, 'outside');
+    const ok = run(['evidence', write(dir, model([{ path: 'api.js', lines: 2, anchor: 'handle' }], null, { sourcesBase: 'src/' })), '--strict']);
+    assert.equal(ok.status, 0, 'a sourcesBase inside the repository prefixes every path');
+    assert.equal(run(['cite', '../secret.txt'], { cwd: dir }).status, 1);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the Python and JavaScript readers of a source item agree on path and lines', () => {
+  const items = ['src/a.js', 'src/a.js:12', 'src/a.js:12-20', 'src/a.js:20-12', 'C:/x', 'a:b:3', { path: 'b.py', lines: 7 }, { path: 'b.py', lines: '3-9', anchor: 'x', hash: 'sha256:0123abcd' }, { path: 'b.py', lines: 'x' }];
+  const js = items.map(s => { const c = citeOf(s); return [c.path, c.start, c.end, c.text]; });
+  const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator_evidence as e\nprint(json.dumps([[c["path"], c["start"], c["end"], c["text"]] for c in map(e.parse, json.loads(sys.argv[1]))]))`, JSON.stringify(items)], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), js);
+  assert.deepEqual(citesOf({ source: [42, null, '', { lines: 3 }, 'x.js'] }).map(c => c.text), ['x.js'], 'what names no path is no citation');
+});
+
+test('validate() says what is wrong with a citation; describe() and the PDF tables list the cited sources of cards and lines', () => {
+  const m = model([{ path: 'src/api.js', lines: '2-4', hash: 'sha256:0123abcd' }, 'src/api.js:6'], { path: 'src/db.js', lines: 9 });
+  assert.deepEqual(validate(m).filter(p => /source/.test(p.path)), []);
+  const bad = model([{ path: '../x.js', lines: '9-3', hash: 'md5:1' }, { lines: 2 }, 7], { path: 'src/a.js', anchor: 5 });
+  const said = validate(bad).filter(p => /source/.test(p.path)).map(p => [p.path, p.code]);
+  assert.deepEqual(said, [['nodes[0].source', 'wrong-value-type'], ['nodes[0].source[0].path', 'source-citation'], ['nodes[0].source[0].lines', 'source-citation'], ['nodes[0].source[0].hash', 'source-citation'],
+    ['nodes[0].source[1].path', 'source-citation'], ['edges[0].source.anchor', 'source-citation']]);
+  assert.match(describe(m, 'v'), /\nSources: API at src\/api\.js:2-4, src\/api\.js:6; API to DB at src\/db\.js:9\.$/);
+  assert.doesNotMatch(describe(model(undefined), 'v'), /Sources:/, 'a view with no citation says nothing of sources');
+  const ctx = mapContext(m), tables = tablesOf(ctx, ctx.V.v, ctx.buildGeo('v')), src = tables.find(t => t.cls === 'sources');
+  assert.equal(src.rows.length, 2);
+  assert.match(src.rows[0], /<b>API<\/b>.*<p>src\/api\.js:2-4<\/p><p>src\/api\.js:6<\/p>/);
+  assert.match(src.rows[1], /API → DB.*<p>src\/db\.js:9<\/p>/);
+});
+
+test('render --source-link puts the web address of the files in the page (meta.sourceLink), recorded so Export gives the model back as written; no other scheme is taken', () => {
+  const dir = tmp('um-source-link-');
+  try {
+    const f = path.join(dir, 'm.json'), page = path.join(dir, 'p.html');
+    fs.writeFileSync(f, JSON.stringify(model([{ path: 'src/api.js', lines: 2 }])));
+    const r = run(['render', f, '--out', page, '--no-check', '--no-stamp', '--source-link', 'https://forge.example/o/r/blob/0a1b2c/'], { cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    const got = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator as u\nd = u.page_data(sys.argv[1])[0]\nprint(json.dumps([d["meta"].get("sourceLink"), d["meta"]["umlimator:written"]["added"]]))`, page], { encoding: 'utf8' });
+    const [link, added] = JSON.parse(got.stdout);
+    assert.equal(link, 'https://forge.example/o/r/blob/0a1b2c/');
+    assert.ok(added.some(p => JSON.stringify(p) === '["meta","sourceLink"]'), JSON.stringify(added));
+    const no = run(['render', f, '--out', page, '--no-check', '--source-link', 'javascript:alert(1)'], { cwd: dir });
+    assert.equal(no.status, 1); assert.match(no.stderr, /--source-link .* is not a web address/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the schema takes a citation object on a card, an override and a line, and keeps text sources as they were', () => {
+  const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'lib/umlimator.schema.json'), 'utf8'));
+  for (const d of ['node', 'nodeOverride', 'edge']) assert.equal(s.$defs[d].properties.source.$ref, '#/$defs/source', d);
+  assert.deepEqual(s.$defs.citation.required, ['path']);
+  assert.deepEqual(Object.keys(s.$defs.citation.properties), ['path', 'lines', 'anchor', 'hash']);
+  assert.equal(s.$defs.source.anyOf[0].type, 'string');
+});
+
+test('umlimator.py copied on its own still runs: evidence and cite say they need umlimator_evidence.py beside it', () => {
+  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'um-bare-'));
+  try {
+    fs.copyFileSync(CLI, path.join(bare, 'umlimator.py'));
+    const help = spawnSync(PY, [path.join(bare, 'umlimator.py'), '--help'], { encoding: 'utf8' });
+    assert.equal(help.status, 0, help.stderr);
+    for (const cmd of ['evidence', 'cite']) {
+      const r = spawnSync(PY, [path.join(bare, 'umlimator.py'), cmd, 'map.json', '--strict'], { cwd: bare, encoding: 'utf8' });
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, new RegExp(`^${cmd}: needs umlimator_evidence\\.py next to umlimator\\.py`));
+    }
+  } finally {
+    fs.rmSync(bare, { recursive: true, force: true });
+  }
+});

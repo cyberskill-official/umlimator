@@ -243,6 +243,7 @@ one sentence what to change. A diagram type's own rule has its `rule` id as `cod
 | `person-icon-on-browser` | warning | Set kind "person" (or shape "person") to draw a person. |
 | `not-text` | warning | Write the value as text (in quotes). |
 | `wrong-value-type` | warning | Write the value as text, as the message says. |
+| `source-citation` | warning | Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it. |
 | `size-over-max` | warning | Use a smaller number, or remove the field to size it by its content. |
 | `pin-off-grid` | warning | Pin the card nearer the others, or remove its place to lay it out. |
 | `change-case` | warning | Write the change mark in lower case. |

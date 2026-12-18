@@ -1,0 +1,98 @@
+# Code evidence
+
+A map of a codebase is only as good as its last check against the code. Each card and each line can say where in the repository it comes from, down to the lines, and `umlimator.py evidence` checks every such citation against a working tree: in a terminal, in CI, and in the [GitHub Action](./github-action.md) on each pull request. A citation that no longer holds is named, with where the cited text went when it can be found.
+
+## Cite the code
+
+A card's or a line's `source` is a path as text, a citation object, or a list of them:
+
+```json
+{
+  "nodes": [
+    { "id": "api", "label": "API", "kind": "backend",
+      "source": [
+        { "path": "services/api/main.go", "lines": "12-40", "anchor": "func main", "hash": "sha256:5f2c0d7a91e4b3c8" },
+        "services/api/routes.go"
+      ] }
+  ],
+  "edges": [
+    { "id": "e1", "from": "api", "to": "db", "label": "reads",
+      "source": { "path": "services/api/store.go", "lines": 27, "anchor": "sql.Open" } }
+  ]
+}
+```
+
+| Field | What it holds |
+|---|---|
+| `path` | The file (or folder) from the repository root, after the model's `sourcesBase` when it has one, written with `/` and no `..` segment. Required. |
+| `lines` | The cited line, `27`, or an inclusive range, `"12-40"`, numbered as the forge numbers them. Absent: the whole file. |
+| `anchor` | Text the cited lines hold, as a reader would search for it: a function's name, a route, a config key. Spaces are not compared exactly. |
+| `hash` | `sha256:` and 8 to 64 hex digits of the SHA-256 of the cited lines, each with its line ending and trailing spaces and tabs dropped, joined by newlines. |
+
+Text sources keep their meaning: `"services/api/main.go"`, `"services/api/main.go:12"` and `"services/api/main.go:12-40"` are citations without an anchor or a hash, and a web address or a `~/` path is shown and never checked. Older releases show a citation object as no source, and draw the rest of the model as before.
+
+`umlimator.py cite` prints the object for lines of a file, with their hash, ready to paste:
+
+```bash
+python3 umlimator.py cite services/api/main.go:12-40 --anchor "func main"
+```
+
+```json
+{
+ "path": "services/api/main.go",
+ "lines": "12-40",
+ "anchor": "func main",
+ "hash": "sha256:5f2c0d7a91e4b3c8"
+}
+```
+
+It refuses lines past the end of the file and an anchor the lines do not hold. `--root` names the repository root (default: the git checkout around the working folder), and `--digits` keeps 8 to 64 hex digits of the hash (default 16). Several `PATH:LINES` at once print a list.
+
+An anchor and a hash catch different changes. The anchor fails when the cited lines no longer hold the text, and survives an edit around it; the hash fails on any change to the cited lines, a comment or a renamed variable included. Use an anchor alone for a citation that should outlive small edits, and both where the exact lines matter.
+
+## Check the citations
+
+```bash
+python3 umlimator.py evidence docs/architecture/map.json            # every citation, said on stderr and as JSON on stdout
+python3 umlimator.py evidence docs/architecture/map.json --strict   # exit 1 when one no longer holds, for CI
+python3 umlimator.py evidence --models "docs/*.json" --strict       # every tracked map model git matches
+```
+
+Each citation gets a status:
+
+| Status | What it means |
+|---|---|
+| `ok` | The file is there, the lines are in it, the anchor is in them and they hash the same. |
+| `missing` | No such file in the repository. |
+| `out-of-range` | The cited lines run past the end of the file. |
+| `stale` | The anchor is not in the cited lines, or the lines changed since they were hashed. The message says where the anchor or the same lines are now, and the report's `suggest.lines` gives the lines to cite instead. |
+| `outside` | The path leaves the repository: absolute, a `..` segment, or a symbolic link that leads out. It is never read. |
+| `invalid` | The path holds a backslash or a control character, is under `.git`, or is a folder cited with lines; or the citation's fields cannot be read (`validate()` says why). |
+| `unreadable` | The file is there and cannot be read. |
+| `skipped` | A web address, a `~/` path, an absolute text path, or a file over 8 MiB: shown, not checked. |
+
+Every status but `ok` and `skipped` is a failure. Without `--strict` they are reported and the exit status is 0. The JSON report is `{"checked", "ok", "failed", "skipped", "counts", "citations"}`, each citation with its `model`, `where` (`nodes[2].source[1]`), `of` (the card's or line's id), `source`, `status` and `message`. `--out FILE` writes it to a file instead, `--markdown FILE` writes a section naming each failure for a pull request comment, and on GitHub Actions each failure is also an annotation (an error with `--strict`, else a warning). `--root` names the repository root for every model (default: the git checkout around each model, else its folder).
+
+The check reads the working tree as it is, uncommitted changes included, so in CI it checks the commit under test. Paths are untrusted input: a citation is read only when it names a regular file inside the root after any symbolic link is followed.
+
+`validate()` checks a citation's shape without reading any file: a citation with no path, lines that are not a line or a range, an anchor that is not text, a hash that is not `sha256:` and hex digits, and a path that leaves the repository are each a `source-citation` warning.
+
+## Read them on the map
+
+The details panel's Behind the scenes tab lists the card's citations as `path:12-40`, then those of each line to or from it, each after an arrow and the card at the line's other end, with the anchor in the link's title. Each is a link:
+
+- under the host's `sourceLink` option to `render()`, or the model's `meta.sourceLink`, which `render --source-link` writes: a web address the repository's files are under, such as `https://forge.example/owner/repo/blob/<commit>/`. A cited path links to that address and its lines, `#L12-L40`. Pin the address to a commit so the lines stay the ones cited. Only an `http:` or `https:` address is taken;
+- else to the file in the checkout the page sits in, as before.
+
+```bash
+python3 umlimator.py render docs/architecture/map.json --out docs/architecture/map.html \
+  --source-link "https://forge.example/owner/repo/blob/$(git rev-parse HEAD)/"
+```
+
+`describe()` ends a view's sentences with its sources ("Sources: API at services/api/main.go:12-40; API to Database at services/api/store.go:27."), and the [PDF](./cli.md#pdf) adds a Sources table to each view that cites any. The [MCP server](./mcp.md)'s `check_evidence` tool runs the check for an assistant.
+
+## Keep a map true in CI
+
+The [GitHub Action](./github-action.md) checks every map model its `models` input matches on each pull request, changed or not, since a change to the code can leave a map behind. `evidence: report` (the default) annotates the pull request and lists each failure in its comment; `evidence: strict` also fails the job; `evidence: "false"` skips the check. Outside the Action, run `evidence --strict` in any CI job that has the checkout.
+
+The `map-repo` skill tells an agent to cite each card and each line it draws with `cite`, and to run `evidence --strict` before it hands the map back.

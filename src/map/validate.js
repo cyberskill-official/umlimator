@@ -269,7 +269,7 @@ function problemsOf(model, options = {}, got = {}) {
     if (n.owner != null && typeof n.owner !== 'string') warn(at + '.owner', 'an owner is a name: ignored');
     const l = labelProblem(n, at); if (l) out.push(l);
     ['when', 'what', 'how', 'origin', 'author', 'note'].forEach(k => { if (n[k] != null && typeof n[k] !== 'string') warn(`${at}.${k}`, `${k} is text: drawn as written`); });
-    if (n.source != null && !(typeof n.source === 'string' || Array.isArray(n.source) && n.source.every(s => typeof s === 'string'))) warn(at + '.source', 'source is a path or a list of paths: what is not text is ignored');
+    sourceProblems(n, at, warn);
     list(n, at, 'verbs');
     shapeIs(n, at); bigW(n, at, 'w', onMap); bigW(n, at, 'h', hDrawn);
   };
@@ -322,6 +322,7 @@ function problemsOf(model, options = {}, got = {}) {
     if (e.from != null && e.from === e.to && anyBox.has(e.from) && !ids.has(e.from)) warn(at, `a line from the box "${e.from}" to itself: not drawn`); // a card's loop is drawn (risks.md F1), a box's is not
     if (e.kind != null && !WIRE_KINDS.includes(e.kind)) warn(at + '.kind', `unknown line kind "${e.kind}": drawn as calls`);
     const l = labelProblem(e, at); if (l) out.push(l);
+    sourceProblems(e, at, warn);
     if (e.weight != null && ![1, 2, 3].includes(e.weight)) warn(at + '.weight', `weight ${jsonText(e.weight)} is not 1, 2 or 3: drawn as 1`);
     ['fromSide', 'toSide'].forEach(k => { if (e[k] != null && !SIDES.includes(e[k])) warn(`${at}.${k}`, `"${e[k]}" is not left, right, top or bottom: ignored`); });
     ['latency', 'cost'].forEach(k => { if (e[k] != null && !(Number.isFinite(e[k]) && e[k] >= 0)) warn(`${at}.${k}`, `${k} ${jsonText(e[k])} is not a number of 0 or more: counted as 0`); }); // budgets (#95)
@@ -338,7 +339,7 @@ function problemsOf(model, options = {}, got = {}) {
   // a model line may end on any view's box (#28); a view's own line only on that view's boxes
   const anyBox = new Set(views.flatMap(v => arr(v.containers).map(c => c && typeof c.id === 'string' && c.id).filter(Boolean)));
   const lineEnds = new Set([...ids, ...anyBox]); // built once, not per line (audit: O(V x E) on large models)
-  arr(m.edges).forEach((e, i) => { if (!(typed && e && e.type != null)) line(e, `edges[${i}]`, lineEnds);
+  arr(m.edges).forEach((e, i) => { if (!(typed && e && e.type != null)) line(e, `edges[${i}]`, lineEnds); else sourceProblems(e, `edges[${i}]`, warn); // a typed line's ends are the typed core's, its evidence the map's
     if (e && e.id != null) { if (lineIds.has(e.id)) err(`edges[${i}].id`, `line id "${e.id}" is used twice`); else lineAt.set(e.id, `edges[${i}]`); lineIds.add(e.id); shared(e, `edges[${i}]`); } });
   VIEWS.forEach(([v, i]) => { const lim = arr(v.nodeIds).length + 64; // a pin far off the grid, any view's: held there (context.js onGrid, layered.js)
     Object.entries(v.layout || {}).forEach(([id, p]) => { if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number') warn(`views[${i}].layout.${id}`, `"${id}"'s place ${jsonText(p)} is not two numbers: ignored`);
@@ -353,6 +354,7 @@ function problemsOf(model, options = {}, got = {}) {
     const local = new Map(arr(v.nodes).filter(n => n && typeof n === 'object').map(n => [n.id, n]));
     Object.entries(v.nodeOverrides || {}).forEach(([id, o]) => { if (!ids.has(id)) err(`${at}.nodeOverrides.${id}`, `"${id}" is not a card`); later(o, `${at}.nodeOverrides.${id}`); shapeIs(o, `${at}.nodeOverrides.${id}`); bigW(o, `${at}.nodeOverrides.${id}`, 'w', () => !hubView(v));
       bigW(o, `${at}.nodeOverrides.${id}`, 'h', () => sized(local.get(id) || cardById.get(id) || {}, o) && !hubView(v));
+      sourceProblems(o, `${at}.nodeOverrides.${id}`, warn);
       const l = labelProblem(o, `${at}.nodeOverrides.${id}`); if (l) out.push(l); }); // its label is the card's here (audit 31)
     arr(v.nodes).forEach((n, j) => later(n, `${at}.nodes[${j}]`));
     arr(v.stepIds).forEach((id, j) => { if (!mine.has(id)) err(`${at}.stepIds[${j}]`, `"${id}" is not one of the view's cards`); });
@@ -763,4 +765,42 @@ export function rules(model) {
   } catch { return out; }
 }
 
-export { WIRE_KINDS, boxesNamed, picks, andList, arrOf, endsIn, handBoxes, liveIn, runSteps };
+/* Code evidence (a card's or a line's `source`): each item a path as text ("src/a.js", "src/a.js:12", "src/a.js:12-20"), or a
+   citation { path, lines, anchor, hash } that `umlimator.py evidence` checks against a working tree: the file is there, the
+   lines are in it, the anchor text is in them and the hash of them is the same. citeOf reads one item, null when it names
+   nothing; citesOf a card's or a line's list; citeText a citation as a reader sees it, path:12-20 */
+const CITE_LINES = /^([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?$/, CITE_HASH = /^sha256:[0-9a-f]{8,64}$/;
+function citeOf(s) {
+  if (typeof s === 'string') { if (!s) return null; const m = /^(.*?)(?::([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?)?$/.exec(s);
+    const a = m[2] ? +m[2] : null; return { path: m[1] || s, start: a, end: a && m[3] && +m[3] >= a ? +m[3] : a, text: s }; }
+  if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.path !== 'string' || !s.path) return null;
+  const m = CITE_LINES.exec(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : ''), a = m ? +m[1] : null;
+  const c = { path: s.path, start: a, end: a && m[2] && +m[2] >= a ? +m[2] : a };
+  if (typeof s.anchor === 'string' && s.anchor) c.anchor = s.anchor;
+  if (typeof s.hash === 'string' && CITE_HASH.test(s.hash)) c.hash = s.hash;
+  c.text = citeText(c); return c;
+}
+const citeText = c => c.path + (c.start ? ':' + c.start + (c.end > c.start ? '-' + c.end : '') : '');
+const citesOf = x => (!x || typeof x !== 'object' ? [] : Array.isArray(x.source) ? x.source : x.source != null ? [x.source] : []).map(citeOf).filter(Boolean);
+// what is wrong with one source item, as [field, message] pairs (an item that is neither text nor an object is said by the caller)
+function citeProblems(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return [];
+  const out = [];
+  if (typeof s.path !== 'string' || !s.path) out.push(['path', 'a citation needs a path: left out']);
+  else if (/^\/|^[a-z]:|\\|(^|\/)\.\.(\/|$)/i.test(s.path)) out.push(['path', `citation path ${jsonText(s.path)} is not inside the repository (write it from the repository root, with / and no ..): never read`]);
+  if (s.lines != null && !CITE_LINES.test(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : '')) out.push(['lines', `citation lines ${jsonText(s.lines)} is not a line or a range (12, "12-20"): the whole file is cited`]);
+  else if (s.lines != null) { const m = CITE_LINES.exec(String(s.lines)); if (m[2] && +m[2] < +m[1]) out.push(['lines', `citation lines ${jsonText(s.lines)} end before they start: line ${m[1]} is cited`]); }
+  if (s.anchor != null && typeof s.anchor !== 'string') out.push(['anchor', 'citation anchor is text: ignored']);
+  if (s.hash != null && !(typeof s.hash === 'string' && CITE_HASH.test(s.hash))) out.push(['hash', `citation hash ${jsonText(s.hash)} is not sha256: and 8 to 64 lower-case hex digits: ignored`]);
+  return out;
+}
+const SOURCE_TYPE = 'source is a path or a list of paths (text, or a citation { path, lines, anchor, hash }): what is neither is ignored';
+// a card's, an override's or a line's source: its type, then each citation's fields
+function sourceProblems(x, at, warn) {
+  if (!x || typeof x !== 'object' || x.source == null) return;
+  const item = s => typeof s === 'string' || (!!s && typeof s === 'object' && !Array.isArray(s));
+  if (!(item(x.source) || Array.isArray(x.source) && x.source.every(item))) warn(at + '.source', SOURCE_TYPE);
+  (Array.isArray(x.source) ? x.source : [x.source]).forEach((s, i) => citeProblems(s).forEach(([k, msg]) => warn(`${at}.source${Array.isArray(x.source) ? `[${i}]` : ''}.${k}`, msg)));
+}
+
+export { WIRE_KINDS, boxesNamed, picks, andList, arrOf, endsIn, handBoxes, liveIn, runSteps, citeOf, citesOf, citeText };
