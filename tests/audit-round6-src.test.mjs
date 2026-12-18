@@ -144,9 +144,12 @@ test('sql ddl: a key column an edge adds never takes the written name of a colum
     { id: 'p', label: 'p', members: [{ id: 'p.id', label: 'id', props: { dataType: 'int', primaryKey: true } }] },
     { id: 'k', label: 'k', members: [{ id: 'k.a', label: 'P_ID', props: { dataType: 'int' } }] },
   ], edges: [{ from: 'p', to: 'k' }] };
+  // round 7: MySQL reads P_ID and p_id as one name, so the edge's key is the column the table has
   const out = exportSqlDdl(m, 'mysql');
-  assert.match(out, /`P_ID` int,\n {2}`p_id_2` int/, out);
-  assert.match(out, /FOREIGN KEY \(`p_id_2`\) REFERENCES `p` \(`id`\)/, out);
+  assert.doesNotMatch(out, /p_id_2/i, out);
+  assert.match(out, /FOREIGN KEY \(`P_ID`\) REFERENCES `p` \(`id`\)/, out);
+  // Postgres tells them apart: a new column
+  assert.match(exportSqlDdl(m, 'postgres'), /"P_ID" int,\n {2}"p_id" int/);
 });
 
 // ---- 4 and 5: XMI property types

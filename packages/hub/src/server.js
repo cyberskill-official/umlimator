@@ -220,9 +220,10 @@ export function createHubServer(options = {}) {
         // stored records, so the subject must be allowed to write those too. Only pairs
         // that occur are checked (O(nodes)), never every domain x classification.
         // An entry that names a URN of another repo (already indexed to one of its
-        // nodes, parsed as one of its URNs, or claimed by another entry of this batch)
-        // is refused: writing it would redirect that repo's references. All checks run
-        // before the first write.
+        // nodes, parsed as one of its URNs, or that an earlier entry of the same batch
+        // holds at that point: entries are checked in order, against the atlas as the
+        // earlier entries leave it) is refused: writing it would redirect that repo's
+        // references. All checks run before the first write.
         // Each entry is planned against the state the earlier entries of the batch leave
         // (ingestBatch applies them in order): a copy of the atlas indexes takes each
         // checked entry, so repo replacements, released and claimed URNs and title sources

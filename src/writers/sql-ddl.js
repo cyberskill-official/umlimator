@@ -45,6 +45,9 @@ const SQW_TYPE_MODS = new Set(['varying', 'precision']);
 const SQW_TYPE_TAILS = new Set(['unsigned', 'zerofill', 'signed', 'varying', 'precision', 'char', 'byte', 'binary']);
 const SQW_INTERVAL_FIELDS = new Set(['year', 'month', 'day', 'hour', 'minute', 'second']);
 const SQW_TYPE_MAX = 1024, SQW_TYPE_DEPTH = 32;
+// whether the word m goes on a type's head whose last word is prev: character varying, double precision, national char,
+// long raw. Inside "<...>" a first word the next one goes on with is the type's head, never a field's name (audit R7)
+const sqwHeadMore = (prev, m) => SQW_TYPE_MODS.has(m) || (prev === 'national' && /^(?:char|character|nchar|varchar)$/.test(m)) || (prev === 'long' && /^(?:raw|varchar)$/.test(m));
 const sqwIsAlpha = c => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c === '_';
 const sqwIsDigit = c => c >= '0' && c <= '9';
 const sqwIsWordCh = c => sqwIsAlpha(c) || sqwIsDigit(c);
@@ -104,7 +107,7 @@ function sqwTypeOk(raw) {
       if (t[i] === ':') { i++; sp(); if (!type(depth + 1)) return false; } else {
         const s = i;
         sp();
-        if (i > s && i < n && sqwIsAlpha(t[i]) && !SQW_TYPE_MODS.has(peek())) { if (!type(depth + 1)) return false; } else { i = s; if (!type(depth + 1, w)) return false; }
+        if (i > s && i < n && sqwIsAlpha(t[i]) && !sqwHeadMore(w, peek())) { if (!type(depth + 1)) return false; } else { i = s; if (!type(depth + 1, w)) return false; }
       }
       sp();
       if (t[i] === ',') { i++; continue; }
@@ -120,7 +123,7 @@ function sqwTypeOk(raw) {
     let prev = w;
     for (;;) { // the words of a type's head: character varying, double precision, national char, long raw
       const s = i, m = nextWord();
-      if (m !== null && (SQW_TYPE_MODS.has(m) || (prev === 'national' && /^(?:char|character|nchar|varchar)$/.test(m)) || (prev === 'long' && /^(?:raw|varchar)$/.test(m)))) { prev = m; continue; }
+      if (m !== null && sqwHeadMore(prev, m)) { prev = m; continue; }
       i = s;
       break;
     }
@@ -218,7 +221,7 @@ function sqwTypeTree(t) {
       if (t[i] === ':') { i++; name = w; } else {
         const s2 = i;
         sp();
-        if (i > s2 && i < n && sqwIsAlpha(t[i]) && !SQW_TYPE_MODS.has(peekWord())) name = w; else i = s;
+        if (i > s2 && i < n && sqwIsAlpha(t[i]) && !sqwHeadMore(w.toLowerCase(), peekWord())) name = w; else i = s;
       }
       sp();
       list.push({ name, type: node() });
@@ -230,7 +233,7 @@ function sqwTypeTree(t) {
     const words = [nextWord().toLowerCase()];
     for (;;) {
       const m = peekWord(), prev = words[words.length - 1];
-      if (m && (SQW_TYPE_MODS.has(m) || (prev === 'national' && /^(?:char|character|nchar|varchar)$/.test(m)) || (prev === 'long' && /^(?:raw|varchar)$/.test(m)))) { words.push(nextWord().toLowerCase()); continue; }
+      if (m && sqwHeadMore(prev, m)) { words.push(nextWord().toLowerCase()); continue; }
       break;
     }
     if (words[0] === 'interval') {
@@ -284,8 +287,21 @@ function sqwBqType(raw) {
     if (h === 'interval') return 'INTERVAL';
     if (/^(?:(?:big|small|tiny|medium)?int(?:eger)?\d*|(?:big|small)?serial\d*|int64|byteint)$/.test(h)) return 'INT64';
     if (/^(?:float\d*|double(?: precision)?|real|float64)$/.test(h)) return 'FLOAT64';
-    if (/^(?:decimal|numeric|dec|number)$/.test(h)) return 'NUMERIC';
-    if (/^(?:bignumeric|bigdecimal)$/.test(h)) return a !== null && /^\s*\d+\s*(?:,\s*\d+\s*)?$/.test(a) ? `BIGNUMERIC(${a.replace(/\s+/g, '')})` : a === null ? 'BIGNUMERIC' : null;
+    // a precision and scale: NUMERIC holds a scale up to 9 and 29 digits before the point, BIGNUMERIC a scale up to 38 and
+    // 38 digits before it; a precision alone has scale 0; a number either cannot hold is not written (audit R7)
+    const ps = () => {
+      const g = /^\s*(\d+)\s*(?:,\s*(\d+)\s*)?$/.exec(a);
+      if (!g) return null;
+      const p = +g[1], sc = g[2] === undefined ? 0 : +g[2];
+      return p >= 1 && sc <= p ? { p, sc, txt: g[2] === undefined ? `${p}` : `${p},${sc}` } : null;
+    };
+    const big = q => (q && q.sc <= 38 && q.p - q.sc <= 38 ? `BIGNUMERIC(${q.txt})` : null);
+    if (/^(?:decimal|numeric|dec|number)$/.test(h)) {
+      if (a === null) return 'NUMERIC';
+      const q = ps();
+      return q && q.sc <= 9 && q.p - q.sc <= 29 ? `NUMERIC(${q.txt})` : big(q);
+    }
+    if (/^(?:bignumeric|bigdecimal)$/.test(h)) return a === null ? 'BIGNUMERIC' : big(ps());
     if (/^bool(?:ean)?$/.test(h)) return 'BOOL';
     if (h === 'string') return num ? `STRING(${a.trim()})` : a === null ? 'STRING' : null;
     if (h === 'bytes') return num ? `BYTES(${a.trim()})` : a === null ? 'BYTES' : null;
@@ -295,6 +311,7 @@ function sqwBqType(raw) {
     if (/^jsonb?$/.test(h)) return 'JSON';
     if (h === 'date') return 'DATE';
     if (/^(?:datetime2?|smalldatetime|timestamp_ntz)$/.test(h)) return 'DATETIME';
+    if (h === 'timestamp' && x.zone === 'without') return 'DATETIME'; // a time of day with no zone is BigQuery's DATETIME (audit R7)
     if (/^(?:timestamptz|timestamp|datetimeoffset|timestamp_tz|timestamp_ltz)$/.test(h)) return 'TIMESTAMP';
     if (h === 'time') return x.zone === 'with' ? null : 'TIME';
     if (h === 'geography') return a === null ? 'GEOGRAPHY' : null;
@@ -308,7 +325,9 @@ function sqwBqType(raw) {
       return inner === null || inner.startsWith('ARRAY<') ? null : `ARRAY<${inner}>`;
     }
     if (x.items && x.head === 'struct') {
-      const fs = x.items.map(f => { const ft = map(f.type, false); return ft === null ? null : f.name === null ? ft : `${f.name} ${ft}`; });
+      // a field's name is written as it is when it is a plain name, else quoted (a.b) (audit R7)
+      const fname = f => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(f) ? f : sqwQuote(f, 'bigquery'));
+      const fs = x.items.map(f => { const ft = map(f.type, false); return ft === null ? null : f.name === null ? ft : `${fname(f.name)} ${ft}`; });
       if (fs.includes(null)) return null;
       el = `STRUCT<${fs.join(', ')}>`;
     } else if (x.items && x.head === 'range') {
@@ -421,6 +440,9 @@ function exportSqlDdl(model, dialect = 'postgres') {
     return names;
   };
   const tName = assign(tables.map(t => [t, tRaw(t)]), true);
+  // two column names are one when the dialect reads them as one (audit R7)
+  const ckey = s => (caseFree(false) ? s.toLowerCase() : s);
+  const colsOf = t => arr(t.members).filter(isColMember);
   const tbl = t => sqwQuote(tName.get(t), d);
   const colLookup = new Map();
   for (const t of tables) {
@@ -446,11 +468,21 @@ function exportSqlDdl(model, dialect = 'postgres') {
     if (hasColRef) continue;
     const ep = e.props || {};
     const fkCol = SQW_STR(ep.toColumn) || `${fromName.toLowerCase()}_id`;
-    const refCol = SQW_STR(ep.fromColumn) || 'id';
-    if (!arr(toT.members).filter(isColMember).some(c => colName(c) === fkCol)) {
+    // with no fromColumn the key references the parent's first primary-key column, else its generated id (a table with
+    // no columns), else a column of its named id; a parent with none of these takes no key (audit R7)
+    const fromCols = colsOf(fromT);
+    let refCol = SQW_STR(ep.fromColumn);
+    if (!refCol) {
+      const pk = fromCols.find(c => c.props && c.props.primaryKey);
+      refCol = pk ? colName(pk) : !fromCols.length ? 'id' : (fromCols.find(c => ckey(colName(c)) === ckey('id')) ? 'id' : '');
+      if (!refCol) { edgeFks.push({ fromT, toT, skip: true }); continue; }
+    }
+    // a table with no columns is written with a generated id, which an edge's key column named id is (audit R7)
+    const toCols = colsOf(toT);
+    if (!(toCols.length ? toCols.some(c => ckey(colName(c)) === ckey(fkCol)) : ckey(fkCol) === ckey('id'))) {
       const added = addedCols.get(toT) || [];
-      if (!added.some(x => x.name === fkCol)) {
-        const ref = arr(fromT.members).filter(isColMember).find(c => colName(c) === refCol);
+      if (!added.some(x => ckey(x.name) === ckey(fkCol))) {
+        const ref = fromCols.find(c => ckey(colName(c)) === ckey(refCol));
         const raw = ref && sqwTypeOk(colType(ref)) ? colType(ref) : 'bigint';
         added.push({ name: fkCol, type: raw.replace(/^bigserial$/i, 'bigint').replace(/^serial$/i, 'integer') });
         addedCols.set(toT, added);
@@ -462,18 +494,28 @@ function exportSqlDdl(model, dialect = 'postgres') {
   // each table's columns' written names: its own columns first, then the key columns edges add to it
   const colNames = new Map(), cName = c => colNames.get(c);
   for (const t of tables) {
-    const own = assign(arr(t.members).filter(isColMember).map(c => [c, colName(c)]), false);
-    const taken = new Set([...own.values()].map(s => (caseFree(false) ? s.toLowerCase() : s)));
+    const own = assign(colsOf(t).map(c => [c, colName(c)]), false);
+    // a table with no columns has the generated id, which no added column takes (audit R7)
+    const taken = new Set(own.size ? [...own.values()].map(ckey) : [ckey('id')]);
     const extra = assign((addedCols.get(t) || []).map(x => [x, x.name]), false, taken);
     colNames.set(t, { own, extra });
   }
-  // the written name of a table's column named raw (its first one by that name), else raw as it is
+  // the written name of a table's column named raw (its first one by that name, matched as the dialect matches names; a
+  // table with no columns has its generated id), else raw as it is
   const colIn = (t, raw) => {
     const { own, extra } = colNames.get(t);
-    for (const [c, s] of own) if (colName(c) === raw) return s;
+    for (const [c, s] of own) if (colName(c) === raw) return s; // the same name as written first, then as the dialect reads it
     for (const [x, s] of extra) if (x.name === raw) return s;
+    for (const [c, s] of own) if (ckey(colName(c)) === ckey(raw)) return s;
+    for (const [x, s] of extra) if (ckey(x.name) === ckey(raw)) return s;
+    if (!own.size && ckey(raw) === ckey('id')) return 'id';
     return raw;
   };
+  // every index's written name, once in the schema: MySQL and SQL Server match them in any case, and Postgres and Oracle
+  // keep them in one namespace with the tables (audit R7)
+  const idxMems = tables.flatMap(t => arr(t.members).filter(mem => mem && typeof mem === 'object' && mem.type === 'data.Index'));
+  const idxTaken = new Set(d === 'postgres' || d === 'oracle' ? [...tName.values()].map(s => (caseFree(true) ? s.toLowerCase() : s)) : []);
+  const idxName = assign(idxMems.map(mem => [mem, SQW_STR(mem.label) || SQW_STR(mem.id, 'idx')]), true, idxTaken);
   // a type as the dialect writes it, and whether it was written as it came: a type out of the grammar, or one BigQuery
   // has no form for, is written as the dialect's varchar(255) with a comment
   const typeOf = raw => {
@@ -493,10 +535,13 @@ function exportSqlDdl(model, dialect = 'postgres') {
       const rawType = colType(c);
       const [dtype, typeOk] = typeOf(rawType);
       const parts = [`  ${sqwQuote(name, d)} ${dtype}${typeOk ? '' : ` /* type not written: ${sqwComment(rawType)} */`}`];
-      if (p.primaryKey) pkCols.push(name);
-      if (p.nullable === false || (!p.nullable && p.primaryKey)) {
+      // a BigQuery array (a repeated field) can neither be NOT NULL nor a key (audit R7)
+      const bqArray = d === 'bigquery' && dtype.startsWith('ARRAY<');
+      if (p.primaryKey && !bqArray) pkCols.push(name);
+      if (!bqArray && (p.nullable === false || (!p.nullable && p.primaryKey))) {
         parts.push('NOT NULL');
       }
+      if (bqArray && p.primaryKey) parts.push('/* not a primary key: BigQuery cannot key an ARRAY column */');
       if (p.unique && !p.primaryKey && d !== 'bigquery') parts.push('UNIQUE');
       if (p.references && colLookup.has(p.references)) {
         const ref = colLookup.get(p.references), refName = colNames.get(ref.table).own.get(ref.col);
@@ -523,19 +568,19 @@ function exportSqlDdl(model, dialect = 'postgres') {
     for (const mem of arr(t.members)) {
       if (!mem || typeof mem !== 'object' || mem.type !== 'data.Index') continue;
       const ip = mem.props || {};
-      const idxName = SQW_STR(mem.label) || SQW_STR(mem.id, 'idx');
+      const rawIdx = SQW_STR(mem.label) || SQW_STR(mem.id, 'idx');
       let idxCols = Array.isArray(ip.columns) ? ip.columns.map(x => SQW_STR(x)).filter(Boolean)
         : typeof ip.column === 'string' && ip.column.trim() ? [ip.column.trim()]
         : [];
       let written;
       if (!idxCols.length) {
-        const lowIdx = idxName.toLowerCase();
+        const lowIdx = rawIdx.toLowerCase();
         const matches = rawCols.filter(cn => lowIdx.includes(cn.toLowerCase())).sort((a, b) => b.length - a.length);
         written = [matches.length ? colIn(t, matches[0]) : pkCols[0] || (cols.length ? own.get(cols[0]) : 'id')];
       } else written = idxCols.map(cn => colIn(t, cn));
       const method = SQW_STR(ip.method).trim().toLowerCase();
       const using = d === 'postgres' && SQW_METHODS.has(method) ? ` USING ${method}` : '';
-      createIndexes.push(`CREATE${ip.unique ? ' UNIQUE' : ''} INDEX ${sqwQuote(idxName, d)} ON ${tbl(t)}${using} (${written.map(cn => sqwQuote(cn, d)).join(', ')});`);
+      createIndexes.push(`CREATE${ip.unique ? ' UNIQUE' : ''} INDEX ${sqwQuote(idxName.get(mem), d)} ON ${tbl(t)}${using} (${written.map(cn => sqwQuote(cn, d)).join(', ')});`);
     }
   }
 
@@ -544,6 +589,7 @@ function exportSqlDdl(model, dialect = 'postgres') {
 
   const seenPairs = new Set(alterFks);
   for (const fk of edgeFks) {
+    if (fk.skip) { out.push(`-- foreign key not written: ${sqwComment(tName.get(fk.toT))} -> ${sqwComment(tName.get(fk.fromT))}, which has no key column`); continue; }
     const { fromT, toT } = fk, fkCol = colIn(toT, fk.fkCol), refCol = colIn(fromT, fk.refCol);
     // an action the dialect has no form for is left out, and a comment says so
     let actions = '', skipped = [];

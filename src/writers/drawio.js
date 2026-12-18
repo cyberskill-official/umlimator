@@ -59,9 +59,11 @@ function writeDrawio(model, viewId) {
   for (const e of arr(m.edges)) if (e && e.id != null) edgeById.set(e.id, e);
 
   // each <diagram> id once in the file: a view's own id first, then a view with none takes "diagram-" and its place, and
-  // either the next free "-2", "-3"... where one before holds it (audit R6)
+  // either the next free "-2", "-3"... where one before holds it (audit R6). An id is checked, and written, as the file's
+  // reader reads it: a character XML cannot hold is U+FFFD and a line break or tab a space, as attribute-value
+  // normalization makes them, so two ids that read as one never pass as two (audit R7)
   const dUsed = new Set(), dIds = new Array(targetViews.length);
-  const dClaim = raw => { let s = raw; for (let k = 2; dUsed.has(s); k++) s = `${raw}-${k}`; dUsed.add(s); return s; };
+  const dClaim = id => { const raw = id.replace(DWW_BADS, '\uFFFD').replace(/\r\n?|[\n\t]/g, ' '); let s = raw; for (let k = 2; dUsed.has(s); k++) s = `${raw}-${k}`; dUsed.add(s); return s; };
   targetViews.forEach((v, vi) => { if (DWW_STR(v.id)) dIds[vi] = dClaim(DWW_STR(v.id)); });
   targetViews.forEach((v, vi) => { if (dIds[vi] == null) dIds[vi] = dClaim(`diagram-${vi + 1}`); });
   const diagXml = targetViews.map((v, vi) => {

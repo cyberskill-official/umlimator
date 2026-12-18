@@ -333,8 +333,13 @@ export class FederatedAtlas {
     this.nodes = new Map();
     /** @type {Map<string, string>} urn/alias -> canonicalNodeKey */
     this.urnIndex = new Map();
-    /** @type {Array<object>} */
-    this.rawEdges = [];
+    /**
+     * Raw edges per repo, key `${org}/${repo}`, so removing a repo touches only its own edges.
+     * Map order is insertion order and a re-ingest re-inserts its repo at the end, which gives
+     * the same global order as one array that drops a repo's edges and appends the new ones.
+     * @type {Map<string, Array<object>>}
+     */
+    this._edgesByRepo = new Map();
     /** @type {Array<object>} */
     this.resolvedEdges = [];
     /** @type {Array<object>} */
@@ -497,7 +502,7 @@ export class FederatedAtlas {
     if (this.repos.has(repoKey)) {
       this.removeRepo(org, repo);
     }
-    const edgeCountBefore = this.rawEdges.length;
+    const repoEdges = [];
     const repoNodeKeys = [];
     const urnConflicts = [];
     const claim = (urn, key, nodeIdValue, explicit) => {
@@ -578,7 +583,7 @@ export class FederatedAtlas {
       const fromRef = edge.sourceUrn || props.sourceUrn || edge.from;
       const toRef = edge.targetUrn || props.targetUrn || edge.to;
       if (!fromRef || !toRef) continue;
-      this.rawEdges.push({
+      repoEdges.push({
         id: edge.id || `${repoKey}:${fromRef}->${toRef}`,
         org,
         repo,
@@ -606,7 +611,7 @@ export class FederatedAtlas {
         }
       }
       for (const ref of refs) {
-        this.rawEdges.push({
+        repoEdges.push({
           id: `${repoKey}:${node.id}->${ref}`,
           org,
           repo,
@@ -621,9 +626,9 @@ export class FederatedAtlas {
       }
     }
 
-    // Edges are only appended, and removeRepo() above dropped this repo's old ones, so the
-    // edges past edgeCountBefore are exactly this ingest's (no scan of every repo's edges).
-    const edgeCount = this.rawEdges.length - edgeCountBefore;
+    // removeRepo() above dropped this repo's old edges, so repoEdges is exactly this ingest's.
+    if (repoEdges.length) this._edgesByRepo.set(repoKey, repoEdges);
+    const edgeCount = repoEdges.length;
     this.repos.set(repoKey, {
       org,
       repo,
@@ -679,6 +684,20 @@ export class FederatedAtlas {
   }
 
   /**
+   * Every raw edge, repos in ingest order and each repo's edges in model order. A new array
+   * on each read (O(edges)); mutating it does not change the atlas.
+   * @returns {Array<object>}
+   */
+  get rawEdges() {
+    return [...this._rawEdgeIter()];
+  }
+
+  /** Raw edges in rawEdges order, without building the flat array. */
+  *_rawEdgeIter() {
+    for (const edges of this._edgesByRepo.values()) yield* edges;
+  }
+
+  /**
    * Remove a repository from the atlas.
    * @param {string} org
    * @param {string} repo
@@ -694,7 +713,7 @@ export class FederatedAtlas {
       this._claims.delete(key);
       this.nodes.delete(key);
     }
-    this.rawEdges = this.rawEdges.filter(e => e.repoKey !== repoKey);
+    this._edgesByRepo.delete(repoKey);
     this.repos.delete(repoKey);
     this._dirty = true;
     return true;
@@ -744,7 +763,7 @@ export class FederatedAtlas {
     this._edgeResolution = [];
 
     const seenEdge = new Set();
-    for (const edge of this.rawEdges) {
+    for (const edge of this._rawEdgeIter()) {
       let fromKey = this.resolveRef(edge.fromRef, edge.org, edge.repo);
       const toKey = this.resolveRef(edge.toRef, edge.org, edge.repo);
       // A repo states only its own nodes' dependencies: an edge whose source resolves to a

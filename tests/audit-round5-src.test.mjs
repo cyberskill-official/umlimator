@@ -167,7 +167,7 @@ test('sql ddl bigquery: only a scalar head is mapped, anchored; arrays, structs 
   assert.equal(bq('bigint'), 'INT64');
   assert.equal(bq('smallserial'), 'INT64');
   assert.equal(bq('double precision'), 'FLOAT64');
-  assert.equal(bq('numeric(10,2)'), 'NUMERIC');
+  assert.equal(bq('numeric(10,2)'), 'NUMERIC(10,2)'); // round 7: precision and scale kept
   assert.equal(bq('bignumeric(76,38)'), 'BIGNUMERIC(76,38)');
   assert.equal(bq('geography'), 'GEOGRAPHY');
   assert.equal(bq('boolean'), 'BOOL');
