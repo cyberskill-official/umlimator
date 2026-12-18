@@ -4747,6 +4747,16 @@ if part("model warnings"):
            w.returncode == 0 and len(found) == 1 and found[0]["level"] == "warning" and found[0]["path"] == "edges[1]"
            and found[0]["ids"] == ["aa", "box"] and "itself" in found[0]["message"]
            and 'render: warning at edges[1] (aa, box): a line from the box "box" to itself: not drawn' in w.stderr, (w.returncode, w.stdout[-500:], w.stderr[-500:]))
+        ok("render · the sentence validate() gives on what to change is said under its problem, once however many problems share it",
+           isinstance(found and found[0].get("fix"), str) and w.stderr.count("\n  fix: " + found[0]["fix"].strip() + "\n") == 1, w.stderr[-500:])
+        (t / "slip.json").write_text(json.dumps({"schemaVersion": 2, "nodes": [{"id": "a", "type": "uml.Class", "label": "A"}, {"id": "b", "type": "uml.Class", "label": "B"}],
+                                                  "edges": [{"id": "e1", "type": "uml.Association", "from": "a", "to": "c"}, {"id": "e2", "type": "uml.Association", "from": "b", "to": "c"}],
+                                                  "views": [{"id": "v", "diagram": "uml.class", "nodeIds": ["a", "b"]}]}), encoding="utf-8")
+        sl = run("render", "slip.json", "--out", "slip.html", "--no-check")
+        ok("render · a model the engine rejects says where first: validate()'s problems with their paths, each fix once, then the engine's reason, exit 1",
+           sl.returncode != 0 and "render: error at edges[0].to (e1, a, c)" in sl.stderr and "render: error at edges[1].to (e2, b, c)" in sl.stderr
+           and sl.stderr.count("\n  fix: ") == 1 and sl.stderr.index("render: error at edges[0].to") < sl.stderr.index("unknown end") and not (t / "slip.html").exists(),
+           (sl.returncode, sl.stderr[-700:]))
         s = run("render", "loop.json", "--out", "strict.html", "--no-check", "--strict")
         ok("render --strict · a warning ends it with exit 1, after the page is written and the warning said",
            s.returncode == 1 and (t / "strict.html").is_file() and "--strict" in s.stderr and "edges[1]" in s.stderr, (s.returncode, s.stderr[-500:]))

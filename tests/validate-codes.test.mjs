@@ -64,3 +64,46 @@ test('the fields validate() knows are the schema\'s, and the few it reads that t
   const of = { model: s.properties, node: s.$defs.node.properties, edge: s.$defs.edge.properties, view: s.$defs.view.properties, container: s.$defs.container.properties };
   for (const [k, props] of Object.entries(of)) assert.deepEqual([...KEYS[k]].sort(), [...Object.keys(props), ...(extra[k] || [])].sort(), k);
 });
+
+// a slip in a type's name was said by nothing: "uml.Clas" drew a class with an invented keyword, "uml.Assoc" drew no line and
+// "uml.Attribute" drew no row, each with a clean report. A notation no registered type has is a host's own and is not judged
+test('a type no registered diagram declares is a warning with the type it was most likely meant as', () => {
+  const typed = (nodes, edges = []) => ({ schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.class', nodeIds: nodes.map(n => n.id) }] });
+  const said = m => validate(m).filter(p => p.code === 'unknown-type').map(p => [p.level, p.path, p.fix.split('?')[0]]);
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Clas', label: 'A' }])), [['warning', 'nodes[0].type', 'Did you mean "uml.Class"']]);
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Class', label: 'A' }, { id: 'b', type: 'uml.Class', label: 'B' }], [{ id: 'e', type: 'uml.Assoc', from: 'a', to: 'b' }])),
+    [['warning', 'edges[0].type', 'Did you mean "uml.Association"']]);
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Class', label: 'A', members: [{ id: 'a.x', type: 'uml.Attribute', label: 'x' }] }])),
+    [['warning', 'nodes[0].members[0].type', 'Did you mean "uml.Property"']]);
+  assert.deepEqual(said(typed([{ id: 'a', type: 'er.Table', label: 'a' }])).map(x => x[2]), ['Did you mean "er.Entity"']);
+  // every type the class diagram declares, and the member types, are read: nothing is said of them
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Class', label: 'A', members: [{ id: 'a.x', type: 'uml.Property', label: 'x' }, { id: 'a.f', type: 'uml.Operation', label: 'f' }] },
+    { id: 'i', type: 'uml.Interface', label: 'I' }], [{ id: 'e', type: 'uml.InterfaceRealization', from: 'a', to: 'i' }])), []);
+  // a type near none this release reads is not called a slip (a page may register only some of a notation's types)
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Widget', label: 'A' }])), []);
+  // nor is a whole word another type begins with, or a type more than one edit from every type read: either may be a real
+  // type of a diagram this page has not registered (uml.Object beside uml.ObjectNode, uml.Component beside uml.Comment)
+  for (const t of ['uml.Object', 'uml.Inter', 'uml.Classifier', 'uml.Commponentt']) assert.deepEqual(said(typed([{ id: 'a', type: t, label: 'A' }])), [], t);
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Enum', label: 'A' }])).map(x => x[2]), ['Did you mean "uml.Enumeration"'], 'the one element type it stops short of');
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Calss', label: 'A' }])).map(x => x[2]), ['Did you mean "uml.Class"'], 'two letters swapped are one edit');
+  // a notation of the host's own, and a model that is not typed, are left alone
+  assert.deepEqual(said(typed([{ id: 'a', type: 'mine.Widget', label: 'A' }])), []);
+  assert.deepEqual(said({ nodes: [{ id: 'a', type: 'uml.Clas', label: 'A' }], views: [{ id: 'v', nodeIds: ['a'] }] }), []);
+  assert.equal(validate(typed([{ id: 'a', type: 'uml.Clas', label: 'A' }]), { strict: true }).find(p => p.code === 'unknown-type').level, 'error');
+});
+
+// a first model written from memory names its cards "elements" and a card's label "name": the engine then said only that
+// every line had an unknown end. The field's own name is said, when the object has no field of that name
+test('a field written under a common other name is said with the name to use', () => {
+  const fixes = m => validate(m).filter(p => p.code === 'unknown-property').map(p => [p.path, p.fix]);
+  assert.deepEqual(fixes({ elements: [{ id: 'a', label: 'A' }], views: [{ id: 'v', nodeIds: [] }] }), [['elements', 'Remove "elements", or rename it to "nodes": no release reads it.']]);
+  assert.deepEqual(fixes({ nodes: [{ id: 'a', name: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', target: 'b' }], views: [{ id: 'v', elements: ['a', 'b'] }] }).map(x => x[1].match(/rename it to "(\w+)"/)[1]),
+    ['label', 'to', 'nodeIds']);
+  // a host's own field beside the field umlimator reads stays quiet, as before
+  assert.deepEqual(fixes({ nodes: [{ id: 'a', label: 'A', name: 'kept by the host' }], views: [{ id: 'v', title: 'V', name: 'the host\'s', nodeIds: ['a'] }] }), []);
+  assert.deepEqual(fixes({ nodes: [{ id: 'a', label: 'A', attributes: { mine: 1 } }], views: [{ id: 'v', nodeIds: ['a'] }] }), []);
+  // a view's "type" or "kind" is its diagram only when it names a registered diagram; a host's own "kind" or "label" on a view stays quiet
+  assert.deepEqual(fixes({ schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A' }], views: [{ id: 'v', title: 'V', type: 'uml.class', nodeIds: ['a'] }] }),
+    [['views[0].type', 'Remove "type", or rename it to "diagram": no release reads it.']]);
+  assert.deepEqual(fixes({ nodes: [{ id: 'a', label: 'A' }], views: [{ id: 'v', label: 'V', kind: 'overview', nodeIds: ['a'] }] }), []);
+});

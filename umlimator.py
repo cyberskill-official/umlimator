@@ -1316,13 +1316,23 @@ def ids_on(m, path):
     return list(dict.fromkeys(out))
 
 
+CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind")
+
+
 def warn_model(found, cmd, strict, say=True):
-    """validate()'s problems said on stderr, one line each (unless not `say`); with --strict, the end of the command when
-    there are any, or when there was no Node to ask."""
-    for f in (found or []) if say else []:
+    """validate()'s problems said on stderr, one line each (unless not `say`), and under each the one sentence validate()
+    gives on what to change (its `fix`), when it gives one; with --strict, the end of the command when there are any, or
+    when there was no Node to ask."""
+    fixes = set()  # a fix is said once, under the first problem it answers: forty lines to one missing card repeat nothing
+    # a misspelt name (of a field, a type, a diagram) is said first: the problems after it are mostly what it led to
+    for f in sorted(found or [], key=lambda f: f.get("code") not in CAUSES) if say else []:
         where = f.get("path") or "the model"
         print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
               file=sys.stderr)
+        fix = f["fix"].strip() if isinstance(f.get("fix"), str) else ""
+        if fix and fix not in fixes:
+            fixes.add(fix)
+            print(f"  fix: {fix}", file=sys.stderr)
     if strict and found is None:
         sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
     if strict and found:
@@ -1432,6 +1442,10 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
                 env=env, **(getattr(a, "bound", None) or {}))
         out = r.stdout + r.stderr
         if r.returncode not in (0, 2) or not page.is_file():
+            # the engine's reason names no place in the model: validate()'s problems, each with its path and its fix, are
+            # said first, so a model the engine rejects (a line to a card that is not there, a card with no id) says where
+            if found:
+                warn_model(found(), "render", False)
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
     i = r.stdout.find("{")  # the engine's report; what it says on stderr (a cache it cannot keep) is passed on, never read as it
     try:

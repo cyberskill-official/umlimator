@@ -240,6 +240,7 @@ one sentence what to change. A diagram type's own rule has its `rule` id as `cod
 | `unknown-shape` | warning (error with `strict`) | Use one of the shapes the message lists, or remove shape. |
 | `unknown-line-kind` | warning (error with `strict`) | Use calls, feeds, triggers, state or guard, or remove kind. |
 | `type-malformed` | warning | Give the element a type written &lt;notation>.&lt;Name>, as "uml.Class". |
+| `unknown-type` | warning (error with `strict`) | Use an element, member or line type the diagram's page lists (docs/types/). |
 | `person-icon-on-browser` | warning | Set kind "person" (or shape "person") to draw a person. |
 | `not-text` | warning | Write the value as text (in quotes). |
 | `wrong-value-type` | warning | Write the value as text, as the message says. |

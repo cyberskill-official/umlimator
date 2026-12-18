@@ -55,6 +55,7 @@ const CODES = [
   { code: 'unknown-shape', level: 'warning', strict: true, re: /^unknown shape "/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use one of the shapes the message lists, or remove shape.` },
   { code: 'unknown-line-kind', level: 'warning', strict: true, re: /^unknown line kind "/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use calls, feeds, triggers, state or guard, or remove kind.` },
   { code: 'type-malformed', level: 'warning', re: /^(has no <notation>\.<Name> type|type .* is not <notation>\.<Name>)/, fix: 'Give the element a type written <notation>.<Name>, as "uml.Class".' },
+  { code: 'unknown-type', level: 'warning', strict: true, re: /^type ".*" is not a type this release reads/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use an element, member or line type the diagram's page lists (docs/types/).` },
   { code: 'person-icon-on-browser', level: 'warning', re: /has a person's icon, but a .* card is drawn as a browser/, fix: 'Set kind "person" (or shape "person") to draw a person.' },
   { code: 'not-text', level: 'warning', re: / is not text: (drawn as|not drawn, and the panel shows it as) /, fix: 'Write the value as text (in quotes).' },
   { code: 'wrong-value-type', level: 'warning', re: /^an owner is a name: ignored$|^\S+ is text: drawn as written$|^source is a path or a list of paths|^meta\.root is a path/, fix: 'Write the value as text, as the message says.' },
@@ -92,6 +93,16 @@ const KEYS = {
   container: ['id', 'label', 'nodeIds', 'parent', 'badges', 'tone', 'change'],
 };
 const KEYSET = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [k, new Set(v)]));
+// the names people write for a field that has another (a model's "elements" for its nodes, a card's "name" for its label):
+// said, with the field's own name, when the object has no field of that name, since nothing is read from the one written
+const KEY_SAID_AS = {
+  model: { elements: 'nodes', entities: 'nodes', items: 'nodes', cards: 'nodes', relationships: 'edges', relations: 'edges', links: 'edges', connections: 'edges', lines: 'edges', diagrams: 'views' },
+  node: { name: 'label', title: 'label', text: 'label', attributes: 'members', fields: 'members', properties: 'members', columns: 'members', methods: 'members', operations: 'members' },
+  edge: { target: 'to', name: 'label', text: 'label' },
+  view: { name: 'title', elements: 'nodeIds', nodeIDs: 'nodeIds', node_ids: 'nodeIds', ids: 'nodeIds', type: 'diagram', kind: 'diagram', messages: 'edges', orientation: 'direction' },
+};
+const saidAs = (kind, k, x) => { const to = KEY_SAID_AS[kind] && Object.hasOwn(KEY_SAID_AS[kind], k) ? KEY_SAID_AS[kind][k] : null;
+  return to && !(x && Object.hasOwn(x, to)) && (to !== 'members' || (x && typeof x.type === 'string')) && (to !== 'diagram' || (x && typeof x[k] === 'string' && DIAGRAMS().includes(x[k]))) ? to : null; };
 
 // the name in `names` nearest to `word` by edits (letter case aside; a swap of two letters side by side is one), if near enough to be a slip: at most a third of its letters
 function nearest(word, names) {
@@ -108,6 +119,44 @@ function nearest(word, names) {
 }
 const KIND_NAMES = () => [...Object.keys(KIND).filter(k => !k.startsWith('m-')), ...Object.keys(MAPK), ...Object.keys(ALIAS)];
 const DIAGRAMS = () => (typeof diagramOf.names === 'function' ? diagramOf.names().filter(n => n !== 'map') : []);
+// every element and line type a registered diagram declares: its palette (elements, lines) and the types its fields and
+// references are keyed by. Kept until another type is registered. A member's type is declared nowhere, so the member types
+// are listed here
+const MEMBER_TYPES = ['uml.Property', 'uml.Operation', 'uml.EnumerationLiteral', 'uml.Slot', 'uml.InteractionOperand', 'uml.ExtensionPoint', 'er.Column'];
+let typeNamesFor = -1, typeNames = new Set(), typeNotations = new Set(), typeElements = new Set(), typeLines = new Set();
+const TYPE_NAMES = () => { const ds = DIAGRAMS(); if (ds.length === typeNamesFor) return typeNames;
+  const out = new Set(), els = new Set(), lines = new Set(), put = (t, also) => { if (typeof t === 'string' && t) { out.add(t); if (also) also.add(t); } };
+  for (const n of ds) { const T = diagramOf({ diagram: n }); if (!T) continue;
+    for (const e of Array.isArray(T.elements) ? T.elements : []) put(e && e.type, els);
+    for (const e of Array.isArray(T.lines) ? T.lines : []) put(e && e.type, lines);
+    for (const k of ['props', 'refs']) if (T[k] && typeof T[k] === 'object') Object.keys(T[k]).forEach(t => put(t)); }
+  typeNotations = new Set([...out].map(t => t.slice(0, t.indexOf('.'))));
+  MEMBER_TYPES.forEach(t => { if (typeNotations.has(t.slice(0, t.indexOf('.')))) put(t); });
+  typeNames = out; typeElements = els; typeLines = lines; typeNamesFor = ds.length; return out; };
+// the names people write for a type that has another, by notation: an attribute is a property, an inheritance a generalization
+const SAID_AS = { uml: { Attribute: 'Property', Field: 'Property', Method: 'Operation', Function: 'Operation', Inheritance: 'Generalization', Extends: 'Generalization',
+  Realization: 'InterfaceRealization', Implements: 'InterfaceRealization', Aggregation: 'Association', Composition: 'Association' },
+er: { Table: 'Entity', Relation: 'Relationship', Attribute: 'Column', Field: 'Column' }, flow: { Arrow: 'Flow' } };
+// whether `a` is one edit from `b`, letter case aside: one letter changed, added or left out, or two side by side swapped
+const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rest = (x, y) => a.slice(i + x) === b.slice(i + y);
+  return a.length === b.length ? rest(1, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2)) : a.length < b.length ? rest(0, 1) : rest(1, 0); };
+// the type an unread one at `path` is a slip of, or null: among the line types for a line, the element types for a node, the
+// rest for a member, each of its own notation. A known other name (uml.Attribute), else the one type it stops short in the
+// middle of a word of (uml.Assoc), else the one type one edit away (uml.Clas, bpmn.Taks). Nothing looser: a page may have
+// registered only some of a notation's diagram types, so a type this registry does not hold may be another diagram's real
+// one (uml.Component beside uml.Comment, uml.Object beside uml.ObjectNode), and that is not a slip
+function nearType(value, path) {
+  const names = TYPE_NAMES(), dot = value.indexOf('.'), notation = value.slice(0, dot), name = value.slice(dot + 1);
+  if (names.has(value) || !typeNotations.has(notation)) return null;
+  const said = Object.hasOwn(SAID_AS, notation) && Object.hasOwn(SAID_AS[notation], name) ? `${notation}.${SAID_AS[notation][name]}` : null; if (said && names.has(said)) return said;
+  const where = /\.members\[\d+\]\.type$/.test(path) ? 'member' : /(^|\.)edges\[\d+\]\.type$/.test(path) ? 'line' : 'element';
+  const own = [...names].filter(t => t.startsWith(notation + '.')), role = own.filter(t => (where === 'line' ? typeLines.has(t) : where === 'element' ? typeElements.has(t) : !typeLines.has(t) && !typeElements.has(t)));
+  const one = (pool, is) => { const f = pool.filter(is); return f.length === 1 ? f[0] : null; };
+  const begun = t => name.length >= 3 && t.length > value.length && t.toLowerCase().startsWith(value.toLowerCase()) && /[a-z0-9]/.test(t[value.length]), near = t => oneEdit(t.slice(dot + 1), name);
+  return one(role, begun) || one(own, begun) || one(role, near) || one(own, near);
+}
 
 /* The problems the checks above validate() add (each a warning; strict says them as errors): a misspelt field (with strict,
    any field no release reads), a
@@ -118,7 +167,7 @@ function moreProblems(m, say, strict) {
   // a field no release reads: said when it is a slip of a field's name (lable for label), and with strict, every one. A host's
   // own fields, a field named with a leading _ (splitView's _id) and the model's own fields (a host keeps its notes there)
   // stay quiet without strict
-  const keys = (x, at, kind) => { if (!obj(x)) return; for (const k of Object.keys(x)) if (!KEYSET[kind].has(k) && (strict || (kind !== 'model' && k[0] !== '_' && nearest(k, KEYS[kind]))))
+  const keys = (x, at, kind) => { if (!obj(x)) return; for (const k of Object.keys(x)) if (!KEYSET[kind].has(k) && (strict || saidAs(kind, k, x) || (kind !== 'model' && k[0] !== '_' && nearest(k, KEYS[kind]))))
     say(at ? `${at}.${k}` : k, `unknown property ${jsonText(k)}: ignored`); };
   keys(m, '', 'model');
   arr(m.nodes).forEach((n, i) => keys(n, `nodes[${i}]`, 'node'));
@@ -139,6 +188,16 @@ function moreProblems(m, say, strict) {
   // A typed element no view lists may be drawn in its owner, or named by a part, and is not said
   if (strict && arr(m.views).some(v => obj(v) && Array.isArray(v.nodeIds)))
     arr(m.nodes).forEach((n, i) => { if (obj(n) && typeof n.id === 'string' && n.id && n.type == null && !shown.has(n.id)) say(`nodes[${i}]`, `card ${jsonText(n.id)} is in no view: it is never drawn`); });
+  // a well-formed type that is a slip of one a registered diagram declares (uml.Clas, uml.Assoc, uml.Attribute: nearType). A
+  // line or a member of it is not drawn and an element is drawn as its view's default; a type's own rule may say how, never why. A notation no
+  // registered type has (a host's own, or a pack that is not loaded) is not judged
+  if (typed) { const names = TYPE_NAMES(), seen = new Set();
+    const one = (x, at) => { if (!obj(x) || seen.has(x)) return; seen.add(x);
+      if (typeof x.type === 'string' && /^[a-z0-9]+\.[A-Z][A-Za-z0-9]*$/.test(x.type) && nearType(x.type, `${at}.type`)) say(`${at}.type`, `type ${jsonText(x.type)} is not a type this release reads`);
+      arr(x.members).forEach((y, k) => one(y, `${at}.members[${k}]`)); };
+    if (names.size) { arr(m.nodes).forEach((n, i) => one(n, `nodes[${i}]`)); arr(m.edges).forEach((e, i) => one(e, `edges[${i}]`));
+      arr(m.views).forEach((v, i) => { if (!obj(v)) return; arr(v.edges).forEach((e, j) => one(e, `views[${i}].edges[${j}]`)); arr(v.fragments).forEach((f, j) => one(f, `views[${i}].fragments[${j}]`));
+        arr(obj(v.timeline) ? v.timeline.constraints : null).forEach((c, j) => one(c, `views[${i}].timeline.constraints[${j}]`)); }); } }
 }
 
 // a path as validate() writes it ("views[0].nodeIds[2]") to its keys
@@ -165,10 +224,12 @@ function codeOf(p, m) {
   if (!entry) entry = BY_CODE.get('unclassified');
   const code = entry.code;
   const info = { ids, key, value, near: null };
-  if (code === 'unknown-property') info.near = nearest(key, KEYS[kindAt(p.path)] || []);
+  if (code === 'unknown-property') { const kind = kindAt(p.path), ks = keysOf(p.path).slice(0, -1); let on = m; for (const k of ks) on = on != null && typeof on === 'object' ? on[k] : undefined;
+    info.near = saidAs(kind, key, on) || nearest(key, KEYS[kind] || []); }
   else if (code === 'unknown-kind' || code === 'selector-unknown-kind') info.near = typeof value === 'string' ? nearest(value, KIND_NAMES()) : null;
   else if (code === 'unknown-shape') info.near = typeof value === 'string' ? nearest(value, SHAPE_NAMES) : null;
   else if (code === 'unknown-line-kind') info.near = typeof value === 'string' ? nearest(value, ['calls', 'feeds', 'triggers', 'state', 'guard']) : null;
+  else if (code === 'unknown-type') info.near = typeof value === 'string' && value.includes('.') ? nearType(value, String(p.path)) : null;
   else if (code === 'unknown-diagram' || code === 'diagram-needs-schema-version') info.near = typeof value === 'string' ? (diagramOf({ diagram: value }) ? value : nearest(value, DIAGRAMS())) : null;
   const fix = typeof entry.fix === 'function' ? entry.fix(info) : entry.fix;
   return { code, ids, fix };
@@ -179,10 +240,14 @@ const kindAt = path => { const ks = keysOf(path).slice(0, -1), last = ks.filter(
 
 /* Each problem with its code, ids and fix (own fields kept as they are), and, with strict, the strict codes' warnings as errors */
 function withCodes(out, model, strict) {
-  return out.map(p => { if (!p || typeof p !== 'object') return p;
+  return onceEach(out.map(p => { if (!p || typeof p !== 'object') return p;
     const c = codeOf(p, model), q = { ...p, code: p.code ?? c.code, ids: Array.isArray(p.ids) ? p.ids : c.ids, fix: p.fix ?? c.fix };
     if (strict && q.level === 'warning' && (BY_CODE.get(q.code) || {}).strict) q.level = 'error';
-    return q; });
+    return q; }));
 }
+// a type its own diagram's rule already says at that path (BPMN's "no BPMN element umlimator draws") is said once, in the
+// rule's words: the unknown-type problem beside it goes
+const onceEach = out => { const told = new Set(out.filter(p => p && typeof p === 'object' && p.code !== 'unknown-type').map(p => p.path));
+  return out.some(p => p && p.code === 'unknown-type' && told.has(p.path)) ? out.filter(p => !(p && p.code === 'unknown-type' && told.has(p.path))) : out; };
 
 export { CODES, KEYS, nearest, moreProblems, withCodes, codeOf };
