@@ -103,6 +103,49 @@ test('evidence never reads outside the root: .., absolute paths, backslashes, .g
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+test('evidence refuses .git in any folder, in any case and through a link, and nothing a model holds starts a line of the log or a link in the comment', () => {
+  const { top, dir } = repo();
+  try {
+    fs.mkdirSync(path.join(dir, 'sub', '.git'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'sub', '.git', 'config'), 'token = hidden\n');
+    let linked = true;
+    try { fs.symlinkSync(path.join(dir, '.git'), path.join(dir, 'src', 'meta')); } catch { linked = false; } // no symlinks without rights on Windows
+    const items = [{ path: 'sub/.git/config', anchor: 'token' }, { path: '.GIT/config', anchor: 'core' }, { path: 'sub/.Git/config' }, ...(linked ? [{ path: 'src/meta/config', anchor: 'core' }] : [])];
+    const r = run(['evidence', write(dir, model(items)), '--strict']);
+    assert.equal(r.status, 1);
+    assert.deepEqual(report(r).citations.map(x => x.status), ['invalid', 'invalid', 'invalid', ...(linked ? ['invalid'] : [])]);
+    assert.ok(!/nowhere|is at line|is there|lines hold/.test(r.stdout), 'nothing under .git was read');
+    assert.equal(report(run(['evidence', write(dir, model(['.gitignore', 'src/.gitkeep']))])).citations.filter(x => x.status === 'invalid').length, 0, 'a name that only starts with .git is a file like any other');
+
+    // a model is untrusted: an id, a path and an anchor with line ends, a workflow command, a link, a mention and HTML
+    const hostile = { nodes: [{ id: 'a\n::error::owned', label: 'A', source: ['gone.js\r\n::stop-commands::x', { path: 'src/api.js', lines: 2, anchor: '[x](https://example.org/y) @someone <b> ![p](https://example.org/p.png) `' }] }], edges: [], views: [{ id: 'v', nodeIds: [] }] };
+    const md = path.join(top, 'evidence.md');
+    const e = run(['evidence', write(dir, hostile), '--out', path.join(top, 'evidence.json'), '--markdown', md], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(e.status, 0, e.stderr);
+    const lines = t => t.split(/\r\n|\n|\r/).filter(Boolean);
+    assert.equal(lines(e.stdout).length, 2, e.stdout);
+    assert.ok(lines(e.stdout).every(l => /^::warning file=[^,]*map\.json,title=umlimator evidence::/.test(l)), 'stdout holds the two annotations and no other line');
+    assert.ok(lines(e.stderr).every(l => l.startsWith('evidence: ')), 'no line of stderr is a model\'s own: ' + e.stderr);
+    const items2 = lines(fs.readFileSync(md, 'utf8')).filter(l => l.startsWith('- '));
+    assert.equal(items2.length, 2, 'one list item per failed citation, none broken in two');
+    assert.equal(lines(fs.readFileSync(md, 'utf8')).length, 4, 'the heading, the count and the two items');
+    for (const l of items2) assert.ok(!/[\[\]@<!]|https?:/.test(l.replace(/`[^`]*`/g, '')), 'everything a model wrote is inside a code span: ' + l);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a stale citation in a long file is reported without an unbounded search for where its lines went', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'src', 'long.txt'), Array.from({ length: 19000 }, (_, i) => `line ${i}`).join('\n') + '\n');
+    const cite = { path: 'src/long.txt', lines: '1-1500', hash: 'sha256:00000000' };
+    const r = run(['evidence', write(dir, model(Array.from({ length: 40 }, () => cite)))]);
+    assert.equal(r.status, 0, r.stderr);
+    const rep = report(r);
+    assert.equal(rep.failed, 40);
+    assert.ok(rep.citations.every(c => c.status === 'stale' && !c.suggest));
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 test('the Python and JavaScript readers of a source item agree on path and lines', () => {
   const items = ['src/a.js', 'src/a.js:12', 'src/a.js:12-20', 'src/a.js:20-12', 'C:/x', 'a:b:3', { path: 'b.py', lines: 7 }, { path: 'b.py', lines: '3-9', anchor: 'x', hash: 'sha256:0123abcd' }, { path: 'b.py', lines: 'x' }];
   const js = items.map(s => { const c = citeOf(s); return [c.path, c.start, c.end, c.text]; });

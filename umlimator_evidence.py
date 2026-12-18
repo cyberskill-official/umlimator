@@ -105,7 +105,7 @@ def items_of(model):
 
 def unsafe(path):
     """Why a repository-relative path is refused before anything is read, or None: absolute, a drive, a backslash, a
-    control character, an empty, . or .. segment, or under .git."""
+    control character, an empty, . or .. segment, or under a .git folder."""
     if CONTROL.search(path):
         return "it holds a control character"
     if "\\" in path:
@@ -117,7 +117,7 @@ def unsafe(path):
         return "it climbs out with .."
     if any(s in ("", ".") for s in segs):
         return "it has an empty or . segment"
-    if segs[0] == ".git":
+    if any(s.lower() == ".git" for s in segs):  # in any folder (a submodule's), and in any case (a file system that folds case)
         return "it is under .git"
     return None
 
@@ -134,6 +134,8 @@ def locate(root, base, path):
         return None, ("invalid", f"{path!r} cannot be resolved: {e}")
     if real != root and root not in real.parents:
         return None, ("outside", f"{path!r} leads out of the repository (through a symbolic link)")
+    if any(s.lower() == ".git" for s in real.relative_to(root).parts):
+        return None, ("invalid", f"{path!r} leads into .git (through a symbolic link)")
     return real, None
 
 
@@ -166,11 +168,18 @@ def anchor_line(lines, anchor):
     return None
 
 
+SEARCH = [50_000_000]  # the lines one run may hash while looking for moved text; after it no citation is searched for
+
+
 def moved_to(lines, want, size):
-    """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded: a file over 20000
-    lines or a run over 2000 is not searched."""
-    if size < 1 or size > 2000 or len(lines) > 20000:
+    """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded, as a model is
+    untrusted and may hold many citations: a file over 20000 lines or a run over 2000 is not searched, nor one that would
+    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all. Only the hint of
+    where the lines went is lost then: the citation is stale either way."""
+    cost = (len(lines) - size + 1) * size
+    if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > SEARCH[0]:
         return None
+    SEARCH[0] -= max(cost, 0)
     for i in range(0, len(lines) - size + 1):
         if digest(lines[i:i + size]).startswith(want):
             return i + 1, i + size
@@ -257,6 +266,12 @@ def check_model(model, root, name="model"):
     return out
 
 
+def one_line(s):
+    """Text of a model or a file name said on one line: a control character (a line end too) is a space, so nothing a model
+    holds starts a line of its own in a job's log, where a line that starts with :: is a workflow command."""
+    return CONTROL.sub(" ", str(s))
+
+
 def annotate(f, strict):
     """A GitHub Actions annotation for a finding, so a pull request shows it."""
     msg = f"{f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
@@ -279,9 +294,10 @@ def is_map(model):
     return isinstance(model, dict) and isinstance(model.get("nodes"), list)
 
 
-def md_text(s):
-    """Text of a model put in a pull request comment: no code span ends early, no @mention, no HTML."""
-    return str(s).replace("`", "'").replace("\r", " ").replace("\n", " ").replace("&", "&amp;").replace("<", "&lt;").replace("@", "&#64;")
+def md_code(s):
+    """Text of a model as a code span of a pull request comment, where Markdown reads nothing: no link, no picture, no
+    @mention, no HTML. A backquote would end the span and a line end the list item, so neither is kept."""
+    return "`" + (one_line(s).replace("`", "'").strip() or "-") + "`"
 
 
 def markdown(results, failed, limit=30):
@@ -289,7 +305,7 @@ def markdown(results, failed, limit=30):
     out = ["", "### Code evidence", "", f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold against this commit:", ""]
     for f in failed[:limit]:
         hint = f" (cite lines {f['suggest']['lines']})" if f.get("suggest") else ""
-        out.append(f"- `{md_text(f['model'])}` {md_text(f['where'])} ({md_text(f['of'])}): `{md_text(f['source'])}` - {f['status']}: {md_text(f['message'])}{md_text(hint)}")
+        out.append(f"- {md_code(f['model'])} {md_code(f['where'] + ' (' + str(f['of']) + ')')}: {md_code(f['source'])} - {f['status']}: {md_code(f['message'] + hint)}")
     if len(failed) > limit:
         out.append(f"- and {len(failed) - limit} more: the job's log lists every one")
     return "\n".join(out) + "\n"
@@ -335,7 +351,7 @@ def run_evidence(a):
     for f in results:
         if f["status"] in FAILED:
             hint = f" (cite lines {f['suggest']['lines']} instead)" if f.get("suggest") else ""
-            print(f"{f['model']}: {f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}{hint}", file=sys.stderr)
+            print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
             if gh:
                 print(annotate(f, a.strict), file=sys.stdout if a.out else sys.stderr)
     if not results:
