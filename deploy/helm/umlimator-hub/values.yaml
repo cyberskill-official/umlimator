@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: registry.internal/umlimator/hub
-  tag: "2026.12.1"
+  tag: "2026.12.7"
   pullPolicy: IfNotPresent
 
 airgap:
@@ -24,7 +24,8 @@ config:
 
 # With requireAuth on, the hub verifies OIDC bearer tokens. Put the verification key in a Secret holding one of
 # UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS, and name it here; without one every route
-# but /healthz and /readyz answers 401.
+# but /healthz and /readyz answers 401. With UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS, jwtAudience is required
+# (the hub refuses to start without it); every token must also carry exp.
 auth:
   existingSecret: ""
   jwtIssuer: ""

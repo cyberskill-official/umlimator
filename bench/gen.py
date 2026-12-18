@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Writes the benchmark models in bench/models/ (seeded, so the files never drift; they are committed anyway).
+"""Writes the benchmark models in bench/models/ (seeded, so b10, b26, b69, m50 and d24 never drift; they are committed anyway).
 
   python3 -I bench/gen.py
+  python3 -I bench/gen.py --pinned  # a8 too (see below)
+  python3 -I bench/gen.py --check   # write them into a temporary folder and fail when a seeded one differs from bench/models/
 
 b10, b26, b69: 10, 26 and 69 nodes (b10 also as a view with `repair: false`); m50: 50 modules and about 100 edges (the layout target). Each is a layered flow
 with forward edges to the next one or two layers, a few back edges, and a label on about half the edges. b26 adds two
@@ -17,10 +19,16 @@ the layout-flow note's fixed corpus (docs/diagrams/notes/layout-flow.md section 
 a8: the import fixtures' eight views as `umlimator.py import --arrange` writes them, with kindsFromLabels (as the page draws
 them), so the score tracks the arranged layout of imported maps (the default of `import --arrange`
 waits until these draw no layout check problems).
+a8 is pinned, not seeded: it is what the importer wrote when bench/expected.json and bench/score-expected.json were
+recorded. The importer has since learned more (Mermaid node shapes: `props.mermaidShape`, and `shape` on a hexagon), so a
+fresh a8 differs from the committed one, and replacing it changes the geometry those two files pin. Write it again only
+together with `python3 bench/bench.py --write-expected --models a8` and a new score expectation. --check reports a8's
+drift without failing on it, and a plain run leaves it alone (--pinned writes it).
 """
 import json, random, sys
 from pathlib import Path
 
+PINNED = {"a8"}  # committed as recorded, not as written today (see the docstring)
 KINDS = ["frontend", "backend", "backend", "backend", "database", "queue", "security", "cloud", "external", "ai"]
 WORDS = ["Orders", "Billing", "Catalog", "Search", "Auth", "Ledger", "Notify", "Reports", "Gateway", "Inventory",
          "Pricing", "Profile", "Audit", "Export", "Import", "Rules", "Sessions", "Payments", "Shipping", "Tasks"]
@@ -95,7 +103,28 @@ def imports():
 
 
 def main():
-    out = Path(__file__).resolve().parent / "models"
+    if "--check" in sys.argv[1:]:
+        sys.exit(check())
+    write(Path(__file__).resolve().parent / "models", pinned="--pinned" in sys.argv[1:])
+
+
+def check():
+    """--check: write the models into a temporary folder and compare them with bench/models/; 1 when a seeded one differs."""
+    import tempfile
+    here = Path(__file__).resolve().parent / "models"
+    with tempfile.TemporaryDirectory() as tmp:
+        names = write(Path(tmp), quiet=True)
+        differs = [k for k in names if not (here / f"{k}.json").is_file()
+                   or (here / f"{k}.json").read_text(encoding="utf-8") != (Path(tmp) / f"{k}.json").read_text(encoding="utf-8")]
+    drift = [k for k in differs if k not in PINNED]
+    for k in differs:
+        print(f"bench/models/{k}.json differs from what bench/gen.py writes" + (" (pinned, see the docstring: not a failure)" if k in PINNED else ""))
+    if not drift:
+        print("bench/models/ matches bench/gen.py:", ", ".join(k for k in names if k not in differs))
+    return 1 if drift else 0
+
+
+def write(out, quiet=False, pinned=True):
     out.mkdir(exist_ok=True)
     ids = lambda ns: [x["id"] for x in ns]
     M = {}
@@ -145,8 +174,13 @@ def main():
     M["a8"] = imports()
 
     for k, m in M.items():
+        if k in PINNED and not pinned:
+            print(k, "pinned: not written (--pinned writes it)")
+            continue
         (out / f"{k}.json").write_text(json.dumps(m, indent=1) + "\n")
-        print(k, len(m["nodes"]), "nodes", len(m["edges"]), "edges", [v["id"] for v in m["views"]])
+        if not quiet:
+            print(k, len(m["nodes"]), "nodes", len(m["edges"]), "edges", [v["id"] for v in m["views"]])
+    return list(M)
 
 
 if __name__ == "__main__":

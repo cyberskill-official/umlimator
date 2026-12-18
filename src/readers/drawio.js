@@ -148,8 +148,9 @@ function dwKindFromStyle(st, value) {
   if (sh === 'note' || sh === 'document') return { kind: 'file', shape: 'document' };
   if (s.ellipse === '1' || sh === 'ellipse') return { kind: 'frontend', shape: 'box' };
   if (s.dashed === '1') return { kind: 'external', shape: 'box' };
-  // whole words only, a camelCase name split into its words first: "Feedback" is no database, "Business" no bus, "PowerBus" one
-  const words = String(value || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+  // whole words only, a camelCase name split into its words first and "_" and digits read as breaks between words:
+  // "Feedback" is no database, "Business" no bus, "PowerBus", "event_bus" and "db01" are
+  const words = String(value || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\d]+/g, ' ');
   if (/\b(?:queues?|kafka|mq|rabbitmq|bus)\b/i.test(words)) return { kind: 'queue' };
   if (/\b(?:db|dbs|databases?|sql|mysql|postgres(?:ql)?|redis)\b/i.test(words)) return { kind: 'database', shape: 'cylinder' };
   return { kind: 'backend' };

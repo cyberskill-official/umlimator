@@ -45,7 +45,7 @@ TOOLS = [
     tool("validate", "The model's own problems, found before anything is drawn (ids that name nothing or are used twice, unknown kinds): "
          "{level, path, message}. [] when there are none."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
-         {"other_model_path": {"type": "string", "description": "the other model's JSON file: absolute, or relative to the model's folder (else to where the server runs)"}},
+         {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),
     tool("story_from_flow", "A story told from a view's main flow, returned and not saved (the model file is not written): one step per "
          "card on the main flow, each with select, highlight (the card and the main line into it), tour (the two cards that line joins) "
@@ -60,7 +60,7 @@ TOOLS = [
          "and not saved: a step per card, box and line the change adds, changes or removes, along the view's main flow (else in its order), "
          "each captioned Added, Changed or Removed. It plays on this model as it is now (play_story with story): a removed card, box or "
          "line is named in its caption, and the cards or boxes it was joined to are lit.",
-         {"other_model_path": {"type": "string", "description": "the model before the change: absolute, or relative to the model's folder (else to where the server runs)"},
+         {"other_model_path": {"type": "string", "description": "the model before the change, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"},
           "view": VIEW, "id": {"type": "string", "description": "the story's id (default diff-<view>)"}, "title": {"type": "string"},
           "audience": {"type": "string"}}, "other_model_path", "view"),
     tool("show_view", "Shows a view on the map's page." + PAGE, {"view": VIEW}, "view"),
@@ -210,8 +210,15 @@ class RpcError(Exception):
 # so in one line (audit bh1 6). The element counts list_views adds are a nicety: COUNTING s, then the views' cards.
 LIMIT, COUNTING = 30, 10
 here = threading.local()  # here.call: the request this thread answers now, {"proc", "cancelled"}, which the client may cancel
-calls = {}                # each tools/call request waiting or running, by its id as JSON: notifications/cancelled stops it
+calls = {}                # each tools/call request waiting or running, by call_key(): notifications/cancelled stops it
 calls_lock = threading.Lock()
+
+
+def call_key(rid):
+    """The key of request rid in `calls`: the HTTP session this thread serves (here.session; None over stdio) and the id
+    as JSON. Two HTTP sessions may both use id 1: keyed by the id alone, one's call would overwrite the other's, and a
+    cancel from one would stop the other's run."""
+    return (getattr(here, "session", None), json.dumps(rid))
 
 
 def run(cmd, input, limit=None):
@@ -260,7 +267,7 @@ def cancel(rid):
     if not valid_id(rid):
         return
     with calls_lock:
-        call = calls.get(json.dumps(rid))
+        call = calls.get(call_key(rid))
         if call is not None:
             call["cancelled"] = True
             if call["proc"] is not None:
@@ -358,14 +365,23 @@ RUN = os.urandom(4).hex()  # event ids differ from one run of the server to the 
 WAIT, BEAT = 6, 2        # s: how long a page tool waits for a page to show its command; how often an open page is pinged
 
 
-def regular(path, cap=None, link=True):
+def regular(path, cap=None, link=True, roots=None):
     """path's bytes, read only when it is a regular file, and of at most cap bytes: a FIFO, /dev/stdin or /dev/zero hung the
     one thread that answers, or filled the server's memory by gigabytes a second (audit bh1 5), so each is an OSError, as a
     file that is not there is. link False: never through a symbolic link (a pull request can commit one). Opened without
-    blocking, so even a FIFO with no writer is only looked at."""
+    blocking, so even a FIFO with no writer is only looked at. roots: the file opened must be the one path resolves to now,
+    inside roots (within()), checked on the open file, so a link swapped in after the caller's check reads nothing."""
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | (0 if link else getattr(os, "O_NOFOLLOW", 0)))
     with os.fdopen(fd, "rb") as f:
         st = os.fstat(fd)
+        if roots is not None:
+            real = os.path.realpath(path)
+            try:
+                same = within(real, roots) and os.path.samestat(os.stat(real), st)
+            except OSError:
+                same = False
+            if not same:
+                raise OSError(errno.EACCES, "not in the model's folder or its git checkout")
         if not stat.S_ISREG(st.st_mode):
             raise OSError(errno.EINVAL, "not a regular file (a device, a pipe or a socket)")
         data = f.read() if cap is None else f.read(cap + 1)
@@ -1370,7 +1386,7 @@ def call(name, a):
         if other is None:  # a FIFO, /dev/stdin or /dev/zero, read on the one thread that answers, blocked every call after it (audit 26)
             raise Fail(f"cannot read {a['other_model_path']} (looked for {' and '.join(map(str, tried))}): {said}")
         try:
-            before = cli.read_json(other, read=regular)  # a regular file still when read: swapped for a FIFO since, it is refused
+            before = cli.read_json(other, read=lambda p: regular(p, roots=roots))  # a regular file still when read, and still inside roots
         except SystemExit as e:
             raise Fail(f"cannot read {a['other_model_path']} (looked for {' and '.join(map(str, tried))}): {e.code}")
         if bad := cli.not_objects(before) or ([] if "views" in before else ["no views: not a map model"]):  # as render reads it (audit 11, 14)
@@ -1457,10 +1473,18 @@ def call(name, a):
 
 def readable_roots():
     """Where diff and story_from_diff read another model from: the model's folder, and the git checkout it is in (the
-    nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine."""
+    nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine. A .git in the
+    home folder (dotfiles kept in git) is no checkout of the model's: it would open the whole home, so the search stops
+    there and only the model's folder is read."""
     folder = MODEL.parent.resolve()
+    try:
+        home = Path.home().resolve()
+    except (RuntimeError, OSError):
+        home = None
     roots = [folder]
     for up in (folder, *folder.parents):
+        if home is not None and up == home:
+            break
         if (up / ".git").exists():
             if up != folder:
                 roots.append(up)
@@ -2093,7 +2117,7 @@ def reply(msg):
             cancel(msg["params"].get("requestId"))  # its Node run stopped, and no answer sent (audit bh1 6)
         return None  # notifications/initialized, notifications/cancelled: nothing to answer
     with calls_lock:
-        here.call = calls.get(json.dumps(msg["id"])) if getattr(here, "tools", False) else None  # a tools/call on serve()'s worker: the client may cancel it
+        here.call = calls.get(call_key(msg["id"])) if getattr(here, "tools", False) else None  # a tools/call on serve()'s worker: the client may cancel it
     try:
         if here.call is not None and here.call["cancelled"]:  # cancelled while it waited: never run
             return None
@@ -2107,8 +2131,8 @@ def reply(msg):
         said = failure(msg["id"], -32603, f"Internal error: {e}")
     finally:
         with calls_lock:
-            if here.call is not None and calls.get(json.dumps(msg["id"])) is here.call:
-                del calls[json.dumps(msg["id"])]
+            if here.call is not None and calls.get(call_key(msg["id"])) is here.call:
+                del calls[call_key(msg["id"])]
             gone, here.call = here.call is not None and here.call["cancelled"], None
     return None if gone else said
 
@@ -2274,18 +2298,19 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
         if not sid and isinstance(first, dict) and first.get("method") in ("initialize", "server/discover"):
             sid = new_session()
 
-        # each tools/call is registered as stdio's are, so a notifications/cancelled (another POST) stops it
-        mine = {i: {"proc": None, "cancelled": False} for i in tool_calls(raw) or ()}
+        # each tools/call is registered as stdio's are, so a notifications/cancelled (another POST) stops it; keyed by the
+        # session too, so another session's request with the same id neither replaces it nor cancels it
+        mine = {(sid, i): {"proc": None, "cancelled": False} for i in tool_calls(raw) or ()}
         with calls_lock:
             calls.update(mine)
-        here.tools = True
+        here.tools, here.session = True, sid
         try:
             if isinstance(msg, list):
                 said = [r for r in map(reply, msg) if r is not None] or None if msg else failure(None, -32600, "Invalid Request")
             else:
                 said = reply(msg)
         finally:
-            here.tools = False
+            here.tools, here.session = False, None
             with calls_lock:
                 for i, c in mine.items():
                     if calls.get(i) is c:
@@ -2416,7 +2441,7 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             send(answer(line))
             continue
         with calls_lock:
-            calls.update((i, {"proc": None, "cancelled": False}) for i in ids)
+            calls.update(((None, i), {"proc": None, "cancelled": False}) for i in ids)
         work.put(line)
     work.put(None)
     tools.join()

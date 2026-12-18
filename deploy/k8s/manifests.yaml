@@ -22,7 +22,8 @@ data:
 ---
 # UMLIMATOR_REQUIRE_AUTH is on: put one of UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS
 # (and optionally UMLIMATOR_JWT_ISSUER / UMLIMATOR_JWT_AUDIENCE) in a Secret named umlimator-hub-auth. Without it the
-# hub starts, but every route but /healthz and /readyz answers 401.
+# hub starts, but every route but /healthz and /readyz answers 401. UMLIMATOR_JWT_AUDIENCE is required with
+# UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS: the hub refuses to start without it.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -30,7 +31,7 @@ metadata:
   namespace: umlimator-hub
   labels:
     app.kubernetes.io/name: umlimator-hub
-    app.kubernetes.io/version: "2026.12.1"
+    app.kubernetes.io/version: "2026.12.7"
 spec:
   # One replica: the hub keeps models in memory (InMemoryStorage), so replicas would not share them.
   replicas: 1
@@ -52,7 +53,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hub
-          image: registry.internal/umlimator/hub:2026.12.1
+          image: registry.internal/umlimator/hub:2026.12.7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

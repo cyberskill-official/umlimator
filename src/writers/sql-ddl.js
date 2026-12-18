@@ -9,15 +9,51 @@ function sqwQuote(name, dialect) {
   return '"' + s + '"';
 }
 
-// a column type as written: a name of words, an optional (n) or (p, s), an optional []; anything else (a type that would
-// end the column and start another statement) is not written
-const SQW_TYPE_OK = /^[A-Za-z][\w ]*(\(\s*(?:\d+|max)(\s*,\s*\d+)?\s*\))?(\[\])?$/i;
+// a column type as written, kept unless it could end the column and start another column, clause or statement. Kept:
+// words, digits, spaces, balanced (), [] and <>, commas only inside those, and single-quoted literals of [A-Za-z0-9 _.-]
+// only inside parentheses (enum('a','b'), timestamp(3) with time zone, decimal(10,2) unsigned, geometry(Point, 4326),
+// ARRAY<STRING> and varchar2(100 char) are all kept). Refused: ";", "--", "/*", "*/", "#", a backslash, a double quote or
+// backtick, any line break, and (with the literals blanked) any keyword that would carry the definition past its type
+const SQW_TYPE_STOP = /\b(?:REFERENCES|CONSTRAINT|PRIMARY|FOREIGN|CHECK|DEFAULT|NOT|NULL|GENERATED|AS|ON|COLLATE)\b/i;
+function sqwTypeOk(raw) {
+  const t = SQW_STR(raw);
+  if (!t.trim() || /;|--|\/\*|\*\/|#|\\|["`]|[\r\n\u2028\u2029]/.test(t)) return false;
+  const close = { '(': ')', '[': ']', '<': '>' }, stack = [];
+  let blanked = '';
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === "'") {
+      if (!stack.includes(')')) return false;
+      let j = i + 1;
+      for (; j < t.length && t[j] !== "'"; j++) if (!/[A-Za-z0-9 _.-]/.test(t[j])) return false;
+      if (j >= t.length) return false;
+      i = j;
+      blanked += "''";
+      continue;
+    }
+    if (close[ch]) stack.push(close[ch]);
+    else if (ch === ')' || ch === ']' || ch === '>') { if (stack.pop() !== ch) return false; }
+    else if (ch === ',' && !stack.length) return false;
+    blanked += ch;
+  }
+  return !stack.length && !SQW_TYPE_STOP.test(blanked);
+}
 const SQW_ACTIONS = new Set(['CASCADE', 'SET NULL', 'SET DEFAULT', 'RESTRICT', 'NO ACTION']);
+// the referential actions each dialect accepts, for ON DELETE and ON UPDATE (Oracle has no ON UPDATE)
+const SQW_DIALECT_ACTIONS = {
+  sqlserver: { 'ON DELETE': new Set(['NO ACTION', 'CASCADE', 'SET NULL', 'SET DEFAULT']), 'ON UPDATE': new Set(['NO ACTION', 'CASCADE', 'SET NULL', 'SET DEFAULT']) },
+  oracle: { 'ON DELETE': new Set(['CASCADE', 'SET NULL']), 'ON UPDATE': new Set() },
+};
 const SQW_METHODS = new Set(['btree', 'hash', 'gin', 'gist', 'brin', 'spgist']);
 // a referential action, upper case with single spaces, when it is one SQL names; else ''
 const sqwAction = v => { const a = SQW_STR(v).trim().replace(/\s+/g, ' ').toUpperCase(); return SQW_ACTIONS.has(a) ? a : ''; };
-// a comment's text on one line, with no end of comment in it
-const sqwComment = v => SQW_STR(v).replace(/[\r\n\u2028\u2029]+/g, ' ').replace(/\*\//g, '* /');
+// a comment's text on one line, with no start or end of comment in it (Postgres and SQL Server nest comments, so a
+// "/*" in the text would keep the comment open past its own "*/")
+const sqwComment = v => {
+  let s = SQW_STR(v).replace(/[\r\n\u2028\u2029]+/g, ' ');
+  while (/\/\*|\*\//.test(s)) s = s.replace(/\*\//g, '* /').replace(/\/\*/g, '/ *');
+  return s;
+};
 
 function sqwMapType(raw, dialect) {
   const t = SQW_STR(raw).trim() || 'varchar(255)';
@@ -123,7 +159,7 @@ function exportSqlDdl(model, dialect = 'postgres') {
       const added = addedCols.get(toT) || [];
       if (!added.some(x => x.name === fkCol)) {
         const ref = arr(fromT.members).filter(isColMember).find(c => colName(c) === refCol);
-        const raw = ref && SQW_TYPE_OK.test(colType(ref)) ? colType(ref) : 'bigint';
+        const raw = ref && sqwTypeOk(colType(ref)) ? colType(ref) : 'bigint';
         added.push({ name: fkCol, type: raw.replace(/^bigserial$/i, 'bigint').replace(/^serial$/i, 'integer') });
         addedCols.set(toT, added);
       }
@@ -141,7 +177,7 @@ function exportSqlDdl(model, dialect = 'postgres') {
       const p = c.props || {};
       const cName = SQW_STR(c.label) || SQW_STR(c.id, 'col');
       const rawType = SQW_STR(p.dataType || p.valueType || 'varchar(255)').trim() || 'varchar(255)';
-      const typeOk = SQW_TYPE_OK.test(rawType);
+      const typeOk = sqwTypeOk(rawType);
       const dtype = sqwMapType(typeOk ? rawType : 'varchar(255)', d);
       const parts = [`  ${sqwQuote(cName, d)} ${dtype}${typeOk ? '' : ` /* type not written: ${sqwComment(rawType)} */`}`];
       if (p.primaryKey) pkCols.push(cName);
@@ -196,8 +232,16 @@ function exportSqlDdl(model, dialect = 'postgres') {
   const seenPairs = new Set(alterFks);
   for (const fk of edgeFks) {
     const { fromName, toName, fkCol, refCol } = fk;
-    const actions = d === 'bigquery' || d === 'snowflake' ? ''
-      : `${fk.onDelete ? ` ON DELETE ${fk.onDelete}` : ''}${fk.onUpdate && d !== 'oracle' ? ` ON UPDATE ${fk.onUpdate}` : ''}`;
+    // an action the dialect has no form for is left out, and a comment says so
+    let actions = '', skipped = [];
+    if (d !== 'bigquery' && d !== 'snowflake') {
+      for (const [kw, a] of [['ON DELETE', fk.onDelete], ['ON UPDATE', fk.onUpdate]]) {
+        if (!a) continue;
+        const ok = SQW_DIALECT_ACTIONS[d] ? SQW_DIALECT_ACTIONS[d][kw].has(a) : true;
+        if (ok) actions += ` ${kw} ${a}`; else skipped.push(`${kw} ${a}`);
+      }
+      if (skipped.length) actions += ` /* not supported by ${d}: ${skipped.join(', ')} */`;
+    }
     const stmt = d === 'bigquery'
       ? `ALTER TABLE ${sqwQuote(toName, d)} ADD FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwQuote(fromName, d)} (${sqwQuote(refCol, d)}) NOT ENFORCED;`
       : `ALTER TABLE ${sqwQuote(toName, d)} ADD CONSTRAINT ${sqwQuote(`fk_${toName}_${fromName}_${fkCol}`, d)} FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwQuote(fromName, d)} (${sqwQuote(refCol, d)})${actions};`;

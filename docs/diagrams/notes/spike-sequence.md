@@ -59,7 +59,7 @@ Rerun: `node spike/run.mjs`, `node spike/probe.mjs`; `python3 -m http.server` at
 | P11 | `move { id: 'f3', view, index: 2 }` | Refused: `"f3" is not in view` (a fragment is looked for in `nodeIds`) |
 | P12 | `hide { id: 'm1', view }` | Refused: it lives only in the view; delete it. Right for a message |
 | R1 | Frames, then stems, then bars, in one layer under the lines | The `[else]` guard and the `ref` tag were hidden under activation bars until the texts moved above the bars |
-| R2 | Laid out inside `measured(hostMeasure(el))`, drawn outside it | Heads cut to "storefront : Sto...": the classifier sized by the font, then cut by the estimate |
+| R2 | Laid out inside `measured(hostMeasure(el))`, drawn outside it | Heads cut to "storefront : Sto…": the classifier sized by the font, then cut by the estimate |
 
 ## 1. What a type's definition must hold when it does not use the layered layout
 

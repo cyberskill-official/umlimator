@@ -137,7 +137,7 @@ Layout limits, measured on `examples/bookshop-profile.json` and `tests/profile-s
   stereotypes, 50 metaclass references and classes, 60 lines) crosses 17 times laid out right and 31 times down (30 till audit 60); no line
   runs through a node.
 - A member row with long tags is cut with an ellipsis at the classifier's width (`«column» - placedAt: Instant [0..1]
-  {name = placed_a...` on the example); its whole text is in the node's accessible name, `describe()` and the PDF's rows.
+  {name = placed_a…` on the example); its whole text is in the node's accessible name, `describe()` and the PDF's rows.
 
 ### Writers: what each shows of a profile diagram
 

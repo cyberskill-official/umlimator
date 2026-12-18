@@ -1,7 +1,8 @@
 const DWW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
 // characters XML 1.0 cannot hold (as XML_BADS in src/core/text.js) become U+FFFD
 const DWW_BADS = /[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu;
-const DWW_ESC = s => DWW_STR(s).replace(DWW_BADS, '\uFFFD').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// (a tab written &#9;: written as is, attribute-value normalization would read it as a space)
+const DWW_ESC = s => DWW_STR(s).replace(DWW_BADS, '\uFFFD').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\t/g, '&#9;');
 // a number for a geometry attribute: anything else (a string that would end the attribute) becomes the default
 const DWW_NUM = (v, d = 0) => (v != null && typeof v !== 'object' && typeof v !== 'boolean' && v !== '' && Number.isFinite(+v) ? +v : d);
 // a cell's value: an html=1 style reads it as HTML (a line break a <br>, its markup escaped first), any other as plain text

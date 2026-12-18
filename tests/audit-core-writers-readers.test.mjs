@@ -74,18 +74,34 @@ test('writeXmi writes nodes on a parent cycle at the top level, so the edges tha
 
 test('writePlantUml keeps every value on its line and every id quoted when it must be: no directive injection (audit 3)', () => {
   const evil = 'x\n}\n!include /etc/passwd\r\nclass Z {\u2028!define A\u2029@enduml';
+  // values that start a line of their own once written as a class body's member, enum literal, operation or attribute
+  const leads = ['!include /etc/passwd', '@enduml', '}', '  !define X', '%getenv("HOME")', 'a %getenv("HOME")'];
   const cls = writePlantUml({ nodes: [{ id: 'A', type: 'uml.Class', props: { stereotypes: [evil] }, members: [
     { id: 'm', label: evil, props: { valueType: evil } },
     { id: 'o', type: 'uml.Operation', label: evil, props: { returnType: evil, parameters: [{ name: evil, valueType: evil }, null] } },
-  ] }, { id: 'B', type: 'uml.Enumeration', members: [{ id: 'l', type: 'uml.EnumerationLiteral', label: evil }] }, { id: 'P', type: 'uml.Package', label: 'p' }],
+    ...leads.map((l, i) => ({ id: `a${i}`, label: l })), ...leads.map((l, i) => ({ id: `o${i}`, type: 'uml.Operation', label: l })),
+  ] }, { id: 'B', type: 'uml.Enumeration', members: [{ id: 'l', type: 'uml.EnumerationLiteral', label: evil }, ...leads.map((l, i) => ({ id: `l${i}`, type: 'uml.EnumerationLiteral', label: l }))] }, { id: 'P', type: 'uml.Package', label: 'p' }],
   edges: [{ id: 'e', from: 'A', to: 'B', props: { ends: { from: { multiplicity: evil }, to: { multiplicity: '1"\n!include x' } } } }],
   views: [{ id: 'v\n!include /etc/hosts', diagram: 'uml.class', nodeIds: ['A', 'B', 'P'] }] });
   const comp = writePlantUml({ nodes: [{ id: 'my svc\n!include y', label: 'S' }, { id: 'db', label: 'D', type: 'uml.Interface' }], edges: [{ id: 'e', from: 'my svc\n!include y', to: 'db' }], views: [{ id: 'v', diagram: 'uml.component', nodeIds: ['my svc\n!include y', 'db'] }] });
   const sm = writePlantUml({ nodes: [{ id: 'S 1\n!include z', type: 'uml.State', props: { entry: 'go' } }, { id: 'c\n!x', type: 'uml.Pseudostate', props: { kind: 'choice\n!y' } }], edges: [{ from: 'S 1\n!include z', to: 'c\n!x' }], views: [{ id: 'v', diagram: 'uml.state-machine' }] });
   for (const out of [cls, comp, sm]) {
-    for (const ln of out.split('\n')) assert.doesNotMatch(ln, /^\s*[!@](?!startuml|enduml)/, `a line that starts a directive:\n${out}`);
+    const lines = out.split('\n');
+    assert.match(lines[0], /^@startuml\b/);
+    assert.deepEqual(lines.slice(-2), ['@enduml', '']);
+    // only the first line and the last may start with "@"; no line starts with "!"; no builtin call; each block closes once
+    for (const ln of lines.slice(1, -2)) assert.doesNotMatch(ln, /^\s*[!@]/, `a line that starts a directive:\n${out}`);
+    assert.doesNotMatch(out, /%\w+\(/);
+    assert.equal(lines.filter(l => /^\s*\}/.test(l)).length, lines.filter(l => /\{\s*$/.test(l)).length, out);
     assert.doesNotMatch(out, /[\r\u2028\u2029]/);
   }
+  assert.match(cls, /^ {2}&#x21;include \/etc\/passwd$/m);
+  assert.match(cls, /^ {2}&#x40;enduml$/m);
+  assert.match(cls, /^ {2}&#x7D;$/m);
+  assert.match(cls, /^ {4}&#x21;define X$/m);
+  assert.match(cls, /^ {2}&#x25;getenv\('HOME'\)$/m);
+  assert.match(cls, /^ {2}a &#x25;getenv\('HOME'\)$/m);
+  assert.match(cls, /^ {2}&#x7D;\(\)$/m);
   assert.match(cls, /^@startuml v !include \/etc\/hosts$/m);
   assert.match(comp, /^component "S" as "my svc !include y"$/m);
   assert.match(comp, /^"my svc !include y" \.\.> db$/m);
@@ -149,7 +165,7 @@ test('exportSqlDdl writes only allowlisted actions, index methods and column typ
   assert.match(ddl, /FOREIGN KEY \("buyer_id"\) REFERENCES "users" \("id"\) ON UPDATE SET NULL;/);
   assert.match(ddl, /FOREIGN KEY \("seller_id"\) REFERENCES "users" \("id"\) ON DELETE RESTRICT;/);
   // a type comment cannot end itself early
-  assert.match(exportSqlDdl({ nodes: [{ id: 't', label: 't', members: [{ id: 'c', label: 'c', props: { dataType: 'x */ DROP TABLE t; /*' } }] }] }), /\/\* type not written: x \* \/ DROP TABLE t; \/\* \*\//);
+  assert.match(exportSqlDdl({ nodes: [{ id: 't', label: 't', members: [{ id: 'c', label: 'c', props: { dataType: 'x */ DROP TABLE t; /*' } }] }] }), /\/\* type not written: x \* \/ DROP TABLE t; \/ \* \*\//);
 });
 
 test('exportSqlDdl names each edge foreign key for its column and adds the column it lacks (audit 12)', () => {
@@ -287,8 +303,11 @@ test('svgOf (src) draws the same bytes on every call, with marker ids that resol
   assert.equal(svgOf(geo), svgOf(geo));
 });
 
-test('history() keeps the default cap of 100 when the limit is not a usable number (audit 19)', () => {
-  for (const limit of [NaN, undefined, null, '5', -1, Infinity]) {
+test('history() keeps the default cap of 100 when the limit is not a usable number, and Infinity keeps every step (audit 19)', () => {
+  const inf = history(0, Infinity); for (let i = 1; i <= 150; i++) inf.push(i);
+  let k = 0; while (inf.canUndo) { inf.undo(); k++; }
+  assert.equal(k, 150);
+  for (const limit of [NaN, undefined, null, '5', -1]) {
     const h = history(0, limit);
     for (let i = 1; i <= 150; i++) h.push(i);
     let n = 0; while (h.canUndo) { h.undo(); n++; }

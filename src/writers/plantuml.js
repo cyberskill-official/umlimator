@@ -1,7 +1,12 @@
 const PUW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
 // a value on one line: every line break (CR, LF, U+2028, U+2029) a space, so no value starts a line of its own (a
-// directive such as !include), and no double quote to end the quoted string it sits in
-const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ');
+// directive such as !include), no double quote to end the quoted string it sits in, and no "%" that starts a call
+// the preprocessor runs (%getenv(...)): that one is written as the character reference &#x25;, which PlantUML draws as "%"
+const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ').replace(/%(?=[\w$])/g, '&#x25;');
+// a line of a class body whose text starts (after spaces) with "!" (a directive), "@" (@enduml) or "}" (the body's
+// end): that first character is written as its character reference, which PlantUML draws as the character itself
+const PUW_LEAD = { '!': '&#x21;', '@': '&#x40;', '}': '&#x7D;' };
+const puwLead = s => s.replace(/^(\s*)([!@}])/, (_, ws, c) => ws + PUW_LEAD[c]);
 
 function puwId(id) {
   const s = PUW_STR(id);
@@ -105,11 +110,23 @@ function writePlantUml(model, viewId) {
     // where [*] means that state's own start or end (at the top level it would mean the machine's)
     const ownerOf = new Map(); // a region's id -> the state that holds it
     for (const n of nodes) for (const r of arr(n.members)) if (r && r.type === 'uml.Region' && r.id != null) ownerOf.set(r.id, n.id);
+    // whether a state sits (at any depth, through regions) inside the composite state holder
+    const within = (id, holder) => {
+      const seen = new Set();
+      for (let n = nodeById.get(id); n && n.parent != null && n.parent !== '' && !seen.has(n);) {
+        seen.add(n);
+        const owner = ownerOf.get(n.parent) || n.parent;
+        if (owner === holder) return true;
+        n = nodeById.get(owner);
+      }
+      return false;
+    };
     const inside = new Map(), written = new Set();
     for (const e of edges) {
       const star = isStar(nodeById.get(e.from)) ? nodeById.get(e.from) : isStar(nodeById.get(e.to)) ? nodeById.get(e.to) : null;
       const holder = star && star.parent ? (ownerOf.get(star.parent) || star.parent) : '';
-      if (!holder) continue;
+      // only when the other end is inside the same composite state too; else the line is written at the top level
+      if (!holder || !within(star.id === e.from ? e.to : e.from, holder)) continue;
       if (!inside.has(holder)) inside.set(holder, []);
       inside.get(holder).push(e);
     }
@@ -165,12 +182,12 @@ function writePlantUml(model, viewId) {
         out.push(`${kw} "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}${st} {`);
         for (const mem of ms) {
           const p = mem.props || {}, v = visChar[p.visibility] || '';
-          if (mem.type === 'uml.EnumerationLiteral') out.push(`  ${PUW_SAFE(mem.label)}`);
+          if (mem.type === 'uml.EnumerationLiteral') out.push(`  ${puwLead(PUW_SAFE(mem.label))}`);
           else if (mem.type === 'uml.Operation') {
             const ps = arr(p.parameters).filter(a => a && typeof a === 'object').map(a => `${PUW_SAFE(a.name)}${PUW_SAFE(a.valueType) ? ': ' + PUW_SAFE(a.valueType) : ''}`).join(', ');
-            out.push(`  ${v}${PUW_SAFE(mem.label)}(${ps})${PUW_SAFE(p.returnType) ? ': ' + PUW_SAFE(p.returnType) : ''}`);
+            out.push(`  ${puwLead(`${v}${PUW_SAFE(mem.label)}(${ps})${PUW_SAFE(p.returnType) ? ': ' + PUW_SAFE(p.returnType) : ''}`)}`);
           } else {
-            out.push(`  ${v}${PUW_SAFE(mem.label)}${PUW_SAFE(p.valueType) ? ': ' + PUW_SAFE(p.valueType) : ''}`);
+            out.push(`  ${puwLead(`${v}${PUW_SAFE(mem.label)}${PUW_SAFE(p.valueType) ? ': ' + PUW_SAFE(p.valueType) : ''}`)}`);
           }
         }
         out.push('}');

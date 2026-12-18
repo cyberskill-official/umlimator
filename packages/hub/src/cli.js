@@ -12,10 +12,14 @@
  *   UMLIMATOR_JWT_PUBLIC_KEY    PEM public key (RS256 or EdDSA); or UMLIMATOR_JWT_PUBLIC_KEY_FILE
  *   UMLIMATOR_JWT_JWKS          JWKS JSON ({"keys": [...]}); or UMLIMATOR_JWT_JWKS_FILE (no URL: the hub stays offline)
  *   UMLIMATOR_JWT_ISSUER        expected iss claim (optional)
- *   UMLIMATOR_JWT_AUDIENCE      expected aud claim (optional)
+ *   UMLIMATOR_JWT_AUDIENCE      expected aud claim; required with a public key or JWKS (an IdP key
+ *                               signs tokens for many apps, so without it any of them would be accepted)
+ *
+ * Every bearer token must carry exp.
  *
  * Storage is in memory (InMemoryStorage): models live in one process, so run a single replica.
  */
+import { createPublicKey } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHubServer } from './server.js';
@@ -46,11 +50,26 @@ export function jwtConfigFromEnv(env = process.env) {
     }
     if (!jwks || !Array.isArray(jwks.keys)) throw new Error('UMLIMATOR_JWT_JWKS has no "keys" list');
     config.jwks = jwks;
+  } else if (publicKey) {
+    // Parse it now: text that is not a public key must stop startup, never fall
+    // through to verifyJwt as a string, where it would read as an HS256 secret
+    // and let anyone who knows the (public) key text sign admin tokens.
+    let keyObject;
+    try {
+      keyObject = createPublicKey(publicKey);
+    } catch (err) {
+      throw new Error(`UMLIMATOR_JWT_PUBLIC_KEY is not a PEM public key (RS256 or EdDSA): ${err.message}`);
+    }
+    if (keyObject.type !== 'public') throw new Error('UMLIMATOR_JWT_PUBLIC_KEY must be a public key');
+    config.key = keyObject;
   } else {
-    config.key = secret || publicKey;
+    config.key = secret;
   }
   if (env.UMLIMATOR_JWT_ISSUER) config.issuer = env.UMLIMATOR_JWT_ISSUER;
   if (env.UMLIMATOR_JWT_AUDIENCE) config.audience = env.UMLIMATOR_JWT_AUDIENCE;
+  if ((publicKey || jwksText) && !config.audience) {
+    throw new Error('UMLIMATOR_JWT_AUDIENCE is required with UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS');
+  }
   return config;
 }
 

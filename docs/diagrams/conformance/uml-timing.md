@@ -50,7 +50,7 @@ dropped 21 false findings on the stress view's `all`); the timing views are held
 
 - The example lays out clean: `check()` finds nothing, and the predicate holds (every step and row in its lane, every
   message's ends on its lanes' levels within 1 px, no label over a step, a row, a value or another label).
-- A lifeline's name is cut at 160 px: on the example, "payments : PaymentProv..." (its whole name is in its accessible
+- A lifeline's name is cut at 160 px: on the example, "payments : PaymentProv…" (its whole name is in its accessible
   name and the PDF).
 - `tests/timing-stress.json`'s `edge-cases` view holds the predicate; the 40-character value in a 5 ms segment takes the
   ruler to its cap and is cut (`timing-dense`, one change named). Its `dense` view, from 0 to 1,000,000 with changes 1

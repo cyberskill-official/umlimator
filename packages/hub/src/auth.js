@@ -426,6 +426,19 @@ const KEY_KIND_DEFAULT_ALGS = Object.freeze({
 });
 
 /**
+ * A domains/workspaces claim as a list: a single string becomes [string], absent stays undefined,
+ * and anything else (object, number, list with non-strings) is refused so that a malformed claim
+ * can never read as "no scope" (which would mean unrestricted).
+ */
+function scopeClaim(payload, name) {
+  const value = payload[name];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value) && value.every(v => typeof v === 'string')) return value;
+  throw new Error(`JWT claim "${name}" must be a string or a list of strings`);
+}
+
+/**
  * Verify an OIDC JWT signature (RS256/HS256/EdDSA) and standard claims (iss, aud, exp, nbf).
  * Enforces strict key-type-to-algorithm binding to prevent RS256 -> HS256 algorithm confusion.
  */
@@ -489,7 +502,11 @@ export function verifyJwt(token, options = {}) {
   const nowSec = Math.floor((options.now instanceof Date ? options.now.getTime() : Number(options.now || Date.now())) / 1000);
   const skew = Number(options.clockSkewSec ?? 60);
 
-  if (typeof payload.exp === 'number' && nowSec - skew >= payload.exp) {
+  // A token without exp never expires: refuse it rather than accept it forever.
+  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new Error('JWT token has no numeric exp claim');
+  }
+  if (nowSec - skew >= payload.exp) {
     throw new Error('JWT token has expired');
   }
   if (typeof payload.nbf === 'number' && nowSec + skew < payload.nbf) {
@@ -518,8 +535,8 @@ export function verifyJwt(token, options = {}) {
         : payload.role ? [String(payload.role).toLowerCase()] : ['viewer'],
       clearance: String(payload.clearance || 'internal').toLowerCase(),
       contractor: Boolean(payload.contractor),
-      domains: Array.isArray(payload.domains) ? payload.domains : undefined,
-      workspaces: Array.isArray(payload.workspaces) ? payload.workspaces : undefined
+      domains: scopeClaim(payload, 'domains'),
+      workspaces: scopeClaim(payload, 'workspaces')
     }
   };
 }

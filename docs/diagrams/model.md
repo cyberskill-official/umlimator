@@ -24,11 +24,11 @@ Check the examples against this page with `node docs/diagrams/examples/check.mjs
    Nodes and edges may also carry today's generic fields (`sublabel`, `icon`, `badges`, `what`, `when`, `how`,
    `owner`, `opensView`, `style`). A type does not interpret them.
 3. **Nodes, members, edges.**
-  - A **node** has its own box, is listed in a view's `nodeIds`, and may be an edge's end.
-  - A **member** is drawn in or on its owner: a row in a compartment, a port on a border, a region in a state, a
+   - A **node** has its own box, is listed in a view's `nodeIds`, and may be an edge's end.
+   - A **member** is drawn in or on its owner: a row in a compartment, a port on a border, a region in a state, a
      lane in a pool, an operand in a fragment. It has an id, may be an edge's end, and is shown with its owner.
      Some views draw a member as a box: a part in a composite structure or internal block diagram (§2, `subject`).
-  - An **edge** joins two ends. `from` and `to` each name a node, a member or, as today, a box of the view.
+   - An **edge** joins two ends. `from` and `to` each name a node, a member or, as today, a box of the view.
 4. **Types** are `<notation>.<Name>`, the name in the notation's own vocabulary: `uml.Class`, `bpmn.Task`,
    `er.Entity`. A view's kind is its `diagram`, lower-case with hyphens: `uml.class`, `uml.state-machine`, `er`.
    Two different keys, so `uml.Class` (an element) and `uml.class` (a diagram) cannot be confused.
@@ -37,8 +37,8 @@ Check the examples against this page with `node docs/diagrams/examples/check.mjs
    view may share a card's id on purpose (the card then opens it). Ids are opaque, chosen by the host or the reader,
    and never contain `->` (today's positional line ids do). Every typed edge has an id.
 6. **`parent`** is ownership:
-  - on a node: the node or member that holds it (a package, a composite state or its region, a lane, a group);
-  - on a message, an interaction use or a fragment in a sequence view: the operand it lies in.
+   - on a node: the node or member that holds it (a package, a composite state or its region, a lane, a group);
+   - on a message, an interaction use or a fragment in a sequence view: the operand it lies in.
 
    A type draws a node's `parent` as nesting where it names boxes (stage 2's `boxes`,
    [`notes/stage-2.md`](notes/stage-2.md) §4). A sequence view places its operands on the time axis, not as boxes
@@ -60,12 +60,12 @@ Check the examples against this page with `node docs/diagrams/examples/check.mjs
 9. **Derived, never stored:** the size of a node sized by its content, compound bounds, activation bars, fragment
    frames, message numbers, lane sizes until a user resizes one.
 10. **Presentation is per view** and never meaning:
-   - `layout`: pins, `{ id: [col, row] }`, as today;
-   - `present`: `{ id: { collapsed: ["operations"], rows: 8, side: "left", as: "ball", fromSide: "bottom", w: 240 } }`,
+    - `layout`: pins, `{ id: [col, row] }`, as today;
+    - `present`: `{ id: { collapsed: ["operations"], rows: 8, side: "left", as: "ball", fromSide: "bottom", w: 240 } }`,
       only what the layout cannot derive. `collapsed` hides the named compartments, divider and all; `rows` shows at
       most that many rows per compartment, then "+k more" ([`notes/stage-1.md`](notes/stage-1.md) §5);
-   - `notation`: a skin of the diagram type, drawn on one geometry, so a switch repaints and lays nothing out (`crowsfoot` or `idef1x` for `er`, `yourdon` or `gane-sarson` for `dfd`);
-   - `direction`: `right` (the default, today's) or `down`, which lays the view out turned and transposes it. A map
+    - `notation`: a skin of the diagram type, drawn on one geometry, so a switch repaints and lays nothing out (`crowsfoot` or `idef1x` for `er`, `yourdon` or `gane-sarson` for `dfd`);
+    - `direction`: `right` (the default, today's) or `down`, which lays the view out turned and transposes it. A map
       view stays left to right, with a warning (stage 1 note, §6).
 
     In a sequence view `layout` pins mean nothing (warned, not drawn), and `direction` is `down` only; in a timing view pins mean nothing too, and `direction` is `right` only (each warned).

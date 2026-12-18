@@ -1161,11 +1161,11 @@ Where 4.10 departs from row 4.10 and from §15 to §17:
   (2 on the plain pass, 2 more unfolded) and 2 for `order-states`. `tests/cli.py` pins the plain pass's 2 each. A new
   crossing fails CI. `.github/workflows/check.yml` is outside row 4.10's Owns: decision 19 (§20).
   Decision 19 (§20), taken: the first option, the maintainer's decision of 13 Nov 2026; the options were:
- - *Accept the edit as it is* (recommended): CI checks the examples as drawn, and a change in their crossings fails it;
+  - *Accept the edit as it is* (recommended): CI checks the examples as drawn, and a change in their crossings fails it;
     the cost is a per-file count in the workflow to update when a layout change moves them.
- - *Move the examples off their crossings* (edit examples 9 and 10 until `check` finds nothing): the loop needs no
+  - *Move the examples off their crossings* (edit examples 9 and 10 until `check` finds nothing): the loop needs no
     exception, but the examples bend to the layout, and their stills and PDFs change.
- - *Drop the two files from the loop*: simplest, but CI no longer checks them in the browser.
+  - *Drop the two files from the loop*: simplest, but CI no longer checks them in the browser.
 - **The PDF's tables (§15)** list what 4.9 built, and two gaps were found (`risks.md` R9): the state machine type gives
   no `word` or `rows`, so a pseudostate reads "Pseudostate" and a state's entry, do and exit are not listed; and a line's
   row reads its `label` only, so a transition's trigger, guard and effect, a flow's guard and an extend's points and
@@ -1177,14 +1177,14 @@ Where 4.10 departs from row 4.10 and from §15 to §17:
   `trigger [guard] / effect`, each region), with no core bytes (`lib/umlimator.js` byte-identical); `tests/cli.py` reads
   "createdInitial pseudostate" and a state's activities, `tests/state.test.mjs` the example's rows and words. The line
   rows (a transition's trigger, guard and effect in the Lines table) stay the stated gap of R9. The options were:
- - *State first, by 4.6's owner or with the lead's leave* (recommended): in `src/uml/state.js`, `word` returns
+  - *State first, by 4.6's owner or with the lead's leave* (recommended): in `src/uml/state.js`, `word` returns
     `ST_KIND_WORD[kind]` for a pseudostate (as `activity.js` does) and `rows` lists `entry / …`, `do / …`, `exit / …` and
     the internal transitions with the type's own row builder. No core bytes; the PDF's state table becomes §15's. The
     line rows wait for the second option.
- - *The line rows too*: a line's printed text in `print.js` (about 40 B of the core, inside stage 4's share) or a
+  - *The line rows too*: a line's printed text in `print.js` (about 40 B of the core, inside stage 4's share) or a
     `rows` for lines in each type, so a transition's trigger, guard and effect, a flow's guard and an extend's drawn
     label are listed. Closes §15 whole; spends core bytes or touches four family files.
- - *Release 0.21.0 with the gaps stated* (R9 and the fidelity tables): no code, but the row's done-when stays unmet.
+  - *Release 0.21.0 with the gaps stated* (R9 and the fidelity tables): no code, but the row's done-when stays unmet.
 - **Seen in the stills:** an unnamed merge or decision of the activity type is drawn with its id inside the diamond
   (example 9's `stock-ready`), in Node too; and in Chrome's measure example 9's `[else]` finds no room laid out down,
   left to its line's name. Both are stated in `docs/diagrams/conformance/uml-activity.md`.

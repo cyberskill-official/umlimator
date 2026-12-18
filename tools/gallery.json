@@ -144,7 +144,7 @@
     "/compliance/ISO_42001"
    ],
    [
-    "LTS & licensing policy",
+    "Release support and licensing",
     "/compliance/LTS_POLICY"
    ]
   ]
@@ -285,7 +285,7 @@
   "cloud-cloudflare": "Cloudflare Edge architecture diagram with Global POP, Zero-Trust WAF, Worker, Durable Object, R2 bucket and Origin Tunnel.",
   "cloud-alibaba": "Alibaba Cloud diagram showing Region, VPC, vSwitch, Ingress SLB, ACK Cluster, PolarDB and RocketMQ.",
   "cloud-cncf": "CNCF cloud-native stack diagram grouping Envoy, Linkerd, containerd, Prometheus and etcd by layer.",
-  "cloud-hybrid": "Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and Equinix Fabric.",
+  "cloud-hybrid": "Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and an interconnect fabric.",
   "infra-floorplan": "Data center floorplan with double-line room walls, mantrap door swing arc, CRAC cooling, cold aisle, rack row and PDU.",
   "devops-cicd": "CI/CD pipeline diagram with Build, Test, Scan chevron stages, Canary Release Gate, Production and Rollback arc.",
   "devops-traffic-mesh": "Traffic split mesh diagram showing 90/10 Canary routing split and Shadow mirror.",
@@ -907,7 +907,7 @@
     "Physical fiber link connecting Compute-01 to ToR Switch"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view rack: label \"25GbE 25G\" has no room on edge Compute-01->ToR Switch: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view rack: label \"25GbE 25G\" has no room on edge Compute-01→ToR Switch: not drawn)."
   },
   "data-medallion": {
    "name": "Lakehouse medallion",
@@ -1117,7 +1117,7 @@
     "Acyclic FS dependency links driving critical path"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view gantt: edges Design RFC->Core Engine and Design RFC->Docs Draft share a line)."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view gantt: edges Design RFC→Core Engine and Design RFC→Docs Draft share a line)."
   },
   "ops-schedule-network": {
    "name": "PERT / CPM",
@@ -1184,7 +1184,7 @@
     "Custom Impact and Urgency axis labels"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view quadrant: edge Legacy Batch->Platform Core passes through card \"AI Search\")."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view quadrant: edge Legacy Batch→Platform Core passes through card \"AI Search\")."
   },
   "strat-radar": {
    "name": "Radar chart",
@@ -1316,7 +1316,7 @@
     "Cycle-free hierarchical validation"
    ],
    "issues": 4,
-   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view org-tree: edges Core->Model and Core->Registry share a line)."
+   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view org-tree: edges Core→Model and Core→Registry share a line)."
   },
   "org-nested": {
    "name": "Nested scopes",
@@ -1331,7 +1331,7 @@
     "Cycle-checked parent containment hierarchy"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view org-nested: label \"forwards\" has no room on edge Ingress->Worker: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view org-nested: label \"forwards\" has no room on edge Ingress→Worker: not drawn)."
   },
   "tech-git-graph": {
    "name": "Git graph",
@@ -1346,7 +1346,7 @@
     "Acyclic commit DAG validation"
    ],
    "issues": 3,
-   "why": "Pack layout check reports 3 geometric note(s) on this multi-element example (view git-graph: edges init core->feat: packs and init core->docs share a line)."
+   "why": "Pack layout check reports 3 geometric note(s) on this multi-element example (view git-graph: edges init core→feat: packs and init core→docs share a line)."
   },
   "tech-dependency": {
    "name": "Dependency graph",
@@ -1374,7 +1374,7 @@
     "FieldRef link relating IHL to Total Length"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view packet: edge IHL->Total Length passes through card \"DSCP\")."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view packet: edge IHL→Total Length passes through card \"DSCP\")."
   },
   "tech-wavedrom": {
    "name": "Digital waveform",
@@ -1443,7 +1443,7 @@
     "Ordered subsystem separation along the assembly axis"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view exploded: label \"4x M5\" has no room on edge Copper Rotor->Endcap: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view exploded: label \"4x M5\" has no room on edge Copper Rotor→Endcap: not drawn)."
   },
   "ed-timeline": {
    "name": "Timeline",
@@ -1458,7 +1458,7 @@
     "Parseable ISO-8601 date labels on each milestone"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view timeline: label \"packs\" has no room on edge Core Alpha->Enterprise Beta: not drawn)."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view timeline: label \"packs\" has no room on edge Core Alpha→Enterprise Beta: not drawn)."
   },
   "ed-fishbone": {
    "name": "Fishbone",
@@ -1473,7 +1473,7 @@
     "Cycle-free root-cause validation"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view fishbone: edge GC Stop-the-World->P95 Latency Spike passes through card \"Missing Index\")."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view fishbone: edge GC Stop-the-World→P95 Latency Spike passes through card \"Missing Index\")."
   },
   "ed-freeform": {
    "name": "Freeform whiteboard",
@@ -1488,7 +1488,7 @@
     "Containment of Sticky and Card inside Checkout Workshop frame"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view freeform: label \"ratified\" has no room on edge Async Stock Hold->ADR-014 Adopted: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view freeform: label \"ratified\" has no room on edge Async Stock Hold→ADR-014 Adopted: not drawn)."
   },
   "sysml-v2": {
    "name": "SysML v2",
@@ -1780,12 +1780,12 @@
    "name": "Hybrid interconnect",
    "text": "On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP.",
    "title": "Hybrid & multi-cloud interconnect",
-   "intro": "An on-premises data center peering via eBGP and redundant 10Gbps Equinix Fabric links into a multi-cloud Transit Gateway, API and replica database.",
+   "intro": "An on-premises data center peering via eBGP and redundant 10Gbps interconnect fabric links into a multi-cloud Transit Gateway, API and replica database.",
    "main": "hybrid-net",
    "alternatives": [],
    "shows": [
     "Double-wall On-Premises DC and multi-cloud region zone boundaries",
-    "BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill",
+    "BGP Peer ASN badge and interconnect fabric with SLA pill",
     "Redundant dual-rail direct link geometry across cloud boundaries"
    ]
   },

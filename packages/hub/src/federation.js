@@ -96,6 +96,41 @@ function normalizeNodes(model) {
   return [];
 }
 
+/** The fields of an ingest entry that decide where it lands and who may write it (shared by ingestModel and planIngest). */
+function ingestBase(entry) {
+  if (!entry || typeof entry !== 'object') {
+    throw new Error('ingestModel requires an entry object');
+  }
+  const model = entry.model || entry;
+  const meta = (model && model.meta) || {};
+  const org = String(entry.org || meta.org || DEFAULT_ORG);
+  const repo = String(entry.repo || meta.repo || model.title || '');
+  if (!repo) {
+    throw new Error('ingestModel requires repo name');
+  }
+  return {
+    model,
+    meta,
+    org,
+    repo,
+    repoKey: `${org}/${repo}`,
+    domain: entry.domain || meta.domain || 'platform',
+    classification: entry.classification || meta.classification || 'internal'
+  };
+}
+
+function nodeProps(node) {
+  return (node.props && typeof node.props === 'object') ? node.props : {};
+}
+
+function nodeDomain(node, repoDomain) {
+  return node.domain || nodeProps(node).domain || repoDomain;
+}
+
+function nodeClassification(node, repoClassification) {
+  return node.classification || nodeProps(node).classification || repoClassification;
+}
+
 function normalizeEdges(model) {
   if (!model || typeof model !== 'object') return [];
   if (Array.isArray(model.edges)) return model.edges;
@@ -131,26 +166,54 @@ export class FederatedAtlas {
   }
 
   /**
+   * What ingestModel(entry) would write, for an authorization check before it runs:
+   * the repo key it replaces and every domain and classification its records would carry
+   * (the repo's own, from the entry or model.meta, plus every per-node override).
+   * Uses the same derivation as ingestModel, so the two cannot drift apart.
+   * @param {object} entry
+   * @returns {{ org: string, repo: string, repoKey: string, domains: string[], classifications: string[] }}
+   */
+  planIngest(entry) {
+    const base = ingestBase(entry);
+    const domains = new Set([base.domain]);
+    const classifications = new Set([base.classification]);
+    for (const node of normalizeNodes(base.model)) {
+      if (!node || !node.id) continue;
+      domains.add(nodeDomain(node, base.domain));
+      classifications.add(nodeClassification(node, base.classification));
+    }
+    return { org: base.org, repo: base.repo, repoKey: base.repoKey, domains: [...domains].sort(), classifications: [...classifications].sort() };
+  }
+
+  /**
+   * The domains and classifications an ingested repo holds today (its own and its nodes'),
+   * or null when the repo is not in the atlas.
+   * @param {string} repoKey `${org}/${repo}`
+   */
+  storedRepoScope(repoKey) {
+    const info = this.repos.get(repoKey);
+    if (!info) return null;
+    const domains = new Set([info.domain]);
+    const classifications = new Set([info.classification]);
+    for (const key of info.nodeKeys) {
+      const node = this.nodes.get(key);
+      if (node) {
+        domains.add(node.domain);
+        classifications.add(node.classification);
+      }
+    }
+    return { domains: [...domains].sort(), classifications: [...classifications].sort() };
+  }
+
+  /**
    * Ingest or replace a single repository's model.json into the federated atlas.
    * @param {object} entry
    */
   ingestModel(entry) {
-    if (!entry || typeof entry !== 'object') {
-      throw new Error('ingestModel requires an entry object');
-    }
-    const model = entry.model || entry;
-    const meta = (model && model.meta) || {};
-    const org = String(entry.org || meta.org || DEFAULT_ORG);
-    const repo = String(entry.repo || meta.repo || model.title || '');
-    if (!repo) {
-      throw new Error('ingestModel requires repo name');
-    }
-    const repoKey = `${org}/${repo}`;
+    const { model, meta, org, repo, repoKey, domain, classification } = ingestBase(entry);
     const businessUnit = entry.businessUnit || meta.businessUnit || 'core';
-    const domain = entry.domain || meta.domain || 'platform';
     const owner = entry.owner || meta.owner || 'unassigned';
     const tier = entry.tier || meta.tier || 'tier-2';
-    const classification = entry.classification || meta.classification || 'internal';
     const branch = entry.branch || meta.branch || 'main';
     const commitSha = entry.commitSha || meta.commitSha || null;
 
@@ -179,10 +242,10 @@ export class FederatedAtlas {
         repo,
         repoKey,
         businessUnit: node.businessUnit || props.businessUnit || businessUnit,
-        domain: node.domain || props.domain || domain,
+        domain: nodeDomain(node, domain),
         owner: node.owner || props.owner || owner,
         tier: node.tier || props.tier || tier,
-        classification: node.classification || props.classification || classification,
+        classification: nodeClassification(node, classification),
         type: node.type || 'service',
         label: node.label || node.name || node.id,
         description: props.description || node.description || '',
@@ -417,23 +480,33 @@ export class FederatedAtlas {
   /**
    * Return the unified Enterprise Architecture Graph.
    */
-  getEnterpriseGraph() {
+  /**
+   * @param {{ visible?: (record: { domain: string, classification: string }) => boolean }} [options]
+   *   visible: keep only the nodes and repos it accepts, and the edges and unresolved refs among them.
+   */
+  getEnterpriseGraph(options = {}) {
     this._ensureResolved();
-    const nodes = [...this.nodes.values()];
-    const crossRepoEdges = this.resolvedEdges.filter(e => e.crossRepo);
+    const visible = typeof options.visible === 'function' ? options.visible : null;
+    const nodes = [...this.nodes.values()].filter(n => !visible || visible(n));
+    const nodeKeys = new Set(nodes.map(n => n.key));
+    const repos = [...this.repos.values()].filter(r => !visible || visible(r));
+    const repoKeys = new Set(repos.map(r => r.repoKey));
+    const edges = visible ? this.resolvedEdges.filter(e => nodeKeys.has(e.from) && nodeKeys.has(e.to)) : this.resolvedEdges;
+    const unresolvedRefs = visible ? this.unresolvedRefs.filter(u => repoKeys.has(u.repoKey)) : this.unresolvedRefs;
+    const crossRepoEdges = edges.filter(e => e.crossRepo);
     const businessUnits = new Set(nodes.map(n => n.businessUnit));
     const domains = new Set(nodes.map(n => n.domain));
     return {
       nodes,
-      edges: this.resolvedEdges,
-      repos: [...this.repos.values()],
-      unresolvedRefs: this.unresolvedRefs,
+      edges,
+      repos,
+      unresolvedRefs,
       stats: {
-        repoCount: this.repos.size,
+        repoCount: repos.length,
         nodeCount: nodes.length,
-        edgeCount: this.resolvedEdges.length,
+        edgeCount: edges.length,
         crossRepoEdgeCount: crossRepoEdges.length,
-        unresolvedRefCount: this.unresolvedRefs.length,
+        unresolvedRefCount: unresolvedRefs.length,
         businessUnitCount: businessUnits.size,
         domainCount: domains.size
       }
@@ -446,9 +519,13 @@ export class FederatedAtlas {
    * and also supports `dependencies` (outgoing edges) or `both`.
    *
    * @param {string|{ org?: string, repo: string, nodeId: string }} target
-   * @param {{ direction?: 'dependents'|'dependencies'|'both'|'upstream'|'downstream', maxDepth?: number }} [options]
+   * @param {{ direction?: 'dependents'|'dependencies'|'both'|'upstream'|'downstream', maxDepth?: number,
+   *   visible?: (node: object) => boolean }} [options]
+   *   visible: the traversal still walks every node (the impact is real), but only nodes it accepts
+   *   are reported, and hidden hops in a path read as "[redacted]". A hidden target reads as not found.
    */
   computeBlastRadius(target, options = {}) {
+    const visible = typeof options.visible === 'function' ? options.visible : () => true;
     this._ensureResolved();
     let targetKey = null;
     if (typeof target === 'string') {
@@ -456,7 +533,7 @@ export class FederatedAtlas {
     } else if (target && typeof target === 'object') {
       targetKey = this.resolveRef(target.nodeId || target.id, target.org || DEFAULT_ORG, target.repo || '');
     }
-    if (!targetKey || !this.nodes.has(targetKey)) {
+    if (!targetKey || !this.nodes.has(targetKey) || !visible(this.nodes.get(targetKey))) {
       throw new Error(`Target service not found in federated atlas: ${typeof target === 'string' ? target : JSON.stringify(target)}`);
     }
 
@@ -500,9 +577,11 @@ export class FederatedAtlas {
     const impactedDomainSet = new Set();
     let maxHops = 0;
 
+    const shownPath = path => path.map(k => (visible(this.nodes.get(k)) ? k : '[redacted]'));
     for (const [key, info] of visited) {
       if (key === targetKey) continue;
       const node = this.nodes.get(key);
+      if (!visible(node)) continue;
       if (info.depth > maxHops) maxHops = info.depth;
       impactedRepoSet.add(node.repoKey);
       impactedBuSet.add(node.businessUnit);
@@ -521,7 +600,7 @@ export class FederatedAtlas {
         owner: node.owner,
         hop: info.depth,
         crossRepo: node.repoKey !== rootNode.repoKey,
-        path: info.path
+        path: shownPath(info.path)
       };
       if (info.depth === 1) directImpacted.push(item);
       else transitiveImpacted.push(item);
@@ -572,7 +651,9 @@ export class FederatedAtlas {
     const q = typeof filters.query === 'string' ? filters.query.trim().toLowerCase() : '';
     const matches = [];
 
+    const visible = typeof filters.visible === 'function' ? filters.visible : null;
     for (const node of this.nodes.values()) {
+      if (visible && !visible(node)) continue;
       if (filters.org && node.org !== filters.org) continue;
       if (filters.repo && node.repo !== filters.repo) continue;
       if (filters.businessUnit && node.businessUnit !== filters.businessUnit) continue;

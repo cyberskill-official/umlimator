@@ -9,25 +9,25 @@ Build schema-validated, interactive multi-view models (maps, or typed diagrams w
 
 ## Quick Workflow
 
-When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"` helper paths (`"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"` and `"${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, which runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`); inside a workspace checkout of `umlimator`, run `python3 umlimator.py` directly.
+Run the umlimator CLI through the plugin launcher, `python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, as every command below does. It runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`, and never a `umlimator.py` in the working directory. Never run `python3 umlimator.py` from the repository you are working in: that runs whatever file of that name the repository holds. The model check is `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"`.
 
 1. **Draft or sync a model**: Start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
 2. **Validate before rendering, and check the rendered HTML**:
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py" model.json --strict
-   python3 umlimator.py render model.json --skin blueprint-cad --grid 4 --brand .umlimator/brand-profile.json --out diagram.html
-   python3 umlimator.py check diagram.html
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" render model.json --skin blueprint-cad --grid 4 --brand .umlimator/brand-profile.json --out diagram.html
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" check diagram.html
    ```
    *(Outside a plugin install, run `python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict`.)*
 3. **Run architecture diagnostics**:
    ```bash
-   python3 umlimator.py diagnose model.json --format markdown
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --format markdown
    ```
 4. **Record presentation media from the rendered page**:
    ```bash
-   python3 umlimator.py record diagram.html --story walkthrough --format mp4 --out tour.mp4
-   python3 umlimator.py record diagram.html --format pptx --out deck.pptx
-   python3 umlimator.py record diagram.html --format og --out og-card.png
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format mp4 --out tour.mp4
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format pptx --out deck.pptx
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format og --out og-card.png
    ```
 
 ## Diagram Families & Packs (187 Registered Diagram Types Across 12 Domains)
@@ -76,7 +76,7 @@ CLI flags on `render` / `export` / `view`:
 
 Extract a brand profile offline from W3C DTCG JSON, Style Dictionary JSON, Tailwind config, or CSS custom properties (or online via URL when not offline):
 ```bash
-python3 umlimator.py brand init tokens.json --offline --out .umlimator/brand-profile.json
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" brand init tokens.json --offline --out .umlimator/brand-profile.json
 ```
 Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for text/ink, `>= 3.0:1` for accents/UI strokes).
 
@@ -84,78 +84,80 @@ Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for te
 
 - **Diagnose architecture smells** (cycles, single points of failure, trust-boundary crossings without TLS/auth, orphaned nodes, high fan-out):
   ```bash
-  python3 umlimator.py diagnose model.json --format json
-  python3 umlimator.py diagnose model.json --view threat --format markdown
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --format json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --view threat --format markdown
   ```
 - **Sync from live sources while preserving manual pins**:
   ```bash
-  python3 umlimator.py sync ./infra --model model.json --out model.json --source-type auto
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" sync ./infra --model model.json --out model.json --source-type auto
   # Supported: auto | terraform | helm | kustomize | openapi | asyncapi | graphql | proto | sql
   ```
 - **Export / Import**:
   ```bash
-  python3 umlimator.py export model.json --format mermaid --out diagram.mmd
-  python3 umlimator.py export model.json --format drawio --out diagram.drawio
-  python3 umlimator.py export model.json --format excalidraw --out diagram.excalidraw
-  python3 umlimator.py export model.json --format plantuml --out diagram.puml
-  python3 umlimator.py export model.json --format archimate --out model.archimate
-  python3 umlimator.py export model.json --format xmi --out model.xmi
-  python3 umlimator.py export model.json --format sql --dialect postgres --out schema.sql
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format mermaid --out diagram.mmd
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format drawio --out diagram.drawio
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format excalidraw --out diagram.excalidraw
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format plantuml --out diagram.puml
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format archimate --out model.archimate
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format xmi --out model.xmi
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format sql --dialect postgres --out schema.sql
   # SQL dialects: postgres | mysql | sqlserver | oracle | snowflake | bigquery
 
-  python3 umlimator.py import diagram.drawio --format drawio --out imported.json
-  python3 umlimator.py import diagram.excalidraw --format excalidraw --out imported.json
-  python3 umlimator.py import diagram.puml --format plantuml-uml --out imported.json
-  python3 umlimator.py import model.archimate --format archimate --out imported.json
-  python3 umlimator.py import model.xmi --format xmi --out imported.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.drawio --format drawio --out imported.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.excalidraw --format excalidraw --out imported.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.puml --format plantuml-uml --out imported.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import model.archimate --format archimate --out imported.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import model.xmi --format xmi --out imported.json
   ```
 - **Record video, slides, and social cards**:
   ```bash
-  python3 umlimator.py record diagram.html --story walkthrough --out anim.png                     # default APNG
-  python3 umlimator.py record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (needs ffmpeg; add --fallback-bundle for APNG/ZIP)
-  python3 umlimator.py record diagram.html --story walkthrough --format webm --out tour.webm     # 1080p VP9
-  python3 umlimator.py record diagram.html --format pptx --out deck.pptx     # 16:9 OOXML + describe() speaker notes
-  python3 umlimator.py record diagram.html --format og --out og-card.png     # 1200x630 OG social card
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --out anim.png                     # default APNG
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (needs ffmpeg; add --fallback-bundle for APNG/ZIP)
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format webm --out tour.webm     # 1080p VP9
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format pptx --out deck.pptx     # 16:9 OOXML + describe() speaker notes
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format og --out og-card.png     # 1200x630 OG social card
   ```
 
 ## MCP Server (Stdio & Streamable HTTP/SSE)
 
 - **Default stdio (26 core tools, strictly backward-compatible)**:
   ```bash
-  python3 umlimator.py mcp model.json
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json
   ```
 - **Stdio with enterprise tools enabled (30 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
   ```bash
-  python3 umlimator.py mcp model.json --enterprise-tools
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json --enterprise-tools
   ```
 - **Streamable HTTP / SSE (localhost-guarded `POST /mcp`, `GET /mcp`, `DELETE /mcp`, `Mcp-Session-Id`)**:
   ```bash
-  python3 umlimator.py mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765
+  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765
   ```
 
 ## Multi-Agent Setup Snippets
 
+In these snippets, replace `/abs/path/to/umlimator.py` with the absolute path of your local umlimator installation's `umlimator.py`. A bare `umlimator.py` would resolve in whatever folder the client starts in, usually the repository it has open.
+
 - **Claude Code** (`.mcp.json` or `claude mcp add`):
   ```json
-  { "mcpServers": { "umlimator": { "command": "python3", "args": ["umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
+  { "mcpServers": { "umlimator": { "command": "python3", "args": ["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
   ```
 - **Codex CLI** (`~/.codex/config.toml`):
   ```toml
   [mcp_servers.umlimator]
   command = "python3"
-  args = ["umlimator.py", "mcp", "model.json", "--enterprise-tools"]
+  args = ["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"]
   ```
 - **Cursor** (`.cursor/mcp.json`) & **Windsurf** (`~/.codeium/windsurf/mcp_config.json`):
-  Point `mcpServers.umlimator` at `"python3"` with `["umlimator.py", "mcp", "model.json", "--enterprise-tools"]`, or use `"url": "http://127.0.0.1:8765/mcp"` with `--transport http`.
+  Point `mcpServers.umlimator` at `"python3"` with `["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"]`, or use `"url": "http://127.0.0.1:8765/mcp"` with `--transport http`.
 - **GitHub Copilot** (`.vscode/mcp.json`):
   ```json
-  { "servers": { "umlimator": { "type": "stdio", "command": "python3", "args": ["umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
+  { "servers": { "umlimator": { "type": "stdio", "command": "python3", "args": ["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
   ```
 - **Gemini CLI** (`.gemini/settings.json`):
   ```json
-  { "mcpServers": { "umlimator": { "command": "python3", "args": ["umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
+  { "mcpServers": { "umlimator": { "command": "python3", "args": ["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } }
   ```
 - **Zed** (`~/.config/zed/settings.json`):
   ```json
-  { "context_servers": { "umlimator": { "command": { "path": "python3", "args": ["umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } } }
+  { "context_servers": { "umlimator": { "command": { "path": "python3", "args": ["/abs/path/to/umlimator.py", "mcp", "model.json", "--enterprise-tools"] } } } }
   ```

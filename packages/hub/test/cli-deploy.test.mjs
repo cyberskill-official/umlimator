@@ -20,7 +20,7 @@ test('cli.js: jwt options from UMLIMATOR_JWT_* (secret, JWKS, issuer, audience);
   assert.deepEqual(jwtConfigFromEnv({ UMLIMATOR_JWT_SECRET: 's3cret', UMLIMATOR_JWT_ISSUER: 'https://idp', UMLIMATOR_JWT_AUDIENCE: 'hub' }),
     { key: 's3cret', issuer: 'https://idp', audience: 'hub' });
   const jwks = { keys: [{ kty: 'oct', k: 'c2VjcmV0', kid: 'k1' }] };
-  assert.deepEqual(jwtConfigFromEnv({ UMLIMATOR_JWT_JWKS: JSON.stringify(jwks) }), { jwks });
+  assert.deepEqual(jwtConfigFromEnv({ UMLIMATOR_JWT_JWKS: JSON.stringify(jwks), UMLIMATOR_JWT_AUDIENCE: 'hub' }), { jwks, audience: 'hub' });
   assert.throws(() => jwtConfigFromEnv({ UMLIMATOR_JWT_SECRET: 'a', UMLIMATOR_JWT_JWKS: JSON.stringify(jwks) }), /only one/);
   assert.throws(() => jwtConfigFromEnv({ UMLIMATOR_JWT_JWKS: 'not json' }), /not JSON/);
   assert.deepEqual(hubOptionsFromEnv({ UMLIMATOR_REQUIRE_AUTH: '0', UMLIMATOR_OFFLINE: '0' }), {

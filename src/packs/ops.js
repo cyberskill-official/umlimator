@@ -682,10 +682,12 @@ function opSolveCpm(ids, edges, durOf) {
     });
   }
   const hasCycle = order.length < ids.length;
-  const es = new Map(), ef = new Map();
+  const es = new Map(), ef = new Map(), drive = new Map(); // drive: the latest finish plus lag before a task, before 0 clamps it
   (hasCycle ? ids : order).forEach(id => {
     const ps = preds.get(id) || [];
-    const s = ps.length ? Math.max(0, maxOf(ps.map(p => (ef.get(p.from) ?? 0) + p.lag), 0)) : 0;
+    const raw = ps.length ? maxOf(ps.map(p => (ef.get(p.from) ?? 0) + p.lag), 0) : 0;
+    const s = ps.length ? Math.max(0, raw) : 0;
+    if (ps.length) drive.set(id, raw);
     es.set(id, s);
     ef.set(id, s + Math.max(0, durOf(id)));
   });
@@ -698,7 +700,7 @@ function opSolveCpm(ids, edges, durOf) {
     ls.set(id, f - Math.max(0, durOf(id)));
   });
   const slack = new Map(ids.map(id => [id, r2((ls.get(id) ?? 0) - (es.get(id) ?? 0))]));
-  return { hasCycle, order, es, ef, ls, lf, slack, projectEnd };
+  return { hasCycle, order, es, ef, ls, lf, slack, projectEnd, drive };
 }
 
 // A dependency lies on the critical path only when it drives its successor: both ends have zero slack and
@@ -718,7 +720,9 @@ function opCycleIds(ids, edges) {
 function opTightEdge(cpm, e) {
   if (cpm.hasCycle) return false;
   const lag = Number.isFinite(Number(OP_P(e).lag)) ? Number(OP_P(e).lag) : 0;
-  return Math.abs((cpm.ef.get(e.from) ?? 0) + lag - (cpm.es.get(e.to) ?? 0)) < 1e-9;
+  // against the start before it is clamped to 0: a negative lag that drives a task still starting at 0 is tight
+  const start = cpm.drive && cpm.drive.has(e.to) ? cpm.drive.get(e.to) : (cpm.es.get(e.to) ?? 0);
+  return Math.abs((cpm.ef.get(e.from) ?? 0) + lag - start) < 1e-9;
 }
 
 SHAPE['ops-gantt-bar'] = {

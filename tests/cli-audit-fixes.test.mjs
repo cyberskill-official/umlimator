@@ -89,6 +89,62 @@ print(json.dumps({
   }
 });
 
+test('mcp diff: a .git in the home folder does not open the whole home, and the opened file is checked again after open', () => {
+  const home = tmp('um-home-');
+  try {
+    fs.mkdirSync(path.join(home, '.git'));
+    fs.mkdirSync(path.join(home, 'proj'));
+    const m = { nodes: [{ id: 'x' }], edges: [], views: [{ id: 'v', nodeIds: ['x'] }] };
+    fs.writeFileSync(path.join(home, 'proj', 'model.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'proj', 'before.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'secret.json'), JSON.stringify(m));
+    fs.symlinkSync(path.join(home, 'secret.json'), path.join(home, 'proj', 'swapped.json'));
+    const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})
+from pathlib import Path
+import umlimator_mcp as mcp
+mcp.MODEL = Path(sys.argv[1]) / "proj" / "model.json"
+def said(p):
+    try:
+        return mcp.call("diff", {"other_model_path": p})
+    except mcp.Fail as e:
+        return "Fail: " + str(e)
+roots = [str(x) for x in mcp.readable_roots()]
+home_file = said(str(Path(sys.argv[1]) / "secret.json"))
+inside = said("before.json")
+real = mcp.within
+lied = []
+def within_once(p, rs):  # the caller's check passes, as if the link were swapped in only after it
+    if not lied:
+        lied.append(1)
+        return True
+    return real(p, rs)
+mcp.within = within_once
+swapped = said("swapped.json")
+print(json.dumps({"roots": roots, "home_file": home_file, "inside": inside, "swapped": swapped}))
+`, home], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME: home }, timeout: 120000 });
+    assert.equal(r.status, 0, r.stderr);
+    const got = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.deepEqual(got.roots, [path.join(home, 'proj')]);
+    assert.match(got.home_file, /^Fail: .*name a file in the model's folder or its git checkout/);
+    assert.ok(Array.isArray(got.inside.summary), JSON.stringify(got.inside));
+    assert.match(got.swapped, /^Fail: .*not in the model's folder or its git checkout/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('mcp diff and story_from_diff schemas state the confinement rule, not "else to where the server runs"', () => {
+  const got = py(`
+import umlimator_mcp as mcp
+print(json.dumps({t["name"]: t["inputSchema"]["properties"]["other_model_path"]["description"] for t in mcp.TOOLS if t["name"] in ("diff", "story_from_diff")}))
+`);
+  assert.deepEqual(Object.keys(got).sort(), ['diff', 'story_from_diff']);
+  for (const d of Object.values(got)) {
+    assert.doesNotMatch(d, /where the server runs/);
+    assert.match(d, /must be in the model's folder or the git checkout that holds it/);
+  }
+});
+
 test('mcp HTTP sessions are capped (oldest evicted) and expire by creation time', () => {
   const got = py(`
 import umlimator_mcp as mcp
@@ -126,16 +182,56 @@ call = threading.Thread(target=lambda: out.update(status=post({"jsonrpc": "2.0",
 call.start()
 for _ in range(100):  # until the call is registered and its child started
     with mcp.calls_lock:
-        c = mcp.calls.get("7")
+        c = mcp.calls.get((None, "7"))
         if c is not None and c["proc"] is not None:
             break
     time.sleep(0.05)
-registered = "7" in mcp.calls
+registered = (None, "7") in mcp.calls
 post({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 7}})
 call.join(10)
 print(json.dumps({"registered": registered, "done": not call.is_alive(), "status": out.get("status"), "left": len(mcp.calls)}))
 `);
   assert.deepEqual(got, { registered: true, done: true, status: 202, left: 0 });
+});
+
+test('mcp HTTP keys tools/call by session and id: two sessions both using id 1 neither collide nor cancel each other', () => {
+  const got = py(`
+import http.server, threading, time, urllib.request
+import umlimator_mcp as mcp
+def result(method, p):  # a tool call whose Node run would take 20 s, or 1 s for the second session
+    if method == "tools/call":
+        mcp.run(["sleep", str(p.get("arguments", {}).get("s", 20))], "")
+        return {"slept": True}
+    return {}
+mcp.result = result
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), mcp.McpHttpHandler)
+port = srv.server_address[1]
+mcp.MCP_HOSTS = {f"127.0.0.1:{port}"}
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+a, b = mcp.new_session(), mcp.new_session()
+def post(msg, sid):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", data=json.dumps(msg).encode(),
+                                 headers={"Content-Type": "application/json", "Mcp-Session-Id": sid})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        body = r.read()
+        return r.status, json.loads(body) if body else None
+out = {}
+call = lambda sid, s: lambda: out.update({sid: post({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "x", "arguments": {"s": s}}}, sid)})
+ta, tb = threading.Thread(target=call(a, 20)), threading.Thread(target=call(b, 1))
+ta.start(); tb.start()
+for _ in range(100):  # until both calls are registered and their children started
+    with mcp.calls_lock:
+        ca, cb = mcp.calls.get((a, "1")), mcp.calls.get((b, "1"))
+        if ca and cb and ca["proc"] is not None and cb["proc"] is not None:
+            break
+    time.sleep(0.05)
+both = (a, "1") in mcp.calls and (b, "1") in mcp.calls
+post({"jsonrpc": "2.0", "method": "notifications/cancelled", "params": {"requestId": 1}}, a)  # A cancels its own id 1
+ta.join(10); tb.join(10)
+print(json.dumps({"both": both, "a": out.get(a, [None])[0], "b": out.get(b, [None])[0],
+                  "b_result": (out.get(b, [None, None])[1] or {}).get("result", {}).get("slept"), "left": len(mcp.calls)}))
+`);
+  assert.deepEqual(got, { both: true, a: 202, b: 200, b_result: true, left: 0 });
 });
 
 const ipv6 = await new Promise(resolve => {
@@ -208,6 +304,27 @@ test('sync and brand init refuse --out naming their source', () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stderr, /sync: --out .* is its input/);
     assert.equal(fs.readFileSync(spec, 'utf8'), text, 'the source is left alone');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('sync --model m.json --out m.json updates the model in place, as docs/use/cli.md documents', () => {
+  const dir = tmp('um-sync-inplace-');
+  try {
+    const spec = path.join(dir, 'spec.yaml');
+    fs.writeFileSync(spec, 'openapi: 3.0.0\ninfo:\n  title: Orders\npaths:\n  /orders:\n    get:\n      responses: {}\n');
+    const model = path.join(dir, 'model.json');
+    const first = cli(['sync', spec, '--out', model]);
+    assert.equal(first.status, 0, first.stderr);
+    const before = fs.readFileSync(model, 'utf8');
+    const r = cli(['sync', spec, '--model', model, '--out', model]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /is its input/);
+    const after = JSON.parse(fs.readFileSync(model, 'utf8'));
+    assert.ok(Array.isArray(after.nodes) && after.nodes.length > 0, 'the model is whole after the in-place sync');
+    assert.ok(before.length > 0);
+    assert.deepEqual(fs.readdirSync(dir).filter(f => f.startsWith('.')), [], 'no temp file is left beside the model');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

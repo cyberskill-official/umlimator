@@ -1,4 +1,4 @@
-// node bench/adapters/selftest.mjs <tool> [data.json]   renders one dataset once and prints what came back.
+// node bench/competitive/adapters/selftest.mjs <tool> [data.json]   renders one dataset once and prints what came back.
 import { loadAdapter, coldRun, extractGeometry, prepare, closeBrowser, BENCH, readFileSync, existsSync } from '../lib.mjs';
 const [tool, data = `${BENCH}data/sample.json`] = process.argv.slice(2);
 const a = await loadAdapter(tool), g = JSON.parse(readFileSync(data, 'utf8'));

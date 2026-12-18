@@ -1,7 +1,7 @@
 // node bench/competitive/gen.mjs [outDir]   writes data/*.json (deterministic: fixed seeds, no clock, no Math.random)
 // Needs the repository (bench/models/b26.json) and the Archify clone setup.sh makes (deps/.archify) for the two home
 // fixtures. `node gen.mjs /tmp/x && (cd /tmp/x/.. && shasum -a 256 -c ...)`: see README.md, "Datasets".
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 const OUT = process.argv[2] ? resolve(process.argv[2]) + '/' : fileURLToPath(new URL('./data/', import.meta.url)); mkdirSync(OUT, { recursive: true });
@@ -51,7 +51,8 @@ save(layered('xl300', 'Shop platform (300)', 300, 520, 20, 300));
   save({ id: 'home_umlimator', title: 'umlimator bench b26', direction: 'LR', groups: (v.containers || []).map(c => ({ id: `g_${c.id}`, label: c.label, parent: null })),
     nodes: m.nodes.filter(n => v.nodeIds.includes(n.id)).map(n => ({ id: n.id, label: n.label, group: gOf[n.id] ?? null })),
     edges: m.edges.map((e, i) => ({ id: `e${i + 1}`, from: e.from, to: e.to, label: e.label ?? null })) }); }
-{ const m = JSON.parse(readFileSync(`${AR}archify/examples/production-deployment.architecture.json`, 'utf8'));
+if (!existsSync(`${AR}archify/examples/production-deployment.architecture.json`)) console.log('home_archify'.padEnd(16), 'skipped: run setup.sh first (it clones Archify into deps/.archify)');
+else { const m = JSON.parse(readFileSync(`${AR}archify/examples/production-deployment.architecture.json`, 'utf8'));
   const id = s => 'n_' + s.replace(/[^a-z0-9]+/gi, '_').toLowerCase(), bs = m.boundaries.map((b, i) => ({ id: `g${i}`, label: b.label, wraps: new Set(b.wraps) }));
   const inside = (a, b) => a !== b && a.wraps.size < b.wraps.size && [...a.wraps].every(x => b.wraps.has(x));
   const smallest = list => list.sort((a, b) => a.wraps.size - b.wraps.size)[0];

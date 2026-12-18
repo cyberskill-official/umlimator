@@ -1,5 +1,5 @@
 // One scoring script for every tool. Input: the neutral graph and the geometry an adapter read from the drawn artifact.
-// Everything here follows bench/PROTOCOL.md; the constants are the protocol's.
+// Everything here follows bench/competitive/PROTOCOL.md; the constants are the protocol's.
 const strip = s => String(s ?? '').replace(/\s+/g, '');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const area = b => Math.max(0, b.w) * Math.max(0, b.h);

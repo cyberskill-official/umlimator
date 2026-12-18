@@ -159,8 +159,8 @@ take 48 px from each side of the gap between columns, so the gap widens by the w
 
 - A shown element whose owners are not all shown is drawn with the names of the owners between it and its owner on the
   picture, joined by `::` (UML's separator):
- - inside a shown owner, with one owner between hidden: `card::CardPayment` inside `payments`;
- - with no owner shown: from the view's `subject` when that is one of its owners, else from the top:
+  - inside a shown owner, with one owner between hidden: `card::CardPayment` inside `payments`;
+  - with no owner shown: from the view's `subject` when that is one of its owners, else from the top:
     `payments::card::CardPayment`.
 - An element whose owner is shown, or that has no owner, is drawn by its own name.
 - Only the drawn name, its accessible name and `describe()` change. The model's `label` is unchanged, and F2 edits it alone.

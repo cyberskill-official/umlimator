@@ -27,7 +27,7 @@ The Atlas's story of a pull request, as `umlimator.py record` writes it (CI reco
 
 ## Diagrams
 
-Umlimator registers 187 diagram types; the table below covers the original 28 diagram types - UML's 14 and its information flow diagram, SysML's four, ER, flowchart, data flow, C4, BPMN, mindmap, and AWS, GCP and Azure architecture. Each draws a typed model (`"schemaVersion": 2`, [`docs/diagrams/model.md`](../docs/diagrams/model.md)) in its own notation and has a live example below. Every registered type has a comprehensive model in [`types/`](types/) and a page on the site: see [`docs/types/`](../docs/types/index.md) for all of them. CI renders and checks each as it does the maps, validates it against the JSON Schema, and runs the diff Action on it in a pull request; the site shows its stills and its PDF.
+Umlimator registers 187 diagram types; the table below covers the original 28 diagram types - UML's 14 and its information flow diagram, SysML's four, ER, flowchart, data flow, C4, BPMN, mindmap, and AWS, GCP and Azure architecture. Each draws a typed model (`"schemaVersion": 2`, [`docs/diagrams/model.md`](../docs/diagrams/model.md)) in its own notation and has a live example below. Every type page on the site has a model in [`types/`](types/): see [`docs/types/`](../docs/types/index.md) for all of them. CI renders and checks each as it does the maps, validates it against the JSON Schema, and runs the diff Action on it in a pull request; the site shows its stills and its PDF.
 
 | Model | Diagram | What it shows |
 |---|---|---|

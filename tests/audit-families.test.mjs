@@ -256,10 +256,21 @@ test('markov-prob and queuing-rate report the field that was read', () => {
   assert.equal(qr.path, 'nodes[0].props.mu');
 });
 
-test('layoutTyped: a call lays out a bounded number of ways and reports them (memo.passes)', () => {
+test('layoutTyped: a call lays out a bounded number of ways and reports them (memo.passes); a second call reuses the memo', () => {
   const nodes = Array.from({ length: 10 }, (_, i) => ({ id: 'n' + i, label: 'N' + i, w: 120, h: 48 }));
-  const edges = Array.from({ length: 18 }, (_, i) => ({ id: 'e' + i, from: 'n' + (i % 10), to: 'n' + ((i * 7 + 3) % 10) })).filter(e => e.from !== e.to);
+  const edges = Array.from({ length: 20 }, (_, i) => ({ id: 'e' + i, from: 'n' + (i % 10), to: 'n' + ((i * 7 + 3) % 10) })).filter(e => e.from !== e.to);
+  // with side swaps and moved ends allowed the retries fire: more than one way is laid out, never past the budget (24)
   const memo = {};
-  layoutTyped({ nodes, edges }, memo);
-  assert.ok(memo.passes >= 1 && memo.passes <= 24, `passes ${memo.passes}`);
+  const g1 = layoutTyped({ nodes, edges, sideSwap: true, endSides: true }, memo);
+  assert.ok(memo.passes > 1 && memo.passes <= 24, `passes ${memo.passes}`);
+  assert.equal(memo.runs, 1);
+  // the same geometry again: repainted from the memo, nothing laid out (an unmemoized call would lay out memo.passes ways again)
+  const passes = memo.passes;
+  const g2 = layoutTyped({ nodes, edges, sideSwap: true, endSides: true }, memo);
+  assert.equal(memo.runs, 1);
+  assert.equal(memo.passes, passes);
+  assert.deepEqual(g2.nodes.map(n => [n.id, n.x, n.y]), g1.nodes.map(n => [n.id, n.x, n.y]));
+  const fresh = {};
+  layoutTyped({ nodes, edges, sideSwap: true, endSides: true }, fresh);
+  assert.equal(fresh.passes, passes);
 });

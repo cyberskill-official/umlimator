@@ -85,8 +85,14 @@ export function createHubServer(options = {}) {
         err.status = 401;
         throw err;
       }
-      const verified = verifyJwt(token, jwtConfig);
-      return verified.subject;
+      try {
+        return verifyJwt(token, jwtConfig).subject;
+      } catch (cause) {
+        // A token that fails verification is an authentication failure (401), not a bad request.
+        const err = new Error(cause.message);
+        err.status = 401;
+        throw err;
+      }
     }
 
     const samlHeader = req.headers['x-saml-assertion'];
@@ -168,25 +174,46 @@ export function createHubServer(options = {}) {
       }
 
       // Federated Multi-Repo Atlas & Catalog
+      // A record of the atlas (node or repo) the subject may see under `action`:
+      // the route-level check only covers query.domain, so each result is checked
+      // against its own domain and classification, as GET /api/v1/models does.
+      const visibleTo = action => record => authorize(subject, action, {
+        domain: record.domain,
+        classification: record.classification
+      }).allowed;
+
       if (method === 'GET' && path === '/api/v1/atlas') {
         enforce(subject, 'atlas:read', { domain: query.domain });
         if (query.mode === 'graph') {
-          const graph = atlas.getEnterpriseGraph();
+          const graph = atlas.getEnterpriseGraph({ visible: visibleTo('atlas:read') });
           recordAudit(subject, 'atlas:read', 'enterprise-graph');
           return sendJson(res, 200, graph);
         }
-        const catalog = atlas.searchCatalog(query);
+        enforce(subject, 'catalog:read', { domain: query.domain });
+        const catalog = atlas.searchCatalog({ ...query, visible: visibleTo('catalog:read') });
         recordAudit(subject, 'catalog:read', 'service-catalog', 'success', { total: catalog.total });
         return sendJson(res, 200, catalog);
       }
 
       if (method === 'POST' && path === '/api/v1/atlas/ingest') {
         const body = await readJsonBody(req);
-        enforce(subject, 'atlas:ingest', { domain: body.domain || 'platform' });
+        enforce(subject, 'atlas:ingest', {});
         const entries = Array.isArray(body.repos) ? body.repos : [body];
-        // Every entry carries its own domain: check each one, not only the envelope.
+        // Check every domain and classification the batch would write, derived exactly
+        // as ingestModel derives them (entry, then model.meta, plus each node's own
+        // override), and those of any repo it replaces: re-ingesting org/repo drops the
+        // stored records, so the subject must be allowed to write those too. All checks
+        // run before the first write.
         for (const entry of entries) {
-          enforce(subject, 'atlas:ingest', { domain: entry?.domain || body.domain || 'platform' });
+          const plan = atlas.planIngest(entry);
+          const stored = atlas.storedRepoScope(plan.repoKey);
+          for (const scope of stored ? [plan, stored] : [plan]) {
+            for (const domain of scope.domains) {
+              for (const classification of scope.classifications) {
+                enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
+              }
+            }
+          }
         }
         const ingested = atlas.ingestBatch(entries);
         recordAudit(subject, 'atlas:ingest', `${ingested.length}-repos`);
@@ -200,7 +227,7 @@ export function createHubServer(options = {}) {
         const target = body.target || query.target;
         const direction = body.direction || query.direction || 'dependents';
         const maxDepth = body.maxDepth || (query.maxDepth ? Number(query.maxDepth) : undefined);
-        const result = atlas.computeBlastRadius(target, { direction, maxDepth });
+        const result = atlas.computeBlastRadius(target, { direction, maxDepth, visible: visibleTo('blast-radius:read') });
         recordAudit(subject, 'blast-radius:read', String(typeof target === 'string' ? target : result.target.urn));
         return sendJson(res, 200, result);
       }
@@ -292,17 +319,23 @@ export function createHubServer(options = {}) {
 
       const modelIdMatch = path.match(/^\/api\/v1\/models\/([^/]+)$/);
       if (modelIdMatch) {
+        // Refuse unsupported methods before any lookup, so no method reveals
+        // whether an id exists.
+        if (method !== 'GET' && method !== 'DELETE') {
+          return sendJson(res, 405, { error: `Method ${method} not allowed on ${path}` }, { allow: 'GET, DELETE' });
+        }
         const id = decodeURIComponent(modelIdMatch[1]);
         const action = method === 'DELETE' ? 'model:delete' : 'model:read';
         const record = await storage.getModel(id);
         if (!record) {
           // Authorize before answering so a missing id is no existence oracle:
           // without the role the subject gets 403, and a subject limited by
-          // domain, workspace or clearance gets 403 for unknown ids too, the
-          // same answer it gets for a record outside its scope.
+          // domain or workspace gets 403 for unknown ids too, the same answer it
+          // gets for a record outside its scope. An unscoped subject with the
+          // role gets 404. Clearance plays no part: it hides records by their
+          // classification, which a missing id does not have.
           enforce(subject, action, { id });
-          const scoped = ['domains', 'workspaces'].some(k => Array.isArray(subject[k]) && subject[k].length > 0 && !subject[k].includes('*'))
-            || !authorize(subject, action, { id, classification: 'restricted' }).allowed;
+          const scoped = ['domains', 'workspaces'].some(k => Array.isArray(subject[k]) && subject[k].length > 0 && !subject[k].includes('*'));
           if (scoped) {
             recordAudit(subject, action, id, 'denied', { reason: 'not found or outside scope' });
             return sendJson(res, 403, { error: 'Forbidden' });

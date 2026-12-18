@@ -50,7 +50,9 @@ export class FederatedAtlas {
   removeRepo(org: string, repo: string): boolean;
   resolveRef(ref: string, org?: string, repo?: string): string | null;
   resolve(): { nodes: number; edges: number; crossRepoEdges: number; unresolvedRefs: number };
-  getEnterpriseGraph(): {
+  planIngest(entry: FederatedModelEntry): { org: string; repo: string; repoKey: string; domains: string[]; classifications: string[] };
+  storedRepoScope(repoKey: string): { domains: string[]; classifications: string[] } | null;
+  getEnterpriseGraph(options?: { visible?: (record: any) => boolean }): {
     nodes: Array<any>;
     edges: Array<any>;
     repos: Array<any>;
@@ -59,7 +61,7 @@ export class FederatedAtlas {
   };
   computeBlastRadius(
     target: string | { org?: string; repo: string; nodeId: string },
-    options?: { direction?: 'dependents' | 'dependencies' | 'both' | 'upstream' | 'downstream'; maxDepth?: number }
+    options?: { direction?: 'dependents' | 'dependencies' | 'both' | 'upstream' | 'downstream'; maxDepth?: number; visible?: (node: any) => boolean }
   ): BlastRadiusResult;
   searchCatalog(filters?: Record<string, any>): {
     total: number;

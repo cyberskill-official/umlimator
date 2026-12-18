@@ -35,11 +35,13 @@ function writeArchimateXml(model, viewId) {
   const shownSet = new Set(shownIds);
   const nodes = [...nodeById.values()];
   const edges = arr(m.edges).filter(e => e && e.from != null && e.to != null);
+  // each edge's raw id, the same at its relationship and at every connection that draws it
+  const edgeRaw = new Map(edges.map((e, i) => [e, e.id || `rel-${i + 1}`]));
 
   /* identifiers are xs:ID, so NCNames: an id that is one is written as is; any other "id-" and its letters (others "_"),
      a suffix where that is taken. The same id is written the same at every reference. */
   const sidOf = new Map(), sidUsed = new Set();
-  const rawIds = [...nodes.map(n => n.id), ...edges.map((e, i) => e.id || `rel-${i + 1}`), ...views.map((v, i) => v.id || `archimate-${i + 1}`), m.root || 'archimate-model'];
+  const rawIds = [...nodes.map(n => n.id), ...edges.map(e => edgeRaw.get(e)), ...views.map((v, i) => v.id || `archimate-${i + 1}`), m.root || 'archimate-model'];
   for (const r of rawIds) { const t = AMW_STR(r); if (AMW_NCNAME.test(t)) { sidOf.set(t, t); sidUsed.add(t); } }
   const sid = raw => {
     const t = AMW_STR(raw);
@@ -69,7 +71,7 @@ function writeArchimateXml(model, viewId) {
   });
 
   const relXml = edges.map((e, i) => {
-    const eid = e.id || `rel-${i + 1}`;
+    const eid = edgeRaw.get(e);
     const p = e.props || {};
     const relShort = typeof e.type === 'string' && e.type.startsWith('ea.') ? e.type.slice(3) : '';
     const xsi = relShort && AMW_ARCHI_RELS.has(relShort)
@@ -127,7 +129,7 @@ function writeArchimateXml(model, viewId) {
     });
     const nodeXml = rootIds.map(id => emitViewNode(id, '        '));
     const connXml = edges.filter(e => vShown.has(e.from) && vShown.has(e.to)).map((e, ei) => {
-      const eid = e.id || `rel-${ei + 1}`;
+      const eid = edgeRaw.get(e);
       return `        <connection identifier="vc-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(eid))}" relationshipRef="${AMW_ESC(sid(eid))}" xsi:type="Relationship" source="vn-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(e.from))}" target="vn-${AMW_ESC(sid(vid))}-${AMW_ESC(sid(e.to))}" />`;
     });
     return `      <view identifier="${AMW_ESC(sid(vid))}" xsi:type="Diagram">\n        <name xml:lang="en">${AMW_ESC(v.title || vid)}</name>\n${[...nodeXml, ...connXml].join('\n')}\n      </view>`;

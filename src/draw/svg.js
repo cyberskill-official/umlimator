@@ -8,13 +8,14 @@ import { KIND, SIGIL, hasKey } from '../map/kinds.js';
 
 /* the id prefix of a picture's markers and clip paths: g and an FNV-1a hash of the markup itself (written with a stand-in
    first), so the same input always draws the same bytes, and two different pictures inlined in one page do not share ids
-   (two the same share identical definitions) */
+   (two the same share identical definitions, so a host that inlines the same picture twice passes opts.idSalt, a text
+   or number told apart per copy, which is hashed in too; with no salt the bytes are as before) */
 const SVG_ID = '\u0001'; // esc() turns this into U+FFFD in any text, so only the stand-ins hold it
 const svgIdOf = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return 'g' + (h >>> 0); };
-/* SVG markup. opts: { childCount(id) -> n, subject: id, title, under, over } */
+/* SVG markup. opts: { childCount(id) -> n, subject: id, title, under, over, idSalt } */
 function svgOf(geo, opts = {}) {
-  const s = svgDraw(geo, opts);
-  return s.includes(SVG_ID) ? s.split(SVG_ID).join(svgIdOf(s)) : s;
+  const s = svgDraw(geo, opts), salt = opts && (typeof opts.idSalt === 'string' || typeof opts.idSalt === 'number') ? String(opts.idSalt) : '';
+  return s.includes(SVG_ID) ? s.split(SVG_ID).join(svgIdOf(salt ? `${salt}\u0000${s}` : s)) : s;
 }
 function svgDraw(geo, opts) {
   const id = SVG_ID, { nodes, edges, groups, bounds: B, map } = geo;

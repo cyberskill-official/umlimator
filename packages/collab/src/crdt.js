@@ -1,11 +1,27 @@
+import { readFileSync } from 'node:fs';
+
 // apply() comes from the peer dependency @cyberskill/umlimator. Inside the
 // source repository, where that package is not installed under node_modules,
-// fall back to the repository's own built core bundle.
+// fall back to the repository's own built core bundle. The fallback is taken
+// only when ../../../package.json is that repository's: in an install,
+// ../../../ is node_modules itself, and node_modules/lib/ is not ours to load.
+function inSourceRepository() {
+  try {
+    const pkg = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    return pkg?.name === '@cyberskill/umlimator';
+  } catch {
+    return false;
+  }
+}
+
 let coreModule;
 try {
   coreModule = await import('@cyberskill/umlimator/core');
 } catch (err) {
   if (err?.code !== 'ERR_MODULE_NOT_FOUND') throw err;
+  if (!inSourceRepository()) {
+    throw new Error('@cyberskill/umlimator-collab needs its peer dependency @cyberskill/umlimator: install it (npm install @cyberskill/umlimator)', { cause: err });
+  }
   coreModule = await import('../../../lib/umlimator-core.min.js');
 }
 const coreApply = coreModule.apply;

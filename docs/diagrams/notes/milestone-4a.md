@@ -939,8 +939,8 @@ approved, M2.0 and 4b.0 merged ─▶ 4a.0 ──┬─▶ 4a.6 cloud family ─
 - Five code lanes at most across the project, shared with milestone 2's fourteen packages, milestone 4b's five and stage
   6's 6.3 to 6.7. Milestone 4a holds at most two lanes at once (decision 21), and a free lane goes first to packages of
   notes approved earlier (stage 6, then milestone 2, then 4b), then to 4a's. In 4a's two lanes:
- - lane 1, the critical path: 4a.1, then 4a.4, then 4a.7;
- - lane 2: 4a.6; 4a.3 (Python; shares `umlimator.py` with M2.12 and 4b.4, and `check.yml` with 4b.4); 4a.5 (shares
+  - lane 1, the critical path: 4a.1, then 4a.4, then 4a.7;
+  - lane 2: 4a.6; 4a.3 (Python; shares `umlimator.py` with M2.12 and 4b.4, and `check.yml` with 4b.4); 4a.5 (shares
     `umlimator_import.py` and `tests/import.py` with M2.12 and 4b.4); 4a.2 once M2.1 has merged, before 4a.4 needs it
     for its deep-chain test.
   The critical path is 4a.1 -> 4a.4 -> 4a.7, with 4a.2 (behind M2.1) joining before 4a.4 closes; 4a.7 also waits for lane

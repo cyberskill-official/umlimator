@@ -133,16 +133,16 @@ function Map({ model, onSelect }) {
    "derived from" note in `THIRD_PARTY_NOTICES.md`). `patches/apply.py` is retired; CI's "copied files are upstream's"
    check shrinks to `visual.py`, `references/` and `fetch_icons.py`, which stay unmodified, and the weekly upstream
    watch keeps warning when super-board changes the template so fixes can be ported by hand.
-  - Alternative: keep patching and ship the module as a generated file. Keeps upstream sync, but every step 4-5
+   - Alternative: keep patching and ship the module as a generated file. Keeps upstream sync, but every step 4-5
      change becomes a fragile anchor patch over 2,000 lines. **Recommended: fork.**
 2. **Split canvas from page chrome** (`render` vs `mountPage`, above).
-  - Alternative: one viewer with flags to hide the panel, search etc. Less moving now, but the host gets our panel
+   - Alternative: one viewer with flags to hide the panel, search etc. Less moving now, but the host gets our panel
      whether it fits its design or not, and the bundle carries it. **Recommended: split.**
 3. **Shadow DOM for style isolation.**
-  - Alternative: prefixed class names in the host's DOM. Easier to restyle from outside, but host resets
+   - Alternative: prefixed class names in the host's DOM. Easier to restyle from outside, but host resets
      (`svg { … }`, `* { box-sizing }`, Tailwind preflight) leak in. **Recommended: shadow DOM.**
 4. **Library-held view and selection with events** (above).
-  - Alternative: fully controlled (`view` and `selection` only change when the host passes new values). Purer for
+   - Alternative: fully controlled (`view` and `selection` only change when the host passes new values). Purer for
      React, but every host has to wire both before anything is clickable. **Recommended: library-held, settable.**
 5. **Distribution:** a `package.json` with `exports` and the hand-written `.d.ts`, no build, consumed as a git
    dependency (`"umlimator": "github:cyberskill-official/umlimator#<tag>"`) until it is worth publishing to npm.
@@ -386,7 +386,7 @@ emits `change`, and the host applies it and calls `update()`.
 |---|---|---|
 | `idle` | a card pressed and moved 5 px (with `move` or `reorder`) | `dragging` |
 | `idle` | a press on the handle beside the selected card (with `add`) | `connecting` |
-| `idle` | F2 (`rename`); N, +, or Alt + double-click on the canvas (`add`) | `naming`: a name field over the card, line, box or new card |
+| `idle` | F2 (`rename`); N, the + button, or Alt + double-click on the canvas (`add`) | `naming`: a name field over the card, line, box or new card |
 | `dragging` | released | `idle`: `change` with `move` or `reorder` and a place hint, or none where nothing would change |
 | `connecting` | released over another card | `idle`: `change` with `add` and `kind: 'edge'`; released elsewhere, none |
 | `naming` | Enter | `idle`: `change` with `rename` or `add`, when the name is new and not empty |
@@ -567,7 +567,7 @@ its map when it leaves the document.
 ## 0.7.0: fixes from the Reader's architecture map (issues #43 to #47)
 
 - **Lines and tabs from the keyboard.** Tab reaches each card, then each of its tabs when the host listens for `click`,
-  and, after the cards, each line: a button named "Line from Orders to Store: reads / 12" ("Line between A and B, both
+  and, after the cards, each line: a button named "Line from Orders to Store: reads · 12" ("Line between A and B, both
   ways: ..." for a two-way line; its sublabel in parentheses), pressed while selected. Enter on a line selects it, as a click
   does (`select` with the edge `Ref`); Enter on a tab is a click on it (`click` with the badge `Ref`, then its card or box
   is selected unless the host calls `preventDefault()`), so a tab that is a link in the host works from the keyboard. A
@@ -752,39 +752,39 @@ Nothing is removed. Two defaults change for a host that upgrades:
   checks in editors; the examples do. CI validates every example model against it.
 - **`validate(model)`** lists a model's own problems before anything is drawn, each `{ level, path, message }` with `path`
   saying where (`views[2].nodeIds[4]`).
- - **Errors** draw as holes or not at all:
-   - no views, or no list of cards;
-   - a card, view, line or box without an id, or with one that is used twice;
-   - a root, parent, `nodeIds`, `tour`, `stepIds`, `browserOrder` or `intake` entry that names nothing;
-   - a box's card that isn't in its view, a box's unknown parent, or a box that ends up inside itself;
-   - a line whose end is neither a card nor a box, or a view's line id that names no line.
- - **Warnings** draw other than they say:
-   - an unknown card kind, which draws as a script card;
-   - an unknown line kind, weight or side;
-   - a `layout` or lane entry for a card the view doesn't show;
-   - an `opensView` the model doesn't have yet, which is fine when the host loads it on `open` (#47).
+  - **Errors** draw as holes or not at all:
+    - no views, or no list of cards;
+    - a card, view, line or box without an id, or with one that is used twice;
+    - a root, parent, `nodeIds`, `tour`, `stepIds`, `browserOrder` or `intake` entry that names nothing;
+    - a box's card that isn't in its view, a box's unknown parent, or a box that ends up inside itself;
+    - a line whose end is neither a card nor a box, or a view's line id that names no line.
+  - **Warnings** draw other than they say:
+    - an unknown card kind, which draws as a script card;
+    - an unknown line kind, weight or side;
+    - a `layout` or lane entry for a card the view doesn't show;
+    - an `opensView` the model doesn't have yet, which is fine when the host loads it on `open` (#47).
 
   It accepts everything the CLI accepts since 0.10.0: a model line may end on any view's box, and a view's own line only
   on that view's boxes.
 - **`check(model, viewId, options)`** runs the layout check's geometry on `layout()`'s geometry, so a host or CI gets it
   without a browser. Each issue is `{ message, targets }`: the message as the page's check words it, and the cards and
   lines it names as Refs, for `select()`.
- - It finds overlapping cards, crossing or shared lines, detours, lines against the reading order or through a card,
+  - It finds overlapping cards, crossing or shared lines, detours, lines against the reading order or through a card,
     labels on lines or off their own, boxes and lanes.
- - The page's check (`umlimator.py check`) also measures text in the DOM: text that overflows its card or touches its
+  - The page's check (`umlimator.py check`) also measures text in the DOM: text that overflows its card or touches its
     mark, titles that overflow, and edge labels on cards or on each other.
- - In Node, text widths are an estimate unless `measure` is given, so the layout, and what the check finds, can differ
+  - In Node, text widths are an estimate unless `measure` is given, so the layout, and what the check finds, can differ
     from a browser's. The playground passes the map's own font, so `check()` sees what the map shows.
- - `{ throughBoxes: true }` also names a line that runs through a box holding neither of its ends, on the class,
+  - `{ throughBoxes: true }` also names a line that runs through a box holding neither of its ends, on the class,
     component, deployment, cloud, requirement and C4 views, whose layout routes such a line round the box where it can
-    (audit 71): "edge X->Y runs through box "B", which holds neither of its ends". It is not in the default list.
+    (audit 71): "edge X→Y runs through box "B", which holds neither of its ends". It is not in the default list.
 - **`examples/playground.html`**:
- - Edit a model as JSON, and the map follows.
- - `validate()`'s problems and `check()`'s issues for the view shown appear under the editor; clicking one selects the
+  - Edit a model as JSON, and the map follows.
+  - `validate()`'s problems and `check()`'s issues for the view shown appear under the editor; clicking one selects the
     card or line it is about, or opens the view.
- - Share puts the model in the link (deflate-raw and base64url, by the browser's own `CompressionStream`), and the link
+  - Share puts the model in the link (deflate-raw and base64url, by the browser's own `CompressionStream`), and the link
     opens it again.
- - It also has an example picker, light and dark, and SVG and PNG export.
+  - It also has an example picker, light and dark, and SVG and PNG export.
 - **Inside:** `auditSvg` (the page's check) now builds on the same two geometry helpers `check()` uses; its report is
   unchanged, in the same order.
 
@@ -800,15 +800,15 @@ Nothing is removed. Two defaults change for a host that upgrades:
     { "id": "teams-acyclic", "title": "No cycles between teams", "noCycles": true }
   ]
   ```
- - **`from` and `to`** forbid lines from the cards one picks to the cards the other picks. A side left out picks every
+  - **`from` and `to`** forbid lines from the cards one picks to the cards the other picks. A side left out picks every
     card.
- - **A selector** picks cards by `id`, `kind` or `container` (a box, at any depth), each a value or a list. Every key it
+  - **A selector** picks cards by `id`, `kind` or `container` (a box, at any depth), each a value or a list. Every key it
     has must hold, and `not` turns a selector round. A kind is matched as the map draws it, so `"db"` is a database. A line
     that ends on a box (#28) ends in that box, and a box has no kind.
- - **`noCycles`** forbids boxes that reach each other through their lines. A line counts between the two boxes that hold
+  - **`noCycles`** forbids boxes that reach each other through their lines. A line counts between the two boxes that hold
     its ends right under the box (or the view) they share, so a box is weighed against its siblings, at every depth, and
     a line from a box into one of its own inner boxes counts for nothing. A cycle's targets are its boxes, then its lines.
- - **Where a rule holds:** a rule that names a box (a `container`, or a box's `id`, in `from`, `to` or a `not`) holds
+  - **Where a rule holds:** a rule that names a box (a `container`, or a box's `id`, in `from`, `to` or a `not`) holds
     only in the views that draw at least one of the boxes it names, since a box belongs to its view. So the rides rule
     above holds in bike-share's system view, the one with a Rides box, and not in the Trip service's view, which shows
     the trips store without one. Any other rule holds in every view. **`views`** narrows either further.
@@ -830,61 +830,61 @@ Nothing is removed. Two defaults change for a host that upgrades:
 ### Exploring a map, and live data on it (#62 to #65)
 
 - **`handle.overlay(name, layer | null)`** puts marks on the picture without touching the model (#63).
- - **What a layer names:** `{ nodes: { id: CardMark }, edges: { id: LineMark }, dim }`. Cards go by node id. Lines go
+  - **What a layer names:** `{ nodes: { id: CardMark }, edges: { id: LineMark }, dim }`. Cards go by node id. Lines go
     by edge id, or `"<from>-><to>#<n>"` for an edge without one, as Refs name them.
- - **A line's mark:**
-   - `speed`: its flow's speed, as a factor (0 stops it);
-   - `tone`: a glow under the line, in `--um-<tone>`;
-   - `pulse`;
-   - `label`: a pill under the line's own;
-   - `level`, from 0 to 1;
-   - `dash`.
+  - **A line's mark:**
+    - `speed`: its flow's speed, as a factor (0 stops it);
+    - `tone`: a glow under the line, in `--um-<tone>`;
+    - `pulse`;
+    - `label`: a pill under the line's own;
+    - `level`, from 0 to 1;
+    - `dash`.
 
     A drawn line that stands for several edges takes the strongest of their marks: a pulsing one first, then the most
     lit, then the fastest.
- - **A card's mark:**
-   - `tone`: a ring around the card;
-   - `badge`: a tab after its own, which is also its `aria-description`;
-   - `pulse`;
-   - `level`.
- - **Stacking:** layers stack in the order they were first set. Each property comes from the latest layer that sets it,
+  - **A card's mark:**
+    - `tone`: a ring around the card;
+    - `badge`: a tab after its own, which is also its `aria-description`;
+    - `pulse`;
+    - `level`.
+  - **Stacking:** layers stack in the order they were first set. Each property comes from the latest layer that sets it,
     and a card or line is as lit as its lowest level.
-   - `dim: true` fades whatever the layer doesn't name, in place of the selection's dimming.
-   - `null` removes a layer.
- - **Lifetime:** marks survive `update()` and `setView()`. Ids the view doesn't show are ignored.
- - **Exports:** `toSVG()` and `toPNG()` draw the marks, at rest. They belong to the host, like the model; the selection
+    - `dim: true` fades whatever the layer doesn't name, in place of the selection's dimming.
+    - `null` removes a layer.
+  - **Lifetime:** marks survive `update()` and `setView()`. Ids the view doesn't show are ignored.
+  - **Exports:** `toSVG()` and `toPNG()` draw the marks, at rest. They belong to the host, like the model; the selection
     and hover don't.
- - **`examples/live.html`** now shows its traffic this way, and its model never changes:
-   - flow speed follows the readings;
-   - a line that drops readings pulses rose;
-   - a slow line glows amber, with its delay;
-   - each card's tab shows how far that part lags.
+  - **`examples/live.html`** now shows its traffic this way, and its model never changes:
+    - flow speed follows the readings;
+    - a line that drops readings pulses rose;
+    - a slow line glows amber, with its delay;
+    - each card's tab shows how far that part lags.
 - **`handle.highlight(refs | null)`** is the `highlight` layer (#62): these cards and lines are lit and the rest dimmed.
- - A Ref's `level` fades it; without one, its `distance` does.
- - A chip's or badge's Ref lights its card.
+  - A Ref's `level` fades it; without one, its `distance` does.
+  - A chip's or badge's Ref lights its card.
 - **`handle.tour(path, options)`**: the tour dot rides the line between each pair of cards in turn (either way), and
   through each card to its next line.
- - Each card it reaches flashes. A pair with no line between them is skipped.
- - It resolves `true` at the end and `false` when cut short: by a new tour or replay, `tour(null)`, a new picture of the
+  - Each card it reaches flashes. A pair with no line between them is skipped.
+  - It resolves `true` at the end and `false` when cut short: by a new tour or replay, `tour(null)`, a new picture of the
     view, or `destroy()`. With reduced motion it resolves at once.
- - `speed` is in map units a second (default 240).
+  - `speed` is in map units a second (default 240).
 - **`paths(model, viewId, from, to)`** and **`reach(model, viewId, from, { backward, depth })`** walk a view's lines,
   with no DOM, and return Refs for `highlight()` (#64).
- - `paths()`: every card and line on a path from one card to another, following lines forward.
- - `reach()`: what a card's lines lead to or, with `backward`, what leads to it. For calls, that is who depends on it.
-   - Each card comes with its `distance` in lines, starting with the card itself at 0.
-   - `depth` stops the walk that many lines out.
- - A line's Ref names one model edge.
- - A card, box or line marked removed (a diff model's) is not walked, and `rules(model)` and `describe()` leave it out the same way (audit 57); a typed view's own `describe()` (ER, flowchart, DFD, C4, information flow and the rest) reads the model after too, with every card, member, line and view entry `diff()` drew back removed left out (audit 58), except a model line the view after still lists to a card taken out of it, which `diff()` names in the view's `diffMarks.listed` (audit 59: a communication view's messages to a hidden lifeline were counted and numbered).
- - **In the standalone page:**
-   - the details panel's → and ← (or the > and < keys) light what a card leads to and what leads to it;
-   - with two cards selected (Shift-click), ⇄ (or P) lights every path between them, in either direction;
-   - the hint line, a live region, says what was lit;
-   - a new selection or view clears it, and so does the same key again.
+  - `paths()`: every card and line on a path from one card to another, following lines forward.
+  - `reach()`: what a card's lines lead to or, with `backward`, what leads to it. For calls, that is who depends on it.
+    - Each card comes with its `distance` in lines, starting with the card itself at 0.
+    - `depth` stops the walk that many lines out.
+  - A line's Ref names one model edge.
+  - A card, box or line marked removed (a diff model's) is not walked, and `rules(model)` and `describe()` leave it out the same way (audit 57); a typed view's own `describe()` (ER, flowchart, DFD, C4, information flow and the rest) reads the model after too, with every card, member, line and view entry `diff()` drew back removed left out (audit 58), except a model line the view after still lists to a card taken out of it, which `diff()` names in the view's `diffMarks.listed` (audit 59: a communication view's messages to a hidden lifeline were counted and numbered).
+  - **In the standalone page:**
+    - the details panel's → and ← (or the > and < keys) light what a card leads to and what leads to it;
+    - with two cards selected (Shift-click), ⇄ (or P) lights every path between them, in either direction;
+    - the hint line, a live region, says what was lit;
+    - a new selection or view clears it, and so does the same key again.
 - **`describe(model, viewId)`**: the view in plain sentences, the same for the same model (#62).
- - It covers the cards and their kinds, the boxes, what each card's lines do (in run order on a sequence view), and the
+  - It covers the cards and their kinds, the boxes, what each card's lines do (in run order on a sequence view), and the
     cards with no line.
- - Uses: a text alternative, docs, or context for an AI model.
+  - Uses: a text alternative, docs, or context for an AI model.
 - **`examples/ask.html`** answers questions about bike share's Trip service in words, with a highlight and a tour. Its
   answers are written by hand. For an AI model to choose them instead, a host:
   1. sends the model `describe()`'s text and the question;
@@ -894,70 +894,70 @@ Nothing is removed. Two defaults change for a host that upgrades:
   The library itself makes no network call.
 - **`handle.replay(spans, options)`** plays a trace (#65). Each call from one card to another (a span and its parent's)
   runs along their line at the trace's relative time.
- - **Timing:** the whole trace plays in `duration` ms (default 6000).
- - **Marks:** the line glows while the call lasts, then keeps its duration as a label in the `replay` layer, until
+  - **Timing:** the whole trace plays in `duration` ms (default 6000).
+  - **Marks:** the line glows while the call lasts, then keeps its duration as a label in the `replay` layer, until
     `stop()` or the next replay.
- - **Spans** are `{ id, parent, service, start, end }`, in milliseconds. `otlpSpans(json)` reads them from an
+  - **Spans** are `{ id, parent, service, start, end }`, in milliseconds. `otlpSpans(json)` reads them from an
     OpenTelemetry trace in OTLP JSON.
- - **Matching:** a span's service names its card through `match`, else as a card's id, else as its label, in any case.
- - **Returns** `{ hops, skipped, done, pause(), resume(), stop() }`. `skipped` counts the spans whose service has no card
+  - **Matching:** a span's service names its card through `match`, else as a card's id, else as its label, in any case.
+  - **Returns** `{ hops, skipped, done, pause(), resume(), stop() }`. `skipped` counts the spans whose service has no card
     on the view, or whose call has no line there.
- - `examples/replay.html` replays a ride ending.
+  - `examples/replay.html` replays a ride ending.
 - **One at a time:** a tour and a replay both use the moving dot, so starting one ends the other.
 - **Tests:** `tests/explore.test.mjs` (Node), and `tests/marks.html`, which `tests/embed.py` runs.
 
 ### Change: diff in pull requests, the time-lapse, drift (#66, #67, #68)
 
 - **`diff(before, after)`** returns `{ model, summary, views }`. The model is `after`, marked with what the map already draws:
- - cards: `change` is `added` (a NEW tab), `changed` (CHANGED) or `removed` (REMOVED: faded, dashed, struck through);
- - lines: `style` is `added` (green, flowing) or `removed` (rose, dashed, faded), and a changed line is `edited` (an amber
+  - cards: `change` is `added` (a NEW tab), `changed` (CHANGED) or `removed` (REMOVED: faded, dashed, struck through);
+  - lines: `style` is `added` (green, flowing) or `removed` (rose, dashed, faded), and a changed line is `edited` (an amber
     dot);
- - what left comes back in its views, boxes and places;
- - a card put into or taken out of a view is marked in that view only (`nodeOverrides`);
- - only what changed is marked: a mark the model carries of its own (a card's, box's or member's `change`, a line's `change`, `edited` or `added` or `removed` style, a `change` in a view's `nodeOverrides`) is dropped where the change leaves that element as it was, and a `planned` mark stays (audit 61).
- - on the diff page a count or a role in an unmarked card's or box's accessible name is the model after's: a port, member, line or card drawn back removed is not counted, a card taken out of the view is not counted where the view's count is of what it shows, and a box taken out counts what it held in its owner, where the model after holds it. A removed card or box says what the model before said (audits 55 and 56).
+  - what left comes back in its views, boxes and places;
+  - a card put into or taken out of a view is marked in that view only (`nodeOverrides`);
+  - only what changed is marked: a mark the model carries of its own (a card's, box's or member's `change`, a line's `change`, `edited` or `added` or `removed` style, a `change` in a view's `nodeOverrides`) is dropped where the change leaves that element as it was, and a `planned` mark stays (audit 61).
+  - on the diff page a count or a role in an unmarked card's or box's accessible name is the model after's: a port, member, line or card drawn back removed is not counted, a card taken out of the view is not counted where the view's count is of what it shows, and a box taken out counts what it held in its owner, where the model after holds it. A removed card or box says what the model before said (audits 55 and 56).
 
   Cards and lines match by id, and a line without one by its ends, as a Ref names it. `summary` says what changed in
   words, in model order, for example "adds Payments queue between Trip service and Payment provider" or "renames Accounts
   to Accounts and sign-in". `views` lists the views that show a change. The marks are the model's own fields, so a page or
   a still that the CLI makes shows them with nothing to call.
 - **`drift(model, observed, { match })`** returns `{ model, counts, views }`: the map against the traffic seen.
- - `observed` is `[{ from, to, count }]`, or a Jaeger or Tempo dependency list (`[{ parent, child, callCount }]`, or
+  - `observed` is `[{ from, to, count }]`, or a Jaeger or Tempo dependency list (`[{ parent, child, callCount }]`, or
     `{ data: [...] }`).
- - A service is the card that `match` names, else the card with its id, else the one with its label (case aside).
- - A line that ran but is not drawn comes in rose and dashed, labelled "not drawn" with its calls (`drift: "undrawn"`).
- - A drawn line between two cards that traffic reached, but that carried none, fades: the new line style `faded`
+  - A service is the card that `match` names, else the card with its id, else the one with its label (case aside).
+  - A line that ran but is not drawn comes in rose and dashed, labelled "not drawn" with its calls (`drift: "undrawn"`).
+  - A drawn line between two cards that traffic reached, but that carried none, fades: the new line style `faded`
     keeps its kind's colour, faint, with no flow (`drift: "idle"`). Lines to a card no traffic reached are left as they
     are, and counted as not judged.
- - `counts`: `carried`, `undrawn`, `idle`, `unknown`, and `unmatched` services with no card. The counts are of model
+  - `counts`: `carried`, `undrawn`, `idle`, `unknown`, and `unmatched` services with no card. The counts are of model
     edges, not drawn lines. A line that stands for several edges (A->B and B->A, or parallel edges) fades only when every
     one of them is idle, so a map can show fewer faded lines than `idle` counts.
 - **A line that stands for several edges shows the strongest of their marks**, whichever edge comes first. Removed or
   undrawn wins, then added, then changed (the edited dot, which a stronger mark hides). It fades as idle only when all
   of its edges are idle; otherwise it takes the first style that isn't a mark.
 - **The time-lapse:** `update()` eases into the next model.
- - Cards that moved glide from where they were, and new cards fade in, then the lines whose route changed.
- - Cards and lines that left fade out where they were, as copies that nothing can click, focus, find or export.
- - It's CSS on the new picture only: the geometry is the update's own, nothing moves under reduced motion, a font that
+  - Cards that moved glide from where they were, and new cards fade in, then the lines whose route changed.
+  - Cards and lines that left fade out where they were, as copies that nothing can click, focus, find or export.
+  - It's CSS on the new picture only: the geometry is the update's own, nothing moves under reduced motion, a font that
     loads late moves nothing on purpose, and an export mid-ease draws where things end up.
- - It's on by default. The render option `ease: false` draws the next model at once.
+  - It's on by default. The render option `ease: false` draws the next model at once.
 - **The CLI:**
- - `umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR]` writes the marked page, prints the summary
+  - `umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR]` writes the marked page, prints the summary
     and the views, and takes stills of those views.
- - `umlimator.py diff --base REF --out DIR [--models PATHSPEC...]` does that for every map model the working tree changed since a git ref. It also writes `summary.md`: the summary per file, with a mermaid sketch of the cards that changed and their neighbours. A removed view marks none of the cards and lines it shared with the model, which stay; its own cards and lines are sketched removed.
- - `umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]`.
- - `umlimator.py timelapse MODEL.json --out PAGE.html [--limit N]` puts every version of the model in git history,
+  - `umlimator.py diff --base REF --out DIR [--models PATHSPEC...]` does that for every map model the working tree changed since a git ref. It also writes `summary.md`: the summary per file, with a mermaid sketch of the cards that changed and their neighbours. A removed view marks none of the cards and lines it shared with the model, which stay; its own cards and lines are sketched removed.
+  - `umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]`.
+  - `umlimator.py timelapse MODEL.json --out PAGE.html [--limit N]` puts every version of the model in git history,
     oldest first, on a slider, saying what changed at each step.
 
   `diff` and `drift` run the module's own `diff()` and `drift()` in Node, so they need Node 18 or later.
 - **A GitHub Action**, `action.yml` (`uses: cyberskill-official/umlimator@v0.12.0`, with `pull-requests: write`). On a pull request it
   runs `diff --base` against the merge commit's first parent.
- - It posts one comment with the summary and the sketch, and updates that comment on later pushes.
- - The pages and stills go up as the run's artifact, which the comment links to.
- - The same text goes in the job summary.
- - The picture in the comment is mermaid, which GitHub draws itself, so nothing needs hosting and no permission beyond
+  - It posts one comment with the summary and the sketch, and updates that comment on later pushes.
+  - The pages and stills go up as the run's artifact, which the comment links to.
+  - The same text goes in the job summary.
+  - The picture in the comment is mermaid, which GitHub draws itself, so nothing needs hosting and no permission beyond
     the comment.
- - A pull request from a fork gets a read-only token: there's no comment, and the job summary still has everything.
+  - A pull request from a fork gets a read-only token: there's no comment, and the job summary still has everything.
 
   CI runs the Action on its own pull requests as a dry run, without the comment.
 - **Examples:** `examples/timelapse.html` shows four made-up releases of the bike share on a slider, with diff's marks
@@ -972,13 +972,13 @@ A stacked card can open into a box on the map it is on, instead of switching to 
   cards are this view's, the box's neighbours. The inner view's boxes that hold its own cards come along inside, and a
   card inside an unfolded box can unfold too.
 - **Lines:**
- - Inside, the inner view's lines between the box's cards.
- - This view's line to the card moves onto every card inside that the inner view joins to that neighbour, the same way
+  - Inside, the inner view's lines between the box's cards.
+  - This view's line to the card moves onto every card inside that the inner view joins to that neighbour, the same way
     round: a neighbour two cards inside reach gets two lines. When the inner view joins it to none, the line ends on the
     box's border.
- - A line drawn both ways stays a pair: it moves inside only when the inner view joins that neighbour to one card both
+  - A line drawn both ways stays a pair: it moves inside only when the inner view joins that neighbour to one card both
     ways, else both halves end on the box.
- - Nothing else is added: the inner view's other lines to cards on this view are that view's choice, not this one's.
+  - Nothing else is added: the inner view's other lines to cards on this view are that view's choice, not this one's.
 - **Places:** the box takes the card's place. Later columns move right by its width and the cards under it in its column
   move down by its height, so the cards before it stay put and the rest keep their order; a box of this view that would
   reach into it moves down whole. Inside, the inner view's columns or this view's own reading order, with rows packed,
@@ -1011,46 +1011,46 @@ A stacked card can open into a box on the map it is on, instead of switching to 
 
 - **`stories` in the model:** walk-throughs, each `{ id, title, steps }`. A step is
   `{ view, caption, select, highlight, tour, camera, duration }`, and only `view` is required.
- - **`select`:** a card id, a line id, or a Ref.
- - **`highlight`:** card ids, line ids or Lits. The lines between two cards it names light too, so a list of cards
+  - **`select`:** a card id, a line id, or a Ref.
+  - **`highlight`:** card ids, line ids or Lits. The lines between two cards it names light too, so a list of cards
     lights the path through them.
- - **`tour`:** card ids, the path the dot rides once the step is shown.
- - **`camera`:** `"fit"` (the default), `{ x, y, zoom }`, or `{ card, zoom }` to frame a card (zoom 1.5 unless given).
- - **`duration`:** the step's time in ms while playing (default 4000). A step's tour runs to its end first.
- - **A step sets the whole picture.** What it leaves out is cleared: no selection, no highlight, the view fitted. So a
+  - **`tour`:** card ids, the path the dot rides once the step is shown.
+  - **`camera`:** `"fit"` (the default), `{ x, y, zoom }`, or `{ card, zoom }` to frame a card (zoom 1.5 unless given).
+  - **`duration`:** the step's time in ms while playing (default 4000). A step's tour runs to its end first.
+  - **A step sets the whole picture.** What it leaves out is cleared: no selection, no highlight, the view fitted. So a
     step looks the same whether it's reached from before or after.
- - **`validate()` checks each step.** A view the model doesn't have, or a card, line or tour stop that isn't in the
+  - **`validate()` checks each step.** A view the model doesn't have, or a card, line or tour stop that isn't in the
     step's view, is an error. A camera or duration it can't use is a warning, and the step falls back to the default.
- - **The schema:** `stories`, plus `story` and `storyStep` in `lib/umlimator.schema.json`.
+  - **The schema:** `stories`, plus `story` and `storyStep` in `lib/umlimator.schema.json`.
 - **`handle.play(id, { step, auto })`** tells a story and returns a player, or `null` when the model has no such story
   with steps.
- - **The player:** `{ story, step, steps, playing, done, next(), prev(), pause(), resume(), stop() }`. `step` is 0-based.
- - **Playing** (`auto`, the default): the next step follows once a step's duration is up and its tour has ended.
- - **Ending:** `next()` past the last step ends the story, and `done` is `true`. `stop()` closes it, and `done` is `false`.
- - **The caption bar** sits at the bottom left of the map, clear of the controls. It shows the title, `n / N` and the
+  - **The player:** `{ story, step, steps, playing, done, next(), prev(), pause(), resume(), stop() }`. `step` is 0-based.
+  - **Playing** (`auto`, the default): the next step follows once a step's duration is up and its tour has ended.
+  - **Ending:** `next()` past the last step ends the story, and `done` is `true`. `stop()` closes it, and `done` is `false`.
+  - **The caption bar** sits at the bottom left of the map, clear of the controls. It shows the title, `n / N` and the
     caption, with ‹ ▶/❚❚ › ✕ buttons. The caption is said in the map's live region.
- - **Keys:** ← → and PageUp / PageDown step through, and Esc closes. Enter and Space on the bar's own buttons press them.
- - **The fit** keeps the cards clear of the bar, as it does of the controls.
- - **The `story` event** `{ story, step, steps }` comes as each step starts, and `step: null` comes when the story ends.
+  - **Keys:** ← → and PageUp / PageDown step through, and Esc closes. Enter and Space on the bar's own buttons press them.
+  - **The fit** keeps the cards clear of the bar, as it does of the controls.
+  - **The `story` event** `{ story, step, steps }` comes as each step starts, and `step: null` comes when the story ends.
 - **In the standalone page:**
- - **The Stories menu** (only when the model has stories) plays one from the start.
- - **Links:** `#story=<id>&step=<n>` (1-based) opens a story at that step, shown but not playing on. The link follows
+  - **The Stories menu** (only when the model has stories) plays one from the start.
+  - **Links:** `#story=<id>&step=<n>` (1-based) opens a story at that step, shown but not playing on. The link follows
     the story as it moves.
- - **While a story is shown,** the legend gives way to the caption bar. The step's own selection is a pointer, so it
+  - **While a story is shown,** the legend gives way to the caption bar. The step's own selection is a pointer, so it
     opens no details panel; a card the reader picks still opens its panel.
 - **Recording in the page:** Export ▸ Record a story... opens a panel.
- - **Steps:** each view and card the reader comes to becomes a step. Add step takes one as the map is now, with the
+  - **Steps:** each view and card the reader comes to becomes a step. Add step takes one as the map is now, with the
     camera too once it has been moved by hand.
- - **Captions** are typed in the panel, and a step can be removed.
- - **Save** downloads `<id>.story.json`, with an id taken from the title, ready for the model's `stories`.
+  - **Captions** are typed in the panel, and a step can be removed.
+  - **Save** downloads `<id>.story.json`, with an id taken from the title, ready for the model's `stories`.
 - **`umlimator.py record PAGE.html --story ID --out STORY.png`** writes the story as an animated PNG.
- - **Frames:** headless Chrome opens the page at each step's link, drawn at once and with reduced motion, and takes one
+  - **Frames:** headless Chrome opens the page at each step's link, drawn at once and with reduced motion, and takes one
     frame per step, shown for the step's duration.
- - **Options:** `--size` (default 1160x740, small enough that the views list stays shut), `--scale` and `--theme`.
- - **Format:** the frames' PNG data goes into APNG's frame chunks as it is, with nothing decoded, so it needs the
+  - **Options:** `--size` (default 1160x740, small enough that the views list stays shut), `--scale` and `--theme`.
+  - **Format:** the frames' PNG data goes into APNG's frame chunks as it is, with nothing decoded, so it needs the
     standard library only. GIF and MP4 would need encoders umlimator doesn't ship, so convert the PNG if you need one.
- - **Limit:** with one frame per step, a step's tour doesn't move in the picture.
- - **CI:** the site's build records every example's stories (`stills/<model>/story-<id>.png`).
+  - **Limit:** with one frame per step, a step's tour doesn't move in the picture.
+  - **CI:** the site's build records every example's stories (`stills/<model>/story-<id>.png`).
 - **Example:** bike-share's `ride` story: a ride from unlock to payment, in five steps.
 - **Tests:** `tests/stories.test.mjs` (Node: `validate()` on stories), and `tests/stories.html` (play, keys, the bar, the
   page's menu, links and recording). `tests/embed.py` runs the page and checks a `record` run's frames.
@@ -1213,27 +1213,27 @@ only), which the command calls.
   Kubernetes `kind` or `items`. Then from the extension (`.dsl`, `.puml`, `.mmd`, `.mermaid` and the like). `--format`
   decides when it's given.
 - **What it reads**, a practical subset of each:
- - **Structurizr DSL:** `workspace`, `model` and `views`; `person`, `softwareSystem`, `container` and `component`,
+  - **Structurizr DSL:** `workspace`, `model` and `views`; `person`, `softwareSystem`, `container` and `component`,
     nested, with their description, technology and tags; `->` relationships (`this ->`, `-> this` and `->` inside an element, too)
     with description and technology; `group` (and the older `enterprise`) blocks, nested; flat and hierarchical
     identifiers. Views: `systemLandscape`, `systemContext`, `container` and `component`, with `include *` (or element
     ids), `exclude`, `title` and `description`.
- - **C4-PlantUML:** `Person`, `System`, `Container` and `Component`, each with `Db`, `Queue` and `_Ext`; `Rel` and
+  - **C4-PlantUML:** `Person`, `System`, `Container` and `Component`, each with `Db`, `Queue` and `_Ext`; `Rel` and
     `Rel_*` (their direction hints are left to the layout), `Rel_Back` (the other way) and `BiRel` (both ways);
     `Boundary`, `Enterprise_Boundary`, `System_Boundary` and `Container_Boundary` as boxes, nested; `title`. Arguments
     may be named (`$tags=…`). Layout and style macros (`Lay_*`, `LAYOUT_*`, `SHOW_*`, `HIDE_*`, `Update*`, `Add*Tag`),
     `skinparam` and the C4 library's `!include` are skipped quietly.
- - **Mermaid:** `flowchart` and `graph`: nodes with their labels and shapes, links with labels (`-->|x|`, `-- x -->`), chains and `a & b`, and `subgraph` as boxes, nested. As in Mermaid, a node belongs to the first subgraph that names it, and a link to a subgraph's id ends on its box. A dotted link is an async line, a thick one a heavier line. A map line always has one arrowhead, so a link with no arrowhead (`---`), a circle end (`--o`) or a cross end (`--x`) is read as a line and reported, and `o--o` and `x--x` are two lines, as `<-->` is. As in Mermaid, a link is two only when its start matches its end: a start that does not (`x-->`, `<--o`, `o--x`, `<--x`) is not drawn, and the link is one line, reported. The front matter's `title` is the map's. `C4Context`, `C4Container` and `C4Component` read as C4-PlantUML does.
- - **docker compose:** the JSON from `docker compose config --format json`. Each service is a card (its image, or the
+  - **Mermaid:** `flowchart` and `graph`: nodes with their labels and shapes, links with labels (`-->|x|`, `-- x -->`), chains and `a & b`, and `subgraph` as boxes, nested. As in Mermaid, a node belongs to the first subgraph that names it, and a link to a subgraph's id ends on its box. A dotted link is an async line, a thick one a heavier line. A map line always has one arrowhead, so a link with no arrowhead (`---`), a circle end (`--o`) or a cross end (`--x`) is read as a line and reported, and `o--o` and `x--x` are two lines, as `<-->` is. As in Mermaid, a link is two only when its start matches its end: a start that does not (`x-->`, `<--o`, `o--x`, `<--x`) is not drawn, and the link is one line, reported. The front matter's `title` is the map's. `C4Context`, `C4Container` and `C4Component` read as C4-PlantUML does.
+  - **docker compose:** the JSON from `docker compose config --format json`. Each service is a card (its image, or the
     folder it builds), `depends_on` and `links` are lines (with no label, as every line is one; the panel says which),
     and the networks are boxes when there are several. A service on several networks stays between their boxes.
- - **Kubernetes:** the JSON from `kubectl get … -o json`, a List or one object. Deployments, StatefulSets, DaemonSets,
+  - **Kubernetes:** the JSON from `kubectl get … -o json`, a List or one object. Deployments, StatefulSets, DaemonSets,
     Services and Ingresses are cards.
-   - A Service leads to the workloads its selector picks, and its ports are on its card.
-   - An Ingress leads to its Services, each line labelled with its path.
-   - A workload leads to a Service that one of its env values names (`http://api:8080`, `postgres.data`,
+    - A Service leads to the workloads its selector picks, and its ports are on its card.
+    - An Ingress leads to its Services, each line labelled with its path.
+    - A workload leads to a Service that one of its env values names (`http://api:8080`, `postgres.data`,
       `api.shop.svc.cluster.local`), labelled with the variable.
-   - Namespaces are boxes when there are several. Pods and ReplicaSets that a workload owns are drawn as that workload.
+    - Namespaces are boxes when there are several. Pods and ReplicaSets that a workload owns are drawn as that workload.
 
   YAML is read through the tools' own JSON, so no YAML parser is needed.
 - **Cards** take the model's kinds. A source's own type comes first; words in a name, technology, tags or image come next
@@ -1252,7 +1252,7 @@ only), which the command calls.
   details panel. A relationship's description is the line's label, its technology the second line. A label longer than
   the map keeps (34 characters on a card, 28 on a line) is cut at a word, and the panel has it whole.
 - **Views:**
- - **Structurizr:** its own views. A container view boxes its system's containers, and a component view its container's
+  - **Structurizr:** its own views. A container view boxes its system's containers, and a component view its container's
     components. A group is a box in each view that shows one of its members, nested as the source nests it: inside the
     group around it, or inside the view's own box when it is in the view's system or container (whose box is in turn in
     that element's group). A relationship between elements a view doesn't show lifts to the nearest ones it does, an implied line as
@@ -1263,25 +1263,25 @@ only), which the command calls.
     A system's card opens its container view, a container's card its component view, and each view's parent is the most
     detailed view above it that shows its subject. A workspace with no views gets a landscape, a container view per system
     and a component view per container.
- - **Every other source is one view**, named by its C4 level (`context`, `containers`, `components`), or `flowchart`,
+  - **Every other source is one view**, named by its C4 level (`context`, `containers`, `components`), or `flowchart`,
     `services` or `cluster`. Its boundaries, subgraphs, networks or namespaces are boxes.
- - **A line to a person** is the view's loop back (`loop: true`), so people stay first, as C4 draws them.
+  - **A line to a person** is the view's loop back (`loop: true`), so people stay first, as C4 draws them.
 - **Ids** are the source's own:
- - identifiers and aliases as they are;
- - compose's service names;
- - for Kubernetes, `deploy-`, `sts-`, `ds-`, `svc-` or `ing-` and the name;
- - for a line, `from-to`.
+  - identifiers and aliases as they are;
+  - compose's service names;
+  - for Kubernetes, `deploy-`, `sts-`, `ds-`, `svc-` or `ing-` and the name;
+  - for a line, `from-to`.
 
   An id that is taken already gets a number, or, for a Kubernetes object, its namespace.
 - **Nothing is dropped silently.** What isn't imported is listed on stderr, one line each: `FILE:LINE: …`, or
   `FILE:PATH: …` in JSON (`items[8]`, `volumes`). The command prints what it wrote, `{ out, format, cards, lines, views,
   unread }`, and exits 1 when a file has nothing to import.
 - **Left out of this first version:**
- - Structurizr's deployment, dynamic and filtered views, `!include`, `!ref`, `!extend`, constants, themes, and styles but their `shape` (0.15.0);
- - C4 deployment nodes and dynamic diagrams (`RelIndex`);
- - Mermaid's `@{ … }` shapes and its other diagram types;
- - compose's volumes, configs and secrets, and Kubernetes' other kinds (ConfigMaps, Jobs, CronJobs...);
- - layout hints (`autolayout`, `Rel_U`, `Lay_R`), since the map lays out each view itself.
+  - Structurizr's deployment, dynamic and filtered views, `!include`, `!ref`, `!extend`, constants, themes, and styles but their `shape` (0.15.0);
+  - C4 deployment nodes and dynamic diagrams (`RelIndex`);
+  - Mermaid's `@{ … }` shapes and its other diagram types;
+  - compose's volumes, configs and secrets, and Kubernetes' other kinds (ConfigMaps, Jobs, CronJobs...);
+  - layout hints (`autolayout`, `Rel_U`, `Lay_R`), since the map lays out each view itself.
 
   An imported map gets the layout check as any model does. A large diagram may need a `layout`, or a line's
   `fromSide` and `toSide`, set by hand.
@@ -1297,48 +1297,48 @@ only), which the command calls.
 - **`<umlimator-map>`**, as `umlimator/element` (`lib/umlimator-element.js`): a map in a page from HTML alone. The
   module defines the element once and exports its class, `UmlimatorMap`. It imports in Node too, where it defines
   nothing, so a docs site's server render can import it.
- - **The model**: `src`, a URL fetched as an `<img>`'s would be (a `data:` URL too), and kept while `src` stays the
+  - **The model**: `src`, a URL fetched as an `<img>`'s would be (a `data:` URL too), and kept while `src` stays the
     same; or, without `src`, the JSON in a child `<script type="application/json">`.
- - **Drawing**: `render()`, into the element's own shadow root.
- - **Attributes**: `view` (the first view), `minimap` (present and not `"false"`), `controls` (`"false"` hides them),
+  - **Drawing**: `render()`, into the element's own shadow root.
+  - **Attributes**: `view` (the first view), `minimap` (present and not `"false"`), `controls` (`"false"` hides them),
     `height` and `theme`.
-   - Changing `src`, `view`, `minimap` or `controls` draws the map again; attributes set together draw once.
-   - `height` is CSS and draws nothing again: a number is pixels, any other value a length. Without it the element is
+    - Changing `src`, `view`, `minimap` or `controls` draws the map again; attributes set together draw once.
+    - `height` is CSS and draws nothing again: a number is pixels, any other value a length. Without it the element is
       480 px tall, which the page's CSS may change.
-   - `theme` is CSS too: `light` or `dark` gives that element `lib/umlimator-theme.css`'s palette, whatever the page's.
+    - `theme` is CSS too: `light` or `dark` gives that element `lib/umlimator-theme.css`'s palette, whatever the page's.
       The stylesheet's light and dark blocks also select `umlimator-map[theme="light"]` and `[theme="dark"]` now.
       Without the stylesheet, a host's own `--um-*` variables work as before.
-   - Without `theme`, the map follows the page, and a docs site's dark mode too: the dark block also selects an
+    - Without `theme`, the map follows the page, and a docs site's dark mode too: the dark block also selects an
       element with no `theme` under VitePress's `html.dark` or Docusaurus's `html[data-theme="dark"]`. That selector
       weighs nothing (`:where()`), so a host's own `--um-*` set on the element still win, and a `theme` wins over it.
-   - Taking the element out of the page destroys the map, and putting it back draws it again.
- - **Children**: the element's other children (a still, a sentence) show until the map is drawn, and again when it
+    - Taking the element out of the page destroys the map, and putting it back draws it again.
+  - **Children**: the element's other children (a still, a sentence) show until the map is drawn, and again when it
     can't be. A slotted `<img>` fits the element's box. Where scripts don't run, the element is an unknown tag, and its
     children show as they are.
- - **Events**: the map's `select`, `open` and `viewchange` come as `umlimator:select`, `umlimator:open` and
+  - **Events**: the map's `select`, `open` and `viewchange` come as `umlimator:select`, `umlimator:open` and
     `umlimator:viewchange` on the element, bubbling, with the map's event as `detail`.
-   - `umlimator:open` is cancelable: `preventDefault()` keeps the view, as the map's own `open` does.
-   - `load` comes each time the map is drawn. `error` comes when the model can't be fetched, parsed or drawn, with a
+    - `umlimator:open` is cancelable: `preventDefault()` keeps the view, as the map's own `open` does.
+    - `load` comes each time the map is drawn. `error` comes when the model can't be fetched, parsed or drawn, with a
       console warning that says why.
- - **`el.map`** is the `render()` handle once drawn (`toSVG()`, `highlight()`, `setView()` and the rest), else `null`.
- - **Fetching**: the element fetches its model and nothing else, and the module itself fetches nothing, unless the host allows a model's images with `images` (render()'s option, the element's attribute; added after 0.45.0, audit bh1). Before that, a model's author avatar, icon `src` and intake logo were drawn from any address the model named, so the browser fetched them.
- - **Types**: `lib/umlimator-element.d.ts`, with the element in `HTMLElementTagNameMap` and its events in
+  - **`el.map`** is the `render()` handle once drawn (`toSVG()`, `highlight()`, `setView()` and the rest), else `null`.
+  - **Fetching**: the element fetches its model and nothing else, and the module itself fetches nothing, unless the host allows a model's images with `images` (render()'s option, the element's attribute; added after 0.45.0, audit bh1). Before that, a model's author avatar, icon `src` and intake logo were drawn from any address the model named, so the browser fetched them.
+  - **Types**: `lib/umlimator-element.d.ts`, with the element in `HTMLElementTagNameMap` and its events in
     `HTMLElementEventMap`.
 - **Docs-site blocks**: a fenced `umlimator` block becomes the element.
- - **What a block holds**: `key: value` lines, the element's attributes (`src`, `view`, `minimap`, `controls`,
+  - **What a block holds**: `key: value` lines, the element's attributes (`src`, `view`, `minimap`, `controls`,
     `wheel`, `images`, `theme`, `height`). After them, in place of `src`, it may hold a model in JSON.
- - **An inline model** goes into `src`, minified, as a `data:` URL. A `<script>` child would not survive: VitePress
+  - **An inline model** goes into `src`, minified, as a `data:` URL. A `<script>` child would not survive: VitePress
     compiles each page as a Vue template, which drops it.
- - **A block the element can't use fails the build**: an unknown key, a broken model, neither `src` nor a model, or
+  - **A block the element can't use fails the build**: an unknown key, a broken model, neither `src` nor a model, or
     both.
- - **`umlimator/markdown-it`** (VitePress, or any markdown-it): `md.use(umlimator)` wraps the `fence` rule, and other
+  - **`umlimator/markdown-it`** (VitePress, or any markdown-it): `md.use(umlimator)` wraps the `fence` rule, and other
     fences go to the rule it had.
- - **`umlimator/remark`** (Docusaurus, MDX, or remark-rehype): `remarkPlugins: [umlimator]`. It walks the tree by hand
+  - **`umlimator/remark`** (Docusaurus, MDX, or remark-rehype): `remarkPlugins: [umlimator]`. It walks the tree by hand
     and replaces the block with a node that names the element (`data.hName`, `data.hProperties`). MDX and remark-rehype
     both turn that into the element.
- - **MkDocs, or any site that allows HTML**: write the element itself, with the module's files copied into the docs.
+  - **MkDocs, or any site that allows HTML**: write the element itself, with the module's files copied into the docs.
     The README has each setup.
- - Each plugin is a few lines with no dependencies, and has a `.d.ts`.
+  - Each plugin is a few lines with no dependencies, and has a `.d.ts`.
 - **Example:** `examples/element.html`: a map from `src` with its still, controls that set its attributes, its events as
   they come, and a model in the page.
 - **Tests:** `tests/element.html` (in the browser: both kinds of model, the children before and after, each attribute,
@@ -1353,32 +1353,32 @@ only), which the command calls.
 ### PDF (#93)
 
 - **`umlimator.py pdf PAGE.html --out MAP.pdf [--views a,b,pic-*] [--theme light|dark]`** writes the map as one PDF.
- - **How**: headless Chrome prints it itself (`--print-to-pdf`, its `Page.printToPDF`), through the CLI's Chrome
+  - **How**: headless Chrome prints it itself (`--print-to-pdf`, its `Page.printToPDF`), through the CLI's Chrome
     driver, so there is no new dependency. It reports `{ out, pages, bytes }`.
- - **A title page**: the model's title and the date.
- - **Each view**, on a page of its own: the views `--views` names (a trailing `*` is a prefix), else every view with
+  - **A title page**: the model's title and the date.
+  - **Each view**, on a page of its own: the views `--views` names (a trailing `*` is a prefix), else every view with
     cards, in the model's order.
-   - **The picture** is the one `toSVG()` draws, in vectors. Its text stays text, so a reader's search finds a card.
-   - **Its size**: as large as the view's `describe()` text below it leaves room for, and never larger than the view
+    - **The picture** is the one `toSVG()` draws, in vectors. Its text stays text, so a reader's search finds a card.
+    - **Its size**: as large as the view's `describe()` text below it leaves room for, and never larger than the view
       itself. The text is in two columns.
- - **The legend** of what those pictures draw (card kinds, stacked cards, steps, authors and line kinds), worded as the
+  - **The legend** of what those pictures draw (card kinds, stacked cards, steps, authors and line kinds), worded as the
     page's legend words it.
- - **The rules**: each of the model's rules, "holds" or "broken", with each break's message. A rule is judged in the
+  - **The rules**: each of the model's rules, "holds" or "broken", with each break's message. A rule is judged in the
     views printed only (with `--views`, a rule broken in a view left out holds here), and the document says so above the
     list.
- - **The page**: a reader copy (no check marks, drill-down pill or tour dot), A4 landscape with 12 mm margins. It has
+  - **The page**: a reader copy (no check marks, drill-down pill or tour dot), A4 landscape with 12 mm margins. It has
     none of Chrome's header and footer, which would print the page's file path. `--theme dark` darkens whole pages.
 - **In the page**: `#pdf=1[&views=…]` lays the page out as that document, once the fonts are in, and Chrome prints it.
   The page's legend and the PDF's share one helper.
- - A page rendered before 0.13.0 has no `#pdf` and prints as one screen. `pdf` says so and exits 1, as it does when no
+  - A page rendered before 0.13.0 has no `#pdf` and prints as one screen. `pdf` says so and exits 1, as it does when no
     view with cards matches `--views`.
 - **CI**: `tests/cli.py` writes bike-share's PDF and reads it back with the standard library.
- - It checks the page count: a title page, a page per view, and one for the legend and rules.
- - It checks the text: the title, the view titles, a card, a `describe()` line and each rule's state. Chrome writes
+  - It checks the page count: a title page, a page per view, and one for the legend and rules.
+  - It checks the text: the title, the view titles, a card, a `describe()` line and each rule's state. Chrome writes
     glyph ids, so the text is read through each font's ToUnicode map.
- - It checks `--views` and `--theme`, and a rule broken in one view: broken in the whole PDF, holding in one without
+  - It checks `--views` and `--theme`, and a rule broken in one view: broken in the whole PDF, holding in one without
     that view.
- - The site's build writes each example's PDF next to its page, and the gallery links to it.
+  - The site's build writes each example's PDF next to its page, and the gallery links to it.
 - **Left out:** bookmarks for the views (Chrome's `--generate-pdf-document-outline` would add them), a paper size or
   orientation option, and the details panel's text for each card.
 
@@ -1391,22 +1391,22 @@ only), which the command calls.
     { "id": "data", "title": "Data flow", "pick": { "line": ["feeds", "state"] } }
   ]
   ```
- - **`pick`** is a rule's selector (`id`, `kind`, `container`, `not`), with `owner`, and `line` at its top:
-   - without `line`, the lens lights the cards it picks and the lines between two of them;
-   - with `line` (line kinds, a line's own `kind`, default `calls`), it lights the lines of those kinds between two cards
+  - **`pick`** is a rule's selector (`id`, `kind`, `container`, `not`), with `owner`, and `line` at its top:
+    - without `line`, the lens lights the cards it picks and the lines between two of them;
+    - with `line` (line kinds, a line's own `kind`, default `calls`), it lights the lines of those kinds between two cards
       the rest of it picks, and the cards at their ends.
 
     Left out, it lights everything. The rest dims.
- - **`owner`** on a card names who owns it (a team, say). Selectors pick by it, rules' as well as lenses'; a box has no
+  - **`owner`** on a card names who owns it (a team, say). Selectors pick by it, rules' as well as lenses'; a box has no
     owner.
- - **`color: "owner"`** rings each lit card in its owner's tone, the same on every view: owners in name order take cyan,
+  - **`color: "owner"`** rings each lit card in its owner's tone, the same on every view: owners in name order take cyan,
     violet, green, amber, fuchsia, orange, rose and slate, then again from cyan. A legend over the controls names the
     view's owners, and the fit keeps the cards clear of it, as of the controls.
 - **On the map,** a lens is the `lens` layer of `overlay()`, so it never lays the view out again.
- - It stays on across `update()` and `setView()`, lighting each view as its pick picks there; a model without it takes it
+  - It stays on across `update()` and `setView()`, lighting each view as its pick picks there; a model without it takes it
     off.
- - `toSVG()` and `toPNG()` draw its rings and dimming, on any view, but not its legend.
- - A lens that lights everything dims nothing, so a selection keeps its own dimming.
+  - `toSVG()` and `toPNG()` draw its rings and dimming, on any view, but not its legend.
+  - A lens that lights everything dims nothing, so a selection keeps its own dimming.
 - **For a host:** `handle.lens(id | null)`, false when the model has no such lens.
 - **In the standalone page:** a Lenses menu when the model has lenses, with No lens; its button names the lens that is on.
   `#lens=<id>` in the link opens the page with it, and follows it as it changes, back and forward included.
@@ -1424,10 +1424,10 @@ only), which the command calls.
 - **Budgets on lines:** `latency` (ms) and `cost` (any unit). They aren't drawn. `validate()` warns on one that isn't a
   number of 0 or more, which counts as 0.
 - **`critical(model, viewId, { from, to, by })`** returns `{ refs, total }`:
- - the path along the view's lines with the highest total of `by`, `latency` (the default) or `cost`;
- - from `from` to `to`, either left out for any card;
- - a line without the budget counts 0, and a path never comes back to a card, so a loop is walked at most once;
- - `refs`: its cards in order, then its lines, for `highlight()`; with no path, `{ refs: [], total: 0 }`.
+  - the path along the view's lines with the highest total of `by`, `latency` (the default) or `cost`;
+  - from `from` to `to`, either left out for any card;
+  - a line without the budget counts 0, and a path never comes back to a card, so a loop is walked at most once;
+  - `refs`: its cards in order, then its lines, for `highlight()`; with no path, `{ refs: [], total: 0 }`.
 
   It's pure and runs in Node. It walks every path depth first, which is exponential on a dense view with many ways
   between two cards; a `ponytail:` note marks it.
@@ -1436,9 +1436,9 @@ only), which the command calls.
   the nearest; the cards themselves come first, at 0. It lists no broken rules, because rules only forbid lines and
   cycles, and taking cards out never adds either.
 - **In the standalone page,** the details panel adds:
- - ⏱ and ¤ where the view's lines have latency or cost: the slowest or the costliest path from the card, or between the
+  - ⏱ and ¤ where the view's lines have latency or cost: the slowest or the costliest path from the card, or between the
     two cards selected (either way round), lit, with its total in the hint line and as a tab on its last card;
- - ⊘, "What if this goes down?": what loses its way to the card lit, fading with distance, the card ringed rose with a
+  - ⊘, "What if this goes down?": what loses its way to the card lit, fading with distance, the card ringed rose with a
     DOWN tab, and the hint line says how many cards. The model isn't touched.
 
   A new selection or view clears them, and so does the same button again.
@@ -1452,13 +1452,13 @@ only), which the command calls.
 
 - **`sequenceFromTrace(model, spans, { view, match, title })`** returns the model with a numbered view (`render:
   "sequence"`, `lanes: false`) made from a trace's spans, as `otlpSpans()` reads them:
- - each call from one card to another (a span and its parent's) is a step, in time order; calls that start together
+  - each call from one card to another (a span and its parent's) is a step, in time order; calls that start together
     keep the trace's order;
- - its line is labelled with the span's name, and its duration goes under it ("200 ms", "1.5 s");
- - a span's service is a card as `replay()` matches it: through `match`, else by id, else by label in any case (the two
+  - its line is labelled with the span's name, and its duration goes under it ("200 ms", "1.5 s");
+  - a span's service is a card as `replay()` matches it: through `match`, else by id, else by label in any case (the two
     now share one helper). A span with no card, one whose caller has none, and work inside one card make no step. The
     view's caption says how many calls it has and names the services with no card.
- - The view's id is `view` (default `trace`) and its title `title` (default its id). It takes the place of a view with
+  - The view's id is `view` (default `trace`) and its title `title` (default its id). It takes the place of a view with
     that id, else comes last, under the view that shows the most of its cards. The model passed in isn't changed.
 - **`umlimator.py trace MODEL.json TRACE.json --view ID --out OUT.json [--match MATCH.json] [--title T]`** reads OTLP JSON
   with `otlpSpans()` and runs `sequenceFromTrace()`, both in Node as `diff` does. `--out` may be the model itself. It
@@ -1491,32 +1491,32 @@ stdio, so an AI assistant can read a map and drive its page. In Claude Code:
 `claude mcp add umlimator -- python3 /path/to/umlimator.py mcp /path/to/model.json`.
 
 - **The protocol:** JSON-RPC 2.0, one message per line on stdin and stdout; logs go to stderr.
- - **2026-07-28**, the current specification, has no handshake: `server/discover` lists the versions the server speaks,
+  - **2026-07-28**, the current specification, has no handshake: `server/discover` lists the versions the server speaks,
     and each request names its own in `_meta`. A version it doesn't speak gets `-32022` with the ones it does. Each
     result carries `resultType: "complete"` and the server's name in `_meta`.
- - **The handshake of the versions before it** (2025-11-25 back to 2024-11-05), which a client sends that predates
+  - **The handshake of the versions before it** (2025-11-25 back to 2024-11-05), which a client sends that predates
     2026-07-28 or falls back to it: `initialize` answers with the client's version when it is one of them, else
     2025-11-25; then `notifications/initialized`, and `ping`. Claude Code asks `server/discover` first and falls back.
- - **Errors:** an unknown method gets `-32601`, an unknown tool `-32602`, a line that isn't JSON `-32700` (so is one nested deeper than 1000), and a request whose id is `NaN`, `Infinity` or a number out of range `-32600` with id `null`, since no reply could carry that id back. An unsupported `_meta` protocol version gets `-32022`, with the version in `data.requested` unless it is such a number, and a reply that would hold one is `-32603`. A call that
+  - **Errors:** an unknown method gets `-32601`, an unknown tool `-32602`, a line that isn't JSON `-32700` (so is one nested deeper than 1000), and a request whose id is `NaN`, `Infinity` or a number out of range `-32600` with id `null`, since no reply could carry that id back. An unsupported `_meta` protocol version gets `-32022`, with the version in `data.requested` unless it is such a number, and a reply that would hold one is `-32603`. A call that
     names what the model lacks (a view, a card, a story) is a tool error (`isError`) that lists what the model has, so
     the assistant can fix its call.
 - **Read tools** run the module's own functions in Node, as `diff` and `drift` do, on the model file read again at each
   call, so edits show up:
- - `list_views()`: the views (id, title, parent, number of cards) and the stories (id, title, number of steps);
- - `describe_view(view)`: `describe()`, then each card's id with its name, for the tools that take ids;
- - `paths(view, from, to)` and `reach(view, card, backward?, depth?)`: `paths()` and `reach()`, as Refs;
- - `broken_rules()` and `validate()`: `rules()` and `validate()`;
- - `diff(other_model_path)`: `diff()`'s summary and views, from the other file to this one.
+  - `list_views()`: the views (id, title, parent, number of cards) and the stories (id, title, number of steps);
+  - `describe_view(view)`: `describe()`, then each card's id with its name, for the tools that take ids;
+  - `paths(view, from, to)` and `reach(view, card, backward?, depth?)`: `paths()` and `reach()`, as Refs;
+  - `broken_rules()` and `validate()`: `rules()` and `validate()`;
+  - `diff(other_model_path)`: `diff()`'s summary and views, from the other file to this one.
 - **Page tools** drive the model's page at `http://127.0.0.1:7391` (`--port`; when it is taken, a free port, which the
   tools and the server's instructions name):
- - `show_view(view)`, `highlight(refs, view?)` (card or line ids, or Refs), `tour(cards, view?)`, `play_story(id)` and
+  - `show_view(view)`, `highlight(refs, view?)` (card or line ids, or Refs), `tour(cards, view?)`, `play_story(id)` and
     `clear()` each push a command to every page connected to `/events`, over Server-Sent Events.
- - Each answers how many pages it reached or, with none, the URL to open. A page that connects later gets the latest
+  - Each answers how many pages it reached or, with none, the URL to open. A page that connects later gets the latest
     command first, so it shows what the assistant last showed.
- - The page is the CLI's own (`umlimator.py render`), rendered again when the model has changed, with a script added
+  - The page is the CLI's own (`umlimator.py render`), rendered again when the model has changed, with a script added
     only when served that plays each command on the page's map handle, `window.umlimatorMap`, with `setView()`,
     `highlight()`, `tour()` and `play()`. A command made from a newer model reloads the page first.
- - A highlight clears when the view changes, since on another view it would dim every card. A new command ends a story
+  - A highlight clears when the view changes, since on another view it would dim every card. A new command ends a story
     the server started.
 - **Safety:** the server listens on 127.0.0.1 only. A request whose `Host` isn't `127.0.0.1` or `localhost` gets 403, so
   a site that points its own name at 127.0.0.1 (DNS rebinding) reads nothing. Nothing is fetched: the server sets
@@ -1621,17 +1621,17 @@ render(el, model, { nav: true, details: true, legend: true, hints: true });
 
 - **Where they go:** inside the element the host gave, in the map's shadow root, laid out as the page lays them out. The
   host's own header stays its own.
- - `nav`: the views list (Miller columns) left of the map, with a ☰ button over the map's top left corner. ☰ or O opens
+  - `nav`: the views list (Miller columns) left of the map, with a ☰ button over the map's top left corner. ☰ or O opens
     and shuts it; it starts open when the model has more than one view. Picking a view shows it, with a `viewchange`.
- - `details`: the selected card's panel under the map: its kind and badges, its actions, and its tabs (when, what, how,
+  - `details`: the selected card's panel under the map: its kind and badges, its actions, and its tabs (when, what, how,
     an example, and what it comes from and leads to), with `[` and `]` between tabs. Open and Unfold here emit `open` and
     `expand`, as a double-click and E do, so a host can take them or load a view first (`examples/embed.html` does). → ←
     and ⇄ light what the card leads to, what leads to it, and every path between two selected cards, as > < and P do.
- - `legend`: the kinds of cards and lines the view draws, in a box at the bottom left that folds away. The fit keeps
+  - `legend`: the kinds of cards and lines the view draws, in a box at the bottom left that folds away. The fit keeps
     the cards off it, as it keeps them off the hint line and ☰.
- - `hints`: what the pointer does, at the foot of the map, and for a while what just happened ("Already at the top",
+  - `hints`: what the pointer does, at the foot of the map, and for a while what just happened ("Already at the top",
     what -> lit). It's a polite live region; without it, what the panel lights is said in the map's own live region.
- - On a phone's width the legend and hint line hide and the panel's tabs wrap, as in the page.
+  - On a phone's width the legend and hint line hide and the panel's tabs wrap, as in the page.
 - **Shared, not copied:** the page and `render()` draw the pieces with the same functions (`pieces()`, `hintHTML()` and
   `hinter()` in `lib/umlimator.js`), and their CSS moved from the page template into the module's stylesheet, which the
   page already took in. The move left the standalone page unchanged: compared in Chrome before and after, element by
@@ -1736,67 +1736,67 @@ has one owner. The ids are the audit's: L, N, S, K, E, U, O for the map (runtime
   on every `setView()` was dropped and the new view had no lens or marks. Now the move finishes, and the error is
   reported. A call such as `select()` no longer throws a listener's error back at its caller.
 - **One move at a time, and the latest request wins (N1 to N4, N7, D1; playback story-player).**
- - A `setView()` during a move takes the move to its own view. It used to be dropped, and its promise resolved anyway.
- - `setView()` resolves `true` once its view shows, and `false` for a view the model lacks (with a console warning that
+  - A `setView()` during a move takes the move to its own view. It used to be dropped, and its promise resolved anyway.
+  - `setView()` resolves `true` once its view shows, and `false` for a view the model lacks (with a console warning that
     lists the model's views), when a later request supersedes it, or on `destroy()`. It resolved `undefined` either way.
     The declared type stays `Promise<void> | void`, which a `Promise<boolean>` fits.
- - A move ends with one `viewchange`, from the view it started on to the view it shows.
- - A press on the map during a glide (a drill-down, a story's step) left the glide's promise pending: the move stalled,
+  - A move ends with one `viewchange`, from the view it started on to the view it shows.
+  - A press on the map during a glide (a drill-down, a story's step) left the glide's promise pending: the move stalled,
     deaf to Esc and `setView()`, until some later zoom (N4). The camera now settles it, and the move goes on.
- - An `update()` that dropped the view a move was going to threw inside the move: `view` named the missing view, the map
+  - An `update()` that dropped the view a move was going to threw inside the move: `view` named the missing view, the map
     stayed at opacity 0, and no move worked again (N3). The move now ends `false` on the view it was on, visible.
- - On the standalone page, Back while a view zooms in is honoured: the map goes where the link went, and the history entry
+  - On the standalone page, Back while a view zooms in is honoured: the map goes where the link went, and the history entry
     Back reached is no longer overwritten (N7). A `setView()` before the page's first draw, a frame later, is kept (D1).
 - **Lifecycle (L1 to L6; playback tour and later-timers).**
- - A model with no views draws an empty card, "This map has no views yet". The `update()` that brings views draws the
+  - A model with no views draws an empty card, "This map has no views yet". The `update()` that brings views draws the
     first one, with `viewchange` from `null`. Before, nothing was drawn, even after that update (L2). An `update()` to a
     model with no views shows the card; it threw and left the handle unable to draw again (L3).
- - `update()` with something that isn't a model throws a TypeError that says a map model is needed, before it changes
+  - `update()` with something that isn't a model throws a TypeError that says a map model is needed, before it changes
     anything (L4). `render()` with a `view` the model lacks warns, and starts on the root as before (L5).
- - A destroyed handle selects nothing and calls no listener (L1). `destroy()` settles every promise: a move's
+  - A destroyed handle selects nothing and calls no listener (L1). `destroy()` settles every promise: a move's
     `setView()` resolves `false`, and a tour and a replay end at once, not on a later frame (L6).
 - **Motion belongs to each map (playback motion-mode).** `mountPage(…, { instant: true })`, which the page's `#check`,
   `#still` and `#shot` use, stilled every map in the document for good. Now it stills its own.
 - **The selection speaks once (S1, S2, S4).**
- - A redraw that keeps the selection (an `update()`, the redraw once fonts load) sends no `select` event. It sent
+  - A redraw that keeps the selection (an `update()`, the redraw once fonts load) sends no `select` event. It sent
     `select(null)` and then the same selection, and the live region said "Nothing selected" in between. `expand()` and
     `collapse()` send one event each.
- - A chip or badge that was clicked is what Delete and Alt + arrows act on only while its card or box stays selected.
+  - A chip or badge that was clicked is what Delete and Alt + arrows act on only while its card or box stays selected.
     After Escape and a reselection by key, it stayed the target, and Delete removed a chip nothing showed as selected (S2).
- - `selection`, `selected` and the events give copies of the map's Refs.
+  - `selection`, `selected` and the events give copies of the map's Refs.
 - **Focus stays in the map (K1, N6, K2).** A redraw puts focus back on the same card or line. Before, an `update()`
   dropped it to `<body>`, so a live map lost a keyboard reader on every update. A move keeps focus in the map, on the card
   come back to when going up, so Escape works after Enter, Enter. Enter and Space on the map's own buttons press them;
   Enter on a zoom button opened the selected card's view instead.
 - **One gesture at a time (E1 to E5).** A gesture is a card being dragged, a line being drawn from the handle, or a name
   field.
- - Escape cancels it first, before it clears the selection or goes up. A drag or a line used to go on while Escape went
+  - Escape cancels it first, before it clears the selection or goes up. A drag or a line used to go on while Escape went
     up a level; then it threw, or added a line from a card the view didn't show.
- - A new picture (a view change, an update that redraws, unfolding) ends it, and so does `destroy()`.
- - A name field stays over its card through an update that keeps the card, and follows the camera. It closes with no
+  - A new picture (a view change, an update that redraws, unfolding) ends it, and so does `destroy()`.
+  - A name field stays over its card through an update that keeps the card, and follows the camera. It closes with no
     change when its card goes or the view changes.
- - An add the host never answered no longer selects a later card.
+  - An add the host never answered no longer selects a later card.
 - **A card whose inner view loads later unfolds when it comes (U1).** E or Alt + click on it is remembered, and the live
   region says it is waiting. The `update()` that brings the view unfolds the card and selects its box. Before, the host
   had to call `expand()` itself.
 - **Marks keep to their view (O1, O2; playback replay-controller).**
- - A highlight lights only the views its Refs name. A layer that dims, if it names nothing on the view shown, dims
+  - A highlight lights only the views its Refs name. A layer that dims, if it names nothing on the view shown, dims
     nothing there. The whole next view used to go grey, so the page and `umlimator.py mcp` cleared highlights on every
     view change.
- - A box's Ref lights the cards in it and the lines between them. It lit nothing and dimmed everything.
- - An older replay's `stop()` leaves a newer replay's labels, and `replay()` on a destroyed handle is done `false`.
+  - A box's Ref lights the cards in it and the lines between them. It lit nothing and dimmed everything.
+  - An older replay's `stop()` leaves a newer replay's labels, and `replay()` on a destroyed handle is done `false`.
 - **An ease's fading copies answer nothing (playback update-ease).** A selection, or `collapse()`, while an `update()`
   eased in threw a TypeError for a line the new picture lacked.
 - **Visible behaviour changes:**
- - a `setView()` during a move is no longer dropped, and a move ends with one `viewchange`;
- - a model with no views shows the empty card;
- - Escape cancels a gesture before anything else, and Enter and Space on the map's own buttons press them;
- - a listener's error goes to `reportError()`, not to the caller.
+  - a `setView()` during a move is no longer dropped, and a move ends with one `viewchange`;
+  - a model with no views shows the empty card;
+  - Escape cancels a gesture before anything else, and Enter and Space on the map's own buttons press them;
+  - a listener's error goes to `reportError()`, not to the caller.
 - **Tests:**
- - `tests/state.html` runs in `tests/embed.py` under reduced motion.
- - `tests/motion.html` is the motion pass: `tests/embed.py` runs it without `--force-prefers-reduced-motion`. Its
+  - `tests/state.html` runs in `tests/embed.py` under reduced motion.
+  - `tests/motion.html` is the motion pass: `tests/embed.py` runs it without `--force-prefers-reduced-motion`. Its
     animation frames are timers, which headless virtual time runs.
- - Each test fails on 0.13.0.
+  - Each test fails on 0.13.0.
 
 ### The map's state, readable: `handle.state` and the `state` event
 
@@ -1805,17 +1805,17 @@ and the selection, and had to guess the rest from the DOM. Now it is one snapsho
 
 - **`handle.state`** is a `MapState` with `view`, `navigating`, `selection`, `expanded`, `lens`, `overlays`, `story`,
   `tour`, `replay`, `camera`, `flow`, `motion`, `gesture` and `destroyed`.
- - Each read builds a fresh one, frozen all the way down and plain JSON, so it can be logged, sent or compared as it is.
- - `camera` is the centre in map units, to a tenth, and the zoom, to a thousandth.
+  - Each read builds a fresh one, frozen all the way down and plain JSON, so it can be logged, sent or compared as it is.
+  - `camera` is the centre in map units, to a tenth, and the zoom, to a thousandth.
 - **The `state` event** is `{ state, changed }`, where `changed` lists the keys that changed since the last one.
- - It comes after the snapshot changes, at most once a frame. A 16 ms timer paces it, so a page in a background tab
+  - It comes after the snapshot changes, at most once a frame. A 16 ms timer paces it, so a page in a background tab
     still reports.
- - Changes made together come as one event.
- - The camera comes once it rests: a pan, zoom, glide or drag is one event, with `camera` in `changed`, when the camera
+  - Changes made together come as one event.
+  - The camera comes once it rests: a pan, zoom, glide or drag is one event, with `camera` in `changed`, when the camera
     has been still for 150 ms, with no press on the map and no move under way. Until then the event's `camera` is
     where it last rested; `handle.state` reads it live. A glide used to send an event every frame.
- - The last one, on `destroy()`, has `destroyed: true`.
- - The first state listener added with `on()` hears changes from then on.
+  - The last one, on `destroy()`, has `destroyed: true`.
+  - The first state listener added with `on()` hears changes from then on.
 - **The `lens` event** `{ lens }` comes when the lens on the map changes: `lens()`, or an `update()` whose model lacks it
   (`lens: null`).
 - **Getters next to it:** `navigating` (the view a move is going to), `destroyed`, and `motion` (`'instant'`, `'reduced'`
@@ -1827,11 +1827,11 @@ and the selection, and had to guess the rest from the DOM. Now it is one snapsho
 - **Types:** `lib/umlimator.d.ts` adds `MapState`, `Events['state']`, `Events['lens']` and the getters. Nothing in it
   changed, except comments: `setView()`'s says what its promise resolves to.
 - **Tests:**
- - `tests/state.html`: the snapshot's keys and types, that it is JSON and frozen, the events and getters, and the last
+  - `tests/state.html`: the snapshot's keys and types, that it is JSON and frozen, the events and getters, and the last
     event on `destroy()`.
- - `tests/motion.html`: `navigating`, a tour and a replay, while they run; a glide, and zooms one on another, each send
+  - `tests/motion.html`: `navigating`, a tour and a replay, while they run; a glide, and zooms one on another, each send
     one camera event.
- - `tests/page-handle.html`: the CLI page's `window.umlimatorMap.state`.
+  - `tests/page-handle.html`: the CLI page's `window.umlimatorMap.state`.
 
 ### An edit's places follow the host's answer, and undo moves cards back (E6, E7)
 
@@ -1840,9 +1840,9 @@ and the selection, and had to guess the rest from the DOM. Now it is one snapsho
   rename, say (E6). And positions lived only in the handle, so the host's undo of a move put the model back while the
   cards stayed where they were dropped (E7).
 - **Now the next update decides.** Its model either shows the edit or not:
- - a move into or out of a box, as the card in its new box;
- - an add, as a new card in the view with the name the reader typed (case and spaces aside);
- - a place alone (a move to a spot, a reorder), as the card's own `layout` entry the host wrote, or as the model
+  - a move into or out of a box, as the card in its new box;
+  - an add, as a new card in the view with the name the reader typed (case and spaces aside);
+  - a place alone (a move to a spot, a reorder), as the card's own `layout` entry the host wrote, or as the model
     unchanged, the host answering an edit that changes no field, as `examples/edit.html` did.
 
   If the model shows the edit, its places are used. If not, they are dropped, and nothing moves for an edit the host
@@ -1881,30 +1881,30 @@ the map. The page's Pause paused only CSS. Esc closed neither the recorder nor a
 showed nothing. The ids are the audit's playback machines: story-player, tour, story-recorder and flow.
 
 - **The story player has named states (story-player).**
- - `player.state` is `entering` (the step's view, camera, selection and highlight on their way), `playing` or `paused`
+  - `player.state` is `entering` (the step's view, camera, selection and highlight on their way), `playing` or `paused`
     on a step, then `ended` or `stopped`.
- - `handle.story` is the player of the story shown, whoever started it: `play()`, the standalone page's Stories menu, or
+  - `handle.story` is the player of the story shown, whoever started it: `play()`, the standalone page's Stories menu, or
     a link. `MapState.story` keeps its shape, `{ id, step, steps, playing }`.
 - **A story event for every change (story-player).** The `story` event carries `playing`. It also comes on a pause or a
   resume (the same step) and on `destroy()` (step `null`). Before, a host heard of neither.
 - **`play(null)` stops the story shown, and an unknown id leaves it alone (story-player).** Before, `play('nope')` stopped
   the story shown and then returned `null`.
 - **The story follows the model (story-player).**
- - An `update()` whose model no longer has the story stops it: `done` false, a story event, and no bar. Before, the old
+  - An `update()` whose model no longer has the story stops it: `done` false, a story event, and no bar. Before, the old
     steps played on.
- - An `update()` whose model changes the story's steps shows the step the story is on as the model now has it.
- - An `update()` while a step's camera glides in no longer leaves the camera half way: the glide goes on to the step's
+  - An `update()` whose model changes the story's steps shows the step the story is on as the model now has it.
+  - An `update()` while a step's camera glides in no longer leaves the camera half way: the glide goes on to the step's
     framing. The camera's glide now says whether it arrived.
 - **A playing story waits once the reader takes the map (story-player).**
- - These pause it, and the bar shows ▶:
-   - a press on the map (not on the story's bar), the wheel, a key the map acts on, or a zoom button;
-   - a host's `fit()`;
-   - a view or a selection the story didn't make: a host's `setView()` or `select()`, or the page's views list or
+  - These pause it, and the bar shows ▶:
+    - a press on the map (not on the story's bar), the wheel, a key the map acts on, or a zoom button;
+    - a host's `fit()`;
+    - a view or a selection the story didn't make: a host's `setView()` or `select()`, or the page's views list or
       search.
- - `resume()` or ▶ plays on.
- - A view opened while a step's move was under way leaves that step out of it, paused, and `resume()` shows the step
+  - `resume()` or ▶ plays on.
+  - A view opened while a step's move was under way leaves that step out of it, paused, and `resume()` shows the step
     again.
- - Before, the next step undid what the reader had done, once its duration was up.
+  - Before, the next step undid what the reader had done, once its duration was up.
 - **Focus stays in the map (story-player).** Closing the story from its bar (✕, or ✓ on the last step) puts focus on the
   map. It fell to `<body>`, out of reach of the map's keys. ‹ on the first step is `aria-disabled` and keeps the focus.
 - **A step sets the whole picture, unfolded cards too (story-player).** A step folds back the cards the reader unfolded
@@ -1913,39 +1913,39 @@ showed nothing. The ids are the audit's playback machines: story-player, tour, s
 - **A story lights its own layer (story-player).** A step's highlight is the `story` layer, not the shared `highlight`.
   So `highlight(null)` (a host's, the page's, or `umlimator.py mcp`'s on a view change) leaves it, and a story's end
   leaves a host's highlight.
- - While a step shows, its dimming stands alone. A layer that dimmed before the step (a host's highlight, a lens) keeps
+  - While a step shows, its dimming stands alone. A layer that dimmed before the step (a host's highlight, a lens) keeps
     its rings and tabs but doesn't dim, so the step looks as it was told.
- - A layer set while the step shows dims in the step's place, so what the reader lights then still shows.
+  - A layer set while the step shows dims in the step's place, so what the reader lights then still shows.
 - **The page's Pause holds every clock (tour).** ❚❚ paused CSS and SMIL only, so a tour's dot, a replay and a playing
   story went on. Now they hold where they are, and ▶ lets them go on. A story's step is given its time again.
 - **Esc ends a tour or a replay (tour).** At the top with nothing selected, Esc said "Already at the top" and the dot rode
   on. Now Esc ends a tour or a replay first, after a gesture or a story, and says so.
 - **Under reduced motion a tour is shown and said (tour).** With no dot to ride, `tour()` showed and said nothing. Now it
   lights the path at rest in the `tour` layer: its cards ringed and numbered in turn, its lines glowing, nothing dimmed.
- - The live region says it: "Tour: Rider app -> Trip API -> ...". A story's step says its caption instead.
- - The path stays until the next tour or replay, `tour(null)`, Esc or a new picture.
- - `MapState.tour` stays false, since no dot rides.
+  - The live region says it: "Tour: Rider app → Trip API → ...". A story's step says its caption instead.
+  - The path stays until the next tour or replay, `tour(null)`, Esc or a new picture.
+  - `MapState.tour` stays false, since no dot rides.
 - **The recorder (story-recorder).**
- - Esc closes it when it is on top. Before, Esc cleared the selection, then went up a level, and each was recorded as a
+  - Esc closes it when it is on top. Before, Esc cleared the selection, then went up a level, and each was recorded as a
     step.
- - It takes no steps while a story is shown.
- - Save is off with no steps.
- - Close, Esc and leaving the page ask first while it holds steps or captions that aren't saved.
+  - It takes no steps while a story is shown.
+  - Save is off with no steps.
+  - Close, Esc and leaving the page ask first while it holds steps or captions that aren't saved.
 - **Flow (flow).**
- - The page saves flow only when the reader presses ≋ or F. It saved the default at load, so the setting of a reader's
+  - The page saves flow only when the reader presses ≋ or F. It saved the default at load, so the setting of a reader's
     first visit stuck.
- - Under reduced motion no flow is drawn: ≋ isn't offered, F does nothing, and the page ignores a saved choice. A
+  - Under reduced motion no flow is drawn: ≋ isn't offered, F does nothing, and the page ignores a saved choice. A
     host's `flow = true` sets the state and draws nothing.
- - The rule that hid flow lines under reduced motion lost to another, so they showed as still dashes with ≋ pressed.
+  - The rule that hid flow lines under reduced motion lost to another, so they showed as still dashes with ≋ pressed.
 - **Visible behaviour changes:**
- - a story's auto-play pauses when the reader takes the map, and a paused story holds its step's tour;
- - a step folds back the cards unfolded on its view;
- - a step's dimming stands alone;
- - the story event comes on pause, resume and `destroy()`;
- - the page's Pause holds tours, replays and stories;
- - Esc ends a tour or a replay before it clears the selection or goes up;
- - under reduced motion a tour is lit at rest and said, and ≋ is hidden;
- - ‹ on the first step is `aria-disabled`, not `disabled`.
+  - a story's auto-play pauses when the reader takes the map, and a paused story holds its step's tour;
+  - a step folds back the cards unfolded on its view;
+  - a step's dimming stands alone;
+  - the story event comes on pause, resume and `destroy()`;
+  - the page's Pause holds tours, replays and stories;
+  - Esc ends a tour or a replay before it clears the selection or goes up;
+  - under reduced motion a tour is lit at rest and said, and ≋ is hidden;
+  - ‹ on the first step is `aria-disabled`, not `disabled`.
 - **A pause holds the step's tour too (story-player).** `pause()`, the bar's ❚❚, or the reader taking the map stops the
   step's tour where it is, and `resume()` or ▶ lets it ride on, as the page's ❚❚ does. Before, a paused story's dot rode
   on. A story opened with `auto: false` isn't paused by anyone, so it still rides each step's tour.
@@ -1962,94 +1962,94 @@ tooling inventory (machine, #n). Each fix follows the decision's rules: a step f
 a true outcome, and the state can be read.
 
 - **Outputs (cli-out-artifact 1 to 3, cli-render-pipeline 1):**
- - *What was wrong.* A failed run could destroy or replace the last good output.
-   - `pdf` deleted the previous PDF before printing, and left a 2-page PDF after a failure.
-   - `render` of a model the engine rejects printed `{"out": …, "errors": []}` and kept the previous page, so the
+  - *What was wrong.* A failed run could destroy or replace the last good output.
+    - `pdf` deleted the previous PDF before printing, and left a 2-page PDF after a failure.
+    - `render` of a model the engine rejects printed `{"out": …, "errors": []}` and kept the previous page, so the
       failure looked like a success.
-   - `trace` rewrote the model in place.
- - *Now.* Every file a command writes goes first to a temp file beside it, which is renamed over the target only once
+    - `trace` rewrote the model in place.
+  - *Now.* Every file a command writes goes first to a temp file beside it, which is renamed over the target only once
     it is whole: the page, pictures, PDF, animated PNG, imported or traced model, time-lapse, `summary.md` and cache files.
-   - A failed run leaves the previous file, and `pdf` says so.
-   - `render` prints its JSON only when the page was written. Otherwise it prints nothing on stdout, the engine's reason
+    - A failed run leaves the previous file, and `pdf` says so.
+    - `render` prints its JSON only when the page was written. Otherwise it prints nothing on stdout, the engine's reason
       on stderr, and exits 1.
 - **Chrome (chrome-driver 1 to 4):**
- - *What was wrong.* Chrome's exit status and log were dropped. A Chrome that could not start (say, run as root in a
+  - *What was wrong.* Chrome's exit status and log were dropped. A Chrome that could not start (say, run as root in a
     container) read as a page problem, with wrong advice. `record` let a timeout escape as a traceback. Chrome's helpers
     outlived a timeout. Every command said "stills needs Google Chrome or Chromium".
- - *Now.* A failing Chrome is said in its own words (its log line, with the exit status), and every command handles a
+  - *Now.* A failing Chrome is said in its own words (its log line, with the exit status), and every command handles a
     timeout the same way (`<command>: Chrome did not finish in N s`). Chrome, the engine and Node each run in a process
     group of their own, which ends with the command on a timeout, Ctrl-C or SIGTERM.
 - **`--views` (page-hook-protocol 1 to 4):**
- - *What was wrong.*
-   - `check --views sytem` passed: "0 views" checked, exit 0, and CI's own guard passed on that string.
-   - View ids holding `&`, `+`, `%` or `#`, which the schema allows, could not be stilled, checked or printed.
-   - `stills --views` took no trailing `*`, though `check` and `pdf` did.
- - *Now.* `check`, `stills` and `pdf` resolve `--views` against the page before Chrome starts, with one rule: a
+  - *What was wrong.*
+    - `check --views sytem` passed: "0 views" checked, exit 0, and CI's own guard passed on that string.
+    - View ids holding `&`, `+`, `%` or `#`, which the schema allows, could not be stilled, checked or printed.
+    - `stills --views` took no trailing `*`, though `check` and `pdf` did.
+  - *Now.* `check`, `stills` and `pdf` resolve `--views` against the page before Chrome starts, with one rule: a
     trailing `*` is a prefix. A name that matches no view exits 1 and lists the page's views. Ids are percent-encoded
     in the page's link. `check` exits 1 when it checked no view.
 - **`render` (cli-render-pipeline 2, 3 and 5):**
- - *What was wrong.* SIGTERM (an agent's timeout, a cancelled CI job) left the model's hidden copy beside the model,
+  - *What was wrong.* SIGTERM (an agent's timeout, a cancelled CI job) left the model's hidden copy beside the model,
     and the engine wrote the page after the command had ended. A checked render left its screenshots in `.<page>-check/`
     beside the page. `--no-check` output read like a clean check.
- - *Now.* SIGTERM cleans up as Ctrl-C does. The screenshots, which nothing read, stay in a temp folder. The JSON says
+  - *Now.* SIGTERM cleans up as Ctrl-C does. The screenshots, which nothing read, stay in a temp folder. The JSON says
     `"checked": true` or `false`.
 - **The stills cache (stills-cache 1 to 8):**
- - *What was wrong.*
-   - A view whose PNG Chrome never wrote was recorded as fresh, so the old PNG stayed for good.
-   - Two runs into one folder left pictures that the shared `.stills.json` disagreed with, and later runs skipped them.
-   - The key left out lines that end on a box, the model's rules (a broken rule's line is drawn rose) and authors.
-   - A failed view exited 0, with text before the JSON on stdout.
-   - `--scale 2` and the default keyed differently.
-   - `--all --views a` dropped every other view's entry.
-   - A record cut short crashed every later run.
-   - A view the page no longer has kept its pictures without a word.
- - *Now.*
-   - A view's key file, `.stills/<view>.json`, holds its key and the hashes of both files. It is written last, once
+  - *What was wrong.*
+    - A view whose PNG Chrome never wrote was recorded as fresh, so the old PNG stayed for good.
+    - Two runs into one folder left pictures that the shared `.stills.json` disagreed with, and later runs skipped them.
+    - The key left out lines that end on a box, the model's rules (a broken rule's line is drawn rose) and authors.
+    - A failed view exited 0, with text before the JSON on stdout.
+    - `--scale 2` and the default keyed differently.
+    - `--all --views a` dropped every other view's entry.
+    - A record cut short crashed every later run.
+    - A view the page no longer has kept its pictures without a word.
+  - *Now.*
+    - A view's key file, `.stills/<view>.json`, holds its key and the hashes of both files. It is written last, once
       both files are whole and the PNG is a PNG.
-   - A view is skipped only when its key and both hashes match, so a file another run or a person changed is drawn
+    - A view is skipped only when its key and both hashes match, so a file another run or a person changed is drawn
       again.
-   - The key covers those inputs, and scale counts as a number.
-   - A failed view exits 1 with its reason, and stdout is only ever the JSON list.
-   - Pictures of views the page no longer has are named on stderr.
+    - The key covers those inputs, and scale counts as a number.
+    - A failed view exits 1 with its reason, and stdout is only ever the JSON list.
+    - Pictures of views the page no longer has are named on stderr.
 - **`diff --base`, which the Action runs (diff-base-run 1 to 4):**
- - *What was wrong.*
-   - A model the pull request broke (a conflict marker) was skipped: "No map model changed."
-   - A failed still put text before the JSON on stdout, so the Action's `changed` came out empty.
-   - With no Chrome the whole command failed, and no summary was written.
-   - `a/b-c.json` and `a-b/c.json` wrote one page.
- - *Now.*
-   - A map model that no longer parses is a change: an entry `{file, error}` in the JSON and a line in the summary.
+  - *What was wrong.*
+    - A model the pull request broke (a conflict marker) was skipped: "No map model changed."
+    - A failed still put text before the JSON on stdout, so the Action's `changed` came out empty.
+    - With no Chrome the whole command failed, and no summary was written.
+    - `a/b-c.json` and `a-b/c.json` wrote one page.
+  - *Now.*
+    - A map model that no longer parses is a change: an entry `{file, error}` in the JSON and a line in the summary.
       Other JSON that doesn't parse, such as a `tsconfig.json` with comments, is still not a model.
-   - The pictures are extras: a view without one is listed in `stillsFailed` and said in the summary.
-   - Each model is diffed on its own, so `summary.md` is always written.
-   - A name that is taken gets a short hash.
+    - The pictures are extras: a view without one is listed in `stillsFailed` and said in the summary.
+    - Each model is diffed on its own, so `summary.md` is always written.
+    - A name that is taken gets a short hash.
 - **`import` (import-parsers 1 to 4):**
- - *What was wrong.* A file cut short, or one with an unclosed `/*`, imported as a smaller map with `"unread": 0`.
+  - *What was wrong.* A file cut short, or one with an unclosed `/*`, imported as a smaller map with `"unread": 0`.
     JSON cut short read as a format it could not tell.
- - *Now.* At the end of the file, each block still open (Structurizr, C4-PlantUML's boundaries), a comment never
+  - *Now.* At the end of the file, each block still open (Structurizr, C4-PlantUML's boundaries), a comment never
     closed (and the lines it hid), and an `@startuml` with no `@enduml` are listed with their lines. JSON that does not
     parse says so. The JSON adds `notImported: [{where, message}]` beside the `unread` count.
 - **The icon cache (icon-cache 1 to 3):**
- - *What was wrong.* A cached logo was trusted forever, so one cut short was drawn broken in every page. The cache was
+  - *What was wrong.* A cached logo was trusted forever, so one cut short was drawn broken in every page. The cache was
     written in place. `pin-icons` moved files before it recorded their hashes.
- - *Now.* A cached logo is checked against its sha256 each time it is read, and fetched again when it doesn't match.
+  - *Now.* A cached logo is checked against its sha256 each time it is read, and fetched again when it doesn't match.
     Offline, the card keeps its sigil. Writes are whole. `pin-icons` writes the hashes first.
 - **The MCP server, its parts away from the page (mcp-session 2 to 4):**
- - *What was wrong.* A taken port moved the page to a random port on each run. A JSON-RPC batch got one `-32600`,
+  - *What was wrong.* A taken port moved the page to a random port on each run. A JSON-RPC batch got one `-32600`,
     though the 2025-03-26 version it speaks has batches. `diff`'s relative paths resolved in a folder the agent was
     never told.
- - *Now.* A taken port falls back to a port of the model's own, the same on each run, and only then to any port. A
+  - *Now.* A taken port falls back to a port of the model's own, the same on each run, and only then to any port. A
     batch gets a batch of replies. The instructions name the model's whole path and the folder the server runs in. A
     relative path is looked for in the model's folder first, and an error names where it looked.
- - The page's own machines (its state, acknowledgements, replay and last good page, and mcp-session 1) came in the
+  - The page's own machines (its state, acknowledgements, replay and last good page, and mcp-session 1) came in the
     next wave, on the map's state contract: "The MCP server's page says what it shows", below.
 - **Behaviour changes, all for defects the audit reproduced:**
- - `stills` exits 1 when a view fails.
- - The first `stills` run after upgrading draws every view again (`.stills.json` gives way to `.stills/`).
- - `check` exits 1 when `--views` names no view or no view is checked.
- - `render`, `pdf`, `stills` and `record` print no JSON when they fail. `check` prints none when the check could not
+  - `stills` exits 1 when a view fails.
+  - The first `stills` run after upgrading draws every view again (`.stills.json` gives way to `.stills/`).
+  - `check` exits 1 when `--views` names no view or no view is checked.
+  - `render`, `pdf`, `stills` and `record` print no JSON when they fail. `check` prints none when the check could not
     run, and its report, as before, when the model breaks a rule.
- - `render`'s JSON gains `checked`, `import`'s gains `notImported`, and `diff` and `drift` gain `stillsFailed` when a
+  - `render`'s JSON gains `checked`, `import`'s gains `notImported`, and `diff` and `drift` gain `stillsFailed` when a
     view has no picture.
 - **Left as it was:** `render`'s own check still gives up after the engine's 45 s on a very large model
   (cli-render-pipeline 4, not reproduced). The engine is upstream's and unmodified; `check` waits 600 s.
@@ -2062,46 +2062,46 @@ a true outcome, and the state can be read.
 The state-machine audit found these in three of umlimator's tools, by the ids of its tooling inventory. What holds now:
 
 - **The diff Action's comment** (`action.yml`):
- - *Two runs at once posted two comments, and later runs updated only the first (action-comment 1).* Only the run for
+  - *Two runs at once posted two comments, and later runs updated only the first (action-comment 1).* Only the run for
     the pull request's latest commit writes: it reads the pull request's head first, and a run for an older push writes
     nothing. Every comment the bot left with the marker is updated, so one posted twice before is never left stale. A
     `concurrency` group per pull request, as in the README's example, runs them one at a time.
- - *A lookup that failed posted a second comment (action-comment 2).* Comments or a head that can't be read mean no
+  - *A lookup that failed posted a second comment (action-comment 2).* Comments or a head that can't be read mean no
     comment and a warning. The summary is in the job summary, as before.
- - *Any failed write was reported as a fork's read-only token (action-comment 3).* On a fork's pull request it still is,
+  - *Any failed write was reported as a fork's read-only token (action-comment 3).* On a fork's pull request it still is,
     as a notice. On the repository's own, the warning gives gh's own message and the permission the workflow needs
     (`pull-requests: write`).
- - *The comment named no commit, so after a failed or slower run it showed an older push as current (action-comment 4).*
+  - *The comment named no commit, so after a failed or slower run it showed an older push as current (action-comment 4).*
     It ends with the commit it describes, in words and as `<!-- umlimator-diff-sha: <sha> -->`. The comment step runs
     after a failed diff too (a cancelled run skips it), and the comment then says the diff failed for that commit, with
     the run's link.
 - **The release job** (`.github/workflows/check.yml`):
- - *A failed npm publish was retried by the next push, which published that later commit under the version the tag gave
+  - *A failed npm publish was retried by the next push, which published that later commit under the version the tag gave
     an earlier one (release-pipeline 1).* A version is tagged at the commit that releases it, and npm gets that commit
     only: a push whose version is tagged at another commit publishes nothing.
- - *The Release, marked latest and saying `npm install umlimator@X`, came before npm had X (release-pipeline 2).* It is
+  - *The Release, marked latest and saying `npm install umlimator@X`, came before npm had X (release-pipeline 2).* It is
     a draft until npm has the version, then published and marked latest.
- - *A tag made by hand read as "released already" (release-pipeline 3).* A version tagged at another commit counts as
+  - *A tag made by hand read as "released already" (release-pipeline 3).* A version tagged at another commit counts as
     released only once its Release is published. Otherwise the job fails, names the tag's commit and says to re-run that
     commit's release job (for a tag made by hand: delete it and re-run this one). A re-run finishes a release where it
     stopped, since each step checks what is done first.
 - **map-repo's `cli.py`:**
- - *Two first uses at once cloned into one folder, and one failed with a traceback (skill-cli-cache 1).* Each first use
+  - *Two first uses at once cloned into one folder, and one failed with a traceback (skill-cli-cache 1).* Each first use
     clones into a folder of its own and renames it into place whole; the one that finishes second uses the first's.
- - *No network on first use ended in a traceback (skill-cli-cache 2).* git says why, then one line says the first use
+  - *No network on first use ended in a traceback (skill-cli-cache 2).* git says why, then one line says the first use
     needs the network once, or `UMLIMATOR_CLI_CACHE` naming a folder that holds the release.
- - *The pin was checked only when cloning (skill-cli-cache 3).* Every run checks that the cache holds the pinned commit,
+  - *The pin was checked only when cloning (skill-cli-cache 3).* Every run checks that the cache holds the pinned commit,
     and says to delete the folder to fetch it again when it doesn't.
 - **Visible changes:** the comment's last lines name its commit; a run for an older push leaves the comment alone; a
   refused write on the repository's own pull request is a warning that names the permission; a GitHub Release is a draft
   until npm has its version; and a push to main fails while an earlier release of its version is unfinished.
 - **Tests:** `tests/steps.py`, which CI runs, reads each step's `run:` block from `action.yml` and `check.yml` by its id
   and runs it as GitHub does, against stand-ins for gh, git and npm:
- - the release: a new version; npm failing, then a re-run; npm failing, then a later push; a later push after a release;
+  - the release: a new version; npm failing, then a re-run; npm failing, then a later push; a later push after a release;
     missing notes; a tag made by hand;
- - the comment: two runs at once, a run for an older commit, comments and a head that can't be read, a refused write on
+  - the comment: two runs at once, a run for an older commit, comments and a head that can't be read, a refused write on
     the repository's own pull request and on a fork's, a failed diff;
- - `cli.py`, against a local tagged repository: two first uses at once, no network, a changed pin.
+  - `cli.py`, against a local tagged repository: two first uses at once, no network, a changed pin.
 
   Each of these fails on 0.13.0's steps.
 - **Left out:** the artifact's fixed name, which a second use of the Action in one run trips on (action-comment 5); and a
@@ -2118,40 +2118,40 @@ ids are the audit's: a machine, then the number of its defect.
 - **One key router (keyboard-router 1 to 3, example-lightbox 1 and 2, search-palette 1, help-dialog 1).** One table
   decides each key, read from the top open layer down. The layers, in order: an example shown full size, search, the key
   list, a menu, the view's popover, the story recorder, a story, then the map.
- - Enter, Space and the arrows aimed at a control outside the map are that control's. With a card selected, Enter on a
+  - Enter, Space and the arrows aimed at a control outside the map are that control's. With a card selected, Enter on a
     details tab, the panel's ×, Export ▾, an item of the views list or the example's × opened the card's inner view
     instead, and the control did nothing. Arrows on those controls panned the map.
- - Esc and Backspace close the top open layer, wherever the focus is (a text field takes its own keys). Search no longer
+  - Esc and Backspace close the top open layer, wherever the focus is (a text field takes its own keys). Search no longer
     stays open while the map goes up a level behind it. A menu gives focus back to its button. The recorder closes, and
     asks first when it holds steps not saved (the playback change above). Backspace closes a story as Esc does
     (`play(null)`); before, it cleared the step's card and then went up a level under the story's bar.
- - An example shown full size holds the keys: Esc closes it, Tab stays in it, and Enter and Space press its own
+  - An example shown full size holds the keys: Esc closes it, Tab stays in it, and Enter and Space press its own
     buttons. Focus goes back to its thumbnail. Before, O, /, ? and i acted on the page behind it.
- - The key list (?) is made from the same table, so it can't drift from what the keys do.
+  - The key list (?) is made from the same table, so it can't drift from what the keys do.
 - **One owner for the link (deep-link 3 to 5, lens-picker 1 and 2, theme 1).** One function writes the fragment, from
   what the map shows. Another follows a link: on load, and on Back, Forward or an edited link.
- - A new view is a new entry, written once the move lands. A selection, a story step on the same view, a lens and the
+  - A new view is a new entry, written once the move lands. A selection, a story step on the same view, a lens and the
     theme rewrite the entry. Since the move became latest-wins, the select a move sends mid-move rewrote the entry being
     left with the new view, so Back skipped it; now it waits for the move.
- - A link applies its lens, view, story step and card together, and nothing is written until the map has settled. A
+  - A link applies its lens, view, story step and card together, and nothing is written until the map has settled. A
     move the reader starts meanwhile wins and gets an entry of its own.
- - What the model lacks is corrected in the link, and the hint line says so: "Link corrected: no view “nope”". The same
+  - What the model lacks is corrected in the link, and the hint line says so: "Link corrected: no view “nope”". The same
     goes for a card, a story, a step or a lens. Before, a missing view or card stayed in the address bar.
- - `reader=1` stays in the link, so a reader copy's Export ▸ Copy link is a reader copy. A link that names the theme names
+  - `reader=1` stays in the link, so a reader copy's Export ▸ Copy link is a reader copy. A link that names the theme names
     the one shown, after ◐ too; it named the theme the page opened with, which won on reload.
- - The lens follows the `lens` event, so a lens put on with `handle.lens()`, or dropped by an `update()`, shows on the
+  - The lens follows the `lens` event, so a lens put on with `handle.lens()`, or dropped by an `update()`, shows on the
     Lenses button and in the link.
 - **Stories in the history (story-mirror 1).** A story step's entry is the entry of the step's own view. Back and Forward
   show that step, not playing on, and an entry with no story closes the one shown. Before, the history ignored stories:
   Back moved the view under a bar still on its last step, and each entry named the next step.
 - **The details panel (details-panel 1 to 5, lit-highlight 1 and 3, legend-fold 1).**
- - The tab the reader chose stays chosen. A card without it shows its first tab, and the next card that has it shows
+  - The tab the reader chose stays chosen. A card without it shows its first tab, and the next card that has it shows
     it again. Before, the choice was forgotten until a reload.
- - A story step's own selection is a pointer, by id, whether the step names its card or gives a Ref. `[` and `]` don't
+  - A story step's own selection is a pointer, by id, whether the step names its card or gives a Ref. `[` and `]` don't
     open the panel for it, and a click on that card does.
- - A tab or the legend's fold changed by keyboard keeps focus on its button, and a panel that closes gives focus back to
+  - A tab or the legend's fold changed by keyboard keeps focus on its button, and a panel that closes gives focus back to
     the map, on the page as in `render()`'s pieces.
- - What → ← ⇄ ⏱ ¤ ⊘ light is on the page's own layer, `lit`, so it never takes away a story's or a host's `highlight()`.
+  - What → ← ⇄ ⏱ ¤ ⊘ light is on the page's own layer, `lit`, so it never takes away a story's or a host's `highlight()`.
     The button that is on says so (`aria-pressed`). `handle.state.overlays` lists `lit`, not `highlight`.
 - **Menus, phones and the views list (search-palette 2, header-menus 1, views-navigator 2).** One menu is open at a time,
   and search, the key list or another menu closes it; ⌘K left Stories or Lenses open under search. On a phone's width,
@@ -2160,41 +2160,41 @@ ids are the audit's: a machine, then the number of its defect.
 - **The page's handle (page-lifecycle 1).** `destroy()` also takes the page's listeners on the document and window away.
   Before, the key list, search and Back still acted on a destroyed map.
 - **One-shot modes (page-modes 1 and 2).**
- - `#still` for a view the model lacks writes `data-still` with an `error` and stops. It used to poll for ever, until
+  - `#still` for a view the model lacks writes `data-still` with an `error` and stops. It used to poll for ever, until
     Chrome's budget ran out.
- - The `#check` report lists a promise that failed with no one to catch it (`unhandledrejection`). It waits two tasks
+  - The `#check` report lists a promise that failed with no one to catch it (`unhandledrejection`). It waits two tasks
     after the fonts so such a failure can come in.
 - **`<umlimator-map>` (element 1 to 4).**
- - A model with no view to draw fires `error`, not `load`, and the element's children show again.
- - `error` is an `ErrorEvent`, and its `message` says why: a fetch's status, bad JSON, or no view.
- - `el.loading` is true from the moment a draw is asked for until `load` or `error`. Meanwhile `el.map` is still the map
+  - A model with no view to draw fires `error`, not `load`, and the element's children show again.
+  - `error` is an `ErrorEvent`, and its `message` says why: a fetch's status, bad JSON, or no view.
+  - `el.loading` is true from the moment a draw is asked for until `load` or `error`. Meanwhile `el.map` is still the map
     drawn last.
- - An attribute set to the value it has draws nothing again. A host that set `view` again threw away where the reader
+  - An attribute set to the value it has draws nothing again. A host that set `view` again threw away where the reader
     had gone.
- - `el.map.state` is the map's `MapState`.
+  - `el.map.state` is the map's `MapState`.
 - **Visible behaviour changes:**
- - Enter and Space on a page control press it.
- - Esc and Backspace close the top open layer first; Backspace closes a story.
- - Stories are in the history.
- - A link the map can't follow is corrected and said in the hint line.
- - `reader=1` stays in the link.
- - The lit paths are the `lit` layer.
- - Stories and Lenses show on phones.
- - The element fires `error` for a model with no view.
+  - Enter and Space on a page control press it.
+  - Esc and Backspace close the top open layer first; Backspace closes a story.
+  - Stories are in the history.
+  - A link the map can't follow is corrected and said in the hint line.
+  - `reader=1` stays in the link.
+  - The lit paths are the `lit` layer.
+  - Stories and Lenses show on phones.
+  - The element fires `error` for a model with no view.
 - **API added:** `el.loading`, and the element's `error` as an `ErrorEvent`. `lib/umlimator-element.d.ts` has `loading`;
   nothing in `lib/umlimator.d.ts` changed.
 - **Left for later:**
- - Search's index after an `update()`.
- - The hint line on a phone, and its live region repeating the key hints.
- - The ◐ button's state for screen readers.
- - `#check` staying in the link.
+  - Search's index after an `update()`.
+  - The hint line on a phone, and its live region repeating the key hints.
+  - The ◐ button's state for screen readers.
+  - `#check` staying in the link.
 - **Tests:**
- - `tests/page-state.html` covers the keys, the link, stories in the history, the panel, menus, a phone's width (the
+  - `tests/page-state.html` covers the keys, the link, stories in the history, the panel, menus, a phone's width (the
     template's CSS, in a frame), `#still` and the check report. `tests/embed.py` runs it under reduced motion.
- - `tests/page-motion.html` runs in the motion pass: Back twice during moves, a selection and then a move, a story step
+  - `tests/page-motion.html` runs in the motion pass: Back twice during moves, a selection and then a move, a story step
     on another view, and the reader's own move while a link is followed.
- - `tests/element.html` adds the element's checks.
- - Each defect fixed has a check that fails without this change.
+  - `tests/element.html` adds the element's checks.
+  - Each defect fixed has a check that fails without this change.
 
 ### The MCP server's page says what it shows (tooling, wave 2)
 
@@ -2203,60 +2203,60 @@ answered "sent" for what was written to a socket. A page that opened late got th
 stopped rendering took the page down. And the assistant could not learn what the page showed.
 
 - **Shown means shown (mcp-sse-clients 1 and 2, mcp-page-player 1 and 2):**
- - *What was wrong.* A closed tab counted as connected for up to 20 s, so "Sent to 1 page" could go to nobody. A
+  - *What was wrong.* A closed tab counted as connected for up to 20 s, so "Sent to 1 page" could go to nobody. A
     command that came while a page was connecting was played twice. No tool read what the page showed, and a command
     stuck behind a move (a tab in the background) held every later one.
- - *Now.* The served page posts its map's `state` (the `MapState` of 0.14.0) on each change, and after each command it
+  - *Now.* The served page posts its map's `state` (the `MapState` of 0.14.0) on each change, and after each command it
     has shown or failed to, with the command's id.
-   - A page tool waits up to 6 s for that, and answers "Shown on N pages, on view X", "The page could not show it: ...",
+    - A page tool waits up to 6 s for that, and answers "Shown on N pages, on view X", "The page could not show it: ...",
       "Sent to N open pages, which did not show it within 6 s...", or "No page is connected: open ...".
-   - A command that takes the page more than 5 s is answered as failed, with why, and the next one goes on.
-   - The page shows each command once, whatever comes twice.
-   - A closed tab drops out within 2 s, the ping's interval.
- - The new read tool `page_state()` returns, for each open page, its `state`, whether it shows the model's latest
+    - A command that takes the page more than 5 s is answered as failed, with why, and the next one goes on.
+    - The page shows each command once, whatever comes twice.
+    - A closed tab drops out within 2 s, the ping's interval.
+  - The new read tool `page_state()` returns, for each open page, its `state`, whether it shows the model's latest
     version, and the last command it showed (or why not). It also returns what the assistant asked for last, and
     whether the model renders.
 - **A late page shows what the assistant built (mcp-latest-command 1 to 3):**
- - *What was wrong.* After `show_view(trips)` and `highlight(...)`, a page that opened later got the highlight alone,
+  - *What was wrong.* After `show_view(trips)` and `highlight(...)`, a page that opened later got the highlight alone,
     on the root view, where it dimmed every card. A replayed command carried the version of the model at replay time.
     A story or tour sent long ago played again.
- - *Now.* The server folds its commands into what the page should show, `{view, highlight, tour, story}`, the latest of
+  - *Now.* The server folds its commands into what the page should show, `{view, highlight, tour, story}`, the latest of
     each, and sends that.
-   - A highlight or tour that names no view goes on the view its Refs name. Otherwise it goes on the last view asked
+    - A highlight or tour that names no view goes on the view its Refs name. Otherwise it goes on the last view asked
       for that shows all its cards, else the first view that does.
-   - A tour or story that a page reports has ended is taken out, so a page that opens later doesn't play it again.
-   - When a new version of the model renders, what it no longer has (a view, cards, lines, a story) is dropped.
+    - A tour or story that a page reports has ended is taken out, so a page that opens later doesn't play it again.
+    - When a new version of the model renders, what it no longer has (a view, cards, lines, a story) is dropped.
 - **The assistant's highlight is its own (mcp-page-player 3, and the decision's rule 3):**
- - *What was wrong.* The assistant's highlight shared the map's `highlight` layer with the page's own lit paths and
+  - *What was wrong.* The assistant's highlight shared the map's `highlight` layer with the page's own lit paths and
     stories. The reader's view change cleared it without a word. `clear()` stopped only the server's story.
- - *Now.* It is drawn on a layer of its own, `mcp`: off on any other view, so it never dims every card there, and back
+  - *Now.* It is drawn on a layer of its own, `mcp`: off on any other view, so it never dims every card there, and back
     when the reader returns to its view. `page_state()` shows it in `overlays`. `clear()` takes off the assistant's
     highlight, tour and story; a story the reader started is the reader's.
- - For this, the module's `highlight()` takes `{ layer }` (additive): `highlight(refs, { layer: 'mcp' })` draws the
+  - For this, the module's `highlight()` takes `{ layer }` (additive): `highlight(refs, { layer: 'mcp' })` draws the
     same marks as a layer of that name, and `null` clears that layer only.
 - **A model that stops rendering keeps the page (mcp-page-render 1 and 2):**
- - *What was wrong.* The page reloaded into a bare 500 and lost its map and its event stream, while the tools went on
+  - *What was wrong.* The page reloaded into a bare 500 and lost its map and its event stream, while the tools went on
     saying "Sent to 1 page". The page was labelled with the version read before the render, which an edit during it
     could change.
- - *Now.* The page is rendered from a snapshot of the model's bytes, labelled with their hash, and when a page tool
+  - *Now.* The page is rendered from a snapshot of the model's bytes, labelled with their hash, and when a page tool
     is called. A version that doesn't render keeps the last page that did. The page tools begin their answer with "The
     model no longer renders, so the page shows its last version that did: <why>", the page shows the same in a bar,
     and `page_state()` gives `model.renders: false`.
- - Before any version renders, the page says why and draws the map once one does.
+  - Before any version renders, the page says why and draws the map once one does.
 - **A tab outlives its server (mcp-session 1):**
- - *What was wrong.* When another model's server took the port, an open tab reloaded into that map without a word.
- - *Now.* The page names its model file, and another model's server refuses its event stream. The tab stays as it was
+  - *What was wrong.* When another model's server took the port, an open tab reloaded into that map without a word.
+  - *Now.* The page names its model file, and another model's server refuses its event stream. The tab stays as it was
     and says that its server now serves another map.
 - **Known limits, for later:**
- - mcp-page-render 3: `GET /` still renders under the lock when the model changed since the last page tool, which
+  - mcp-page-render 3: `GET /` still renders under the lock when the model changed since the last page tool, which
     renders first, so a page rarely waits. Rendering in the background would end it.
- - mcp-page-player 4: a headless browser that waits for network idle still waits on the event stream for ever (wait
+  - mcp-page-player 4: a headless browser that waits for network idle still waits on the event stream for ever (wait
     for `load`). `page_state()` gives an assistant the page's state without a browser.
 - **Tests:**
- - `tests/mcp.py` (new, in CI) drives the server through its pipes, as a client does, and its page in headless Chrome
+  - `tests/mcp.py` (new, in CI) drives the server through its pipes, as a client does, and its page in headless Chrome
     over the DevTools protocol. It runs one case per defect above, and 11 of its first 13 fail on 0.13.0's server;
     `mcp-session 1` was added after.
- - `tests/cli.py`'s MCP part answers as a page does.
+  - `tests/cli.py`'s MCP part answers as a page does.
 
 ### A tour's dot rides under the cards, and a line's flow keeps its width and its arrowhead (#124)
 
@@ -2281,17 +2281,17 @@ model without rules printed "The model has no rules." The page now lays the docu
   rules when it has any) and the contents. Each view is listed with its caption and its page, indented under the printed
   views that hold it, and the rules come last.
 - **Each view, from a page of its own**:
- - **A header**: the view's path ("Bike share › What runs"), its counts, and its caption under them.
- - **The picture**, as large as the page allows, never larger than drawn, and in its own proportions.
-   - A picture too tall to leave room below it keeps the page's height, and the tables go beside it, in one column.
-   - It is drawn up to 30% smaller (never below a scale of 0.6) when that keeps all its tables on its page.
- - **The legend** of what this view draws, under the picture.
- - **Tables**, in place of the sentences, in two columns below the picture:
-   - its cards: the name with its sub-line, the kind, and what it is;
-   - its lines: from -> to, the label, and the technology (the line's sub-line). A numbered view's lines are in run
+  - **A header**: the view's path ("Bike share › What runs"), its counts, and its caption under them.
+  - **The picture**, as large as the page allows, never larger than drawn, and in its own proportions.
+    - A picture too tall to leave room below it keeps the page's height, and the tables go beside it, in one column.
+    - It is drawn up to 30% smaller (never below a scale of 0.6) when that keeps all its tables on its page.
+  - **The legend** of what this view draws, under the picture.
+  - **Tables**, in place of the sentences, in two columns below the picture:
+    - its cards: the name with its sub-line, the kind, and what it is;
+    - its lines: from -> to, the label, and the technology (the line's sub-line). A numbered view's lines are in run
       order, with their step numbers;
-   - its boxes, with the cards each holds.
- - **A long table** goes on in the next column or on the next page, under its heading and header row again. A row is
+    - its boxes, with the cards each holds.
+  - **A long table** goes on in the next column or on the next page, under its heading and header row again. A row is
     never cut, a heading never ends a column, and a table's last row never goes on alone.
 - **The rules**, only when the model has any: a table of each rule, the printed views it applies in, holds or broken,
   and the lines that break it.
@@ -2302,23 +2302,23 @@ model without rules printed "The model has no rules." The page now lays the docu
 - **How**: Chrome's own page breaks can't be read back, and the contents need each view's page. So the page sets every
   break itself: each sheet is exactly one page, and a table's rows are moved on one at a time, as measured.
 - **Visible behaviour changes**:
- - The layout and the page count: a cover, a page or more per view, then the rules. Before, there was a title page, a
+  - The layout and the page count: a cover, a page or more per view, then the rules. Before, there was a title page, a
     page per view, and one page for the legend and the rules.
- - A model without rules has no rules section, and no "The model has no rules.".
- - In the PDF, the legend's ⤢ Stacked "opens a view of its own"; the page's legend still says "double-click to open".
- - `pdf` fails when the PDF has fewer than two pages (the cover and a view). Before, it took three.
+  - A model without rules has no rules section, and no "The model has no rules.".
+  - In the PDF, the legend's ⤢ Stacked "opens a view of its own"; the page's legend still says "double-click to open".
+  - `pdf` fails when the PDF has fewer than two pages (the cover and a view). Before, it took three.
 - **API added**: `umlimator.py pdf --paper a4|letter`, and `&paper=letter` beside `#pdf=1` in the page's link.
 - **Left out**: a model-wide legend in an appendix (each view's page has its own), portrait pages, and page references
   from a stacked card to its view.
 - **Tests**: `tests/cli.py` reads the PDFs back with the standard library, as before. It checks:
- - every page ends in the title and "page N of M", and there are as many pages as `pdf` reports;
- - the cover: its title, date, file, summary line and contents, with each view's page number the page its header starts;
- - a view's legend and its tables of cards, lines and boxes, a numbered view's steps, and the rules table;
- - `--views`, and a dark theme painted to the edge of the page;
- - a view of 40 cards, whose tables go on over the next pages, each time under the table's heading and header row, with
+  - every page ends in the title and "page N of M", and there are as many pages as `pdf` reports;
+  - the cover: its title, date, file, summary line and contents, with each view's page number the page its header starts;
+  - a view's legend and its tables of cards, lines and boxes, a numbered view's steps, and the rules table;
+  - `--views`, and a dark theme painted to the edge of the page;
+  - a view of 40 cards, whose tables go on over the next pages, each time under the table's heading and header row, with
     every row whole on one page;
- - that a model without rules has no rules section.
- - In `tests/outcomes.py`, one view's PDF has two pages.
+  - that a model without rules has no rules section.
+  - In `tests/outcomes.py`, one view's PDF has two pages.
 
 ### No line runs round one of its own cards, and a line that only jogged runs straight (clinic's reminder)
 
@@ -2354,32 +2354,32 @@ up into Patient's lower right port; and "Books appointments" (Patient -> Booking
 - **Labels:** a label tries, after its five usual spots on a segment, the spots just clear of each card's stub room, tag,
   label and line beside it, so it finds a gap the five missed. Clinic's "Queues reminders" had a gap 15 px wide and sat on
   its box's border; the straightened "Books appointments" would have too.
-- **The layout check** names a line that runs round one of its own ends: `edge SMS gateway->Patient runs round its own end
+- **The layout check** names a line that runs round one of its own ends: `edge SMS gateway→Patient runs round its own end
   "Patient"`. `check()`, the page's check and `umlimator.py check` report it, with the line and that end as its targets;
   the CLI counts it as `roundEnd`, and `--ignore roundEnd` leaves it out. The layout searches (`bestFlow`, the CLI's
   `optimize`, a hub's lane orders and an unfolded box's arrangements) score it as an issue.
 - **Numbers, before -> after:**
- - Lines round one of their own ends, in the browser with `--expand`, under the default font, Arial, Verdana, Georgia
+  - Lines round one of their own ends, in the browser with `--expand`, under the default font, Arial, Verdana, Georgia
     and Courier New: clinic had 3 in each font (the reminder on containers, and with Booking API unfolded; "Sends texts"
     with Clinic bookings unfolded) -> 0. The other examples had none. Every example checks clean in all five fonts.
- - In Node (`layout()`): clinic's context and containers views had 1 each -> 0; the bench views had 43 (b26/overview 5,
+  - In Node (`layout()`): clinic's context and containers views had 1 each -> 0; the bench views had 43 (b26/overview 5,
     b69/overview 8, b69/back 4, d24/boxed 3, d24/plain 3, m50/overview 11, r15/boxed 1, r15/plain 1, r19/boxed 5,
     r19/plain 2) -> 0.
- - Jogs of 16 px or less, in the bench and example views: 73 -> 23.
- - The bench's issues (its route audit, which counted no line round its own end before): 675 -> 690. Counting those 43
+  - Jogs of 16 px or less, in the bench and example views: 73 -> 23.
+  - The bench's issues (its route audit, which counted no line round its own end before): 675 -> 690. Counting those 43
     lines too, 718 -> 690. Every view has as many or fewer, but b69/overview (221 -> 246) and m50/overview (261 -> 288), two
     made-up graphs of 69 and 50 cards over the 30-card limit, where lines that went round their cards now cross.
 - **Bench views that moved** (`bench/expected.json`):
- - lines round their own ends now cross or take another side: b26/overview (91 -> 82 issues), b69/overview, b69/back
+  - lines round their own ends now cross or take another side: b26/overview (91 -> 82 issues), b69/overview, b69/back
     (12 -> 8: the retry brought 8 lines into their targets' tops or bottoms), d24/boxed (30 -> 24), d24/plain (its three
     lines from API into their targets' tops, and another of `bestFlow`'s arrangements), m50/overview (laid out again with
     room where its lines now need it, #40), r15/boxed and r15/plain (3 -> 2), r19/boxed (21 -> 16) and r19/plain (26 -> 15;
     both also by port repair trying every pair, and r19/plain by the retry);
- - jogs straightened: b10/overview (2), s16/pay, s16/site+pay and s16/site+job+pay (Retries -> Charge, Fraud check ->
+  - jogs straightened: b10/overview (2), s16/pay, s16/site+pay and s16/site+job+pay (Retries -> Charge, Fraud check ->
     Card bank), u21/teams (2), u21/orders, u21/warehouse, u21/catalog and bookshop/overview (Edge proxy -> Storefront,
     Order worker -> Email service). Where a straight line scores better, `bestFlow` keeps another arrangement: b69/front,
     s16/pay and u21/checkout, whose first three cards now sit level with Payments;
- - labels at a new spot, and the routes after them: s16/site+job, u21/shop, u21/orders (1 -> 0 issues),
+  - labels at a new spot, and the routes after them: s16/site+job, u21/shop, u21/orders (1 -> 0 issues),
     u21/shop+warehouse and u21/teams+orders.
 - **Visible behaviour changes:** a line that went round its own card takes another way: it crosses, or another side, and
   a loop back that crossed may leave its source on the far side. A short jog into a card's lone port is a straight line.
@@ -2388,11 +2388,11 @@ up into Patient's lower right port; and "Books appointments" (Patient -> Booking
 - **API added:** the check's new issue, and `roundEnd` for `umlimator.py check --ignore`. Nothing else: no model field,
   option or type.
 - **Tests** (`tests/layout.test.mjs`), each failing before:
- - a cut-down clinic model, its context and containers views: no line goes behind one of its own ends, the reminder
+  - a cut-down clinic model, its context and containers views: no line goes behind one of its own ends, the reminder
     comes in on Patient's right side, and the check is clean (before, it went round Patient, and the check said nothing);
- - its patient's line into the booking site has two points;
- - r19's views draw the same with an id on every edge as without;
- - clinic's api-components view checks clean in Node ("Queues reminders" sat on its box's border).
+  - its patient's line into the booking site has two points;
+  - r19's views draw the same with an id on every edge as without;
+  - clinic's api-components view checks clean in Node ("Queues reminders" sat on its box's border).
 
 ### The state machines, written down: a State chapter and a map of them
 
@@ -2403,11 +2403,11 @@ up into Patient's lower right port; and "Books appointments" (Patient -> Booking
   and its link, `<umlimator-map>`'s lifecycle and the MCP server's page. Last, what `destroy()` does, in order.
 - **Example:** `examples/states.json` maps umlimator's main state machines with umlimator. Its
   first view shows how navigation, stories, tours, the page and the MCP page relate; each of them has a view of its own.
- - States are cards, and transitions are lines labelled with what moves them.
- - A composite state is a box: a story shown, a dot that rides.
- - The machines that run in order are numbered (`render: "sequence"`): a move, Esc down the page's layers, and a page
+  - States are cards, and transitions are lines labelled with what moves them.
+  - A composite state is a box: a story shown, a dot that rides.
+  - The machines that run in order are numbered (`render: "sequence"`): a move, Esc down the page's layers, and a page
     tool's run.
- - The tour view has a tour, and the story `assistant` walks a typical path, from an assistant's `show_view` to the
+  - The tour view has a tour, and the story `assistant` walks a typical path, from an assistant's `show_view` to the
     reader's Esc.
 
   It is in the gallery, and its layout check is clean with `--expand`, in the default font and in Arial, Verdana, Georgia
@@ -2661,41 +2661,41 @@ and a heavier main path were there already (a card's `icon`, a line's `weight`).
 shows the tone and the steps with them; `--um-tint` is the host's to set.
 
 - **A box's tone** (`containers[].tone`): a palette name, as a badge's (`--um-<tone>`).
- - The region behind the box is tinted in it: 7% of the tone over `--um-panel`, opaque, under the box's border and
+  - The region behind the box is tinted in it: 7% of the tone over `--um-panel`, opaque, under the box's border and
     behind its cards. A box without a tone is the faint panel it was.
- - Its border is dashed, in the tone at 60%. Its title is in the tone mixed a quarter with `--um-text`, which keeps it
+  - Its border is dashed, in the tone at 60%. Its title is in the tone mixed a quarter with `--um-text`, which keeps it
     at 4.5:1 or more on its region in both themes; in the tone alone, amber's title would be 4.45:1 in light.
- - A tone the theme does not define is drawn in slate. A selected box, and an edit's drop target, are outlined in the
+  - A tone the theme does not define is drawn in slate. A selected box, and an edit's drop target, are outlined in the
     accent as before.
- - The minimap draws each region under the rest, and the exports (SVG, PNG, the PDF, stills) keep it, resolved as every
+  - The minimap draws each region under the rest, and the exports (SVG, PNG, the PDF, stills) keep it, resolved as every
     colour is.
 - **A step on any line** (`edges[].step`): a number, such as 2, or 2.1 for a step within step 2, or text of up to 3
   characters, such as 2a.
- - It is drawn as a numbered view draws its run order: a circle at the start of the line's label for one character, a
+  - It is drawn as a numbered view draws its run order: a circle at the start of the line's label for one character, a
     pill for two or three (2a, 12, 4.1), or alone on a line with no label. A numbered view (`render: "sequence"`) still
     numbers its lines in run order, whatever their step.
- - It shows as written everywhere: the mark, the line's name and title, `describe()` and the PDF.
- - Where steps order lines (the PDF's table of lines), numbers go by value and text by its leading number, then the
+  - It shows as written everywhere: the mark, the line's name and title, `describe()` and the PDF.
+  - Where steps order lines (the PDF's table of lines), numbers go by value and text by its leading number, then the
     rest: 2 < 2a < 2b < 3 < 10. Lines without a step come last.
- - It is in the line's accessible name ("Step 2: Line from Storefront to Shop API: checkout (JSON over HTTPS)") and its
+  - It is in the line's accessible name ("Step 2: Line from Storefront to Shop API: checkout (JSON over HTTPS)") and its
     title, as a numbered view's are; in `describe()`, which says `Storefront calls Shop API ("checkout", JSON over
     HTTPS, step 2).`; in the details panel; and in the first column of the PDF's table of lines.
- - A model edge's step shows in every view that draws the edge; a view's own edge (an object in its `edges`) numbers it
+  - A model edge's step shows in every view that draws the edge; a view's own edge (an object in its `edges`) numbers it
     in that view only. Lines drawn as one (parallel, or A->B with B->A) show the first one's step and list each in their
     title; a view's `keepPairs` draws each with its own.
- - **Room:** a numbered line with no label gets a gap wide enough for its mark between neighbouring columns, 22 px with
+  - **Room:** a numbered line with no label gets a gap wide enough for its mark between neighbouring columns, 22 px with
     27 px of line on each side, as a labelled line gets one for its label; before, it got none. Where a label has no
     room, the line shows its number alone and keeps the label in its title, as numbered views always have: a view's
     `gap` or `rgap` gives it room.
- - **The layout check knows the mark:** `check()` and the page's check say when a mark with no label leaves its line
+  - **The layout check knows the mark:** `check()` and the page's check say when a mark with no label leaves its line
     less than 16 px, as they say it of a label, and the page's check reads the number as an edge label's text, so a mark
     on a card or on another label is found.
 - **`--um-tint`**: how deep the tints are, a card's and a box's. 1 is the default (as before), 0 none, 2 twice as deep.
- - The map mixes every kind's tint as `min(its % × --um-tint, 18%)` of the colour: past 18%, a card's sub-line would
+  - The map mixes every kind's tint as `min(its % × --um-tint, 18%)` of the colour: past 18%, a card's sub-line would
     fall below 4.5:1 (on the hook's red in light, the lane's teal in dark).
- - The theme file declares it on `:root` only, so a value a host sets on the map or above it wins. A tint a host sets
+  - The theme file declares it on `:root` only, so a value a host sets on the map or above it wins. A tint a host sets
     itself (`--um-<tone>-f` on the map element, #29) stays as set.
- - The accent's tint (a hub's tags, the menus) and the details panel's PUBLIC tag keep theirs: their text is in their
+  - The accent's tint (a hub's tags, the menus) and the details panel's PUBLIC tag keep theirs: their text is in their
     tone, which a deeper tint would take below 4.5:1.
 - **In `c4`, every box is a boundary**, dashed as Structurizr and C4-PlantUML draw one (7 on, 5 off, in its border
   colour). A box with a tone stays tinted and dashed, in any notation; `box` and `uml` leave a box without one solid.
@@ -2710,42 +2710,42 @@ shows the tone and the steps with them; `--um-tint` is the host's to set.
   browser and in Node, and under Arial, Verdana, Georgia and Courier New, with every label whole.
   `examples/embed.html`'s host palette sets `--um-tint: 2`.
 - **Visible behaviour changes:** none for a model without these fields, but:
- - a numbered view's line with no label gets the room above (no view in the bench or the examples has one);
- - the check reads more: the mark of a numbered line with no label, and every step's number in the page's check (it
+  - a numbered view's line with no label gets the room above (no view in the bench or the examples has one);
+  - the check reads more: the mark of a numbered line with no label, and every step's number in the page's check (it
     finds nothing new in the examples);
- - the details panel's PUBLIC tag mixes its tint itself (8% of `--um-k-public`, the colour it had), so a host's own
+  - the details panel's PUBLIC tag mixes its tint itself (8% of `--um-k-public`, the colour it had), so a host's own
     `--um-k-public-f` no longer reaches it;
- - in dark, the numbers in numbered views' step circles and swimlane circles, and in the page's views list, are dark on
+  - in dark, the numbers in numbered views' step circles and swimlane circles, and in the page's views list, are dark on
     the accent instead of white; so is the icon on the details panel's kind tile (5.6:1 to 7.5:1, where white was 2.5:1
     to 3.4:1). A host that sets its own `--um-accent-fg` keeps it;
- - a step of two characters (10, 12) is a pill where it was a circle, so assistant's numbered view lays its tenth
+  - a step of two characters (10, 12) is a pill where it was a circle, so assistant's numbered view lays its tenth
     line's label out a little wider (no bench view has one);
- - in `c4`, boxes are dashed.
+  - in `c4`, boxes are dashed.
 - **API added:** `edges[].step` (a number or short text), `containers[].tone` and `--um-tint`, in the schema,
   `lib/umlimator.d.ts` and the README.
 - **Bench:** unchanged (`bench/expected.json`). It times the new `bookshop/checkout`, which has no recorded geometry.
 - **Tests:**
- - `tests/aids.test.mjs` (Node): `validate()` on steps and tones; a box's tone in the geometry; a step drawn in any
+  - `tests/aids.test.mjs` (Node): `validate()` on steps and tones; a box's tone in the geometry; a step drawn in any
     view, and run order winning in a numbered one; lines drawn as one; the room for a mark with no label (76 px where it
     had 66); `describe()`; text steps (2a drawn as written, a circle for one character and a pill for two or three); the
     bookshop's checkout, with every label whole and a clean check.
- - `tests/aids.html` (browser, light and dark): a region's colour, opacity, dashed border and title, and its title at
+  - `tests/aids.html` (browser, light and dark): a region's colour, opacity, dashed border and title, and its title at
     4.5:1 or more at `--um-tint` 1 and 2; an unknown tone, a box with none, the regions under the cards, a selected box;
     `--um-tint` at 0, 1, 2 and 5 on a card and a region, the accent's tint left alone, a host's own tint kept; steps
     drawn with a label, alone and as a pill, their name and title, the page's check reading them, run order in a
     numbered view, a text step (5a) as written; the minimap; the SVG in both themes; boxes in c4, uml and box (picture,
     minimap and SVG); `update()` dropping the tones.
- - `tests/contrast.html`: boxes in every palette tone, holding cards of every kind, at `--um-tint` 1 and 2, light and
+  - `tests/contrast.html`: boxes in every palette tone, holding cards of every kind, at `--um-tint` 1 and 2, light and
     dark; and now the numbers on circles: steps on a view's lines (1, 2a, 3.1), a numbered view's, and weather's
     swimlane numbers, which fail on the old dark theme at 3.1:1. The arrow between swimlanes is a graphic and is held to
     3:1.
- - `tests/cli.py`: the PDF's table of lines gives each line its step, in step order (2, 2a, 10, then none).
+  - `tests/cli.py`: the PDF's table of lines gives each line its step, in step order (2, 2a, 10, then none).
 - **Fixes from the release's review** (each with a regression test):
- - A text step goes into its line's title escaped. A step such as `1<b`, which validates, put every card inside that
+  - A text step goes into its line's title escaped. A step such as `1<b`, which validates, put every card inside that
     title, so the map showed none.
- - A->B and B->A drawn as one two-way line list each in their title with its step (`1. asks`, `2. answers`), as
+  - A->B and B->A drawn as one two-way line list each in their title with its step (`1. asks`, `2. answers`), as
     parallel lines do. B->A's step was on no drawn line.
- - The minimap draws a box in a tone the theme does not define in slate, as the picture does, and in c4 with its
+  - The minimap draws a box in a tone the theme does not define in slate, as the picture does, and in c4 with its
     dashed boundary. It was black, with no border.
 - **Left out:** a legend entry for steps or regions, and a view's tour riding its steps.
 
@@ -2756,24 +2756,24 @@ Both gaps were found while writing the State chapter (#129).
 - **The page's ❚❚ is in `MapState` (#131).** ❚❚ holds every clock, but `handle.state` didn't say so. Under it
   `story.playing`, `replay.playing` and `tour` stayed `true` while nothing moved, and no `state` event came, so an agent
   reading `page_state()` couldn't tell that the page was paused.
- - `MapState.paused` is `true` while the standalone page's ❚❚ is on. A `state` event comes each way, with `paused` in
+  - `MapState.paused` is `true` while the standalone page's ❚❚ is on. A `state` event comes each way, with `paused` in
     `changed`, and none when the page sets the value it already has, as it does on each new picture.
- - Each machine keeps its own state under it. `story.playing` is the player's (it goes on by itself) and
+  - Each machine keeps its own state under it. `story.playing` is the player's (it goes on by itself) and
     `replay.playing` the replay's, so `playing: true` with `paused: true` is a story or a replay that would play, held
     by the page. `flow` stays as the reader or the host set it.
- - `tour` is `true` while a tour's dot is on the map, riding or held, whether by ❚❚ or by its story's pause. Its type
+  - `tour` is `true` while a tour's dot is on the map, riding or held, whether by ❚❚ or by its story's pause. Its type
     said "riding".
- - A map that no page holds, such as a host's `render()`, reads `paused: false`.
+  - A map that no page holds, such as a host's `render()`, reads `paused: false`.
 - **The assistant's commands end only its own tour (#132).** The page that `umlimator.py mcp` serves kept the number of
   the assistant's last tour after that tour had ended. So its next command with no tour (`highlight`, `show_view`,
   `clear`) called `tour(null)` and ended whatever rode then, such as the step's tour of a story the reader had started.
- - The page now holds the assistant's tour only while it is on the map: until its dot reaches the end, or is cut
+  - The page now holds the assistant's tour only while it is on the map: until its dot reaches the end, or is cut
     short or replaced.
- - Under reduced motion, a path lit at rest stays the assistant's until a story's step or end takes its place, so
+  - Under reduced motion, a path lit at rest stays the assistant's until a story's step or end takes its place, so
     `clear` still takes it off.
- - Each tour still starts once. A page never plays an ended tour again, even when a command comes before the server
+  - Each tour still starts once. A page never plays an ended tour again, even when a command comes before the server
     hears that the tour ended.
- - Stories were already safe, and stay so.
+  - Stories were already safe, and stay so.
 - **Visible changes:** `handle.state`, the `state` event and each page in `page_state()` have `paused`. The assistant's
   `highlight`, `show_view` or `clear` no longer stops a tour that the reader's story rides.
 - **API added:** `MapState.paused: boolean`. No type, flag, event shape or model field changes. The comments on
@@ -2781,10 +2781,10 @@ Both gaps were found while writing the State chapter (#129).
 - **Docs:** the State chapter says the same: the `MapState` table, the story player's and the trips' tables, and the MCP
   server's page.
 - **Tests:**
- - `tests/motion.html` puts ❚❚ over a playing story with its step's tour, then over a replay. It reads `paused`, and
+  - `tests/motion.html` puts ❚❚ over a playing story with its step's tour, then over a replay. It reads `paused`, and
     one `state` event each way.
- - `tests/state.html` lists the new key.
- - `tests/mcp.py`: the reader's story rides a step's tour through the assistant's next command. Under reduced motion the
+  - `tests/state.html` lists the new key.
+  - `tests/mcp.py`: the reader's story rides a step's tour through the assistant's next command. Under reduced motion the
     story's path stays lit through it, and `clear` still takes the assistant's own path off.
 
   Each check fails before this change.
@@ -2823,25 +2823,25 @@ Nothing is removed. Every type, option, field, event and command is as it was, o
 ### Loops under the boxes come into their target's near side, lines into a busy card route first, and a line goes round two cards that feed the same two (#128, #111)
 
 - **What was wrong.**
- - **A loop under the boxes (#128).** A line that closes a loop out of a box runs under the boxes: out its source's
+  - **A loop under the boxes (#128).** A line that closes a loop out of a box runs under the boxes: out its source's
     right side, down past every box and card in its way, and left along the bottom. It then came up into its target's
     bottom, the far side from where it came. #127 brought routed loops into their target's near side; loops under the
     boxes were left as they were (weather's check view, s16's unfolded pay, b26).
- - **Lines into one busy card (#111).** Lines were routed shortest first. Lines into a card that many lines come into
+  - **Lines into one busy card (#111).** Lines were routed shortest first. Lines into a card that many lines come into
     were often routed after the lines round it, which had taken the tracks by the card, so they crossed them on the way
     in. r19's logger has seven lines in, and most of r19's crossings were by one of them.
- - **Two cards that feed the same two cards (#111).** In the made-up monorepo of r15, web and admin both import kit and
+  - **Two cards that feed the same two cards (#111).** In the made-up monorepo of r15, web and admin both import kit and
     api-client. Drawn left to right with every line between facing sides, two of those four lines must cross, whatever
     the order of the cards. The retry #127 added moves a line onto its target's top or bottom, which doesn't help here,
     so the map had a crossing in the plain view in every font, and in the boxed view under Verdana and Georgia.
 - **What holds now.**
- - A loop under the boxes comes up the gap right of its target and into its near side, at the lowest port there, below
+  - A loop under the boxes comes up the gap right of its target and into its near side, at the lowest port there, below
     the side's other lines. Where that would cut through a card, it comes up into the target's bottom as before, and
     where that would too, the router takes it. Two loops into one card nest: the outer one comes up nearer the card,
     into the lower port.
- - Lines into a card that six or more lines come into are routed first, in the order that nests them (#49), and the
+  - Lines into a card that six or more lines come into are routed first, in the order that nests them (#49), and the
     other lines go round them.
- - When lines still cross after #127's retry, on a view of up to 30 cards, one line goes round the outside: out its
+  - When lines still cross after #127's retry, on a view of up to 30 cards, one line goes round the outside: out its
     source's far side and into its target's top (or bottom), round the cards between. The candidates are the lines of
     two cards that both feed both ends of a crossing pair, then the crossing lines themselves. Up to four layouts more
     are tried, and the one with the fewest issues is kept.
@@ -2910,61 +2910,61 @@ Nothing is removed. Every type, option, field, event and command is as it was, o
 ### Labels keep their words and keep off box borders, and a card's step sits on its shape (#108, #142, #144)
 
 - **What was wrong:**
- - **Labels side by side** (#108): two labelled lines that leave a card 16 px apart, too close for their labels to
+  - **Labels side by side** (#108): two labelled lines that leave a card 16 px apart, too close for their labels to
     stack, each put its label in the middle of its line. The second label then had no room, and showed only its step,
     or was squeezed onto a box's border. The assistant example's "a draft", whose line jogs 16 px into Check, showed only
     its 6 beside "writes with".
- - **Labels between box borders** (#142, #108): a line from a card in one box past a card in another crosses two
+  - **Labels between box borders** (#142, #108): a line from a card in one box past a card in another crosses two
     borders. Between them there was too little room, so its label sat on a border or showed only its step. Wider fonts
     made it worse: a short label such as "Sends" sat on both borders under Arial, Verdana, Georgia and Courier New.
- - **The check** said nothing when a label showed only its step. It named a label on a box's border, but the CLI
+  - **The check** said nothing when a label showed only its step. It named a label on a box's border, but the CLI
     counted that as `other`.
- - **A card's step** (#144): a step's number keeps 16 px above the highest line into its card's left side, so it
+  - **A card's step** (#144): a step's number keeps 16 px above the highest line into its card's left side, so it
     covers no arrow. When that line ends 16 px or less below the card's top, the number went up to the box's corner,
     about 4 px above a person's or a robot's shoulder.
 - **What holds now:**
- - **A label moves another one aside:** when every spot on its line is taken by a label placed before it, that label
+  - **A label moves another one aside:** when every spot on its line is taken by a label placed before it, that label
     tries each of its other spots in turn until both fit, each with its words.
- - **The layout makes room:** a label that sits on a box's border, shows only its step, or finds no spot asks for room.
+  - **The layout makes room:** a label that sits on a box's border, shows only its step, or finds no spot asks for room.
     The column gap the label sits in widens by its width, or else the row gap by its height and 14 px. A label in
     neither, or with no spot, widens the gap that its line's longest run crosses, a column gap first. This room comes
     on top of what keeps boxes apart. The
     view is laid out again with it, rip-up tries included, and that layout is kept only if it has fewer issues and
     fewer labels cut to their step.
- - **The check names what is left:** `check()` and the page's check report
+  - **The check names what is left:** `check()` and the page's check report
     `label "hands over job 0" has no room on edge A→T0: only its step 1 shows`. `umlimator.py check` counts it as
     `labelNoRoom`, and a label on a box's border as `labelOnBorder`. `--ignore` takes both.
- - **The step sits on the shape:** where its number has to stay that high, a person's or a robot's shoulder comes up
+  - **The step sits on the shape:** where its number has to stay that high, a person's or a robot's shoulder comes up
     under it, 5 px below its middle. The head is as much shorter.
 - **Numbers, before -> after:**
- - The page's check, with `--expand` (not for b26, b69 and m50), on every bench model, example and import sample,
+  - The page's check, with `--expand` (not for b26, b69 and m50), on every bench model, example and import sample,
     under the default font, Arial, Verdana, Georgia and Courier New:
-   - labels on a box's border: 1 in each font (u21, shop with orders unfolded: "orders") -> 0;
-   - labels that show only their step: 0, and the new check finds none;
-   - all issues: 691 -> 656 in the default font, 667 -> 635 in Arial, 667 -> 666 in Verdana, 678 -> 652 in Georgia, 665 ->
+    - labels on a box's border: 1 in each font (u21, shop with orders unfolded: "orders") -> 0;
+    - labels that show only their step: 0, and the new check finds none;
+    - all issues: 691 -> 656 in the default font, 667 -> 635 in Arial, 667 -> 666 in Verdana, 678 -> 652 in Georgia, 665 ->
       644 in Courier New. All of them are in the bench's made-up graphs, and only b69 under Verdana has more (249 -> 251).
       Every example and import sample checks clean in all five fonts, as before.
- - The bench's issues (its route audit): 690 -> 682. No view has more: m50/overview 288 -> 282, u21/shop+orders and
+  - The bench's issues (its route audit): 690 -> 682. No view has more: m50/overview 288 -> 282, u21/shop+orders and
     u21/shop+orders+o-checkout 1 -> 0 ("orders" sat on Order service's border).
 - **Bench views that moved** (`bench/expected.json`):
- - laid out again with room for a label: s16/pay ("declined" showed only its 3) and the views that unfold into it
+  - laid out again with room for a label: s16/pay ("declined" showed only its 3) and the views that unfold into it
     (s16/site+pay, s16/site+job+pay), u21/shop+orders and u21/shop+orders+o-checkout;
- - a label moved aside for another: bookshop/api ("paid order" makes room for "checkout", which showed only its 2),
+  - a label moved aside for another: bookshop/api ("paid order" makes room for "checkout", which showed only its 2),
     u21/shop, b69/overview, b69/back and m50/overview;
- - bookshop/checkout is in the file now, as the bench's own update writes every view; its geometry is as it was.
+  - bookshop/checkout is in the file now, as the bench's own update writes every view; its geometry is as it was.
 - **Visible changes:** some labels sit elsewhere on their lines. Some views with a label that had no room are wider or
   taller where it now fits. A person's or robot's shoulder is higher when a step sits on it and a line comes in on its
   left near the top.
 - **API added:** the check's new issue, and `labelOnBorder` and `labelNoRoom` for `umlimator.py check --ignore`. No
   model field, option or type changes.
 - **Tests:**
- - `tests/layout.test.mjs`: models made for each case: a numbered line past two box borders, with a short, a middling
+  - `tests/layout.test.mjs`: models made for each case: a numbered line past two box borders, with a short, a middling
     and a long label; and two lines that leave a card 16 px apart, one jogging into its target. Every label keeps its
     words and the check finds nothing. u21's shop with Orders unfolded has no label on a border. Another test is six
     numbered lines down one column, whose labels have no room: the check names each one.
- - `tests/aids.html`: the same models under Arial, Verdana, Georgia and Courier New. No label is cut or on a border.
- - `tests/embed.py`: the CLI counts a label that shows only its step as `labelNoRoom`, and `--ignore` takes both kinds.
- - `tests/shapes.html`: the step test's model, whose left ports are 16, 32 and 48 px down, now also checks that each
+  - `tests/aids.html`: the same models under Arial, Verdana, Georgia and Courier New. No label is cut or on a border.
+  - `tests/embed.py`: the CLI counts a label that shows only its step as `labelNoRoom`, and `--ignore` takes both kinds.
+  - `tests/shapes.html`: the step test's model, whose left ports are 16, 32 and 48 px down, now also checks that each
     step's number touches its person's or robot's shape, in c4 and uml.
 
   Each check fails before this change.
@@ -3021,11 +3021,11 @@ Stage 1a of the plan for 28 diagram types (`docs/diagrams/`). Nothing new is dra
   (`type`, `parent`, `props`, `members`) and typed views (`diagram`, `subject`, `direction`, `present`), as
   `docs/diagrams/model.md` describes. The JSON Schema and the types describe these fields without constraining them,
   so no map that passed before fails now. A model with no `schemaVersion`, or with 1, is a map, read as before.
- - `migrate(model)` returns the model at the version this release reads. Versions 1 and 2 come back unchanged: lines
+  - `migrate(model)` returns the model at the version this release reads. Versions 1 and 2 come back unchanged: lines
     with no id keep their positional names. A newer version throws.
- - `validate()` reports a newer `schemaVersion` as an error, so a model written by a later release is not drawn wrongly
+  - `validate()` reports a newer `schemaVersion` as an error, so a model written by a later release is not drawn wrongly
     without a word (F6). Any other value that is not 1 or 2 is a warning, and the model reads as a map.
- - On a version-2 model `validate()` checks typed elements, lines and views by the typed core's rules (ids in one space,
+  - On a version-2 model `validate()` checks typed elements, lines and views by the typed core's rules (ids in one space,
     types, ownership and its cycles, line ends on members) and the rest by a map's, as before (1.3).
 
 - **Diagram types (1.3, #160).** A typed view's `diagram` picks its type. A view with none is a map and takes exactly the
@@ -3039,17 +3039,17 @@ Stage 1a of the plan for 28 diagram types (`docs/diagrams/`). Nothing new is dra
 - **Commands (1.6, #161).** `apply(model, commands)` runs a transaction (one command or a list) on a copy and returns the
   new model; the one given is never changed, and a command that cannot run throws with none of the transaction
   applied.
- - `set { id | view, path, value }`: a field, by a dotted path or a list of keys (`['present', 'order.total', 'rows']`);
+  - `set { id | view, path, value }`: a field, by a dotted path or a list of keys (`['present', 'order.total', 'rows']`);
     through objects only. `id`, `members`, `parent`, `from` and `to` are not set: they have their own commands.
- - `add { element, owner?, index?, view? }`: a node, a line, or a member of `owner`, at `index`; `view` shows it there.
- - `move { id, index, owner? }`: a member to another place, or to another owner, keeping its id and lines; with
+  - `add { element, owner?, index?, view? }`: a node, a line, or a member of `owner`, at `index`; `view` shows it there.
+  - `move { id, index, owner? }`: a member to another place, or to another owner, keeping its id and lines; with
     `view`, an element or line to another place in that view's order.
- - `hide { id, view }`: out of one view, with all the view says of it (its place, pin, `present`, box, tour, the view's
+  - `hide { id, view }`: out of one view, with all the view says of it (its place, pin, `present`, box, tour, the view's
     lines to it, the story steps on that view); the model keeps it. A line that lives only in that view goes with it.
- - `delete { id }`: out of the model with its members, what it owns, the lines to them (and lines to those lines),
+  - `delete { id }`: out of the model with its members, what it owns, the lines to them (and lines to those lines),
     and every place that names them; a lens or rule that named only it picks nothing. An id already gone earlier in the
     same transaction is passed over, so a selection deletes in one transaction.
- - `reparent { id, parent }`: a new owner, or none with `null`; never into itself.
+  - `reparent { id, parent }`: a new owner, or none with `null`; never into itself.
 
   Undo is the model before, which `history()` keeps: undo and redo give back byte-identical models. `references(model,
   id)` lists every place that names an element, as a list of keys and a kind, for a host with a store of its own. What
@@ -3175,23 +3175,23 @@ Stage 1b of the plan for 28 diagram types (`docs/diagrams/`). Maps draw as they 
   and what the SVG, PNG and PDF writers show of a class diagram.
 - **The sequence spike's findings applied (1.12, `docs/diagrams/notes/spike-sequence.md` §5, items 1 to 3).** Additive;
   maps and class views draw as before.
- - `add { element, view, index, in: 'view' }` puts the element into the view's own list for its kind: a line, or one
+  - `add { element, view, index, in: 'view' }` puts the element into the view's own list for its kind: a line, or one
     of the view type's items, into `view.edges` at `index`; a node of the type's palette (or any node, for a type with
     none) into `view.nodes`, its id into `nodeIds` at `index`; anything else into `view.fragments`. `in: 'model'` is the
     default and does what `add` did. A line refused into a view that lists no lines while the model has some.
- - `delete` gives what it held and that stays (lines, fragments, interaction uses) the nearest owner that stays, not
+  - `delete` gives what it held and that stays (lines, fragments, interaction uses) the nearest owner that stays, not
     none: unwrapping a fragment leaves its messages in the operand around it. A diagram type's `refs` declaration says
     which of an element type's props name elements: deleting the named element takes the holder with it (`cascade`: a
     reply goes with its call) or takes the id out (`drop`: a deleted lifeline leaves `covers`). `references()` reports
     those places with kind `'prop'`; `hide` leaves them.
- - Inside the registry (still internal, provisional): a type may lay its views out with its own `layout.run(model, view,
+  - Inside the registry (still internal, provisional): a type may lay its views out with its own `layout.run(model, view,
     { measure, pos, memo })`, called in the host's measure, and keep the geometry with `layout.key`; `layout.pins: false`
     ignores a view's pins; `draw(geo, kit)` adds markup under the lines and over the nodes; `items` names the entries of
     `view.edges` that are not lines, whose ends the typed checks leave alone (a type not drawn yet passes over entries with
     neither end); `validate(model, view)` runs per typed view and each problem is said once; a relationship picker
     entry's `props` are copied onto the new line, and `edits.connect` gives the commands a new line emits. 1.9's class
     type keeps its layered hook. The typed checks accept a typed view's own `nodes`.
- - `model.md`: a sequence view's occurrences (messages and interaction uses) are one ordered list in `edges`, and
+  - `model.md`: a sequence view's occurrences (messages and interaction uses) are one ordered list in `edges`, and
     `props.after` is gone; messages stay inline; activations are derived by intervals. The sequence example follows.
 - **The spike's findings, after review (1.12b).** `delete` of an element with many lines to it is near its speed before
   0.18.0 again (a tenth of the first cut's time: each line goes without a scan of the model).
@@ -3753,16 +3753,16 @@ and walk as before.
 
 - **`diff()` says "moves" where order means something** (risks.md M11), in `lib/umlimator-all.js` (the CLI, the diff
   Action and the MCP server run it), from `src/uml/diff.js` through two hook slots, `TYPED.diff` and `TYPED.order`:
- - a reorder of an element's members (a class's attributes and operations, an object's slots, a state's internal
+  - a reorder of an element's members (a class's attributes and operations, an object's slots, a state's internal
     transitions, a component's or a structured class's ports and parts): "moves email after name in Customer", or "... to
     the top in ...". Members both reordered and edited, or with no ids to tell a move by, still read "changes Customer
     (members)";
- - a reorder of a sequence view's messages and interaction uses, or of a communication view's message ids in its `edges`
+  - a reorder of a sequence view's messages and interaction uses, or of a communication view's message ids in its `edges`
     (they give the numbers): "moves validate(order) after charge(total)", or "... to the start". The moved line is marked
     changed (its edited dot) and its view is among `views`. Before, a reorder read nothing at all. The order of the
     model's `edges` draws nothing and reads nothing;
- - a message moved into or out of an operand: "moves orderPlaced into else", as a re-own reads;
- - a sequence view's combined fragments: "adds the par fragment", "removes the opt fragment", "changes the opt fragment
+  - a message moved into or out of an operand: "moves orderPlaced into else", as a re-own reads;
+  - a sequence view's combined fragments: "adds the par fragment", "removes the opt fragment", "changes the opt fragment
     (props)". Before, they read nothing. The fragments themselves are not marked on the picture, and a reorder of a
     view's `fragments` (drawing order only) reads nothing.
 
@@ -4541,7 +4541,7 @@ The fourth audit confirmed 37 findings. All are fixed in this release, in five p
 a test that fails without its fix. Maps draw as they did (`bench/expected.json` is unchanged). What changes for callers:
 
 - **Core (#314).** `check()` names a card or box with no label by its id (`label ?? id`; an empty label stays empty),
-  so a crossing reads "edges a->c and b->d cross", not "undefined". `rules()` removes repeats by drawn line, not by
+  so a crossing reads "edges a→c and b→d cross", not "undefined". `rules()` removes repeats by drawn line, not by
   message text, so two broken lines to two cards that share a label are both reported. The details panel escapes an
   icon's `src`. `reach()`, `paths()`, `critical()` and `whatIf()` on a typed view walk the lines as drawn, so a line
   that ends on a member or a port counts, between the cards it is drawn on; the drawn ids (`ebike.battery`) are
@@ -4607,7 +4607,7 @@ The fifth audit confirmed 33 findings. All are fixed in this release, in five pu
 test that fails without its fix. Maps draw as they did (`bench/expected.json` is unchanged); of the typed pictures, only
 C4 views change (the router fix under Core). What changes for callers:
 
-- **Core (#321).** `check()` and the page check report a line drawn through a card on a typed view (`edge X->Y passes
+- **Core (#321).** `check()` and the page check report a line drawn through a card on a typed view (`edge X→Y passes
   through card "Z"`), skipping the line's own ends, their ports and owners, boxes round an end, holders, a communication
   diagram's message rows and a timing view's marks; it is kept out of the score the layouts use, so no picture changes
   for it. The router fix: a C4 card's text tag (`[Container]`) was read as an author's name tag, giving obstacle rects
@@ -5109,7 +5109,7 @@ changes for callers:
   docs/diagrams/conformance/uml-composite-structure.md is corrected. Mindmap: Alt + the arrow towards the root puts the topic
   before its old parent's next sibling when `nodeIds` is not in pre-order (it went after the parent's later siblings).
 - **BPMN, flowchart and conformance notes (#353).** The BPMN PDF Elements table lists a pool's lanes, in lane order,
-  after the pool's documentation, each as "label - documentation" when the lane has documentation (a documented pool
+  after the pool's documentation, each as "label — documentation" when the lane has documentation (a documented pool
   lost its lanes, and lane documentation was printed nowhere). Delete of a lane with a sequence flow selected now
   deletes: the line is skipped on a view with no edges list, as the canvas's own Delete does, with the hint "Shift +
   Delete deletes the line" (before, `apply()` refused the hide and nothing was deleted). A boundary event's
@@ -5341,7 +5341,7 @@ and category icons for Google Cloud products the pinned pack has no icon of (#37
   of its regions" (`stGuard` refuses a new `region-mixed` warning too); an imported region-mixed state draws its direct
   substate beside its regions. **Adding a Region to a state with direct substates moves them into a first, unnamed
   region** and adds the new one beside it. Communication: `check()` reports a connector routed through another
-  connector's message rows, and the router's warning names the stack ("the messages on b-a"); the route is unchanged.
+  connector's message rows, and the router's warning names the stack ("the messages on b–a"); the route is unchanged.
   Parametric: `port`, `proxy port` and `full port` member rows are refused on a parametric view.
 - **Documentation site (#370 to #373).** The site at cyberskill-official.github.io/umlimator/ is built with VitePress 1.6.4 from
   `docs/` (a private `docs/package.json`; the npm package still has no dependencies): a landing page with a live map,
@@ -5568,7 +5568,7 @@ unchanged. What changes for callers:
   create ends on it**; the layout gives that row a head's room and `heads[i].again` lists each extra head's top y (only
   when there is one, so other geometry is unchanged).
 - **Other types, round 16 (#387).** **C4: each line the type implies is a row of the PDF's Lines table** as drawn
-  ("Shopper -> Shop | Browses [+1] | Implied relationship"), one per drawn line, and the page header and cover count it
+  ("Shopper → Shop | Browses [+1] | Implied relationship"), one per drawn line, and the page header and cover count it
   (they said 0 lines). A deployment view's inline relationship ending on a node drawn as a box gets the `c4-box-line`
   warning (path `views[i].edges[k]`); a container or component view listing a null id with a line between null ends no
   longer overflows the stack in `layout()`, `check()` and the PDF. **ER: `x int FK NOT NULL` is read** (NOT was taken as
@@ -5834,7 +5834,7 @@ The changes a host sees without editing anything: **the BPMN XML reader no longe
 - **MCP page server (audit 71).** A `POST /state` whose `Content-Length` is not a number (`abc`, `-5`, `+2`, `1e3`, `²`) gets HTTP 400, where the connection closed with no reply and the server's log got a `ValueError` traceback (`-5` got 413); a length of more than 8 digits gets 413 without reading it as a number. `tests/cli.py` (part mcp).
 - **Label tries in large views (audit 71).** The bound audit 70 described is now in the code: when a label has no spot, the layout moves a nearby label to each of its other spots at most 200 times in a layout pass (`LABEL_TRIES` in `src/layout/layered.js`), then goes on to the late tries, where that search had no bound. No example, test fixture or bench view comes near it (29 is the most any takes), so every one draws as before; only a far larger view, crowded with labelled lines, can place a label differently. Test: `tests/layout-typed.test.mjs`.
 - **DFD reading order on any host (audit 71).** A data flow view's processes are read in the order of their numbers compared in one fixed locale, so `layout()`'s `order`, `describe()`, keyboard order and the PDF's tables are the same on every machine: a process numbered `ä` came after `z1` on a Swedish or Danish host and after `a` on an English one, and now comes after `a` on each. Numbers of digits, dots and ASCII letters (`1.10`, `P2`) sort as before. The nearest metaclass names a profile view offers for a name it does not know are ordered the same way, and the text wrapper's grapheme splitter names its locale too. Test: `tests/dfd.test.mjs`.
-- **Lines past boxes (audit 71).** A cloud view (AWS, Azure, GCP) and a SysML requirement view route a line whose two ends are both outside a box (a VPC, a zone, a subnet, a package) round that box, as the class and component views do, where it was drawn across the box's inside; a C4 view takes the same pass, and a UML deployment view takes it weighing crossings first (one taken for such a line drew `tests/deployment-stress.json`'s `all` two more). The pass now has a try for each side of each end of every such line in a view of up to 30 cards (seven lines through groups in the AWS example used up the dozen tries it had); a class view of up to 30 cards weighs a line through a package as one crossing, as the layout score does (audit 74: it took any number of crossings for one such line), and a larger one tries such lines too, taking no crossing for them. Every example draws as before but the cloud views named here. `check(model, view, { throughBoxes: true })` names what the pass cannot avoid on those views and the class and component views: "edge X->Y runs through box "B", which holds neither of its ends"; `check()`'s default list and the page's check are as before. The AWS, Azure and GCP example views draw no line through a group (15 before); the GCP view and the Azure view laid out down have one crossing fewer, and the others take longer ways round the groups. The layout score now counts such a line (`through`, Layout score term for a line through a box, below), so these views score lower than before: the AWS, Azure and GCP example views (and their atlas copies), the cloud stress fixture's edge-case view, and the C4, class and deployment stress fixtures' views named there. Still open: on the package, state machine, use case, composite structure and BPMN views `check()` says nothing of a line through a box (a package view's lines join package boxes, whose sides the pass does not try), and a line that ends on a box is tried at its other end only.
+- **Lines past boxes (audit 71).** A cloud view (AWS, Azure, GCP) and a SysML requirement view route a line whose two ends are both outside a box (a VPC, a zone, a subnet, a package) round that box, as the class and component views do, where it was drawn across the box's inside; a C4 view takes the same pass, and a UML deployment view takes it weighing crossings first (one taken for such a line drew `tests/deployment-stress.json`'s `all` two more). The pass now has a try for each side of each end of every such line in a view of up to 30 cards (seven lines through groups in the AWS example used up the dozen tries it had); a class view of up to 30 cards weighs a line through a package as one crossing, as the layout score does (audit 74: it took any number of crossings for one such line), and a larger one tries such lines too, taking no crossing for them. Every example draws as before but the cloud views named here. `check(model, view, { throughBoxes: true })` names what the pass cannot avoid on those views and the class and component views: "edge X→Y runs through box "B", which holds neither of its ends"; `check()`'s default list and the page's check are as before. The AWS, Azure and GCP example views draw no line through a group (15 before); the GCP view and the Azure view laid out down have one crossing fewer, and the others take longer ways round the groups. The layout score now counts such a line (`through`, Layout score term for a line through a box, below), so these views score lower than before: the AWS, Azure and GCP example views (and their atlas copies), the cloud stress fixture's edge-case view, and the C4, class and deployment stress fixtures' views named there. Still open: on the package, state machine, use case, composite structure and BPMN views `check()` says nothing of a line through a box (a package view's lines join package boxes, whose sides the pass does not try), and a line that ends on a box is tried at its other end only.
 - **Layout limits on the type pages (audit 74).** The deployment, Google Cloud and Azure type pages (and their notes in `docs/diagrams/conformance/`) give the counts the layout draws since the box pass above: the GCP example lays out with no crossing, right or down (once each way before); the Azure example crosses twice down (3 times before); `tests/deployment-stress.json`'s `all` view crosses 14 times down (15 before), and laid out right no two of its lines share a line (one pair before). `tests/m4a-fixtures.test.mjs` and `tests/stage5-fixtures.test.mjs` now read each sentence against what `check()` counts, so a count that changes fails until the page follows.
 - **Layout score term for a line through a box.** The layout quality score (`src/layout/score.js`, `bench/score.mjs`) has a term `through`: on a class, component, deployment, cloud, requirement or C4 view, each line that runs through a box holding neither of its ends (what `check(model, view, { throughBoxes: true })` names), weighted as a crossing (100 in `bench/score-weights.json`; the maintainer's decision D17 of 27 Nov 2026). Other views count none (`-` in the table). The stability guard (`STABLE_WEIGHTS`, `guardScore`) weighs it too, as it holds the bench's score; no bench view or edit pair is drawn differently for it (`bench/expected.json` unchanged). `bench/score-expected.json` and `bench/score-expected-edits.json` gain the column and are written again. Tests: `tests/score.test.mjs`, `tests/tune.test.mjs`, `tests/stable-layout.test.mjs`.
 - **Deployment boxes grown for their title (audit 71).** Laid out down, an execution environment, device or node whose title (its «executionEnvironment» keyword and stereotypes such as «docker», or a long name) made it wider than its contents no longer lies over the box beside it and that box's artifact: a box grown for its title no longer counts a card held by another box as its own, which kept the two boxes from being moved apart. The deployment examples draw as before.
@@ -5843,17 +5843,17 @@ The changes a host sees without editing anything: **the BPMN XML reader no longe
 - **Deep namespaces (audit 72).** The Mermaid class reader reads a namespace nested more than 64 deep (by braces or by dots) flat, beside the one 64 deep, in that one's parent, reported once as approximated ("namespace N64 is nested over 64 deep: it and the namespaces deeper still are read flat, 64 deep, in N62"), as the Structurizr reader does deep deployment nodes, where it kept any depth. And `validate()` and `layout()` of a UML view find each element's owner on the picture and its drawn name in about linear time (`src/uml/owners.js`): the walk went up every element's whole chain of owners, so a model of packages 4,000 deep took 6 s to validate and 16,000 deep about 2 minutes; both now take well under a second. The deployment view's names count each node's artifacts from an index, not the whole model. Tests: `tests/mermaid-class.test.mjs` (timed by growth).
 - **MCP undo history (audit 72).** An edit tool, `undo` or `redo` on a model whose undo history (`MODEL.json.undo`) holds a change that is not an object, or a text that is not a string (a hand-edited or half-merged file), refuses before anything is written, in words that name the file and say to mend or remove it, where an edit tool wrote the model and then answered `-32603` Internal error with no undo kept and the pages not told. Test: `tests/mcp.py`.
 - **Communication self connectors (audit 73).** A self connector listed after another connector that leaves the same lifeline is drawn as a small loop beside its lifeline and its stack, where 0.45.0 ran it past the next lifeline and back over the whole picture, across the other connector (`check()` said the two cross). Where another connector comes into the side of the lifeline the loop would take (a lifeline linked to lifelines on both sides, laid out down), the loop is drawn as two parallel lines between the lifeline and its stack, or round the other way, whichever crosses least. Any connector order, right or down.
-- **Late labels in typed views (audit 73).** A typed view's line label that no strict spot takes is put on the first spot clear of every other line, where there is one, before a spot on another line; 0.45.0 took the first spot on the line even when it lay across another line's last run, which the reroute round a label could not move (a requirement view laid out down: "label «satisfy» lies on edge Block b0->Requirement k1a"). Fewer labels on lines in other typed views laid out down too: the C4 example's container view 3 (6 before), the C4 stress view 1 problem (7) and 135 crossings (138), the information flow stress view 12 findings down (35) and none right (one), the ER stress view 18 crossings down (19). Every example draws as before in its own direction.
+- **Late labels in typed views (audit 73).** A typed view's line label that no strict spot takes is put on the first spot clear of every other line, where there is one, before a spot on another line; 0.45.0 took the first spot on the line even when it lay across another line's last run, which the reroute round a label could not move (a requirement view laid out down: "label «satisfy» lies on edge Block b0→Requirement k1a"). Fewer labels on lines in other typed views laid out down too: the C4 example's container view 3 (6 before), the C4 stress view 1 problem (7) and 135 crossings (138), the information flow stress view 12 findings down (35) and none right (one), the ER stress view 18 crossings down (19). Every example draws as before in its own direction.
 - **Text to and from Node in any locale (audit 73).** `umlimator.py` sends and reads its Node and engine pipes as UTF-8 whatever the locale, and every Node step it starts (import's readers, BPMN, diff, the MCP server's tools) reads its input as one UTF-8 text: under a locale that is no UTF-8 (Latin-1, Windows' ANSI page, `LC_ALL=C` with coercion off) a typed import read `Khách` as `KhÃ¡ch` and a DBML file with a letter outside the code page ended in a traceback, and a DBML file over 64 KiB had a letter cut by the pipe read as two U+FFFD. Test: `tests/import.py`.
 - **A deleted typed model in a diff (audit 73).** `diff(before, null)`, which `umlimator.py diff --base` and the diff Action run for a model a pull request deletes, keeps the model's own fields (its `schemaVersion`, title, root, icon packs) as `diff(null, after)` keeps after's, so a deleted version-2 model is drawn removed in its typed views: its blocks were drawn as a map's cards, and a sequence view with an interaction use could not be diffed ("edge None->None has an unknown end"). Its rules, stories and lenses stay out and are each said removed, as before. Tests: `tests/typed-diff.test.mjs`, `tests/cli.py`.
 - **MCP tool annotations.** Each tool in `tools/list` carries `annotations` with all four hints as booleans (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), where none had any and a tool directory (OpenAI's) refuses a tool missing one. The read tools, `page_state` and `preview` are read-only; the page tools change only what the page shows; `add_card` and `connect` add; `rename`, `move_to_box`, `set_field`, `pin` and `remove` are destructive and idempotent; `apply`, `undo` and `redo` are destructive and not; none is open-world. A client of a version before 2025-03-26 ignores the field. Test: `tests/mcp.py`.
-- **Layout (audit 74).** A class view of up to 30 cards with packages no longer routes a line round a package that holds neither of its ends when that costs two or more crossings: its box pass weighs a line through a box as one crossing, as the layout score does (decision D17), where it put any number of crossings before one such line. Over 360 random small class views with packages none scores worse and five score better; the two views the audit found draw one crossing and one line through a package (two crossings, none through, before) and two crossings and one through (four and none). A plain use case view no longer draws two actors' associations on one track (`check()`: "edges X->Y and Z->W share a line", about 1 view in 600 small ones laid out right), and one laid out down with two subjects no longer draws an association over a subject's title: the use case view takes the box pass for titles and borders only (a line through a subject is not tried, as an association runs into the subject that holds its use case), and each of its lines that shares a track is routed again, also on a route that may cross lines. Every example and every bench view draws as before. Tests: `tests/class-box-lines.test.mjs` (`tests/fixtures/uml-class-box-trade.json`), `tests/stage4-fixtures.test.mjs` (`tests/fixtures/use-case-share.json`).
+- **Layout (audit 74).** A class view of up to 30 cards with packages no longer routes a line round a package that holds neither of its ends when that costs two or more crossings: its box pass weighs a line through a box as one crossing, as the layout score does (decision D17), where it put any number of crossings before one such line. Over 360 random small class views with packages none scores worse and five score better; the two views the audit found draw one crossing and one line through a package (two crossings, none through, before) and two crossings and one through (four and none). A plain use case view no longer draws two actors' associations on one track (`check()`: "edges X→Y and Z→W share a line", about 1 view in 600 small ones laid out right), and one laid out down with two subjects no longer draws an association over a subject's title: the use case view takes the box pass for titles and borders only (a line through a subject is not tried, as an association runs into the subject that holds its use case), and each of its lines that shares a track is routed again, also on a route that may cross lines. Every example and every bench view draws as before. Tests: `tests/class-box-lines.test.mjs` (`tests/fixtures/uml-class-box-trade.json`), `tests/stage4-fixtures.test.mjs` (`tests/fixtures/use-case-share.json`).
 - **Communication self connectors laid out down (audit 74).** A self connector listed after another connector that leaves the same lifeline, in a view laid out down, is drawn as a small loop beside its lifeline and its stack. After audit 73 it could still run 200 px out round another lifeline and that lifeline's own loop, meeting that loop end to end between the two stacks, while `check()` said nothing. A loop that runs more than 40 px past its lifeline and stack, or meets another line at a point on no card, now loses to a way that does neither. Where one way for every loop leaves a loop crossed, knotted or far out, each loop's ways are also tried one loop at a time (at most four more layouts). Every example draws as before. Test: `tests/communication.test.mjs`.
 - **Git paths in any locale (audit 74).** `umlimator.py diff --base` (and the diff Action run on a machine whose locale is no UTF-8) reads git's paths as the file system names them, never with the locale's code page, and writes them into `summary.md` as UTF-8: under Latin-1, 0.45.0 read a checkout path holding a non-ASCII letter as mojibake, so an edited model was said to remove its title, its views and every card, and an edited model whose name held one was "No map model changed.". `render` (its own `git rev-parse` and the engine's) records the checkout's root and the model's path in it under any locale, where 0.45.0 recorded an empty root.
 - **Models nested too deep, and Node's errors (audit 74).** Every command refuses a model file nested deeper than 5,500 levels in one line, "nests too deep to read", on every Python; 0.45.0 read one up to about 10,000 deep on Python 3.12 and 3.13, and to any depth on 3.14, and the module's diff in Node then overflowed its stack, so `diff --base` wrote Node's stack trace (its inline script and the checkout's and the temp folder's paths) into `summary.md`, the diff Action's pull request comment. A Node step that fails is said as its error and message, with no stack, script or path, in `diff --base`'s summary and on stderr.
 - **Card geometry from a model (audit cf1, security).** A card's `w` and `h`, in the model or in a view's `nodeOverrides`, count only as finite positive numbers; anything else (a string, NaN, a negative number) is the card's default size, and a map card's name tag is always the one layout makes from its author, never a `tag` written in the model. 0.45.0 wrote a string `w`, `h` or `tag.x` into the card's SVG attributes as it was, so a crafted model could add attributes and elements to the picture and run script in every page that drew it (the CLI's page, the Pages site, the diff Action's pages, the MCP server's pages and a host's embed). The SVG writer, the shapes' details, the minimap, the line handle, the keyboard connect path and the mark rings also write each card's numbers through one check, so a value that is no finite number is drawn as 0. Every example draws exactly as before.
 - **Large or deep models from someone else lay out in time (audit cf1).** `validate()`, `layout()` and everything that reads a model take out the entries they leave out of a list (an object whose `toString` is no function, a value that throws when read) once per list, where 0.45.0 took them out one at a time (40,000 of them about 4 s, quadratic), and say a problem's path as the model has it in one pass over its brackets, where 0.45.0 worked out each prefix again (2^depth: a 200-byte model with a problem 26 lists deep took 16 s). A key a host put on a list (not an index) whose value is left out is left out alone; 0.45.0 also dropped the list's first entry with it. A view that lists line ids finds each through one table of the model's lines by id, and a stable layout (`stableFrom`, the diff Action) compares each card's flow lines from one pass over the view's lines, where 0.45.0 searched every line for each id in each step (16,000 ids over 16,000 lines about 2 s, 8,000 against a 40-card base 7 s). A card's author tag is cut to the card by halves, where 0.45.0 cut it a character at a time (a 64,000-character author took 49 s). What is drawn and said is the same.
-- **Communication self connectors laid out right (audit 75).** A communication view with self connectors no longer draws two other connectors on one track (`check()`: "edges X->Y and Z->W share a line"): each loop's way was chosen on the loops' own problems, so a way that left two other connectors sharing a line was kept. A shared line anywhere in the view now sends the search on to the loops' other ways, a shared line weighs as three crossings in the choice, and the loops at the ends of a shared line are tried first. Over 10,800 random small communication views, both ways round, 21 drew a shared line and 7 do now, none of them new: 2 have no self connector, and in the other 5 every way of the loops with no shared line leaves a loop crossing another line, meeting one end to end or running far out. Two views trade a shared line for two crossings. Every example draws as before. Test: `tests/communication.test.mjs`.
+- **Communication self connectors laid out right (audit 75).** A communication view with self connectors no longer draws two other connectors on one track (`check()`: "edges X→Y and Z→W share a line"): each loop's way was chosen on the loops' own problems, so a way that left two other connectors sharing a line was kept. A shared line anywhere in the view now sends the search on to the loops' other ways, a shared line weighs as three crossings in the choice, and the loops at the ends of a shared line are tried first. Over 10,800 random small communication views, both ways round, 21 drew a shared line and 7 do now, none of them new: 2 have no self connector, and in the other 5 every way of the loops with no shared line leaves a loop crossing another line, meeting one end to end or running far out. Two views trade a shared line for two crossings. Every example draws as before. Test: `tests/communication.test.mjs`.
 - **Mermaid state writer, two final states in one scope (audit 75).** `writeMermaidState` picks the same final state (and initial pseudostate) for a scope's `[*]` on every write and read: the one with the id the reader gives `[*]` (`end`, `<state>.end`, `start`, ...), else the lowest id. It took the first in node order, and the reader puts the one written as a state first, so a machine with two final states in one scope (a success and a failure, say) flipped which one was `[*]` and changed its Mermaid text on every export and import. Test: `tests/mermaid-state.test.mjs`.
 - **Node's errors in every form (audit 75).** A Node step that fails (the module's `diff`, `drift` and `trace` behind the CLI, `diff --base` and its `summary.md`, the diff Action's pull request comment, the BPMN adapter) is said in one line in every form Node prints: an error with a code, as `TypeError [ERR_INVALID_ARG_TYPE]: ...` or `Error [ERR_MODULE_NOT_FOUND]: Cannot find module ...` (a broken install), an error subclass's `FooBar [Error]: ...`, a thrown string or object as `Uncaught ...`, and Node out of memory as "Node ran out of memory". After audit 74 each of these was said as Node's version banner alone, or, out of memory, as a native stack frame holding a system library's path. A failure in no form known says "Node failed (exit status N)" with at most its first line that is no stack frame, path or version banner.
 - **MCP server limits (audit bh1).** `umlimator.py mcp` reads the undo history `MODEL.json.undo` only when it is a regular file of at most 128 MB and not a symbolic link, where a link committed beside the model to `/dev/zero` filled the server's memory by gigabytes a second and one to `/dev/stdin` (or a FIFO) hung it on the first page tool; such a history is an empty one, and the edit tools refuse to write over it, in words that say to remove it. The model file is read only when it is a regular file. Each Node run of a tool, and the render of the page, stops after 30 s and the tool says so in one line (the element counts of `list_views` after 10 s, which then counts each view's cards; a page that does not render in time says so, and is tried again once the model changes), where a 44 KB model of 200 classes in three views held `list_views` for four minutes and `page_state` for two. The `diff` tools read the other model only while it is a regular file. Tool calls run off the thread that reads stdin, so `ping` is answered while one runs, and `notifications/cancelled` now stops a waiting or running call, which gets no answer. Tests: `tests/mcp.py`.
@@ -6241,7 +6241,7 @@ Size: `lib/umlimator.js`, what a map host loads, is 412.9 kB (412,862 B) with `g
 
 ## 0.49.0: Enterprise Open-Core modularization, 85 diagram types, layout optimization, editorial skins, bidirectional I/O, and L3-L5 packages
 
-This release merges all `0.48.0` fixes (audits 96 to 100) and ships the 5-Pillar Open-Core Enterprise architecture upgrade (`schemaVersion: 3`, backward-compatible with v1 and v2):
+This release merges all `0.48.0` fixes (audits 96 to 100) and ships the 5-Pillar Open-Core Enterprise architecture upgrade (all packages are now MIT licensed) (`schemaVersion: 3`, backward-compatible with v1 and v2):
 
 - **Layout performance, routing precision, Layout SPI, and Hybrid LOD:** Linearized orthogonal routing and crossing-reduction heuristics (`fast-ortho`, `O(1)` grid/spatial obstacle queries, `layoutAsync()`, `registerLayoutEngine()`, `worker` and `elk-wasm` adapters, and `LodRenderer` WebGL2/Canvas2D+SVG 3-tier viewport LOD for 5,000+ nodes).
 - **85 registered diagram types across 10 modular packs (`schemaVersion: 3`):** Expands built-in notations from 29 to 85 types (`@umlimator` subpaths `umlimator/ea`, `umlimator/sec`, `umlimator/data`, `umlimator/charts`, `umlimator/ops`, `umlimator/strategy`, `umlimator/org`, `umlimator/tech`, `umlimator/sci`, `umlimator/sysml2`, plus existing `uml`, `sysml`, `c4`, `bpmn`, `cloud`, `editorial`) with dynamic zero-network chunk loading (`loadDiagramPack()`, `loadSubsystem()`), updated JSON Schema (`draft 2020-12`), and 79 generated gallery conformance pages (`docs/types/`).

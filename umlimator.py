@@ -2949,8 +2949,10 @@ def main():
     a = p.parse_args()
     if getattr(a, "page", None) and not Path(a.page).is_file():
         sys.exit(f"{a.cmd}: no page at {a.page}")
-    # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14)
-    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source") if not (a.cmd == "trace" and k == "model")] + (getattr(a, "files", None) or [])
+    # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14); so may sync's (`sync infra --model m.json
+    # --out m.json` updates the model in place, as documented): it reads the model whole, then write() renames a finished temp
+    # file over it, so the model is never half-written. Never the sync SOURCE.
+    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
     if getattr(a, "out", None) and any(x and (Path(x).resolve() == Path(a.out).resolve()
             or os.path.exists(x) and os.path.exists(a.out) and os.path.samefile(x, a.out)) for x in ins):  # the file, not its spelling: case, hard links
         sys.exit(f"{a.cmd}: --out {a.out} is its input: name another file")  # else replacing() renames the output over it

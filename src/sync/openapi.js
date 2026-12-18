@@ -15,7 +15,8 @@ function oaUnquote(s) {
   return t;
 }
 
-// Where a mapping key ends: after a quoted key the colon must follow the closing quote, so "a:b": x keys on a:b.
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote (spaces or tabs between
+// allowed), so "a:b": x keys on a:b and "/pets" : on /pets.
 function oaKeyColon(t) {
   const q = t[0];
   if (q !== '"' && q !== "'") return t.indexOf(':');
@@ -23,7 +24,9 @@ function oaKeyColon(t) {
     if (q === '"' && t[i] === '\\') { i++; continue; }
     if (t[i] !== q) continue;
     if (q === "'" && t[i + 1] === "'") { i++; continue; }
-    return t[i + 1] === ':' ? i + 1 : -1;
+    let j = i + 1;
+    while (t[j] === ' ' || t[j] === '\t') j++;
+    return t[j] === ':' ? j : -1;
   }
   return -1;
 }

@@ -14,7 +14,8 @@ function aaUnquote(s) {
   return t;
 }
 
-// Where a mapping key ends: after a quoted key the colon must follow the closing quote, so "a:b": x keys on a:b.
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote (spaces or tabs between
+// allowed), so "a:b": x keys on a:b and "/pets" : on /pets.
 function aaKeyColon(t) {
   const q = t[0];
   if (q !== '"' && q !== "'") return t.indexOf(':');
@@ -22,7 +23,9 @@ function aaKeyColon(t) {
     if (q === '"' && t[i] === '\\') { i++; continue; }
     if (t[i] !== q) continue;
     if (q === "'" && t[i + 1] === "'") { i++; continue; }
-    return t[i + 1] === ':' ? i + 1 : -1;
+    let j = i + 1;
+    while (t[j] === ' ' || t[j] === '\t') j++;
+    return t[j] === ':' ? j : -1;
   }
   return -1;
 }
@@ -116,9 +119,18 @@ function extractAsyncApi(spec, options = {}) {
     }
     return byId.get(n.id);
   };
-  // Two channels can carry one message: its svc->ev and ev->svc flows are the same edge, so keep the first.
-  const edgeIds = new Set();
-  const addEdge = e => { if (!edgeIds.has(e.id)) { edgeIds.add(e.id); edges.push(e); } };
+  // Two channels can carry one message: its svc->ev and ev->svc flows are the same edge (same ends, same label), so keep
+  // the first. A distinct edge whose id another holds (ids may hold "-" themselves: a + b-c vs a-b + c) is numbered ~2, ~3...
+  const edgeKeys = new Set(), edgeIds = new Set();
+  const addEdge = e => {
+    const key = `${e.from}\u0000${e.to}\u0000${e.label}`;
+    if (edgeKeys.has(key)) return;
+    edgeKeys.add(key);
+    let id = e.id;
+    for (let k = 2; edgeIds.has(id); k++) id = `${e.id}~${k}`;
+    edgeIds.add(id);
+    edges.push(id === e.id ? e : { ...e, id });
+  };
 
   const svcId = aaCleanId(`svc-${info.title || 'service'}`);
   addNode({ id: svcId, type: 'em.Actor', label: title, meta: { sourceKey: `asyncapi:service:${svcId}` } });

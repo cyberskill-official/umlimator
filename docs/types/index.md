@@ -521,11 +521,11 @@ AWS, GCP, Azure (with vendor icons via [Icons and icon packs](../use/icon-packs.
 <div class="ex-links"><a href="./cloud-cncf.html">Open<span class="visually-hidden"> (CNCF stack)</span></a><a href="/examples/types/cloud-cncf.pdf" target="_self">PDF<span class="visually-hidden"> (CNCF stack)</span></a><a href="/examples/types/cloud-cncf.json" target="_self">Model<span class="visually-hidden"> (CNCF stack)</span></a></div>
 </article>
 <article class="ex-card" id="type-cloud-hybrid" data-domain="cloud-infra-network" data-archetype="packet-flow" data-controls="">
-<a class="ex-still" href="./cloud-hybrid.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/cloud-hybrid/hybrid-net.png'" alt="Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and Equinix Fabric." loading="lazy" width="640" height="320"></a>
+<a class="ex-still" href="./cloud-hybrid.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/cloud-hybrid/hybrid-net.png'" alt="Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and an interconnect fabric." loading="lazy" width="640" height="320"></a>
 <h3><a href="./cloud-hybrid.html">Hybrid interconnect</a></h3>
 <div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">packet-flow</span></div>
 <p>On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP.</p>
-<ul class="ex-shows-short"><li>Double-wall On-Premises DC and multi-cloud region zone boundaries</li><li>BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill</li><li>Redundant dual-rail direct link geometry across cloud boundaries</li></ul>
+<ul class="ex-shows-short"><li>Double-wall On-Premises DC and multi-cloud region zone boundaries</li><li>BGP Peer ASN badge and interconnect fabric with SLA pill</li><li>Redundant dual-rail direct link geometry across cloud boundaries</li></ul>
 <p class="ex-views">Opens on <a href="/examples/types/cloud-hybrid.html#view=hybrid-net" target="_self">Hybrid multi-cloud interconnect</a></p>
 <div class="ex-links"><a href="./cloud-hybrid.html">Open<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/examples/types/cloud-hybrid.pdf" target="_self">PDF<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/examples/types/cloud-hybrid.json" target="_self">Model<span class="visually-hidden"> (Hybrid interconnect)</span></a></div>
 </article>

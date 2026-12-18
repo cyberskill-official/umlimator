@@ -1,21 +1,26 @@
+// a finite number for a coordinate or size: anything else (a string, Infinity, NaN, an object) becomes the default, as
+// DWW_NUM in the Draw.io writer
+const EXW_NUM = (v, d = 0) => (v != null && typeof v !== 'object' && typeof v !== 'boolean' && v !== '' && Number.isFinite(+v) ? +v : d);
+const exwBox = (x, y, w, h, dw = 180, dh = 72) => ({ x: EXW_NUM(x), y: EXW_NUM(y), w: EXW_NUM(w, dw), h: EXW_NUM(h, dh) });
+
 function exwGeom(id, n, view, idx) {
   const vPin = view && view.ext && view.ext.excalidraw && view.ext.excalidraw.pins && view.ext.excalidraw.pins[id];
   if (vPin && typeof vPin.x === 'number' && typeof vPin.y === 'number') {
-    return { x: vPin.x, y: vPin.y, w: vPin.w || (n && n.w) || 180, h: vPin.h || (n && n.h) || 72 };
+    return exwBox(vPin.x, vPin.y, vPin.w || (n && n.w) || 180, vPin.h || (n && n.h) || 72);
   }
   const nPin = n && n.ext && n.ext.excalidraw;
   if (nPin && typeof nPin.x === 'number' && typeof nPin.y === 'number') {
-    return { x: nPin.x, y: nPin.y, w: nPin.w || n.w || 180, h: nPin.h || n.h || 72 };
+    return exwBox(nPin.x, nPin.y, nPin.w || n.w || 180, nPin.h || n.h || 72);
   }
   const lay = view && view.layout && view.layout[id];
   if (lay && typeof lay === 'object' && !Array.isArray(lay) && typeof lay.x === 'number') {
-    return { x: lay.x, y: lay.y || 0, w: lay.w || (n && n.w) || 180, h: lay.h || (n && n.h) || 72 };
+    return exwBox(lay.x, lay.y || 0, lay.w || (n && n.w) || 180, lay.h || (n && n.h) || 72);
   }
   if (Array.isArray(lay) && typeof lay[0] === 'number' && typeof lay[1] === 'number') {
-    return { x: lay[0] * 240 + 40, y: lay[1] * 140 + 40, w: (n && n.w) || 180, h: (n && n.h) || 72 };
+    return exwBox(lay[0] * 240 + 40, lay[1] * 140 + 40, (n && n.w) || 180, (n && n.h) || 72);
   }
   const col = idx % 4, row = Math.floor(idx / 4);
-  return { x: col * 240 + 40, y: row * 140 + 40, w: (n && n.w) || 180, h: (n && n.h) || 72 };
+  return exwBox(col * 240 + 40, row * 140 + 40, (n && n.w) || 180, (n && n.h) || 72);
 }
 
 const EXW_STR = (s, fb = '') => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : fb);
@@ -88,7 +93,7 @@ function writeExcalidraw(model, viewId) {
     const explicit = view && view.ext && view.ext.excalidraw && view.ext.excalidraw.pins && view.ext.excalidraw.pins[b.id];
     let g;
     if (explicit && typeof explicit.x === 'number') {
-      g = { x: explicit.x, y: explicit.y, w: explicit.w || 280, h: explicit.h || 180 };
+      g = exwBox(explicit.x, explicit.y, explicit.w || 280, explicit.h || 180, 280, 180);
     } else {
       const kids = arr(b.nodeIds).map(id => posMap.get(id)).filter(Boolean);
       if (kids.length) {
@@ -145,11 +150,12 @@ function writeExcalidraw(model, viewId) {
     if (!s || !t || !sEl || !tEl) return;
     const eid = e.id || `edge-${ei + 1}`;
     const sx = s.x + s.w / 2, sy = s.y + s.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2;
-    const pts = e.ext && e.ext.excalidraw && Array.isArray(e.ext.excalidraw.points)
-      ? e.ext.excalidraw.points
-      : [[0, 0], [tx - sx, ty - sy]];
-    const ox = e.ext && e.ext.excalidraw && typeof e.ext.excalidraw.x === 'number' ? e.ext.excalidraw.x : sx;
-    const oy = e.ext && e.ext.excalidraw && typeof e.ext.excalidraw.y === 'number' ? e.ext.excalidraw.y : sy;
+    // the arrow's own points and origin, each coordinate a finite number (a point that is no pair is left out)
+    const given = e.ext && e.ext.excalidraw && Array.isArray(e.ext.excalidraw.points)
+      ? e.ext.excalidraw.points.filter(Array.isArray).map(p => [EXW_NUM(p[0]), EXW_NUM(p[1])]) : [];
+    const pts = given.length ? given : [[0, 0], [tx - sx, ty - sy]];
+    const ox = e.ext && e.ext.excalidraw && typeof e.ext.excalidraw.x === 'number' ? EXW_NUM(e.ext.excalidraw.x, sx) : sx;
+    const oy = e.ext && e.ext.excalidraw && typeof e.ext.excalidraw.y === 'number' ? EXW_NUM(e.ext.excalidraw.y, sy) : sy;
     const ar = {
       ...exwBaseEl(eid, 'arrow', ox, oy, Math.abs(tx - sx), Math.abs(ty - sy), seed += 13),
       points: pts,

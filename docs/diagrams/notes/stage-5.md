@@ -682,7 +682,7 @@ from, or settles what is not said above:
   (the box's `head`, §2.3); a node with neither has its name alone in the 24 px, as before. Each line is cut to the front
   face's width; the core keeps a box with a `head` as wide as its title on one line measured at the lines' 12 px (`headW`;
   at 11 px, a short keyword over a long name, `«k»` over 80 characters, cut the name), so every name is drawn whole, as
-  `06-deployment.json`'s "Web browser" is (5.5 drew one line, "«executionEnvironment» Web brow..."). The box is wider than
+  `06-deployment.json`'s "Web browser" is (5.5 drew one line, "«executionEnvironment» Web brow…"). The box is wider than
   its longer line by the keyword's width (measuring each line alone would cost about 20 B more). The router's reserve over a
   box's title and the layout check's header test take the `head` too, so no line runs through the name. Selected, the box
   is said by both lines ("Box «executionEnvironment» Web browser, selected": the canvas joins a box's `.family-title`s,

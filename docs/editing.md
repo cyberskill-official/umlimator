@@ -78,8 +78,8 @@ for it.
 ## Decisions to approve
 
 1. **What the user sees between the drop and the host's `update`.**
-  - (a) The card snaps back at once; the host's update moves it. Simplest, but a slow (network) host shows a jump.
-  - (b) A faint ghost stays at the drop spot until the next `update`, or 3 s. Feels immediate, and still never
+   - (a) The card snaps back at once; the host's update moves it. Simplest, but a slow (network) host shows a jump.
+   - (b) A faint ghost stays at the drop spot until the next `update`, or 3 s. Feels immediate, and still never
      claims the edit was accepted. **Recommended.**
 2. **Stable positions across updates (above).** Without it, any edit can rearrange the whole view through the auto
    layout. Keeping it in the handle (never in the model) keeps the host's data clean. **Recommended: yes**, with

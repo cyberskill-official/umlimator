@@ -766,7 +766,7 @@ Where `src/c4/c4.js` departs from §5.2 and §7.5, each choice taken by the lead
 Where `src/c4/views.js` departs from §5.1, §7.5, §7.5.2 and §7.5.3, each choice taken by the lead under the maintainer's
 standing approval (14 Nov 2026), the note's recommended direction kept:
 
-- **A step's number is the layout's step.** A step is drawn "k / description [technology]", the typed layout's own step
+- **A step's number is the layout's step.** A step is drawn "k · description [technology]", the typed layout's own step
   label, not "k. description": a label that finds no room keeps its number ("3") instead of vanishing. Laid out down in
   Chrome's serif font, `23-c4.json`'s dynamic view had three labels with no spot when the number was part of the text. The
   PDF's lines table and the step's accessible name ("Step 3: Relationship from Shop API to Payment provider: ...") say the
