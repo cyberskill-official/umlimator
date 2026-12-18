@@ -12,7 +12,7 @@ This page lists only what the maintainers have decided and written down in the r
   - one conformance note per diagram type, and no claim beyond the tested subset
   - an accessibility pass over every diagram type with a screen reader, beyond the automated rules ([Accessibility](./accessibility.md))
   - performance budgets met on every stress fixture
-  - a size budget for the core, set then; until then the sizes are reported with each release
+  - size budgets: already in place. [`tools/size.json`](https://github.com/cyberskill-official/umlimator/blob/main/tools/size.json) records a raw and gzip budget for each package entry, and CI (`tools/size.mjs` in `.github/workflows/ci.yml`) fails when an entry grows more than 5% over its budget
   - the design notes under `docs/diagrams/` folded into these docs
 - **Until then, the API only grows.** `render()`, `layout()`, the map handle, the events and the `change` operations keep their shapes; nothing in the public API is removed ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 - **Releases.** Versions are `YYYY.M.INT`, published by hand from `main`; [Releasing](../releasing.md) has the process and the support channels.

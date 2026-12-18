@@ -6,7 +6,7 @@
   {
    "id": "src",
    "type": "ai.Source",
-   "label": "Confluence & PDFs",
+   "label": "Team Wiki & PDFs",
    "props": { "format": "Markdown/PDF" }
   },
   {

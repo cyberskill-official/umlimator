@@ -1,5 +1,7 @@
 const KH_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+// an id from a resource's words: "->" and any run of other characters but word ones, "." and "-" as one "-" (a "--" the
+// name holds is kept, so a--b and a-b stay two ids); two resources whose words still give one id are numbered ~2, ~3...
 function khCleanId(s) {
   return String(s || '').replace(/->+/g, '-').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '') || 'k8s';
 }
@@ -28,6 +30,22 @@ function khStripComment(line) {
   return line;
 }
 
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote (spaces or tabs between
+// allowed), so "a:b": x keys on a:b and "/pets" : on /pets.
+function khKeyColon(t) {
+  const q = t[0];
+  if (q !== '"' && q !== "'") return t.indexOf(':');
+  for (let i = 1; i < t.length; i++) {
+    if (q === '"' && t[i] === '\\') { i++; continue; }
+    if (t[i] !== q) continue;
+    if (q === "'" && t[i + 1] === "'") { i++; continue; }
+    let j = i + 1;
+    while (t[j] === ' ' || t[j] === '\t') j++;
+    return t[j] === ':' ? j : -1;
+  }
+  return -1;
+}
+
 function khParseYamlDocs(text) {
   const docs = String(text || '').split(/^\s*---\s*$/m);
   const out = [];
@@ -51,7 +69,7 @@ function khParseYamlDocs(text) {
             const [val, next] = parseNode(idx + 1, indent + 1);
             arr.push(val);
             idx = next;
-          } else if (/^[^"':]+:\s*(?:$|[^/])/.test(rest) && rest.includes(':')) {
+          } else if ((/^[^"':]+:\s*(?:$|[^/])/.test(rest) && rest.includes(':')) || (/^["']/.test(rest) && khKeyColon(rest) > 0)) {
             // Inline mapping item starting on `- key: val`
             const synth = ' '.repeat(indent + 2) + rest;
             const saved = lines[idx];
@@ -74,7 +92,7 @@ function khParseYamlDocs(text) {
         if (ind > indent) { idx++; continue; }
         const tr = l.slice(ind);
         if (tr.startsWith('- ')) break;
-        const c = tr.indexOf(':');
+        const c = khKeyColon(tr);
         if (c < 0) { idx++; continue; }
         const key = khUnquoteScalar(tr.slice(0, c));
         const rest = tr.slice(c + 1).trim();
@@ -121,6 +139,14 @@ function khRenderHelmTemplate(tpl, ctx) {
       let cur = ctx.values;
       for (const k of path) cur = KH_OBJ(cur) ? cur[k] : undefined;
       return cur != null ? String(cur) : path.at(-1);
+    }
+    // a named template, as charts name theirs: *.fullname is the release, *.name the chart, any other its last segment
+    const named = /^(?:include|template)\s+"([^"]*)"/.exec(clean);
+    if (named) {
+      const seg = named[1].split('.').filter(Boolean).at(-1) || '';
+      if (seg === 'fullname') return ctx.release || 'release';
+      if (seg === 'name') return ctx.chartName || 'chart';
+      return seg;
     }
     return '';
   });
@@ -180,13 +206,15 @@ function extractK8sHelm(input, options = {}) {
     }
   }
 
-  const nodes = [], edges = [], byId = new Map(), nsMap = new Map();
+  const nodes = [], edges = [], byId = new Map(), nsMap = new Map(), byRes = new Map();
   const workloads = [], services = [], ingresses = [];
+  // a node's id: its words' id, or that id ~2, ~3... when another node holds it
+  const freeId = base => { let id = base; for (let k = 2; byId.has(id); k++) id = `${base}~${k}`; return id; };
 
   const ensureNs = nsName => {
     const ns = nsName || defaultNs || 'default';
     if (!nsMap.has(ns)) {
-      const n = { id: khCleanId(`ns-${ns}`), type: 'k8s.Namespace', label: ns, meta: { sourceKey: `k8s:Namespace:${ns}` } };
+      const n = { id: freeId(khCleanId(`ns-${ns}`)), type: 'k8s.Namespace', label: ns, meta: { sourceKey: `k8s:Namespace:${ns}` } };
       nsMap.set(ns, n);
       nodes.push(n);
       byId.set(n.id, n);
@@ -199,7 +227,10 @@ function extractK8sHelm(input, options = {}) {
     if (kind === 'Namespace') { ensureNs(name); continue; }
     const ns = meta.namespace || defaultNs || 'default';
     const nsNode = ensureNs(ns);
-    const id = khCleanId(`${ns}-${kind.toLowerCase()}-${name}`);
+    // the same resource twice is one node; two resources whose words give one id are two nodes, the later numbered
+    const resKey = `${ns}\u0000${kind.toLowerCase()}\u0000${name}`;
+    const known = byRes.get(resKey);
+    const id = known ? known.id : freeId(khCleanId(`${ns}-${kind.toLowerCase()}-${name}`));
     const sourceKey = `k8s:${kind}:${ns}/${name}`;
     const spec = KH_OBJ(r.spec) ? r.spec : {};
     const node = {
@@ -215,12 +246,15 @@ function extractK8sHelm(input, options = {}) {
       },
       meta: { sourceKey },
     };
-    if (!byId.has(id)) {
+    if (!known) {
       byId.set(id, node);
+      byRes.set(resKey, node);
       nodes.push(node);
     }
     if (['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob', 'Pod'].includes(kind)) {
-      const tpl = kind === 'Pod' ? r : (spec.template || {});
+      // A CronJob's pod template sits one level deeper, under its job template.
+      const jobSpec = kind === 'CronJob' && KH_OBJ(spec.jobTemplate) && KH_OBJ(spec.jobTemplate.spec) ? spec.jobTemplate.spec : spec;
+      const tpl = kind === 'Pod' ? r : (jobSpec.template || {});
       const labels = (tpl.metadata && tpl.metadata.labels) || meta.labels || {};
       const podSpec = (tpl.spec || spec || {});
       workloads.push({ node, ns, labels, podSpec });
@@ -231,14 +265,18 @@ function extractK8sHelm(input, options = {}) {
     }
   }
 
-  const seenE = new Set();
+  const seenE = new Set(), usedEdgeIds = new Set();
   const addEdge = (from, to, label) => {
     if (!from || !to || from === to) return;
     const key = `${from}->${to}`;
     if (seenE.has(key)) return;
     seenE.add(key);
+    // Ids may hold "-" themselves (a + b-c vs a-b + c): number a colliding id.
+    let eid = `${from}-${to}`;
+    for (let k = 2; usedEdgeIds.has(eid); k++) eid = `${from}-${to}~${k}`;
+    usedEdgeIds.add(eid);
     edges.push({
-      id: `${from}-${to}`,
+      id: eid,
       type: 'k8s.Route',
       from,
       to,
@@ -271,7 +309,7 @@ function extractK8sHelm(input, options = {}) {
   }
 
   // Workload -> ConfigMap / Secret / PVC / ServiceAccount
-  const findRes = (ns, kind, name) => byId.get(khCleanId(`${ns}-${kind.toLowerCase()}-${name}`));
+  const findRes = (ns, kind, name) => byRes.get(`${ns}\u0000${kind.toLowerCase()}\u0000${name}`);
   for (const wl of workloads) {
     const ps = wl.podSpec;
     if (ps.serviceAccountName) {

@@ -1,5 +1,5 @@
 import { apply } from '../core/apply.js';
-import { aKind, everyOwn, passCtx, registerDiagramType, idTable } from '../core/registry.js';
+import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
@@ -24,7 +24,7 @@ const UC_HAS = x => x != null && x !== '' && !(typeof x === 'string' && x.trim()
 const UC_PROPS = x => (UC_OBJ(x && x.props) ? x.props : {});
 const ucName = elName;
 const ucStereo = x => UC_ARR(UC_PROPS(x).stereotypes).filter(UC_HAS).map(String);
-const ucPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const ucPlural = (k, w) => countOf(k, w);
 const UC_LINES = ['uml.Association', 'uml.Include', 'uml.Extend', 'uml.Generalization', 'uml.CommentLink'];
 const ucPointsOf = n => UC_ARR(n.members).filter(m => UC_OBJ(m) && m.type === 'uml.ExtensionPoint');
 const UC_NODES = new WeakMap();

@@ -3,7 +3,7 @@
 // documentation site is fetched from the live site, starting at its root and following its own links, and every internal
 // link, frame, picture, script and stylesheet a page names must answer 200.
 //
-//   node tools/linkcheck.mjs <base-url>      e.g. https://cyberskill-official.github.io/umlimator/
+//   node tools/linkcheck.mjs <base-url>      e.g. https://umlimator.cyberskill.world/
 //
 // Internal means on the base URL's origin and under its path, skipping proxy runtime paths under /cdn-cgi/ (such as
 // Cloudflare Email Obfuscation's /cdn-cgi/l/email-protection). Pages are crawled outside <base>examples/ only: the

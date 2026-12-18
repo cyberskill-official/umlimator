@@ -341,7 +341,7 @@ with zipfile.ZipFile(${JSON.stringify(pptxOut)}) as z:
     assert.ok(pptxInfo.notesCount >= 1, 'speaker notes generated');
     assert.ok(pptxInfo.note0.length > 50, 'speaker notes populated from describe()');
 
-    // 3. MP4 with UMLIMATOR_NO_FFMPEG=1 -> graceful fallback (exits 0, writes APNG + ZIP bundle)
+    // 3. MP4 with UMLIMATOR_NO_FFMPEG=1 and --fallback-bundle -> fallback (exits 0, writes APNG + ZIP bundle beside --out)
     const modelWithStory = path.join(TMP, 'story-model.json');
     const m = JSON.parse(fs.readFileSync(eaModel, 'utf8'));
     m.stories = [{
@@ -357,15 +357,16 @@ with zipfile.ZipFile(${JSON.stringify(pptxOut)}) as z:
     runCli(['render', modelWithStory, '--out', storyHtml]);
 
     const mp4Out = path.join(TMP, 'tour.mp4');
-    const recRes = JSON.parse(runCli(['record', storyHtml, '--story', 'walkthrough', '--format', 'mp4', '--out', mp4Out], {
+    const recRes = JSON.parse(runCli(['record', storyHtml, '--story', 'walkthrough', '--format', 'mp4', '--out', mp4Out, '--fallback-bundle'], {
       env: { UMLIMATOR_NO_FFMPEG: '1' },
     }));
     assert.equal(recRes.fallback, 'apng+frames');
     assert.ok(fs.existsSync(recRes.fallbackOut), 'APNG fallback PNG written');
-    assert.ok(fs.existsSync(recRes.out), 'frame bundle ZIP written');
+    assert.ok(recRes.out.endsWith('.zip') && fs.existsSync(recRes.out), 'frame bundle ZIP written with a .zip name');
+    assert.ok(!fs.existsSync(mp4Out), 'nothing written under the .mp4 name');
     const realMp4 = path.join(TMP, 'tour-real.mp4');
-    const realRes = JSON.parse(runCli(['record', storyHtml, '--story', 'walkthrough', '--format', 'mp4', '--out', realMp4]));
-    assert.ok(fs.existsSync(realMp4) && fs.statSync(realMp4).size > 1000, 'MP4 or fallback output written cleanly');
+    const realRes = JSON.parse(runCli(['record', storyHtml, '--story', 'walkthrough', '--format', 'mp4', '--out', realMp4, '--fallback-bundle']));
+    assert.ok(fs.existsSync(realRes.out) && fs.statSync(realRes.out).size > 1000, 'MP4 or fallback output written cleanly');
     assert.ok(realRes.encoder || realRes.fallback);
   });
 });

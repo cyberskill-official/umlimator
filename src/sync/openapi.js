@@ -15,6 +15,22 @@ function oaUnquote(s) {
   return t;
 }
 
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote (spaces or tabs between
+// allowed), so "a:b": x keys on a:b and "/pets" : on /pets.
+function oaKeyColon(t) {
+  const q = t[0];
+  if (q !== '"' && q !== "'") return t.indexOf(':');
+  for (let i = 1; i < t.length; i++) {
+    if (q === '"' && t[i] === '\\') { i++; continue; }
+    if (t[i] !== q) continue;
+    if (q === "'" && t[i + 1] === "'") { i++; continue; }
+    let j = i + 1;
+    while (t[j] === ' ' || t[j] === '\t') j++;
+    return t[j] === ':' ? j : -1;
+  }
+  return -1;
+}
+
 function oaParseYaml(text) {
   const stripCmt = line => {
     let q = '';
@@ -42,7 +58,7 @@ function oaParseYaml(text) {
         if (!t0.startsWith('- ') && t0 !== '-') break;
         const rest = t0.slice(1).trim();
         if (!rest) { const [v, nx] = parseNode(idx + 1, ind + 1); arr.push(v); idx = nx; }
-        else if (rest.includes(':') && /^[^"':]+:\s*/.test(rest)) {
+        else if ((rest.includes(':') && /^[^"':]+:\s*/.test(rest)) || (/^["']/.test(rest) && oaKeyColon(rest) > 0)) {
           const saved = lines[idx];
           lines[idx] = ' '.repeat(ind + 2) + rest;
           const [obj, nx] = parseNode(idx, ind + 2);
@@ -60,7 +76,7 @@ function oaParseYaml(text) {
       if (i0 > ind) { idx++; continue; }
       const t0 = l.slice(i0);
       if (t0.startsWith('- ')) break;
-      const c = t0.indexOf(':');
+      const c = oaKeyColon(t0);
       if (c < 0) { idx++; continue; }
       const key = String(oaUnquote(t0.slice(0, c)));
       const rest = t0.slice(c + 1).trim();
@@ -185,7 +201,7 @@ function extractOpenApi(spec, options = {}) {
   }
 
   // Endpoints -> C4 components + RBAC permissions
-  const rbacRoles = new Map(), rbacEdges = [];
+  const rbacRoles = new Map(), rbacEdges = [], usedPermIds = new Set();
   const methods = ['get', 'post', 'put', 'patch', 'delete', 'options', 'head'];
   for (const [pathStr, pathItem] of Object.entries(paths)) {
     if (!OA_OBJ(pathItem)) continue;
@@ -255,8 +271,12 @@ function extractOpenApi(spec, options = {}) {
           nodes.push(rn);
         }
         const rn = rbacRoles.get(role);
+        // One permission per role and operation: the id carries the path, so two GETs on one resource stay apart.
+        let pid = oaCleanId(`${rn.id}-${m}${pathStr}`);
+        for (let n = 2; usedPermIds.has(pid); n++) pid = oaCleanId(`${rn.id}-${m}${pathStr}`) + `~${n}`;
+        usedPermIds.add(pid);
         rbacEdges.push({
-          id: oaCleanId(`${rn.id}-${resNode.id}-${m}`),
+          id: pid,
           type: 'ea.Permission',
           from: rn.id,
           to: resNode.id,

@@ -9,7 +9,7 @@ pageClass: gallery-page
 
 # Hybrid &amp; multi-cloud interconnect
 
-<p class="ex-lead">On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP. An on-premises data center peering via eBGP and redundant 10Gbps Equinix Fabric links into a multi-cloud Transit Gateway, API and replica database. The page below opens on it, <a href="/examples/types/cloud-hybrid.html#view=hybrid-net" target="_self">Hybrid multi-cloud interconnect</a>, live: pan, zoom, select and go into the cards that stack.</p>
+<p class="ex-lead">On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP. An on-premises data center peering via eBGP and redundant 10Gbps interconnect fabric links into a multi-cloud Transit Gateway, API and replica database. The page below opens on it, <a href="/examples/types/cloud-hybrid.html#view=hybrid-net" target="_self">Hybrid multi-cloud interconnect</a>, live: pan, zoom, select and go into the cards that stack.</p>
 
 <div class="ex-frame"><iframe src="/examples/types/cloud-hybrid.html" title="Hybrid &amp; multi-cloud interconnect, live" loading="lazy"></iframe></div>
 <div class="ex-links"><a href="/examples/types/cloud-hybrid.html" target="_self">Open full screen<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/examples/types/cloud-hybrid.pdf" target="_self">PDF<span class="visually-hidden"> (Hybrid interconnect)</span></a><a href="/examples/types/cloud-hybrid.json" target="_self">Model<span class="visually-hidden"> (Hybrid interconnect)</span></a></div>
@@ -20,7 +20,7 @@ pageClass: gallery-page
 
 <ol class="ex-shows">
 <li>Double-wall On-Premises DC and multi-cloud region zone boundaries</li>
-<li>BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill</li>
+<li>BGP Peer ASN badge and interconnect fabric with SLA pill</li>
 <li>Redundant dual-rail direct link geometry across cloud boundaries</li>
 </ol>
 

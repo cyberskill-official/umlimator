@@ -1,4 +1,4 @@
-import { ownNodes, registerDiagramType, validatePass } from '../core/registry.js';
+import { ownNodes, registerDiagramType, validatePass, countOf } from '../core/registry.js';
 import { esc, fit, linesW, textW, trimDash, widest } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { rowsFor, untangle } from '../layout/layered.js';
@@ -27,7 +27,7 @@ const CS_HAS = x => x != null && x !== '';
 const CS_PROPS = x => (CS_OBJ(x && x.props) ? x.props : {});
 // a part or role with no name is named as drawn, ': Engine [1]', by every port, line and binding that names it (audit 16)
 const csName = x => (x.type === 'uml.Property' && !CS_HAS(x.label) ? csPartSaid(x) : elName(x)); // '' too, as csPartText (audit 17)
-const csPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const csPlural = (k, w) => countOf(k, w);
 const csStereo = x => CS_ARR(CS_PROPS(x).stereotypes).filter(CS_HAS).map(String);
 const CS_SUBJECTS = ['uml.Class', 'uml.Component', 'uml.Collaboration'], CS_TYPED = ['uml.Class', 'uml.Component']; // a subject; what owns ports and types parts
 const CS_LINES = ['uml.Connector', 'uml.RoleBinding', 'uml.CommentLink'];

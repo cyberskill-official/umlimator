@@ -1,5 +1,5 @@
 import { isGone, jsonText, labelOr, elName, labelProblem, propTextProblems } from '../core/model.js';
-import { aKind, aWord, kindWord, passCtx, registerDiagramType } from '../core/registry.js';
+import { aKind, aWord, kindWord, passCtx, registerDiagramType, countOf } from '../core/registry.js';
 import { esc } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
@@ -529,7 +529,7 @@ function objectDescribe(model, viewId) {
   const v = OB_ARR(model && model.views).find(x => OB_OBJ(x) && x.id === viewId); if (!v) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
   const { at, pic, lines: all } = drawnLines(model, v, OBJECT_LINES), lines = all.filter(({ from, to }) => !holdsLine(pic, from, to));
   const nm = id => { const x = at.get(id).x; return x.type === 'uml.Comment' ? elName(x) : isInstance(x) ? headOf(x, pic.name(id)) : pic.name(id); };
-  const k = (n, w) => `${n} ${n === 1 ? w : w + 's'}`;
+  const k = (n, w) => countOf(n, w);
   const out = [`${labelOr(v.title, v.id)}: an object diagram of ${k(pic.ids.length, 'element')} and ${k(lines.length, 'line')}.`];
   const byNode = new Map(), pushNode = (id, l) => { let a = byNode.get(id); if (!a) byNode.set(id, a = []); a.push(l); };
   for (const l of lines) {

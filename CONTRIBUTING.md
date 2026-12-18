@@ -90,7 +90,7 @@ Only a test with a literal title can be protected. A renamed protected test is r
 
 ## How a pull request is checked
 
-Every pull request runs the `cla` workflow (above) and the `check` workflow: the build check, the Node suite in shards, the timed tests, the examples' layout checks, the CLI, the embedded page in Chrome, the browser tests, the bench, and the documentation site build. The required check `check` passes only when every job did. A maintainer reviews the change once it is green.
+Every pull request runs the `cla` workflow (above) and the CI workflow (`ci.yml`), whose required job is `check`: the build check, the Node suite in shards, the timed tests, the examples' layout checks, the CLI, the embedded page in Chrome, the browser tests, the bench, and the documentation site build. The required check `check` passes only when every job did. A maintainer reviews the change once it is green.
 
 ## Commits
 
@@ -103,11 +103,11 @@ Merging to `main` never triggers a publish or docs deploy. A maintainer releases
 1. If `package.json`'s `YYYY.M.INT` version is already tagged (or a custom `version` input is supplied), `publish.yml` bumps versions (`tools/bump-version.mjs --release-notes`), commits via `cyberskill-official/.github/actions/signed-commit@main` (GraphQL signed commit PR), merges to `main`, and dispatches the release run on the new commit SHA.
 2. `ci` runs the full `.github/workflows/ci.yml` suite on the exact release commit SHA.
 3. `publish` waits for approval on the `npm-release` environment, checks version parity (`tools/bump-version.mjs --check`), JSON Schema parity (`tools/generate-schema.mjs --check`), and tarball exclusions (`npm pack --dry-run`), runs `node tools/smoke.mjs` against the packed `.tgz` in an empty folder, checks bundled npm >= 11.5.1, verifies the commit is on `main`, and runs `npm publish --provenance --access public --tag "$NPM_TAG"` via OIDC Trusted Publishing.
-4. `tag-and-release` creates tag `vYYYY.M.INT` and the GitHub Release (with `.plugin`, `-plugin.zip`, and `SHA256SUMS.txt`), and fans out in parallel to `update-floating-tag` (`v2026`), `deploy-pages` (calling `.github/workflows/pages.yml` via `workflow_call` to `https://cyberskill-official.github.io/umlimator/` and running `tools/linkcheck.mjs`), and `notify-plugins` (`cyberskill-official/plugins`).
+4. `tag-and-release` creates tag `vYYYY.M.INT` and the GitHub Release (with `.plugin`, `-plugin.zip`, and `SHA256SUMS.txt`), and fans out in parallel to `update-floating-tag` (`v2026`), `deploy-pages` (calling `.github/workflows/pages.yml` via `workflow_call` to `https://umlimator.cyberskill.world/` and running `tools/linkcheck.mjs`), and `notify-plugins` (`cyberskill-official/plugins`).
 
 `.github/workflows/pages.yml` only triggers via `workflow_call` (from `publish.yml`) or manual `workflow_dispatch` for docs-only hotfixes.
 
-To try these before a release: `node tools/smoke.mjs <tarball from npm pack>` runs the smoke test on a local package, and `node tools/linkcheck.mjs <url>` checks any copy of the site, `https://cyberskill-official.github.io/umlimator/` included. `python3 tests/steps.py` validates the diff Action and workflow release checks, and `tests/release.test.mjs`, `tests/smoke.test.mjs`, and `tests/linkcheck.test.mjs` cover the tooling.
+To try these before a release: `node tools/smoke.mjs <tarball from npm pack>` runs the smoke test on a local package, and `node tools/linkcheck.mjs <url>` checks any copy of the site, `https://umlimator.cyberskill.world/` included. `python3 tests/steps.py` validates the diff Action and workflow release checks, and `tests/release.test.mjs`, `tests/smoke.test.mjs`, and `tests/linkcheck.test.mjs` cover the tooling.
 
 ## Conduct
 

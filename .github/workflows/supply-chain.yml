@@ -7,11 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default, pull requests included; only the attest job below, which never runs on a
+# pull request, gets the OIDC token and attestation write scopes.
 permissions:
   contents: read
-  id-token: write
-  attestations: write
-  artifact-metadata: write
 
 concurrency:
   group: supply-chain-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
@@ -57,8 +56,23 @@ jobs:
             dist/release/
           retention-days: 30
 
+  attest:
+    needs: sbom-and-wcag
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Download SBOM & release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: umlimator-supply-chain-artifacts
+          path: dist
+
       - name: Attest SLSA Level 3 build provenance for release archive
-        if: github.event_name != 'pull_request'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |

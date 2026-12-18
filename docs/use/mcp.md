@@ -73,6 +73,38 @@ What a written change does:
 
 To measure how well an assistant turns a request into these calls, `tests/fixtures/mcp-eval/cases.json` holds requests in plain words, each on a model of the repository, with the change it asks for as `diff()`'s summary. `python3 tools/mcp_eval.py start CASE` copies the case's model and prints the server command for it. Give the assistant the request, then run `python3 tools/mcp_eval.py check CASE COPY`. `tools/mcp_eval.py reference` checks that each case's own answer still holds. CI does not run the eval.
 
+## Transports and enterprise tools
+
+The server speaks stdio by default. `--transport http` serves MCP over Streamable HTTP instead, at `http://127.0.0.1:7392/mcp`:
+
+```bash
+python3 umlimator.py mcp model.json --transport http                     # endpoint http://127.0.0.1:7392/mcp
+python3 umlimator.py mcp model.json --transport http --host ::1 --mcp-port 0   # IPv6 loopback, any free port
+```
+
+| Option | What it sets |
+|---|---|
+| `--transport {stdio,http}` | the MCP transport (default `stdio`) |
+| `--host HOST` | with `--transport http`, the address the MCP endpoint binds to (default `127.0.0.1`). Only loopback is accepted: `127.0.0.1`, `localhost` or `::1`; any other host stops the server with an error |
+| `--mcp-port N` | with `--transport http`, the MCP endpoint's port (default `7392`; `0` takes a free port, and a taken port falls back to a free one). The server prints the endpoint it took on stderr |
+| `--port N` | the map page's port, on either transport (default `7391`) |
+| `--enterprise-tools` | adds the four enterprise tools below to `tools/list` |
+
+The HTTP endpoint answers only on `/mcp`, issues an `Mcp-Session-Id` on `initialize` (a request that sends an unknown or expired one gets 404, and the client initializes again), and refuses (403) a request whose `Host` or `Origin` is not on loopback or that a browser marks as cross-site, so a web page in your browser cannot reach it. It keeps at most 256 sessions (a new one past that ends the oldest), and each session expires 24 hours after it was created. `--host ::1` serves the endpoint on the IPv6 loopback, at `http://[::1]:7392/mcp`.
+
+On either transport, the `other_model_path` that `diff` and `story_from_diff` take must name a file in the model's folder or in the git checkout it is in (the nearest folder above it with a `.git`); any other path is refused, so a call cannot read other files on the machine. A `.git` in your home folder does not count as the model's checkout, and a model kept in the home folder itself opens only the `.json` files directly in it, never its subfolders and never a dotfile (a name starting with `.`). Folders are compared by identity on disk, not by how the path is spelled, so on a case-insensitive disk a path to the home folder in another case is still treated as the home folder. On a file system that reports no file identity (inode or device 0, as some network shares do), folders are compared by their real paths, case folded as the platform folds them.
+
+The enterprise tools are off on stdio unless you pass `--enterprise-tools` or set `UMLIMATOR_MCP_ENTERPRISE=1` in the server's environment. `--transport http` always turns them on.
+
+| Tool | What it does |
+|---|---|
+| `diagnose(view?, format?)` | runs the Architecture Diagnosis Engine on the model or one view: single points of failure, circular dependencies, fan-in and fan-out hotspots, blast radius and a Well-Architected score. `format: "markdown"` returns the report as markdown for a pull request |
+| `blast_radius(view, card, direction?)` | the blast radius of a card on a view, `backward` (the default), `forward` or `both`, with the Refs it reaches, for `highlight` |
+| `split_view(view, max_nodes?, dry_run?)` | splits a dense view into bounded child views plus an overview index view (`max_nodes` defaults to 20). It writes the model as the edit tools do (one step in the undo history, refused when another editor changed the file meanwhile); `dry_run: true` returns the commands and writes nothing |
+| `export_diagram(format, view?, dialect?)` | exports the model or a view to Mermaid, Draw.io XML, Excalidraw JSON, PlantUML, ArchiMate XML, XMI 2.5 or SQL DDL (`dialect`: `postgres`, `mysql`, `sqlserver`, `oracle`, `snowflake` or `bigquery`) |
+
+`diagnose`, `blast_radius` and `export_diagram` are read-only; `split_view` is destructive and idempotent, as `set_field` is.
+
 ## How it behaves
 
 - The read tools run the module's own functions in Node on the model file, read again at each call, so edits show up, the edit tools' and anyone else's.
@@ -81,7 +113,7 @@ To measure how well an assistant turns a request into these calls, `tests/fixtur
   - A page that opens later shows what the assistant built: the view, with the highlight on it, and a tour or story still under way.
   - The assistant's highlight is a layer of its own (`mcp`): off on another view, back on its own.
   - A model that stops rendering keeps the last page that did, and the tools and the page say why.
-- The server listens on 127.0.0.1 only and fetches nothing, so a logo not in the cache yet keeps its card's sigil.
+- The server listens on loopback only (the page on 127.0.0.1, the HTTP endpoint on the loopback host `--host` names) and fetches nothing, so a logo not in the cache yet keeps its card's sigil.
 - Each Node run of a tool, and the render of the page, stops after 30 seconds, and the tool says so in one line (a page that does not render in time is tried again once the model changes); the element counts `list_views` adds stop after 10, and it counts each view's cards instead. Tool calls run one at a time in the order sent, apart from the thread that reads requests, so `ping` is answered while one runs, and `notifications/cancelled` stops a call that waits or runs: its Node run ends and it gets no answer.
 - The undo history `MODEL.json.undo` is read only when it is a regular file of at most 128 MB, never through a symbolic link: one that is a link, a device or a pipe is an empty history, and the edit tools refuse to write over it until it is removed. The model file is read only when it is a regular file.
 

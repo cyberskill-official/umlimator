@@ -320,7 +320,7 @@ unless a relationship already joins those two. The type works it out from the mo
   its label the first relationship's description and `[+k]` when it stands for more, and it is dashed in the legend's
   "implied" look;
 - selecting it names the relationships it stands for; F2, Delete and connect on it are refused by the type's hooks, said
-  on the hint line ("an implied line: edit Storefront → Shop API in the container view").
+  on the hint line ("an implied line: edit Storefront -> Shop API in the container view").
 
 | Option | For | Against |
 |---|---|---|
@@ -580,15 +580,15 @@ its label. Properties: a process's or a store's `number` (`set`, checked by `dfd
 standing approval (14 Nov 2026):
 
 - **The gap is 64 px, not 48.** With 48, `22-data-flow.json` laid out down put a label on a line (level 1's "order
-  confirmation" on Ship order → Customer, level 2's "checked lines" on Customer → Check the basket); with 64 neither
+  confirmation" on Ship order -> Customer, level 2's "checked lines" on Customer -> Check the basket); with 64 neither
   level has a finding but crossings, in either direction or notation. `rgap` is 56, as the stage 5 types'.
 - **"Clean" is the activity type's (stage 4): `check()` finds nothing but crossings, and they are pinned.** Level 1 of
-  `22-data-flow.json` has 2 in each direction and notation (right: Books → Take order with Take payment → Ship order,
-  and the pair Take payment ⇄ Payment provider; down: Books → Take order with Take order → Orders, and Take order →
-  Customer with Ship order → Customer); level 2 has none. The host's ranking places them (a store read by process 1 and
+  `22-data-flow.json` has 2 in each direction and notation (right: Books -> Take order with Take payment -> Ship order,
+  and the pair Take payment <-> Payment provider; down: Books -> Take order with Take order -> Orders, and Take order ->
+  Customer with Ship order -> Customer); level 2 has none. The host's ranking places them (a store read by process 1 and
   written by process 3; the customer both source and sink); a rank flip on store or entity flows was tried and drew no
   fewer. A level made by `D` draws clean but for a crossing pair to an entity, as level 1 does: `D` on Take payment
-  gives Take payment ⇄ Payment provider crossing, right, in either notation, and none down.
+  gives Take payment <-> Payment provider crossing, right, in either notation, and none down.
 - **No `text` and no `connect` or `rename` hook.** A flow's label is all it says, which the PDF's lines table shows
   already (§9); the canvas's own connect adds a flow of the kind picked and F2's default sets a flow's label. The hooks
   are `add` (numbers) and `key` (`D`).
@@ -729,7 +729,7 @@ Where `src/c4/c4.js` departs from §5.2 and §7.5, each choice taken by the lead
   asked (`idsOf` in `src/canvas/edit.js`, `I.label` in `src/typed/edit.js`), so F2's commit, Delete, Shift + Delete and
   L on an implied line emit nothing, as §5.2 asks, but the hooks never hear it and the hint line says only "Line from
   Bookshop to Payment provider, selected". What it stands for and where to edit it are in its accessible name (its focus
-  key and its title): "Implied relationship from Bookshop to Payment provider, standing for 2 relationships: …. Edit them
+  key and its title): "Implied relationship from Bookshop to Payment provider, standing for 2 relationships: .... Edit them
   where their own ends are shown". Saying the refusal on the hint line needs `src/typed/edit.js` to pass a positional
   line id to `rename`, `remove` and `key`: a later package's, not M2.6's Owns. A pair a relationship joins is never
   implied, whether the view draws that relationship or its `edges` list hides it.
@@ -750,7 +750,7 @@ Where `src/c4/c4.js` departs from §5.2 and §7.5, each choice taken by the lead
 - **External elements** take the map's external tone (slate) for fill and outline, as `KIND.external` draws it.
 - **Only the subject is a boundary.** `ownersOn` boxes any listed owner, so a view listing an element with an owner
   other than its subject would draw that owner as a boundary and drop the relationships lifted onto it. `c4-level`
-  refuses such a view instead ("is listed with its owner …, which is not the view's subject"), so a valid view draws
+  refuses such a view instead ("is listed with its owner ..., which is not the view's subject"), so a valid view draws
   only its subject as a dashed box, as §7.5.1 says. `c4-owner` also refuses a `parent` on a person or software system,
   which T can leave behind and the Owner field does not offer to clear.
 - **Inline relationships.** A relationship written in a view's `edges` (model.md) is checked by `c4-relationship` and
@@ -769,7 +769,7 @@ standing approval (14 Nov 2026), the note's recommended direction kept:
 - **A step's number is the layout's step.** A step is drawn "k · description [technology]", the typed layout's own step
   label, not "k. description": a label that finds no room keeps its number ("3") instead of vanishing. Laid out down in
   Chrome's serif font, `23-c4.json`'s dynamic view had three labels with no spot when the number was part of the text. The
-  PDF's lines table and the step's accessible name ("Step 3: Relationship from Shop API to Payment provider: …") say the
+  PDF's lines table and the step's accessible name ("Step 3: Relationship from Shop API to Payment provider: ...") say the
   same number. With repair and reroute off, the dynamic view keeps 2 crossings laid out right, and 4 crossings and 2 labels
   on a line laid out down; the deployment view 1 crossing each way: pinned in `tests/c4-views.test.mjs`.
 - **Only steps are drawn on a dynamic view.** No line is implied (§5.2 is the static views'); a step whose end is not shown,
@@ -847,7 +847,7 @@ Mermaid says nothing of which column a foreign key references: `references` is l
 (`fk-flag` warns of each). The writer keeps it as `%% references: customer.id` above the column's row (built so: one
 id, the rest of the line, so an id with a space is kept; the first draft's two-label form named the referring column
 twice), and an id the reader would not derive as `%% id:`; an entity whose id Mermaid cannot write as a name (a `"`, a
-`%`, a keyword of its lexer first) is written as `entity`, `entity-2` … under its `%% id:`. A comment is kept as
+`%`, a keyword of its lexer first) is written as `entity`, `entity-2` ... under its `%% id:`. A comment is kept as
 `ext.mermaid.comment`. The view's `notation` `idef1x` is not written (Mermaid draws crow's foot), named in a
 `%% not written:` line. `read(write(model))` equals the model for `20-entity-relationship.json` and 500 generated
 models. A view's node or line listed twice is written once and named; a column whose type or name holds a line break
@@ -1062,10 +1062,10 @@ accessible names, a legend, `word` and `rows`:
 | Element | `word` | `rows` |
 |---|---|---|
 | Entity | Table | its columns, as S9 prints them |
-| Flowchart node | its symbol's name (Decision, Input/output, …) | none |
+| Flowchart node | its symbol's name (Decision, Input/output, ...) | none |
 | Process, store, external entity | Process, Data store, External entity | the process's number and the level it opens |
 | Information item | Information item | the flows that convey it |
-| C4 element | its type (Container, …) | technology, description, and for an instance its container |
+| C4 element | its type (Container, ...) | technology, description, and for an instance its container |
 
 **The lines table.** It shows a line's `label` (Q11), which is not where these types keep what a line says: information
 flow's conveyed elements, ER's multiplicities and identifying, C4's technology. A type may give `text(model, view, id)`,

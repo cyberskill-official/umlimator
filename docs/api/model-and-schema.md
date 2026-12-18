@@ -247,7 +247,7 @@ interface MapView {
 | `zones` | `false`: no default zones in an arranged view; a card's own `zone` still holds. |
 | `diffMarks` | Written by [`diff()`](./apply-and-commands.md#diff). On a typed view, `marks` (by shape or edge id) marks derived shapes and lines (ports a retyped part gained or lost, new containment or implied lines, `none` for unchanged shapes read from other elements, lines to cards added to or taken out of the view, and a removed view's shapes), and `gone` holds derived lines from the model before drawn back removed between surviving shapes (a C4 implied line, a requirement's containment, or a removed association-class tie with `type: 'tie.AssociationClass'` and `tie` naming the association edge id). On a map or typed view that lists `edges`, `listed` holds model edge ids the view still lists that were drawn back removed because an end card left the view (read by [`describe()`](./apply-and-commands.md#describe)). |
 
-Other view fields: `gap` and `rgap` (space between columns and rows), `keepPairs` (A→B and B→A drawn as two lines),
+Other view fields: `gap` and `rgap` (space between columns and rows), `keepPairs` (A->B and B->A drawn as two lines),
 `render: "sequence"` (a numbered run-order view) and `tour` (a path of cards or boxes for a dot to ride). A typed view also has `diagram`;
 see [Typed diagrams](./typed-diagrams.md#views).
 
@@ -264,8 +264,8 @@ type Ref =
 ```
 
 What a click, a selection or a result is about, named only by ids from the model, so a host can map it back to its
-own data. A drawn line can stand for two model edges (A→B and B→A, drawn as one two-way line unless the view sets
-`keepPairs`), so an edge Ref lists `ids`, in model order. Parallel edges (two edges A→B) are drawn as lines of their own,
+own data. A drawn line can stand for two model edges (A->B and B->A, drawn as one two-way line unless the view sets
+`keepPairs`), so an edge Ref lists `ids`, in model order. Parallel edges (two edges A->B) are drawn as lines of their own,
 each with its own label, and a line from a card to itself as a small loop round the card's top right corner. Events, [`select()`](./render.md#select), [`highlight()`](./render.md#highlight), [`paths()`](./apply-and-commands.md#paths)
 and [`reach()`](./apply-and-commands.md#reach) all use Refs.
 

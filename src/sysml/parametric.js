@@ -1,5 +1,5 @@
 import { jsonText, labelOr, elName, oneNamed, isGone } from '../core/model.js';
-import { registerDiagramType, idTable, passCtx, validatePass } from '../core/registry.js';
+import { registerDiagramType, idTable, passCtx, validatePass, countOf } from '../core/registry.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { tdBoxGrid } from '../typed/draw.js';
@@ -24,7 +24,7 @@ const SYS_PAR_PROPS = x => (SYS_PAR_OBJ(x && x.props) ? x.props : {}), SYS_PAR_H
 // a constraint or value property with no name is named as drawn, ': RangeEq' (the composite type's csName), as the internal
 // block view names its parts (audit 17); with neither name nor type, its id (audit 36)
 const SYS_PAR_NAME = x => (Object.hasOwn(SYS_PAR_PROP, x.type) && !SYS_PAR_HAS(x.label) ? SYS_PAR_TEXT(x) : elName(x));
-const SYS_PAR_PLURAL = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const SYS_PAR_PLURAL = (k, w) => countOf(k, w);
 const SYS_PAR_PROP = { __proto__: null, 'sysml.ConstraintProperty': 'Constraint', 'sysml.ValueProperty': 'Value' };
 const SYS_PAR_SUBJ = { __proto__: null, 'sysml.Block': 'Block', 'sysml.ConstraintBlock': 'Constraint block' };
 

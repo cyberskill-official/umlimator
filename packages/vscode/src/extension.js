@@ -489,7 +489,6 @@ export async function activate(context, vscodeOverride = null) {
         if (!doc) return [];
         return provider.syncDiagnostics(doc);
       }),
-      register('umlimator.startMcpBridge', () => mcp.buildInitializeRequest()),
     );
   }
 

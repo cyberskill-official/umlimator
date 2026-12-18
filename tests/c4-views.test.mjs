@@ -282,7 +282,7 @@ test('the docs\' Accessibility section quotes each name as the example\'s views 
     const sec = readFileSync(new URL(f, import.meta.url), 'utf8').split(/^#{2,3} Accessibility$/m)[1].split(/^#{2,3} /m)[0].replace(/\s+/g, ' ');
     const quoted = [...sec.matchAll(/"([^"]+)"/g)].map(x => x[1]);
     assert.ok(quoted.length >= 3, f);
-    for (const q of quoted) assert.ok(q.endsWith('…') ? drawn.some(d => d.startsWith(q.slice(0, -1))) : drawn.includes(q), `${f}: "${q}" is not a drawn name`);
+    for (const q of quoted) { const cut = q.endsWith('...') ? q.slice(0, -3) : q.endsWith('…') ? q.slice(0, -1) : null; assert.ok(cut !== null ? drawn.some(d => d.startsWith(cut)) : drawn.includes(q), `${f}: "${q}" is not a drawn name`); }
   }
 });
 

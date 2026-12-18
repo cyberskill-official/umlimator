@@ -43,7 +43,9 @@ function collectVersionFiles() {
   return { cur, dirs };
 }
 
-export function checkVersions() {
+/** @param {string} [root] the repository root (a copy of it in tests) */
+export function checkVersions(root = ROOT) {
+  const readJson = (rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
   const errors = [];
   const rootPkg = readJson('package.json');
   const v = rootPkg.version;
@@ -52,13 +54,13 @@ export function checkVersions() {
     errors.push(`package.json version "${v}" does not match YYYY.M.INT (e.g. 2026.12.1)`);
   }
 
-  const pkgDirs = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
+  const pkgDirs = readdirSync(join(root, 'packages'), { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .sort();
   for (const dir of pkgDirs) {
     const manifestRel = `packages/${dir}/package.json`;
-    if (existsSync(join(ROOT, manifestRel))) {
+    if (existsSync(join(root, manifestRel))) {
       const p = readJson(manifestRel);
       if (p.version !== v) {
         errors.push(`${manifestRel} version "${p.version}" != root "${v}"`);
@@ -71,8 +73,8 @@ export function checkVersions() {
       }
     }
     const gradleRel = `packages/${dir}/build.gradle.kts`;
-    if (existsSync(join(ROOT, gradleRel))) {
-      const kt = readFileSync(join(ROOT, gradleRel), 'utf8');
+    if (existsSync(join(root, gradleRel))) {
+      const kt = readFileSync(join(root, gradleRel), 'utf8');
       const m = kt.match(/^version\s*=\s*"([^"]+)"/m);
       if (!m || m[1] !== v) {
         errors.push(`${gradleRel} version "${m?.[1]}" != root "${v}"`);
@@ -80,30 +82,46 @@ export function checkVersions() {
     }
   }
 
-  for (const [rel, re] of [
+  for (const [rel, re, minMatches = 1] of [
     ['packages/hub/src/security.js', /version\s*[:=]\s*['"](\d{4}\.\d+\.\d+)['"]/g],
     ['packages/vscode/src/extension.js', /version\s*:\s*'([^']+)'/g],
     ['plugins/umlimator/.claude-plugin/plugin.json', /"version"\s*:\s*"([^"]+)"/g],
     ['.claude-plugin/marketplace.json', /"version"\s*:\s*"([^"]+)"/g],
+    // the SARIF tool driver's own version (the file's other `version: '2.1.0'` is the SARIF spec's)
+    ['packages/policy/src/formatters.js', /name\s*:\s*'@cyberskill\/umlimator-policy'\s*,\s*version\s*:\s*'([^']+)'/g],
+    // the hub's deploy artifacts pin the image tag and chart version
+    ['deploy/helm/umlimator-hub/Chart.yaml', /^(?:version|appVersion):\s*"?([^"\s]+)"?\s*$/gm, 2],
+    ['deploy/helm/umlimator-hub/values.yaml', /^\s+tag:\s*"?([^"\s]+)"?\s*$/gm],
+    ['deploy/k8s/manifests.yaml', /app\.kubernetes\.io\/version:\s*"?([^"\s]+)"?/g],
+    ['deploy/k8s/manifests.yaml', /image:\s*\S*\/umlimator\/hub:(\S+)/g],
   ]) {
-    const txt = readFileSync(join(ROOT, rel), 'utf8');
-    for (const m of txt.matchAll(re)) {
+    const txt = readFileSync(join(root, rel), 'utf8');
+    const matches = [...txt.matchAll(re)];
+    // A pattern that stops matching (the file was reworded or moved) must fail the check, not pass silently.
+    if (matches.length < minMatches) {
+      errors.push(`${rel}: expected ${minMatches} version pin(s) matching ${re}, found ${matches.length}`);
+    }
+    for (const m of matches) {
       if (m[1] !== v) errors.push(`${rel} version "${m[1]}" != root "${v}"`);
     }
   }
 
   for (const rel of ['README.md', 'docs/api/index.md', 'docs/use/cli.md', 'docs/use/github-action.md']) {
-    const txt = readFileSync(join(ROOT, rel), 'utf8');
+    const txt = readFileSync(join(root, rel), 'utf8');
     for (const m of txt.matchAll(/@cyberskill\/umlimator@(\d+\.\d+\.\d+)/g)) {
       if (m[1] !== v) errors.push(`${rel} pins @cyberskill/umlimator@${m[1]} != ${v}`);
     }
     for (const m of txt.matchAll(/cyberskill-official\/umlimator(?:\.git\b|\s+|#)v(\d+\.\d+\.\d+)/g)) {
       if (m[1] !== v) errors.push(`${rel} pins v${m[1]} != v${v}`);
     }
+    // git clone --branch vX.Y.Z https://.../umlimator.git (the tag before the URL)
+    for (const m of txt.matchAll(/--branch\s+v(\d+\.\d+\.\d+)\s+\S*cyberskill-official\/umlimator\b/g)) {
+      if (m[1] !== v) errors.push(`${rel} pins --branch v${m[1]} != v${v}`);
+    }
   }
 
   if (parsed) {
-    const rn = readFileSync(join(ROOT, 'RELEASE_NOTES.md'), 'utf8');
+    const rn = readFileSync(join(root, 'RELEASE_NOTES.md'), 'utf8');
     if (!new RegExp(`^## v${v.replace(/\./g, '\\.')}\\b`, 'm').test(rn)) {
       errors.push(`RELEASE_NOTES.md missing "## v${v}" section`);
     }
@@ -178,7 +196,7 @@ export function replaceVersionInLine(line, current, target) {
 }
 
 function replaceAllOccurrences(current, target) {
-  const roots = ['package.json', 'README.md', 'action.yml', '.claude-plugin', 'packages', 'plugins', 'docs', 'tools'];
+  const roots = ['package.json', 'README.md', 'action.yml', '.claude-plugin', 'packages', 'plugins', 'docs', 'tools', 'deploy'];
   let fileCount = 0;
   let lineCount = 0;
   for (const r of roots) {

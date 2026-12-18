@@ -9,6 +9,7 @@
 #       with:
 #         models: "docs/*.json"   # optional: git pathspecs of the model files (default: every .json that is a map model)
 #         stable: "false"         # optional: draw each model fresh (default "true": against its base version, so untouched cards keep their places)
+#         artifact-name: "umlimator-diff-${{ matrix.os }}"   # optional: a name of its own when the Action runs more than once in a workflow run
 #
 # For each model file the pull request changes: a page with each change marked (umlimator.py diff), stills of the views
 # that show one, and a summary in words with a mermaid sketch, which GitHub draws in the comment, so no picture needs
@@ -34,6 +35,9 @@ inputs:
   github-token:
     description: The token that posts the comment (pull-requests write)
     default: ${{ github.token }}
+  artifact-name:
+    description: The name of the run's artifact of pages and stills (default umlimator-diff). An artifact name is used once per workflow run, so give each use its own when the Action runs in several jobs or matrix legs
+    default: umlimator-diff
 outputs:
   changed:
     description: How many model files the pull request changes on the map
@@ -60,9 +64,9 @@ runs:
         echo "summary=$OUT/summary.md" >> "$GITHUB_OUTPUT"
     - id: pictures
       if: steps.diff.outputs.changed != '0'
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: umlimator-diff
+        name: ${{ inputs.artifact-name }}
         path: ${{ runner.temp }}/umlimator-diff
         include-hidden-files: true   # a view whose id starts with a dot has stills of hidden names (audit 25)
     - id: comment
@@ -75,6 +79,7 @@ runs:
         DIFF: ${{ steps.diff.outcome }}
         SUMMARY: ${{ runner.temp }}/umlimator-diff/summary.md
         PICTURES: ${{ steps.pictures.outputs.artifact-url }}
+        ARTIFACT: ${{ inputs.artifact-name }}
         PR: ${{ github.event.pull_request.number }}
         HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         FORK: ${{ github.event.pull_request.head.repo.fork }}
@@ -82,7 +87,7 @@ runs:
       run: |
         mkdir -p "${SUMMARY%/*}"; [ -f "$SUMMARY" ] || printf '<!-- umlimator-diff -->\n### Map changes\n' > "$SUMMARY"
         if [ "$DIFF" != success ]; then printf '\nThe map diff failed for %s: [its run](%s) says why.\n' "${HEAD:0:7}" "$RUN" >> "$SUMMARY"; fi
-        if [ -n "$PICTURES" ]; then printf '\nPictures of each changed view, and pages to click through: [umlimator-diff](%s)\n' "$PICTURES" >> "$SUMMARY"; fi
+        if [ -n "$PICTURES" ]; then printf '\nPictures of each changed view, and pages to click through: [%s](%s)\n' "$ARTIFACT" "$PICTURES" >> "$SUMMARY"; fi
         printf '\n<sub>For commit %s.</sub>\n<!-- umlimator-diff-sha: %s -->\n' "${HEAD:0:7}" "$HEAD" >> "$SUMMARY"   # which push it describes
         cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
         if [ "$COMMENT" != true ] || [ -z "$PR" ]; then exit 0; fi

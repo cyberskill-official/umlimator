@@ -115,9 +115,12 @@ A card whose body cannot hold its name at 13 px keeps it as drawn. Stills, check
 # Smooth 30 fps APNG (plays inline in browsers & GitHub READMEs)
 python3 umlimator.py record page.html --story showcase --smooth --fps 30 --out showcase.png
 
-# 1080p MP4 or WebM video (requires ffmpeg on PATH)
+# 1080p MP4 or WebM video (requires ffmpeg on PATH; without it record exits 1 and writes nothing)
 python3 umlimator.py record page.html --story showcase --smooth --fps 30 --size 1920x1080 --out showcase.mp4
 python3 umlimator.py record page.html --story showcase --smooth --fps 30 --format webm --out showcase.webm
+
+# No ffmpeg: write showcase.png (APNG) and showcase.zip (frames) instead, and exit 0
+python3 umlimator.py record page.html --story showcase --smooth --fallback-bundle --out showcase.mp4
 
 # 16:9 PowerPoint deck or 1200x630 Open Graph preview card
 python3 umlimator.py record page.html --format pptx --views overview,context,containers --out deck.pptx

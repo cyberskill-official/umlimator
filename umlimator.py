@@ -693,7 +693,7 @@ def linked_on_way(out, leaf=True):
             if at.is_symlink():  # each folder named is looked at as reached, before a '..' after it is applied
                 if at.parent.resolve().is_relative_to(here) or top(at.parent):
                     return at
-                link, at = at, Path(os.path.realpath(at, strict=True))
+                link, at = at, at.resolve(strict=True)
                 via = [None] * (len(at.parts) - 1) + [link]
         except (OSError, RuntimeError):  # a loop of links, or a link to nothing, on the way: refused as one
             return at
@@ -2554,7 +2554,7 @@ def apng(frames, delays, out):
 
 
 def cmd_record(a):
-    """A story (#69) as an animated PNG (default), 1080p MP4/WebM (via Chrome + ffmpeg with APNG/frame-bundle fallback),
+    """A story (#69) as an animated PNG (default), 1080p MP4/WebM (via Chrome + ffmpeg; --fallback-bundle for an APNG and frame bundle without it),
     16:9 PPTX deck with speaker notes from describe(), or 1200x630 OG social card PNG."""
     if a.size is None:
         fmt_hint = getattr(a, "format", None) or (Path(a.out).suffix.lower().lstrip(".") if Path(a.out).suffix.lower() in (".mp4", ".webm") else "apng")
@@ -2878,6 +2878,8 @@ def main():
     rc.add_argument("--view", help="for og: view id to preview")
     rc.add_argument("--fps", type=at_least_1, default=30, help="for mp4/webm/smooth: output frame rate (default 30)")
     rc.add_argument("--smooth", action="store_true", help="render interpolated smooth motion frames via virtual clock")
+    rc.add_argument("--fallback-bundle", action="store_true", help="for mp4/webm: when ffmpeg is missing or cannot encode, write an animated PNG (OUT with .png) "
+                    "and a ZIP of the frames (OUT with .zip) beside --out and exit 0; without it, record exits 1 and writes nothing")
     rc.set_defaults(f=cmd_record)
     i = sub.add_parser("pin-icons", help="record each new brand mark's sha256 and move it out of icons/ into the cache"); i.set_defaults(f=cmd_pin_icons)
     pk = sub.add_parser("pack", help="the cloud vendors' icon packs, fetched only on request and after their terms (icons/packs.json)")
@@ -2947,8 +2949,10 @@ def main():
     a = p.parse_args()
     if getattr(a, "page", None) and not Path(a.page).is_file():
         sys.exit(f"{a.cmd}: no page at {a.page}")
-    # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14)
-    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match") if not (a.cmd == "trace" and k == "model")] + (getattr(a, "files", None) or [])
+    # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14); so may sync's (`sync infra --model m.json
+    # --out m.json` updates the model in place, as documented): it reads the model whole, then write() renames a finished temp
+    # file over it, so the model is never half-written. Never the sync SOURCE.
+    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
     if getattr(a, "out", None) and any(x and (Path(x).resolve() == Path(a.out).resolve()
             or os.path.exists(x) and os.path.exists(a.out) and os.path.samefile(x, a.out)) for x in ins):  # the file, not its spelling: case, hard links
         sys.exit(f"{a.cmd}: --out {a.out} is its input: name another file")  # else replacing() renames the output over it

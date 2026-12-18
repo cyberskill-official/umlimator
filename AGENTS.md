@@ -8,6 +8,7 @@
 |---|---|---|
 | `src/` | Canonical JavaScript module sources | Edit here, then rebuild `lib/` via `node tools/build.mjs` |
 | `lib/` | Built bundles + `lib/umlimator.schema.json` | **Auto-generated** (`tools/build.mjs`, `tools/generate-schema.mjs`) - never hand-edit |
+| `tools/schema-base.json` | Hand-authored base of `lib/umlimator.schema.json` | Edit schema text here, then run `node tools/generate-schema.mjs`; `--check` fails if `lib/umlimator.schema.json` differs byte-for-byte |
 | `plugins/umlimator/` & `.claude-plugin/marketplace.json` | Native Claude plugin & universal skills (`map-repo`, `enterprise-diagramming`) | Author directly here; keep `SKILL.md` descriptions <= 1024 chars |
 | `docs/` & `tools/gallery.mjs` | VitePress site, conformance notes, `docs/.vitepress/sidebar.json` | Every site page appears once in `sidebar.json`; rebuild type pages via `node tools/gallery.mjs` |
 | `engine/scripts/`, `engine/references/`, `tools/fetch_icons.py` | **Pinned upstream copies** (see `THIRD_PARTY_NOTICES.md`) | **NEVER edit** - CI enforces they remain unmodified |

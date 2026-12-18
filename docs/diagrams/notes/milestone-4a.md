@@ -68,10 +68,10 @@ What is left out is in §13.
 | Q4 | `icon_bytes` (`umlimator.py`) | The first render that needs a brand mark downloads it from the manifest's `url` (a `zip#member` reads one file from a package), checks its SHA-256 and caches it in `~/.cache/umlimator/icons` (`$UMLIMATOR_ICON_CACHE`); no terms are shown. `UMLIMATOR_OFFLINE` makes every fetch fail | §4.2, §4.6 |
 | Q5 | `icons/manifest.json` | 82 entries. Three read single files out of Microsoft's `Azure_Public_Service_Icons_V24.zip` (`azuredevops`, `foundry`, `containerapps`); one, `entra`, reads Microsoft's Entra icon package. None is AWS's or Google's. No example or test names the four | §4.6 |
 | Q6 | `tools/fetch_icons.py` | Upstream's (caru-ini/stack-diagram at 30cbbb7), checked unmodified by CI. It finds AWS's zip by scraping AWS's icons page, reads Google's two unversioned zips (`core-products-icons.zip`, `category-icons.zip`) and Azure's `V<n>` zip, with alias tables (`s3` to `Amazon-Simple-Storage-Service`, `frontdoor` to `Front-Door-and-CDN-Profiles`) and a white-fill check | §4.2 |
-| Q7 | The target examples 26 to 28 against the packs' file names | Their icon ids are short forms the packs do not use: `Amazon-S3`, `Amazon-SQS`, `Amazon-ECS` (AWS's files say `Amazon-Simple-Storage-Service`…), `Front-Door`, `Storage-Account`, `App-Service` (Azure's say `Front-Door-and-CDN-Profiles`, `Storage-Accounts`, `App-Services`). Their `iconPacks` labels (`2026-07-31`, `2025`, `V25`) are placeholders | §3, §10 |
+| Q7 | The target examples 26 to 28 against the packs' file names | Their icon ids are short forms the packs do not use: `Amazon-S3`, `Amazon-SQS`, `Amazon-ECS` (AWS's files say `Amazon-Simple-Storage-Service`...), `Front-Door`, `Storage-Account`, `App-Service` (Azure's say `Front-Door-and-CDN-Profiles`, `Storage-Accounts`, `App-Services`). Their `iconPacks` labels (`2026-07-31`, `2025`, `V25`) are placeholders | §3, §10 |
 | Q8 | `26-aws.json` | Two lines start at a group: `private-a-nat` (a subnet to a NAT gateway in a sibling subnet) and `vpc-monitoring` (the VPC to a service in the region that holds it). `layoutPass` ends a line on a box's border and refuses one between a box and what it holds | §5.4 |
-| Q9 | `apply()`'s `delete` (`src/core/apply.js`) | What an element owns by `parent` goes with it, through a recursive `take`; a chain of 3,000 topics deletes, one of 6,000 throws `RangeError` (Node 24.20.0's default stack). Only `take` recurses: the walk up to the nearest owner left is a bounded loop. Without the recursion, a flat 20,000-topic root deletes in 128 ms: each element leaves its list by `indexOf` and `splice`, O(k·n). `set` and `hide` hold at 20,000. `validate()` does not throw but `typedProblems`' cycle check (`src/core/model.js`) walks from every element up its whole `parent` chain, quadratic: 0.4 s at 5,000 deep, 2.1 s at 10,000, 9.5 s at 20,000 | S16, §2.4 |
-| Q10 | The atlas against the four examples (`examples/bookshop-atlas.json`) | `25-mindmap.json`'s `storefront` is a map card there and its `checkout` a view's id; the cloud files' `queue`, `db`, `worker`, `api` are map cards and `email` a lifeline; the three cloud files share 6 to 13 ids among themselves (`db`, `queue`, `region`, `assets`…) with other types. `tools/atlas.mjs` writes no `iconPacks` (`KEYS.file` lacks it) | §10.3 |
+| Q9 | `apply()`'s `delete` (`src/core/apply.js`) | What an element owns by `parent` goes with it, through a recursive `take`; a chain of 3,000 topics deletes, one of 6,000 throws `RangeError` (Node 24.20.0's default stack). Only `take` recurses: the walk up to the nearest owner left is a bounded loop. Without the recursion, a flat 20,000-topic root deletes in 128 ms: each element leaves its list by `indexOf` and `splice`, O(k*n). `set` and `hide` hold at 20,000. `validate()` does not throw but `typedProblems`' cycle check (`src/core/model.js`) walks from every element up its whole `parent` chain, quadratic: 0.4 s at 5,000 deep, 2.1 s at 10,000, 9.5 s at 20,000 | S16, §2.4 |
+| Q10 | The atlas against the four examples (`examples/bookshop-atlas.json`) | `25-mindmap.json`'s `storefront` is a map card there and its `checkout` a view's id; the cloud files' `queue`, `db`, `worker`, `api` are map cards and `email` a lifeline; the three cloud files share 6 to 13 ids among themselves (`db`, `queue`, `region`, `assets`...) with other types. `tools/atlas.mjs` writes no `iconPacks` (`KEYS.file` lacks it) | §10.3 |
 | Q11 | Mermaid 12.3.0's mindmap page (`docs/syntax/mindmap.md` at `mermaid@12.3.0`, read 14 Nov 2026) | Indentation sets the level, relative to the rows before (an unclear indent takes the nearest shallower row as parent); shapes `[ ]`, `( )`, `(( ))`, `)) ((`, `) (`, `{{ }}` and the default; `::icon(...)` and `:::class` on the line after a node; Markdown strings in backticks; front matter's `layout: tidy-tree`; one root. The page calls mindmaps experimental | §8 |
 | Q12 | `umlimator_import.py` (`mermaid_typed`, `TYPED`) | A Mermaid source is routed by its first keyword to a JavaScript reader through Node; `mindmap` is not routed today | §8.4 |
 | Q13 | The canvas's keys (`src/canvas/render.js`, `src/canvas/pieces.js`) | `E F L N O P V W` are the canvas's; a type's `key` hook hears a key before the canvas only where `rename` is offered | §5.6, §7.3 |
@@ -177,7 +177,7 @@ not change.
 | (model) | | | | `iconPacks: { <pack>: <label> }` records the label of the pin the model's icons were chosen from. The module does not read it; `umlimator.py check` says when it differs from the release's pin and which ids the alias table moved |
 
 What changes in the target examples (4a.0): the icon ids become the packs' (`Amazon-Simple-Storage-Service`,
-`Front-Door-and-CDN-Profiles`, `Cloud-Run`…, Q7); the ids take the atlas's prefixes (§10.3); the mindmap gains its
+`Front-Door-and-CDN-Profiles`, `Cloud-Run`..., Q7); the ids take the atlas's prefixes (§10.3); the mindmap gains its
 "Hosting" branch. The `iconPacks` labels are set by 4a.7 from the pins 4a.3 makes.
 
 As built (4a.0, 14 Nov 2026): 25, 27 and 28 take `mm-`, `gcp-` and `az-` before every id, their views' too (`mm-plan`,
@@ -268,7 +268,7 @@ As built (4a.3, 14 Nov 2026). The words, for the maintainer to approve:
   downloads (`pack` and `render: "cache"`), which would otherwise fail on every run. `umlimator.py` gains `packs()`, the
   lazy import of `umlimator_packs.py` beside it (as `cmd_import` imports `umlimator_import`), used by the four places this
   row names.
-  The messages name the pack by its row's `vendor`: "Google Cloud's file at …" (§4.2) and "download the Microsoft Azure
+  The messages name the pack by its row's `vendor`: "Google Cloud's file at ..." (§4.2) and "download the Microsoft Azure
   icons (V25)" (§4.3). The one line per pack that says how to fetch it (§4.5) is shared by the pack entries and
   `icon_bytes`' three Azure rows, so a render prints it once per pack.
 
@@ -681,7 +681,7 @@ as the Mermaid reader's do, so `mindmap-depth` warns at depth 65, naming the top
 its own `layoutTree` call and stacked 48 px under the one before; the bounds take a 24 px margin. A topic's text breaks at
 its newlines; a paragraph past 400 characters is cut before wrapping (four lines hold about 130). A topic that opens a view
 is 26 px wider, for the ⤢ mark. No legend: a branch's colour means nothing. A new topic's id comes from its words, as the
-reader's (`base`, `base-2`…). Alt + ↑ and ↓, every side change, and a first-level topic's move under another topic (Alt +
+reader's (`base`, `base-2`...). Alt + ↑ and ↓, every side change, and a first-level topic's move under another topic (Alt +
 → or ← away from the root, or a drop) set, in the same transaction, the drawn side of each other first-level topic that
 has none given, so no other branch swings across; the moved topic's own side, if given, goes. A drop is read from the dropped topic's centre:
 on a topic, under it, last; on the root, a first-level topic takes the half it fell on (its own half: nothing) and a deeper
@@ -704,7 +704,7 @@ the hook's refusal. Taken by the lead under the maintainer's standing approval (
   describes for unclear indents. How a tab counts is taken from Mermaid 12.3.0's lexer by 4a.5 and pinned in the construct
   file.
 - `id[text]`, `id(text)`, `id((text))`, `id))text((`, `id)text(`, `id{{text}}` and bare text. The id is the source's
-  (R3); bare text takes an id from its words, the next free of base, base-2…, by a counter per base (linear). The shape is
+  (R3); bare text takes an id from its words, the next free of base, base-2..., by a counter per base (linear). The shape is
   kept as `ext.mermaid.shape`, reported `approximated` once per kind ("drawn as a rounded box").
 - `::icon(...)` and `:::a b` on the line after a topic: kept as `ext.mermaid.icon` and `ext.mermaid.classes`, reported
   `approximated` (not drawn).
@@ -726,7 +726,7 @@ the hook's refusal. Taken by the lead under the maintainer's standing approval (
 | 1,400 lines, each indented one space more (about 1 MiB in all) | Read to 64 levels; deeper lines hang at level 64, one report item; under 1 s |
 | 10,000 lines, each indented one tab more | The same, through tabs (about 50 MB of spaces would be refused by size first) |
 | `%%{init: …}%%`, an unknown entity, an unclosed quote | Skipped or kept as written, each reported |
-| 100,000 bare topics with one text | Ids `x`, `x-2`…, by a counter; under 1 s |
+| 100,000 bare topics with one text | Ids `x`, `x-2`..., by a counter; under 1 s |
 | `__proto__`, `constructor` as ids or text | Tables are `Object.create(null)` or `Map`s; read as any id |
 | An unclosed shape (`id((text`) | Read as bare text, reported |
 | A 64 KiB line of `(` and `)` | Scanned once, left to right; no regular expression with nested repetition on a line |
@@ -943,7 +943,7 @@ approved, M2.0 and 4b.0 merged ─▶ 4a.0 ──┬─▶ 4a.6 cloud family ─
   - lane 2: 4a.6; 4a.3 (Python; shares `umlimator.py` with M2.12 and 4b.4, and `check.yml` with 4b.4); 4a.5 (shares
     `umlimator_import.py` and `tests/import.py` with M2.12 and 4b.4); 4a.2 once M2.1 has merged, before 4a.4 needs it
     for its deep-chain test.
-  The critical path is 4a.1 → 4a.4 → 4a.7, with 4a.2 (behind M2.1) joining before 4a.4 closes; 4a.7 also waits for lane
+  The critical path is 4a.1 -> 4a.4 -> 4a.7, with 4a.2 (behind M2.1) joining before 4a.4 closes; 4a.7 also waits for lane
   2's four. A third lane opens to 4a only when the cap has one no earlier note's package can use.
 - 4a.4 may write its definition, rules and `describe()` against §6.2's contract before 4a.1 merges; 4a.6 against §4.5's
   table before 4a.3 merges.
@@ -955,7 +955,7 @@ approved, M2.0 and 4b.0 merged ─▶ 4a.0 ──┬─▶ 4a.6 cloud family ─
 
 | Option, when to start (decision 21) | For | Against |
 |---|---|---|
-| **(a) On approval and after M2.0 and 4b.0, at most two 4a lanes, behind earlier notes' packages: lane 1 4a.1 → 4a.4 → 4a.7, lane 2 4a.6, 4a.3, 4a.5, 4a.2 (recommended)** | The critical path starts at once; the cloud type and the terms flow get their review before the release; earlier milestones keep their lanes | 4a takes longer than with more lanes; `lib/` rebuilt in more branches at once (X2) |
+| **(a) On approval and after M2.0 and 4b.0, at most two 4a lanes, behind earlier notes' packages: lane 1 4a.1 -> 4a.4 -> 4a.7, lane 2 4a.6, 4a.3, 4a.5, 4a.2 (recommended)** | The critical path starts at once; the cloud type and the terms flow get their review before the release; earlier milestones keep their lanes | 4a takes longer than with more lanes; `lib/` rebuilt in more branches at once (X2) |
 | (b) As (a) with one lane, in the order 4a.1, 4a.6, 4a.3, 4a.5, 4a.2, 4a.4, 4a.7 | Fewest merges against M2 and 4b at once | Everything serial; the terms flow reviewed late |
 | (c) After 0.25.0 is released | No overlap | Lanes idle; the release order already serializes what ships |
 
@@ -1045,7 +1045,7 @@ Each is set out with its options and trade-offs in the section named; the recomm
 | 18 | The core | 4a.2 makes a deep chain linear: `take` iterative, one `filter` per list, the cycle check memoized (about 130 B, `apply.js` and `model.js`) within the 700 B share; the rest to the reserve | `take` only, deep tests capped at 5,000; leave the core, warn only | §2.4 |
 | 19 | The atlas | Prefixed ids; the mindmap's "Hosting" topics open the cloud views | No links; not joined | §10.3 |
 | 20 | P1 | Both flags off; CI's 1 s the gate, 100 ms printed and recorded, no stop mid-package; timed tests serial | Stress view sized to P1's 40 elements at 100 ms; a stop over 100 ms | §11 |
-| 21 | When to start, and how many lanes | On approval after M2.0 and 4b.0; at most two 4a lanes behind earlier notes' packages: 4a.1 → 4a.4 → 4a.7, and 4a.6, 4a.3, 4a.5, 4a.2 | One lane; after 0.25.0 | §12.3 |
+| 21 | When to start, and how many lanes | On approval after M2.0 and 4b.0; at most two 4a lanes behind earlier notes' packages: 4a.1 -> 4a.4 -> 4a.7, and 4a.6, 4a.3, 4a.5, 4a.2 | One lane; after 0.25.0 | §12.3 |
 | 22 | C10 | Tested in 4a.7 | Later | §12.5 |
 | 23 | Testing packs in CI | A synthetic pack | CI fetches the real packs | §12.5 |
 

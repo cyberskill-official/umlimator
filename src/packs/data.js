@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -18,7 +18,7 @@ const DT_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const DT_ARR = x => (Array.isArray(x) ? x : []);
 const DT_HAS = x => x != null && String(x).trim() !== '';
 const DT_P = x => (DT_OBJ(x && x.props) ? x.props : {});
-const dtPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const dtPlural = (k, w) => countOf(k, w);
 const dtIdx = model => {
   const at = new Map(), edges = [];
   DT_ARR(model && model.nodes).forEach(n => { if (DT_OBJ(n) && typeof n.id === 'string' && !at.has(n.id)) at.set(n.id, n); });

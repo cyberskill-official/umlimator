@@ -204,7 +204,10 @@
   {
    "id": "checkout-shopper",
    "label": "Shopper",
-   "kind": "frontend"
+   "kind": "frontend",
+   "props": {
+    "mermaidShape": "stadium"
+   }
   },
   {
    "id": "checkout-web",
@@ -214,17 +217,26 @@
   {
    "id": "checkout-api",
    "label": "Order API",
-   "kind": "backend"
+   "kind": "backend",
+   "props": {
+    "mermaidShape": "rounded"
+   }
   },
   {
    "id": "checkout-orders",
    "label": "Orders DB",
-   "kind": "database"
+   "kind": "database",
+   "props": {
+    "mermaidShape": "cylinder"
+   }
   },
   {
    "id": "checkout-bus",
    "label": "Event bus",
-   "kind": "queue"
+   "kind": "queue",
+   "props": {
+    "mermaidShape": "subroutine"
+   }
   },
   {
    "id": "checkout-mailer",
@@ -239,7 +251,11 @@
   {
    "id": "checkout-psp",
    "label": "Payment provider",
-   "kind": "backend"
+   "kind": "backend",
+   "props": {
+    "mermaidShape": "hexagon"
+   },
+   "shape": "hexagon"
   },
   {
    "id": "meals-cook",

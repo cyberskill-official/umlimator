@@ -1,6 +1,6 @@
 import { unreadable, jsonText } from '../core/model.js';
 import { interactionProblems } from '../uml/interaction.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub } from './mermaid-front.js';
 /* ---------- Mermaid sequenceDiagram: a reader and a writer (notes/stage-3.md §8, S10; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's sequence diagram page (docs/syntax/sequenceDiagram.md, read 12 Nov 2026), as the class
    reader is against its class page. Internal: the CLI (`umlimator.py import`) imports this file through Node; a host
@@ -394,10 +394,10 @@ function readMermaidSequence(text) {
 }
 
 function writeMermaidSequence(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return msWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(msWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -407,14 +407,14 @@ function msWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)), badId = id => typeof id !== 'string' || id === '' || nl(id) || id.trim() !== id || id.includes('->'), has = x => x != null && x !== '';
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), nl = s => /[\r\n\u0085\v\f]/.test(txt(s)), badId = id => typeof id !== 'string' || id === '' || nl(id) || id.trim() !== id || id.includes('->') || !mermaidHintOk(id), has = x => x != null && x !== '';
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'uml.sequence');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no uml.sequence view\n';
-  if (view.diagram !== 'uml.sequence') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a uml.sequence one\n`;
+  if (view.diagram !== 'uml.sequence') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a uml.sequence one\n`;
   // text: Mermaid's own characters as entities, a line break as <br>, and a space at either end as an entity, which the reader's trim keeps
-  const enc = s => txt(s).replace(/[#;<>\\\r]/g, c => ({ '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;', '\\': '#92;', '\r': '#13;' })[c]).replace(/\n/g, '<br>')
+  const enc = s => txt(s).replace(/[#%;<>\\\r]/g, c => ({ '#': '#35;', '%': '#37;', ';': '#59;', '<': '#lt;', '>': '#gt;', '\\': '#92;', '\r': '#13;' })[c]).replace(/\n/g, '<br>')
     .replace(/^\s|\s$/g, c => `#${c.codePointAt(0)};`);
   const encA = s => enc(s).replace(/:/g, '#58;').replace(/@\{/g, '#64;{'); // an alias: under %% represents:, its first colon ends the label; @{ starts a config
   const out = [], notWritten = [], skip = x => { if (isObj(x)) notWritten.push(`${flat(x.id)} (${flat(x.type)})`); }, lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
@@ -427,7 +427,7 @@ function msWrite(model, viewId) {
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   if (view.id !== MS_VIEW) { if (badId(view.id)) lose(view.id, "the view's id, which a hint cannot carry"); else out.push(`%% id: ${view.id}`); }
   out.push('sequenceDiagram');
@@ -573,7 +573,7 @@ function msWrite(model, viewId) {
       const cov = x.props.covers, ks = cov.map(id => at.get(id)), lo = ks.reduce((a, b) => Math.min(a, b)), hi = ks.reduce((a, b) => Math.max(a, b));
       if (cov.length !== hi - lo + 1 || written.slice(lo, hi + 1).some((n, j) => n.id !== cov[j])) lose(x.id, `covers ${cov.join(', ')}, which are not lifelines next to each other in order`);
       idOf(x.id, x.id); empty(x, 'label');
-      const rawRef = x.props.refersTo, ref = has(rawRef) && typeof rawRef === 'string' && rawRef.trim() === rawRef ? rawRef : null;
+      const rawRef = x.props.refersTo, ref = has(rawRef) && typeof rawRef === 'string' && rawRef.trim() === rawRef && !nl(rawRef) && mermaidHintOk(rawRef) ? rawRef : null; // a hint holds it whole
       if (has(rawRef) && !ref) lose(x.id, `refersTo ${mermaidSaid(rawRef)}`);
       const ends2 = lo === hi ? names.get(written[lo].id) : `${names.get(written[lo].id)},${names.get(written[hi].id)}`;
       if (x.id.includes(' refersTo=')) {
@@ -626,7 +626,7 @@ function msWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it (long ids, a state or class
   // declared again) cannot be read again, and says so in its last line
-  const text = out.join('\n') + '\n', t = text.length > MS_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MS_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MS_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MS_LIMIT}\n` : t;
 }
 

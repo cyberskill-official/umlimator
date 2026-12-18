@@ -24,7 +24,7 @@ Mermaid has no component, deployment or composite structure diagram.
 | S9 | Room for labels | The deployment and component types set a small `gap` and take the per-column widening every typed view already has (`gapAfter`), with no core byte; `labelGaps` (a typed view's `labelRoom`, column gaps only, about 25 B) is built only if 5.1's spike shows labels left with no spot. As built: the spike left 12; decision 9 taken (the maintainer's decision of 13 Nov 2026), `labelGaps` built in 5.1 (22 B) and set by the deployment and component types | §8 |
 | S10 | The ball and socket | `present.<interface>.as: "ball"` draws the interface as a 16 px circle with its name under it; a realization to it is a plain solid line; a usage to it ends in a socket, a new line end in `src/typed/draw.js`'s table | §9.2 |
 | S11 | Changing an interface between ball and rectangle (DoD 4) | `B` on a selected interface, through a new hook `edits.key`, emits `set` of `present`; the palette's `add` offers the choice with `{ pick, then }` | §12 |
-| S12 | The open collaboration | A dashed ellipse round its roles: a box may carry `round: true`, which the `TYPED.frame` hook grows by √2 about its centre so the ellipse holds the rectangle of its contents. No byte beyond S8's hook slot | §9.3 |
+| S12 | The open collaboration | A dashed ellipse round its roles: a box may carry `round: true`, which the `TYPED.frame` hook grows by sqrt(2) about its centre so the ellipse holds the rectangle of its contents. No byte beyond S8's hook slot | §9.3 |
 | S13 | The member hook | `edits.member(model, view, owner, id, text)`, called by `src/typed/edit.js` on the panel's member rows before the panel commits them; null leaves the row to the panel. 4.6's own wrap of `TYPED.edit` in `src/uml/state.js` moves onto it. No core byte | §12.1 |
 | S14 | Deleting a part | The connectors through it go with it: the composite type declares `refs` on `uml.Connector`'s `props.ends.from.part` and `props.ends.to.part` that cascade. No core byte | §10.4 |
 | S15 | The core's budget (C5) | Stage 5 spends at most 300 B of the 4,713 B left at 50b3294 (targets: 126 B, 151 B with `labelGaps`); everything listed in §2.3 stays in family files, the registry's comments included | §2.3 |
@@ -65,7 +65,7 @@ What is left out of the subsets is in §17.
 |---|---|---|---|
 | Q1 | `layoutPass`'s ends on a card (`pushSide`, the per-side loop) | Every line gets its own end. A card's side takes at most `max(1, ⌊length × 0.84 / 14⌋)`; the extras on the left and right go to the top and bottom, whatever their `fromSide` or `toSide` (the cap loop runs after those are applied). Ends are ordered by where the far end lies and spread 16 px apart on a left or right side, 26 px on a top or bottom. Between pushing the ends and spreading them, a typed view's `LP.ports(pushSide)` (`TYPED.loops`) already runs (5.1: `LP.ports(pushSide, sides)`, §4.4) | S2, S3, §4.4 |
 | Q2 | The same loop on a box (`n.box`) | Each end lies in line with its far end where the border allows: on a left or right side 40 px below the top (the title) and 16 px above the bottom, 20 px off the corners on the top and bottom, 16 (26) px apart | §4.4 |
-| Q3 | `layoutPass`'s `holds` | A line between a box and something inside it is refused with a warning ("it joins the box … and something inside it"); stage 2's `line-inside` rule says so for packages | S6 |
+| Q3 | `layoutPass`'s `holds` | A line between a box and something inside it is refused with a warning ("it joins the box ... and something inside it"); stage 2's `line-inside` rule says so for packages | S6 |
 | Q4 | `gridRoute` and `restub` | A line leaves its end along `OUT[side]`, the side it ends on. An end with the opposite side leaves the other way: the change S6 needs is where its point is put, not the search | §5 |
 | Q5 | `drawnLines` and `typeGeo` (`src/uml/class.js`) | A line that ends on a member is drawn to the member's owner: today a port is its owner's box | §4 |
 | Q6 | `frameOf` (`layoutPass`) | A box is the rectangle round its contents with 12 px of padding and 24 px of header room. A member card takes 36 px to each side, 14 above and 30 below; a child box goes in as its raw frame. So a box of cards is 96 px wider and 92 px taller than its cards; each box round a box adds only 24 along a right-laid flow and 48 across, and the two borders lie 12 px apart. Boxes keep 32 px apart (`BOXGAP`) | S8, S12 |
@@ -76,7 +76,7 @@ What is left out of the subsets is in §17.
 | Q11 | `autoPos` (`src/map/context.js`) | Ranks the view's `nodeIds` only. A member drawn as a node (a part) takes no rank: its type ranks it, as the communication type ranks its stacks (`rowsFor`, `untangle`) | §10.2 |
 | Q12 | `validate()` (`src/core/model.js`) | An id that contains `->` is an error ("names lines by position"), so `<part>-><port>` can never be an element's id | S7 |
 | Q13 | `upstream_view()` (`umlimator.py`, F3) | Shows members as cards, so a line that ends on a port passes upstream's check; `tests/cli.py` renders, checks, stills and prints `05-component.json` today, drawn as plain cards | §16.2 |
-| Q14 | Stage 4's Q17, measured again (`layoutTyped`, a 120 × 60 card in nested boxes, laid out right) | One box: 216 × 152 px; two: 240 × 200; six: 336 × 392. Each level past the first adds 24 px along and 48 across. Stage 4's "72 along, 44 across" counted the card's margins only | S8 |
+| Q14 | Stage 4's Q17, measured again (`layoutTyped`, a 120 x 60 card in nested boxes, laid out right) | One box: 216 x 152 px; two: 240 x 200; six: 336 x 392. Each level past the first adds 24 px along and 48 across. Stage 4's "72 along, 44 across" counted the card's margins only | S8 |
 | Q15 | `SHAPE.node` (`src/draw/shapes.js`) | Maps' node is UML's cube drawn inside the card's box (7 px of depth); its `out` and `inset` are geometry only, its `det` paints in the card's kind | §9.1 |
 | Q16 | The core's size | `gzip -9 < lib/umlimator.js \| wc -c`: 184,984 B at 50b3294 and at 1312a3a (stage 4's open lanes change no core file). The cap is 189,697 B (0.16.0's 164,954 B plus 15%): 4,713 B left | S15 |
 
@@ -279,7 +279,7 @@ its side and before the per-side spread (Q1). Port placement goes inside it; the
 - The hook deletes a side it has emptied; layoutPass's jog repair reads such a side with `?.` (1 B). A view with ports passes
   `repair: false`, as the three types do (§14): port repair would swap a port's end with another line's.
 - `portRank` is a number, or `[from, to]` for a line with a port at each end.
-- A port with `k` lines on one face takes room beside its node: the column (row) gap it faces widens to `k × 10 + 2 × STUB +
+- A port with `k` lines on one face takes room beside its node: the column (row) gap it faces widens to `k x 10 + 2 x STUB +
   8` px, in `TYPED.loops` (no core byte). Without it the four-line port's lines crossed in a 48 px gap. A box's port takes
   the same room beside the column (row) of its cards its border faces, plus its pad.
 - A node's self-loop keeps its ends apart from a port's on one side: its `from` end is the one the loop pushed on the right.
@@ -386,12 +386,12 @@ ports are the ports of its type, the class or component its `valueType` names; t
 
 Nesting is stage 2's boxes. A component holds components; a node holds devices, execution environments and artifacts; a
 subject holds its parts and collaboration uses. Measured (Q14): one box round its cards adds 96 px along a right-laid flow
-and 92 across; each box round a box adds 24 along and 48 across, so six levels round a 120 × 60 card make a 336 × 392 px
+and 92 across; each box round a box adds 24 along and 48 across, so six levels round a 120 x 60 card make a 336 x 392 px
 box.
 
 Those 12 px between a box's border and its child box's border cannot take a port on each: two 12 px squares centred on
 the borders touch (6 + 6 px), and a line's stub (`STUB`, 18 px for a typed view) does not fit between them. So a box whose
-ports have lines, or that holds a box whose ports have lines, takes a padding of 48 px (2 × `STUB` and the square). The
+ports have lines, or that holds a box whose ports have lines, takes a padding of 48 px (2 x `STUB` and the square). The
 type sets it as the box's `pad`; `frameOf` reads it through the hook slot `TYPED.frame` (§2.3), which also grows a round
 box (§9.3). With it, each level that has ports adds 96 px along and 120 across; the composite and component fixtures'
 three-deep delegations take it, a deployment view (no ports) keeps stage 2's 12 px.
@@ -501,7 +501,7 @@ over a dashed line inside the top. Its box is laid out as stage 2's, and the ell
 
 | Option | For | Against |
 |---|---|---|
-| **(a) A box's `round: true` grows its frame by √2 about its centre in `TYPED.frame`, the hook slot `frameOf` calls (§2.3, §7), so the ellipse inscribed in the frame holds the rectangle of its contents (recommended)** | UML's dashed ellipse; the boxes keep 32 px apart around the grown frame, as any box does; no byte beyond the hook slot | A wide collaboration takes about 40% more room than its rectangle |
+| **(a) A box's `round: true` grows its frame by sqrt(2) about its centre in `TYPED.frame`, the hook slot `frameOf` calls (§2.3, §7), so the ellipse inscribed in the frame holds the rectangle of its contents (recommended)** | UML's dashed ellipse; the boxes keep 32 px apart around the grown frame, as any box does; no byte beyond the hook slot | A wide collaboration takes about 40% more room than its rectangle |
 | (b) A dashed stadium (a rectangle with corners of half its short side) round the plain frame | No core byte | Not UML's ellipse (a deviation, stated) |
 | (c) Closed only: its roles as rows in a compartment, its connectors not drawn | Nothing new | `04-composite-structure.json` shows the roles and their connector |
 
@@ -700,15 +700,15 @@ from, or settles what is not said above:
   owns something says how many elements go with it (§10.4). `owners`: an artifact's, a deployment specification's or a
   target's Owner field lists every target. No `moveTo`, `add`, `member` or `key`: the type has no ports, no members and no
   `present` field; a drop into a box and the Owner field emit stage 2's `reparent`, tested by pointer and by key.
-- Decision 21, what `06-deployment.json` keeps: its 7 labels all find a spot and none is cut short, laid out right (1,512 ×
-  816 px) and down (961 × 1,071 px), every line routed clean (8 `grid`). Laid out down without `labelGaps`, one label
+- Decision 21, what `06-deployment.json` keeps: its 7 labels all find a spot and none is cut short, laid out right (1,512 x
+  816 px) and down (961 x 1,071 px), every line routed clean (8 `grid`). Laid out down without `labelGaps`, one label
   (`edge-to-app`, "HTTP") has no spot and the view is 1,053 px high: `labelGaps` gives it its spot for 18 px. (5.5 measured
   756 and 1,011 px high, and 993 without `labelGaps`; the two-line titles add the 60 px.) Laid out right,
   `labelGaps` changes nothing. Both runs pinned and printed in `tests/deployment.test.mjs` (the one without by
   `layoutTyped` on the type's own input with `labelGaps: false`).
 - Six levels (§7, L8): node, node, device, device, execution environment, execution environment, an artifact in the
-  deepest, a communication path from the deepest to a node at the top: laid out clean both ways; the outer box 609 × 574 px
-  laid out right and 609 × 698 px down (printed; 5.8's fixture pins its own; 5.5 measured 514 and 638 px, before the
+  deepest, a communication path from the deepest to a node at the top: laid out clean both ways; the outer box 609 x 574 px
+  laid out right and 609 x 698 px down (printed; 5.8's fixture pins its own; 5.5 measured 514 and 638 px, before the
   four keyworded boxes' second title line).
 - P1 (§14), on a test view of 50 nodes and artifacts, 50 lines and boxes five deep (ten paths left with no spot before
   `labelGaps`, two after): CPU, best of seven after a warm-up, on a laptop loaded by other jobs (load average 9), a path's
@@ -965,7 +965,7 @@ adding cases. No other existing test changes.
   `src/uml/structure.js` keeps a port with no line off the end of a plain line on its side (the composite fixture's
   connector to a shared part ended under one).
 - **The fixtures' `all` views** are the generators the types' P1 tests time, written out: the component one has 54 ports
-  (§13 asks 40). The six-level outer box is 488 × 574 px, right and down: the fixture's own six levels, narrower than
+  (§13 asks 40). The six-level outer box is 488 x 574 px, right and down: the fixture's own six levels, narrower than
   §10.3's test view (609 px), which 5.5's test pins. Each view's crossings and other findings are
   pinned in `tests/stage5-fixtures.test.mjs`; on `edge-cases`, the box with ten ports on one side holds five at its span's
   start (`over`), as §4.1 allows.

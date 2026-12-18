@@ -667,3 +667,64 @@ test('Server: Live air-gapped node:http server cycle on 127.0.0.1:0', async () =
     await hub.close();
   }
 });
+
+test('hub server enforces stored scope on upsert, per-entry ingest domains, and authorizes before 404', async () => {
+  const hub = createHubServer({ offline: true, allowHeaderSubject: true });
+  const addr = await hub.listen(0, '127.0.0.1');
+  const port = addr.port;
+  const as = (subject) => ({ 'x-hub-subject': JSON.stringify(subject) });
+  const admin = { sub: 'admin@corp.local', roles: ['admin'], clearance: 'restricted', domains: ['*'] };
+  const editorA = { sub: 'editor-a@corp.local', roles: ['editor'], clearance: 'restricted', workspaces: ['team-a'], domains: ['platform'] };
+  try {
+    const seed = await httpRequest({
+      port, method: 'POST', path: '/api/v1/models', headers: as(admin),
+      body: { id: 'shared-id', workspace: 'team-b', domain: 'platform', classification: 'confidential', model: { title: 'Team B model' } }
+    });
+    assert.equal(seed.status, 201);
+
+    // A scoped editor names its own workspace in the body but the id belongs to team-b.
+    const overwrite = await httpRequest({
+      port, method: 'POST', path: '/api/v1/models', headers: as(editorA),
+      body: { id: 'shared-id', workspace: 'team-a', domain: 'platform', classification: 'internal', model: { title: 'hijack' } }
+    });
+    assert.equal(overwrite.status, 403);
+    const after = await httpRequest({ port, path: '/api/v1/models/shared-id', headers: as(admin) });
+    assert.equal(after.status, 200);
+    assert.equal(after.json.workspace, 'team-b');
+    assert.equal(after.json.classification, 'confidential');
+
+    // The same editor may still create and update models in its own workspace.
+    const own = await httpRequest({
+      port, method: 'POST', path: '/api/v1/models', headers: as(editorA),
+      body: { id: 'own-id', workspace: 'team-a', domain: 'platform', model: { title: 'mine' } }
+    });
+    assert.equal(own.status, 201);
+    const ownAgain = await httpRequest({
+      port, method: 'POST', path: '/api/v1/models', headers: as(editorA),
+      body: { id: 'own-id', workspace: 'team-a', domain: 'platform', model: { title: 'mine v2' } }
+    });
+    assert.equal(ownAgain.status, 201);
+
+    // Atlas ingest checks every entry's domain, not only the envelope's.
+    const ingest = await httpRequest({
+      port, method: 'POST', path: '/api/v1/atlas/ingest', headers: as(editorA),
+      body: { domain: 'platform', repos: [
+        { org: 'corp', repo: 'ok-svc', domain: 'platform', model: { nodes: [], edges: [] } },
+        { org: 'corp', repo: 'pay-svc', domain: 'payments', model: { nodes: [], edges: [] } }
+      ] }
+    });
+    assert.equal(ingest.status, 403);
+
+    // Missing ids: no role -> 403, scoped subject -> 403, unrestricted subject -> 404.
+    const noRole = await httpRequest({ port, method: 'DELETE', path: '/api/v1/models/nope', headers: as({ sub: 'v', roles: ['viewer'] }) });
+    assert.equal(noRole.status, 403);
+    const scopedMissing = await httpRequest({ port, path: '/api/v1/models/nope', headers: as(editorA) });
+    assert.equal(scopedMissing.status, 403);
+    const scopedOther = await httpRequest({ port, path: '/api/v1/models/shared-id', headers: as(editorA) });
+    assert.equal(scopedOther.status, 403);
+    const adminMissing = await httpRequest({ port, path: '/api/v1/models/nope', headers: as(admin) });
+    assert.equal(adminMissing.status, 404);
+  } finally {
+    await hub.close();
+  }
+});

@@ -13,7 +13,7 @@ The protocol: JSON-RPC 2.0, one message per line on stdin and stdout; logs go to
 the current specification (per-request `_meta`, server/discover), and the `initialize` handshake of the versions before
 it, which a client sends that predates 2026-07-28 or falls back to it.
 """
-import codecs, errno, hashlib, hmac, html, http.server, itertools, json, math, os, queue, re, secrets, signal, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.parse
+import codecs, errno, hashlib, hmac, html, http.server, itertools, json, math, os, queue, re, secrets, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.parse
 from pathlib import Path
 
 import umlimator as cli
@@ -45,7 +45,7 @@ TOOLS = [
     tool("validate", "The model's own problems, found before anything is drawn (ids that name nothing or are used twice, unknown kinds): "
          "{level, path, message}. [] when there are none."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
-         {"other_model_path": {"type": "string", "description": "the other model's JSON file: absolute, or relative to the model's folder (else to where the server runs)"}},
+         {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),
     tool("story_from_flow", "A story told from a view's main flow, returned and not saved (the model file is not written): one step per "
          "card on the main flow, each with select, highlight (the card and the main line into it), tour (the two cards that line joins) "
@@ -60,7 +60,7 @@ TOOLS = [
          "and not saved: a step per card, box and line the change adds, changes or removes, along the view's main flow (else in its order), "
          "each captioned Added, Changed or Removed. It plays on this model as it is now (play_story with story): a removed card, box or "
          "line is named in its caption, and the cards or boxes it was joined to are lit.",
-         {"other_model_path": {"type": "string", "description": "the model before the change: absolute, or relative to the model's folder (else to where the server runs)"},
+         {"other_model_path": {"type": "string", "description": "the model before the change, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"},
           "view": VIEW, "id": {"type": "string", "description": "the story's id (default diff-<view>)"}, "title": {"type": "string"},
           "audience": {"type": "string"}}, "other_model_path", "view"),
     tool("show_view", "Shows a view on the map's page." + PAGE, {"view": VIEW}, "view"),
@@ -210,8 +210,15 @@ class RpcError(Exception):
 # so in one line (audit bh1 6). The element counts list_views adds are a nicety: COUNTING s, then the views' cards.
 LIMIT, COUNTING = 30, 10
 here = threading.local()  # here.call: the request this thread answers now, {"proc", "cancelled"}, which the client may cancel
-calls = {}                # each tools/call request waiting or running, by its id as JSON: notifications/cancelled stops it
+calls = {}                # each tools/call request waiting or running, by call_key(): notifications/cancelled stops it
 calls_lock = threading.Lock()
+
+
+def call_key(rid):
+    """The key of request rid in `calls`: the HTTP session this thread serves (here.session; None over stdio) and the id
+    as JSON. Two HTTP sessions may both use id 1: keyed by the id alone, one's call would overwrite the other's, and a
+    cancel from one would stop the other's run."""
+    return (getattr(here, "session", None), json.dumps(rid))
 
 
 def run(cmd, input, limit=None):
@@ -260,7 +267,7 @@ def cancel(rid):
     if not valid_id(rid):
         return
     with calls_lock:
-        call = calls.get(json.dumps(rid))
+        call = calls.get(call_key(rid))
         if call is not None:
             call["cancelled"] = True
             if call["proc"] is not None:
@@ -358,14 +365,23 @@ RUN = os.urandom(4).hex()  # event ids differ from one run of the server to the 
 WAIT, BEAT = 6, 2        # s: how long a page tool waits for a page to show its command; how often an open page is pinged
 
 
-def regular(path, cap=None, link=True):
+def regular(path, cap=None, link=True, roots=None):
     """path's bytes, read only when it is a regular file, and of at most cap bytes: a FIFO, /dev/stdin or /dev/zero hung the
     one thread that answers, or filled the server's memory by gigabytes a second (audit bh1 5), so each is an OSError, as a
     file that is not there is. link False: never through a symbolic link (a pull request can commit one). Opened without
-    blocking, so even a FIFO with no writer is only looked at."""
+    blocking, so even a FIFO with no writer is only looked at. roots: the file opened must be the one path resolves to now,
+    inside roots (within()), checked on the open file, so a link swapped in after the caller's check reads nothing."""
     fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0) | (0 if link else getattr(os, "O_NOFOLLOW", 0)))
     with os.fdopen(fd, "rb") as f:
         st = os.fstat(fd)
+        if roots is not None:
+            real = os.path.realpath(path)
+            try:
+                same = within(real, roots) and os.path.samestat(os.stat(real), st)
+            except OSError:
+                same = False
+            if not same:
+                raise OSError(errno.EACCES, "not in the model's folder or its git checkout")
         if not stat.S_ISREG(st.st_mode):
             raise OSError(errno.EINVAL, "not a regular file (a device, a pipe or a socket)")
         data = f.read() if cap is None else f.read(cap + 1)
@@ -1310,6 +1326,13 @@ def call(name, a):
         impacted = node("reach", m, v["id"], card, {"backward": direction != "forward"})
         return {"view": v["id"], "card": card, "direction": direction, "blastRadius": br, "impacted": impacted}
     if name == "split_view":
+        read, _ = model_file()  # the text split, so the write below is refused if another editor wrote the file meanwhile
+        try:
+            m = cli.load_json(read, MODEL.name)
+        except (ValueError, RecursionError):
+            raise Fail("the model file changed while split_view read it (another editor wrote it); nothing written: call it again") from None
+        if not isinstance(m, dict) or cli.not_objects(m):
+            raise Fail("the model file changed while split_view read it (another editor wrote it); nothing written: call it again")
         v = view(m, a["view"])
         res = node("splitView", m, v["id"], {"maxNodes": a.get("max_nodes", 20)})
         cmds = res.get("commands") or []
@@ -1318,8 +1341,10 @@ def call(name, a):
             return {"written": False, "indexViewId": res.get("indexViewId"), "views": created, "commands": cmds}
         h = kept_history()
         new_text = json.dumps(res["model"], indent=2, ensure_ascii=False) + "\n"
-        with rendering:
+        with rendering:  # as commit(): one writer at a time, and only over the text that was split
             now, form = model_file()
+            if now != read:
+                raise Fail("the model file changed while split_view ran (another editor wrote it); nothing written: call it again")
             write(MODEL, new_text, form)
         h["done"].append({"before": now, "form": form, "after_sha": sha(new_text), "summary": [f"split view {v['id']}"], "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
         h["undone"] = []
@@ -1349,6 +1374,10 @@ def call(name, a):
         except RuntimeError:  # ~name for no user of that name: an Internal error, and a traceback in the log (audit 27)
             raise Fail(f"cannot read {a['other_model_path']}: no such user, so no home folder to look in") from None
         tried = list(dict.fromkeys([given] if given.is_absolute() else [MODEL.parent / given, Path.cwd() / given]))
+        roots = readable_roots()
+        tried = [t for t in tried if within(t, roots)]
+        if not tried:  # refused before it is looked at: whether a path outside exists, or what it is, is never said
+            raise Fail(f"cannot read {a['other_model_path']}: name a file in the model's folder or its git checkout ({', '.join(map(str, roots))})")
         try:  # a name too long for the disk raises (ENAMETOOLONG) where a missing one is only not there (audit 27)
             other = next((p for p in tried if p.is_file()), None)
             said = "" if other else "no such file" if not any(p.exists() for p in tried) else "not a file"
@@ -1357,7 +1386,7 @@ def call(name, a):
         if other is None:  # a FIFO, /dev/stdin or /dev/zero, read on the one thread that answers, blocked every call after it (audit 26)
             raise Fail(f"cannot read {a['other_model_path']} (looked for {' and '.join(map(str, tried))}): {said}")
         try:
-            before = cli.read_json(other, read=regular)  # a regular file still when read: swapped for a FIFO since, it is refused
+            before = cli.read_json(other, read=lambda p: regular(p, roots=roots))  # a regular file still when read, and still inside roots
         except SystemExit as e:
             raise Fail(f"cannot read {a['other_model_path']} (looked for {' and '.join(map(str, tried))}): {e.code}")
         if bad := cli.not_objects(before) or ([] if "views" in before else ["no views: not a map model"]):  # as render reads it (audit 11, 14)
@@ -1440,6 +1469,71 @@ def call(name, a):
         def fold(w, n):
             w.update(highlight=None, tour=None, story=None)
     return command(fold)
+
+
+def same_dir(a, b):
+    """Whether a and b are the same folder on disk, by identity (device and inode), not by spelling: on a case-insensitive
+    disk /Users/Me and /users/me are one folder, and a check by string would take the home folder for some other one.
+    Some file systems (network shares, some Windows volumes) report inode or device 0 for every file, where identity says
+    nothing; then the two are compared by their real paths, case folded as the platform folds them (os.path.normcase).
+    A path that does not exist is the same folder as nothing."""
+    try:
+        sa, sb = os.stat(a), os.stat(b)
+        if not (sa.st_ino and sb.st_ino and sa.st_dev and sb.st_dev):
+            return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+        return os.path.samestat(sa, sb)
+    except (OSError, ValueError):
+        return False
+
+
+class FlatRoot:
+    """A readable root that opens only its own files, none in its subfolders: the model's folder when that folder is the
+    home folder (or holds it), so a model kept in ~ reads ~/before.json but never ~/.ssh/... or any project under ~. Only
+    .json files, and no dotfile (~/.netrc.json, or a link that resolves to a dotfile), are opened through it."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def __str__(self):
+        return f"{self.path} (its own .json files only, not its subfolders or dotfiles)"
+
+    def holds(self, real):
+        name = real.name
+        return not name.startswith(".") and name.lower().endswith(".json") and same_dir(real.parent, self.path)
+
+
+def readable_roots():
+    """Where diff and story_from_diff read another model from: the model's folder, and the git checkout it is in (the
+    nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine. A .git in the
+    home folder (dotfiles kept in git) is no checkout of the model's: it would open the whole home, so the search stops
+    there and only the model's folder is read. A model in the home folder itself (or in a folder above it) opens only that
+    folder's own files (FlatRoot), never the home folder as a whole. Folders are compared by identity (same_dir), so a
+    path spelled in another case on a case-insensitive disk is still known as the home folder."""
+    folder = MODEL.parent.resolve()
+    try:
+        home = Path.home().resolve()
+    except (RuntimeError, OSError):
+        home = None
+    if home is not None and any(same_dir(folder, h) for h in (home, *home.parents)):
+        return [FlatRoot(folder)]
+    roots = [folder]
+    for up in (folder, *folder.parents):
+        if home is not None and same_dir(up, home):
+            break
+        if (up / ".git").exists():
+            if up != folder:
+                roots.append(up)
+            break
+    return roots
+
+
+def within(path, roots):
+    """Whether path, its links followed, is in one of roots (directly in a FlatRoot), folders compared by identity."""
+    try:
+        real = Path(os.path.realpath(path))
+    except (OSError, ValueError):
+        return False
+    return any(r.holds(real) if isinstance(r, FlatRoot) else any(same_dir(p, r) for p in (real, *real.parents)) for r in roots)
 
 
 def given_story(m, s):
@@ -2058,7 +2152,7 @@ def reply(msg):
             cancel(msg["params"].get("requestId"))  # its Node run stopped, and no answer sent (audit bh1 6)
         return None  # notifications/initialized, notifications/cancelled: nothing to answer
     with calls_lock:
-        here.call = calls.get(json.dumps(msg["id"])) if getattr(here, "tools", False) else None  # a tools/call on serve()'s worker: the client may cancel it
+        here.call = calls.get(call_key(msg["id"])) if getattr(here, "tools", False) else None  # a tools/call on serve()'s worker: the client may cancel it
     try:
         if here.call is not None and here.call["cancelled"]:  # cancelled while it waited: never run
             return None
@@ -2072,8 +2166,8 @@ def reply(msg):
         said = failure(msg["id"], -32603, f"Internal error: {e}")
     finally:
         with calls_lock:
-            if here.call is not None and calls.get(json.dumps(msg["id"])) is here.call:
-                del calls[json.dumps(msg["id"])]
+            if here.call is not None and calls.get(call_key(msg["id"])) is here.call:
+                del calls[call_key(msg["id"])]
             gone, here.call = here.call is not None and here.call["cancelled"], None
     return None if gone else said
 
@@ -2094,6 +2188,41 @@ def wire(said):
 MCP_HOSTS = set()
 MCP_SESSIONS = {}
 MCP_SESSIONS_LOCK = threading.Lock()
+# each initialize over HTTP opens a session: at most MCP_SESSION_MAX are kept (the oldest goes first), and each ends
+# MCP_SESSION_TTL s after it opened; a client whose session ended gets 404 and initializes again, as the spec says
+MCP_SESSION_MAX, MCP_SESSION_TTL = 256, 24 * 3600
+
+
+def _end_session(sess):
+    for q in list(sess["queues"]):
+        q.put(None)
+
+
+def live_session(sid):
+    """The session sid, or None when there is none or it has expired (and is then ended). Call with MCP_SESSIONS_LOCK held."""
+    sess = MCP_SESSIONS.get(sid)
+    if sess is not None and time.time() - sess["created"] > MCP_SESSION_TTL:
+        _end_session(MCP_SESSIONS.pop(sid))
+        return None
+    return sess
+
+
+def new_session():
+    """A new session's id: expired sessions ended first, then the oldest while MCP_SESSION_MAX are open."""
+    sid = secrets.token_urlsafe(24)
+    now = time.time()
+    with MCP_SESSIONS_LOCK:
+        for old in [k for k, v in MCP_SESSIONS.items() if now - v["created"] > MCP_SESSION_TTL]:
+            _end_session(MCP_SESSIONS.pop(old))
+        while len(MCP_SESSIONS) >= MCP_SESSION_MAX:
+            _end_session(MCP_SESSIONS.pop(min(MCP_SESSIONS, key=lambda k: MCP_SESSIONS[k]["created"])))
+        MCP_SESSIONS[sid] = {"id": sid, "created": now, "queues": set()}
+    return sid
+
+
+class ThreadingHTTPServer6(http.server.ThreadingHTTPServer):
+    """The MCP endpoint on an IPv6 host (--host ::1)."""
+    address_family = socket.AF_INET6
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -2142,7 +2271,7 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
         q = queue.Queue()
         if sid:
             with MCP_SESSIONS_LOCK:
-                sess = MCP_SESSIONS.get(sid)
+                sess = live_session(sid)
                 if sess is None:
                     return self.send_error(404, explain="Unknown Mcp-Session-Id")
                 sess["queues"].add(q)
@@ -2192,7 +2321,7 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
         sid = self.headers.get("Mcp-Session-Id")
         if sid:
             with MCP_SESSIONS_LOCK:
-                if sid not in MCP_SESSIONS:
+                if live_session(sid) is None:
                     return self.send_error(404, explain="Unknown Mcp-Session-Id")
 
         try:
@@ -2202,18 +2331,25 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
 
         first = msg[0] if isinstance(msg, list) and msg else msg
         if not sid and isinstance(first, dict) and first.get("method") in ("initialize", "server/discover"):
-            sid = secrets.token_urlsafe(24)
-            with MCP_SESSIONS_LOCK:
-                MCP_SESSIONS[sid] = {"id": sid, "created": time.time(), "queues": set()}
+            sid = new_session()
 
-        here.tools = True
+        # each tools/call is registered as stdio's are, so a notifications/cancelled (another POST) stops it; keyed by the
+        # session too, so another session's request with the same id neither replaces it nor cancels it
+        mine = {(sid, i): {"proc": None, "cancelled": False} for i in tool_calls(raw) or ()}
+        with calls_lock:
+            calls.update(mine)
+        here.tools, here.session = True, sid
         try:
             if isinstance(msg, list):
                 said = [r for r in map(reply, msg) if r is not None] or None if msg else failure(None, -32600, "Invalid Request")
             else:
                 said = reply(msg)
         finally:
-            here.tools = False
+            here.tools, here.session = False, None
+            with calls_lock:
+                for i, c in mine.items():
+                    if calls.get(i) is c:
+                        del calls[i]
 
         if said is None:
             self.send_response(202)
@@ -2293,7 +2429,7 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             sys.exit(f"mcp --transport http: refuses non-loopback host {host!r} (only 127.0.0.1, localhost, ::1 allowed)")
         for mp in dict.fromkeys((mcp_port, 0)):
             try:
-                mcp_httpd = http.server.ThreadingHTTPServer((host, mp), McpHttpHandler)
+                mcp_httpd = (ThreadingHTTPServer6 if ":" in host else http.server.ThreadingHTTPServer)((host, mp), McpHttpHandler)
                 break
             except OSError:
                 if not mp:
@@ -2304,9 +2440,9 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             f"127.0.0.1:{actual_mp}",
             f"localhost:{actual_mp}",
             f"[::1]:{actual_mp}",
-            f"{host.lower()}:{actual_mp}",
+            f"[{host.lower()}]:{actual_mp}" if ":" in host else f"{host.lower()}:{actual_mp}",
         }
-        print(f"umlimator mcp (http): {MODEL.name}, endpoint http://{host}:{actual_mp}/mcp, page at {URL}", file=sys.stderr)
+        print(f"umlimator mcp (http): {MODEL.name}, endpoint http://{f'[{host}]' if ':' in host else host}:{actual_mp}/mcp, page at {URL}", file=sys.stderr)
         sys.stderr.flush()
         try:
             mcp_httpd.serve_forever()
@@ -2340,7 +2476,7 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             send(answer(line))
             continue
         with calls_lock:
-            calls.update((i, {"proc": None, "cancelled": False}) for i in ids)
+            calls.update(((None, i), {"proc": None, "cancelled": False}) for i in ids)
         work.put(line)
     work.put(None)
     tools.join()

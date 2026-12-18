@@ -26,7 +26,7 @@ by clause and number, or moves to a warning and a departure in §17 if the PDF d
 |---|---|---|---|
 | S1 | The vocabulary of `model.md` rows 16 to 19 | Kept, with refinements: a requirement may carry `risk` and `verifyMethod`; a port has `props.kind` (`proxy`, `full`, or none); a port's type may start with `~` (conjugated); a reference property is drawn dashed; an ibd shows value properties of its subject; a parametric view's subject may be a constraint block, whose parameters sit on its frame; a view's `subject` may name a `uml.Package` on a requirement or block definition view; `uml.Package` is a node of rows 16 and 17 | §4 |
 | S2 | SysML as a profile | SysML's types stay types of their own (`sysml.Block`, as `model.md` and the four examples write them), and one table in `src/sysml/sysml.js` says what each is in UML: its metaclass, the SysML stereotype it implies and the UML type it is projected to. The stereotype check, the projection that lets the internal block and parametric types reuse the composite structure type, the keywords drawn and the reader all read that table. No built-in profile element is stored in a model | §3 |
-| S3 | SysML's names in the stereotype check | `metaOf` (`src/uml/stereotypes.js`) reads the table, so a user profile extending `Class` fits a block and one extending `Property` fits a value property; SysML's stereotype names (`block`, `requirement`, `rationale`, …) join the known keywords, so «rationale» or «block» stored in a profile's scope is not warned | §3.3 |
+| S3 | SysML's names in the stereotype check | `metaOf` (`src/uml/stereotypes.js`) reads the table, so a user profile extending `Class` fits a block and one extending `Property` fits a value property; SysML's stereotype names (`block`, `requirement`, `rationale`, ...) join the known keywords, so «rationale» or «block» stored in a profile's scope is not warned | §3.3 |
 | S4 | Frames | Every SysML view is drawn in a frame: a rectangle with SysML's pentagon header in its top left corner, `bdd [Package] Structure [E-bike blocks]`. It is a box of the layout (`containers`) drawn by a new box shape, `SHAPE['sysml-frame'].frame`, which reuses stage 3's `frameTag`. On ibd and par views the frame is the subject's box (its ports on the frame), which the projection always asks for (§5.1); on req and bdd views it holds every node, and replaces a package subject's own box. A drop into, or Delete on, a frame that is no element is mapped by the canvas to the view's subject (§5.1), a core edit stated against the share (S17) | §5 |
 | S5 | A frame's header | `kind [ElementType] name [view title]`: `req`, `bdd`, `ibd`, `par`; the element is the view's `subject` (a package, block or constraint block); with no subject, `[Model]` and the model's `title`. Cut to the frame's width, said whole in its accessible name | §5.2 |
 | S6 | Requirements | A classifier with «requirement» over its name and one compartment of `id = "EB-1.1"` and `text = "…"`, the text wrapped at 224 px into as many rows as it needs (`present.<id>.rows` caps them with "+k more", as stage 1 settled). A test case «testCase», a block «block», a comment with «rationale» or «problem» as a note | §6.1 |
@@ -59,11 +59,11 @@ What is left out is in §17.
 | The class type's lines | 1.9 (`lineLook`, `lineLabel`, `lineName`, `legendOf`, `drawnLines`, `src/uml/class.js`) | Association with its ends and diamonds, generalization, dependency with its keyword | Read through `class.js`'s export line, which gains the four names not exported today |
 | Stage 2's boxes | `ownersOn`, `src/uml/owners.js` | A package on a req or bdd view is a box holding what it owns | |
 | The member micro-syntax | 1.9 (`parseMember`, `printMember`) | An operation's row | Property rows by kind (§7.4) |
-| The composite structure | 5.6 (`csGeo`, `csPic`, `csProblems`, `csConnect`, …, `src/uml/composite.js`) | Its geometry, through S11's projection: the subject's box, parts as boxes, ports of a part's type on the part, connectors through parts (`ends.<end>.part`), dashed shared parts | Frame header, names, port kinds and arrows, item flows, constraint properties |
+| The composite structure | 5.6 (`csGeo`, `csPic`, `csProblems`, `csConnect`, ..., `src/uml/composite.js`) | Its geometry, through S11's projection: the subject's box, parts as boxes, ports of a part's type on the part, connectors through parts (`ends.<end>.part`), dashed shared parts | Frame header, names, port kinds and arrows, item flows, constraint properties |
 | Ports on borders | 5.1 and 5.3 (`placePorts`, `portSides`, `portsDrawn`) | Through the composite geometry | |
 | Frames | 3.2 (`frame`, `frameTag`, `tagSize`, `src/uml/frame.js`) | The pentagon tag | A box shape that draws a whole frame (S4) |
 | Boxes drawn by their shape | 2.1 (`svgOf`: a family whose `SHAPE[f.shape].frame` draws it) | The frame is such a box | |
-| The type's draw layers | 3.0 (`draw` → `{ under, over }`) | Item-flow triangles and port arrows, in `over` | |
+| The type's draw layers | 3.0 (`draw` -> `{ under, over }`) | Item-flow triangles and port arrows, in `over` | |
 | The stereotype check | 6.2 (`TYPED.across`, `TYPED.fields`, `UML_META`, `UML_AS`, `metaOf`, the keywords, `src/uml/stereotypes.js`) | Profiles applied by packages reach SysML elements they own | `metaOf` reads S2's table (S3) |
 | The PDF's tables | 4.9 (`rows`, `word`), M2.1 (`text`, for lines) | Each type gives its rows and words | |
 | The readers' pattern | 1.10 (`MC_LIMIT`, `mcTable`, `%% id:`) | Linear, a size limit, a report, ids from names | |
@@ -74,10 +74,10 @@ What is left out is in §17.
 | # | What was read | What it says | Where it is handled |
 |---|---|---|---|
 | Q1 | The four target examples, today | `check.mjs` passes them; each validates with one warning ("not drawn by this release") and draws as plain cards (the requirement view in 76 ms, the others in 12 ms or less) | §15 |
-| Q2 | The four examples merged by id with `tools/atlas.mjs`'s `merge` (a scratch script) | One disagreement: `range-equation`'s `props.constraint` is "range = capacity / consumption" in 17 and "range = energy / consumption" in 19, and its parameters are `capacity` in 17 and `energy` in 19 (members merge by id, so the merged block would have four). Shared: `battery`, `controller` and `dock` (16, 17, 18), `ebike` (17, 18, 19), `motor` (17, 18). Merge does not see one overlap of meaning: 17 gives EBike its battery, motor and controller as composite associations (`ebike-battery`, role `battery`, …) and 18 as `sysml.PartProperty` members (`ebike.battery`, …); M3.0 runs the merge through the four types' rules as each lands, and M3.7 states the result | S19, §7.2, §15 |
+| Q2 | The four examples merged by id with `tools/atlas.mjs`'s `merge` (a scratch script) | One disagreement: `range-equation`'s `props.constraint` is "range = capacity / consumption" in 17 and "range = energy / consumption" in 19, and its parameters are `capacity` in 17 and `energy` in 19 (members merge by id, so the merged block would have four). Shared: `battery`, `controller` and `dock` (16, 17, 18), `ebike` (17, 18, 19), `motor` (17, 18). Merge does not see one overlap of meaning: 17 gives EBike its battery, motor and controller as composite associations (`ebike-battery`, role `battery`, ...) and 18 as `sysml.PartProperty` members (`ebike.battery`, ...); M3.0 runs the merge through the four types' rules as each lands, and M3.7 states the result | S19, §7.2, §15 |
 | Q3 | `generalization-kinds` (`classProblems`, `src/uml/class.js`) | Runs on the whole model whenever a class or package view is in it. **Measured**: 17 with a class view added gives the error "block "EBike" specializes block "RentalVehicle" (ebike-is-rental-vehicle)": `CLASSIFIERS` lists `uml.*` types only. No other UML type's rule says anything of the four examples (each UML view kind added in turn, a scratch script) | S20 |
 | Q4 | `metaOf` and `UML_AS` (`src/uml/stereotypes.js`) | `metaOf` returns `undefined` for a type not starting `uml.`: "a sysml. one is not checked" (stage 6 §5.4: "until milestone 3 maps it"). The keyword list is UML's Tables 22.1 and C.1 | S3 |
-| Q5 | `csPic` and `csGeo` (`src/uml/composite.js`) | About 100 literals of `uml.*` types (`uml.Property` 17, `uml.Port` 15, `uml.Collaboration` 15, `uml.RoleBinding` 12, `uml.CollaborationUse` 11, `uml.Connector` 10, …). A part's shape and size come from `SHAPE.part` (a 48 px box sized by `name : Type [mult]`); `aggregation: "shared"` draws it dashed; a part shows the ports of the class or component its `valueType` names by label, and every port a connector reaches through it; geometry ids `<part>-><port>`. Nodes, lines and ports are built on a copy after `layoutTyped` (`portsDrawn`) | S11 |
+| Q5 | `csPic` and `csGeo` (`src/uml/composite.js`) | About 100 literals of `uml.*` types (`uml.Property` 17, `uml.Port` 15, `uml.Collaboration` 15, `uml.RoleBinding` 12, `uml.CollaborationUse` 11, `uml.Connector` 10, ...). A part's shape and size come from `SHAPE.part` (a 48 px box sized by `name : Type [mult]`); `aggregation: "shared"` draws it dashed; a part shows the ports of the class or component its `valueType` names by label, and every port a connector reaches through it; geometry ids `<part>-><port>`. Nodes, lines and ports are built on a copy after `layoutTyped` (`portsDrawn`) | S11 |
 | Q6 | `SHAPE.classifier` (`classParts`, `classSvg`) | Each compartment carries a `name` (used in the accessible name's counts: "2 attributes"), never drawn. Rows are one line each, cut to the box (`fit`); the box is as wide as its widest text, 96 to 320 px | S6, S10 |
 | Q7 | `ENDS` (`src/typed/draw.js`) and its open branches | `none`, `arrow`, `open`, `triangle`, `diamond`, `filled-diamond`, `socket`; 6.3 (#240) adds `filled-triangle`; M2.2 exports the table so families add rows at load; 4b.1 adds `circle`. No crosshair | §6.2, §16.4 |
 | Q8 | `svgOf`'s families (`src/draw/svg.js`) | A typed view's box whose shape has a `frame(f)` is drawn by it, in the group the canvas selects (`data-family`), with its `aria` | S4 |
@@ -121,7 +121,7 @@ tens of bytes in `src/canvas/edit.js`, made by M3.1 and measured in its pull req
   17's entry (its `range-equation`) and 19's (its view's id, §15.2), M3.7 the four moved targets, each stated in its pull request. One stated change of
   validation: a generalization between two SysML elements is no longer the class type's error (S20); no example has one.
 - **One scope.** `lib/umlimator-all.js` joins every family file into one scope with its imports removed, so milestone
-  3's new top-level names in `src/sysml/` carry the prefix `SYS_` (`SYS_TABLE` for `SYS`, `SYS_AS_UML` for `asUml`, …),
+  3's new top-level names in `src/sysml/` carry the prefix `SYS_` (`SYS_TABLE` for `SYS`, `SYS_AS_UML` for `asUml`, ...),
   as stage 5's `CS_`, the object type's `OB_` and stage 2's `OWN_` do; the map added to `src/uml/stereotypes.js` takes
   that file's prefix (`UML_META_AS` for `META_AS`); the shape key is `sysml-frame`. The names below are the note's short
   forms of them. As built (M3.3): `src/sysml/blocks.js` prefixes its constants `BD_` and its functions `bd` (`bdComps`,
@@ -144,7 +144,7 @@ metamodel". The model already stores them as `sysml.*` types (`model.md` rows 16
 | Option | For | Against |
 |---|---|---|
 | **(a) Types of their own, each declared once as a UML metaclass, the SysML stereotype it implies and the UML type it is projected to (§3.2); every consumer reads that table (recommended)** | The model, `model.md` and the examples stay as written; an element's kind is its `type`, which no edit of its stereotype list can change; the palette, the rules and the reader dispatch on types as every other family does; the stereotype check sees a block as a `Class` with «block» (S3); the internal block and parametric types reuse the composite structure type through the projection (S11) | A table to keep in step with the registry's SysML types (a test reads every registered `sysml.*` type and checks it has a row); a SysML element stored as `uml.Class` with `stereotypes: ["block"]` stays a UML class |
-| (b) A built-in SysML profile as model data: elements stored as `uml.Class` with «block», `uml.Property` with «…»; the SysML views pick elements by their stereotypes; the profile shipped as a `uml.Profile` the check treats as applied | SysML exactly as a profile; a requirement's `id` and `text` become tags checked by 6.2's machinery | `model.md` rows 16 to 19, the four examples and the reader rewritten; a part, reference and value property are not stereotypes in SysML (they follow from aggregation and type), so the kind of a row would be derived each time; a removed «block» silently turns a block into a class; a profile the tool supplies to every model, which the user never applied |
+| (b) A built-in SysML profile as model data: elements stored as `uml.Class` with «block», `uml.Property` with «...»; the SysML views pick elements by their stereotypes; the profile shipped as a `uml.Profile` the check treats as applied | SysML exactly as a profile; a requirement's `id` and `text` become tags checked by 6.2's machinery | `model.md` rows 16 to 19, the four examples and the reader rewritten; a part, reference and value property are not stereotypes in SysML (they follow from aggregation and type), so the kind of a row would be derived each time; a removed «block» silently turns a block into a class; a profile the tool supplies to every model, which the user never applied |
 | (c) Both: (a)'s types, and the SysML stereotypes also applicable to plain UML elements, a `uml.Class` with «block» drawn on a bdd | Two ways in | Two ways to say one thing, each to test; which one the reader writes |
 
 ### 3.2 The table
@@ -192,7 +192,7 @@ Two lines in `src/uml/stereotypes.js` (M3.1), which stage 6 left for this milest
 | (b) A virtual profile `SysML`, so `SysML::block` resolves and its stereotypes' metaclasses are checked | SysML's own extensions checked too | A profile no model holds, which `appliedOf`, the panel and the PDF would each learn to show; the types already say what they are |
 | (c) Nothing: `sysml.*` elements stay unchecked | No edit | A profile applied to a SysML package reaches nothing; «rationale» is warned in a profile's scope |
 
-SysML's own properties stay the types' props (`reqId`, `text`, `unit`, …), not `props.tags`: tags hold only what a
+SysML's own properties stay the types' props (`reqId`, `text`, `unit`, ...), not `props.tags`: tags hold only what a
 user's profile defines, as on any element (`TYPED.fields` gives their panel fields on SysML views too).
 
 ## 4. Vocabulary (S1)
@@ -661,7 +661,7 @@ it is not this package's. `tests/embed.py`'s pages line lists `tests/parametric.
 A block, requirement or test case shown on a UML view (a class view of a mixed model) is drawn by that type as an element
 of an unknown type is drawn there; nothing in the UML types learns SysML. The four SysML types do not show UML-only
 elements but `uml.Package` and `uml.Comment`. The core's `validate()` warns per view, not per element type: a view
-whose `diagram` no registered type draws gets "diagram … is not drawn by this release" (`src/map/validate.js`). M3.1's
+whose `diagram` no registered type draws gets "diagram ... is not drawn by this release" (`src/map/validate.js`). M3.1's
 table changes nothing there; the warning goes from a view as M3.2 to M3.5 each register its diagram type.
 
 ## 11. Editing, all four
@@ -686,10 +686,10 @@ table changes nothing there; the warning goes from a view as M3.2 to M3.5 each r
 
 | Mermaid | Model |
 |---|---|
-| `requirement name { … }` and the five other kinds | `sysml.Requirement`; a kind other than `requirement` stored as a stereotype (`functionalRequirement`, …), drawn over the name |
+| `requirement name { … }` and the five other kinds | `sysml.Requirement`; a kind other than `requirement` stored as a stereotype (`functionalRequirement`, ...), drawn over the name |
 | `id:`, `text:` | `reqId`, `text` |
 | `risk: High`, `verifymethod: Test` | `risk: "high"`, `verifyMethod: "test"`; any other word kept as written and reported |
-| `element name { type: …, docref: … }` | `sysml.TestCase` when `type`, its quotes removed and its case ignored, starts with `test` (`TestCase`, as the writer writes it, and the page's `"test suite"`), `sysml.Block` otherwise (the page's `simulation`, `"word doc"`, …); `type` (unless `Block` or `TestCase`) and `docref` (or `docRef`) kept under `ext.mermaid`, reported once per file as approximated |
+| `element name { type: …, docref: … }` | `sysml.TestCase` when `type`, its quotes removed and its case ignored, starts with `test` (`TestCase`, as the writer writes it, and the page's `"test suite"`), `sysml.Block` otherwise (the page's `simulation`, `"word doc"`, ...); `type` (unless `Block` or `TestCase`) and `docref` (or `docRef`) kept under `ext.mermaid`, reported once per file as approximated |
 | `a - contains -> b`, `b <- contains - a` | `b.parent = a` |
 | `copies`, `derives`, `satisfies`, `verifies`, `refines`, `traces` | `sysml.Copy`, `sysml.DeriveReqt`, `sysml.Satisfy`, `sysml.Verify`, `sysml.Refine`, `sysml.Trace`, from the arrow's tail to its head (Mermaid draws the arrowhead at the head, as SysML draws it at the supplier) |
 | `direction TB`, `LR` | the view's `direction`: `down`, `right`; `BT` and `RL` read as `down` and `right`, reported |
@@ -698,7 +698,7 @@ table changes nothing there; the warning goes from a view as M3.2 to M3.5 each r
 | A relationship whose ends break one of §6.3's errors (the page's own `test_req <- copies - test_entity2`: an element copying a requirement breaks `copy-ends`) | skipped and reported, so the model it writes passes `check.mjs`; the construct file's report pins the page's example |
 
 Ids from names (R3): the name itself when it is an id (`[\w.-]+`), else a slug; when that id is taken (an element
-really named `a-2`, a requirement and an `element` of one name), `-2`, `-3`, … are tried until one is free. One name
+really named `a-2`, a requirement and an `element` of one name), `-2`, `-3`, ... are tried until one is free. One name
 defined twice (as a requirement or an element) keeps the first, reported. A relationship from an element to itself
 (`a - derives -> a`) is read and left to the rules (`derive-cycle` warns). One view, `requirements`, lists every
 element.
@@ -720,8 +720,8 @@ is reported and the field's own value kept; `%% name:` likewise.
 | An unknown kind word or field | The block or line skipped, reported |
 | A relationship naming an undefined element | Skipped, reported (Mermaid draws it; the model has nothing for it to join) |
 | A second `contains` of one element | Skipped, reported: an element has one owner |
-| A `contains` that would close a cycle | Skipped, reported, so the model passes the core's ownership check; found once after reading, by one colouring pass over all containments (white, grey, black, with an explicit stack), which drops the `contains` that closes each cycle: linear in the file. Walking owners on each `contains` would be O(n·depth), quadratic on a chain |
-| A containment chain 10,000 deep | Read, and validated by the core, with no recursion: a test, untimed, sized to its purpose. The core's own ownership walk (`src/core/model.js`) is O(n·depth): measured, `validate()` of a 10,000-deep chain takes 2.2 s CPU. Fixing it costs core bytes, so M3.7 records it in `risks.md` (P1) and no test times it |
+| A `contains` that would close a cycle | Skipped, reported, so the model passes the core's ownership check; found once after reading, by one colouring pass over all containments (white, grey, black, with an explicit stack), which drops the `contains` that closes each cycle: linear in the file. Walking owners on each `contains` would be O(n*depth), quadratic on a chain |
+| A containment chain 10,000 deep | Read, and validated by the core, with no recursion: a test, untimed, sized to its purpose. The core's own ownership walk (`src/core/model.js`) is O(n*depth): measured, `validate()` of a 10,000-deep chain takes 2.2 s CPU. Fixing it costs core bytes, so M3.7 records it in `risks.md` (P1) and no test times it |
 | The deepest containment chain that fits under the limit | Read under 1 s, a " (timed)" test of the reader alone |
 | 10,000 requirements and 10,000 relationships | Generated to about 900 KB, the size asserted under `MC_LIMIT` (1,048,576 characters) in the test; read in under 1 s, a " (timed)" test |
 
@@ -1056,7 +1056,7 @@ Each is set out with its options and trade-offs in the section named; the recomm
   `subject` on rows 16 and 17; value properties on an ibd; a constraint block subject on row 19, showing its constraint
   properties and parameters; a part is a member, and a composite association end of its role is that part (§7.2). A pointer here. (M3.7.)
 - **`risks.md`.** C5 records milestone 3's share and its spend (the canvas's frame mapping); P1 gains §14's common edits
-  and the core's O(n·depth) ownership walk (`src/core/model.js`, 2.2 s CPU on a 10,000-deep chain, left as it is because
+  and the core's O(n*depth) ownership walk (`src/core/model.js`, 2.2 s CPU on a 10,000-deep chain, left as it is because
   fixing it costs core bytes); R2 gains §12.2's hostile
   cases; G1 and G2 point to §15.3; C10 records M3.7's tests; a new row for the class rule on other notations'
   generalizations (Q3, closed by M3.1); a new row for the e-bike files' agreement (Q2, closed by M3.0 and kept by the

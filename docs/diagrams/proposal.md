@@ -71,7 +71,7 @@ Everything in this table is **verified** in the files named.
 |---|---|---|
 | Purpose | "Embeddable, layered architecture maps": one ES module plus a Python CLI | `package.json:4`, `README.md:5-6` |
 | Semantic model | Flat `nodes` (cards) and `edges` (lines) shared by `views`; a view lists `nodeIds`, optional `edges`, `containers` (boxes), `layout` (`[col,row]` per card), `nodeOverrides`. Open-ended (`[key: string]: unknown`) | `lib/umlimator.d.ts:4-97`, `engine/references/schema.md:77-128` |
-| Card meaning | `kind` is a colour family (frontend, backend, database, …) with aliases; no typed properties | `lib/umlimator.js:378-400` |
+| Card meaning | `kind` is a colour family (frontend, backend, database, ...) with aliases; no typed properties | `lib/umlimator.js:378-400` |
 | Line meaning | `kind` is one of five: calls, feeds, triggers, state, guard; `style`, `weight`, `step`, `latency`, `cost` | `lib/umlimator.d.ts:44-81` |
 | Serialization | Plain JSON; a JSON Schema (1,375 lines) with no version field; no migrations | `lib/umlimator.schema.json`; "no schema version bump": `docs/module-api.md:44-46` |
 | Generation | (a) hand- or agent-written JSON, with the `map-repo` skill's read, write, render, check loop; (b) `import` of Structurizr DSL, C4-PlantUML, Mermaid flowchart and C4, compose and Kubernetes JSON; (c) derived models: `sequenceFromTrace`, `diff`, `drift` | `plugins/umlimator/skills/map-repo/SKILL.md`, `umlimator_import.py:1-17`, `lib/umlimator.js:4253`, `:2760`, `:2839` |
@@ -117,7 +117,7 @@ All **verified**.
    (`lib/umlimator.js:878`, `:2287`). A class box sized by its members does not fit this grid.
 2. **A shape is paint.** It is drawn inside the card's box and "layout never sees it" (`lib/umlimator.js:564-565`).
    Ellipses, diamonds, lifelines and compartments need shapes that tell the layout their size and ports.
-3. **One line per pair of cards.** A→B and B→A merge, and parallel lines merge into one with "+n", unless the view
+3. **One line per pair of cards.** A->B and B->A merge, and parallel lines merge into one with "+n", unless the view
    sets `keepPairs` (`lib/umlimator.js:2258-2263`, `engine/references/schema.md:127`). UML needs an association and
    a dependency between the same two classes kept apart.
 4. **One arrowhead, no end labels.** There is no vocabulary for hollow triangles, diamonds, crow's feet, role names

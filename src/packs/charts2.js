@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
@@ -36,7 +36,7 @@ const CH2_PALETTE = [
   'var(--um-chart-8, var(--um-slate))',
 ];
 const CH2_color = i => CH2_PALETTE[((i % CH2_PALETTE.length) + CH2_PALETTE.length) % CH2_PALETTE.length];
-const CH2_plural = (k, w) => `${k} ${k === 1 ? w : w === 'series' ? 'series' : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const CH2_plural = (k, w) => countOf(k, w);
 
 const CH2_idx = model => {
   const at = new Map();

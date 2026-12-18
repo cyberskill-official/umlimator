@@ -10,6 +10,7 @@ export interface ParsedUrn {
 }
 
 export function parseUrn(raw: string): ParsedUrn;
+export function normalizeUrn(raw: string): string;
 export function buildUrn(opts: { scheme?: 'service' | 'umlimator'; org?: string; repo: string; id: string }): string;
 
 export interface FederatedModelEntry {
@@ -45,12 +46,28 @@ export class FederatedAtlas {
   nodes: Map<string, any>;
   resolvedEdges: Array<any>;
   unresolvedRefs: Array<any>;
+  /** A fresh copy of every repo's declared edges; changing it changes nothing. */
+  readonly rawEdges: Array<any>;
   ingestModel(entry: FederatedModelEntry): Record<string, any>;
   ingestBatch(entries: FederatedModelEntry[]): Array<Record<string, any>>;
   removeRepo(org: string, repo: string): boolean;
   resolveRef(ref: string, org?: string, repo?: string): string | null;
   resolve(): { nodes: number; edges: number; crossRepoEdges: number; unresolvedRefs: number };
-  getEnterpriseGraph(): {
+  planIngest(entry: FederatedModelEntry): {
+    org: string;
+    repo: string;
+    repoKey: string;
+    sourceName: string;
+    fromTitle: boolean;
+    titleCollision: boolean;
+    domains: string[];
+    classifications: string[];
+    scopes: Array<{ domain: string; classification: string }>;
+    claimedUrns: Array<{ urn: string; nodeId: string }>;
+    urnConflicts: Array<{ urn: string; nodeId: string; reason: string; ownerKey?: string }>;
+  };
+  storedRepoScope(repoKey: string): { domains: string[]; classifications: string[]; scopes: Array<{ domain: string; classification: string }> } | null;
+  getEnterpriseGraph(options?: { visible?: (record: any) => boolean }): {
     nodes: Array<any>;
     edges: Array<any>;
     repos: Array<any>;
@@ -59,7 +76,7 @@ export class FederatedAtlas {
   };
   computeBlastRadius(
     target: string | { org?: string; repo: string; nodeId: string },
-    options?: { direction?: 'dependents' | 'dependencies' | 'both' | 'upstream' | 'downstream'; maxDepth?: number }
+    options?: { direction?: 'dependents' | 'dependencies' | 'both' | 'upstream' | 'downstream'; maxDepth?: number; visible?: (node: any) => boolean }
   ): BlastRadiusResult;
   searchCatalog(filters?: Record<string, any>): {
     total: number;
@@ -185,6 +202,8 @@ export class ScimDirectory {
   handleRequest(req: { method: string; path: string; body?: any; query?: Record<string, any> }): { status: number; headers: Record<string, string>; body: any };
 }
 
+export const SUPPORTED_ASYMMETRIC_KEY_TYPES: readonly string[];
+export function supportedJwks(jwks: { keys?: Array<Record<string, any>> }): Array<Record<string, any>>;
 export const ROLES: Record<string, readonly string[]>;
 export const CLASSIFICATION_LEVELS: Record<string, number>;
 export function authorize(subject: AuthSubject, action: string, resource?: Record<string, any>): { allowed: boolean; reason: string };

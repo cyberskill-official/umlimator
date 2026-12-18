@@ -16,4 +16,4 @@ The umlimator code is released under the MIT License ([LICENSE](LICENSE)). The M
 
 If you are unsure whether a use is fine, ask in [GitHub Discussions](https://github.com/cyberskill-official/umlimator/discussions) before you use it.
 
-Other names in this repository and its documentation, such as Amazon Web Services, Google Cloud and Microsoft Azure, are trademarks of their owners. umlimator is not affiliated with, endorsed by or sponsored by them.
+Other names in this repository and its documentation, such as Amazon Web Services, Google Cloud, Microsoft Azure, Oracle Cloud Infrastructure, Cloudflare and Alibaba Cloud, are trademarks of their owners. umlimator is not affiliated with, endorsed by or sponsored by them, or by any other cloud provider or vendor whose name appears in this repository or its documentation.

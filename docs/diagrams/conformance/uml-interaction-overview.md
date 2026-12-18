@@ -54,7 +54,7 @@ its rendered page. Each file was opened and looked at.
 | Text | Text, in the page's font family; the font is not embedded unless `fontCSS` is given | Pixels | Selectable text |
 | Accessible names | Each node's `aria-label` kept (the inline interaction's counts its lifelines and messages); the flows' `<title>` removed, as for maps | None | None |
 | Theme | The page's, every colour resolved | The page's | `--theme`, light by default |
-| Tables | None | None | "Elements": each node by its kind ("Interaction use", "Interaction", "Decision node"); "Lines": each flow from → to and its kind; then each sequence view it opens, with its own pages and tables. **Gap:** a flow's guard is not in its row (the table reads a line's `label` only; `risks.md` R9) |
+| Tables | None | None | "Elements": each node by its kind ("Interaction use", "Interaction", "Decision node"); "Lines": each flow from -> to and its kind; then each sequence view it opens, with its own pages and tables. **Gap:** a flow's guard is not in its row (the table reads a line's `label` only; `risks.md` R9) |
 
 ## Accessibility
 

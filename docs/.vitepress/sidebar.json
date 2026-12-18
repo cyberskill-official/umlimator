@@ -632,6 +632,10 @@
       "link": "/types/strat-funnel"
      },
      {
+      "text": "Loop / Venn / Pyramid (alias)",
+      "link": "/types/strat-loop-venn-pyramid"
+     },
+     {
       "text": "Business / Lean Canvas",
       "link": "/types/strat-canvas"
      },
@@ -972,7 +976,7 @@
     "link": "/compliance/ISO_42001"
    },
    {
-    "text": "LTS & licensing policy",
+    "text": "Release support and licensing",
     "link": "/compliance/LTS_POLICY"
    }
   ]

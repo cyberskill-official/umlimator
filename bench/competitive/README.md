@@ -68,7 +68,7 @@ miss the time anchor, while F, R and S do not change.
 | Additions (2026-12-15, reported separately) | `big400`, `big600`, `big1000`; edit pairs `m30_ren`, `m30_edge`, `m30_move` |
 
 Check them: `cd bench/competitive && shasum -a 256 -c data.sha256 data-additions.sha256` (after `setup.sh`).
-Regenerate into a scratch folder with `node bench/competitive/gen.mjs /tmp/bench-data`.
+Regenerate into a scratch folder with `node bench/competitive/gen.mjs /tmp/bench-data` after `setup.sh` (without the Archify clone it makes, `home_archify` is skipped).
 
 ## Tools and pinned versions
 

@@ -32,7 +32,7 @@
   {
    "id": "ic",
    "type": "hybrid.Interconnect",
-   "label": "Equinix Fabric",
+   "label": "Interconnect fabric",
    "props": {
     "bandwidth": "10Gbps",
     "sla": "99.99%",

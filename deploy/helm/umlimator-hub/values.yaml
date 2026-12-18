@@ -1,8 +1,9 @@
-replicaCount: 2
+# The hub keeps models in memory (InMemoryStorage): each replica would hold its own copy, so run one.
+replicaCount: 1
 
 image:
   repository: registry.internal/umlimator/hub
-  tag: "2026.12.1"
+  tag: "2026.12.7"
   pullPolicy: IfNotPresent
 
 airgap:
@@ -19,13 +20,16 @@ service:
   targetPort: 8080
 
 config:
-  logLevel: info
   requireAuth: "1"
-  postgresHost: "umlimator-postgres.umlimator.svc.cluster.local"
-  postgresPort: "5432"
-  s3Endpoint: "https://minio.internal:9000"
-  s3Bucket: "umlimator-artifacts"
-  kmsProvider: "local"
+
+# With requireAuth on, the hub verifies OIDC bearer tokens. Put the verification key in a Secret holding one of
+# UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS, and name it here; without one every route
+# but /healthz and /readyz answers 401. With UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS, jwtAudience is required
+# (the hub refuses to start without it); every token must also carry exp.
+auth:
+  existingSecret: ""
+  jwtIssuer: ""
+  jwtAudience: ""
 
 podSecurityContext:
   runAsNonRoot: true
@@ -55,6 +59,10 @@ resources:
 networkPolicy:
   enabled: true
   dnsPort: 53
+  # TCP ports the pod may reach inside allowedEgressCidrs (in-VPC Postgres and S3-compatible store)
+  egressPorts:
+    postgres: 5432
+    s3: 9000
 
 ingress:
   enabled: false
@@ -67,8 +75,9 @@ ingress:
           pathType: Prefix
   tls: []
 
+# Off by default: with in-memory storage, replicas do not share models. Turn it on only with shared storage.
 autoscaling:
-  enabled: true
+  enabled: false
   minReplicas: 2
   maxReplicas: 10
   targetCPUUtilizationPercentage: 75

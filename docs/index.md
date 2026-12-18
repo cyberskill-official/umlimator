@@ -105,7 +105,7 @@ height: 500
 | Maps &amp; Atlases | [The model](./maps/model.md), [Views and layers](./maps/views-and-layers.md), [Stories, lenses &amp; live data](./maps/stories-lenses-live.md), and [Atlases](./atlas/index.md) |
 | Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
 | Reference | [API overview](./api/index.md), [render()](./api/render.md), [Typed diagrams](./api/typed-diagrams.md), [Changelog](./changelog.md), [Releasing](./releasing.md) |
-| Compliance &amp; Governance | Control mappings (not certifications) to [SOC 2](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md) and [ISO/IEC 42001](./compliance/ISO_42001.md), [LTS &amp; licensing](./compliance/LTS_POLICY.md) |
+| Compliance &amp; Governance | Control mappings (not certifications) to [SOC 2](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md) and [ISO/IEC 42001](./compliance/ISO_42001.md), [release support &amp; licensing](./compliance/LTS_POLICY.md) |
 
   <p class="um-section-lead" style="margin-top: 16px;">
     <strong>Open Source &amp; Neutral:</strong> umlimator is MIT licensed and not affiliated with, endorsed by, or sponsored by Amazon Web Services, Google, or Microsoft. Questions go to <a href="https://github.com/cyberskill-official/umlimator/discussions">GitHub Discussions</a>, and if umlimator saves you time, you can support it on <a href="https://buymeacoffee.com/cyberskill">Buy Me a Coffee</a>.

@@ -92,7 +92,7 @@ kinds such as `public`, `lane`, `script`, `hook` and `board` work too). Fields b
 | edge | `drift` | what `drift()` found: `undrawn` or `idle` |
 | edge | `latency`, `cost` | budgets, in ms and in any unit: `critical()` sums them along a path (not drawn) |
 | view | `gap`, `rgap` | the space between columns and between rows |
-| view | `keepPairs` | A→B and B→A drawn as two lines |
+| view | `keepPairs` | A->B and B->A drawn as two lines |
 | view | `repair: false` | no port repair (a map view; a typed view's lines are never port-repaired) |
 | view | `subAndChips` | cards 80 px tall that show their sub-line, then their chips |
 | view (or model) | `density: "compact"` | narrower cards with a 16 px name on up to two lines, read better when the picture is fitted to a screen ([Views and layers](./views-and-layers.md#card-density)) |
@@ -191,7 +191,7 @@ A profile diagram and a timing diagram (`examples/bookshop-profile.json` and `bo
 
 | On | Field | What it does |
 |---|---|---|
-| node, member, edge | `type` | profile: `uml.Profile`, `uml.Stereotype` (members `uml.Property`, its tag definitions), `uml.MetaclassReference` (its `label` a UML metaclass: `Class`, `Property`, `Classifier`, …), `uml.Enumeration` (a tag's type); lines `uml.Extension`, `uml.ProfileApplication` (from a package), `uml.Generalization` |
+| node, member, edge | `type` | profile: `uml.Profile`, `uml.Stereotype` (members `uml.Property`, its tag definitions), `uml.MetaclassReference` (its `label` a UML metaclass: `Class`, `Property`, `Classifier`, ...), `uml.Enumeration` (a tag's type); lines `uml.Extension`, `uml.ProfileApplication` (from a package), `uml.Generalization` |
 | node | `parent` | a stereotype's or metaclass reference's profile; an enumeration's may be one |
 | node, member, edge | `props` | on any UML element, `stereotypes` (a name, or `Profile::name` where two applied profiles share it) and `tags`, by stereotype then tag, each value as text: `{ "column": { "name": "placed_at" } }`; a stereotype's `isAbstract`; an extension's `isRequired` (the tool applies the stereotype to every element of that metaclass where the profile is applied) |
 | node, edge | `type` | timing: `uml.Lifeline` (`props.states`, top to bottom); `uml.Message` inline in the view's `edges`, with `props.sentAt` and `props.receivedAt` (numbers) and `sort` `call`, `async` or `reply` |

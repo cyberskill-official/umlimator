@@ -1,5 +1,8 @@
 const DW_LIMIT = 4 << 20;
 
+// characters XML 1.0 cannot hold (as XML_BADS in src/core/text.js): a reference to one, or a lone surrogate, reads U+FFFD
+const DW_BADS = /[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu;
+
 function dwDecodeXml(s) {
   return String(s ?? '').replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (all, e) => {
     if (e === 'amp') return '&';
@@ -9,17 +12,30 @@ function dwDecodeXml(s) {
     if (e === 'apos') return "'";
     const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
     return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
-  });
+  }).replace(DW_BADS, '\uFFFD');
 }
 
-function dwCleanText(s) {
-  const dec = dwDecodeXml(s);
-  return dec
-    .replace(/<\s*br\s*\/?>/gi, '\n')
-    .replace(/<\/\s*(?:div|p|li|tr)\s*>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n+$/g, '')
-    .trim();
+// the HTML entities a draw.io label holds most (an html=1 cell's value is HTML), decoded once
+const DW_HTML_ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+function dwDecodeHtml(s) {
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z]+);/g, (all, e) => {
+    if (e[0] !== '#') return Object.hasOwn(DW_HTML_ENT, e) ? DW_HTML_ENT[e] : all;
+    const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
+  }).replace(DW_BADS, '\uFFFD');
+}
+
+/* a cell's label from its value attribute, already XML-decoded by dwParseAttrs: an html=1 cell's value is HTML (its line
+   breaks <br> or block ends, its markup dropped, its entities decoded once); any other cell's is the text as written */
+function dwCleanText(s, html) {
+  let t = String(s ?? '');
+  if (html) {
+    t = dwDecodeHtml(t
+      .replace(/<\s*br\s*\/?>/gi, '\n')
+      .replace(/<\/\s*(?:div|p|li|tr)\s*>/gi, '\n')
+      .replace(/<[^>]+>/g, ''));
+  }
+  return t.replace(/\n+$/g, '').trim();
 }
 
 function dwParseAttrs(str) {
@@ -34,7 +50,7 @@ function dwParseAttrs(str) {
 
 function dwParseXml(xml) {
   const root = { tag: '#root', attrs: Object.create(null), children: [], text: '' };
-  const stack = [root];
+  const stack = [root], open = new Map();
   let i = 0;
   const n = xml.length;
   while (i < n) {
@@ -67,8 +83,12 @@ function dwParseXml(xml) {
       const end = xml.indexOf('>', lt + 2);
       if (end < 0) break;
       const tag = xml.slice(lt + 2, end).trim();
-      for (let k = stack.length - 1; k >= 1; k--) {
-        if (stack[k].tag === tag) { stack.length = k; break; }
+      // a close tag no open element names is skipped without a scan of the stack (per-tag counts of the open elements)
+      if (open.get(tag)) {
+        let k = stack.length - 1;
+        while (k >= 1 && stack[k].tag !== tag) k--;
+        for (let j = stack.length - 1; j >= k; j--) open.set(stack[j].tag, open.get(stack[j].tag) - 1);
+        stack.length = k;
       }
       i = end + 1;
       continue;
@@ -91,7 +111,7 @@ function dwParseXml(xml) {
     const attrStr = sp < 0 ? '' : body.slice(sp);
     const el = { tag, attrs: dwParseAttrs(attrStr), children: [], text: '' };
     stack[stack.length - 1].children.push(el);
-    if (!selfClose && tag) stack.push(el);
+    if (!selfClose && tag) { stack.push(el); open.set(tag, (open.get(tag) || 0) + 1); }
     i = end + 1;
   }
   return root;
@@ -128,8 +148,11 @@ function dwKindFromStyle(st, value) {
   if (sh === 'note' || sh === 'document') return { kind: 'file', shape: 'document' };
   if (s.ellipse === '1' || sh === 'ellipse') return { kind: 'frontend', shape: 'box' };
   if (s.dashed === '1') return { kind: 'external', shape: 'box' };
-  if (/queue|kafka|mq|bus/i.test(value || '')) return { kind: 'queue' };
-  if (/db|database|sql|postgres|redis/i.test(value || '')) return { kind: 'database', shape: 'cylinder' };
+  // whole words only, a camelCase name split into its words first and "_" and digits read as breaks between words:
+  // "Feedback" is no database, "Business" no bus, "PowerBus", "event_bus" and "db01" are
+  const words = String(value || '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_\d]+/g, ' ');
+  if (/\b(?:queues?|kafka|mq|rabbitmq|bus)\b/i.test(words)) return { kind: 'queue' };
+  if (/\b(?:db|dbs|databases?|sql|mysql|postgres(?:ql)?|redis)\b/i.test(words)) return { kind: 'database', shape: 'cylinder' };
   return { kind: 'backend' };
 }
 
@@ -161,11 +184,13 @@ function readDrawio(xml) {
 
     const allNodes = new Map(), allEdges = [], views = [], usedIds = new Set();
     const cleanId = raw => String(raw || '').replace(/->+/g, '-') || 'el';
+    const nextSuffix = new Map(); // per base id, the lowest suffix not yet tried: ids are never freed, so the search resumes there
     const uniq = base => {
       const b = cleanId(base);
       if (!usedIds.has(b)) { usedIds.add(b); return b; }
-      let k = 2;
+      let k = nextSuffix.get(b) || 2;
       while (usedIds.has(`${b}-${k}`)) k++;
+      nextSuffix.set(b, k + 1);
       const id = `${b}-${k}`;
       usedIds.add(id);
       return id;
@@ -212,14 +237,20 @@ function readDrawio(xml) {
         return (childCount.get(cid) || 0) > 0 || st.swimlane === '1' || st.group === '1' || st.container === '1';
       };
 
-      const idMap = new Map(), layout = Object.create(null), pins = Object.create(null), occupied = new Set();
+      const idMap = new Map(), layout = Object.create(null), pins = Object.create(null), occupied = new Map();
       const containers = [], nodeIds = [], containerSet = new Set();
 
+      // the first free row at or below the asked one in its column: per column, each taken row points past itself (with path
+      // compression), the same slots a row-by-row probe finds without its quadratic cost
       const allocSlot = (x, y) => {
-        let col = Math.max(0, Math.round(x / 220));
+        const col = Math.max(0, Math.round(x / 220));
         let row = Math.max(0, Math.round(y / 120));
-        while (occupied.has(`${col},${row}`)) row++;
-        occupied.add(`${col},${row}`);
+        let next = occupied.get(col);
+        if (!next) occupied.set(col, (next = new Map()));
+        const seen = [];
+        while (next.has(row)) { seen.push(row); row = next.get(row); }
+        for (const r of seen) next.set(r, row + 1);
+        next.set(row, row + 1);
         return [col, row];
       };
 
@@ -232,26 +263,38 @@ function readDrawio(xml) {
 
       // Compute absolute geometry (draw.io child coordinates are relative to parent)
       const absGeom = new Map();
-      const getGeom = cid => {
-        if (absGeom.has(cid)) return absGeom.get(cid);
+      const ownGeom = cid => {
         const item = rawVertices.get(cid);
-        if (!item) return { x: 0, y: 0, w: 180, h: 72 };
         const geo = item.cell.children.find(c => c.tag === 'mxGeometry');
         const g = geo ? geo.attrs : Object.create(null);
-        let x = dwNum(g.x, 0), y = dwNum(g.y, 0), w = dwNum(g.width, 180), h = dwNum(g.height, 72);
-        const p = parentOf.get(cid);
-        if (p && rawVertices.has(p)) {
-          const pg = getGeom(p);
-          x += pg.x; y += pg.y;
+        return { x: dwNum(g.x, 0), y: dwNum(g.y, 0), w: dwNum(g.width, 180), h: dwNum(g.height, 72) };
+      };
+      // iterative, up the parent chain: a chain that comes back to a cell is cut there, that cell drawn as having no parent
+      const getGeom = cid => {
+        if (absGeom.has(cid)) return absGeom.get(cid);
+        if (!rawVertices.has(cid)) return { x: 0, y: 0, w: 180, h: 72 };
+        const chain = [], onChain = new Set();
+        let cur = cid;
+        while (cur != null && rawVertices.has(cur) && !absGeom.has(cur)) {
+          if (onChain.has(cur)) {
+            report.push({ line: cur, status: 'changed', message: `cell ${cur}: its parent chain loops; drawn without a parent` });
+            parentOf.delete(cur);
+            chain.length = chain.indexOf(cur) + 1; // the cells above it on the loop are now below it, drawn when reached
+            break;
+          }
+          onChain.add(cur); chain.push(cur);
+          cur = parentOf.get(cur);
         }
-        const res = { x, y, w, h };
-        absGeom.set(cid, res);
-        return res;
+        for (let k = chain.length - 1; k >= 0; k--) {
+          const c = chain[k], g = ownGeom(c), p = parentOf.get(c), pg = p != null && rawVertices.has(p) ? absGeom.get(p) : null;
+          absGeom.set(c, pg ? { ...g, x: g.x + pg.x, y: g.y + pg.y } : g);
+        }
+        return absGeom.get(cid);
       };
 
       for (const [cid, item] of rawVertices) {
-        const a = item.attrs, id = idMap.get(cid), label = dwCleanText(a.label ?? a.value ?? '') || id;
-        const g = getGeom(cid), st = dwStyleMap(a.style);
+        const a = item.attrs, id = idMap.get(cid), st = dwStyleMap(a.style), label = dwCleanText(a.label ?? a.value ?? '', st.html === '1') || id;
+        const g = getGeom(cid);
         pins[id] = { x: g.x, y: g.y, w: g.w, h: g.h };
         const p = parentOf.get(cid), pId = p && idMap.has(p) ? idMap.get(p) : undefined;
         if (containerSet.has(cid)) {
@@ -279,7 +322,8 @@ function readDrawio(xml) {
           continue;
         }
         const eid = uniq(a.id || `${from}-${to}`);
-        const label = dwCleanText(a.label ?? a.value ?? '');
+        const st = dwStyleMap(a.style);
+        const label = dwCleanText(a.label ?? a.value ?? '', st.html === '1');
         const geo = item.cell.children.find(c => c.tag === 'mxGeometry');
         const pts = [];
         if (geo) {
@@ -291,7 +335,6 @@ function readDrawio(xml) {
             }
           }
         }
-        const st = dwStyleMap(a.style);
         const edge = {
           id: eid, from, to,
           ...(label ? { label } : {}),

@@ -1,6 +1,6 @@
 import { unreadable } from '../core/model.js';
 import { trimDash } from '../core/text.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
 /* ---------- Mermaid requirementDiagram: a reader and a writer (notes/milestone-3.md §12, M3.6; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's requirement diagram page (docs/syntax/requirementDiagram.md, read 14 Nov 2026), as the
    other readers are against theirs. Internal: the CLI (`umlimator.py import`) imports this file through Node; a host gets it
@@ -61,8 +61,11 @@ const mqMarkdown = s => /\*\*|__|`|(?:^|\s)[*_]\S/.test(s); // emphasis or code:
 // Mermaid's entity codes in a name or a field's value as their characters; a code naming none XML holds as U+FFFD, bad(code) told
 const MQ_CODE = /#(quot|lt|gt|amp|\d{1,6});/g;
 const mqText = (s, bad) => s.replace(MQ_CODE, (all, e) => ({ quot: '"', lt: '<', gt: '>', amp: '&' })[e] ?? mermaidChar(Number(e), all, bad));
-// a # the reader would read as the start of a code, written as #35; (audit 48)
-const mqCode = s => s.replace(/#(?=(?:quot|lt|gt|amp|\d{1,6});)/g, '#35;');
+// a # the reader would read as the start of a code, written as #35; (audit 48), and the "%" that opens "%%{" as #37;, so no
+// text holds a %%{...}%% directive, which Mermaid reads anywhere in the file (a "%%" at a line's start is refused above)
+const mqCode = s => s.replace(/#(?=(?:quot|lt|gt|amp|\d{1,6});)/g, '#35;').replace(/%(?=%\{)/g, '#37;');
+// a %% name: or %% text: hint's JSON string, its "%%{" written %\u0025{ (JSON reads it back), so it holds no directive
+const mqJson = s => JSON.stringify(s).replace(/%(?=%\{)/g, '\\u0025');
 // the id a name gives: the name when it is one, else a slug of it
 const mqWant = name => (/^[\p{L}\p{N}_.-]+$/u.test(name) ? name : trimDash(name.replace(/[^\p{L}\p{N}_.-]+/gu, '-')) || 'element');
 // a name Mermaid reads bare: a word of letters, digits, _ and ., not one of its grammar's
@@ -310,10 +313,10 @@ function readMermaidRequirement(text) {
 }
 
 function writeMermaidRequirement(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return mqWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(mqWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -323,13 +326,13 @@ function mqWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object';
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)); // a comment is one line
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), nl = s => /[\r\n\u0085\v\f]/.test(txt(s)); // a comment is one line
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === MQ_DIAGRAM);
   // a model with views is written through its requirement view; one with none, whole
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (views.length && !view) return `%% not written: the model, which has no ${MQ_DIAGRAM} view\n`;
-  if (view && view.diagram !== MQ_DIAGRAM) return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a ${MQ_DIAGRAM} one\n`;
+  if (view && view.diagram !== MQ_DIAGRAM) return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a ${MQ_DIAGRAM} one\n`;
   const byId = new Map();
   for (const n of arr(m.nodes)) if (isObj(n) && !byId.has(n.id)) byId.set(n.id, n);
   if (view) for (const n of arr(view.nodes)) if (isObj(n) && !byId.has(n.id)) byId.set(n.id, n); // a card the view alone holds (view.nodes), written as a model one (audit 22)
@@ -339,7 +342,7 @@ function mqWrite(model, viewId) {
   const said = mermaidSaid; // a value in a note: text as it is, else as validate() quotes it (audit 32)
   const seenNodes = new Set(), shown = (view ? arr(view.nodeIds) : [...byId.keys()]).filter(id => byId.has(id) && onceKey(seenNodes, id));
   // an id the reader keeps as a hint: a string of one line, trimmed (as a hint is read), not empty, with no ->
-  const keeps = id => typeof id === 'string' && id !== '' && !nl(id) && id.trim() === id && !id.includes('->');
+  const keeps = id => typeof id === 'string' && id !== '' && !nl(id) && id.trim() === id && !id.includes('->') && mermaidHintOk(id);
   // the keys and props Mermaid has a place for; any other is named
   const extra = (x, keys, props = []) => {
     for (const k of Object.keys(x)) if (!keys.includes(k)) {
@@ -361,7 +364,7 @@ function mqWrite(model, viewId) {
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view && view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   if (m.title != null && word(m.title) !== title) notWritten.push(`the model's title ${flat(said(m.title))}, read back as the view's`);
   if (m.root != null && m.root !== (view ? view.id : MQ_VIEW)) notWritten.push(`the model's root ${flat(said(m.root))}, read back as the view's id`);
@@ -389,7 +392,7 @@ function mqWrite(model, viewId) {
     if (n.id !== mqWant(name)) head.push(`%% id: ${n.id}`);
     const lab = mermaidText(n.label);
     if (typeof lab !== 'string') lose(n.id, lab == null ? 'no label, read as its name' : `label ${said(lab)}, which is not text`);
-    else if (lab !== name) head.push(`%% name: ${JSON.stringify(lab)}`);
+    else if (lab !== name) head.push(`%% name: ${mqJson(lab)}`);
     if (isObj(n.props) && !Object.keys(n.props).length) lose(n.id, 'props, which are empty');
     if (Array.isArray(p.stereotypes) && !p.stereotypes.length) lose(n.id, 'stereotypes, an empty list');
     extra(n, ['id', 'type', 'label', 'parent', ...(req ? [] : ['ext'])], req ? ['reqId', 'text', 'risk', 'verifyMethod', 'stereotypes'] : []);
@@ -403,7 +406,7 @@ function mqWrite(model, viewId) {
       const text = mermaidText(p.text); // a number or true as its text, as the view draws it (audit 33)
       if (typeof text === 'string') {
         const clean = text.replace(/["\r\n]/g, '');
-        if (clean !== text || clean === '') head.push(`%% text: ${JSON.stringify(text)}`);
+        if (clean !== text || clean === '') head.push(`%% text: ${mqJson(text)}`);
         if (clean !== '') body.push(`text: "${mqCode(clean)}"`); // Mermaid's quotes hold no empty string: %% text: carries it
       } else if (p.text !== undefined) lose(n.id, `text ${said(p.text)}, which is not text`);
       for (const [prop, key, words] of [['risk', 'risk', MQ_RISK], ['verifyMethod', 'verifymethod', MQ_METHOD]]) if (p[prop] !== undefined) {
@@ -486,7 +489,7 @@ function mqWrite(model, viewId) {
     out.push(`  ${tok(e.from)} - ${word} -> ${tok(e.to)}`);
   }
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
-  const t = out.join('\n') + '\n'; // over the reader's limit, it cannot be read again, and says so in its last line
+  const t = mermaidNoDirective(out.join('\n') + '\n'); // over the reader's limit, it cannot be read again, and says so in its last line
   return t.length > MQ_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MQ_LIMIT}\n` : t;
 }
 

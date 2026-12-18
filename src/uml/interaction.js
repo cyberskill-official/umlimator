@@ -1,4 +1,5 @@
 import { isGone, jsonText } from '../core/model.js';
+import { countOf } from '../core/registry.js';
 /* ---------- interaction semantics, shared by uml.sequence and uml.communication (work package 3.1) ----------
    What a view's messages mean, with no layout and no DOM (notes/stage-3.md §3.2, §5.2, §6.3; model.md rows 11 and 12):
    the occurrences in time order with the operands they lie in, the activation bars by the five rules of
@@ -250,6 +251,6 @@ const interactionEvery = model => { const vs = IA_ARR(model && model.views).filt
 const interactionGone = (model, next) => { const was = interactionEvery(model), still = new Set(Object.values(interactionEvery(next)).flat().map(x => x.id));
   return Object.fromEntries(Object.entries(was).map(([w, xs]) => [w, xs.filter(x => !still.has(x.id))])); };
 // "4 changes and 1 constraint": the counts that are not 0, in that order (k: kind → count)
-const interactionCounts = (k, kinds = ['message', 'connector', 'change', 'constraint']) => kinds.filter(w => k[w]).map(w => `${k[w]} ${k[w] === 1 ? w : w + 's'}`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const interactionCounts = (k, kinds = ['message', 'connector', 'change', 'constraint']) => kinds.filter(w => k[w]).map(w => countOf(k[w], w)).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 export { IA_GONE, interactionWalk, barsOf, activationBars, messageNumbers, replyCallFor, INTERACTION_RULES, interactionProblems, interactionEvery, interactionGone, interactionCounts };

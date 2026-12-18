@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -17,7 +17,7 @@ const SEC_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const SEC_ARR = x => (Array.isArray(x) ? x : []);
 const SEC_HAS = x => x != null && String(x).trim() !== '';
 const SEC_P = x => (SEC_OBJ(x && x.props) ? x.props : {});
-const secPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const secPlural = (k, w) => countOf(k, w);
 const secIdx = model => {
   const at = new Map(), edges = [];
   SEC_ARR(model && model.nodes).forEach(n => { if (SEC_OBJ(n) && typeof n.id === 'string' && !at.has(n.id)) at.set(n.id, n); });

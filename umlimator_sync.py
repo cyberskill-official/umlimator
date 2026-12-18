@@ -24,6 +24,27 @@ EXTRACTOR_FN = {
 }
 
 
+def _schema_doc(folder, want=None):
+    """The first YAML/JSON file under folder, in sorted order, that reads as an OpenAPI, AsyncAPI or Kubernetes document:
+    (its type, the file); with want, the first of that type. (None, None) when there is none. Detection and loading
+    both use it, so the file a folder is detected by is the file that is loaded."""
+    for f in sorted(folder.rglob("*")):
+        if not (f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".json")):
+            continue
+        txt = f.read_text(encoding="utf-8", errors="replace")[:4096]
+        if "openapi" in txt or "swagger" in txt:
+            kind = "openapi"
+        elif "asyncapi" in txt:
+            kind = "asyncapi"
+        elif "apiVersion" in txt and "kind" in txt:
+            kind = "helm"
+        else:
+            continue
+        if want is None or kind == want:
+            return kind, f
+    return None, None
+
+
 def detect_source_type(source):
     p = Path(source)
     if p.is_dir():
@@ -42,16 +63,7 @@ def detect_source_type(source):
             return "graphql"
         if ".sql" in exts:
             return "sql"
-        for f in files:
-            if f.suffix.lower() in (".yaml", ".yml", ".json"):
-                txt = f.read_text(encoding="utf-8", errors="replace")[:4096]
-                if "openapi" in txt or "swagger" in txt:
-                    return "openapi"
-                if "asyncapi" in txt:
-                    return "asyncapi"
-                if "apiVersion" in txt and "kind" in txt:
-                    return "helm"
-        return None
+        return _schema_doc(p)[0]
 
     if not p.is_file():
         return None
@@ -129,13 +141,12 @@ def load_source_payload(source, stype):
                 if f.is_file() and f.suffix.lower() in exts:
                     chunks.append(f.read_text(encoding="utf-8-sig", errors="replace"))
             return "\n\n".join(chunks)
-        # Single-doc directory fallback (openapi/asyncapi)
-        for f in sorted(p.rglob("*")):
-            if f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".json"):
-                return f.read_text(encoding="utf-8-sig", errors="replace")
-        return ""
+        # Single-doc directory (openapi/asyncapi): the file detection names, else the first YAML/JSON file
+        f = _schema_doc(p, stype)[1] or next(
+            (f for f in sorted(p.rglob("*")) if f.is_file() and f.suffix.lower() in (".yaml", ".yml", ".json")), None)
+        return f.read_text(encoding="utf-8-sig", errors="replace") if f else ""
 
-    text = p.read_text(encoding="utf-8-sig")
+    text = p.read_text(encoding="utf-8-sig", errors="replace")
     if p.suffix.lower() == ".json":
         try:
             return json.loads(text)

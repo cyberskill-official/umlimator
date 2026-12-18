@@ -144,7 +144,7 @@
     "/compliance/ISO_42001"
    ],
    [
-    "LTS & licensing policy",
+    "Release support and licensing",
     "/compliance/LTS_POLICY"
    ]
   ]
@@ -243,13 +243,13 @@
   "strat-radar": "A radar chart comparing Current and Target series across Latency, Security, Reliability and Clarity axes",
   "strat-polar": "A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)",
   "strat-journey": "A user journey map across Discovery, Checkout and Delivery showing a negative pain point at 3DS Challenge",
-  "strat-story-map": "A user story map organizing Author Filter, Stripe Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
+  "strat-story-map": "A user story map organizing Author Filter, Hosted Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
   "strat-causal-loop": "A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing and balancing feedback arcs",
   "strat-venn": "A three-set Venn diagram intersecting Developer Experience, Reliability & Security and Cost Governance",
   "strat-pyramid": "A four-tier reliability engineering pyramid from Monitoring, SLOs & Telemetry up to Product Innovation",
   "strat-funnel": "A five-stage checkout conversion funnel from Storefront Visits (100%) down to Paid Orders (11%) with drop-off rates",
   "strat-loop-venn-pyramid": "A causal flywheel loop connecting Traffic, Signups, Retention and Referrals",
-  "org-chart": "An org chart rooted at CEO Ada Lovelace with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
+  "org-chart": "An org chart rooted at CEO Mara Quill with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
   "org-tree": "A balanced N-ary tree rooted at Platform branching to Core (Model, Registry), Layout and Packs",
   "org-nested": "Nested concentric scopes showing Global Cloud enclosing EU Cluster with Ingress and Worker members",
   "tech-git-graph": "A git commit graph across main and feat/packs branches with v0.1 and v1.0 tags and a merge commit",
@@ -265,7 +265,7 @@
   "ed-freeform": "A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card",
   "sysml-v2": "A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest",
   "ai-agent-graph": "A multi-agent orchestration graph linking Planner Supervisor, PII & Policy Guard, Research Agent, Code Agent, Web & Docs Search tool and Episodic Memory",
-  "ai-rag-pipeline": "A RAG retrieval pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer",
+  "ai-rag-pipeline": "A RAG retrieval pipeline connecting Team Wiki & PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer",
   "ai-nn-arch": "A transformer neural network architecture showing Token IDs, Token + RoPE Embed, Grouped-Query Attention, SwiGLU FFN, RMSNorm, residual skip and LM Logits Head",
   "ai-mlops": "An MLOps pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety & Quality Gate, Model Registry and vLLM Inference Cluster",
   "ai-context-budget": "A 128k context window token budget bar partitioning System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom",
@@ -285,7 +285,7 @@
   "cloud-cloudflare": "Cloudflare Edge architecture diagram with Global POP, Zero-Trust WAF, Worker, Durable Object, R2 bucket and Origin Tunnel.",
   "cloud-alibaba": "Alibaba Cloud diagram showing Region, VPC, vSwitch, Ingress SLB, ACK Cluster, PolarDB and RocketMQ.",
   "cloud-cncf": "CNCF cloud-native stack diagram grouping Envoy, Linkerd, containerd, Prometheus and etcd by layer.",
-  "cloud-hybrid": "Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and Equinix Fabric.",
+  "cloud-hybrid": "Hybrid multi-cloud interconnect diagram bridging On-Premises DC and Multi-Cloud Region via BGP and an interconnect fabric.",
   "infra-floorplan": "Data center floorplan with double-line room walls, mantrap door swing arc, CRAC cooling, cold aisle, rack row and PDU.",
   "devops-cicd": "CI/CD pipeline diagram with Build, Test, Scan chevron stages, Canary Release Gate, Production and Rollback arc.",
   "devops-traffic-mesh": "Traffic split mesh diagram showing 90/10 Canary routing split and Shadow mirror.",
@@ -1520,7 +1520,7 @@
    "name": "RAG pipeline",
    "text": "Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking.",
    "title": "RAG & vector retrieval pipeline",
-   "intro": "An enterprise RAG pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer.",
+   "intro": "An enterprise RAG pipeline connecting Team Wiki & PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer.",
    "main": "rag-pipeline",
    "alternatives": [],
    "shows": [
@@ -1780,12 +1780,12 @@
    "name": "Hybrid interconnect",
    "text": "On-premises data centers and multi-cloud zones linked via redundant Direct Connect and BGP.",
    "title": "Hybrid & multi-cloud interconnect",
-   "intro": "An on-premises data center peering via eBGP and redundant 10Gbps Equinix Fabric links into a multi-cloud Transit Gateway, API and replica database.",
+   "intro": "An on-premises data center peering via eBGP and redundant 10Gbps interconnect fabric links into a multi-cloud Transit Gateway, API and replica database.",
    "main": "hybrid-net",
    "alternatives": [],
    "shows": [
     "Double-wall On-Premises DC and multi-cloud region zone boundaries",
-    "BGP Peer ASN badge and Equinix Fabric interconnect with SLA pill",
+    "BGP Peer ASN badge and interconnect fabric with SLA pill",
     "Redundant dual-rail direct link geometry across cloud boundaries"
    ]
   },

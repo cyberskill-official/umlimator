@@ -5,7 +5,8 @@
   python3 bench/bench.py --models m50,b26 --runs 9
   python3 bench/bench.py --optimize               # also time render's layout search, per view without a layout
   python3 bench/bench.py --save                   # also write bench/results/<date>-<commit>.json
-  python3 bench/bench.py --write-expected         # make this run the reference geometry (bench/expected.json)
+  python3 bench/bench.py --write-expected         # make this run the reference geometry (bench/expected.json); with
+                                                  # --models, only those models' entries are replaced
   python3 bench/bench.py --check-determinism      # fail if two page loads lay any view out differently
   python3 bench/bench.py --max-ms m50=1000        # fail if a view of m50 takes longer (plan + layout, median)
   python3 bench/bench.py --expect bench/results/X.json   # fail if a view's geometry differs from that run's
@@ -13,7 +14,7 @@
   python3 bench/bench.py --score --views b10/overview --expect bench/score-expected.json
   python3 bench/bench.py --score --base main      # also lay out with main's lib/, in turn: its scores and time compared
 
-Per view, the median of --runs runs, each with fresh caches (patch 30 in patches/apply.py): plan is lane planning
+Per view, the median of --runs runs, each with fresh caches (benchView in engine/assets/template.html): plan is lane planning
 (planOf; a hub view tries lane orders), place is everything before routing, route the first routing and the reorder
 pass, repair the port-repair loop (rounds, and the port swaps it tried), total is plan + layout. issues is what the
 layout check's route audit finds; hash is the geometry, the same on every run unless the output is nondeterministic.
@@ -132,7 +133,10 @@ def main():
     binary = visual.find_chrome() or sys.exit("bench needs Google Chrome or Chromium")
     paths = sorted((HERE / "models").glob("*.json"))
     if a.models:
-        want = a.models.split(",")
+        want = [x for x in a.models.split(",") if x]
+        unknown = sorted(set(want) - {q.stem for q in paths})
+        if unknown:
+            sys.exit(f"--models: no such model in bench/models/: {', '.join(unknown)}")
         paths = [q for q in paths if q.stem in want]
     limits = {k: float(v) for k, v in (x.split("=") for x in a.max_ms.split(",") if x)}
     expect = json.loads(Path(a.expect).read_text())["results"] if a.expect else {}
@@ -166,7 +170,9 @@ def main():
                     failed.append(f"{key}: runs disagree ({s['hashes']})")
                 if a.check_determinism:
                     r2 = run_view(binary, page, vid, 1, False, a.timeout)
-                    if r2 and r2["runs"][0]["hash"] not in s["hashes"]:
+                    if r2 is None:
+                        failed.append(f"{key}: the second page load gave no result within {a.timeout} s, so determinism was not checked")
+                    elif r2["runs"][0]["hash"] not in s["hashes"]:
                         failed.append(f"{key}: a second page load laid it out differently")
                 if path.stem in limits and s["total"] > limits[path.stem]:
                     failed.append(f"{key}: {s['total']} ms > {limits[path.stem]} ms")
@@ -177,15 +183,23 @@ def main():
                for k in expect if k.split("/")[0] in timed and k not in results]
     if a.save:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "engine", "patches"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "src", "lib", "engine"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
         out = HERE / "results" / f"{datetime.date.today()}-{sha}{'-dirty' if dirty else ''}{'-' + a.models.replace(',', '-') if a.models else ''}.json"
         out.parent.mkdir(exist_ok=True)
         out.write_text(json.dumps({"commit": sha, "dirty": bool(dirty), "runs": a.runs, "chrome": binary, "results": results}, indent=1) + "\n")
         print("saved", out.relative_to(ROOT))
     if a.write_expected:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-        (HERE / "expected.json").write_text(json.dumps({"commit": sha, "results": {k: {"hashes": v["hashes"]} for k, v in results.items() if "hashes" in v}}, indent=1, sort_keys=True) + "\n")
-        print("wrote bench/expected.json")
+        fresh = {k: {"hashes": v["hashes"]} for k, v in results.items() if "hashes" in v}
+        merged = fresh
+        if a.models:
+            # only the models this run timed are replaced: every other model's entries are kept as they were
+            ef = HERE / "expected.json"
+            old = json.loads(ef.read_text())["results"] if ef.is_file() else {}
+            merged = {k: v for k, v in old.items() if k.split("/")[0] not in timed}
+            merged.update(fresh)
+        (HERE / "expected.json").write_text(json.dumps({"commit": sha, "results": merged}, indent=1, sort_keys=True) + "\n")
+        print("wrote bench/expected.json" + (f" ({len(fresh)} entries replaced)" if a.models else ""))
     if failed:
         sys.exit("FAILED\n  " + "\n  ".join(failed))
 

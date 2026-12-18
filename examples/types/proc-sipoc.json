@@ -16,7 +16,7 @@
    "type": "sipoc.Supplier",
    "label": "Support Desk",
    "props": {
-    "spec": "Zendesk"
+    "spec": "Helpdesk tool"
    }
   },
   {

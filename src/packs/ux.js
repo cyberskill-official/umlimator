@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -18,7 +18,7 @@ const UX_HAS = x => x != null && String(x).trim() !== '';
 const UX_P = x => (UX_OBJ(x && x.props) ? x.props : {});
 const UX_CLAMP = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const uxName = elName;
-const uxPlural = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const uxPlural = (k, w) => countOf(k, w);
 const uxNKind = (n, fb) => (n && typeof n.type === 'string' && n.type.includes('.') ? kindWord(n.type) : fb);
 const uxEKind = (e, fb) => (e && typeof e.type === 'string' && e.type.includes('.') ? kindWord(e.type) : fb);
 const uxEAria = (e, fb, sL, tL) => {

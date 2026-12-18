@@ -1,6 +1,6 @@
 # Module API (step 3 design note, for approval)
 
-Status: approved and built, 6 Nov 2026 (step 3). Steps 4–6 are listed only where they shape this API. Types:
+Status: approved and built, 6 Nov 2026 (step 3). Steps 4-6 are listed only where they shape this API. Types:
 `lib/umlimator.d.ts`. Tests: `node --test` (layout; `npm test` runs the "(timed)" tests apart, one file at a time) and `python3 tests/embed.py` (render in headless Chrome).
 
 ## Goal
@@ -133,7 +133,7 @@ function Map({ model, onSelect }) {
    "derived from" note in `THIRD_PARTY_NOTICES.md`). `patches/apply.py` is retired; CI's "copied files are upstream's"
    check shrinks to `visual.py`, `references/` and `fetch_icons.py`, which stay unmodified, and the weekly upstream
    watch keeps warning when super-board changes the template so fixes can be ported by hand.
-   - Alternative: keep patching and ship the module as a generated file. Keeps upstream sync, but every step 4–5
+   - Alternative: keep patching and ship the module as a generated file. Keeps upstream sync, but every step 4-5
      change becomes a fragile anchor patch over 2,000 lines. **Recommended: fork.**
 2. **Split canvas from page chrome** (`render` vs `mountPage`, above).
    - Alternative: one viewer with flags to hide the panel, search etc. Less moving now, but the host gets our panel
@@ -179,7 +179,7 @@ events beyond verb chips (step 4); editing (step 5); SVG export without Chrome (
 
 ## Step 6: SVG export in the browser (built 6 Nov 2026)
 
-- **`handle.toSVG({ scale })`** returns the current view as a stand-alone SVG string, `scale` × its natural size
+- **`handle.toSVG({ scale })`** returns the current view as a stand-alone SVG string, `scale` times its natural size
   (default 1). A host saves it as a file, puts it in a document, or draws it on a canvas for a PNG; no headless browser
   is involved, and nothing is fetched.
 - **It stands alone**: every `var(--um-*)` is resolved, in styles and in attributes, against the host's CSS at that
@@ -325,7 +325,7 @@ waiting for it, read as `navigating`.
 
 - **Emits:** `open` before a drill-down (`preventDefault()` keeps the view); `select` with `null` when the view drawn
   clears the selection; one `viewchange` `{ view, from }` per move, from the view it started on to the view it shows,
-  and none when it ends where it started; "Showing …" in the live region. A move the story didn't ask for pauses a
+  and none when it ends where it started; "Showing ..." in the live region. A move the story didn't ask for pauses a
   playing story.
 - **Settles:** `setView()` resolves `true` or `false` as above. Under reduced motion the view is drawn before
   `setView()` returns.
@@ -356,7 +356,7 @@ the player shown, and `player.state` names its state.
   again.
 - **Emits:** `story` `{ story, step, steps, playing }` on each change: entering a step (before the step's own `select`
   and `viewchange`), a pause or a resume (the same step), and the end (`step: null`, on `destroy()` too). The step's
-  selection comes as `select`, and its highlight is the `story` layer. The live region says "Step 2 of 5: …", then
+  selection comes as `select`, and its highlight is the `story` layer. The live region says "Step 2 of 5: ...", then
   "End of the story" or "Story closed".
 - **Settles:** `player.done`: `true` once told to the end, `false` when stopped.
 
@@ -386,7 +386,7 @@ emits `change`, and the host applies it and calls `update()`.
 |---|---|---|
 | `idle` | a card pressed and moved 5 px (with `move` or `reorder`) | `dragging` |
 | `idle` | a press on the handle beside the selected card (with `add`) | `connecting` |
-| `idle` | F2 (`rename`); N, ＋, or Alt + double-click on the canvas (`add`) | `naming`: a name field over the card, line, box or new card |
+| `idle` | F2 (`rename`); N, the + button, or Alt + double-click on the canvas (`add`) | `naming`: a name field over the card, line, box or new card |
 | `dragging` | released | `idle`: `change` with `move` or `reorder` and a place hint, or none where nothing would change |
 | `connecting` | released over another card | `idle`: `change` with `add` and `kind: 'edge'`; released elsewhere, none |
 | `naming` | Enter | `idle`: `change` with `rename` or `add`, when the name is new and not empty |
@@ -403,7 +403,7 @@ the top layer, wherever the focus is; a text field keeps its own keys.
 | The key list | ? or its button | closes it |
 | A menu: Export, Stories or Lenses | its button | closes it, and focus goes back to its button |
 | The view's popover | i, or the view's pill | closes it |
-| The story recorder | Export ▸ Record a story… | closes it, asking first while it holds steps not saved |
+| The story recorder | Export ▸ Record a story... | closes it, asking first while it holds steps not saved |
 | A story | the Stories menu, a link, `play()` | stops it (`play(null)`) |
 | The map | always there | the map's own keys: Esc ends a tour or replay; then Esc or Backspace clears the selection, else goes up a level ("Already at the top") |
 
@@ -430,7 +430,7 @@ The link's keys are `view`, `node`, `story`, `step` (from 1), `lens`, and `speed
 `reader` stays when `options.params` sets it. `check`, `shot`, `at`, `still`, `scale`, `pdf`, `views` and `paper` describe one run (passed via `options.params`), and the link the page writes
 leaves them out, so Copy link never shares a page in check mode.
 
-The hint line shows the key hints, and for a while what just happened ("Link corrected: …", "Already at the top"). That message is said in a live region of its own, so a screen reader hears the message and not the key hints after it. At a phone's width the key hints are hidden and a message shows as a toast at the foot of the map, and the details panel's buttons (Open, the light buttons, What if, Close) move to a row under the card's name when the name would have less than 160 px, wrapping there if they must, so the name and Close stay on the screen (audit 61). ◐ is a toggle named "Dark theme", pressed while the page is dark.
+The hint line shows the key hints, and for a while what just happened ("Link corrected: ...", "Already at the top"). That message is said in a live region of its own, so a screen reader hears the message and not the key hints after it. At a phone's width the key hints are hidden and a message shows as a toast at the foot of the map, and the details panel's buttons (Open, the light buttons, What if, Close) move to a row under the card's name when the name would have less than 160 px, wrapping there if they must, so the name and Close stay on the screen (audit 61). ◐ is a toggle named "Dark theme", pressed while the page is dark.
 
 **`<umlimator-map>`'s lifecycle**, in `lib/umlimator-element.js`:
 
@@ -466,9 +466,9 @@ on the map's handle and posts back what it shows.
 | Called | a view, card, line or story the model lacks | answered with an error that says which (and, for a view or a story, the ones it has); nothing is sent |
 | Called | the model's latest version drawn (one that doesn't render keeps the last page that did) | folded into what the pages should show: the latest view, highlight, tour and story |
 | Folded | sent to every open page | waiting, up to 6 s |
-| Waiting | every open page answers, or 0.5 s after the first answer | answered: "Shown on 1 page at …, on view trips", or "The page could not show it: …" |
-| Waiting | 6 s go by with no answer | answered: "Sent to 1 open page at …, which did not show it within 6 s …" |
-| Waiting | no page is open | answered: "No page is connected: open … in a browser, and it shows this once it connects." |
+| Waiting | every open page answers, or 0.5 s after the first answer | answered: "Shown on 1 page at ..., on view trips", or "The page could not show it: ..." |
+| Waiting | 6 s go by with no answer | answered: "Sent to 1 open page at ..., which did not show it within 6 s ..." |
+| Waiting | no page is open | answered: "No page is connected: open ... in a browser, and it shows this once it connects." |
 
 - A page that opens later gets what the assistant wants shown, not the last command. A tour or story that a page
   reports ended is taken out of it.
@@ -568,7 +568,7 @@ its map when it leaves the document.
 
 - **Lines and tabs from the keyboard.** Tab reaches each card, then each of its tabs when the host listens for `click`,
   and, after the cards, each line: a button named "Line from Orders to Store: reads · 12" ("Line between A and B, both
-  ways: …" for a two-way line; its sublabel in parentheses), pressed while selected. Enter on a line selects it, as a click
+  ways: ..." for a two-way line; its sublabel in parentheses), pressed while selected. Enter on a line selects it, as a click
   does (`select` with the edge `Ref`); Enter on a tab is a click on it (`click` with the badge `Ref`, then its card or box
   is selected unless the host calls `preventDefault()`), so a tab that is a link in the host works from the keyboard. A
   card is a button, and a button inside it is invalid (axe: nested-interactive), so a line's or card tab's focus target is
@@ -593,7 +593,7 @@ its map when it leaves the document.
   "triggers" gave `triggers`), and drew no legend, so a host's own words picked colours that meant nothing to a reader and
   changed with the wording. A view's `kindsFromLabels: true` brings the guess back; the standalone page (`mountPage`), which
   shows a legend, always guesses, so the CLI's pages and stills keep their colours. A line that stands for several edges
-  (A→B and B→A, parallel edges) takes the first kind they name, in model order; a merged pair took the first edge's guess
+  (A->B and B->A, parallel edges) takes the first kind they name, in model order; a merged pair took the first edge's guess
   even when the other named its kind. A line from a hook is still a guard, and one to or from a board state. `state` was too
   light to see (1.96:1 against the light stage, 2.73:1 dark), so `--um-w-state` is darker, 3:1 or more in both themes, still
   the lightest line; `tests/contrast.html` now checks a line of every kind (#45).
@@ -673,7 +673,7 @@ its map when it leaves the document.
   columns. A box with no card that has a line keeps its cards stacked, and a host's `layout` is used as it is. The layout
   search that `umlimator.py render` bakes into a page leaves the rows alone, as under a plain view. No bench view moves:
   d24/boxed places its two such cards with a layout of its own.
-- **The layout check no longer flags the return line of a kept pair.** In a view with `keepPairs`, A→B and B→A are two
+- **The layout check no longer flags the return line of a kept pair.** In a view with `keepPairs`, A->B and B->A are two
   lines, and the one that runs back was reported as running right to left; the report also counted against such views in
   the layout search. A line whose reverse is drawn too is no longer flagged. No bench view's geometry moves; b69/overview,
   which keeps pairs, has 398 issues, 403 before.
@@ -701,26 +701,26 @@ another three. Auto-layout now lays those out as it does lines between neighbour
 - **Cards keep a row apart in the CLI's search and in a layout's free slots.** Both checked for a card at exactly the
   same row; with half rows they now keep a full row between cards.
 - **Bench:** r19 is new: a made-up monorepo's 19 packages and 30 imports, boxed by folder and plain. Layout-check issues
-  and total line length, 0.10.0 → 0.11.0:
+  and total line length, 0.10.0 -> 0.11.0:
 
   | View | Issues | Line length |
   |---|---|---|
-  | b69/overview | 398 → 231 | 166,834 → 132,668 |
-  | b26/overview | 110 → 92 | 45,705 → 40,204 |
-  | m50/overview | 284 → 277 | 145,926 → 136,374 |
-  | b69/back | 15 → 13 | 11,438 → 10,348 |
-  | b69/front | 1 → 0 | 1,809 → 1,599 |
-  | b10/norepair | 12 → 6 | 5,981 → 6,393 |
-  | b10/overview | 6 → 4 | 5,691 → 4,957 |
-  | bookshop/overview | 0 → 0 | 6,443 → 4,828 |
-  | bookshop/api | 0 → 0 | 1,159 → 1,035 |
-  | r19/boxed (new) | 54 → 24 | 31,266 → 26,707 |
-  | r19/plain (new) | 30 → 28 | 17,554 → 14,792 |
-  | **All bench views** | **939 → 704** | **472,307 → 412,406 (−12.7%)** |
+  | b69/overview | 398 -> 231 | 166,834 -> 132,668 |
+  | b26/overview | 110 -> 92 | 45,705 -> 40,204 |
+  | m50/overview | 284 -> 277 | 145,926 -> 136,374 |
+  | b69/back | 15 -> 13 | 11,438 -> 10,348 |
+  | b69/front | 1 -> 0 | 1,809 -> 1,599 |
+  | b10/norepair | 12 -> 6 | 5,981 -> 6,393 |
+  | b10/overview | 6 -> 4 | 5,691 -> 4,957 |
+  | bookshop/overview | 0 -> 0 | 6,443 -> 4,828 |
+  | bookshop/api | 0 -> 0 | 1,159 -> 1,035 |
+  | r19/boxed (new) | 54 -> 24 | 31,266 -> 26,707 |
+  | r19/plain (new) | 30 -> 28 | 17,554 -> 14,792 |
+  | **All bench views** | **939 -> 704** | **472,307 -> 412,406 (-12.7%)** |
 
   b26/n01 (a view about one card) and d24 (laid out by hand) don't move. A small view takes longer for the ways it
-  tries: b10 54 → 90 ms, b69/back 62 → 155 ms, r19/plain 52 → 267 ms in Node. Larger ones take about as long or less:
-  b69/overview 2.97 → 1.95 s, b26 0.52 → 0.39 s, m50 1.36 → 1.46 s.
+  tries: b10 54 -> 90 ms, b69/back 62 -> 155 ms, r19/plain 52 -> 267 ms in Node. Larger ones take about as long or less:
+  b69/overview 2.97 -> 1.95 s, b26 0.52 -> 0.39 s, m50 1.36 -> 1.46 s.
 
 ## 0.12.0: paths, overlays, trace replay, diffs, time-lapse, drift, stories, rules, unfolding in place, and a model schema
 
@@ -930,7 +930,7 @@ Nothing is removed. Two defaults change for a host that upgrades:
     keeps its kind's colour, faint, with no flow (`drift: "idle"`). Lines to a card no traffic reached are left as they
     are, and counted as not judged.
   - `counts`: `carried`, `undrawn`, `idle`, `unknown`, and `unmatched` services with no card. The counts are of model
-    edges, not drawn lines. A line that stands for several edges (A→B and B→A, or parallel edges) fades only when every
+    edges, not drawn lines. A line that stands for several edges (A->B and B->A, or parallel edges) fades only when every
     one of them is idle, so a map can show fewer faded lines than `idle` counts.
 - **A line that stands for several edges shows the strongest of their marks**, whichever edge comes first. Removed or
   undrawn wins, then added, then changed (the edited dot, which a stronger mark hides). It fades as idle only when all
@@ -1038,7 +1038,7 @@ A stacked card can open into a box on the map it is on, instead of switching to 
     the story as it moves.
   - **While a story is shown,** the legend gives way to the caption bar. The step's own selection is a pointer, so it
     opens no details panel; a card the reader picks still opens its panel.
-- **Recording in the page:** Export ▸ Record a story… opens a panel.
+- **Recording in the page:** Export ▸ Record a story... opens a panel.
   - **Steps:** each view and card the reader comes to becomes a step. Add step takes one as the map is now, with the
     camera too once it has been moved by hand.
   - **Captions** are typed in the panel, and a step can be removed.
@@ -1062,7 +1062,7 @@ Fixes found while building 0.12.0 (#80 to #85, #97, #98), and unfolding finished
 What moves for a host that upgrades:
 - **Some lines move.** A line between the tops of two cards on the top row now comes in straight (#80). Six bench views
   move: across the bench there are 16 fewer layout-check issues, and the lines are 0.5% longer in all. One bench line,
-  b10/overview's Reports → Inventory, now goes round; #86 takes it up in 0.13.0.
+  b10/overview's Reports -> Inventory, now goes round; #86 takes it up in 0.13.0.
 - **A card with chips can be wider**, up to 386 px, so a view with chips may shift (#84).
 - **A numbered inner view unfolds in place** (E, or Alt + click) instead of opening (#82).
 
@@ -1072,23 +1072,23 @@ What moves for a host that upgrades:
   faces; when there was none, it kept the last way in it found, which is the dearest. A line between the tops of two
   cards on the top row can't come in from above (the router has no track there), so bike-share's "updates docks" ran
   past Fleet store and back. Now the router keeps the cheapest way in, the first it finds: the line goes up, across and
-  down (1.17 → 1.03 times its direct route). A line that can come in head-on is routed as before.
+  down (1.17 -> 1.03 times its direct route). A line that can come in head-on is routed as before.
 - **The CLI's page drew it straight** because its layout search (`optimize`, baked into the page) moved Fleet store a row
   down, where the line could come in from above. `render()` and `layout()` try four layouts at most, and none moved it.
   The search now keeps Fleet store level, as `render()` does.
 - **Bench:** the six views with such a line move. Each such line takes its cheapest way in; a line routed after one may
-  lose its track and go round (b10/overview's Reports 7 → Inventory 9, 238 → 1,399 px), and b10/norepair keeps another
-  of the layouts `render()` tries. Layout-check issues and line length, 0.12.0 → 0.12.1:
+  lose its track and go round (b10/overview's Reports 7 -> Inventory 9, 238 -> 1,399 px), and b10/norepair keeps another
+  of the layouts `render()` tries. Layout-check issues and line length, 0.12.0 -> 0.12.1:
 
   | View | Issues | Line length |
   |---|---|---|
-  | b10/overview | 4 → 3 | 4,957 → 5,735 |
-  | b10/norepair | 6 → 5 | 6,393 → 5,941 |
-  | b26/overview | 94 → 96 | 40,204 → 39,998 |
-  | b69/overview | 237 → 231 | 132,668 → 132,307 |
-  | d24/boxed | 27 → 30 | 19,093 → 19,626 |
-  | m50/overview | 279 → 266 | 136,374 → 138,245 |
-  | **All bench views** | **722 → 706** | **445,633 → 447,796 (+0.5%)** |
+  | b10/overview | 4 -> 3 | 4,957 -> 5,735 |
+  | b10/norepair | 6 -> 5 | 6,393 -> 5,941 |
+  | b26/overview | 94 -> 96 | 40,204 -> 39,998 |
+  | b69/overview | 237 -> 231 | 132,668 -> 132,307 |
+  | d24/boxed | 27 -> 30 | 19,093 -> 19,626 |
+  | m50/overview | 279 -> 266 | 136,374 -> 138,245 |
+  | **All bench views** | **722 -> 706** | **445,633 -> 447,796 (+0.5%)** |
 
 ### A card is wide enough for its chips (#84)
 
@@ -1280,7 +1280,7 @@ only), which the command calls.
   - Structurizr's deployment, dynamic and filtered views, `!include`, `!ref`, `!extend`, constants, themes, and styles but their `shape` (0.15.0);
   - C4 deployment nodes and dynamic diagrams (`RelIndex`);
   - Mermaid's `@{ … }` shapes and its other diagram types;
-  - compose's volumes, configs and secrets, and Kubernetes' other kinds (ConfigMaps, Jobs, CronJobs…);
+  - compose's volumes, configs and secrets, and Kubernetes' other kinds (ConfigMaps, Jobs, CronJobs...);
   - layout hints (`autolayout`, `Rel_U`, `Lay_R`), since the map lays out each view itself.
 
   An imported map gets the layout check as any model does. A large diagram may need a `layout`, or a line's
@@ -1558,14 +1558,14 @@ lines inside it alone. It now sees each line where it meets its card. No API cha
   layout check's "runs along the border"). A run along a border now costs ten times its length.
 - **Ports for far ends level with each other (the detour 0.12.1 left in b10/overview).** Reports 7 and Billing 1 sit
   level, above Inventory 9, whose left side took them by row, then the farther first: Billing's line, which passes under
-  Reports, took the higher port, and Reports' line had no way in that did not cross it (238 → 1,399 px in 0.12.1, once a
+  Reports, took the higher port, and Reports' line had no way in that did not cross it (238 -> 1,399 px in 0.12.1, once a
   line routed before it took its cheapest way in, #80). Level far ends now take a left or right side's ports by the angle
   they come in at, as a top or bottom side's do (#49): of two above the card, the nearer takes the higher port. Reports'
   line is 202 px, and #80's lines stay straight.
 - **Port repair counts a detour (u21's Catalog).** Port repair swaps two lines' ports when the layout check then finds
   fewer issues, but it counted crossings, shared runs and labels on lines, not detours. With u21's Catalog unfolded on
   its shop view, a swap took Web shop's two lines round the map (1,226 and 2,007 px) to save one crossing, and was kept.
-  A detour now counts. That crossing stays, with a label too near its line's end: Order service → Card payments leaves
+  A detour now counts. That crossing stays, with a label too near its line's end: Order service -> Card payments leaves
   its card's top, past which the line from Web shop runs.
 - **Room for labels in nested boxes.** 0.12.1 gave a labelled line into a lane 12 px more for its label, since it
   crosses two borders. Any box in a box gets them now: a line to a card in one, or to the box that holds one.
@@ -1580,33 +1580,33 @@ lines inside it alone. It now sees each line where it meets its card. No API cha
 - **Bench:** r15 is new: r19's monorepo with fewer imports (15 packages, 16 imports, near a tree), boxed by folder and
   plain. The views that move: the plain ones with level far ends on a side (b10, b69, m50, r15/plain, r19/plain and
   bookshop/overview; b69's also by port repair's detours), those with boxes (b26/overview, r15/boxed, r19/boxed), and
-  u21's unfolded views whose box holds a box (room for labels). Layout-check issues and total line length, 0.12.1 →
+  u21's unfolded views whose box holds a box (room for labels). Layout-check issues and total line length, 0.12.1 ->
   0.13.0 (r15 laid out by 0.12.1 for the first):
 
   | View | Issues | Line length |
   |---|---|---|
-  | b10/overview | 3 → 2 | 5,735 → 4,547 |
-  | b10/norepair | 5 → 3 | 5,941 → 4,563 |
-  | b26/overview | 94 → 91 | 39,998 → 40,577 |
-  | b69/overview | 224 → 221 | 132,307 → 130,785 |
-  | b69/back | 13 → 12 | 10,348 → 12,022 |
-  | m50/overview | 265 → 261 | 138,245 → 131,852 |
-  | r15/boxed (new) | 11 → 0 | 11,005 → 9,017 |
-  | r15/plain (new) | 5 → 3 | 6,366 → 6,202 |
-  | r19/boxed | 24 → 21 | 26,707 → 24,244 |
-  | r19/plain | 28 → 26 | 14,792 → 14,716 |
-  | u21/shop+orders | 1 → 1 | 6,608 → 6,668 |
-  | u21/shop+orders+o-checkout | 1 → 1 | 7,035 → 7,095 |
-  | u21/teams+orders | 0 → 0 | 5,174 → 5,246 |
-  | bookshop/overview | 0 → 0 | 4,828 → 4,983 |
-  | **All bench views** | **707 → 675** | **482,671 → 470,099 (−2.6%)** |
+  | b10/overview | 3 -> 2 | 5,735 -> 4,547 |
+  | b10/norepair | 5 -> 3 | 5,941 -> 4,563 |
+  | b26/overview | 94 -> 91 | 39,998 -> 40,577 |
+  | b69/overview | 224 -> 221 | 132,307 -> 130,785 |
+  | b69/back | 13 -> 12 | 10,348 -> 12,022 |
+  | m50/overview | 265 -> 261 | 138,245 -> 131,852 |
+  | r15/boxed (new) | 11 -> 0 | 11,005 -> 9,017 |
+  | r15/plain (new) | 5 -> 3 | 6,366 -> 6,202 |
+  | r19/boxed | 24 -> 21 | 26,707 -> 24,244 |
+  | r19/plain | 28 -> 26 | 14,792 -> 14,716 |
+  | u21/shop+orders | 1 -> 1 | 6,608 -> 6,668 |
+  | u21/shop+orders+o-checkout | 1 -> 1 | 7,035 -> 7,095 |
+  | u21/teams+orders | 0 -> 0 | 5,174 -> 5,246 |
+  | bookshop/overview | 0 -> 0 | 4,828 -> 4,983 |
+  | **All bench views** | **707 -> 675** | **482,671 -> 470,099 (-2.6%)** |
 
   Placing a view's boxes three times costs under a millisecond; routing takes the rest, and moves with the layout. In the
   browser, as `bench.py` times a view (the median of 3 runs; 0.12.1's module and this one in turn, twice, on one busy
-  machine): b26 638 → 598 ms, m50 2,460 → 2,183 ms, b69/overview 3,470 → 3,379 ms, r19/boxed 218 → 186 ms, r15/boxed
-  84 → 32 ms. CI's limits (m50 8 s, b26 3 s) hold.
+  machine): b26 638 -> 598 ms, m50 2,460 -> 2,183 ms, b69/overview 3,470 -> 3,379 ms, r19/boxed 218 -> 186 ms, r15/boxed
+  84 -> 32 ms. CI's limits (m50 8 s, b26 3 s) hold.
 - **Tests:** `tests/layout.test.mjs`: two boxes whose cards sit level with the cards outside them that feed them, r15's
-  boxed view with a clean check, b10's Reports 7 → Inventory 9 straight, and a nested box's room for a label;
+  boxed view with a clean check, b10's Reports 7 -> Inventory 9 straight, and a nested box's room for a label;
   `tests/unfold.test.mjs`: u21's Catalog unfolds with no detour.
 
 ### Page panels in render() (#99)
@@ -1630,7 +1630,7 @@ render(el, model, { nav: true, details: true, legend: true, hints: true });
   - `legend`: the kinds of cards and lines the view draws, in a box at the bottom left that folds away. The fit keeps
     the cards off it, as it keeps them off the hint line and ☰.
   - `hints`: what the pointer does, at the foot of the map, and for a while what just happened ("Already at the top",
-    what → lit). It's a polite live region; without it, what the panel lights is said in the map's own live region.
+    what -> lit). It's a polite live region; without it, what the panel lights is said in the map's own live region.
   - On a phone's width the legend and hint line hide and the panel's tabs wrap, as in the page.
 - **Shared, not copied:** the page and `render()` draw the pieces with the same functions (`pieces()`, `hintHTML()` and
   `hinter()` in `lib/umlimator.js`), and their CSS moved from the page template into the module's stylesheet, which the
@@ -1693,7 +1693,7 @@ Everything since 0.13.0 (#116 to #127, #129):
   `setView()` during a move takes the move over, and resolves `true` once its view shows, `false` otherwise. A
   listener's error no longer stalls the map, focus and the selection survive a redraw, and motion belongs to each map.
   An edit's places follow the host's answer, and undo moves cards back.
-- **…and can be read** (#118): `handle.state` is one frozen JSON snapshot, a `MapState`, and the `state` event says
+- **...and can be read** (#118): `handle.state` is one frozen JSON snapshot, a `MapState`, and the `state` event says
   what changed. The page's `window.umlimatorMap.state`, the element's `el.map.state` and the MCP server's `page_state()`
   read the same.
 - **The page** (#123): keys go to the top open layer, the link follows the map, stories are in the history, and the
@@ -1922,7 +1922,7 @@ showed nothing. The ids are the audit's playback machines: story-player, tour, s
   on. Now Esc ends a tour or a replay first, after a gesture or a story, and says so.
 - **Under reduced motion a tour is shown and said (tour).** With no dot to ride, `tour()` showed and said nothing. Now it
   lights the path at rest in the `tour` layer: its cards ringed and numbered in turn, its lines glowing, nothing dimmed.
-  - The live region says it: "Tour: Rider app → Trip API → …". A story's step says its caption instead.
+  - The live region says it: "Tour: Rider app → Trip API → ...". A story's step says its caption instead.
   - The path stays until the next tour or replay, `tour(null)`, Esc or a new picture.
   - `MapState.tour` stays false, since no dot rides.
 - **The recorder (story-recorder).**
@@ -2208,8 +2208,8 @@ stopped rendering took the page down. And the assistant could not learn what the
     stuck behind a move (a tab in the background) held every later one.
   - *Now.* The served page posts its map's `state` (the `MapState` of 0.14.0) on each change, and after each command it
     has shown or failed to, with the command's id.
-    - A page tool waits up to 6 s for that, and answers "Shown on N pages, on view X", "The page could not show it: …",
-      "Sent to N open pages, which did not show it within 6 s…", or "No page is connected: open …".
+    - A page tool waits up to 6 s for that, and answers "Shown on N pages, on view X", "The page could not show it: ...",
+      "Sent to N open pages, which did not show it within 6 s...", or "No page is connected: open ...".
     - A command that takes the page more than 5 s is answered as failed, with why, and the next one goes on.
     - The page shows each command once, whatever comes twice.
     - A closed tab drops out within 2 s, the ping's interval.
@@ -2274,7 +2274,7 @@ stopped rendering took the page down. And the assistant could not learn what the
 
 The maintainer's review of `umlimator.py pdf` (#93): "PDF layout seems too simple and not formatted well." Each view's
 picture sat in a band with empty page around it. Its `describe()` sentences ran below in two columns, a wall of text
-("Cards: …, …, …" in one paragraph), and then half the page was empty. The legend sat alone on a page of its own, and a
+("Cards: ..., ..., ..." in one paragraph), and then half the page was empty. The legend sat alone on a page of its own, and a
 model without rules printed "The model has no rules." The page now lays the document out itself, a page at a time.
 
 - **The cover**: the model's title, the date, the model's file (its `source`), a summary line (views, cards, lines, and
@@ -2288,7 +2288,7 @@ model without rules printed "The model has no rules." The page now lays the docu
   - **The legend** of what this view draws, under the picture.
   - **Tables**, in place of the sentences, in two columns below the picture:
     - its cards: the name with its sub-line, the kind, and what it is;
-    - its lines: from → to, the label, and the technology (the line's sub-line). A numbered view's lines are in run
+    - its lines: from -> to, the label, and the technology (the line's sub-line). A numbered view's lines are in run
       order, with their step numbers;
     - its boxes, with the cards each holds.
   - **A long table** goes on in the next column or on the next page, under its heading and header row again. A row is
@@ -2324,7 +2324,7 @@ model without rules printed "The model has no rules." The page now lays the docu
 
 What the maintainer saw in the gallery's `examples/clinic.json`: the dashed "Texts a reminder" line, from the SMS gateway on
 the right into Patient on the far left, ran left along the top, over Patient, down its far side, along the bottom and back
-up into Patient's lower right port; and "Books appointments" (Patient → Booking site) jogged just before Booking site.
+up into Patient's lower right port; and "Books appointments" (Patient -> Booking site) jogged just before Booking site.
 
 - **The cause was the router, not the import.** A line into a person is the importer's loop back (`loop: true`), and it
   stays: it is what keeps people first. Without it Patient lands right of the SMS gateway, and the line to Booking site runs
@@ -2358,28 +2358,28 @@ up into Patient's lower right port; and "Books appointments" (Patient → Bookin
   "Patient"`. `check()`, the page's check and `umlimator.py check` report it, with the line and that end as its targets;
   the CLI counts it as `roundEnd`, and `--ignore roundEnd` leaves it out. The layout searches (`bestFlow`, the CLI's
   `optimize`, a hub's lane orders and an unfolded box's arrangements) score it as an issue.
-- **Numbers, before → after:**
+- **Numbers, before -> after:**
   - Lines round one of their own ends, in the browser with `--expand`, under the default font, Arial, Verdana, Georgia
     and Courier New: clinic had 3 in each font (the reminder on containers, and with Booking API unfolded; "Sends texts"
-    with Clinic bookings unfolded) → 0. The other examples had none. Every example checks clean in all five fonts.
-  - In Node (`layout()`): clinic's context and containers views had 1 each → 0; the bench views had 43 (b26/overview 5,
+    with Clinic bookings unfolded) -> 0. The other examples had none. Every example checks clean in all five fonts.
+  - In Node (`layout()`): clinic's context and containers views had 1 each -> 0; the bench views had 43 (b26/overview 5,
     b69/overview 8, b69/back 4, d24/boxed 3, d24/plain 3, m50/overview 11, r15/boxed 1, r15/plain 1, r19/boxed 5,
-    r19/plain 2) → 0.
-  - Jogs of 16 px or less, in the bench and example views: 73 → 23.
-  - The bench's issues (its route audit, which counted no line round its own end before): 675 → 690. Counting those 43
-    lines too, 718 → 690. Every view has as many or fewer, but b69/overview (221 → 246) and m50/overview (261 → 288), two
+    r19/plain 2) -> 0.
+  - Jogs of 16 px or less, in the bench and example views: 73 -> 23.
+  - The bench's issues (its route audit, which counted no line round its own end before): 675 -> 690. Counting those 43
+    lines too, 718 -> 690. Every view has as many or fewer, but b69/overview (221 -> 246) and m50/overview (261 -> 288), two
     made-up graphs of 69 and 50 cards over the 30-card limit, where lines that went round their cards now cross.
 - **Bench views that moved** (`bench/expected.json`):
-  - lines round their own ends now cross or take another side: b26/overview (91 → 82 issues), b69/overview, b69/back
-    (12 → 8: the retry brought 8 lines into their targets' tops or bottoms), d24/boxed (30 → 24), d24/plain (its three
+  - lines round their own ends now cross or take another side: b26/overview (91 -> 82 issues), b69/overview, b69/back
+    (12 -> 8: the retry brought 8 lines into their targets' tops or bottoms), d24/boxed (30 -> 24), d24/plain (its three
     lines from API into their targets' tops, and another of `bestFlow`'s arrangements), m50/overview (laid out again with
-    room where its lines now need it, #40), r15/boxed and r15/plain (3 → 2), r19/boxed (21 → 16) and r19/plain (26 → 15;
+    room where its lines now need it, #40), r15/boxed and r15/plain (3 -> 2), r19/boxed (21 -> 16) and r19/plain (26 -> 15;
     both also by port repair trying every pair, and r19/plain by the retry);
-  - jogs straightened: b10/overview (2), s16/pay, s16/site+pay and s16/site+job+pay (Retries → Charge, Fraud check →
-    Card bank), u21/teams (2), u21/orders, u21/warehouse, u21/catalog and bookshop/overview (Edge proxy → Storefront,
-    Order worker → Email service). Where a straight line scores better, `bestFlow` keeps another arrangement: b69/front,
+  - jogs straightened: b10/overview (2), s16/pay, s16/site+pay and s16/site+job+pay (Retries -> Charge, Fraud check ->
+    Card bank), u21/teams (2), u21/orders, u21/warehouse, u21/catalog and bookshop/overview (Edge proxy -> Storefront,
+    Order worker -> Email service). Where a straight line scores better, `bestFlow` keeps another arrangement: b69/front,
     s16/pay and u21/checkout, whose first three cards now sit level with Payments;
-  - labels at a new spot, and the routes after them: s16/site+job, u21/shop, u21/orders (1 → 0 issues),
+  - labels at a new spot, and the routes after them: s16/site+job, u21/shop, u21/orders (1 -> 0 issues),
     u21/shop+warehouse and u21/teams+orders.
 - **Visible behaviour changes:** a line that went round its own card takes another way: it crosses, or another side, and
   a loop back that crossed may leave its source on the far side. A short jog into a card's lone port is a straight line.
@@ -2681,7 +2681,7 @@ shows the tone and the steps with them; `--um-tint` is the host's to set.
     title, as a numbered view's are; in `describe()`, which says `Storefront calls Shop API ("checkout", JSON over
     HTTPS, step 2).`; in the details panel; and in the first column of the PDF's table of lines.
   - A model edge's step shows in every view that draws the edge; a view's own edge (an object in its `edges`) numbers it
-    in that view only. Lines drawn as one (parallel, or A→B with B→A) show the first one's step and list each in their
+    in that view only. Lines drawn as one (parallel, or A->B with B->A) show the first one's step and list each in their
     title; a view's `keepPairs` draws each with its own.
   - **Room:** a numbered line with no label gets a gap wide enough for its mark between neighbouring columns, 22 px with
     27 px of line on each side, as a labelled line gets one for its label; before, it got none. Where a label has no
@@ -2743,8 +2743,8 @@ shows the tone and the steps with them; `--um-tint` is the host's to set.
 - **Fixes from the release's review** (each with a regression test):
   - A text step goes into its line's title escaped. A step such as `1<b`, which validates, put every card inside that
     title, so the map showed none.
-  - A→B and B→A drawn as one two-way line list each in their title with its step (`1. asks`, `2. answers`), as
-    parallel lines do. B→A's step was on no drawn line.
+  - A->B and B->A drawn as one two-way line list each in their title with its step (`1. asks`, `2. answers`), as
+    parallel lines do. B->A's step was on no drawn line.
   - The minimap draws a box in a tone the theme does not define in slate, as the picture does, and in c4 with its
     dashed boundary. It was black, with no border.
 - **Left out:** a legend entry for steps or regions, and a view's tour riding its steps.
@@ -2802,7 +2802,7 @@ Everything since 0.15.0 (#146, #147, #148, #150):
 - **The page and the reader** (#133 to #137): search finds what an `update()` brought; messages have a live region of
   their own and show on a phone; ◐ says which theme is on; the link leaves out `check` and `shot`; Escape and ↑ go back
   the way the reader came.
-- **The bench's layout-check issues:** 690 → 655. No view has more.
+- **The bench's layout-check issues:** 690 -> 655. No view has more.
 
 What moves for a host that upgrades:
 - **Pictures move where lines crossed or labels had no room:** some lines take other tracks or go round the outside,
@@ -2849,26 +2849,26 @@ Nothing is removed. Every type, option, field, event and command is as it was, o
   model from a list of imports: a card per package, a box per folder, nested as the folders are, and the same cards with
   no boxes. Its page checks clean in the default font and under Arial, Verdana, Georgia and Courier New.
 - **Visible changes.** The loops under the boxes in weather's check view, s16's site view with pay unfolded (and with
-  job and pay), and b26's overview come into their target's right side. b26 has two more of them: n11 → n20 and
-  n02 → n10 came up through a card on the old way, so the router took them; now they run under the boxes. Lines into
+  job and pay), and b26's overview come into their target's right side. b26 has two more of them: n11 -> n20 and
+  n02 -> n10 came up through a card on the old way, so the router took them; now they run under the boxes. Lines into
   r19's logger, and into m50's busiest cards, take other tracks. In d24's boxed view and r15's plain one a line goes
   round the outside. No other example moves.
 - **API added:** none. No type, option, model field or event changes.
-- **Bench**, layout-check issues before → after (b69/back has the same count with another picture; the other views draw
+- **Bench**, layout-check issues before -> after (b69/back has the same count with another picture; the other views draw
   as before):
 
   | View | Issues | Total ms |
   |---|---|---|
-  | b26/overview | 82 → 81 | 620 → 793 |
-  | d24/boxed | 24 → 12 | 198 → 171 |
-  | m50/overview | 288 → 268 | 1,032 → 1,019 |
-  | r15/plain | 2 → 0 | 165 → 159 |
-  | r19/boxed | 16 → 12 (crossings 15 → 10) | 271 → 421 |
-  | r19/plain | 15 → 13 | 667 → 1,646 |
-  | b69/back | 8 → 8 | 224 → 473 |
-  | s16/site+pay, s16/site+job+pay | 0 → 0 | |
+  | b26/overview | 82 -> 81 | 620 -> 793 |
+  | d24/boxed | 24 -> 12 | 198 -> 171 |
+  | m50/overview | 288 -> 268 | 1,032 -> 1,019 |
+  | r15/plain | 2 -> 0 | 165 -> 159 |
+  | r19/boxed | 16 -> 12 (crossings 15 -> 10) | 271 -> 421 |
+  | r19/plain | 15 -> 13 | 667 -> 1,646 |
+  | b69/back | 8 -> 8 | 224 -> 473 |
+  | s16/site+pay, s16/site+job+pay | 0 -> 0 | |
 
-  In all, 690 → 649. The extra layouts cost time where lines still cross: r19/plain most, which gains nothing from them.
+  In all, 690 -> 649. The extra layouts cost time where lines still cross: r19/plain most, which gains nothing from them.
 - **Tests** (`tests/layout.test.mjs`; each fails before this change): weather's check view brings its loop into
   Readings' right side at the lowest port and checks clean, and b26's two loops into n21 nest; r19's views have at most
   12 and 13 issues; the monorepo example checks clean, with one of web's and admin's lines out its card's far side.
@@ -2936,16 +2936,16 @@ Nothing is removed. Every type, option, field, event and command is as it was, o
     `labelNoRoom`, and a label on a box's border as `labelOnBorder`. `--ignore` takes both.
   - **The step sits on the shape:** where its number has to stay that high, a person's or a robot's shoulder comes up
     under it, 5 px below its middle. The head is as much shorter.
-- **Numbers, before → after:**
+- **Numbers, before -> after:**
   - The page's check, with `--expand` (not for b26, b69 and m50), on every bench model, example and import sample,
     under the default font, Arial, Verdana, Georgia and Courier New:
-    - labels on a box's border: 1 in each font (u21, shop with orders unfolded: "orders") → 0;
+    - labels on a box's border: 1 in each font (u21, shop with orders unfolded: "orders") -> 0;
     - labels that show only their step: 0, and the new check finds none;
-    - all issues: 691 → 656 in the default font, 667 → 635 in Arial, 667 → 666 in Verdana, 678 → 652 in Georgia, 665 →
-      644 in Courier New. All of them are in the bench's made-up graphs, and only b69 under Verdana has more (249 → 251).
+    - all issues: 691 -> 656 in the default font, 667 -> 635 in Arial, 667 -> 666 in Verdana, 678 -> 652 in Georgia, 665 ->
+      644 in Courier New. All of them are in the bench's made-up graphs, and only b69 under Verdana has more (249 -> 251).
       Every example and import sample checks clean in all five fonts, as before.
-  - The bench's issues (its route audit): 690 → 682. No view has more: m50/overview 288 → 282, u21/shop+orders and
-    u21/shop+orders+o-checkout 1 → 0 ("orders" sat on Order service's border).
+  - The bench's issues (its route audit): 690 -> 682. No view has more: m50/overview 288 -> 282, u21/shop+orders and
+    u21/shop+orders+o-checkout 1 -> 0 ("orders" sat on Order service's border).
 - **Bench views that moved** (`bench/expected.json`):
   - laid out again with room for a label: s16/pay ("declined" showed only its 3) and the views that unfold into it
     (s16/site+pay, s16/site+job+pay), u21/shop+orders and u21/shop+orders+o-checkout;
@@ -2986,18 +2986,18 @@ Nothing is removed. Every type, option, field, event and command is as it was, o
   search's far side. No other bench view or example
   moves: none other has a card with six lines in on a view of up to 30 cards.
 - **API added:** none. No type, option, model field or event changes.
-- **Bench** (`bench/expected.json` written again by `bench.py --write-expected`), before → after:
+- **Bench** (`bench/expected.json` written again by `bench.py --write-expected`), before -> after:
 
   | View | Issues | Crossings into logger | Total ms |
   |---|---|---|---|
-  | r19/boxed | 12 → 7 | 5 → 1 | 585 → 1,270 |
-  | r19/plain | 13 → 10 | 6 → 3 | 1,715 → 2,281 |
+  | r19/boxed | 12 -> 7 | 5 -> 1 | 585 -> 1,270 |
+  | r19/plain | 13 -> 10 | 6 -> 3 | 1,715 -> 2,281 |
 
-  In all, 663 → 655.
+  In all, 663 -> 655.
 - **Test** (`tests/layout.test.mjs`, fails before this change): r19's lines into logger cross 1 time in boxed (7
   issues) and 3 in plain (10 issues).
-- **What is left of #149: r19/plain.** Its last three crossings into logger (api → queue with search → logger, worker →
-  db with api → logger and auth → logger) don't clear by a line's side or a card's row: trying every side at both
+- **What is left of #149: r19/plain.** Its last three crossings into logger (api -> queue with search -> logger, worker ->
+  db with api -> logger and auth -> logger) don't clear by a line's side or a card's row: trying every side at both
   ends of each line in those pairs, and each end at the top or foot of its column, stays at 3. They clear when search moves next to db (column 2) and the
   rows are levelled again around it (2 crossings, 11 issues), which is a placement change, not a routing one.
 
@@ -3708,7 +3708,7 @@ What moves for a host that upgrades from 0.21.0:
   parts with their aggregation and its connectors, an open collaboration's roles and connectors (the Lines table lists
   only lines between cards, `risks.md` R10).
 - **New in the JSON Schema and `lib/umlimator.d.ts`:** the three types' element, member and line types and props
-  (`UmlComponentElementType` … `UmlCollaborationUseProps`), a connector's `kind` and `ends.<end>.part`, a part's
+  (`UmlComponentElementType` ... `UmlCollaborationUseProps`), a connector's `kind` and `ends.<end>.part`, a part's
   `aggregation`, a collaboration use's `collaboration`, `present`'s `as`, `side` and `ports`; nothing accepted before is
   rejected.
 - **The examples moved.** `docs/diagrams/examples/04-composite-structure.json`, `05-component.json` and
@@ -3754,11 +3754,11 @@ and walk as before.
 - **`diff()` says "moves" where order means something** (risks.md M11), in `lib/umlimator-all.js` (the CLI, the diff
   Action and the MCP server run it), from `src/uml/diff.js` through two hook slots, `TYPED.diff` and `TYPED.order`:
   - a reorder of an element's members (a class's attributes and operations, an object's slots, a state's internal
-    transitions, a component's or a structured class's ports and parts): "moves email after name in Customer", or "… to
-    the top in …". Members both reordered and edited, or with no ids to tell a move by, still read "changes Customer
+    transitions, a component's or a structured class's ports and parts): "moves email after name in Customer", or "... to
+    the top in ...". Members both reordered and edited, or with no ids to tell a move by, still read "changes Customer
     (members)";
   - a reorder of a sequence view's messages and interaction uses, or of a communication view's message ids in its `edges`
-    (they give the numbers): "moves validate(order) after charge(total)", or "… to the start". The moved line is marked
+    (they give the numbers): "moves validate(order) after charge(total)", or "... to the start". The moved line is marked
     changed (its edited dot) and its view is among `views`. Before, a reorder read nothing at all. The order of the
     model's `edges` draws nothing and reads nothing;
   - a message moved into or out of an operand: "moves orderPlaced into else", as a re-own reads;
@@ -3871,7 +3871,7 @@ What moves for a host that upgrades from 0.22.0:
   does not fit its element, tags that are undefined, mistyped or missing. Outside every applied profile a name is a
   keyword, as before.
 - **New in the JSON Schema and `lib/umlimator.d.ts`:** the two types' element, member and line types and props
-  (`UmlProfileElementType` … `UmlTimingPresent`), `props.tags` keyed by stereotype (`UmlTags`), a lifeline's `states`, an
+  (`UmlProfileElementType` ... `UmlTimingPresent`), `props.tags` keyed by stereotype (`UmlTags`), a lifeline's `states`, an
   extension's `isRequired`, a message's `sentAt` and `receivedAt`, a timing view's `timeline` (`UmlTimeline`), `present`'s
   `as: "values"`; nothing accepted before is rejected.
 - **The examples moved.** `docs/diagrams/examples/07-profile.json` and `14-timing.json` are
@@ -4027,7 +4027,7 @@ What moves for a host that upgrades from 0.23.0:
   takes rows from a family at load.
 - **New in the JSON Schema and `lib/umlimator.d.ts`:** the five types' element, member and line types and props
   (`ErColumnProps`, `ErRelationshipProps`, `FlowchartElementType`, `DfdNumberProps`, `UmlInformationFlowProps`,
-  `C4ElementProps`, `C4RelationshipProps`, `C4ViewType`, …), `notation`'s values, a C4 view's `subject` and `addView` in
+  `C4ElementProps`, `C4RelationshipProps`, `C4ViewType`, ...), `notation`'s values, a C4 view's `subject` and `addView` in
   `Command`; nothing accepted before is rejected (ajv: the 28 examples and the ten new fixtures valid).
 - **`umlimator.py import`** reads four more sources typed; nothing it read before reads differently, and a Mermaid
   flowchart is still a map unless `--typed` is given.
@@ -4146,7 +4146,7 @@ logo rows below, the three examples moved below, and the Bookshop atlas, which g
 - **The files and ids (4a.0, #265).** `src/layout/tree.js`, `src/mindmap/mindmap.js`, `src/readers/mermaid-mindmap.js`
   and `src/cloud/cloud.js` in `tools/build.mjs`'s `ALL` after milestone 4b's. The four target examples take the atlas's
   prefixes (`mm-`, `gcp-`, `az-`; AWS's keeps its ids until 4a.8) and the packs' own icon ids
-  (`Front-Door-and-CDN-Profiles`, `Storage-Accounts`, `App-Services`, `Key-Vaults`, `Amazon-Simple-Storage-Service`…);
+  (`Front-Door-and-CDN-Profiles`, `Storage-Accounts`, `App-Services`, `Key-Vaults`, `Amazon-Simple-Storage-Service`...);
   the mindmap gains a Hosting branch.
 - **The tree strategy (4a.1, #270).** `layoutTree(input)`, a pure function (no DOM, no model): each subtree a band,
   bands stacked, a topic centred on its children's; two iterative passes, so a chain of 20,000 lays out; sides from
@@ -4300,7 +4300,7 @@ CLI and the adapter; the core is unchanged.
   1 s, never thrown.
 - **The example, fixtures and docs (4b.5).** `docs/diagrams/examples/24-bpmn.json` is
   `examples/bookshop-order-to-shipment.json`, its 18 ids the atlas gives other elements renamed with `bp-` (`bp-shopper`,
-  `bp-take-payment`, `bp-f-paid`, `bp-warehouse`, `bp-join`, `bp-m-charge`…), every reference with them, and
+  `bp-take-payment`, `bp-f-paid`, `bp-warehouse`, `bp-join`, `bp-m-charge`...), every reference with them, and
   documentation on two tasks; it joins the gallery, CI's example loop and the Bookshop atlas, where the use case "Track an
   order" opens it. `umlimator.py export` writes the type's layout of the view into the diagram interchange (a pool or lane
   at its band, a shape at its box, a line through its points). `tests/bpmn-minimal.json` and `tests/bpmn-stress.json`
@@ -4427,8 +4427,8 @@ callers:
   so `S` on a timing lifeline named `toString`, `constructor` or `__proto__` works, as do other types' `present.<id>`
   and `layout.<id>` paths.
 - **ER, containment, layout pins, SysML, mindmap and cloud (#302).** `validate()` warns at `views[i].layout.<id>` on a
-  pin far off the grid ("… is off the grid: held at N columns or rows out"), for any view, and the layout holds every
-  pin within ± (the view's card count + 64): a pin of 1e5 took tens of seconds and 1e308 threw. Delete and Shift +
+  pin far off the grid ("... is off the grid: held at N columns or rows out"), for any view, and the layout holds every
+  pin within +/- (the view's card count + 64): a pin of 1e5 took tens of seconds and 1e308 threw. Delete and Shift +
   Delete on a selected requirement containment line re-home the requirement, as its conformance note says (a type's
   `edits.remove` hook now gets a line's geometry ids too). ER: an FK target holding a space is printed quoted and read
   back; a name holding `)` is printed quoted; a column with no label prints the name the drawing uses, and its
@@ -4487,7 +4487,7 @@ draw as they did (`bench/expected.json` is unchanged). What changes for callers:
   numbers: ignored`. `validate()` reports a null in `nodes` when a UML view exists instead of throwing. A typed view's
   PDF Lines table now lists the lines its type draws to a member's or a port's owner, between the owners as drawn: a
   class or profile view's association from a property and comment on one, a component view's delegations and
-  assemblies, a composite structure view's connectors and role bindings, a SysML internal block view's connectors. Find's "Nothing called …" is a status beside
+  assemblies, a composite structure view's connectors and role bindings, a SysML internal block view's connectors. Find's "Nothing called ..." is a status beside
   the list, not inside it, and the combobox is not expanded while nothing is found. The view pill's details line and
   lane arrows use `--um-muted` (4.5:1 in both themes). An arrow key moves only to a card within 45 degrees of its
   direction, so Up and Down on a sequence lifeline no longer move sideways; with none, focus stays.
@@ -4514,7 +4514,7 @@ draw as they did (`bench/expected.json` is unchanged). What changes for callers:
   `#64;{`; the flowchart, state and sequence writers write a carriage return as `#13;`, so it reads back. The mindmap
   reader no longer decodes `#constructor;` through `Object.prototype`. The class reader reports a `%% id:` hint that is
   taken or stands above a line that takes none, and the class writer names a class with no label. The BPMN reader
-  reports, once per name per file, a set attribute outside its subset (`startQuantity`, `isForCompensation`, …).
+  reports, once per name per file, a set attribute outside its subset (`startQuantity`, `isForCompensation`, ...).
 - **CLI, the diff Action, MCP and the atlas tool (#306).** The engine's child process runs as `python -I`, so a
   stdlib-named `.py` file in the working folder is never run (render, diff, drift, MCP, the map-repo skill and the diff
   Action; the Action's count step too). diff, drift, trace, export and the MCP tools read a model as render does (a
@@ -4565,7 +4565,7 @@ a test that fails without its fix. Maps draw as they did (`bench/expected.json` 
   key and count a line listed twice in `view.edges` once. A state machine's `describe()` headline counts transitions
   only; comment links are still read in the body.
 - **Milestone 2, BPMN and SysML types (#313).** A DFD node typed by an `Object.prototype` name (`constructor`,
-  `__proto__`, …) is drawn as a plain classifier and `validate()` reports it, never throws. C4: D on a system or
+  `__proto__`, ...) is drawn as a plain classifier and `validate()` reports it, never throws. C4: D on a system or
   container that already opens a view returns `{ error: '<name> opens "<view>" already: Enter opens it' }`; a dynamic
   view's `describe()` names its comment links. Information flow: F2 renames a flow conveying an element whose name has
   a leading or trailing space. ER: a column token that is a flag word (`PK`, `FK`, `UK`, `NULL`) is printed quoted, so
@@ -4638,7 +4638,7 @@ C4 views change (the router fix under Core). What changes for callers:
   the dynamic view's rename calls it; an element typed by an `Object.prototype` name is an unknown type, tagged
   "[constructor]", and `validate()` no longer throws. Information flow: F2 that leaves a flow's conveyed names as they
   are keeps what it conveys. `mindmap-depth` warns at depth 65, the first the Mermaid reader and writer move, counting
-  levels below the root. BPMN's PDF gives a pool no "in …" row. Block definition: "in : Signal" names a member `in`.
+  levels below the root. BPMN's PDF gives a pool no "in ..." row. Block definition: "in : Signal" names a member `in`.
 - **Readers, writers and the Python importer (#318).** `writeMermaidMindmap` hangs a shown topic from its nearest shown
   ancestor. A `;` inside an entity code outside quotes ends no flowchart statement, in JavaScript and Python. Structurizr
   DSL import joins a line ending in `\` with the next. Front matter fences may have trailing spaces or tabs (CRLF files
@@ -4764,7 +4764,7 @@ callers:
   the author link and both example links (panel and lightbox). A refused source shows as plain text, like a `~` source;
   a refused author url falls back to the GitHub profile. Image sources are not filtered, so `data:` images still work.
 - **Core (#332).** `optimize()` no longer reads the wall clock: it stops on its evaluation budget plus a fixed work
-  cap, evaluations × lines² at 40,000 (120,000 while problems remain), about what the 4 s and 12 s boxes allowed on a
+  cap, evaluations x lines^2 at 40,000 (120,000 while problems remain), about what the 4 s and 12 s boxes allowed on a
   fast laptop. The layout `umlimator.py render` bakes is now the same on every machine, as the section on `optimize()`
   above already said; examples/bookshop.html bakes the same positions as before. A view that hit the old time box may
   stop after a different number of evaluations than it did on a fast laptop. `validate()` warns when a line listed in
@@ -4829,7 +4829,7 @@ changes for callers:
   object src/map/context.js, src/canvas/render.js and src/map/validate.js key by a card, box, view or lane id has no
   prototype and is tested with `Object.hasOwn`, as are the id-keyed maps the same views reach in src/layout/audit.js,
   src/layout/layered.js, src/draw/svg.js and src/map/typed.js. `validate()` and `rules()` see such a box or card as any
-  other: no false "used twice" error or "in box function toString()…" warning, and a `parent: "toString"` that names no
+  other: no false "used twice" error or "in box function toString()..." warning, and a `parent: "toString"` that names no
   box is an error. A listed model line that ends on another view's box now warns too, and the warning's wording changes
   for the card case as well: `"ac" ends on "c", which is not one of the view's cards or boxes: not drawn`.
 - **The page (#339).** Find and the details panel now select boxes. Picking an element this view draws as a box, in the
@@ -5512,7 +5512,7 @@ callers:
   (#381). New from round 15: **a typed view of more than 30 cards keeps the request/reply swap as the layout pass judged
   it, so a large C4 view can still come out with more crossings than without it**; the next step is an in-pass judgement
   that tracks the type's finishing steps. The C4 stress timing test's 1 s CI ceiling fails on slow shared runners (the
-  same code measures 512–1075 ms); reruns pass. The Mermaid class writer's timed test (1.5 s) failed under heavy local
+  same code measures 512-1075 ms); reruns pass. The Mermaid class writer's timed test (1.5 s) failed under heavy local
   load, then passed. #384's PDF cover check was not run against the unfixed code. The light/dark rule for
   `<umlimator-map>` keys on VitePress's default theme (`.VPContent`): a custom VitePress theme without it, or another
   site's class-based dark mode, still follows the system setting. An intake with no label has an empty tooltip. F2 on a
@@ -5547,11 +5547,11 @@ unchanged. What changes for callers:
   model line with the same ends (both were named `a->b#0`). The docs now say `repair` (the option and the view field)
   applies to map views; a typed view's lines are never port-repaired, as the code already did.
 - **Page, round 16 (#388).** **The details panel's title is an `<h2>` and its sections `<h3>`** (they were `<h3>` and
-  `<h4>`, a skip under 0.41.0's new `<h1>`); the views list's heading, Find's "Nothing called…" and an empty view's
+  `<h4>`, a skip under 0.41.0's new `<h1>`); the views list's heading, Find's "Nothing called..." and an empty view's
   "Nothing here yet" are `<h2>` (were `<h4>`). They are styled by selector, so the page looks the same.
 - **UML, round 16 (#390).** **A member's stereotypes are part of its row's text**: a class or SysML block member row
   draws them before the row («column» on the atlas's Order.placedAt now shows), `printMember` writes them for the PDF
-  and the panel and `parseMember` reads them back. **Typing a row with no «…» clears the member's stereotypes**; a SysML
+  and the panel and `parseMember` reads them back. **Typing a row with no «...» clears the member's stereotypes**; a SysML
   block row reads them after the keyword (`part «x» foo: T`). **The profile view prints members without their
   stereotypes**, beside the applied ones, so nothing shows twice. Composite structure: **a part or role with no name is
   named as drawn, `: Engine [1]`**, by its ports, connectors, role bindings, `describe()`, the PDF and remove; an
@@ -5632,7 +5632,7 @@ unchanged. What changes for callers:
   counting a typed view's hand-written containers as boxes (#388; listed since 0.37.0), the second create of a lifeline
   in another `alt` operand landing on the stem (#390), and F2 on a composite collaboration use taking the drawn `x : C`
   as its label (#390). New from round 16: **the C4 stress timing test's 1 s CI ceiling still fails on slow shared
-  runners**: it failed in three of this round's CI runs (1010–1069 ms, every timing on those runners about 1.6 times
+  runners**: it failed in three of this round's CI runs (1010-1069 ms, every timing on those runners about 1.6 times
   slower), and reruns passed. A stereotype already stored on an initial, final, fork or join node is still said in its
   accessible name but not drawn, and the panel no longer offers to remove it. A SysML block row reads a stereotype only
   after its keyword (`part «x» foo: T`), not before. The UML fixes have node tests only; the tests/*.html browser pages
@@ -6241,12 +6241,12 @@ Size: `lib/umlimator.js`, what a map host loads, is 412.9 kB (412,862 B) with `g
 
 ## 0.49.0: Enterprise Open-Core modularization, 85 diagram types, layout optimization, editorial skins, bidirectional I/O, and L3-L5 packages
 
-This release merges all `0.48.0` fixes (audits 96 to 100) and ships the 5-Pillar Open-Core Enterprise architecture upgrade (`schemaVersion: 3`, backward-compatible with v1 and v2):
+This release merges all `0.48.0` fixes (audits 96 to 100) and ships the 5-Pillar Open-Core Enterprise architecture upgrade (all packages are now MIT licensed) (`schemaVersion: 3`, backward-compatible with v1 and v2):
 
 - **Layout performance, routing precision, Layout SPI, and Hybrid LOD:** Linearized orthogonal routing and crossing-reduction heuristics (`fast-ortho`, `O(1)` grid/spatial obstacle queries, `layoutAsync()`, `registerLayoutEngine()`, `worker` and `elk-wasm` adapters, and `LodRenderer` WebGL2/Canvas2D+SVG 3-tier viewport LOD for 5,000+ nodes).
 - **85 registered diagram types across 10 modular packs (`schemaVersion: 3`):** Expands built-in notations from 29 to 85 types (`@umlimator` subpaths `umlimator/ea`, `umlimator/sec`, `umlimator/data`, `umlimator/charts`, `umlimator/ops`, `umlimator/strategy`, `umlimator/org`, `umlimator/tech`, `umlimator/sci`, `umlimator/sysml2`, plus existing `uml`, `sysml`, `c4`, `bpmn`, `cloud`, `editorial`) with dynamic zero-network chunk loading (`loadDiagramPack()`, `loadSubsystem()`), updated JSON Schema (`draft 2020-12`), and 79 generated gallery conformance pages (`docs/types/`).
 - **Editorial skins, brand governance, Diagnosis Engine, media export, and AI/MCP:** Adds 6 editorial skins (`editorial-light`, `editorial-dark`, `executive-slide`, `sketchy-handdrawn`, `terminal-cli`, `blueprint-cad`), coordinate grid snapping (`grid`, `--grid`), Complexity Budget Guard + `splitView()`, `umlimator.py brand init` (WCAG AA checked), Architecture Diagnosis (`diagnose()` with Tarjan SPOF detection, SCC cycle finder, fan-in/out hotspots, blast radius, and Well-Architected scoring), `umlimator.py record` 1080p MP4/WebM/PPTX/OG social export, HTTP/SSE MCP server endpoints, and published Agent Skills.
 - **Bidirectional interchange and pin-preserving sync (`umlimator/io`, `umlimator/sync`):** Adds 7 Mermaid writers alongside bidirectional Draw.io (`.drawio`), Excalidraw (`.excalidraw`), PlantUML, ArchiMate Open Exchange XML, and OMG XMI I/O, plus pin-preserving `umlimator.py sync` adapters for OpenAPI, AsyncAPI, GraphQL, SQL DDL, Protobuf, Terraform/OpenTofu HCL, and Kubernetes/Helm manifests.
-- **Zero-dependency modular core and L3–L5 Enterprise packages:** Splits `umlimator/core` into a 65.4 kB (`gzip -9`) zero-dependency ESM bundle with 24 subpath exports (`package.json` `"exports"`), ships MIT/Open-Core Enterprise workspaces in `packages/` (`@umlimator/collab` CRDT/Yjs/RBAC, `@umlimator/hub` catalog/search/versioning/OIDC, `@umlimator/policy` OPA-style governance gates, `@umlimator/react`, `@umlimator/vue`, `@umlimator/svelte`, VS Code/JetBrains/Confluence/Backstage/Obsidian/Notion adapters), Kubernetes/Helm air-gapped deployment (`deploy/`), CycloneDX 1.5 & SPDX 2.3 SBOM generation (`tools/sbom.mjs`), WCAG 2.2 AA/AAA conformance audit (`tools/wcag-audit.mjs`), and SLSA Level 3 provenance attestation (`supply-chain.yml`).
+- **Zero-dependency modular core and L3-L5 Enterprise packages:** Splits `umlimator/core` into a 65.4 kB (`gzip -9`) zero-dependency ESM bundle with 24 subpath exports (`package.json` `"exports"`), ships MIT/Open-Core Enterprise workspaces in `packages/` (`@umlimator/collab` CRDT/Yjs/RBAC, `@umlimator/hub` catalog/search/versioning/OIDC, `@umlimator/policy` OPA-style governance gates, `@umlimator/react`, `@umlimator/vue`, `@umlimator/svelte`, VS Code/JetBrains/Confluence/Backstage/Obsidian/Notion adapters), Kubernetes/Helm air-gapped deployment (`deploy/`), CycloneDX 1.5 & SPDX 2.3 SBOM generation (`tools/sbom.mjs`), WCAG 2.2 AA/AAA conformance audit (`tools/wcag-audit.mjs`), and SLSA Level 3 provenance attestation (`supply-chain.yml`).
 
 Size: `lib/umlimator.js`, what a full map host loads, is 458.9 kB (458,876 B) with `gzip -9` (1,498,540 B raw), 178.18% over 0.16.0's 164,954 B and up 46,014 B from 0.48.0's 412,862 B (1,323,045 B raw). The new modular `lib/umlimator-core.min.js` (`umlimator/core`) is 65.4 kB (65,372 B) with `gzip -9` (203,910 B raw), holding the `< 80 kB` core budget via lazy pack/subsystem loading. `lib/umlimator-all.js` is 1,341.0 kB (1,341,002 B; 4,593,009 B raw), up 196,112 B from 0.48.0's 1,144,890 B (3,708,628 B raw). The npm package (`40` files including modular split chunks and 16 diagram packs under `lib/`) is 2.9 MB (`npm pack --dry-run`; 9.8 MB unpacked; 1,626.5 kB at 0.48.0). There is no monolithic bundle cap before 1.0.0; modular `umlimator/core` stays under its 80 kB gzip budget.

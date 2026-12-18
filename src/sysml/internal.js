@@ -1,5 +1,5 @@
 import { jsonText, labelOr, elName, oneNamed, isGone } from '../core/model.js';
-import { registerDiagramType, idTable, passCtx, validatePass } from '../core/registry.js';
+import { registerDiagramType, idTable, passCtx, validatePass, countOf } from '../core/registry.js';
 import { esc } from '../core/text.js';
 import { r2 } from '../draw/shapes.js';
 import { SN_SAY } from '../uml/structure.js';
@@ -21,7 +21,7 @@ const SYS_IB_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x)
 const SYS_IB_PROPS = x => (SYS_IB_OBJ(x && x.props) ? x.props : {}), SYS_IB_HAS = x => x != null && x !== '';
 // a part, reference or value with no name is named as drawn, ': Battery [1]' (the composite type's csName, audit 17)
 const SYS_IB_NAME = x => (Object.hasOwn(SYS_IB_PROP, x.type) && !SYS_IB_HAS(x.label) ? SYS_IB_TEXT(x) : elName(x));
-const SYS_IB_PLURAL = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const SYS_IB_PLURAL = (k, w) => countOf(k, w);
 const SYS_IB_PROP = { __proto__: null, 'sysml.PartProperty': 'Part', 'sysml.ReferenceProperty': 'Reference', 'sysml.ValueProperty': 'Value' };
 const SYS_IB_FLOWS = ['from-to', 'to-from'];
 

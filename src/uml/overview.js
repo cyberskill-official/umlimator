@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { isGone } from '../core/model.js';
-import { passCtx, registerDiagramType } from '../core/registry.js';
+import { passCtx, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW } from '../core/text.js';
 import { trimLine } from '../draw/lines.js';
 import { SHAPE, boxOut, markShape, portsOn, r2 } from '../draw/shapes.js';
@@ -38,7 +38,7 @@ const OV_GAP = 26; // a label's room past its own size on half a gap: a stub's 2
 const OV_SD = { pad: 10, line: 'var(--um-muted)', bg: 'var(--um-stage-bg)' };
 const ovOwn = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined); // a lookup by a model's type: 'constructor' is not Object's (risks.md M3)
 const ovWordOf = t => ovOwn(OV_WORD, t) || snKindName(t); // no type: "Element" (audit 27)
-const ovPlural = (k, w, ws = w + 's') => `${k} ${k === 1 ? w : ws}`;
+const ovPlural = (k, w, ws) => (ws && k !== 1 ? `${k} ${ws}` : countOf(k, w));
 const ovStereo = x => OV_ARR(OV_PROPS(x).stereotypes).filter(OV_HAS).map(String);
 
 /* ---- the view read: its nodes, its lines (each with both ends shown), the model's views by id ---- */

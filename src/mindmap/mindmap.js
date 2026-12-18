@@ -1,4 +1,4 @@
-import { TYPED, registerDiagramType, idTable, ownGuard, everyOwn, passCtx, validatePass } from '../core/registry.js';
+import { TYPED, registerDiagramType, idTable, ownGuard, everyOwn, passCtx, validatePass, countOf } from '../core/registry.js';
 import { brLines, esc, fit, joinWords, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { layoutTree } from '../layout/tree.js';
@@ -22,7 +22,7 @@ const MM_DEEP = 64; // levels below the root, as the Mermaid reader's MMR_DEEP: 
 const mmView = (model, view) => (MM_OBJ(view) ? view : MM_ARR(model && model.views).find(v => MM_OBJ(v) && v.id === view)) || null;
 const mmText = n => String(labelOr(n.label, n.id)); // a label "" by its id, as a map's card (audit 34)
 const mmOne = n => mmText(n).replace(/\s+/g, ' ').trim(); // its text on one line, as describe() and the hint line say it
-const mmPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const mmPlural = (k, w) => countOf(k, w);
 const mmErr = error => ({ error });
 const mmGet = (o, k) => { try { return MM_OBJ(o) && Object.hasOwn(o, k) ? o[k] : undefined; } catch { return undefined; } };
 const mmKeys = o => { try { return MM_OBJ(o) ? Object.keys(o) : []; } catch { return []; } };

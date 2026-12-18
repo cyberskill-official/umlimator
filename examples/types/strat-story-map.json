@@ -54,7 +54,7 @@
   {
    "id": "s2",
    "type": "strat.Story",
-   "label": "Stripe Checkout",
+   "label": "Hosted Checkout",
    "parent": "tsk2",
    "props": {
     "release": "MVP",

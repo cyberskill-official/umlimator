@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -417,12 +417,15 @@ test('Phase 2: tools/gallery.json and docs/.vitepress/sidebar.json organize all 
     if (Array.isArray(item.items)) sidebarLinks.push(...item.items.map(x => x.link));
     else sidebarLinks.push(item.link);
   }
+  // The strat.loop-venn-pyramid alias page is listed right after strat-funnel; it is not a family type.
+  const alias = '/types/strat-loop-venn-pyramid';
+  assert.equal(sidebarLinks[sidebarLinks.indexOf(alias) - 1], '/types/strat-funnel');
   assert.deepEqual(
-    sidebarLinks,
+    sidebarLinks.filter(l => l !== alias),
     fams.flatMap(f => f.types.map(id => `/types/${id}`)),
     'sidebar Diagrams links match 12 domains in order',
   );
-  assert.equal(new Set(sidebarLinks).size, 181);
+  assert.equal(new Set(sidebarLinks.filter(l => l !== alias)).size, 181);
 });
 
 test('Phase 2: strat.causal-loop, strat.venn, strat.pyramid, strat.funnel render independently AND strat.loop-venn-pyramid alias resolves all 4 modes', () => {
@@ -612,37 +615,40 @@ test('Phase 3 (CLI): umlimator.py record --smooth --fps 30 --format mp4 emits MP
     const htmlPath = join(dir, 'page.html');
     const mp4Path = join(dir, 'out.mp4');
     const fbPath = join(dir, 'fallback.mp4');
+    const fbZipPath = join(dir, 'fallback.zip');
     const fbPngPath = join(dir, 'fallback.png');
     writeFileSync(mPath, JSON.stringify(model));
     execFileSync('python3', ['umlimator.py', 'render', mPath, '--out', htmlPath, '--no-check'], { cwd: ROOT, stdio: 'pipe' });
 
     // Check --smooth --fps 30 --format mp4 (with ffmpeg if available, else fallback)
     const out1 = JSON.parse(execFileSync('python3', [
-      'umlimator.py', 'record', htmlPath, '--story', 's', '--smooth', '--fps', '30', '--format', 'mp4', '--size', '640x360', '--out', mp4Path,
+      'umlimator.py', 'record', htmlPath, '--story', 's', '--smooth', '--fps', '30', '--format', 'mp4', '--size', '640x360', '--out', mp4Path, '--fallback-bundle',
     ], { cwd: ROOT, encoding: 'utf8' }));
     assert.equal(out1.format, 'mp4');
     assert.equal(out1.frames, 15, '500 ms at 30 fps produces 15 smooth frames');
-    const mp4Bytes = readFileSync(mp4Path);
+    const mp4Bytes = readFileSync(out1.out);
     assert.ok(mp4Bytes.length > 1000, 'mp4/bundle output is non-empty');
     if (out1.encoder) {
       assert.match(out1.encoder, /^ffmpeg:/);
       assert.equal(mp4Bytes.subarray(4, 8).toString('ascii'), 'ftyp', 'valid ISO BMFF MP4 ftyp header');
     }
 
-    // Explicit UMLIMATOR_NO_FFMPEG=1 graceful APNG + frame-bundle ZIP fallback
+    // UMLIMATOR_NO_FFMPEG=1 with --fallback-bundle: an APNG (.png) and a frame-bundle ZIP (.zip) beside --out, never a ZIP named .mp4
     const out2 = JSON.parse(execFileSync('python3', [
-      'umlimator.py', 'record', htmlPath, '--story', 's', '--smooth', '--fps', '30', '--format', 'mp4', '--size', '640x360', '--out', fbPath,
+      'umlimator.py', 'record', htmlPath, '--story', 's', '--smooth', '--fps', '30', '--format', 'mp4', '--size', '640x360', '--out', fbPath, '--fallback-bundle',
     ], { cwd: ROOT, env: { ...process.env, UMLIMATOR_NO_FFMPEG: '1' }, encoding: 'utf8' }));
     assert.equal(out2.fallback, 'apng+frames');
+    assert.equal(out2.out, fbZipPath);
+    assert.ok(!existsSync(fbPath), 'no file is written under the .mp4 name');
     assert.equal(out2.frames, 15);
     assert.ok(statSync(fbPngPath).size > 1000, 'fallback APNG exists and is non-empty');
     assert.deepEqual([...readFileSync(fbPngPath).subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 'valid PNG/APNG signature');
 
-    const zipBytes = readFileSync(fbPath);
+    const zipBytes = readFileSync(fbZipPath);
     assert.equal(zipBytes.subarray(0, 2).toString('ascii'), 'PK', 'fallback frame bundle is a valid ZIP archive');
     const zipListing = execFileSync('python3', [
       '-c', 'import json, sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); m=json.loads(z.read("manifest.json")); print(json.dumps({"names": z.namelist(), "manifest": m}))',
-      fbPath,
+      fbZipPath,
     ], { cwd: ROOT, encoding: 'utf8' });
     const parsed = JSON.parse(zipListing);
     assert.equal(parsed.manifest.requestedFormat, 'mp4');

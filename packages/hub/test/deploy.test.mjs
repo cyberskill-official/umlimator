@@ -10,8 +10,11 @@ const readRepoFile = rel => readFileSync(resolve(repoRoot, rel), 'utf8');
 
 test('Dockerfile: multi-stage, non-root, UMLIMATOR_OFFLINE=1, and offline healthcheck', () => {
   const dockerfile = readRepoFile('deploy/docker/Dockerfile');
-  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS builder/);
-  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS runtime/);
+  // both stages use the same base, pinned by digest so a re-pushed tag never changes the build
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine@sha256:[0-9a-f]{64} AS builder/);
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine@sha256:[0-9a-f]{64} AS runtime/);
+  const bases = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(m => m[1]);
+  assert.equal(new Set(bases).size, 1, bases.join(', '));
   assert.match(dockerfile, /UMLIMATOR_OFFLINE=1/);
   assert.match(dockerfile, /USER 10001:10001/);
   assert.match(dockerfile, /HEALTHCHECK/);
@@ -58,13 +61,13 @@ test('Helm chart: Chart.yaml, values.yaml, and all templates exist with air-gap 
   assert.match(cm, /UMLIMATOR_OFFLINE:/);
 });
 
-test('Kubernetes manifests: Namespace, ConfigMap, Deployment, Service, NetworkPolicy, HPA with hardened securityContext', () => {
+test('Kubernetes manifests: Namespace, ConfigMap, Deployment, Service, NetworkPolicy with hardened securityContext (one replica, no HPA: in-memory storage)', () => {
   const manifests = readRepoFile('deploy/k8s/manifests.yaml');
   const docs = manifests.split(/^---\s*$/m).map(d => d.trim()).filter(Boolean);
-  assert.equal(docs.length, 6);
+  assert.equal(docs.length, 5);
 
   const kinds = docs.map(d => d.match(/^kind:\s*(\S+)/m)?.[1]);
-  assert.deepEqual(kinds, ['Namespace', 'ConfigMap', 'Deployment', 'Service', 'NetworkPolicy', 'HorizontalPodAutoscaler']);
+  assert.deepEqual(kinds, ['Namespace', 'ConfigMap', 'Deployment', 'Service', 'NetworkPolicy']);
 
   assert.match(manifests, /pod-security\.kubernetes\.io\/enforce:\s*restricted/);
   assert.match(manifests, /UMLIMATOR_OFFLINE:\s*"1"/);
@@ -112,6 +115,7 @@ test('Supply-chain workflow and Enterprise Compliance docs are complete', () => 
   assert.match(iso42k, /umlimator_mcp\.py/);
 
   const lts = readRepoFile('docs/compliance/LTS_POLICY.md');
-  assert.match(lts, /24 months/i);
   assert.match(lts, /MIT License/i);
+  assert.match(lts, /latest `YYYY\.M\.INT` release only/);
+  assert.doesNotMatch(lts, /commercial license|24 months/i);
 });

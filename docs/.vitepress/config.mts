@@ -185,7 +185,7 @@ export default defineConfig({
     // changelog.md embeds RELEASE_NOTES.md, so its edit link opens RELEASE_NOTES.md directly.
     editLink: { pattern: ({ filePath }) => filePath === 'changelog.md' ? 'https://github.com/cyberskill-official/umlimator/edit/main/RELEASE_NOTES.md' : `https://github.com/cyberskill-official/umlimator/edit/main/docs/${filePath}`, text: 'Edit this page on GitHub' },
     footer: {
-      message: 'Released under the MIT License. Not affiliated with, endorsed by or sponsored by Amazon Web Services, Google or Microsoft.',
+      message: 'Released under the MIT License. Not affiliated with, endorsed by or sponsored by any cloud provider or other vendor whose name appears on this site.',
       copyright: 'Like umlimator? Support it on <a href="https://buymeacoffee.com/cyberskill">Buy Me a Coffee</a>.',
     },
   },

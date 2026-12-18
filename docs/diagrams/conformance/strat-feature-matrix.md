@@ -14,7 +14,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.feature-matri
 
 Rules (`src/packs/strategy.js`): `feature-support` (support values must be `full`, `partial`, `none`, boolean, or tier string).
 
-**Layout & flow:** Column × row comparison grid honoring `grid` snapping, `view.layout` pins, and `compare` simulation control.
+**Layout & flow:** Column x row comparison grid honoring `grid` snapping, `view.layout` pins, and `compare` simulation control.
 
 ## Left out
 

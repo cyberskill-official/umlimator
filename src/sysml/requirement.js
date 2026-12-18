@@ -1,4 +1,4 @@
-import { everyOwn, ownGuard, registerDiagramType, passCtx, validatePass } from '../core/registry.js';
+import { everyOwn, ownGuard, registerDiagramType, passCtx, validatePass, countOf } from '../core/registry.js';
 import { brLines, wrapLines } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
 import { labelW, pinCells, rowsFor, untangle } from '../layout/layered.js';
@@ -34,7 +34,7 @@ const RQ_WORD = { __proto__: null, [RQ]: 'Requirement', [RQ_TC]: 'Test case', 's
 const RQ_RISK = ['low', 'medium', 'high'], RQ_METHOD = ['analysis', 'inspection', 'test', 'demonstration'];
 const rqName = elName;
 const rqStereo = x => RQ_ARR(RQ_PROPS(x).stereotypes).filter(RQ_HAS).map(String);
-const rqPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const rqPlural = (k, w) => countOf(k, w);
 // a containment line's geometry id, <owner>-><child>: no element id holds '->' (model.md rule 5)
 const rqCid = (owner, child) => `${owner}->${child}`;
 

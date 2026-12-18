@@ -8,7 +8,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.calendar"` is
 
 | Concept | In the model | Drawn as |
 |---|---|---|
-| Day Cell | `chart.Day`; props `date`, `value`, `week`, `day` | quantized intensity cell on a 7-row weekday × week-column grid |
+| Day Cell | `chart.Day`; props `date`, `value`, `week`, `day` | quantized intensity cell on a 7-row weekday x week-column grid |
 
 Rules (`src/packs/charts2.js`): `calendar-date` (calendar cells require valid YYYY-MM-DD dates and non-negative numeric values).
 

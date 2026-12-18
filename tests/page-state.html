@@ -1465,11 +1465,14 @@ try {
         && rPdf.f.contentWindow.__pg.destroyed === true && !rPdf.f.contentWindow.__errs.length;
       rPdf.drop();
 
+      // this page loads no theme stylesheet, so its two exports draw the same colours (they differed only while a picture's
+      // marker ids changed on every draw); each must be a picture, and the themed export is held in a themed page below
+      // (stillSvgDiff, an iframe with umlimator-theme.css)
       check('audit 97 [22]: mountPage options.params applies theme, toggles cleanly, keeps on #still/#pdf, and restores on destroy',
-        topDark && pressedDark && restoredUnset && topLight && pressedLight && restoredDark && svgDark !== svgLight
+        topDark && pressedDark && restoredUnset && topLight && pressedLight && restoredDark && svgDark.startsWith('<svg') && svgLight.startsWith('<svg')
         && viewDarkBg && viewDataDark && viewLightBg && viewDataLight && toggledLight && frameRestored
         && stillDark && stillLight && stillSvgDark !== stillSvgLight && pdfDark,
-        { topDark, pressedDark, restoredUnset, topLight, pressedLight, restoredDark, svgDiff: svgDark !== svgLight, viewDarkBg, viewDataDark, viewLightBg, viewDataLight, toggledLight, frameRestored, stillDark, stillLight, stillSvgDiff: stillSvgDark !== stillSvgLight, pdfDark });
+        { topDark, pressedDark, restoredUnset, topLight, pressedLight, restoredDark, svgs: [svgDark.length, svgLight.length], viewDarkBg, viewDataDark, viewLightBg, viewDataLight, toggledLight, frameRestored, stillDark, stillLight, stillSvgDiff: stillSvgDark !== stillSvgLight, pdfDark });
 
       const vcHtml = `<!doctype html><meta charset="utf-8"><main id="app" style="width:900px;height:600px"></main>`
         + `<script>window.__errs=[];window.__vcs=[];window.addEventListener('error',e=>window.__errs.push(String(e.error?.message||e.message)));`

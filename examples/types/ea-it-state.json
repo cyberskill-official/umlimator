@@ -46,7 +46,7 @@
    "type": "ea.ExternalSystem",
    "label": "Card Gateway",
    "props": {
-    "owner": "Stripe"
+    "owner": "Payments Provider"
    }
   }
  ],

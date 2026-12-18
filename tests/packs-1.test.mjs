@@ -60,7 +60,7 @@ const FIXTURES = {
   'ea.it-state': () => ({
     schemaVersion: 2,
     nodes: [
-      { id: 'ext', type: 'ea.ExternalSystem', label: 'Stripe' },
+      { id: 'ext', type: 'ea.ExternalSystem', label: 'Payments Provider' },
       { id: 'app', type: 'ea.Application', label: 'Billing API', props: { lifecycle: 'invest', tech: 'Go', owner: 'Payments' } },
       { id: 'db', type: 'ea.Database', label: 'Ledger DB', props: { lifecycle: 'tolerate', tech: 'Postgres' } },
     ],
@@ -196,7 +196,7 @@ const FIXTURES = {
       { id: 'ing', type: 'data.IngestionPipeline', label: 'CDC Pipeline' },
       { id: 'dp', type: 'data.DataProduct', label: 'Orders Product', props: { domain: 'Commerce', sla: '99.9%', owner: 'Data Mesh' } },
       { id: 'cat', type: 'data.Catalog', label: 'Data Catalog' },
-      { id: 'bi', type: 'data.Consumer', label: 'Looker BI', props: { owner: 'Analytics' } },
+      { id: 'bi', type: 'data.Consumer', label: 'BI Dashboards', props: { owner: 'Analytics' } },
     ],
     edges: [
       { id: 'e1', type: 'data.Batch', from: 'erp', to: 'ing', label: 'CDC' },

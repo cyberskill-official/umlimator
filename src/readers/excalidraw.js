@@ -1,5 +1,9 @@
 const EXR_LIMIT = 4 << 20;
 
+// a text from JSON: a string as is, a number or boolean written out, anything else (an object, even one whose toString is
+// not a function) empty
+const exrStr = v => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '');
+
 function exrNum(v, fallback = 0) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
@@ -24,14 +28,25 @@ function readExcalidraw(json) {
     return empty();
   }
 
+  try {
+    return exrRead(doc, report);
+  } catch (e) {
+    report.push({ line: '', status: 'skipped', message: `failed to read Excalidraw JSON (${exrStr(e && e.message) || 'unreadable value'})` });
+    return empty();
+  }
+}
+
+function exrRead(doc, report) {
   const elements = doc.elements.filter(e => e && typeof e === 'object' && !e.isDeleted);
   const usedIds = new Set(), idMap = new Map();
-  const cleanId = raw => String(raw || '').replace(/->+/g, '-') || 'el';
+  const cleanId = raw => exrStr(raw || '').replace(/->+/g, '-') || 'el';
+  const nextSuffix = new Map(); // per base id, the lowest suffix not yet tried: ids are never freed, so the search resumes there
   const uniq = base => {
     const b = cleanId(base);
     if (!usedIds.has(b)) { usedIds.add(b); return b; }
-    let k = 2;
+    let k = nextSuffix.get(b) || 2;
     while (usedIds.has(`${b}-${k}`)) k++;
+    nextSuffix.set(b, k + 1);
     const id = `${b}-${k}`;
     usedIds.add(id);
     return id;
@@ -42,7 +57,7 @@ function readExcalidraw(json) {
   for (const el of elements) {
     if (el.type === 'text' && el.containerId) {
       const prev = boundText.get(el.containerId);
-      const t = String(el.text ?? '');
+      const t = exrStr(el.text);
       boundText.set(el.containerId, prev ? `${prev}\n${t}` : t);
     }
   }
@@ -59,12 +74,18 @@ function readExcalidraw(json) {
     if (el.id != null) idMap.set(el.id, uniq(el.id));
   }
 
-  const occupied = new Set();
+  const occupied = new Map();
+  // the first free row at or below the asked one in its column: per column, each taken row points past itself (with path
+  // compression), the same slots a row-by-row probe finds without its quadratic cost
   const allocSlot = (x, y) => {
-    let col = Math.max(0, Math.round(x / 220));
+    const col = Math.max(0, Math.round(x / 220));
     let row = Math.max(0, Math.round(y / 120));
-    while (occupied.has(`${col},${row}`)) row++;
-    occupied.add(`${col},${row}`);
+    let next = occupied.get(col);
+    if (!next) occupied.set(col, (next = new Map()));
+    const seen = [];
+    while (next.has(row)) { seen.push(row); row = next.get(row); }
+    for (const r of seen) next.set(r, row + 1);
+    next.set(row, row + 1);
     return [col, row];
   };
 
@@ -73,7 +94,7 @@ function readExcalidraw(json) {
 
   for (const f of frames) {
     const id = idMap.get(f.id) || uniq('frame');
-    const c = { id, label: String(f.name || f.id || id), nodeIds: [] };
+    const c = { id, label: exrStr(f.name || '') || exrStr(f.id || '') || id, nodeIds: [] };
     containers.push(c);
     frameMap.set(f.id, c);
     pins[id] = { x: exrNum(f.x, 0), y: exrNum(f.y, 0), w: exrNum(f.width, 280), h: exrNum(f.height, 180) };
@@ -82,7 +103,7 @@ function readExcalidraw(json) {
   for (const el of shapes) {
     const id = idMap.get(el.id) || uniq('shape');
     const x = exrNum(el.x, 0), y = exrNum(el.y, 0), w = exrNum(el.width, 180), h = exrNum(el.height, 72);
-    const label = (boundText.get(el.id) || el.customData?.umlimator?.label || id).trim() || id;
+    const label = (boundText.get(el.id) || exrStr(el.customData?.umlimator?.label) || id).trim() || id;
     const uMeta = el.customData && typeof el.customData.umlimator === 'object' ? el.customData.umlimator : null;
     const kind = (uMeta && uMeta.kind) || (el.type === 'diamond' ? 'backend' : el.type === 'ellipse' ? 'frontend' : el.strokeStyle === 'dashed' ? 'external' : 'backend');
     const shape = (uMeta && uMeta.shape) || (el.type === 'diamond' ? 'hexagon' : undefined);
@@ -105,7 +126,7 @@ function readExcalidraw(json) {
   for (const el of looseTexts) {
     const id = idMap.get(el.id) || uniq('text');
     const x = exrNum(el.x, 0), y = exrNum(el.y, 0), w = exrNum(el.width, 160), h = exrNum(el.height, 44);
-    const label = String(el.text || '').trim() || id;
+    const label = exrStr(el.text || '').trim() || id;
     nodes.push({ id, label, kind: 'file', shape: 'document', w: Math.max(80, Math.round(w)), h: Math.max(40, Math.round(h)), ext: { excalidraw: { x, y, w, h, type: 'text' } } });
     nodeIds.push(id);
     pins[id] = { x, y, w, h };
@@ -119,12 +140,12 @@ function readExcalidraw(json) {
     const toRaw = ar.endBinding && ar.endBinding.elementId;
     const from = idMap.get(fromRaw), to = idMap.get(toRaw);
     if (!from || !to) {
-      report.push({ line: ar.id || '', status: 'skipped', message: `arrow ${ar.id || ''} has unbound endpoint` });
+      report.push({ line: exrStr(ar.id), status: 'skipped', message: `arrow ${exrStr(ar.id)} has unbound endpoint` });
       continue;
     }
     const eid = uniq(ar.id || `${from}-${to}`);
     const label = (boundText.get(ar.id) || '').trim();
-    const pts = Array.isArray(ar.points) ? ar.points.map(p => [exrNum(p[0], 0), exrNum(p[1], 0)]) : [];
+    const pts = Array.isArray(ar.points) ? ar.points.filter(Array.isArray).map(p => [exrNum(p[0], 0), exrNum(p[1], 0)]) : [];
     edges.push({
       id: eid,
       from,

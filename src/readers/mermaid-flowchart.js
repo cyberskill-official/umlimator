@@ -1,5 +1,5 @@
 import { unreadable } from '../core/model.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
 /* ---------- Mermaid flowchart: a reader and a writer (notes/milestone-2.md §8, §8.2, M2.9; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's flowchart page (docs/syntax/flowchart.md) and its shapes' names and aliases
    (rendering-elements/shapes.ts), both read on Mermaid's repository 14 Nov 2026, and ported from the map
@@ -407,10 +407,10 @@ function readMermaidFlowchart(text) {
 }
 
 function writeMermaidFlowchart(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return mfWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(mfWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -420,24 +420,24 @@ function mfWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object';
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), has = x => x != null && x !== '', str = x => typeof x === 'string';
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), has = x => x != null && x !== '', str = x => typeof x === 'string';
   const views = arr(m.views).filter(isObj);
   const isMap = v => v.diagram == null || v.diagram === 'map';
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'flowchart') || views.find(isMap);
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no flowchart view\n';
   if (isMap(view)) return mfWriteMap(m, view);
-  if (view.diagram !== 'flowchart') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a flowchart one\n`;
+  if (view.diagram !== 'flowchart') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a flowchart one\n`;
   // text, always quoted: Mermaid's own characters as entity codes, a line break as <br>, a space at either end as an
   // entity, which the reader's trim keeps; # first, so no other text reads as a code
   const ent = c => `#${c.codePointAt(0)};`;
-  const enc = s => `"${String(s).replace(/[#"|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`; // \r too, so it reads back
-  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->'); // a hint keeps it
+  const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`; // \r too, so it reads back
+  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n\u0085\v\f]/.test(id) && !id.includes('->') && mermaidHintOk(id); // a hint keeps it
   const out = [], notWritten = [], skip = x => notWritten.push(`${flat(x.id)} (${flat(x.type)})`), lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   if (view.id != null && view.id !== MF_VIEW) { if (!okId(view.id)) lose(view.id, "the view's id, which a hint cannot carry"); else out.push(`%% id: ${view.id}`); }
   out.push(`flowchart ${view.direction == null || view.direction === 'down' ? 'TD' : 'LR'}`); // the layout's rule: else drawn right
@@ -502,7 +502,7 @@ function mfWrite(model, viewId) {
   for (const x of notWritten) out.push(`  %% not written: ${x}`);
   // unindented when indented text would be over the reader's own limit; text still over it cannot be read again, and
   // says so in its last line, as the class, state and sequence writers do (audit 26)
-  const text = out.join('\n') + '\n', t = text.length > MF_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
+  const text = mermaidNoDirective(out.join('\n') + '\n'), t = text.length > MF_LIMIT ? text.replace(/^[ \t]+/gm, '') : text;
   return t.length > MF_LIMIT ? t + `%% not written: text the reader reads back: this is ${t.length} characters, over its limit of ${MF_LIMIT}\n` : t;
 }
 
@@ -516,17 +516,19 @@ const MF_MAP_SHAPES = mfTable({ 'double-circle': ['(((', ')))'], stadium: ['([',
 const MF_MAP_KEEP = new Set(['id', 'label', 'kind', 'shape', 'props']);
 function mfWriteMap(m, view) {
   const arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string';
-  const flat = s => mermaidTxt(s).replace(/\r\n|\r|\n/g, '\\n'), ent = c => `#${c.codePointAt(0)};`;
-  const enc = s => `"${String(s).replace(/[#"|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`;
+  const flat = s => mermaidTxt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), ent = c => `#${c.codePointAt(0)};`;
+  const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`;
   const out = [], lost = [], lose = (id, what) => lost.push(`${flat(id)}: ${what}`);
   // the title, as the typed writer writes it (the view's, else the model's)
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
-  if (view.id != null && view.id !== MF_VIEW && str(view.id) && !/[\r\n]/.test(view.id)) out.push(`%% id: ${view.id}`);
+  // an id a hint keeps whole: one line, no space at either end, no "->", no directive (as the typed writer's okId)
+  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n\u0085\v\f]/.test(id) && !id.includes('->') && mermaidHintOk(id);
+  if (view.id != null && view.id !== MF_VIEW && str(view.id)) { if (okId(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a hint cannot carry"); }
   out.push(`flowchart ${view.direction === 'down' ? 'TD' : 'LR'}`);
-  const byId = new Map();
-  for (const n of [...arr(m.nodes), ...arr(view.nodes)]) if (isObj(n) && str(n.id) && n.id !== '' && !byId.has(n.id)) byId.set(n.id, n);
+  const byId = new Map(), dropped = new Set();
+  for (const n of [...arr(m.nodes), ...arr(view.nodes)]) if (isObj(n) && str(n.id) && n.id !== '' && !byId.has(n.id) && !dropped.has(n.id)) { if (okId(n.id)) byId.set(n.id, n); else { dropped.add(n.id); lose(n.id, 'its id, which a hint cannot carry: not written'); } }
   const shown = [...new Set(arr(view.nodeIds).filter(id => byId.has(id)))];
   // names Mermaid reads as one: the id when it is one, else one made of it, with its id as a hint
   const safe = id => MF_NAME.test(id) && !MF_WORDS.test(id), names = new Map(), taken = new Set(shown.filter(safe));
@@ -544,7 +546,7 @@ function mfWriteMap(m, view) {
   };
   // boxes: each card in the deepest box that lists it (the first of those), a box under its parent; a box that holds no
   // card is not drawn
-  const boxes = arr(view.containers).filter(b => isObj(b) && str(b.id) && b.id !== ''), boxOf = new Map(), kids = new Map();
+  const boxes = arr(view.containers).filter(b => isObj(b) && str(b.id) && b.id !== '' && (okId(b.id) || (lose(b.id, 'its id, which a hint cannot carry: not written'), false))), boxOf = new Map(), kids = new Map();
   const known = new Set(boxes.map(b => b.id)), up = b => (known.has(b.parent) && b.parent !== b.id ? b.parent : null);
   const byBox = new Map(boxes.map(b => [b.id, b])), depth = b => { let d = 0; for (const on = new Set([b.id]); up(b) && !on.has(up(b)); d++) { on.add(up(b)); b = byBox.get(up(b)); } return d; };
   const deep = new Map(); for (const b of boxes) { const d = depth(b);
@@ -575,7 +577,7 @@ function mfWriteMap(m, view) {
     out.push(`  ${nameOf(e.from)} ${arrow}${str(label) && label !== '' ? `|${enc(label)}|` : ''} ${nameOf(e.to)}`);
   }
   for (const x of lost) out.push(`  %% not written: ${x}`);
-  return out.join('\n') + '\n';
+  return mermaidNoDirective(out.join('\n') + '\n');
 }
 
 export { readMermaidFlowchart, writeMermaidFlowchart };

@@ -38,7 +38,7 @@ test('all 181 explicit type pages (covering 187 registered types + alias) have c
   }
 });
 
-const SITE = p => p.endsWith('.md') && p !== 'types/strat-loop-venn-pyramid.md' && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
+const SITE = p => p.endsWith('.md') && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
 const walk = (dir = '') => readdirSync(new URL(`docs/${dir}`, root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? [] : walk(`${dir}${e.name}/`)) : [`${dir}${e.name}`]);
 
@@ -432,4 +432,37 @@ test('the home page draws a diagram in its hero, defers the rest, and passes its
   assert.match(pg, /could not be read/, 'a broken link says so');
   assert.match(pg, /history\.replaceState\(null, '', location\.pathname\); keep\(/, 'an edit takes the stale link out');
   assert.match(read('.github/workflows/pages.yml'), /node tools\/minify\.mjs _site\/lib\/umlimator-all\.js --out _site\/lib\/umlimator-all\.js/, 'the site serves the playground a minified bundle');
+});
+
+// Round 1 of the 2026-12 audit put `umlimator-diff-${{ matrix.os }}` in a table on docs/use/github-action.md: VitePress
+// compiles a page's prose and inline code as a Vue template, so the page threw in SSR while the build still exited 0.
+// A site page says "{{" only where Vue does not read it: a fenced block, a v-pre element, the changelog, or a type page's
+// conformance note (config.mts wraps those two in v-pre). An escape (&#123;&#123;) or <span v-pre> writes it elsewhere.
+const mustaches = (text, { asIs = false, note = false } = {}) => {
+  if (asIs) return [];
+  const out = [], lines = text.split('\n'); let fence = null, vpre = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (note && line.startsWith('<!-- the conformance note, as written:')) break;
+    const f = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !line.trim().slice(f[1].length).trim()) fence = null; continue; }
+    if (f) { fence = f[1]; continue; }
+    if (vpre) { if (line.includes(`</${vpre}>`)) vpre = null; continue; }
+    const open = line.match(/<(\w+)[^>]*\sv-pre\b/);
+    if (open) { if (!line.includes(`</${open[1]}>`)) vpre = open[1]; continue; }
+    if (line.includes('{{')) out.push(`${i + 1}: ${line.trim().slice(0, 120)}`);
+  }
+  return out;
+};
+
+test('no site page has "{{" where VitePress would read it as a Vue template (prose or inline code)', () => {
+  const found = walk().filter(SITE).flatMap(p => mustaches(read(`docs/${p}`), { asIs: p === 'changelog.md', note: /^types\/(?!index\.md$)[\w-]+\.md$/.test(p) }).map(m => `docs/${p}:${m}`));
+  assert.deepEqual(found, []);
+  // the round-1 table row is found; the same text in a fence, a v-pre div or a conformance note is not
+  const row = '| `artifact-name` | `umlimator-diff` | for example `umlimator-diff-${{ matrix.os }}` |';
+  assert.equal(mustaches(row).length, 1);
+  assert.equal(mustaches('Prose with {{ x }} in it.').length, 1);
+  assert.deepEqual(mustaches('```yaml\ngroup: "maps-${{ github.event.pull_request.number }}"\n```'), []);
+  assert.deepEqual(mustaches('<div v-pre>\n`{{ }}`\n</div>'), []);
+  assert.deepEqual(mustaches('Text.\n<!-- the conformance note, as written: x.md -->\n`{{ }}`', { note: true }), []);
 });

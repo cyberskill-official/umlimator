@@ -155,7 +155,7 @@ Text-to-diagram tools such as Mermaid, PlantUML, D2 and Excalidraw each cover th
 | **Maps & Atlases** | Schema v3 model spec, layered views, stories, lenses, live OTLP overlays & multi-view atlases | [Atlases](https://umlimator.cyberskill.world/atlas/) |
 | **Use it** | CLI (`render`, `record`, `diagnose`, `sync`, `brand`), embedding, Action, I/O & editing | [CLI guide](https://umlimator.cyberskill.world/use/cli.html) |
 | **Reference** | TypeScript API (`lib/umlimator.d.ts`), subpath packs, host examples, changelog & releasing | [API reference](https://umlimator.cyberskill.world/api/) |
-| **Enterprise & Governance** | Open-Core L3-L5 (`collab`, `policy`, `hub`), air-gapped Helm/Docker, and control mappings to SOC 2, ISO/IEC 27001 and ISO/IEC 42001 (mappings, not certifications) | [Compliance docs](https://github.com/cyberskill-official/umlimator/tree/main/docs/compliance) |
+| **Enterprise & Governance** | MIT-licensed L3-L5 packages (`collab`, `policy`, `hub`), air-gapped Helm/Docker, and control mappings to SOC 2, ISO/IEC 27001 and ISO/IEC 42001 (mappings, not certifications) | [Compliance docs](https://github.com/cyberskill-official/umlimator/tree/main/docs/compliance) |
 
 ---
 
@@ -169,7 +169,7 @@ umlimator_mcp.py             Model Context Protocol server (stdio + Streamable H
 action.yml                   Pull-request diff Action with inline summary & stills artifacts
 src/                         Pure ESM engine sources + 19 modular diagram packs in src/packs/ and sync in src/sync/
 lib/                         Built bundles, core chunk, modular chunks/packs, theme CSS, <umlimator-map> & plugins
-packages/                    Enterprise Open-Core (@cyberskill/umlimator-collab, policy, hub, IDE & ecosystem adapters)
+packages/                    Enterprise packages (@cyberskill/umlimator-collab, policy, hub, IDE & ecosystem adapters)
 deploy/                      Air-gapped Docker, Helm chart & Kubernetes manifests
 docs/                        VitePress site source, conformance specs (182 files) & compliance documentation
 examples/                    Interactive showcase models (181+ type models, multi-view atlases, host demos)

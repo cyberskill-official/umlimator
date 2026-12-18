@@ -2219,7 +2219,7 @@ try:
         p_c4m = d85p / "c4_after.json"
         p_c4m.write_text(json.dumps(c4_mod), encoding="utf-8")
         mcp.MODEL = p_c4m
-        sd14 = mcp.call("story_from_diff", {"other_model_path": str(c4_base), "view": "c4-containers"})
+        sd14 = mcp.call("story_from_diff", {"other_model_path": shutil.copy(c4_base, d85p / ("base-" + c4_base.name)), "view": "c4-containers"})
         mcp.want.update(view=None, highlight=None, tour=None, story=None)
         mcp.call("play_story", {"story": sd14})
         ok("audit 87 [14] · story_from_diff emits C4 boundary box step and play_story accepts it",
@@ -2261,7 +2261,7 @@ try:
         p_atm = d85p / "at_after.json"
         p_atm.write_text(json.dumps(at_mod), encoding="utf-8")
         mcp.MODEL = p_atm
-        sd88_1 = mcp.call("story_from_diff", {"other_model_path": str(at_base), "view": "machines"})
+        sd88_1 = mcp.call("story_from_diff", {"other_model_path": shutil.copy(at_base, d85p / ("base-" + at_base.name)), "view": "machines"})
         sf88_raw = mcp.call("story_from_flow", {"view": "machines"})
         at_sub = json.loads(json.dumps(at_mod))
         mv = next(v for v in at_sub["views"] if v["id"] == "machines")
@@ -2290,7 +2290,7 @@ try:
         p_tmm = d85p / "tm_after.json"
         p_tmm.write_text(json.dumps(tm_mod), encoding="utf-8")
         mcp.MODEL = p_tmm
-        sd88_tm = mcp.call("story_from_diff", {"other_model_path": str(tm_base), "view": "dock-latch"})
+        sd88_tm = mcp.call("story_from_diff", {"other_model_path": shutil.copy(tm_base, d85p / ("base-" + tm_base.name)), "view": "dock-latch"})
         mcp.want.update(view=None, highlight=None, tour=None, story=None)
         mcp.call("play_story", {"story": sd88_tm})
 
@@ -2303,7 +2303,7 @@ try:
         p_sqm = d85p / "sq_after.json"
         p_sqm.write_text(json.dumps(sq_mod), encoding="utf-8")
         mcp.MODEL = p_sqm
-        sd88_sq = mcp.call("story_from_diff", {"other_model_path": str(sq_base), "view": "checkout"})
+        sd88_sq = mcp.call("story_from_diff", {"other_model_path": shutil.copy(sq_base, d85p / ("base-" + sq_base.name)), "view": "checkout"})
         mcp.want.update(view=None, highlight=None, tour=None, story=None)
         mcp.call("play_story", {"story": sd88_sq})
         ok("audit 88 [9] · story_from_diff emits uml.timing changes/unit and uml.sequence unwrapped fragment and play_story accepts them",

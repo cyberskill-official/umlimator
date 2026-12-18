@@ -52,7 +52,8 @@ test('the sidebar is one, in reading order: Start, Diagrams (all 181 across 12 d
   const flat = items => items.flatMap(i => i.items ? flat(i.items) : [i.link]);
   const D = bar[1].items, inv = inventory(), fams = allFamilies();
   assert.equal(fams.length, 12, '12 unified domains');
-  assert.deepEqual(flat(D), ['/types/', ...fams.flatMap(f => f.types).map(id => `/types/${id}`)]);
+  // the strat.loop-venn-pyramid alias page sits in the Strategy family, right after strat-funnel
+  assert.deepEqual(flat(D), ['/types/', ...fams.flatMap(f => f.types).flatMap(id => id === 'strat-funnel' ? [id, 'strat-loop-venn-pyramid'] : [id]).map(id => `/types/${id}`)]);
   assert.deepEqual(D.slice(1).map(i => i.text), fams.map(f => f.types.length === 1 ? inv.find(t => t.id === f.types[0]).name : f.name));
   assert.deepEqual(flat(bar[2].items).slice(-1 - atlases().length), ['/atlas/', ...atlases().map(A => `/atlas/${A.page}`)]);
 });

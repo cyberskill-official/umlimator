@@ -1,4 +1,4 @@
-import { registerDiagramType, diagramOf, idTable, passCtx, withValidatePass } from '../core/registry.js';
+import { registerDiagramType, diagramOf, idTable, passCtx, withValidatePass, countOf } from '../core/registry.js';
 import { apply } from '../core/apply.js';
 import { esc, textW, widest } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
@@ -398,7 +398,7 @@ function sqDescribe(model, viewId) {
   // not, and message-ends says it), numbered as the PDF's Lines table numbers them; a use over the ones it lists (audit 40)
   const drawn = sqDrawn(H);
   const ms = X.occ.filter(o => o.message && drawn(o)), uses = X.occ.filter(o => !o.message).length, n = new Map(ms.map((m, k) => [m.id, k + 1]));
-  const count = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+  const count = (k, w) => countOf(k, w);
   const out = [`${labelOr(V.title, V.id)}: a sequence diagram of ${count(heads.length, 'lifeline')}, ${count(ms.length, 'message')}${uses ? `, ${count(uses, 'interaction use')}` : ''} and ${count(X.frags.length, 'combined fragment')}.`];
   if (heads.length) out.push(`Lifelines, left to right: ${heads.map(h => sqHeadText(h) + (sqStereo(h).length ? ` (${sqStereo(h).join(', ')})` : '')).join('; ')}.`);
   const open = [], openAt = new Map(), pads = [''];

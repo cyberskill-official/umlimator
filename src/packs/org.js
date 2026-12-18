@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -17,7 +17,7 @@ const O_ARR = x => (Array.isArray(x) ? x : []);
 const O_HAS = x => x != null && String(x).trim() !== '';
 const O_P = x => (O_OBJ(x && x.props) ? x.props : {});
 const oName = elName;
-const oPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const oPlural = (k, w) => countOf(k, w);
 const oNKind = n => (n && typeof n.type === 'string' && n.type.includes('.') ? kindWord(n.type) : 'Element');
 const oEKind = e => (e && typeof e.type === 'string' && e.type.includes('.') ? kindWord(e.type) : 'Line');
 const ORG_P4_eAria = (e, untypedL, sL, tL) => {

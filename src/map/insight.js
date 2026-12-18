@@ -177,9 +177,11 @@ export function describe(model, viewId) {
   if (ids.length) out.push(`Cards: ${ids.map(id => `${name(id)} (${KIND[kindOf(ctx.nodeIn(id, viewId).kind, true)][1]})`).join(', ')}.`);
   boxes.forEach(c => { const ins = (c.nodeIds || []).filter(i => ids.includes(i)); if (ins.length) out.push(`${name(c.id)} holds ${list(ins.map(name))}.`); });
   if (v.render === 'sequence') { const steps = gone || edges, k = runSteps(steps); steps.forEach((e, i) => out.push(`${k[i] == null ? 'Removed step' : 'Step ' + k[i]}: ${name(e.from)} ${VERB[kind(e)]} ${name(e.to)}${what(e)}.`)); } // audit 55
-  else [...ids, ...boxes.map(c => c.id)].forEach(id => { const outs = edges.filter(e => e.from === id); if (!outs.length) return;
-    out.push(`${name(id)} ${[...new Set(outs.map(kind))].map(k => `${VERB[k]} ${list(far(outs.filter(e => kind(e) === k)))}`).join('; ')}.`); });
-  const alone = ids.filter(id => !edges.some(e => e.from === id || e.to === id));
+  else { const outOf = new Map(); edges.forEach(e => { if (!outOf.has(e.from)) outOf.set(e.from, []); outOf.get(e.from).push(e); }); // grouped once: O(V + E)
+    [...ids, ...boxes.map(c => c.id)].forEach(id => { const outs = outOf.get(id) || []; if (!outs.length) return;
+    out.push(`${name(id)} ${[...new Set(outs.map(kind))].map(k => `${VERB[k]} ${list(far(outs.filter(e => kind(e) === k)))}`).join('; ')}.`); }); }
+  const linked = new Set(edges.flatMap(e => [e.from, e.to]));
+  const alone = ids.filter(id => !linked.has(id));
   if (alone.length) out.push(`Not connected here: ${list(alone.map(name))}.`);
   return out.join('\n');
 }

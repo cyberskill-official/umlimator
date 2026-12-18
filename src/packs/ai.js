@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -22,7 +22,7 @@ const AI_HAS = x => x != null && String(x).trim() !== '';
 const AI_P = x => (AI_OBJ(x && x.props) ? x.props : {});
 const AI_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const AI_CLAMP = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const AI_PLURAL = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const AI_PLURAL = (k, w) => countOf(k, w);
 
 const AI_PALETTE = [
   'var(--um-chart-1, var(--um-cyan))',
@@ -969,7 +969,7 @@ const AI_NN_ARCH = registerDiagramType('ai.nn-arch', {
         const top = stack[stack.length - 1], list = adj.get(top[0]) || [];
         if (top[1] >= list.length) { st.set(top[0], 2); stack.pop(); continue; }
         const e = list[top[1]++];
-        if (st.get(e.to) === 1) out.push({ level: 'error', rule: 'nn-cycle', path: 'edges', ids: [e.id], message: `nn-cycle: forward graph cycle at "${e.to}"` });
+        if (st.get(e.to) === 1) out.push({ level: 'error', rule: 'nn-cycle', path: (k => (k < 0 ? 'edges' : `edges[${k}]`))((Array.isArray(model && model.edges) ? model.edges : []).indexOf(e)), ids: [e.id], message: `nn-cycle: forward graph cycle at "${e.to}"` });
         else if (!st.has(e.to)) { st.set(e.to, 1); stack.push([e.to, 0]); }
       }
     }

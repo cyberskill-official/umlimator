@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -20,7 +20,7 @@ const OP_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const OP_ARR = x => (Array.isArray(x) ? x : []);
 const OP_HAS = x => x != null && String(x).trim() !== '';
 const OP_P = x => (OP_OBJ(x && x.props) ? x.props : {});
-const opPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const opPlural = (k, w) => countOf(k, w);
 const opIdx = model => {
   const at = new Map(), edges = [];
   OP_ARR(model && model.nodes).forEach(n => { if (OP_OBJ(n) && typeof n.id === 'string' && !at.has(n.id)) at.set(n.id, n); });
@@ -682,10 +682,12 @@ function opSolveCpm(ids, edges, durOf) {
     });
   }
   const hasCycle = order.length < ids.length;
-  const es = new Map(), ef = new Map();
+  const es = new Map(), ef = new Map(), drive = new Map(); // drive: the latest finish plus lag before a task, before 0 clamps it
   (hasCycle ? ids : order).forEach(id => {
     const ps = preds.get(id) || [];
-    const s = ps.length ? Math.max(0, maxOf(ps.map(p => (ef.get(p.from) ?? 0) + p.lag), 0)) : 0;
+    const raw = ps.length ? maxOf(ps.map(p => (ef.get(p.from) ?? 0) + p.lag), 0) : 0;
+    const s = ps.length ? Math.max(0, raw) : 0;
+    if (ps.length) drive.set(id, raw);
     es.set(id, s);
     ef.set(id, s + Math.max(0, durOf(id)));
   });
@@ -698,7 +700,29 @@ function opSolveCpm(ids, edges, durOf) {
     ls.set(id, f - Math.max(0, durOf(id)));
   });
   const slack = new Map(ids.map(id => [id, r2((ls.get(id) ?? 0) - (es.get(id) ?? 0))]));
-  return { hasCycle, order, es, ef, ls, lf, slack, projectEnd };
+  return { hasCycle, order, es, ef, ls, lf, slack, projectEnd, drive };
+}
+
+// A dependency lies on the critical path only when it drives its successor: both ends have zero slack and
+// the successor starts exactly when the predecessor (plus lag) finishes. Two critical tasks can share a slack link.
+// the tasks on a dependency cycle: those left once every task with nothing before it, and then every task with nothing after
+// it, is peeled off (what lies between two cycles stays too); a cycle error names them, not every task in the view
+function opCycleIds(ids, edges) {
+  const live = new Set(ids), es = edges.filter(e => live.has(e.from) && live.has(e.to) && e.from !== e.to);
+  const peel = (near, far) => { const deg = new Map(ids.map(id => [id, 0])), by = new Map(ids.map(id => [id, []]));
+    es.forEach(e => { if (live.has(e[near]) && live.has(e[far])) { deg.set(e[far], deg.get(e[far]) + 1); by.get(e[near]).push(e[far]); } });
+    const q = ids.filter(id => live.has(id) && deg.get(id) === 0);
+    for (let i = 0; i < q.length; i++) { live.delete(q[i]); by.get(q[i]).forEach(t => { deg.set(t, deg.get(t) - 1); if (deg.get(t) === 0 && live.has(t)) q.push(t); }); } };
+  peel('from', 'to'); peel('to', 'from');
+  return ids.filter(id => live.has(id));
+}
+
+function opTightEdge(cpm, e) {
+  if (cpm.hasCycle) return false;
+  const lag = Number.isFinite(Number(OP_P(e).lag)) ? Number(OP_P(e).lag) : 0;
+  // against the start before it is clamped to 0: a negative lag that drives a task still starting at 0 is tight
+  const start = cpm.drive && cpm.drive.has(e.to) ? cpm.drive.get(e.to) : (cpm.es.get(e.to) ?? 0);
+  return Math.abs((cpm.ef.get(e.from) ?? 0) + lag - start) < 1e-9;
 }
 
 SHAPE['ops-gantt-bar'] = {
@@ -789,7 +813,7 @@ function opGanttGeo({ model, view, pos }) {
     return {
       id: e.id, _id: e.id, type: e.type || 'ops.Dependency', from: e.from, to: e.to, s, t, fs: 'R', ts: 'L', p1, p2, pts,
       label: lbl,
-      style: s.critical && t.critical ? 'security' : undefined,
+      style: s.critical && t.critical && (cpm.hasCycle || opTightEdge(cpm, e)) ? 'security' : undefined,
       end: { from: 'none', to: 'arrow' }, aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(s)} to ${elName(t)}`,
     };
   });
@@ -841,11 +865,11 @@ registerDiagramType('ops.gantt', {
     const out = [], I = opIdx(model), shown = new Set(OP_ARR(view && view.nodeIds));
     const edges = I.edges.filter(e => !isGone(e) && shown.has(e.from) && shown.has(e.to));
     const cpm = opSolveCpm([...shown].filter(id => I.at.has(id)), edges, id => Number(OP_P(I.at.get(id)).duration) || 1);
-    if (cpm.hasCycle) out.push({ level: 'error', rule: 'gantt-cycle', path: 'edges', ids: [...shown], message: 'gantt-cycle: dependency cycle prevents critical path calculation' });
+    if (cpm.hasCycle) out.push({ level: 'error', rule: 'gantt-cycle', path: 'edges', ids: opCycleIds([...shown].filter(id => I.at.has(id)), edges), message: 'gantt-cycle: dependency cycle prevents critical path calculation' });
     OP_ARR(model && model.nodes).forEach((n, i) => {
       if (!OP_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
       const p = OP_P(n);
-      if (p.duration != null && !(typeof p.duration === 'number' && p.duration >= 0)) out.push({ level: 'error', rule: 'gantt-duration', path: `nodes[${i}].props.duration`, ids: [n.id], message: `gantt-duration: "${elName(n)}" duration must be >= 0` });
+      if (p.duration != null && !(Number.isFinite(p.duration) && p.duration >= 0)) out.push({ level: 'error', rule: 'gantt-duration', path: `nodes[${i}].props.duration`, ids: [n.id], message: `gantt-duration: "${elName(n)}" duration must be >= 0` });
     });
     return out;
   },
@@ -979,7 +1003,7 @@ function opPertGeo({ model, view, pos, memo }) {
     return {
       id: e.id, _id: e.id, type: e.type || 'ops.Precedence', from: e.from, to: e.to,
       label: lbl,
-      style: !cpm.hasCycle && sc && tc ? 'security' : undefined,
+      style: !cpm.hasCycle && sc && tc && opTightEdge(cpm, e) ? 'security' : undefined,
       end: { from: 'none', to: 'arrow' }, cut: 220,
       aria: `${lw}${lbl ? ' ' + lbl : ''} from ${elName(I.at.get(e.from) || { id: e.from })} to ${elName(I.at.get(e.to) || { id: e.to })}`,
     };
@@ -1012,7 +1036,7 @@ registerDiagramType('ops.schedule-network', {
     const out = [], I = opIdx(model), shown = new Set(OP_ARR(view && view.nodeIds));
     const edges = I.edges.filter(e => !isGone(e) && shown.has(e.from) && shown.has(e.to));
     const cpm = opSolveCpm([...shown].filter(id => I.at.has(id)), edges, id => opPertDur(I.at.get(id)));
-    if (cpm.hasCycle) out.push({ level: 'error', rule: 'pert-cycle', path: 'edges', ids: [...shown], message: 'pert-cycle: schedule network contains a cycle' });
+    if (cpm.hasCycle) out.push({ level: 'error', rule: 'pert-cycle', path: 'edges', ids: opCycleIds([...shown].filter(id => I.at.has(id)), edges), message: 'pert-cycle: schedule network contains a cycle' });
     OP_ARR(model && model.nodes).forEach((n, i) => {
       if (!OP_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
       const p = OP_P(n);

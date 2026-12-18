@@ -102,7 +102,7 @@ connector for them, in the same transaction; a message another view still carrie
   view (`notes/stage-3.md` §7) is internal.
 - Lines cross where the layered layout finds no better order: `tests/communication-stress.json`'s `all` view (20 lifelines, 30 connectors, 200 messages) has 13 crossings, pinned in `tests/communication.test.mjs` (`docs/diagrams/risks.md` L4); its `edge-cases` view, the minimal fixture and the example have none. A view of up to 30 lifelines and stacks with no pins that `check()` finds problems in is laid out twice more, each lifeline in the column after its nearest sender, and each in the column of its distance over the connectors from the first one, and the one with the fewest problems and no more crossings kept (audit 79: a triangle of three lifelines with a fourth off one of them drew the first one's line to the third across the second's). A view with pins is laid out the way chosen with none, its pins placed first, so a pin moves no other lifeline but one it lands on (audit 80: one pin sent the view back to its first way, the others to other columns and the crossing back). A pin at a lifeline's own slot keeps a clean view clean; a pin elsewhere may add crossings of its own making, which stay as pinned (audit 81). Of the 847 sets of up to six connectors on four lifelines, 2 still cross (63 before).
 - A connector the router finds no way round another connector's stack for (its ends' sides shut it in) runs through
-  those message rows: `check()` says so ("edge b→c passes through card …"), and the warning names the stack by its
+  those message rows: `check()` says so ("edge b→c passes through card ..."), and the warning names the stack by its
   lifelines ("the messages on b–a"), pinned in `tests/communication.test.mjs` (audit 14).
 
 ### Writers: what each shows of a communication diagram
@@ -118,7 +118,7 @@ on its rendered page. Each file was opened and looked at.
 | Text | Text, in the page's font family; the font is not embedded unless `fontCSS` is given | Pixels | Selectable text |
 | Accessible names | Each lifeline's and message row's `aria-label` kept; the connectors' `<title>` removed, as for maps | None | None |
 | Theme | The page's, light or dark, every colour resolved | The page's | `--theme`, light by default |
-| Tables | None | None | Per type (R8): each lifeline and its kind ("Lifeline"); each connector and each message from → to, its label and its kind ("Connector", "Message"). A self-message and a self connector (`api → api`) are listed in the lines table and counted on the cover. **Gaps:** a message's number and sort are not in the table (the picture has the numbers) |
+| Tables | None | None | Per type (R8): each lifeline and its kind ("Lifeline"); each connector and each message from -> to, its label and its kind ("Connector", "Message"). A self-message and a self connector (`api → api`) are listed in the lines table and counted on the cover. **Gaps:** a message's number and sort are not in the table (the picture has the numbers) |
 
 ### Accessibility
 

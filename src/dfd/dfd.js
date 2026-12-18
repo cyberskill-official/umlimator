@@ -1,4 +1,4 @@
-import { registerDiagramType } from '../core/registry.js';
+import { registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
 import { SHAPE, portsOn, r2 } from '../draw/shapes.js';
 import { extraEnds, layoutTyped, typedLines } from '../typed/layout.js';
@@ -24,7 +24,7 @@ const DFD_HAS = x => x != null && String(x).trim() !== '';
 // (Swedish puts ä after z) not read (audit 71)
 const DFD_NUM_ORDER = new Intl.Collator('en', { numeric: true }).compare;
 const dfdNum = x => (DFD_OBJ(x && x.props) && DFD_HAS(x.props.number) ? String(x.props.number).trim() : '');
-const dfdPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const dfdPlural = (k, w) => countOf(k, w);
 const DFD_LINES = ['dfd.DataFlow', 'uml.CommentLink'];
 const DFD_KIND = { __proto__: null, 'dfd.Process': 'process', 'dfd.DataStore': 'store', 'dfd.ExternalEntity': 'entity' };
 const DFD_WORD = { __proto__: null, 'dfd.Process': 'Process', 'dfd.DataStore': 'Data store', 'dfd.ExternalEntity': 'External entity', 'uml.Comment': 'Comment' };

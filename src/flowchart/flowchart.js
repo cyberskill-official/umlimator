@@ -1,4 +1,4 @@
-import { passCtx, registerDiagramType } from '../core/registry.js';
+import { passCtx, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { extraEnds, layoutTyped } from '../typed/layout.js';
@@ -129,7 +129,7 @@ function fcIndex(model, view) {
 }
 const fcName = elName;
 const fcCalled = x => (x ? (FC_TXT(fcName(x)) || fcLook(x)[1].toLowerCase()) : '?');
-const fcPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const fcPlural = (k, w) => countOf(k, w);
 
 // accessible names (A1): "Decision Fit for resale?, exits yes to Refund the payment, no to Rejection letter"; "Terminator Return closed, an end"
 function fcNodeName(I, x) {

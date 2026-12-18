@@ -37,10 +37,10 @@ it, an optional `hint` saying where the user dropped it. A host may keep hints a
 | Edit | Pointer | Keyboard |
 |---|---|---|
 | add a card | double-click empty space while holding Alt, or the **+** control | `N` |
-| add a line | drag from the handle on a selected card's edge to another card | — |
+| add a line | drag from the handle on a selected card's edge to another card | - |
 | rename | `F2`, or double-click the label of a selected card | `F2`, Enter to commit, Esc to cancel |
-| move to a container | drag a card into (or out of) a container box | — |
-| delete | — | `Delete` (never Backspace) |
+| move to a container | drag a card into (or out of) a container box | - |
+| delete | - | `Delete` (never Backspace) |
 | reorder | drag a card up or down within its column | `Alt + ↑ / ↓`; chips and badges `Alt + ← / →` after a click on one |
 
 Shift, Cmd or Ctrl + click adds a card to the selection; Delete then emits one `delete` per selected card, so a host

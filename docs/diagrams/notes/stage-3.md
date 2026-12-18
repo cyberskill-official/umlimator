@@ -406,7 +406,7 @@ Also rejected: reading a trace directly and writing replies at span ends. That n
 | `-)` | async | |
 | `--)`, `->`, `-->`, `-x`, `--x`, `<<->>`, `<<-->>` | async, call, reply, async, async, call, reply | approximated, saying what is not drawn |
 | `+`, `-`, `activate`, `deactivate` | Nothing: activations are derived | approximated where they disagree with the derived bars |
-| `alt`/`else`, `opt`, `loop`, `par`/`and`, `break` … `end` | Fragments, and operands whose text is the guard. Ids are `<operator>-<n>` for fragments and `<fragment>.<k>` for operands | |
+| `alt`/`else`, `opt`, `loop`, `par`/`and`, `break` ... `end` | Fragments, and operands whose text is the guard. Ids are `<operator>-<n>` for fragments and `<fragment>.<k>` for operands | |
 | `critical`/`option`, `rect` | Their content, with no frame | approximated / skipped |
 | `Note …` | Not read, unless it follows the writer's `%% use:` comment (below) | skipped |
 | `autonumber`, `box`, `link`, `links`, `accTitle`, `accDescr`, styling, `%%{init}%%` | Not read | skipped |

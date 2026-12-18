@@ -1,4 +1,4 @@
-import { aWord, kindWord, registerDiagramType, passCtx, validatePass } from '../core/registry.js';
+import { aWord, kindWord, registerDiagramType, passCtx, validatePass, countOf } from '../core/registry.js';
 import { CLASS_DEF, RULES, classAdd, classDefField, classOwner, classOwners, classProblems, classRename, closesCycle, commentConnect, drawnLines, lineLabel, lineName, parseMember, printMember, rowMember, typeGeo, umlModelMemo, umlViewMemo } from '../uml/class.js';
 import { OWNER_RULES, PROFILE_OWNED, holdsLine, ownerProblems, ownersOn, readingOrder } from '../uml/owners.js';
 import { SYS_FRAME, SYS_FRAME_EMPTY, SYS_FRAME_RENAME, SYS_PARTS, SYS_ROLES, SYS_CLASH, SYS_FIELD, SYS_TABLE, SYS_TEXT_PROBLEMS, SYS_VIEW_GONE } from './sysml.js';
@@ -200,7 +200,7 @@ function bdSaid(model, pic, id) {
 function bdDescribe(model, viewId) {
   const view = BD_ARR(model && model.views).find(x => BD_OBJ(x) && x.id === viewId); if (!view) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
   const { v, pic, frame } = bdPic(model, view), { at, lines: all } = drawnLines(model, v, null), lines = all.filter(({ from, to }) => !holdsLine(pic, from, to)), ids = readingOrder(pic);
-  const pl = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+  const pl = (k, w) => countOf(k, w);
   return [`${labelOr(view.title, view.id)}: a block definition diagram of ${pl(ids.length, 'element')} and ${pl(lines.length, 'line')}.`, frame.aria + '.',
     ...ids.map(id => bdSaid(model, pic, id) + '.'), ...lines.map(({ e }) => lineName(e, at, pic) + '.')].join('\n');
 }

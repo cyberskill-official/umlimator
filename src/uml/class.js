@@ -1,5 +1,5 @@
 import { isGone, jsonText, labelOr, elName, labelProblem, propTextProblems, usedIds } from '../core/model.js';
-import { aKind, aWord, diagramOf, drawnKind, kindWord, registerDiagramType } from '../core/registry.js';
+import { aKind, aWord, diagramOf, drawnKind, kindWord, registerDiagramType, countOf } from '../core/registry.js';
 import { brLines, esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import '../typed/draw.js'; // SHAPE.classifier, which the note's outline and ports take
@@ -293,7 +293,7 @@ const realizer = (at, id) => { const r = at.get(id); if (!r || isGone(r.x) || (r
 const typeWord = t => kindWord(t || 'uml.Class'); // 'uml.DataType': "Data type"; of no notation, as written (registry.js, audit 30)
 const nameOfEl = elName;
 const styKey = s => s.charAt(0).toLowerCase() + s.slice(1); // names meet with the first letter in either case (§5.3): Entity is «entity»; the profile rules' and the owner hooks' one key
-const plural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const plural = (k, w) => countOf(k, w);
 /* A type's look (notes/stage-2.md §10.2): the class, package and object views share classGeo's code. members: whether a
    classifier shows its compartments; kinds: whether another UML kind (a component, an actor, a node) shown here is drawn
    with its kind's keyword, as its accessible name says it (audit 19); own: the line types a view with no `edges` list draws (none: every type); word: the

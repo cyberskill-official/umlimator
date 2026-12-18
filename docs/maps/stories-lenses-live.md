@@ -47,7 +47,7 @@ one, and `#story=<id>&step=<n>` links to a step.
 
 **From a pull request's diff.** `storyFromDiff(before, after, viewId)` tells what a change does to a view: a step per card, drawn box and line it adds, changes or removes, along the view's main flow, each captioned `"Added: ..."`, `"Changed: ..."` or `"Removed: ..."`. `umlimator.py diff --story` puts one per changed view in the diff page's Stories menu, and the MCP tool `story_from_diff` returns one ([`storyFromDiff()`](../api/apply-and-commands.md#storyfromdiff)).
 
-**Recording one.** In the page, Export ▸ Record a story… turns each view and card you come to into a step, takes
+**Recording one.** In the page, Export ▸ Record a story... turns each view and card you come to into a step, takes
 captions, and saves `<id>.story.json` for the model's `stories`. `umlimator.py record PAGE.html --story ID --out
 STORY.png` writes a story as an animated PNG ([Command line](../use/cli.md#record)).
 
@@ -89,13 +89,13 @@ map.overlay('traffic', {
 
 | Mark | On a line | On a card |
 |---|---|---|
-| `speed` | the flow's speed, as a factor (0 stops it), times the map's motion speed | — |
+| `speed` | the flow's speed, as a factor (0 stops it), times the map's motion speed | - |
 | `tone` | a glow under the line, in `--um-<tone>` | a ring around the card |
 | `pulse` | yes | yes |
-| `label` | a pill under the line's own | — |
-| `badge` | — | a tab after the card's own |
+| `label` | a pill under the line's own | - |
+| `badge` | - | a tab after the card's own |
 | `level` | how lit, from 0 to 1 | how lit, from 0 to 1 |
-| `dash` | a dashed line | — |
+| `dash` | a dashed line | - |
 
 Layers stack in the order they were first set; `dim: true` fades whatever a layer doesn't name, and `null` removes a
 layer. Marks survive `update()` and `setView()`, and `toSVG()` and `toPNG()` draw them.

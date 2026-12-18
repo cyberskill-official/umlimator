@@ -20,6 +20,10 @@ data:
   PORT: "8080"
   HOST: "0.0.0.0"
 ---
+# UMLIMATOR_REQUIRE_AUTH is on: put one of UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS in a
+# Secret named umlimator-hub-auth, with UMLIMATOR_JWT_AUDIENCE (required with UMLIMATOR_JWT_PUBLIC_KEY or
+# UMLIMATOR_JWT_JWKS: the hub refuses to start without it; optional with UMLIMATOR_JWT_SECRET) and, optionally,
+# UMLIMATOR_JWT_ISSUER. Without a key the hub starts, but every route but /healthz and /readyz answers 401.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -27,9 +31,10 @@ metadata:
   namespace: umlimator-hub
   labels:
     app.kubernetes.io/name: umlimator-hub
-    app.kubernetes.io/version: "2026.12.1"
+    app.kubernetes.io/version: "2026.12.7"
 spec:
-  replicas: 2
+  # One replica: the hub keeps models in memory (InMemoryStorage), so replicas would not share them.
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: umlimator-hub
@@ -48,7 +53,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hub
-          image: registry.internal/umlimator/hub:2026.12.1
+          image: registry.internal/umlimator/hub:2026.12.7
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -57,6 +62,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: umlimator-hub-config
+            - secretRef:
+                name: umlimator-hub-auth
+                optional: true
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -144,23 +152,19 @@ spec:
           port: 5432
         - protocol: TCP
           port: 9000
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: umlimator-hub
-  namespace: umlimator-hub
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: umlimator-hub
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 75
+    - to:
+        - ipBlock:
+            cidr: 172.16.0.0/12
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 9000
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 9000

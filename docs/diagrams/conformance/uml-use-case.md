@@ -13,7 +13,7 @@ loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/
 
 | UML 2.5.1 | In the model | Drawn as |
 |---|---|---|
-| 18.1 Actor | `uml.Actor`; `props.stereotypes` | a stick figure 24 × 44 px with its name under it; stereotypes under the figure. Actors are placed before the use cases they are associated with |
+| 18.1 Actor | `uml.Actor`; `props.stereotypes` | a stick figure 24 x 44 px with its name under it; stereotypes under the figure. Actors are placed before the use cases they are associated with |
 | 18.1 UseCase, ExtensionPoint | `uml.UseCase`; its `members` `uml.ExtensionPoint` (by name) | an ellipse holding its name (up to three lines of 160 px, then cut), 1.42 times its text block; with extension points, a divider and the compartment "extension points" under the name |
 | 18.1 Classifier as a subject | `uml.Subject`, a use case's `parent` (at most one) | a box holding its shown use cases, its name in bold at the top left; with nothing shown, a closed rectangle with its name |
 | 18.1 Include | `uml.Include`, from the including use case to the included one | dashed, an open arrowhead, «include» |
@@ -58,7 +58,7 @@ its rendered page. Each file was opened and looked at.
 | Text | Text, in the page's font family; the font is not embedded unless `fontCSS` is given | Pixels | Selectable text |
 | Accessible names | Each actor's, use case's and the subject's `aria-label` kept; the lines' `<title>` removed, as for maps | None | None |
 | Theme | The page's, every colour resolved | The page's | `--theme`, light by default |
-| Tables | None | None | "Elements": each actor, subject and use case by its kind, a use case's extension points as its members; "Lines": each line from → to and its kind. **Gap:** an extend's points and condition are not in its row (the table reads a line's `label`, which an extend leaves empty; `risks.md` R9) |
+| Tables | None | None | "Elements": each actor, subject and use case by its kind, a use case's extension points as its members; "Lines": each line from -> to and its kind. **Gap:** an extend's points and condition are not in its row (the table reads a line's `label`, which an extend leaves empty; `risks.md` R9) |
 
 The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)).
 

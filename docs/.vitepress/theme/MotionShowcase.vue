@@ -145,12 +145,12 @@ function togglePreviews() {
   <section class="um-motion-showcase" :class="{ 'um-previews-paused': paused }" aria-label="Semantic motion archetypes and controls">
     <div class="um-section-head">
       <div>
-        <h2 v-if="compact">8 Semantic Motion Archetypes · 13 Interactive Controls</h2>
+        <h2 v-if="compact">8 Semantic Motion Archetypes / 13 Interactive Controls</h2>
         <p v-if="compact" class="um-section-lead">
           Umlimator assigns motion from domain semantics (<code>src/core/registry.js</code>) rather than generic UI effects, and automatically mounts interactive <code>.um-motion-ctl</code> controls per diagram type.
         </p>
         <p v-else class="um-section-lead">
-          Interactive SVG archetype previews and control catalogue — pause live previews anytime or jump straight to a working diagram page.
+          Interactive SVG archetype previews and control catalogue - pause live previews anytime or jump straight to a working diagram page.
         </p>
       </div>
       <div class="um-section-actions">

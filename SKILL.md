@@ -1,6 +1,6 @@
 ---
 name: umlimator
-description: Universal multi-agent entry skill for umlimator — codebase mapping, 85+ enterprise/software/systems diagram types, architecture diagnostics, infrastructure/API sync, brand token theming, bidirectional I/O, offline HTML/MP4/PPTX/OG rendering, and stdio/HTTP MCP.
+description: Universal multi-agent entry skill for umlimator - codebase mapping, 187 enterprise/software/systems diagram types, architecture diagnostics, infrastructure/API sync, brand token theming, bidirectional I/O, offline HTML/MP4/PPTX/OG rendering, and stdio/HTTP MCP.
 ---
 
 # umlimator Multi-Agent Skill Pack
@@ -9,8 +9,8 @@ description: Universal multi-agent entry skill for umlimator — codebase mappin
 
 ## Included Skills
 
-1. **Repository Mapping (`plugins/umlimator/skills/map-repo/SKILL.md`)** — Discover a repository's runtime entry points, services, data stores, and trust boundaries, then produce a grounded `schemaVersion` model.
-2. **Enterprise Diagramming (`plugins/umlimator/skills/enterprise-diagramming/SKILL.md`)** — Full guide for all 85+ diagram types across the modular packs, 6 editorial skins, `--grid`, `brand init`, `diagnose`, `sync`, bidirectional `import`/`export`, `record`, stdio & Streamable HTTP/SSE MCP, starter examples (`plugins/umlimator/skills/enterprise-diagramming/examples/*.json`), and `plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py`.
+1. **Repository Mapping (`plugins/umlimator/skills/map-repo/SKILL.md`)** - Discover a repository's runtime entry points, services, data stores, and trust boundaries, then produce a grounded `schemaVersion` model.
+2. **Enterprise Diagramming (`plugins/umlimator/skills/enterprise-diagramming/SKILL.md`)** - Full guide for all 187 diagram types across the modular packs, 6 editorial skins, `--grid`, `brand init`, `diagnose`, `sync`, bidirectional `import`/`export`, `record`, stdio & Streamable HTTP/SSE MCP, starter examples (`plugins/umlimator/skills/enterprise-diagramming/examples/*.json`), and `plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py`.
 
 ## Offline Self-Check
 

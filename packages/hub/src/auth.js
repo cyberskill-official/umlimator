@@ -321,10 +321,15 @@ export function verifySamlAssertion(xmlOrBase64, options = {}) {
 
   const rawRoles = parsed.attributes.roles ?? parsed.attributes.role ?? ['viewer'];
   const roles = (Array.isArray(rawRoles) ? rawRoles : [rawRoles]).map(r => String(r).toLowerCase());
-  const rawDomains = parsed.attributes.domains ?? parsed.attributes.domain;
-  const domains = rawDomains ? (Array.isArray(rawDomains) ? rawDomains : [rawDomains]) : undefined;
-  const rawWorkspaces = parsed.attributes.workspaces ?? parsed.attributes.workspace;
-  const workspaces = rawWorkspaces ? (Array.isArray(rawWorkspaces) ? rawWorkspaces : [rawWorkspaces]) : undefined;
+  // An absent attribute is unscoped; a present one with no value is an empty scope (deny-all),
+  // never "unrestricted".
+  const scopeAttribute = raw => {
+    if (raw === undefined || raw === null) return undefined;
+    if (Array.isArray(raw)) return raw.filter(v => v !== '');
+    return raw === '' ? [] : [raw];
+  };
+  const domains = scopeAttribute(parsed.attributes.domains ?? parsed.attributes.domain);
+  const workspaces = scopeAttribute(parsed.attributes.workspaces ?? parsed.attributes.workspace);
 
   return {
     verified: true,
@@ -400,11 +405,38 @@ function classifyVerificationKey(keyObj, jwk) {
   throw new Error('Unsupported JWT verification key format');
 }
 
+/** Asymmetric key types verifyJwt can verify with (RS256 for RSA, EdDSA for Ed25519/Ed448). */
+export const SUPPORTED_ASYMMETRIC_KEY_TYPES = Object.freeze(['rsa', 'rsa-pss', 'ed25519', 'ed448']);
+
+/**
+ * The keys of a JWKS that verifyJwt can use: kty oct, RSA, or OKP with crv Ed25519/Ed448,
+ * with "use" unset or "sig", and no private material ("d"). Others (encryption keys,
+ * EC keys, private JWKs) are left out, so they are never tried.
+ * @param {{ keys?: object[] }} jwks
+ * @returns {object[]}
+ */
+export function supportedJwks(jwks) {
+  const keys = jwks && Array.isArray(jwks.keys) ? jwks.keys : [];
+  return keys.filter(k => k && typeof k === 'object'
+    && (k.use === undefined || k.use === 'sig')
+    && k.d === undefined
+    && (k.kty === 'oct' ? typeof k.k === 'string'
+      : k.kty === 'RSA' || (k.kty === 'OKP' && (k.crv === 'Ed25519' || k.crv === 'Ed448'))));
+}
+
 function resolveJwtVerificationKey(header, options) {
   let keyObj = options.key || null;
   let jwk = options.jwk || null;
   if (!jwk && options.jwks && Array.isArray(options.jwks.keys)) {
-    jwk = options.jwks.keys.find(k => !header.kid || k.kid === header.kid) || null;
+    const usable = supportedJwks(options.jwks);
+    if (header.kid !== undefined) {
+      jwk = usable.find(k => k.kid === header.kid) || null;
+    } else if (usable.length === 1) {
+      jwk = usable[0];
+    } else if (usable.length > 1) {
+      // Which key? Guessing would let a token pick the weakest one; require the kid.
+      throw new Error('JWT has no kid and the JWKS holds more than one key');
+    }
   }
   if (jwk) {
     if (jwk.kty === 'oct') {
@@ -424,6 +456,19 @@ const KEY_KIND_DEFAULT_ALGS = Object.freeze({
   rsa: ['RS256'],
   eddsa: ['EdDSA']
 });
+
+/**
+ * A domains/workspaces claim as a list: a single string becomes [string], absent stays undefined
+ * (unscoped), an empty list stays [] (a scope that matches nothing), and anything else (object,
+ * number, list with non-strings) is refused so that a malformed claim can never read as "no scope".
+ */
+function scopeClaim(payload, name) {
+  const value = payload[name];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string') return [value];
+  if (Array.isArray(value) && value.every(v => typeof v === 'string')) return value;
+  throw new Error(`JWT claim "${name}" must be a string or a list of strings`);
+}
 
 /**
  * Verify an OIDC JWT signature (RS256/HS256/EdDSA) and standard claims (iss, aud, exp, nbf).
@@ -489,8 +534,16 @@ export function verifyJwt(token, options = {}) {
   const nowSec = Math.floor((options.now instanceof Date ? options.now.getTime() : Number(options.now || Date.now())) / 1000);
   const skew = Number(options.clockSkewSec ?? 60);
 
-  if (typeof payload.exp === 'number' && nowSec - skew >= payload.exp) {
+  // A token without exp never expires: refuse it rather than accept it forever.
+  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new Error('JWT token has no numeric exp claim');
+  }
+  if (nowSec - skew >= payload.exp) {
     throw new Error('JWT token has expired');
+  }
+  // A present nbf that is not a number cannot be checked: refuse it rather than ignore it.
+  if (payload.nbf !== undefined && (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf))) {
+    throw new Error('JWT nbf claim must be a number');
   }
   if (typeof payload.nbf === 'number' && nowSec + skew < payload.nbf) {
     throw new Error('JWT token is not yet active (nbf)');
@@ -518,8 +571,8 @@ export function verifyJwt(token, options = {}) {
         : payload.role ? [String(payload.role).toLowerCase()] : ['viewer'],
       clearance: String(payload.clearance || 'internal').toLowerCase(),
       contractor: Boolean(payload.contractor),
-      domains: Array.isArray(payload.domains) ? payload.domains : undefined,
-      workspaces: Array.isArray(payload.workspaces) ? payload.workspaces : undefined
+      domains: scopeClaim(payload, 'domains'),
+      workspaces: scopeClaim(payload, 'workspaces')
     }
   };
 }
@@ -868,15 +921,16 @@ export function authorize(subject, action, resource = {}) {
     }
   }
 
-  // ABAC: domain scope
-  if (resource.domain && Array.isArray(subject.domains) && subject.domains.length > 0 && !subject.domains.includes('*')) {
+  // ABAC: domain scope. An absent claim is unscoped; a list (even an empty one,
+  // which matches nothing) limits the subject to the domains it names, '*' to all.
+  if (resource.domain && Array.isArray(subject.domains) && !subject.domains.includes('*')) {
     if (!subject.domains.includes(resource.domain)) {
       return { allowed: false, reason: `ABAC denied: domain "${resource.domain}" outside subject scope` };
     }
   }
 
   // ABAC: workspace scope
-  if (resource.workspace && Array.isArray(subject.workspaces) && subject.workspaces.length > 0 && !subject.workspaces.includes('*')) {
+  if (resource.workspace && Array.isArray(subject.workspaces) && !subject.workspaces.includes('*')) {
     if (!subject.workspaces.includes(resource.workspace)) {
       return { allowed: false, reason: `ABAC denied: workspace "${resource.workspace}" outside subject scope` };
     }
@@ -943,7 +997,7 @@ export function redactModelForSubject(model, subject) {
   const clone = structuredClone(model);
   const isContractor = Boolean(subject?.contractor);
   const subjectClearance = CLASSIFICATION_LEVELS[String(subject?.clearance || (isContractor ? 'public' : 'internal')).toLowerCase()] ?? 1;
-  const allowedDomains = Array.isArray(subject?.domains) && subject.domains.length > 0 && !subject.domains.includes('*')
+  const allowedDomains = Array.isArray(subject?.domains) && !subject.domains.includes('*')
     ? new Set(subject.domains)
     : null;
   const allowedViews = Array.isArray(subject?.allowedViews) && subject.allowedViews.length > 0 && !subject.allowedViews.includes('*')

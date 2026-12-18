@@ -1,5 +1,5 @@
 import { apply } from '../core/apply.js';
-import { aKind, everyOwn, passCtx, registerDiagramType } from '../core/registry.js';
+import { aKind, everyOwn, passCtx, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
 import { SHAPE, portsOn, r2 } from '../draw/shapes.js';
 import { layoutTyped } from '../typed/layout.js';
@@ -27,7 +27,7 @@ const ST_PROPS = x => (ST_OBJ(x && x.props) ? x.props : {});
 const ST_OWN = (o, k) => { try { return o != null && Object.hasOwn(o, k) ? o[k] : undefined; } catch { return undefined; } };
 const stName = elName;
 const stStereo = x => ST_ARR(ST_PROPS(x).stereotypes).filter(ST_HAS).map(String);
-const stPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const stPlural = (k, w) => countOf(k, w);
 const ST_VERTEX = ['uml.State', 'uml.Pseudostate', 'uml.FinalState'];
 const ST_LINES = ['uml.Transition', 'uml.CommentLink'];
 const ST_ACTS = ['entry', 'do', 'exit'];

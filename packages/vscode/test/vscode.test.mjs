@@ -22,7 +22,12 @@ test('packages/vscode manifest declares customEditors, commands, and languages',
   const cmds = pkg.contributes.commands.map((c) => c.command);
   assert.ok(cmds.includes('umlimator.openPreview'));
   assert.ok(cmds.includes('umlimator.runDiagnosis'));
-  assert.ok(cmds.includes('umlimator.startMcpBridge'));
+  // contributed but never implemented, so removed rather than shown as dead commands
+  assert.ok(!cmds.includes('umlimator.exportSvg'));
+  assert.ok(!cmds.includes('umlimator.startMcpBridge'));
+  // the extension is an ES module: VS Code loads ESM extensions from 1.100
+  assert.equal(pkg.type, 'module');
+  assert.equal(pkg.engines.vscode, '^1.100.0');
 });
 
 test('buildWebviewHtml enforces offline strict CSP and escapes embedded JSON', () => {
@@ -113,6 +118,9 @@ test('UmlimatorEditorProvider, activate, and McpBridgeClient work with mocked VS
   const context = { subscriptions: [] };
   const res = await activate(context, mockVscode);
   assert.ok(res.provider instanceof UmlimatorEditorProvider);
+  // every command the manifest contributes is registered, and nothing else
+  const contributed = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8')).contributes.commands.map((c) => c.command).sort();
+  assert.deepEqual(Object.keys(registered.commands).sort(), contributed);
   assert.equal(registered.editors[0].id, 'umlimator.diagramEditor');
 
   const modelText = JSON.stringify({ nodes: [{ id: 'svc' }], views: [{ id: 'v1', nodeIds: ['svc'] }] }, null, 2);

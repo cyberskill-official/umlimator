@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { copyOf, usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
-import { ownNodes, passCtx, registerDiagramType, withValidatePass } from '../core/registry.js';
+import { ownNodes, passCtx, registerDiagramType, withValidatePass, countOf } from '../core/registry.js';
 import { lineRemoved, ovGone, umlHoldsSubject } from './owners.js';
 import { esc, fit, textW, trimDash, widest } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
@@ -87,7 +87,7 @@ const cmRowText = (m, num) => { const t = [cmMsgPre(m), CM_KEYWORD[cmSortOf(m)],
 const cmRowW = t => Math.ceil(Math.min(CM_ROW.max, widest(brLines(t), l => textW(l, CM_ROW.px)) + CM_ROW.arrow + 2 * CM_ROW.pad + 2));
 // a row's height: a text the author broke (a Mermaid <br>, F2's Shift+Enter) a line each (audit 22)
 const cmRowH = t => CM_ROW.h + (brLines(t).length - 1) * CM_ROW.lh;
-const cmPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const cmPlural = (k, w) => countOf(k, w);
 // numbers in their order: 1 < 1.1 < 1.1.2 < 1.2 < 2
 const cmByNumberFallback = (a, b) => { const p = String(a).split('.').map(Number), q = String(b).split('.').map(Number);
   for (let i = 0; i < Math.max(p.length, q.length); i++) { const d = (p[i] ?? -1) - (q[i] ?? -1); if (d) return d; } return 0; };

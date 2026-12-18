@@ -92,7 +92,7 @@ input both engines are to be measured on:
   half, as a right-laid view reads: the
   box's port on the left where the line starts at it, else on the right; the held node's port the other way. §4.2 does
   not say how an inner line votes: 5.3 settles it, and the trial follows.
-- **The round box** is measured as its rectangle: ELK has no ellipse, and growing the box by √2 after ELK (S12) would
+- **The round box** is measured as its rectangle: ELK has no ellipse, and growing the box by sqrt(2) after ELK (S12) would
   move it onto its neighbours, which ELK did not reserve room for. A host passing ELK in would lose S12 or keep its own
   growth inside the box.
 
@@ -126,7 +126,7 @@ which takes the repository's root and the elkjs folder (§3's) and imports the b
   layout's own `families`; a port node (or, in 5.1's view, which has none, each line end's `fpb`/`tpb` under
   `owner.port`) with its side; each line's points; each placed label (`lbl`) and port name (`nameBox`);
 - **builds ELK's plain graph from that same pre-layout**, so the two are measured on one graph: each card's `w` and `h`
-  as the type sized it (a ball 16 × 16, its name not reserved, as the own engine does, §17), each port's side and its
+  as the type sized it (a ball 16 x 16, its name not reserved, as the own engine does, §17), each port's side and its
   length along the border, each box's padding and its header room (24 px plus a deployment box's `head` on top), each
   line's label at most its `cut` (280 px) wide, port names as port labels. ELK's configuration is §3's, unchanged; the
   header room is 5.3's size, not the one revision;
@@ -167,9 +167,9 @@ label changed, as its test does.
 | Labels over a node | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | Crossings | 0 | 0 | 0 | 0 | 0 | 0 | **18** | 0 |
 | Bends (per line; most on one line) | 10 (1.25; 4) | 13 (1.63; 2) | 14 (1.4; 4) | 15 (1.5; 2) | 6 (0.75; 2) | 6 (0.75; 2) | 72 (1.2; 4) | 94 (1.57; 4) |
-| Size, px (aspect) | 1,083 × 460 (2.4) | 2,039 × 430 (4.7) | 925 × 335 (2.8) | 1,022 × 294 (3.5) | 1,242 × 482 (2.6) | 1,429 × 738 (1.9) | 3,782 × 1,204 (3.1) | 4,262 × 1,446 (2.9); 7,358 × 1,446 (5.1) with `labelGaps` |
+| Size, px (aspect) | 1,083 x 460 (2.4) | 2,039 x 430 (4.7) | 925 x 335 (2.8) | 1,022 x 294 (3.5) | 1,242 x 482 (2.6) | 1,429 x 738 (1.9) | 3,782 x 1,204 (3.1) | 4,262 x 1,446 (2.9); 7,358 x 1,446 (5.1) with `labelGaps` |
 | Labels placed, of those with a label | 2 of 2 | 2 of 2 | 3 of 3 | 3 of 3 | 7 of 7 | 7 of 7 | 54 of 54 | **42 of 54**; 54 with `labelGaps` |
-| The module's whole layout check | none | none | none | none | none | none | 18 (the 18 crossings, each "edges … cross") | none |
+| The module's whole layout check | none | none | none | none | none | none | 18 (the 18 crossings, each "edges ... cross") | none |
 | Layout time, ms | 6.8 to 16.3 | 2.4 to 5.6 | 4.9 to 13.5 | 1.6 to 5.1 | 5.7 to 15.3 | 1.5 to 5.2 | 30.7 to 58.3 | 12.9 to 52.8; 24.6 to 36.0 with `labelGaps` |
 | The same layout twice | yes, in one process and across three | yes, both | yes | yes | yes | yes | yes | yes, both |
 | Moved after the label edit | 5 of 9 | 7 of 9 | 2 of 9 | 3 of 9 | 9 of 14 | 9 of 14 | 0 of 56 | 0 of 56, both |
@@ -184,7 +184,7 @@ issue, which the rule does not (§1's four kinds), so ELK's 18 on 5.1's view are
 alone: the own engine 34, ELK 30 (88 %).
 
 **The stand-in run**, for the record (§3, on `main` at c3b543e): ELK's crossings plus bends on the three examples were
-31 (10, 13, 8), its sizes 1,241 × 437, 826 × 373 and 1,346 × 316, no issue. On the types' own sides and sizes they are
+31 (10, 13, 8), its sizes 1,241 x 437, 826 x 373 and 1,346 x 316, no issue. On the types' own sides and sizes they are
 30 (10, 14, 6), still no issue: the stand-ins moved no conclusion. `run-elk.mjs` run again on 2891941 gives the
 stand-in column unchanged.
 
@@ -195,7 +195,7 @@ What the pictures show (the SVGs both scripts write), beyond the counts:
 - ELK routes the lines leaving one side of a card as parallels 6 to 11 px apart (04's `checkout`), one pair closer
   than the router's `SEP` (10 px); the own engine keeps `SEP`. Neither count includes it.
 - The own engine draws 04 and 06 larger: 1.76 times ELK's area on each (04 1.9 times as wide, its aspect 4.7: the open
-  collaboration beside the subject on the right, 895 px wide once grown by √2 for its ellipse (S12), which ELK's
+  collaboration beside the subject on the right, 895 px wide once grown by sqrt(2) for its ellipse (S12), which ELK's
   rectangle does not pay, where ELK puts it under the subject; 06 1.5 times as tall). On 05 the two are
   within 3 % in area. On 5.1's view it is 1.35 times ELK's area as 5.1 builds it, and 2.3 times with `labelGaps`, which
   it needs to place every label.
@@ -222,7 +222,7 @@ What the pictures show (the SVGs both scripts write), beyond the counts:
 - **(a) The host lays out ahead and hands in the result (recommended if ELK is ever offered).** A helper the host owns,
   `await elkPlan(model, viewId, elk)`, builds the plain graph of §3 from the type's own pre-layout pass (its sizes, sides
   and boxes, which the module would export as data), runs ELK, and returns `{ nodes: { id: { x, y, w, h } }, ports:
-  { id: { x, y, w, h, side } }, lines: { id: [[x, y], …] } }`. The host then calls `render(el, model, { placed })`
+  { id: { x, y, w, h, side } }, lines: { id: [[x, y], ...] } }`. The host then calls `render(el, model, { placed })`
   synchronously; the type's draw pass reads `placed` instead of `layoutTyped`'s answer, and everything after it (port
   names, the ball and socket, selection, the layout check) is unchanged. An edit re-plans before it re-renders, so the
   host chooses when a picture may move. The module's new surface is one option and one exported pre-layout pass.
@@ -250,7 +250,7 @@ the API, and §6's sketch is not proposed as work.** The rule of §1, applied on
 a finding for the maintainer or for later stage 5 work, not tuned here (§15, 5):
 
 1. **Compactness with boxes.** 04 and 06 take 1.76 times ELK's area (04 at aspect 4.7), and 5.1's view 1.35 times; 05,
-   with one box, is within 3 %. Why is not measured here: the ranking, the boxes' padding and 04's √2 growth all add to
+   with one box, is within 3 %. Why is not measured here: the ranking, the boxes' padding and 04's sqrt(2) growth all add to
    it.
 2. **Label room without width.** On 5.1's view 12 of 54 labels find no spot as 5.1 builds it; `labelGaps` places all
    of them at 7,358 px wide, where ELK places all 54 at 3,782 px (at the cost of 18 crossings).

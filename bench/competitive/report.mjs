@@ -9,12 +9,14 @@ const BLOCKS = { 'Scale ladder': ['s8', 's16', 'm30', 'l60', 'l120', 'xl300'], '
 const GRAPH = Object.values(BLOCKS).flat(), ORDER = ['umlimator', 'umlimator-screen', 'archify', 'archify-standard', 'mermaid', 'mermaid-elk', 'd2', 'd2-elk', 'graphviz', 'likec4', 'mermaid-dagre', 'graphviz-native', 'plantuml'];
 // Additions (2026-12-15, DEVIATIONS.md 9-11): reported in sections of their own, never in the blocks above.
 const BIG = ['big400', 'big600', 'big1000'], PAIRS = ['m30_add', 'm30_del', 'm30_ren', 'm30_edge', 'm30_move'];
-const tools = readdirSync(IN).filter(t => existsSync(`${IN}/${t}/s8.json`)).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
+// every tool with at least one record: a tool whose s8 run is missing is listed too, with "not run" where a record is missing
+const recsOf = t => { try { return readdirSync(`${IN}/${t}`).filter(f => f.endsWith('.json')).sort(); } catch { return []; } };
+const tools = readdirSync(IN).filter(t => recsOf(t).length).sort((a, b) => (ORDER.indexOf(a) + 99) % 99 - (ORDER.indexOf(b) + 99) % 99);
 const rec = (t, d) => existsSync(`${IN}/${t}/${d}.json`) ? JSON.parse(readFileSync(`${IN}/${t}/${d}.json`, 'utf8')) : null;
 const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null, f1 = x => x == null ? 'n/a' : x.toFixed(1), pct = x => x == null ? 'n/a' : Math.round(x * 100) + '%';
 const res = { generated: new Date().toISOString(), machine: existsSync(`${IN}/machine.json`) ? JSON.parse(readFileSync(`${IN}/machine.json`, 'utf8')) : null, tools: {}, tasks: {}, blocks: {}, edit: {}, robustness: {}, big: {}, edit5: {} }; let md = '';
 if (res.machine) md += `Measured on ${res.machine.os} (${res.machine.cores} cores, ${res.machine.memGB} GB), Node ${res.machine.node}, Chrome ${res.machine.chrome}; last run ${res.machine.when}.\n\n`;
-for (const t of tools) { const r = rec(t, 's8'); res.tools[t] = r.meta; }
+for (const t of tools) { const r = rec(t, 's8') ?? recsOf(t).map(f => rec(t, f.slice(0, -5))).find(x => x?.meta); res.tools[t] = r?.meta ?? { version: 'n/a', role: 'n/a', config: 'n/a', artifact: 'n/a' }; }
 md += '## Tools\n\n| Tool | Version | Role | Configuration | Artifact |\n|---|---|---|---|---|\n' + tools.map(t => `| ${t} | ${res.tools[t].version} | ${res.tools[t].role} | ${res.tools[t].config} | ${res.tools[t].artifact} |`).join('\n') + '\n\n';
 
 md += '## Score per task (0-100; P = passes the "usable as delivered" criterion)\n\n| Task | nodes/edges | ' + tools.join(' | ') + ' |\n|---|---|' + tools.map(() => '---').join('|') + '|\n';

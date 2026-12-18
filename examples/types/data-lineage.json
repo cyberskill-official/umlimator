@@ -81,7 +81,7 @@
    "type": "data.MetricAsset",
    "label": "Net Revenue KPI",
    "props": {
-    "engine": "Looker"
+    "engine": "BI dashboard engine"
    }
   }
  ],
