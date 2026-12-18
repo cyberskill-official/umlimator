@@ -427,7 +427,7 @@ function mfWrite(model, viewId) {
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no flowchart view\n';
   if (isMap(view)) return mfWriteMap(m, view);
-  if (view.diagram !== 'flowchart') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a flowchart one\n`;
+  if (view.diagram !== 'flowchart') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a flowchart one\n`;
   // text, always quoted: Mermaid's own characters as entity codes, a line break as <br>, a space at either end as an
   // entity, which the reader's trim keeps; # first, so no other text reads as a code
   const ent = c => `#${c.codePointAt(0)};`;
@@ -523,10 +523,12 @@ function mfWriteMap(m, view) {
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
   const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
-  if (view.id != null && view.id !== MF_VIEW && str(view.id) && !/[\r\n]/.test(view.id)) { if (mermaidHintOk(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a hint cannot carry"); }
+  // an id a hint keeps whole: one line, no space at either end, no "->", no directive (as the typed writer's okId)
+  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->') && mermaidHintOk(id);
+  if (view.id != null && view.id !== MF_VIEW && str(view.id)) { if (okId(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a hint cannot carry"); }
   out.push(`flowchart ${view.direction === 'down' ? 'TD' : 'LR'}`);
-  const byId = new Map();
-  for (const n of [...arr(m.nodes), ...arr(view.nodes)]) if (isObj(n) && str(n.id) && n.id !== '' && !byId.has(n.id)) { if (mermaidHintOk(n.id)) byId.set(n.id, n); else lose(n.id, 'its id, which a hint cannot carry: not written'); }
+  const byId = new Map(), dropped = new Set();
+  for (const n of [...arr(m.nodes), ...arr(view.nodes)]) if (isObj(n) && str(n.id) && n.id !== '' && !byId.has(n.id) && !dropped.has(n.id)) { if (okId(n.id)) byId.set(n.id, n); else { dropped.add(n.id); lose(n.id, 'its id, which a hint cannot carry: not written'); } }
   const shown = [...new Set(arr(view.nodeIds).filter(id => byId.has(id)))];
   // names Mermaid reads as one: the id when it is one, else one made of it, with its id as a hint
   const safe = id => MF_NAME.test(id) && !MF_WORDS.test(id), names = new Map(), taken = new Set(shown.filter(safe));
@@ -544,7 +546,7 @@ function mfWriteMap(m, view) {
   };
   // boxes: each card in the deepest box that lists it (the first of those), a box under its parent; a box that holds no
   // card is not drawn
-  const boxes = arr(view.containers).filter(b => isObj(b) && str(b.id) && b.id !== '' && (mermaidHintOk(b.id) || (lose(b.id, 'its id, which a hint cannot carry: not written'), false))), boxOf = new Map(), kids = new Map();
+  const boxes = arr(view.containers).filter(b => isObj(b) && str(b.id) && b.id !== '' && (okId(b.id) || (lose(b.id, 'its id, which a hint cannot carry: not written'), false))), boxOf = new Map(), kids = new Map();
   const known = new Set(boxes.map(b => b.id)), up = b => (known.has(b.parent) && b.parent !== b.id ? b.parent : null);
   const byBox = new Map(boxes.map(b => [b.id, b])), depth = b => { let d = 0; for (const on = new Set([b.id]); up(b) && !on.has(up(b)); d++) { on.add(up(b)); b = byBox.get(up(b)); } return d; };
   const deep = new Map(); for (const b of boxes) { const d = depth(b);

@@ -94,11 +94,13 @@ function writeExcalidraw(model, viewId) {
   const used = new Set(), named = new Set();
   for (const id of nodeById.keys()) named.add(EXW_STR(id));
   for (const b of boxes) named.add(EXW_STR(b.id));
-  for (const e of listed) if (e && typeof e === 'object') named.add(EXW_STR(e.id));
+  for (const e of listed) if (e && typeof e === 'object') { named.add(EXW_STR(e.id)); named.add(EXW_STR(e.from)); named.add(EXW_STR(e.to)); }
+  for (const e of arr(m.edges)) if (e && typeof e === 'object') named.add(EXW_STR(e.id));
   named.delete('');
-  const claim = (raw, fb) => {
+  // derived: a made id (__text, edge-, __label), which also never takes one the model names, drawn or not (audit R5)
+  const claim = (raw, fb, derived = false) => {
     const s = EXW_STR(raw) || fb;
-    if (!used.has(s)) { used.add(s); return s; }
+    if (!used.has(s) && !(derived && named.has(s))) { used.add(s); return s; }
     let k = 2;
     while (used.has(`${s}-${k}`) || named.has(`${s}-${k}`)) k++;
     used.add(`${s}-${k}`);
@@ -109,8 +111,8 @@ function writeExcalidraw(model, viewId) {
   for (const id of shownIds) nodeCid.set(nodeById.get(id), claim(id, 'node'));
   for (const e of rawEdges) if (EXW_STR(e.id)) edgeCid.set(e, claim(e.id, 'edge'));
   const textCid = new Map();
-  for (const id of shownIds) { const n = nodeById.get(id); textCid.set(n, claim(`${nodeCid.get(n)}__text`, 'text')); }
-  rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`, 'edge')); });
+  for (const id of shownIds) { const n = nodeById.get(id); textCid.set(n, claim(`${nodeCid.get(n)}__text`, 'text', true)); }
+  rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`, 'edge', true)); });
 
   const elements = [], elById = new Map(), posMap = new Map();
   let seed = 100;
@@ -193,7 +195,7 @@ function writeExcalidraw(model, viewId) {
     elements.push(ar);
     const labelTxt = EXW_STR(e.label);
     if (labelTxt) {
-      const tid = claim(`${eid}__label`, 'label');
+      const tid = claim(`${eid}__label`, 'label', true);
       ar.boundElements.push({ id: tid, type: 'text' });
       elements.push({
         ...exwBaseEl(tid, 'text', ox + (tx - sx) / 2 - 40, oy + (ty - sy) / 2 - 10, 80, 20, seed += 3),

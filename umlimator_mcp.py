@@ -1473,9 +1473,15 @@ def call(name, a):
 
 def same_dir(a, b):
     """Whether a and b are the same folder on disk, by identity (device and inode), not by spelling: on a case-insensitive
-    disk /Users/Me and /users/me are one folder, and a check by string would take the home folder for some other one."""
+    disk /Users/Me and /users/me are one folder, and a check by string would take the home folder for some other one.
+    Some file systems (network shares, some Windows volumes) report inode or device 0 for every file, where identity says
+    nothing; then the two are compared by their real paths, case folded as the platform folds them (os.path.normcase).
+    A path that does not exist is the same folder as nothing."""
     try:
-        return os.path.samestat(os.stat(a), os.stat(b))
+        sa, sb = os.stat(a), os.stat(b)
+        if not (sa.st_ino and sb.st_ino and sa.st_dev and sb.st_dev):
+            return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+        return os.path.samestat(sa, sb)
     except (OSError, ValueError):
         return False
 

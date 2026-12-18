@@ -10,6 +10,7 @@ export interface ParsedUrn {
 }
 
 export function parseUrn(raw: string): ParsedUrn;
+export function normalizeUrn(raw: string): string;
 export function buildUrn(opts: { scheme?: 'service' | 'umlimator'; org?: string; repo: string; id: string }): string;
 
 export interface FederatedModelEntry {
@@ -54,6 +55,9 @@ export class FederatedAtlas {
     org: string;
     repo: string;
     repoKey: string;
+    sourceName: string;
+    fromTitle: boolean;
+    titleCollision: boolean;
     domains: string[];
     classifications: string[];
     scopes: Array<{ domain: string; classification: string }>;

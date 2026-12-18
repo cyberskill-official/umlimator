@@ -83,9 +83,10 @@ function writeDrawio(model, viewId) {
     for (const id of localNodes.keys()) named.add(DWW_STR(id));
     for (const e of listed) if (e && typeof e === 'object') { named.add(DWW_STR(e.id)); named.add(DWW_STR(e.from)); named.add(DWW_STR(e.to)); }
     for (const e of arr(m.edges)) if (e && typeof e === 'object') named.add(DWW_STR(e.id));
-    const claim = raw => {
+    // derived: a made id ("edge-" and its place), which also never takes one the model names, drawn or not (audit R5)
+    const claim = (raw, derived = false) => {
       const s = DWW_STR(raw) || 'cell';
-      if (!used.has(s)) { used.add(s); return s; }
+      if (!used.has(s) && !(derived && named.has(s))) { used.add(s); return s; }
       let k = 2;
       while (used.has(`${s}-${k}`) || named.has(`${s}-${k}`)) k++;
       used.add(`${s}-${k}`);
@@ -98,7 +99,7 @@ function writeDrawio(model, viewId) {
     const nodeRef = id => (shownSet.has(id) ? nodeCid.get(localNodes.get(id)) : undefined);
     const edgeCid = new Map();
     rawEdges.forEach(e => { if (DWW_STR(e.id)) edgeCid.set(e, claim(e.id)); });
-    rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`)); });
+    rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`, true)); });
     // a node's or box's cell for an edge's end (both ends are drawn: rawEdges keeps no other)
     const endRef = id => nodeRef(id) ?? boxCid.get(id);
 

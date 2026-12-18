@@ -449,7 +449,7 @@ function mtWrite(model, viewId) {
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'uml.state-machine');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no uml.state-machine view\n';
-  if (view.diagram !== 'uml.state-machine') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a uml.state-machine one\n`;
+  if (view.diagram !== 'uml.state-machine') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a uml.state-machine one\n`;
   // text: Mermaid's own characters as entities, a line break as <br>, a space at either end as an entity, which the
   // reader's trim keeps, and the space after "direction", which Mermaid's lexer takes anywhere in a line
   const ent = c => `#${c.codePointAt(0)};`;

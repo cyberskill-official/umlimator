@@ -378,7 +378,7 @@ function meWrite(model, viewId) {
   // a model with views is written through its er view; one with none, whole
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (views.length && !view) return '%% not written: the model, which has no er view\n';
-  if (view && view.diagram !== 'er') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not an er one\n`;
+  if (view && view.diagram !== 'er') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not an er one\n`;
   const byId = new Map();
   for (const n of arr(m.nodes)) if (isObj(n) && !byId.has(n.id)) byId.set(n.id, n);
   if (view) for (const n of arr(view.nodes)) if (isObj(n) && !byId.has(n.id)) byId.set(n.id, n); // a card the view alone holds (view.nodes), written as a model one (audit 22)

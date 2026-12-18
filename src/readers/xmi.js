@@ -258,8 +258,12 @@ function readXmi(xml) {
               for (const pEl of sub.children) {
                 if (xmrLocal(pEl.tag) !== 'ownedParameter') continue;
                 const pTel = pEl.attrs.type ? null : pEl.children.find(c => xmrLocal(c.tag) === 'type' && (c.attrs.href || c.attrs['xmi:idref']));
-                const pType = pTel ? xmrTypeRef(pTel) : typeNames.get(pEl.attrs.type) || pEl.attrs.type;
-                const later = !pTel && pEl.attrs.type && !typeNames.has(pEl.attrs.type);
+                // a <type xmi:idref> or href="#id" naming an element in this file reads as its name, as a property's does,
+                // also when the element comes later (audit R5)
+                const pLocal = pTel && (pTel.attrs.href ? pTel.attrs.href.startsWith('#') : true);
+                const pRef = pTel ? xmrTypeRef(pTel) : pEl.attrs.type;
+                const pType = pTel && !pLocal ? pRef : typeNames.get(pRef) || pRef;
+                const later = pRef && (!pTel || pLocal) && !typeNames.has(pRef);
                 if (pEl.attrs.direction === 'return') { if (pType) { mp.returnType = pType; if (later) laterTypes.push([mp, 'returnType', pType]); } }
                 else {
                   const prm = { name: pEl.attrs.name || 'arg', ...(pType ? { valueType: pType } : {}), ...(pEl.attrs.direction ? { direction: pEl.attrs.direction } : {}) };
@@ -319,7 +323,10 @@ function readXmi(xml) {
     visitPackaged(modelEl, null);
 
     // Resolve type names on attributes if referenced class was parsed later
-    for (const [holder, key, ref] of laterTypes) if (typeNames.has(ref)) holder[key] = typeNames.get(ref);
+    for (const [holder, key, ref] of laterTypes) {
+      if (typeNames.has(ref)) holder[key] = typeNames.get(ref);
+      else if (idMap.has(ref)) { const target = nodes.find(x => x.id === idMap.get(ref)); if (target) holder[key] = target.label; }
+    }
     for (const n of nodes) {
       for (const m of n.members || []) {
         if (m.props && m.props.valueType && idMap.has(m.props.valueType)) {

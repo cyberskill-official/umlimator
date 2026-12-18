@@ -137,6 +137,20 @@ export function createHubServer(options = {}) {
     return decision;
   }
 
+  /**
+   * The check on a stored record a write would replace (an atlas repo, a model id). Its denial
+   * reason names the stored record's domain or classification, which the subject may not know,
+   * so the reason goes to the audit log only and the caller gets a generic 403.
+   */
+  function enforceStored(subject, action, resource) {
+    const decision = authorize(subject, action, resource);
+    if (decision.allowed) return;
+    recordAudit(subject, action, resource.id || '*', 'denied', { reason: decision.reason, stored: true });
+    const err = new Error('Forbidden: not permitted to replace this record');
+    err.status = 403;
+    throw err;
+  }
+
   const handler = async (req, res) => {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     const path = url.pathname;
@@ -209,14 +223,24 @@ export function createHubServer(options = {}) {
         // is refused: writing it would redirect that repo's references. All checks run
         // before the first write.
         const batchClaims = new Map();
+        const batchNames = new Map();
         for (const entry of entries) {
           const plan = atlas.planIngest(entry);
-          const stored = atlas.storedRepoScope(plan.repoKey);
-          for (const scope of stored ? [plan, stored] : [plan]) {
-            for (const { domain, classification } of scope.scopes) {
-              enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
-            }
+          for (const { domain, classification } of plan.scopes) {
+            enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
           }
+          const stored = atlas.storedRepoScope(plan.repoKey);
+          for (const { domain, classification } of stored ? stored.scopes : []) {
+            enforceStored(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
+          }
+          // A repo named by its model title that only shares its key with another (titles
+          // "a/b" and "a:b" both become "a-b"), stored or earlier in this batch, is refused.
+          const earlier = batchNames.get(plan.repoKey);
+          if (plan.titleCollision || (plan.fromTitle && earlier !== undefined && earlier !== plan.sourceName)) {
+            recordAudit(subject, 'atlas:ingest', plan.repoKey, 'denied', { reason: 'repo name collision' });
+            return sendJson(res, 409, { error: `Ingest of ${plan.repoKey} refused: that repo was made from another title or name; give the model an explicit repo name` });
+          }
+          batchNames.set(plan.repoKey, plan.sourceName);
           const conflicts = [...plan.urnConflicts];
           for (const { urn, nodeId } of plan.claimedUrns) {
             const other = batchClaims.get(urn);
@@ -299,7 +323,7 @@ export function createHubServer(options = {}) {
         // record as it is stored today.
         const existing = await storage.getModel(id);
         if (existing) {
-          enforce(subject, 'model:write', {
+          enforceStored(subject, 'model:write', {
             id,
             workspace: existing.workspace,
             domain: existing.domain,

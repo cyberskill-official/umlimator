@@ -412,7 +412,7 @@ function msWrite(model, viewId) {
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'uml.sequence');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no uml.sequence view\n';
-  if (view.diagram !== 'uml.sequence') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a uml.sequence one\n`;
+  if (view.diagram !== 'uml.sequence') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a uml.sequence one\n`;
   // text: Mermaid's own characters as entities, a line break as <br>, and a space at either end as an entity, which the reader's trim keeps
   const enc = s => txt(s).replace(/[#%;<>\\\r]/g, c => ({ '#': '#35;', '%': '#37;', ';': '#59;', '<': '#lt;', '>': '#gt;', '\\': '#92;', '\r': '#13;' })[c]).replace(/\n/g, '<br>')
     .replace(/^\s|\s$/g, c => `#${c.codePointAt(0)};`);
@@ -573,7 +573,7 @@ function msWrite(model, viewId) {
       const cov = x.props.covers, ks = cov.map(id => at.get(id)), lo = ks.reduce((a, b) => Math.min(a, b)), hi = ks.reduce((a, b) => Math.max(a, b));
       if (cov.length !== hi - lo + 1 || written.slice(lo, hi + 1).some((n, j) => n.id !== cov[j])) lose(x.id, `covers ${cov.join(', ')}, which are not lifelines next to each other in order`);
       idOf(x.id, x.id); empty(x, 'label');
-      const rawRef = x.props.refersTo, ref = has(rawRef) && typeof rawRef === 'string' && rawRef.trim() === rawRef ? rawRef : null;
+      const rawRef = x.props.refersTo, ref = has(rawRef) && typeof rawRef === 'string' && rawRef.trim() === rawRef && !nl(rawRef) && mermaidHintOk(rawRef) ? rawRef : null; // a hint holds it whole
       if (has(rawRef) && !ref) lose(x.id, `refersTo ${mermaidSaid(rawRef)}`);
       const ends2 = lo === hi ? names.get(written[lo].id) : `${names.get(written[lo].id)},${names.get(written[hi].id)}`;
       if (x.id.includes(' refersTo=')) {

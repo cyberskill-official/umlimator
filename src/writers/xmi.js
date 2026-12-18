@@ -5,6 +5,8 @@ const XMW_BADS = /[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu;
 // attribute-value normalization would read it as a space)
 const XMW_ESC = s => XMW_STR(s).replace(XMW_BADS, '\uFFFD').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   .replace(/\n/g, '&#10;').replace(/\r/g, '&#13;').replace(/\t/g, '&#9;');
+// the UML primitives the OMG's PrimitiveTypes library holds, named exactly (audit R5)
+const XMW_UML_PRIMITIVES = new Set(['Integer', 'String', 'Boolean', 'Real', 'UnlimitedNatural']);
 const XMW_NCNAME = /^[A-Za-z_][\w.-]*$/;
 
 function xmwMultXml(pad, mult) {
@@ -161,7 +163,10 @@ function writeXmi(model, viewId) {
     const t = XMW_STR(v);
     if (!t) return { attr: '', child: null };
     const n = typeNode.get(t) || byLabel.get(t);
-    return n ? { attr: ` type="${XMW_ESC(nodeX.get(n))}"`, child: null } : { attr: '', child: `<type href="#${XMW_ESC(t)}" />` };
+    if (n) return { attr: ` type="${XMW_ESC(nodeX.get(n))}"`, child: null };
+    // a UML primitive named exactly (Integer, not int) is the OMG's own, which the reader reads back as the same text
+    if (XMW_UML_PRIMITIVES.has(t)) return { attr: '', child: `<type href="http://www.omg.org/spec/UML/20131001/PrimitiveTypes.xmi#${t}" />` };
+    return { attr: '', child: `<type href="#${XMW_ESC(t)}" />` };
   };
   // an ownedParameter: self-closed, or holding its <type> child
   const param = (pad, head, ty) => (ty.child ? `${pad}<ownedParameter ${head}${ty.attr}>\n${pad}  ${ty.child}\n${pad}</ownedParameter>` : `${pad}<ownedParameter ${head}${ty.attr} />`);

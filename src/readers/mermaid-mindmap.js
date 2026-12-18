@@ -273,7 +273,7 @@ function mmrWrite(model, viewId) {
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'mindmap');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
   if (!view) return '%% not written: the model, which has no mindmap view\n';
-  if (view.diagram !== 'mindmap') return `%% not written: view ${flat(view.id)}, a ${mermaidSaid(view.diagram)} view, not a mindmap one\n`;
+  if (view.diagram !== 'mindmap') return `%% not written: view ${flat(view.id)}, a ${flat(mermaidSaid(view.diagram))} view, not a mindmap one\n`;
   const out = [], notWritten = [], lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written

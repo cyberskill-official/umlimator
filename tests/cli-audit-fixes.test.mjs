@@ -212,6 +212,74 @@ test('mcp diff: the home folder spelled in another case is still the home folder
   }
 });
 
+test('mcp diff: the walk up to a checkout stops at the home folder spelled in another case, with a .git in home', t => {
+  const home = tmp('um-home-walk-');
+  try {
+    const variant = path.join(path.dirname(home), path.basename(home).toUpperCase());
+    if (variant === home || !fs.existsSync(variant)) return t.skip('the file system is case-sensitive');
+    const m = { nodes: [{ id: 'x' }], edges: [], views: [{ id: 'v', nodeIds: ['x'] }] };
+    fs.mkdirSync(path.join(home, '.git'));
+    fs.mkdirSync(path.join(home, 'proj'));
+    fs.writeFileSync(path.join(home, 'secret.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'proj', 'model.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'proj', 'before.json'), JSON.stringify(m));
+    const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})
+from pathlib import Path
+import umlimator_mcp as mcp
+mcp.MODEL = Path(sys.argv[1]) / "proj" / "model.json"
+def said(p):
+    try:
+        return mcp.call("diff", {"other_model_path": p})
+    except mcp.Fail as e:
+        return "Fail: " + str(e)
+print(json.dumps({"roots": [str(x) for x in mcp.readable_roots()], "home": said("../secret.json"), "own": said("before.json")}))
+`, variant], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME: home }, timeout: 120000 });
+    assert.equal(r.status, 0, r.stderr);
+    const got = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.equal(got.roots.length, 1, JSON.stringify(got.roots));
+    assert.equal(got.roots[0].toLowerCase(), path.join(home, 'proj').toLowerCase());
+    assert.match(got.home, /^Fail: .*name a file in the model's folder or its git checkout/);
+    assert.ok(Array.isArray(got.own.summary), JSON.stringify(got.own));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('mcp same_dir: compares real paths when the file system reports inode or device 0, and is false for a missing path', () => {
+  const dir = tmp('um-samedir-');
+  try {
+    fs.mkdirSync(path.join(dir, 'a'));
+    fs.mkdirSync(path.join(dir, 'b'));
+    fs.symlinkSync(path.join(dir, 'a'), path.join(dir, 'link'));
+    const got = py(`
+import os
+from unittest import mock
+import umlimator_mcp as mcp
+d = sys.argv[1]
+a, b, link, gone = (os.path.join(d, n) for n in ("a", "b", "link", "gone"))
+real_stat = os.stat
+out = {"plain": [mcp.same_dir(a, a), mcp.same_dir(a, b), mcp.same_dir(link, a)],
+       "missing": [mcp.same_dir(gone, a), mcp.same_dir(a, gone), mcp.same_dir(gone, gone)]}
+for field in ("st_ino", "st_dev"):
+    def zero(p, *args, **kw):
+        s = real_stat(p, *args, **kw)
+        v = list(s)
+        v[1 if field == "st_ino" else 2] = 0
+        return os.stat_result(v)
+    with mock.patch.object(mcp.os, "stat", zero):
+        # with every inode (or device) 0, identity would call any two folders one
+        out[field] = [mcp.same_dir(a, a), mcp.same_dir(a, b), mcp.same_dir(link, a), mcp.same_dir(gone, a)]
+print(json.dumps(out))
+`, dir);
+    assert.deepEqual(got.plain, [true, false, true]);
+    assert.deepEqual(got.missing, [false, false, false]);
+    assert.deepEqual(got.st_ino, [true, false, true, false]);
+    assert.deepEqual(got.st_dev, [true, false, true, false]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('mcp diff and story_from_diff schemas state the confinement rule, not "else to where the server runs"', () => {
   const got = py(`
 import umlimator_mcp as mcp
