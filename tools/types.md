@@ -50,7 +50,7 @@
 | `UmlSequenceMemberType` | `uml.InteractionOperand` (its `label` the guard) |
 | `UmlSequenceLineType` | `uml.Message` |
 | `UmlLifelineProps` | `represents` (drawn `name : Type`), `stereotypes` (`actor` draws «actor») |
-| `UmlMessageSort` | `call` (the default), `async`, `reply`, `create`, `delete` |
+| `UmlMessageSort` | `call`, `async`, `reply`, `create`, `delete`. Write one on every message: a message with no `sort` is drawn as a call, and `validate()` says so |
 | `UmlMessageProps` | `sort`, `replyTo` (the call a reply answers), `stereotypes` |
 | `UmlInteractionUseProps` | `covers` (lifeline ids), `refersTo` (a view) |
 | `UmlInteractionOperator` | `alt`, `opt`, `loop`, `par`, `break` |

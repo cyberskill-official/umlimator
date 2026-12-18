@@ -47,6 +47,45 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Inside a parcel locker",
+  "nodes": [
+    { "id": "locker", "type": "sysml.Block", "label": "ParcelLocker", "members": [
+      { "id": "locker.keypad", "type": "sysml.PartProperty", "label": "keypad", "props": { "valueType": "Keypad" } },
+      { "id": "locker.controller", "type": "sysml.PartProperty", "label": "controller", "props": { "valueType": "Controller" } },
+      { "id": "locker.latch", "type": "sysml.PartProperty", "label": "latch", "props": { "valueType": "Latch" } }
+    ] },
+    { "id": "keypad", "type": "sysml.Block", "label": "Keypad", "members": [
+      { "id": "keypad.keys", "type": "sysml.Port", "label": "keys" }
+    ] },
+    { "id": "controller", "type": "sysml.Block", "label": "Controller", "members": [
+      { "id": "controller.codeIn", "type": "sysml.Port", "label": "codeIn" },
+      { "id": "controller.drive", "type": "sysml.Port", "label": "drive" }
+    ] },
+    { "id": "latch", "type": "sysml.Block", "label": "Latch", "members": [
+      { "id": "latch.coil", "type": "sysml.Port", "label": "coil" }
+    ] }
+  ],
+  "edges": [
+    { "id": "code", "type": "sysml.Connector", "from": "keypad.keys", "to": "controller.codeIn",
+      "props": { "ends": { "from": { "part": "locker.keypad" }, "to": { "part": "locker.controller" } }, "itemFlow": { "item": "PickupCode", "direction": "from-to" } } },
+    { "id": "release", "type": "sysml.Connector", "from": "controller.drive", "to": "latch.coil",
+      "props": { "ends": { "from": { "part": "locker.controller" }, "to": { "part": "locker.latch" } } } }
+  ],
+  "views": [
+    { "id": "inside-locker", "title": "Inside the parcel locker", "diagram": "sysml.internal-block", "subject": "locker", "nodeIds": ["locker"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram` one of the four `SysmlViewType` values.

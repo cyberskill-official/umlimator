@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "visibility": "public", "valueType": "String" } },
+      { "id": "member.borrow", "type": "uml.Operation", "label": "borrow",
+        "props": { "visibility": "public", "parameters": [{ "name": "item", "valueType": "Item" }], "returnType": "Loan" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.dueDate", "type": "uml.Property", "label": "dueDate", "props": { "visibility": "public", "valueType": "Date" } }
+    ] },
+    { "id": "item", "type": "uml.Class", "label": "Item", "props": { "isAbstract": true }, "members": [
+      { "id": "item.title", "type": "uml.Property", "label": "title", "props": { "visibility": "public", "valueType": "String" } }
+    ] },
+    { "id": "book", "type": "uml.Class", "label": "Book", "members": [
+      { "id": "book.pages", "type": "uml.Property", "label": "pages", "props": { "visibility": "public", "valueType": "Integer" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "holds", "type": "uml.Association", "from": "member", "to": "loan", "label": "holds",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "role": "loans", "multiplicity": "0..*" } } } },
+    { "id": "lends", "type": "uml.Association", "from": "loan", "to": "item", "label": "lends",
+      "props": { "ends": { "from": { "multiplicity": "0..1" }, "to": { "multiplicity": "1", "navigable": true } } } },
+    { "id": "book-is-item", "type": "uml.Generalization", "from": "book", "to": "item" }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "uml.class", "direction": "down", "nodeIds": ["member", "loan", "item", "book"] }
+  ]
+}

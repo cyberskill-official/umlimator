@@ -33,6 +33,42 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Opening a locker door",
+  "nodes": [
+    { "id": "keypad", "type": "uml.Lifeline", "label": "keypad", "props": { "represents": "Keypad", "states": ["Checking", "Reading", "Idle"] } },
+    { "id": "door", "type": "uml.Lifeline", "label": "door", "props": { "represents": "Door", "states": ["Open", "Locked"] } }
+  ],
+  "edges": [],
+  "views": [
+    { "id": "open-door", "title": "Opening a locker door", "diagram": "uml.timing", "nodeIds": ["keypad", "door"],
+      "edges": [
+        { "id": "m1", "type": "uml.Message", "from": "keypad", "to": "door", "label": "unlock", "props": { "sort": "async", "sentAt": 300, "receivedAt": 320 } }
+      ],
+      "timeline": { "unit": "ms",
+        "changes": [
+          { "id": "k0", "lifeline": "keypad", "at": 0, "state": "Idle" },
+          { "id": "k1", "lifeline": "keypad", "at": 100, "state": "Reading" },
+          { "id": "k2", "lifeline": "keypad", "at": 200, "state": "Checking" },
+          { "id": "k3", "lifeline": "keypad", "at": 300, "state": "Idle" },
+          { "id": "d0", "lifeline": "door", "at": 0, "state": "Locked" },
+          { "id": "d1", "lifeline": "door", "at": 320, "state": "Open" }
+        ],
+        "constraints": [
+          { "id": "c1", "type": "uml.DurationConstraint", "from": "k1", "to": "d1", "label": "{<= 250 ms}" }
+        ] } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.timing'`. Lifelines are listed top to bottom in `nodeIds`; messages are inline in the view's `edges`; changes and constraints are in its `timeline`.

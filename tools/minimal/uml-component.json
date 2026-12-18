@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "title": "Clinic appointment components",
+  "nodes": [
+    { "id": "portal", "type": "uml.Component", "label": "Patient portal" },
+    { "id": "appointments", "type": "uml.Interface", "label": "Appointments" },
+    { "id": "booking", "type": "uml.Component", "label": "Booking service", "members": [
+      { "id": "booking.sms", "type": "uml.Port", "label": "sms" }
+    ] },
+    { "id": "gateway", "type": "uml.Component", "label": "Text message gateway" }
+  ],
+  "edges": [
+    { "id": "requires", "type": "uml.Usage", "from": "portal", "to": "appointments" },
+    { "id": "provides", "type": "uml.InterfaceRealization", "from": "booking", "to": "appointments" },
+    { "id": "sends", "type": "uml.Connector", "from": "booking.sms", "to": "gateway" }
+  ],
+  "views": [
+    { "id": "components", "title": "Clinic appointment components", "diagram": "uml.component",
+      "nodeIds": ["portal", "appointments", "booking", "gateway"], "present": { "appointments": { "as": "ball" }, "booking.sms": { "side": "bottom" } } }
+  ]
+}

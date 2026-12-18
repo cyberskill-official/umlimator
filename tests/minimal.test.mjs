@@ -1,0 +1,51 @@
+// The small complete model each star type's page shows under "How to write it" (tools/minimal/<page>.json, inlined by
+// tools/gallery.mjs). A first-time reader copies it, so it has to be right as written: validate() has nothing to say of
+// it, it draws the type the page is about, and the page holds the file as it is.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { validate } from '../lib/umlimator-all.js';
+
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const dir = new URL('../tools/minimal/', import.meta.url);
+const FILES = readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+// the 28 diagrams the library started with, by page: the C4 page is one model with a context and a container view
+const STAR = ['uml-class', 'uml-object', 'uml-package', 'uml-composite-structure', 'uml-component', 'uml-deployment', 'uml-profile', 'uml-use-case', 'uml-activity',
+  'uml-state-machine', 'uml-sequence', 'uml-communication', 'uml-interaction-overview', 'uml-timing', 'uml-information-flow', 'sysml-requirement',
+  'sysml-block-definition', 'sysml-internal-block', 'sysml-parametric', 'er', 'flowchart', 'dfd', 'c4', 'bpmn', 'mindmap', 'aws', 'gcp', 'azure'];
+const pageOf = diagram => (diagram.startsWith('c4.') ? 'c4' : diagram.replace(/\./g, '-'));
+
+test('every star type has a small model, and each small model is of its page\'s type', () => {
+  assert.deepEqual(STAR.filter(id => !FILES.includes(id + '.json')), [], 'a star type with no tools/minimal/<page>.json');
+  for (const f of FILES) { const m = JSON.parse(read('../tools/minimal/' + f)), id = f.slice(0, -5);
+    assert.equal(m.schemaVersion, 2, f);
+    assert.ok(Array.isArray(m.views) && m.views.length >= 1 && m.views.length <= 3, `${f}: one view, or the few its page is about (C4's context and containers, an overview and the interactions it opens)`);
+    // a view the main one opens (an interaction overview's sequence) is of another type: the first view is the page's
+    assert.equal(pageOf(m.views[0].diagram), id, `${f}: its first view's diagram`); }
+});
+
+test('validate() has nothing to say of a small model, with strict too', () => {
+  for (const f of FILES) { const m = JSON.parse(read('../tools/minimal/' + f));
+    assert.deepEqual(validate(m).map(p => `${p.level} ${p.path}: ${p.message}`), [], f);
+    assert.deepEqual(validate(m, { strict: true }).map(p => `${p.level} ${p.path}: ${p.message}`), [], f + ' (strict)'); }
+});
+
+test('a small model is small, plain ASCII, and the page shows the file as written', () => {
+  for (const f of FILES) { const text = read('../tools/minimal/' + f), id = f.slice(0, -5);
+    assert.ok(text.endsWith('}\n') && !text.endsWith('\n\n'), `${f}: ends with one newline`);
+    assert.ok(text.split('\n').length <= 60, `${f}: ${text.split('\n').length} lines, over 60`);
+    assert.ok(/^[\x09\x0a\x20-\x7e]*$/.test(text), `${f}: a character outside plain ASCII`);
+    const nodes = JSON.parse(text).nodes; assert.ok(nodes.length >= 2 && nodes.length <= 12, `${f}: ${nodes.length} elements`);
+    const page = read(`../docs/types/${id}.md`);
+    assert.ok(page.includes('### A small one, complete {#small}') && page.includes('```json\n' + text.trimEnd() + '\n```'), `docs/types/${id}.md does not show ${f}: run node tools/gallery.mjs`); }
+});
+
+// the one typed model the README, the start guide and the enterprise-diagramming skill each give a first-time reader
+test('the starter model in the README, the start guide and the enterprise-diagramming skill: one typed model each, clean', () => {
+  for (const f of ['README.md', 'docs/start/first-diagram.md', 'plugins/umlimator/skills/enterprise-diagramming/SKILL.md']) {
+    const typed = [...read('../' + f).matchAll(/```json\n(\{[\s\S]*?)\n```/g)].map(m => m[1]).filter(t => t.includes('"schemaVersion": 2'));
+    assert.equal(typed.length, 1, `${f}: one complete typed model`);
+    const m = JSON.parse(typed[0]);
+    assert.equal(m.views[0].diagram, 'uml.class', f);
+    assert.deepEqual(validate(m, { strict: true }).map(p => `${p.level} ${p.path}: ${p.message}`), [], f); }
+});

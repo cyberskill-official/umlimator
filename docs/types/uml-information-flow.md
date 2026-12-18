@@ -47,6 +47,34 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "What travels with a clinic appointment",
+  "nodes": [
+    { "id": "patient", "type": "uml.Actor", "label": "Patient" },
+    { "id": "portal", "type": "uml.Component", "label": "Booking portal" },
+    { "id": "records", "type": "uml.Component", "label": "Patient records" },
+    { "id": "request", "type": "uml.InformationItem", "label": "Appointment request" },
+    { "id": "history", "type": "uml.InformationItem", "label": "Visit history" }
+  ],
+  "edges": [
+    { "id": "asks", "type": "uml.InformationFlow", "from": "patient", "to": "portal", "props": { "conveyed": ["request"] } },
+    { "id": "looks-up", "type": "uml.InformationFlow", "from": "records", "to": "portal", "props": { "conveyed": ["history"] } }
+  ],
+  "views": [
+    { "id": "booking-flows", "title": "What travels with a clinic appointment", "diagram": "uml.information-flow",
+      "nodeIds": ["patient", "portal", "records", "request", "history"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.information-flow'`.

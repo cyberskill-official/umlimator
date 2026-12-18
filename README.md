@@ -88,6 +88,34 @@ Measured from `lib/` of this release with `gzip -9`. A host ships the entry it i
 | `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 KB, plus `@cyberskill/umlimator` (476 KB); a schema version 2 model also loads `/all` | 479 KB or more |
 | `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 KB |
 
+### 0. Write a Model
+
+A model is one JSON file: the elements in `nodes`, the lines in `edges`, and one entry in `views` for each picture, whose `diagram` names the type and whose `nodeIds` lists what it shows. No coordinates: the layout is automatic. Save this as `model.json`:
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "valueType": "String" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.due", "type": "uml.Property", "label": "dueOn", "props": { "valueType": "Date" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "takes", "type": "uml.Association", "from": "member", "to": "loan", "label": "takes out",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "multiplicity": "0..*" } } } }
+  ],
+  "views": [
+    { "id": "loans", "title": "Loans", "diagram": "uml.class", "nodeIds": ["member", "loan"] }
+  ]
+}
+```
+
+Draw it with `python3 umlimator.py render model.json --out page.html` and open `page.html`. A slip in the model is said with the field to change, for example `type "uml.Clas" is not a type this release reads` and under it `fix: Did you mean "uml.Class"?`. Every [diagram type's page](https://umlimator.cyberskill.world/types/) has a small complete model of that type to start from, and [First Diagram](https://umlimator.cyberskill.world/start/first-diagram.html) walks through it.
+
 ### 1. Embed & Animate in JavaScript / TypeScript
 
 ```js

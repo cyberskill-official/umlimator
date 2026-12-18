@@ -47,6 +47,35 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Unlocking a hire bike",
+  "nodes": [
+    { "id": "rider", "type": "uml.Lifeline", "label": "rider", "props": { "represents": "Rider", "stereotypes": ["actor"] } },
+    { "id": "dock", "type": "uml.Lifeline", "label": "dock", "props": { "represents": "Dock" } },
+    { "id": "cards", "type": "uml.Lifeline", "label": "cards", "props": { "represents": "CardService" } }
+  ],
+  "edges": [
+    { "id": "rider-dock", "type": "uml.Connector", "from": "rider", "to": "dock" },
+    { "id": "dock-cards", "type": "uml.Connector", "from": "dock", "to": "cards" },
+    { "id": "m1", "type": "uml.Message", "from": "rider", "to": "dock", "label": "unlock(bike)", "props": { "sort": "call" } },
+    { "id": "m2", "type": "uml.Message", "from": "dock", "to": "cards", "label": "hold(deposit)", "props": { "sort": "call" } },
+    { "id": "m3", "type": "uml.Message", "from": "cards", "to": "dock", "label": "held", "props": { "sort": "reply", "replyTo": "m2" } }
+  ],
+  "views": [
+    { "id": "unlock", "title": "Unlocking a hire bike", "diagram": "uml.communication", "nodeIds": ["rider", "dock", "cards"],
+      "edges": ["rider-dock", "dock-cards", "m1", "m2", "m3"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.communication'`. The view's `edges` lists connectors, then messages in order; message numbers are derived. Message props are `UmlMessageProps`.

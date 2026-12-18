@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "title": "Library system",
+  "nodes": [
+    { "id": "member", "type": "c4.Person", "label": "Member", "props": { "description": "Borrows, renews and returns books" } },
+    { "id": "library", "type": "c4.SoftwareSystem", "label": "Library system", "props": { "description": "Tracks loans and reservations" } },
+    { "id": "notify", "type": "c4.SoftwareSystem", "label": "Notification service",
+      "props": { "description": "Sends email and text reminders", "external": true } },
+    { "id": "app", "type": "c4.Container", "label": "Member app", "parent": "library",
+      "props": { "technology": "TypeScript", "description": "Lets a member renew and reserve", "shape": "browser" } },
+    { "id": "api", "type": "c4.Container", "label": "Loans API", "parent": "library",
+      "props": { "technology": "Java", "description": "Loans and reservations as a JSON API" } },
+    { "id": "db", "type": "c4.Container", "label": "Loans database", "parent": "library",
+      "props": { "technology": "PostgreSQL", "description": "Members, copies and loans", "shape": "cylinder" } }
+  ],
+  "edges": [
+    { "id": "member-library", "type": "c4.Relationship", "from": "member", "to": "library", "label": "Renews and reserves books using" },
+    { "id": "library-notify", "type": "c4.Relationship", "from": "library", "to": "notify", "label": "Sends reminders through",
+      "props": { "technology": "HTTPS" } },
+    { "id": "member-app", "type": "c4.Relationship", "from": "member", "to": "app", "label": "Renews and reserves with" },
+    { "id": "app-api", "type": "c4.Relationship", "from": "app", "to": "api", "label": "Renews loans through",
+      "props": { "technology": "JSON over HTTPS" } },
+    { "id": "api-db", "type": "c4.Relationship", "from": "api", "to": "db", "label": "Reads and writes loans in", "props": { "technology": "SQL" } }
+  ],
+  "views": [
+    { "id": "context", "title": "Library system: system context", "diagram": "c4.context", "subject": "library", "direction": "down",
+      "nodeIds": ["member", "library", "notify"] },
+    { "id": "containers", "title": "Library system: containers", "diagram": "c4.container", "subject": "library", "direction": "down",
+      "nodeIds": ["member", "library", "app", "api", "db"] }
+  ]
+}

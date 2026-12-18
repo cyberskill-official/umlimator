@@ -44,6 +44,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "A parcel in a locker",
+  "nodes": [
+    { "id": "start", "type": "uml.Pseudostate", "props": { "kind": "initial" } },
+    { "id": "reserved", "type": "uml.State", "label": "Reserved" },
+    { "id": "stored", "type": "uml.State", "label": "Stored", "props": { "entry": "send the pickup code" } },
+    { "id": "open", "type": "uml.State", "label": "Door open" },
+    { "id": "end", "type": "uml.FinalState" }
+  ],
+  "edges": [
+    { "id": "t1", "type": "uml.Transition", "from": "start", "to": "reserved" },
+    { "id": "t2", "type": "uml.Transition", "from": "reserved", "to": "stored", "props": { "trigger": "parcel loaded" } },
+    { "id": "t3", "type": "uml.Transition", "from": "stored", "to": "open", "props": { "trigger": "code entered", "guard": "code matches" } },
+    { "id": "t4", "type": "uml.Transition", "from": "open", "to": "end", "props": { "trigger": "door closed" } }
+  ],
+  "views": [
+    { "id": "parcel-stay", "title": "A parcel in a locker", "diagram": "uml.state-machine", "direction": "down",
+      "nodeIds": ["start", "reserved", "stored", "open", "end"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.state-machine'`.

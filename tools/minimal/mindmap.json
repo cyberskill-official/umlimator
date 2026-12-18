@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "title": "Booking a hotel room",
+  "nodes": [
+    { "id": "root", "type": "mindmap.Topic", "label": "Booking a hotel room" },
+    { "id": "search", "type": "mindmap.Topic", "label": "Search", "parent": "root" },
+    { "id": "dates", "type": "mindmap.Topic", "label": "Pick the dates", "parent": "search" },
+    { "id": "guests", "type": "mindmap.Topic", "label": "Say how many guests", "parent": "search" },
+    { "id": "payment", "type": "mindmap.Topic", "label": "Payment", "parent": "root" },
+    { "id": "deposit", "type": "mindmap.Topic", "label": "Pay the deposit", "parent": "payment" }
+  ],
+  "views": [
+    { "id": "booking", "title": "Booking a hotel room", "diagram": "mindmap", "nodeIds": ["root", "search", "dates", "guests", "payment", "deposit"],
+      "present": { "payment": { "side": "left" } } }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "title": "Hotel booking on Google Cloud",
+  "nodes": [
+    { "id": "guests", "type": "gcp.User", "label": "Guests" },
+    { "id": "project", "type": "gcp.Zone", "label": "hotel-prod", "props": { "zoneType": "project" } },
+    { "id": "region", "type": "gcp.Zone", "label": "europe-west3", "parent": "project", "props": { "zoneType": "region" } },
+    { "id": "lb", "type": "gcp.Product", "label": "Load balancer", "parent": "project", "props": { "icon": "Cloud-Load-Balancing" } },
+    { "id": "booking", "type": "gcp.Product", "label": "Booking service", "parent": "region", "props": { "icon": "Cloud-Run" } },
+    { "id": "rooms", "type": "gcp.Product", "label": "Rooms database", "parent": "region", "props": { "icon": "Cloud-SQL" } }
+  ],
+  "edges": [
+    { "id": "p1", "type": "gcp.Path", "from": "guests", "to": "lb", "label": "HTTPS" },
+    { "id": "p2", "type": "gcp.Path", "from": "lb", "to": "booking", "label": "/book" },
+    { "id": "p3", "type": "gcp.Path", "from": "booking", "to": "rooms", "label": "SQL" }
+  ],
+  "views": [
+    { "id": "hotel", "title": "Hotel booking on Google Cloud", "diagram": "gcp", "nodeIds": ["guests", "project", "region", "lb", "booking", "rooms"] }
+  ]
+}

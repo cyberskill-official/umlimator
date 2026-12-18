@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "title": "What travels with a clinic appointment",
+  "nodes": [
+    { "id": "patient", "type": "uml.Actor", "label": "Patient" },
+    { "id": "portal", "type": "uml.Component", "label": "Booking portal" },
+    { "id": "records", "type": "uml.Component", "label": "Patient records" },
+    { "id": "request", "type": "uml.InformationItem", "label": "Appointment request" },
+    { "id": "history", "type": "uml.InformationItem", "label": "Visit history" }
+  ],
+  "edges": [
+    { "id": "asks", "type": "uml.InformationFlow", "from": "patient", "to": "portal", "props": { "conveyed": ["request"] } },
+    { "id": "looks-up", "type": "uml.InformationFlow", "from": "records", "to": "portal", "props": { "conveyed": ["history"] } }
+  ],
+  "views": [
+    { "id": "booking-flows", "title": "What travels with a clinic appointment", "diagram": "uml.information-flow",
+      "nodeIds": ["patient", "portal", "records", "request", "history"] }
+  ]
+}

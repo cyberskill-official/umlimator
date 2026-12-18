@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "title": "Borrowing at the loan desk",
+  "nodes": [
+    { "id": "start", "type": "uml.InitialNode" },
+    { "id": "find", "type": "uml.InteractionUse", "label": "Find the member", "opensView": "sd-find" },
+    { "id": "standing", "type": "uml.DecisionNode", "label": "In good standing?" },
+    { "id": "lend", "type": "uml.InteractionUse", "label": "Lend the item", "opensView": "sd-lend" },
+    { "id": "done", "type": "uml.ActivityFinalNode" },
+    { "id": "clerk", "type": "uml.Lifeline", "label": "clerk", "props": { "represents": "DeskClerk" } },
+    { "id": "ledger", "type": "uml.Lifeline", "label": "ledger", "props": { "represents": "LoanLedger" } }
+  ],
+  "edges": [
+    { "id": "f1", "type": "uml.ControlFlow", "from": "start", "to": "find" },
+    { "id": "f2", "type": "uml.ControlFlow", "from": "find", "to": "standing" },
+    { "id": "f3", "type": "uml.ControlFlow", "from": "standing", "to": "lend", "props": { "guard": "yes" } },
+    { "id": "f4", "type": "uml.ControlFlow", "from": "standing", "to": "done", "props": { "guard": "else" } },
+    { "id": "f5", "type": "uml.ControlFlow", "from": "lend", "to": "done" }
+  ],
+  "views": [
+    { "id": "loan-desk", "title": "Borrowing at the loan desk", "diagram": "uml.interaction-overview", "direction": "down",
+      "nodeIds": ["start", "find", "standing", "lend", "done"] },
+    { "id": "sd-find", "title": "Find the member", "diagram": "uml.sequence", "nodeIds": ["clerk", "ledger"], "edges": [
+      { "id": "find1", "type": "uml.Message", "from": "clerk", "to": "ledger", "label": "lookUp(card)", "props": { "sort": "call" } },
+      { "id": "find2", "type": "uml.Message", "from": "ledger", "to": "clerk", "label": "member", "props": { "sort": "reply", "replyTo": "find1" } }
+    ] },
+    { "id": "sd-lend", "title": "Lend the item", "diagram": "uml.sequence", "nodeIds": ["clerk", "ledger"], "edges": [
+      { "id": "lend1", "type": "uml.Message", "from": "clerk", "to": "ledger", "label": "lend(item)", "props": { "sort": "call" } },
+      { "id": "lend2", "type": "uml.Message", "from": "ledger", "to": "clerk", "label": "dueDate", "props": { "sort": "reply", "replyTo": "lend1" } }
+    ] }
+  ]
+}

@@ -17,7 +17,7 @@
 // dependency. `node tools/gallery.mjs` writes the files; tests/gallery.test.mjs fails when a committed file is not what
 // this writes, and when a link, picture or frame names a file the site does not serve. `node tools/gallery.mjs --docs-of
 // <model>` prints the docs page a model's rendered page links back to (docsOf).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spec as typeSpec, model as typeModel, families } from './types.mjs';
@@ -167,6 +167,25 @@ function note(t) {
   return relink(body.join('\n').trim(), t.id);
 }
 
+// a type's small model (tools/minimal/<type>.json, where there is one): the smallest complete model of the type, shown whole
+// under "How to write it", so a reader has the fields every model has (nodes, a label, a view's nodeIds) before the tables.
+// tests/minimal.test.mjs: each says nothing to validate() and is the file as written
+export const minimalOf = id => { const f = `tools/minimal/${id}.json`; return existsSync(resolve(ROOT_DIR, f)) ? read(f).trimEnd() : null; };
+function small(t) {
+  const m = minimalOf(t.id); if (!m) return '';
+  return `### A small one, complete {#small}
+
+Save it as \`model.json\` and draw it with \`python3 umlimator.py render model.json --out page.html\`. Every model has these fields: \`schemaVersion\`, the elements in \`nodes\` (each an \`id\`, a \`type\` and a \`label\`), the lines in \`edges\` (\`from\` and \`to\` are ids), and \`views\`, each naming its \`diagram\` and listing what it shows in \`nodeIds\`.
+
+\`\`\`json
+${m}
+\`\`\`
+
+### Every type and field {#fields}
+
+`;
+}
+
 function typePage(t) {
   const shows = t.shows.map(x => `<li>${prose(x)}</li>`).join('\n');
   const alts = t.alternatives.map(a => `<article class="ex-variant" id="view-${esc(a.view)}">
@@ -199,7 +218,7 @@ ${alts}
 ` : ''}
 ## How to write it {#model}
 
-The view's \`diagram\`, the types its elements, members and lines may have, and its props types, which describe \`props\` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
+${small(t)}The view's \`diagram\`, the types its elements, members and lines may have, and its props types, which describe \`props\` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 ${t.model}
 

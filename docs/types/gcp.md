@@ -47,6 +47,35 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Hotel booking on Google Cloud",
+  "nodes": [
+    { "id": "guests", "type": "gcp.User", "label": "Guests" },
+    { "id": "project", "type": "gcp.Zone", "label": "hotel-prod", "props": { "zoneType": "project" } },
+    { "id": "region", "type": "gcp.Zone", "label": "europe-west3", "parent": "project", "props": { "zoneType": "region" } },
+    { "id": "lb", "type": "gcp.Product", "label": "Load balancer", "parent": "project", "props": { "icon": "Cloud-Load-Balancing" } },
+    { "id": "booking", "type": "gcp.Product", "label": "Booking service", "parent": "region", "props": { "icon": "Cloud-Run" } },
+    { "id": "rooms", "type": "gcp.Product", "label": "Rooms database", "parent": "region", "props": { "icon": "Cloud-SQL" } }
+  ],
+  "edges": [
+    { "id": "p1", "type": "gcp.Path", "from": "guests", "to": "lb", "label": "HTTPS" },
+    { "id": "p2", "type": "gcp.Path", "from": "lb", "to": "booking", "label": "/book" },
+    { "id": "p3", "type": "gcp.Path", "from": "booking", "to": "rooms", "label": "SQL" }
+  ],
+  "views": [
+    { "id": "hotel", "title": "Hotel booking on Google Cloud", "diagram": "gcp", "nodeIds": ["guests", "project", "region", "lb", "booking", "rooms"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.

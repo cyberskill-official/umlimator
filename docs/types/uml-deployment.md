@@ -47,6 +47,34 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Bike hire in service",
+  "nodes": [
+    { "id": "dock", "type": "uml.Device", "label": "Dock terminal" },
+    { "id": "dock-app", "type": "uml.Artifact", "label": "dock-ui.bin", "parent": "dock" },
+    { "id": "server", "type": "uml.Node", "label": "Hire server" },
+    { "id": "runtime", "type": "uml.ExecutionEnvironment", "label": "Java runtime", "parent": "server" },
+    { "id": "api", "type": "uml.Artifact", "label": "hire-api.jar", "parent": "runtime" },
+    { "id": "db", "type": "uml.Node", "label": "Database server" }
+  ],
+  "edges": [
+    { "id": "dock-server", "type": "uml.CommunicationPath", "from": "dock", "to": "server", "label": "HTTPS" },
+    { "id": "server-db", "type": "uml.CommunicationPath", "from": "server", "to": "db", "label": "SQL" }
+  ],
+  "views": [
+    { "id": "service", "title": "Bike hire in service", "diagram": "uml.deployment", "nodeIds": ["dock", "dock-app", "server", "runtime", "api", "db"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.deployment'`.

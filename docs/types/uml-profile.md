@@ -50,6 +50,37 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Clinic modelling conventions",
+  "nodes": [
+    { "id": "conventions", "type": "uml.Profile", "label": "ClinicConventions" },
+    { "id": "metaclass", "type": "uml.MetaclassReference", "label": "Class", "parent": "conventions" },
+    { "id": "record", "type": "uml.Stereotype", "label": "record", "parent": "conventions", "members": [
+      { "id": "record.retainYears", "type": "uml.Property", "label": "retainYears", "props": { "valueType": "Integer" } }
+    ] },
+    { "id": "visits", "type": "uml.Package", "label": "visits" },
+    { "id": "visit", "type": "uml.Class", "label": "Visit", "parent": "visits",
+      "props": { "stereotypes": ["record"], "tags": { "record": { "retainYears": "8" } } } }
+  ],
+  "edges": [
+    { "id": "extends", "type": "uml.Extension", "from": "record", "to": "metaclass" },
+    { "id": "applies", "type": "uml.ProfileApplication", "from": "visits", "to": "conventions" }
+  ],
+  "views": [
+    { "id": "conventions-view", "title": "Clinic modelling conventions", "diagram": "uml.profile",
+      "nodeIds": ["conventions", "metaclass", "record", "visits", "visit"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.profile'`.

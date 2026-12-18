@@ -37,6 +37,35 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Parcel lockers on AWS",
+  "nodes": [
+    { "id": "users", "type": "aws.Resource", "label": "Customers", "props": { "icon": "Users" } },
+    { "id": "cloud", "type": "aws.Group", "label": "AWS Cloud", "props": { "groupType": "cloud" } },
+    { "id": "region", "type": "aws.Group", "label": "Europe (Frankfurt)", "parent": "cloud", "props": { "groupType": "region" } },
+    { "id": "api", "type": "aws.Service", "label": "Locker API", "parent": "region", "props": { "icon": "Amazon-API-Gateway" } },
+    { "id": "fn", "type": "aws.Service", "label": "Open a locker", "parent": "region", "props": { "icon": "AWS-Lambda" } },
+    { "id": "table", "type": "aws.Service", "label": "Lockers", "parent": "region", "props": { "icon": "Amazon-DynamoDB" } }
+  ],
+  "edges": [
+    { "id": "c1", "type": "aws.Connection", "from": "users", "to": "api", "label": "HTTPS" },
+    { "id": "c2", "type": "aws.Connection", "from": "api", "to": "fn", "label": "invokes" },
+    { "id": "c3", "type": "aws.Connection", "from": "fn", "to": "table", "label": "reads and writes" }
+  ],
+  "views": [
+    { "id": "lockers", "title": "Parcel lockers on AWS", "diagram": "aws", "nodeIds": ["users", "cloud", "region", "api", "fn", "table"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.

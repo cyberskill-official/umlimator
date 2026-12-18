@@ -56,6 +56,45 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "visibility": "public", "valueType": "String" } },
+      { "id": "member.borrow", "type": "uml.Operation", "label": "borrow",
+        "props": { "visibility": "public", "parameters": [{ "name": "item", "valueType": "Item" }], "returnType": "Loan" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.dueDate", "type": "uml.Property", "label": "dueDate", "props": { "visibility": "public", "valueType": "Date" } }
+    ] },
+    { "id": "item", "type": "uml.Class", "label": "Item", "props": { "isAbstract": true }, "members": [
+      { "id": "item.title", "type": "uml.Property", "label": "title", "props": { "visibility": "public", "valueType": "String" } }
+    ] },
+    { "id": "book", "type": "uml.Class", "label": "Book", "members": [
+      { "id": "book.pages", "type": "uml.Property", "label": "pages", "props": { "visibility": "public", "valueType": "Integer" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "holds", "type": "uml.Association", "from": "member", "to": "loan", "label": "holds",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "role": "loans", "multiplicity": "0..*" } } } },
+    { "id": "lends", "type": "uml.Association", "from": "loan", "to": "item", "label": "lends",
+      "props": { "ends": { "from": { "multiplicity": "0..1" }, "to": { "multiplicity": "1", "navigable": true } } } },
+    { "id": "book-is-item", "type": "uml.Generalization", "from": "book", "to": "item" }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "uml.class", "direction": "down", "nodeIds": ["member", "loan", "item", "book"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.class'`.

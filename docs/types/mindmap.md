@@ -44,6 +44,31 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Booking a hotel room",
+  "nodes": [
+    { "id": "root", "type": "mindmap.Topic", "label": "Booking a hotel room" },
+    { "id": "search", "type": "mindmap.Topic", "label": "Search", "parent": "root" },
+    { "id": "dates", "type": "mindmap.Topic", "label": "Pick the dates", "parent": "search" },
+    { "id": "guests", "type": "mindmap.Topic", "label": "Say how many guests", "parent": "search" },
+    { "id": "payment", "type": "mindmap.Topic", "label": "Payment", "parent": "root" },
+    { "id": "deposit", "type": "mindmap.Topic", "label": "Pay the deposit", "parent": "payment" }
+  ],
+  "views": [
+    { "id": "booking", "title": "Booking a hotel room", "diagram": "mindmap", "nodeIds": ["root", "search", "dates", "guests", "payment", "deposit"],
+      "present": { "payment": { "side": "left" } } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'mindmap'`. Topics only, the tree by `parent`; a first-level topic's half in `present.<id>.side`.

@@ -52,6 +52,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Collecting a parcel",
+  "nodes": [
+    { "id": "start", "type": "uml.InitialNode" },
+    { "id": "enter", "type": "uml.Action", "label": "Enter the pickup code" },
+    { "id": "valid", "type": "uml.DecisionNode", "label": "Code valid?" },
+    { "id": "open", "type": "uml.Action", "label": "Open the compartment" },
+    { "id": "done", "type": "uml.ActivityFinalNode" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "uml.ControlFlow", "from": "start", "to": "enter" },
+    { "id": "f2", "type": "uml.ControlFlow", "from": "enter", "to": "valid" },
+    { "id": "f3", "type": "uml.ControlFlow", "from": "valid", "to": "open", "props": { "guard": "yes" } },
+    { "id": "f4", "type": "uml.ControlFlow", "from": "valid", "to": "enter", "props": { "guard": "else" } },
+    { "id": "f5", "type": "uml.ControlFlow", "from": "open", "to": "done" }
+  ],
+  "views": [
+    { "id": "collect", "title": "Collecting a parcel", "diagram": "uml.activity", "direction": "down", "nodeIds": ["start", "enter", "valid", "open", "done"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.activity'`. A node's `parent` is its partition, drawn as a lane.

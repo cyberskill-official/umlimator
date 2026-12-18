@@ -38,6 +38,35 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Parcel locker requirements",
+  "nodes": [
+    { "id": "pickup", "type": "sysml.Requirement", "label": "Parcel pickup",
+      "props": { "reqId": "PL-1", "text": "The locker shall release a parcel to a customer who enters its pickup code." } },
+    { "id": "open-time", "type": "sysml.Requirement", "label": "Door opening time", "parent": "pickup",
+      "props": { "reqId": "PL-1.1", "text": "The door shall open within 2 s of a correct code." } },
+    { "id": "controller", "type": "sysml.Block", "label": "Door controller" },
+    { "id": "timing-test", "type": "sysml.TestCase", "label": "Door timing test" }
+  ],
+  "edges": [
+    { "id": "satisfies", "type": "sysml.Satisfy", "from": "controller", "to": "open-time" },
+    { "id": "verifies", "type": "sysml.Verify", "from": "timing-test", "to": "open-time" }
+  ],
+  "views": [
+    { "id": "locker-requirements", "title": "What the locker must do", "diagram": "sysml.requirement",
+      "nodeIds": ["pickup", "open-time", "controller", "timing-test"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram` one of the four `SysmlViewType` values.

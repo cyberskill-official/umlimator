@@ -45,6 +45,40 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Bike hire charge",
+  "nodes": [
+    { "id": "hire", "type": "sysml.Block", "label": "Hire", "members": [
+      { "id": "hire.minutes", "type": "sysml.ValueProperty", "label": "minutes", "props": { "valueType": "Integer" } },
+      { "id": "hire.rate", "type": "sysml.ValueProperty", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "hire.charge", "type": "sysml.ValueProperty", "label": "charge", "props": { "valueType": "Money" } },
+      { "id": "hire.price", "type": "sysml.ConstraintProperty", "label": "price", "props": { "valueType": "ChargeFormula" } }
+    ] },
+    { "id": "formula", "type": "sysml.ConstraintBlock", "label": "ChargeFormula", "props": { "constraint": "cost = time * rate" }, "members": [
+      { "id": "formula.time", "type": "sysml.ConstraintParameter", "label": "time", "props": { "valueType": "Integer" } },
+      { "id": "formula.rate", "type": "sysml.ConstraintParameter", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "formula.cost", "type": "sysml.ConstraintParameter", "label": "cost", "props": { "valueType": "Money" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "b1", "type": "sysml.BindingConnector", "from": "hire.minutes", "to": "formula.time", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b2", "type": "sysml.BindingConnector", "from": "hire.rate", "to": "formula.rate", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b3", "type": "sysml.BindingConnector", "from": "formula.cost", "to": "hire.charge", "props": { "ends": { "from": { "part": "hire.price" } } } }
+  ],
+  "views": [
+    { "id": "hire-charge", "title": "What a hire costs", "diagram": "sysml.parametric", "subject": "hire", "nodeIds": ["hire"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram` one of the four `SysmlViewType` values.

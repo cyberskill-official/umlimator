@@ -63,6 +63,43 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Booking a clinic appointment",
+  "nodes": [
+    { "id": "clinic", "type": "bpmn.Participant", "label": "Clinic", "members": [
+      { "id": "reception", "type": "bpmn.Lane", "label": "Reception" },
+      { "id": "doctor", "type": "bpmn.Lane", "label": "Doctor" }
+    ] },
+    { "id": "start", "type": "bpmn.StartEvent", "label": "Request received", "parent": "reception" },
+    { "id": "check", "type": "bpmn.Task", "label": "Check the diary", "parent": "reception", "props": { "taskType": "user" } },
+    { "id": "free", "type": "bpmn.ExclusiveGateway", "label": "Slot free?", "parent": "reception" },
+    { "id": "offer", "type": "bpmn.Task", "label": "Offer another day", "parent": "reception", "props": { "taskType": "user" } },
+    { "id": "see", "type": "bpmn.Task", "label": "See the patient", "parent": "doctor", "props": { "taskType": "user" } },
+    { "id": "done", "type": "bpmn.EndEvent", "label": "Visit done", "parent": "doctor" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "bpmn.SequenceFlow", "from": "start", "to": "check" },
+    { "id": "f2", "type": "bpmn.SequenceFlow", "from": "check", "to": "free" },
+    { "id": "f3", "type": "bpmn.SequenceFlow", "from": "free", "to": "see", "label": "yes" },
+    { "id": "f4", "type": "bpmn.SequenceFlow", "from": "free", "to": "offer", "label": "no" },
+    { "id": "f5", "type": "bpmn.SequenceFlow", "from": "offer", "to": "check" },
+    { "id": "f6", "type": "bpmn.SequenceFlow", "from": "see", "to": "done" }
+  ],
+  "views": [
+    { "id": "appointment", "title": "Booking a clinic appointment", "diagram": "bpmn",
+      "nodeIds": ["clinic", "start", "check", "free", "offer", "see", "done"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'bpmn'`. A pool owns its lanes as members; a flow node's `parent` is its innermost lane, its pool, its sub-process or none.

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "title": "Hire bike blocks",
+  "nodes": [
+    { "id": "bike", "type": "sysml.Block", "label": "HireBike", "members": [
+      { "id": "bike.frame", "type": "sysml.PartProperty", "label": "frame", "props": { "valueType": "Frame" } },
+      { "id": "bike.lock", "type": "sysml.PartProperty", "label": "lock", "props": { "valueType": "SmartLock" } },
+      { "id": "bike.mass", "type": "sysml.ValueProperty", "label": "mass", "props": { "valueType": "Mass" } }
+    ] },
+    { "id": "frame", "type": "sysml.Block", "label": "Frame" },
+    { "id": "lock", "type": "sysml.Block", "label": "SmartLock", "members": [
+      { "id": "lock.release", "type": "uml.Operation", "label": "release" }
+    ] },
+    { "id": "mass", "type": "sysml.ValueType", "label": "Mass", "props": { "unit": "kg", "quantityKind": "mass" } }
+  ],
+  "edges": [
+    { "id": "has-frame", "type": "uml.Association", "from": "bike", "to": "frame",
+      "props": { "ends": { "from": { "aggregation": "composite" }, "to": { "role": "frame", "multiplicity": "1" } } } },
+    { "id": "has-lock", "type": "uml.Association", "from": "bike", "to": "lock",
+      "props": { "ends": { "from": { "aggregation": "composite" }, "to": { "role": "lock", "multiplicity": "1" } } } }
+  ],
+  "views": [
+    { "id": "bike-blocks", "title": "The hire bike's blocks", "diagram": "sysml.block-definition", "nodeIds": ["bike", "frame", "lock", "mass"] }
+  ]
+}

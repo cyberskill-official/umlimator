@@ -46,6 +46,34 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Clinic appointments",
+  "nodes": [
+    { "id": "patient", "type": "dfd.ExternalEntity", "label": "Patient" },
+    { "id": "book", "type": "dfd.Process", "label": "Book appointment", "props": { "number": "1" } },
+    { "id": "remind", "type": "dfd.Process", "label": "Send reminder", "props": { "number": "2" } },
+    { "id": "appointments", "type": "dfd.DataStore", "label": "Appointments", "props": { "number": "D1" } }
+  ],
+  "edges": [
+    { "id": "d1", "type": "dfd.DataFlow", "from": "patient", "to": "book", "label": "appointment request" },
+    { "id": "d2", "type": "dfd.DataFlow", "from": "book", "to": "appointments", "label": "new appointment" },
+    { "id": "d3", "type": "dfd.DataFlow", "from": "appointments", "to": "remind", "label": "tomorrow's appointments" },
+    { "id": "d4", "type": "dfd.DataFlow", "from": "remind", "to": "patient", "label": "reminder" }
+  ],
+  "views": [
+    { "id": "clinic", "title": "Clinic appointments, level 1", "diagram": "dfd", "direction": "down", "nodeIds": ["patient", "book", "remind", "appointments"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'dfd'`. `notation`: `yourdon` (default) or `gane-sarson`. A process's `opensView` names its level.

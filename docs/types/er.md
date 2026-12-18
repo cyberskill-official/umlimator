@@ -49,6 +49,38 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "er.Entity", "label": "member", "members": [
+      { "id": "member.id", "type": "er.Column", "label": "id", "props": { "dataType": "bigint", "primaryKey": true } },
+      { "id": "member.full_name", "type": "er.Column", "label": "full_name", "props": { "dataType": "text" } }
+    ] },
+    { "id": "loan", "type": "er.Entity", "label": "loan", "members": [
+      { "id": "loan.id", "type": "er.Column", "label": "id", "props": { "dataType": "bigint", "primaryKey": true } },
+      { "id": "loan.member_id", "type": "er.Column", "label": "member_id",
+        "props": { "dataType": "bigint", "foreignKey": true, "references": "member.id" } },
+      { "id": "loan.due_on", "type": "er.Column", "label": "due_on", "props": { "dataType": "date", "nullable": true } }
+    ] }
+  ],
+  "edges": [
+    { "id": "takes-out", "type": "er.Relationship", "from": "member", "to": "loan", "label": "takes out",
+      "props": { "identifying": false, "ends": { "from": { "multiplicity": "1" }, "to": { "multiplicity": "0..*" } } } }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "er", "nodeIds": ["member", "loan"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'er'`. `notation`: `crowsfoot` (default) or `idef1x`.

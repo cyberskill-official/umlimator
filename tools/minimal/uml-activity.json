@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 2,
+  "title": "Collecting a parcel",
+  "nodes": [
+    { "id": "start", "type": "uml.InitialNode" },
+    { "id": "enter", "type": "uml.Action", "label": "Enter the pickup code" },
+    { "id": "valid", "type": "uml.DecisionNode", "label": "Code valid?" },
+    { "id": "open", "type": "uml.Action", "label": "Open the compartment" },
+    { "id": "done", "type": "uml.ActivityFinalNode" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "uml.ControlFlow", "from": "start", "to": "enter" },
+    { "id": "f2", "type": "uml.ControlFlow", "from": "enter", "to": "valid" },
+    { "id": "f3", "type": "uml.ControlFlow", "from": "valid", "to": "open", "props": { "guard": "yes" } },
+    { "id": "f4", "type": "uml.ControlFlow", "from": "valid", "to": "enter", "props": { "guard": "else" } },
+    { "id": "f5", "type": "uml.ControlFlow", "from": "open", "to": "done" }
+  ],
+  "views": [
+    { "id": "collect", "title": "Collecting a parcel", "diagram": "uml.activity", "direction": "down", "nodeIds": ["start", "enter", "valid", "open", "done"] }
+  ]
+}

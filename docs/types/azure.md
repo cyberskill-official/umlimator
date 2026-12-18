@@ -32,6 +32,33 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Ticket gates on Azure",
+  "nodes": [
+    { "id": "sub", "type": "azure.Group", "label": "Transit production", "props": { "groupType": "subscription" } },
+    { "id": "rg", "type": "azure.Group", "label": "rg-gates", "parent": "sub", "props": { "groupType": "resource-group" } },
+    { "id": "check", "type": "azure.Service", "label": "Check a ticket", "parent": "rg", "props": { "icon": "Function-Apps" } },
+    { "id": "tickets", "type": "azure.Service", "label": "Tickets", "parent": "rg", "props": { "icon": "SQL-Database" } },
+    { "id": "insights", "type": "azure.Service", "label": "Logs and traces", "parent": "rg", "props": { "icon": "Application-Insights" } }
+  ],
+  "edges": [
+    { "id": "k1", "type": "azure.Connector", "from": "check", "to": "tickets", "label": "SQL" },
+    { "id": "k2", "type": "azure.Connector", "from": "check", "to": "insights", "label": "logs" }
+  ],
+  "views": [
+    { "id": "gates", "title": "Ticket gates on Azure", "diagram": "azure", "nodeIds": ["sub", "rg", "check", "tickets", "insights"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.

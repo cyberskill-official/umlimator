@@ -54,6 +54,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Clinic appointment components",
+  "nodes": [
+    { "id": "portal", "type": "uml.Component", "label": "Patient portal" },
+    { "id": "appointments", "type": "uml.Interface", "label": "Appointments" },
+    { "id": "booking", "type": "uml.Component", "label": "Booking service", "members": [
+      { "id": "booking.sms", "type": "uml.Port", "label": "sms" }
+    ] },
+    { "id": "gateway", "type": "uml.Component", "label": "Text message gateway" }
+  ],
+  "edges": [
+    { "id": "requires", "type": "uml.Usage", "from": "portal", "to": "appointments" },
+    { "id": "provides", "type": "uml.InterfaceRealization", "from": "booking", "to": "appointments" },
+    { "id": "sends", "type": "uml.Connector", "from": "booking.sms", "to": "gateway" }
+  ],
+  "views": [
+    { "id": "components", "title": "Clinic appointment components", "diagram": "uml.component",
+      "nodeIds": ["portal", "appointments", "booking", "gateway"], "present": { "appointments": { "as": "ball" }, "booking.sms": { "side": "bottom" } } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.component'`.

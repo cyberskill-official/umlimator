@@ -11,14 +11,15 @@ Build schema-validated, interactive multi-view models (maps, or typed diagrams w
 
 Run the umlimator CLI through the plugin launcher, `python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, as every command below does. It runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`, and never a `umlimator.py` in the working directory. Never run `python3 umlimator.py` from the repository you are working in: that runs whatever file of that name the repository holds. The model check is `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"`.
 
-1. **Draft or sync a model**: Start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
+1. **Draft or sync a model**: For one typed diagram (UML, SysML, C4, ER, BPMN, flowchart, DFD, mind map, cloud), start from the small model under "A Typed Diagram in One Pass" below. For a multi-view landscape, start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
 2. **Validate before rendering, and check the rendered HTML**:
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py" model.json --strict
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" render model.json --skin blueprint-cad --grid 4 --brand .umlimator/brand-profile.json --out diagram.html
+   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" render model.json --out diagram.html
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" check diagram.html
    ```
    *(Outside a plugin install, run `python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict`.)*
+   `render` prints every problem `validate()` finds on stderr as `render: warning at <path> (<ids>): <message>`, with a `fix:` line under it that says what to change. A warning still renders, so read stderr even when the exit status is 0: apply each fix and render again until nothing is printed. `check` then reports overlaps, crossings and cut labels in the drawn page. The defaults need no flags; `--skin`, `--grid` and `--brand` are optional (see "Skins, Grid, and Brand Tokens").
 3. **Run architecture diagnostics**:
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --format markdown
@@ -29,6 +30,40 @@ Run the umlimator CLI through the plugin launcher, `python3 "${CLAUDE_PLUGIN_ROO
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format pptx --out deck.pptx
    python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format og --out og-card.png
    ```
+
+## A Typed Diagram in One Pass
+
+A complete typed model: a UML class diagram of two classes and one association. Save it as `model.json` and run step 2 above.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "visibility": "public", "valueType": "String" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.dueDate", "type": "uml.Property", "label": "dueDate", "props": { "visibility": "public", "valueType": "Date" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "takes-out", "type": "uml.Association", "from": "member", "to": "loan", "label": "takes out",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "multiplicity": "0..*" } } } }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "uml.class", "direction": "down", "nodeIds": ["member", "loan"] }
+  ]
+}
+```
+
+Every typed model has this shape, whatever the diagram type:
+
+- `"schemaVersion": 2` at the top. Elements go in `nodes` (each an `id`, a `type` and a `label`), lines in `edges` (each an `id`, a `type`, `from` and `to`, both element ids), and each picture is one entry of `views` (an `id`, a `title`, its `diagram` and, in `nodeIds`, the ids of the elements it shows). A line of a type the diagram reads is drawn in every view that shows both of its ends.
+- A diagram type reads only its own element, member and line types (`uml.Class`, `er.Entity`, `c4.Container`, `bpmn.Task`...). A type it does not read is not drawn as meant. `validate()` warns of a plain slip (a misspelling such as `uml.Clas`, a shortening such as `uml.Assoc`, or a common other name such as `uml.Attribute` for `uml.Property`) and says the type it was meant as, but it stays silent on a type name that is simply wrong. Do not guess a type name: take it from the type's page.
+- The type's page lists every element, member and line type with its `props`, and for the core types starts with a small complete model to copy: `https://umlimator.cyberskill.world/types/<page>`, or `docs/types/<page>.md` in an umlimator checkout, where `<page>` is the `diagram` key with its dot as a hyphen (`uml.class` is `uml-class`; the six `c4.*` keys share the page `c4`). In a checkout the small models are also files, `tools/minimal/<page>.json`, and each type's fuller example is `examples/types/<page>.json`. A plugin install carries neither folder, so use the page.
+- Messages of a sequence or communication diagram are not in the model's `edges`: they go in the view's own `edges`, in the order they happen, each with `props.sort` (`call`, `async`, `reply`, `create` or `delete`).
+- Layout is automatic: never write coordinates. A view is laid out left to right unless it says otherwise, which turns a chain of more than four or five elements into a wide strip. Add `"direction": "down"` to the view for class, use case, state machine, communication, C4 and data flow diagrams with a long chain, then look at the picture (`stills diagram.html --out stills/` writes a PNG per view).
 
 ## Diagram Families & Packs (187 Registered Diagram Types Across 12 Domains)
 
@@ -51,11 +86,11 @@ Run the umlimator CLI through the plugin launcher, `python3 "${CLAUDE_PLUGIN_ROO
 
 ## Model Best Practices
 
-Field names below are the ones `lib/umlimator.schema.json` and `lib/umlimator.d.ts` declare; `validate()` ignores a field it does not know, so a misspelt or invented field is silently dropped.
+Field names below are the ones `lib/umlimator.schema.json` and `lib/umlimator.d.ts` declare; `validate()` warns of a field it does not know and the renderer ignores that field, so a misspelt or invented field changes nothing in the picture. For the names most often written in place of the real one ("name" or "title" for an element's `label`, "target" for a line's `to`, "elements" for `nodes` or `nodeIds`), the warning's `fix` says the field to use.
 
 - Keep every view focused: 5-18 nodes per view; split large landscapes across multiple `views[]` (each lists its `nodeIds`) or use `split_view` in MCP.
 - A map (no `schemaVersion`, or `1`): give each node an `id`, a `label` and a `kind`, and each edge an `id`, `from`, `to`, a `label` and, where it helps, a `kind`.
-- A typed diagram: set `"schemaVersion": 2` at the top and `"diagram": "<type>"` on the view; without the version, `diagram` is ignored and the view is drawn as a map. Typed nodes and edges carry `type` (for example `uml.Class`, `uml.Association`) and `props`; class members go in `members[]` (each with its own `type`, such as `uml.Property`, and `props`), and an association's multiplicities in `props.ends.from.multiplicity` / `props.ends.to.multiplicity`. Copy the shape from the type's example model (`examples/types/<type>.json`) rather than guessing.
+- A typed diagram: set `"schemaVersion": 2` at the top and `"diagram": "<type>"` on the view; without the version, `diagram` is ignored and the view is drawn as a map. Typed nodes and edges carry `type` (for example `uml.Class`, `uml.Association`) and `props`; class members go in `members[]` (each with its own `type`, such as `uml.Property`, and `props`), and an association's multiplicities in `props.ends.from.multiplicity` / `props.ends.to.multiplicity`. Copy the shape from the small model on the type's page (see "A Typed Diagram in One Pass") rather than guessing.
 - Add interactive `stories[]` with `steps[]` (`view`, `caption`, `select`, `highlight`, `tour`, `camera`): `record --format pptx` exports each view's `describe()` narrative into PowerPoint speaker notes.
 - Preserve manual layout pins in a view's `nodeOverrides` when re-running `sync`.
 

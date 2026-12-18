@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "title": "Using a bike hire dock",
+  "nodes": [
+    { "id": "rider", "type": "uml.Actor", "label": "Rider" },
+    { "id": "dock", "type": "uml.Subject", "label": "Bike hire dock" },
+    { "id": "hire", "type": "uml.UseCase", "label": "Hire a bike", "parent": "dock" },
+    { "id": "pay", "type": "uml.UseCase", "label": "Pay the deposit", "parent": "dock" },
+    { "id": "return", "type": "uml.UseCase", "label": "Return a bike", "parent": "dock", "members": [
+      { "id": "return.damage", "type": "uml.ExtensionPoint", "label": "damage found" }
+    ] },
+    { "id": "report", "type": "uml.UseCase", "label": "Report a fault", "parent": "dock" }
+  ],
+  "edges": [
+    { "id": "rider-hire", "type": "uml.Association", "from": "rider", "to": "hire" },
+    { "id": "rider-return", "type": "uml.Association", "from": "rider", "to": "return" },
+    { "id": "hire-pay", "type": "uml.Include", "from": "hire", "to": "pay" },
+    { "id": "report-return", "type": "uml.Extend", "from": "report", "to": "return", "props": { "extensionPoints": ["return.damage"] } }
+  ],
+  "views": [
+    { "id": "dock-use", "title": "Using a bike hire dock", "diagram": "uml.use-case", "nodeIds": ["rider", "dock", "hire", "pay", "return", "report"] }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "er.Entity", "label": "member", "members": [
+      { "id": "member.id", "type": "er.Column", "label": "id", "props": { "dataType": "bigint", "primaryKey": true } },
+      { "id": "member.full_name", "type": "er.Column", "label": "full_name", "props": { "dataType": "text" } }
+    ] },
+    { "id": "loan", "type": "er.Entity", "label": "loan", "members": [
+      { "id": "loan.id", "type": "er.Column", "label": "id", "props": { "dataType": "bigint", "primaryKey": true } },
+      { "id": "loan.member_id", "type": "er.Column", "label": "member_id",
+        "props": { "dataType": "bigint", "foreignKey": true, "references": "member.id" } },
+      { "id": "loan.due_on", "type": "er.Column", "label": "due_on", "props": { "dataType": "date", "nullable": true } }
+    ] }
+  ],
+  "edges": [
+    { "id": "takes-out", "type": "er.Relationship", "from": "member", "to": "loan", "label": "takes out",
+      "props": { "identifying": false, "ends": { "from": { "multiplicity": "1" }, "to": { "multiplicity": "0..*" } } } }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "er", "nodeIds": ["member", "loan"] }
+  ]
+}

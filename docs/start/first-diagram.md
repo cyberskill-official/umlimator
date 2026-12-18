@@ -27,7 +27,35 @@ A model has cards (`nodes`), lines (`edges`), and `views`, each showing a subset
 
 The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture. [The model](../maps/model.md) lists every field.
 
-This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map, and `validate()` warns about it (`diagram-needs-schema-version`). Each type's page has a complete example model.
+This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map, and `validate()` warns about it (`diagram-needs-schema-version`). Each type's page has a small complete model under "How to write it", and one large example that shows everything the type draws.
+
+### The same in a diagram type's notation
+
+A class diagram of two classes. `type` says what each element and line is, a class's attributes are its `members`, and the view's `diagram` picks the notation:
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "valueType": "String" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.due", "type": "uml.Property", "label": "dueOn", "props": { "valueType": "Date" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "takes", "type": "uml.Association", "from": "member", "to": "loan", "label": "takes out",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "multiplicity": "0..*" } } } }
+  ],
+  "views": [
+    { "id": "loans", "title": "Loans", "diagram": "uml.class", "nodeIds": ["member", "loan"] }
+  ]
+}
+```
+
+The fields are the same in every type: `nodes`, `edges`, `views`, an element's `id`, `type` and `label`, a line's `from` and `to`, and a view's `diagram` and `nodeIds`. What changes from type to type is the list of `type` values and what goes in `props`, which the type's page lists. [Typed diagrams](../api/typed-diagrams.md) describes the fields all types share.
 
 ## Draw it
 
@@ -86,6 +114,19 @@ python3 umlimator.py record page.html --story s --smooth --fps 30 --out demo.mp4
 ```
 
 The generated HTML page works offline from a single file.
+
+### When the model has a slip
+
+`render` checks the model before it draws and says each problem on its own line, with the place in the model, and under it what to change:
+
+```text
+render: warning at nodes[0].type (member): type "uml.Clas" is not a type this release reads
+  fix: Did you mean "uml.Class"? Use an element, member or line type the diagram's page lists (docs/types/).
+render: warning at elements: unknown property "elements": ignored
+  fix: Remove "elements", or rename it to "nodes": no release reads it.
+```
+
+A warning still draws the page; an error (a line to an element that is not there, an element with no `id`) stops it, and the page already at `--out` is left as it was. `--strict` stops on a warning too. In a script, `validate(model)` returns the same problems, each with `path`, `message`, `code` and `fix` ([validation codes](../api/apply-and-commands.md)).
 
 ## Next steps
 

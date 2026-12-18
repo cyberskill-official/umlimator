@@ -39,6 +39,33 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Borrowing a book",
+  "nodes": [
+    { "id": "member", "type": "uml.Lifeline", "label": "member", "props": { "represents": "Member", "stereotypes": ["actor"] } },
+    { "id": "desk", "type": "uml.Lifeline", "label": "desk", "props": { "represents": "LoanDesk" } },
+    { "id": "loans", "type": "uml.Lifeline", "label": "loans", "props": { "represents": "LoanLedger" } }
+  ],
+  "edges": [],
+  "views": [
+    { "id": "borrow", "title": "Borrowing a book", "diagram": "uml.sequence", "nodeIds": ["member", "desk", "loans"], "edges": [
+      { "id": "m1", "type": "uml.Message", "from": "member", "to": "desk", "label": "borrow(book)", "props": { "sort": "call" } },
+      { "id": "m2", "type": "uml.Message", "from": "desk", "to": "loans", "label": "lend(member, book)", "props": { "sort": "call" } },
+      { "id": "m3", "type": "uml.Message", "from": "loans", "to": "desk", "label": "dueDate", "props": { "sort": "reply", "replyTo": "m2" } },
+      { "id": "m4", "type": "uml.Message", "from": "desk", "to": "member", "label": "receipt", "props": { "sort": "reply", "replyTo": "m1" } }
+    ] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.sequence'`. Lifelines are listed left to right in `nodeIds`; messages and interaction uses are inline in the view's `edges`, in time order; combined fragments are in the view's `fragments`, each with its operands as `members`.
@@ -49,7 +76,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 | `UmlSequenceMemberType` | `uml.InteractionOperand` (its `label` the guard) |
 | `UmlSequenceLineType` | `uml.Message` |
 | `UmlLifelineProps` | `represents` (drawn `name : Type`), `stereotypes` (`actor` draws «actor») |
-| `UmlMessageSort` | `call` (the default), `async`, `reply`, `create`, `delete` |
+| `UmlMessageSort` | `call`, `async`, `reply`, `create`, `delete`. Write one on every message: a message with no `sort` is drawn as a call, and `validate()` says so |
 | `UmlMessageProps` | `sort`, `replyTo` (the call a reply answers), `stereotypes` |
 | `UmlInteractionUseProps` | `covers` (lifeline ids), `refersTo` (a view) |
 | `UmlInteractionOperator` | `alt`, `opt`, `loop`, `par`, `break` |

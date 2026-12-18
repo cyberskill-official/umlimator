@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "title": "Unlocking a hire bike",
+  "nodes": [
+    { "id": "rider", "type": "uml.Lifeline", "label": "rider", "props": { "represents": "Rider", "stereotypes": ["actor"] } },
+    { "id": "dock", "type": "uml.Lifeline", "label": "dock", "props": { "represents": "Dock" } },
+    { "id": "cards", "type": "uml.Lifeline", "label": "cards", "props": { "represents": "CardService" } }
+  ],
+  "edges": [
+    { "id": "rider-dock", "type": "uml.Connector", "from": "rider", "to": "dock" },
+    { "id": "dock-cards", "type": "uml.Connector", "from": "dock", "to": "cards" },
+    { "id": "m1", "type": "uml.Message", "from": "rider", "to": "dock", "label": "unlock(bike)", "props": { "sort": "call" } },
+    { "id": "m2", "type": "uml.Message", "from": "dock", "to": "cards", "label": "hold(deposit)", "props": { "sort": "call" } },
+    { "id": "m3", "type": "uml.Message", "from": "cards", "to": "dock", "label": "held", "props": { "sort": "reply", "replyTo": "m2" } }
+  ],
+  "views": [
+    { "id": "unlock", "title": "Unlocking a hire bike", "diagram": "uml.communication", "nodeIds": ["rider", "dock", "cards"],
+      "edges": ["rider-dock", "dock-cards", "m1", "m2", "m3"] }
+  ]
+}
