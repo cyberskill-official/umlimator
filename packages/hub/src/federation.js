@@ -189,16 +189,39 @@ function checkNodeIds(rawNodes) {
 }
 
 /**
- * Check that no two nodes of a model name one explicit URN (urn, props.urn, props.urnAliases,
- * compared normalized): the second would silently take it from the first. A node naming the same
- * URN twice is fine. Runs before anything is written.
+ * Check the explicit URNs of a model (urn, props.urn, props.urnAliases, compared normalized)
+ * before anything is written. No two nodes may name one explicit URN: the second would silently
+ * take it from the first. A node naming the same URN twice is fine. No node may name another node
+ * of the same model by that node's derived URNs, any URN that parses as it, or its canonical key
+ * (org/repo#id): it would show the sibling's name as its own urn while the name still resolves
+ * to the sibling.
  */
-function checkExplicitUrns(rawNodes) {
+function checkExplicitUrns(rawNodes, org, repo) {
+  const ids = new Set();
+  const ownNames = new Map();
+  for (const node of rawNodes) {
+    if (!node || !node.id) continue;
+    const id = String(node.id);
+    ids.add(id);
+    ownNames.set(canonicalNodeKey(org, repo, id), id);
+    for (const urn of derivedUrns(org, repo, id)) ownNames.set(urn, id);
+  }
+  const siblingNamed = (urn, id) => {
+    const owner = ownNames.get(urn);
+    if (owner !== undefined) return owner !== id ? owner : null;
+    const parsed = parseUrn(urn);
+    if (parsed.valid && parsed.org === org && parsed.repo === repo && parsed.id !== id && ids.has(parsed.id)) return parsed.id;
+    return null;
+  };
   const named = new Map();
   for (const node of rawNodes) {
     if (!node || !node.id) continue;
     const id = String(node.id);
     for (const urn of new Set(explicitUrns(node))) {
+      const sibling = siblingNamed(urn, id);
+      if (sibling !== null) {
+        throw badRequest(`URN "${urn}" of node "${id}" names node "${sibling}" of the same model`);
+      }
       const first = named.get(urn);
       if (first !== undefined && first !== id) {
         throw badRequest(`URN "${urn}" is named by two nodes of the model: "${first}" and "${id}"`);
@@ -348,8 +371,9 @@ export class FederatedAtlas {
    * titleCollision is true when the repo is named by its model title and a stored repo with the
    * same key was made from another title or name: ingestModel would refuse it (status 409).
    * Throws (status 400) for an org or repo containing "/", "#" or ":", a node id containing "#",
-   * a node id that appears twice, which would make keys ambiguous, or an explicit URN named by two
-   * nodes of the model.
+   * a node id that appears twice, which would make keys ambiguous, an explicit URN named by two
+   * nodes of the model, or an explicit URN that names another node of the model (its derived
+   * URNs, a URN that parses as it, or its canonical key).
    * @returns {{ org: string, repo: string, repoKey: string, domains: string[], classifications: string[],
    *   scopes: Array<{ domain: string, classification: string }>,
    *   sourceName: string, fromTitle: boolean, titleCollision: boolean,
@@ -365,7 +389,7 @@ export class FederatedAtlas {
     const urnConflicts = [];
     const rawNodes = normalizeNodes(base.model);
     checkNodeIds(rawNodes);
-    checkExplicitUrns(rawNodes);
+    checkExplicitUrns(rawNodes, base.org, base.repo);
     for (const node of rawNodes) {
       if (!node || !node.id) continue;
       const id = nodeId(node);
@@ -464,7 +488,7 @@ export class FederatedAtlas {
     const rawEdges = normalizeEdges(model);
     // Validate every id before the first write, so a bad entry leaves the atlas as it was.
     checkNodeIds(rawNodes);
-    checkExplicitUrns(rawNodes);
+    checkExplicitUrns(rawNodes, org, repo);
     if (this._titleCollision(base)) {
       const err = new Error(`repo "${repoKey}" was made from another title or name; give this model an explicit repo name`);
       err.status = 409;
@@ -622,6 +646,23 @@ export class FederatedAtlas {
     this._dirty = true;
     const info = this.repos.get(repoKey);
     return urnConflicts.length ? { ...info, urnConflicts } : info;
+  }
+
+  /**
+   * A copy of the index structures planIngest() and ingestModel() read and write (repos, nodes,
+   * urnIndex, claims), for planning a batch entry by entry: ingesting an entry into the copy
+   * gives the next entry the state ingestBatch() would give it, and leaves this atlas as it was.
+   * Edges are not copied (planning never reads them), so the copy is not for resolve() or queries.
+   * Cost O(repos + nodes + URNs); the record objects are shared, as ingestModel() only replaces them.
+   * @returns {FederatedAtlas}
+   */
+  _planningCopy() {
+    const copy = new FederatedAtlas();
+    copy.repos = new Map(this.repos);
+    copy.nodes = new Map(this.nodes);
+    copy.urnIndex = new Map(this.urnIndex);
+    copy._claims = new Map(this._claims);
+    return copy;
   }
 
   /**

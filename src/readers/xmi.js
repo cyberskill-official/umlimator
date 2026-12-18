@@ -242,11 +242,16 @@ function readXmi(xml) {
               const defEl = sub.children.find(c => xmrLocal(c.tag) === 'defaultValue');
               if (defEl && defEl.attrs.value != null) mp.default = defEl.attrs.value;
 
+              // a type="" or <type xmi:idref> or href="#id" names an element in this file: its name, also when it comes
+              // later; a <type href> into another file keeps its own name, never matched to an id here; and only a ref
+              // not yet resolved is looked up at the end, so a name is never read again as an id (audit R6)
               const tRef = sub.attrs.type;
-              if (tRef) mp.valueType = typeNames.get(tRef) || tRef;
-              else {
-                const tEl = sub.children.find(c => xmrLocal(c.tag) === 'type');
-                if (tEl && (tEl.attrs.href || tEl.attrs['xmi:idref'])) mp.valueType = xmrTypeRef(tEl);
+              const tEl = tRef ? null : sub.children.find(c => xmrLocal(c.tag) === 'type' && (c.attrs.href || c.attrs['xmi:idref']));
+              const vLocal = !tEl || (tEl.attrs.href ? tEl.attrs.href.startsWith('#') : true);
+              const vRef = tEl ? xmrTypeRef(tEl) : tRef;
+              if (vRef) {
+                mp.valueType = vLocal ? typeNames.get(vRef) || vRef : vRef;
+                if (vLocal && !typeNames.has(vRef)) laterTypes.push([mp, 'valueType', vRef]);
               }
               const isConj = sub.attrs.isConjugated === 'true';
               members.push({ id: mid, type: mType, label: sub.attrs.name || mid, ...(isConj ? { _conjugated: true } : {}), ...(Object.keys(mp).length ? { props: mp } : {}) });
@@ -329,10 +334,6 @@ function readXmi(xml) {
     }
     for (const n of nodes) {
       for (const m of n.members || []) {
-        if (m.props && m.props.valueType && idMap.has(m.props.valueType)) {
-          const target = nodes.find(x => x.id === idMap.get(m.props.valueType));
-          if (target) m.props.valueType = target.label;
-        }
         if (m._conjugated) {
           if (m.props && m.props.valueType && !String(m.props.valueType).startsWith('~')) {
             m.props.valueType = `~${m.props.valueType}`;

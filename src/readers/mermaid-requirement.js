@@ -326,7 +326,7 @@ function mqWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object';
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)); // a comment is one line
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), nl = s => /[\r\n\u0085\v\f]/.test(txt(s)); // a comment is one line
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === MQ_DIAGRAM);
   // a model with views is written through its requirement view; one with none, whole

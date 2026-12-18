@@ -164,13 +164,19 @@ const mermaidTxt = s => { try { if (Array.isArray(s) && tooBigList(s, false)) re
 // string too. A hint or a name that would hold "%%{" is never written (mermaidHintOk: the writer names it in a note
 // instead), and a label writes % as an entity, so only a `%% not written:` note can hold one: there it is cut as "#37;%{",
 // as a note is read by people, not by the reader (audit R4). No other line is changed, so a hint reads back as written
-const MERMAID_NOTE = /^([ \t]*%% not written:.*)$/gm;
+// The note runs to the next \r or \n: `.` and `$` would stop at U+2028 or U+2029 and leave a "%%{" after them (audit R6)
+const MERMAID_NOTE = /^[ \t]*%% not written:[^\r\n]*/gm;
 const mermaidNoDirective = text => text.replace(MERMAID_NOTE, l => l.replace(/%%\{/g, '#37;%{'));
-// whether a writer may write s as a hint's value or a name: not when it holds "%%{", a directive to Mermaid
-const mermaidHintOk = s => typeof s !== 'string' || !s.includes('%%{');
+// whether a writer may write s as a hint's value or a name: not when it holds "%%{", a directive to Mermaid, nor NEL, VT
+// or FF, which other readers take as line ends, nor "%%" after U+2028 or U+2029 (and spaces): Mermaid's comment cleanup is
+// /^\s*%%.../m, whose ^ starts a line there, so it would cut the rest of the line and join the next one to it (audit R6).
+// U+2028 and U+2029 stay otherwise, as a hint keeps them (audit 97). A writer's flat() writes all five as spaces in a
+// note, where `.` and `$` would stop at U+2028 and U+2029
+const mermaidHintOk = s => typeof s !== 'string' || (!s.includes('%%{') && !/[\u0085\v\f]|[\u2028\u2029]\s*%%/.test(s));
 // a front matter title as a YAML double-quoted string: JSON's, its "%%{" written %\u0025{, which YAML and the readers'
-// JSON read back as %, so the title holds no directive
-const mermaidYamlJson = t => JSON.stringify(t).replace(/%(?=%\{)/g, '\\u0025');
+// JSON read back as %, so the title holds no directive; U+2028, U+2029 and NEL, which JSON leaves raw and YAML 1.1 and
+// JavaScript's ^ take as line ends, are written as \u escapes too, so the title stays on its line (audit R6)
+const mermaidYamlJson = t => JSON.stringify(t).replace(/%(?=%\{)/g, '\\u0025').replace(/[\u2028\u2029\u0085]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
 const mermaidSaid = v => (typeof v === 'string' ? v : jsonText(v) ?? mermaidTxt(v));
 const MERMAID_REPORT_MAX = 1000, MERMAID_TAILS = new WeakSet();
 function mermaidSort(report) {

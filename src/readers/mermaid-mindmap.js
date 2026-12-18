@@ -268,7 +268,7 @@ function mmrWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object';
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), has = x => x != null && x !== '', str = x => typeof x === 'string';
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), has = x => x != null && x !== '', str = x => typeof x === 'string';
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'mindmap');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
@@ -280,7 +280,7 @@ function mmrWrite(model, viewId) {
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
   const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
-  const hintable = s => str(s) && s !== '' && s.trim() === s && !/[\r\n]/.test(s) && mermaidHintOk(s);
+  const hintable = s => str(s) && s !== '' && s.trim() === s && !/[\r\n\u0085\v\f]/.test(s) && mermaidHintOk(s);
   const okId = s => hintable(s) && !s.includes('->');
   if (view.id != null && view.id !== MMR_VIEW) { if (okId(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a comment cannot hold"); }
   out.push('mindmap');
@@ -337,7 +337,7 @@ function mmrWrite(model, viewId) {
       out.push(`${pad}${safeId ? n.id : 't'}${o}${body}${c}`);
     }
     if (has(mer.icon)) { if (str(mer.icon) && !/[)\r\n]/.test(mer.icon) && mermaidHintOk(mer.icon)) out.push(`${pad}::icon(${mer.icon})`); else lose(n.id, 'its icon, which ::icon() cannot hold'); }
-    if (has(mer.classes)) { if (str(mer.classes) && mer.classes.trim() === mer.classes && !/[\r\n]/.test(mer.classes) && mermaidHintOk(mer.classes)) out.push(`${pad}:::${mer.classes}`); else lose(n.id, 'its classes, which ::: cannot hold'); }
+    if (has(mer.classes)) { if (str(mer.classes) && mer.classes.trim() === mer.classes && !/[\r\n\u0085\v\f]/.test(mer.classes) && mermaidHintOk(mer.classes)) out.push(`${pad}:::${mer.classes}`); else lose(n.id, 'its classes, which ::: cannot hold'); }
     for (const k of Object.keys(n)) if (!['id', 'type', 'label', 'parent', 'opensView', 'ext'].includes(k)) lose(n.id, k === 'props' ? 'its props' : `property ${k}`);
     if (isObj(n.ext)) for (const k of Object.keys(n.ext)) if (k !== 'mermaid') lose(n.id, `its ext.${k}`);
     for (const k of Object.keys(mer)) if (!['shape', 'icon', 'classes', 'markdown'].includes(k)) lose(n.id, `its ext.mermaid.${k}`);

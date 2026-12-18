@@ -67,7 +67,7 @@ test('mermaid writers: a directive or a line break in any string of any example 
     if (L.some((l, i) => i > 0 && l.trim().startsWith('ZQXbrk') && /^\s*%%/.test(L[i - 1]))) return 'a comment broken across lines';
     return null;
   };
-  const dir = new URL('../examples/', import.meta.url);
+  const dir = new URL('fixtures/', import.meta.url); // a test pins its own models (tests/showcase.test.mjs)
   const bad = [];
   let views = 0;
   for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
@@ -154,9 +154,10 @@ test('sql ddl bigquery: only a scalar head is mapped, anchored; arrays, structs 
   assert.equal(bq('interval day to second'), 'INTERVAL');
   assert.equal(bq('ARRAY<STRUCT<a INT64>>'), 'ARRAY<STRUCT<a INT64>>');
   assert.equal(bq('STRUCT<name STRING, n INT64>'), 'STRUCT<name STRING, n INT64>');
-  assert.equal(bq('text[]'), 'text[]');
-  assert.equal(bq('integer ARRAY'), 'integer ARRAY');
-  assert.equal(bq('point'), 'POINT');
+  // round 6: an array is BigQuery's ARRAY<...>, its element mapped, and a type BigQuery lacks is not written
+  assert.equal(bq('text[]'), 'ARRAY<STRING>');
+  assert.equal(bq('integer ARRAY'), 'ARRAY<INT64>');
+  assert.equal(bq('point'), 'STRING /* type not written: point */');
   assert.equal(bq('character varying(10)'), 'STRING');
   assert.equal(bq('national character varying(10)'), 'STRING');
   assert.equal(bq('varchar(20)'), 'STRING');

@@ -138,15 +138,16 @@ export function createHubServer(options = {}) {
   }
 
   /**
-   * The check on a stored record a write would replace (an atlas repo, a model id). Its denial
-   * reason names the stored record's domain or classification, which the subject may not know,
-   * so the reason goes to the audit log only and the caller gets a generic 403.
+   * The check on a stored record (one a write would replace, or one a read or delete names by id).
+   * Its denial reason names the stored record's domain, workspace or classification, which the
+   * subject may not know, so the reason goes to the audit log only (with stored: true) and the
+   * caller gets a generic 403 with `message`.
    */
-  function enforceStored(subject, action, resource) {
+  function enforceStored(subject, action, resource, message = 'Forbidden: not permitted to replace this record') {
     const decision = authorize(subject, action, resource);
     if (decision.allowed) return;
     recordAudit(subject, action, resource.id || '*', 'denied', { reason: decision.reason, stored: true });
-    const err = new Error('Forbidden: not permitted to replace this record');
+    const err = new Error(message);
     err.status = 403;
     throw err;
   }
@@ -222,36 +223,34 @@ export function createHubServer(options = {}) {
         // nodes, parsed as one of its URNs, or claimed by another entry of this batch)
         // is refused: writing it would redirect that repo's references. All checks run
         // before the first write.
-        const batchClaims = new Map();
-        const batchNames = new Map();
+        // Each entry is planned against the state the earlier entries of the batch leave
+        // (ingestBatch applies them in order): a copy of the atlas indexes takes each
+        // checked entry, so repo replacements, released and claimed URNs and title sources
+        // of earlier entries count, and the atlas itself is written only once all pass.
+        const scratch = entries.length > 1 ? atlas._planningCopy() : atlas;
         for (const entry of entries) {
-          const plan = atlas.planIngest(entry);
+          const plan = scratch.planIngest(entry);
           for (const { domain, classification } of plan.scopes) {
             enforce(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
           }
-          const stored = atlas.storedRepoScope(plan.repoKey);
+          const stored = scratch.storedRepoScope(plan.repoKey);
           for (const { domain, classification } of stored ? stored.scopes : []) {
             enforceStored(subject, 'atlas:ingest', { id: plan.repoKey, domain, classification });
           }
           // A repo named by its model title that only shares its key with another (titles
           // "a/b" and "a:b" both become "a-b"), stored or earlier in this batch, is refused.
-          const earlier = batchNames.get(plan.repoKey);
-          if (plan.titleCollision || (plan.fromTitle && earlier !== undefined && earlier !== plan.sourceName)) {
+          // Checked after the scope checks, so a 409 never tells an unauthorized subject
+          // which title a stored repo was made from.
+          if (plan.titleCollision) {
             recordAudit(subject, 'atlas:ingest', plan.repoKey, 'denied', { reason: 'repo name collision' });
             return sendJson(res, 409, { error: `Ingest of ${plan.repoKey} refused: that repo was made from another title or name; give the model an explicit repo name` });
           }
-          batchNames.set(plan.repoKey, plan.sourceName);
-          const conflicts = [...plan.urnConflicts];
-          for (const { urn, nodeId } of plan.claimedUrns) {
-            const other = batchClaims.get(urn);
-            if (other && other !== plan.repoKey) conflicts.push({ urn, nodeId, reason: 'claimed by another entry of this batch' });
-            else batchClaims.set(urn, plan.repoKey);
-          }
+          const conflicts = plan.urnConflicts;
           if (conflicts.length > 0) {
             recordAudit(subject, 'atlas:ingest', plan.repoKey, 'denied', { reason: 'urn conflict', urns: conflicts.map(c => c.urn) });
             // A URN held by a node the subject may not read is not listed: which of its URNs
             // are taken would tell it that the hidden node exists. The refusal stays.
-            const hidden = conflicts.some(c => c.ownerKey && !(atlas.nodes.has(c.ownerKey) && visibleTo('atlas:read')(atlas.nodes.get(c.ownerKey))));
+            const hidden = conflicts.some(c => c.ownerKey && !(scratch.nodes.has(c.ownerKey) && visibleTo('atlas:read')(scratch.nodes.get(c.ownerKey))));
             if (hidden) {
               return sendJson(res, 403, { error: `Ingest of ${plan.repoKey} refused: one or more URNs it names are not available` });
             }
@@ -260,6 +259,7 @@ export function createHubServer(options = {}) {
               urnConflicts: conflicts.map(c => ({ urn: c.urn, nodeId: c.nodeId }))
             });
           }
+          if (scratch !== atlas) scratch.ingestModel(entry);
         }
         const ingested = atlas.ingestBatch(entries);
         recordAudit(subject, 'atlas:ingest', `${ingested.length}-repos`);
@@ -379,7 +379,7 @@ export function createHubServer(options = {}) {
           // workspace limits, or '*', and allowed to read a 'restricted' record) learns
           // that the id is missing (404). Every other subject gets 403, the answer it
           // gets for a record it may not read, so it cannot tell "missing" from "hidden".
-          enforce(subject, action, { id });
+          enforce(subject, action, { id, view: query.view });
           const unscoped = ['domains', 'workspaces'].every(k => !Array.isArray(subject[k]) || subject[k].includes('*'));
           const readsRestricted = authorize(subject, action, { id, classification: 'restricted' }).allowed;
           if (!unscoped || !readsRestricted) {
@@ -397,8 +397,14 @@ export function createHubServer(options = {}) {
           view: query.view
         };
 
+        // The same checks, in the same order, as for a missing id: first those on the subject
+        // alone (role, view), whose reason it may see, then those on the stored record, whose
+        // reason names its domain, workspace or classification and so goes to the audit log
+        // only. A record the subject may not read answers exactly as a missing id does.
+        enforce(subject, action, { id, view: query.view });
+        enforceStored(subject, action, resource, 'Forbidden');
+
         if (method === 'GET') {
-          enforce(subject, 'model:read', resource);
           let payload = record.payload;
           if (record.encrypted) {
             if (!kms) return sendJson(res, 500, { error: 'KMS provider required to decrypt stored model' });
@@ -418,7 +424,6 @@ export function createHubServer(options = {}) {
         }
 
         if (method === 'DELETE') {
-          enforce(subject, 'model:delete', resource);
           await storage.deleteModel(id);
           recordAudit(subject, 'model:delete', id);
           return sendJson(res, 200, { deleted: true, id });

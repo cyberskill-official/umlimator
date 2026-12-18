@@ -58,6 +58,12 @@ function writeDrawio(model, viewId) {
   const edgeById = new Map();
   for (const e of arr(m.edges)) if (e && e.id != null) edgeById.set(e.id, e);
 
+  // each <diagram> id once in the file: a view's own id first, then a view with none takes "diagram-" and its place, and
+  // either the next free "-2", "-3"... where one before holds it (audit R6)
+  const dUsed = new Set(), dIds = new Array(targetViews.length);
+  const dClaim = raw => { let s = raw; for (let k = 2; dUsed.has(s); k++) s = `${raw}-${k}`; dUsed.add(s); return s; };
+  targetViews.forEach((v, vi) => { if (DWW_STR(v.id)) dIds[vi] = dClaim(DWW_STR(v.id)); });
+  targetViews.forEach((v, vi) => { if (dIds[vi] == null) dIds[vi] = dClaim(`diagram-${vi + 1}`); });
   const diagXml = targetViews.map((v, vi) => {
     const localNodes = new Map(nodeById);
     for (const n of arr(v.nodes)) if (n && n.id != null) localNodes.set(n.id, n);
@@ -194,7 +200,7 @@ function writeDrawio(model, viewId) {
     });
 
     const dName = DWW_ESC(v.title || v.id || `Diagram ${vi + 1}`);
-    const dId = DWW_ESC(v.id || `diagram-${vi + 1}`);
+    const dId = DWW_ESC(dIds[vi]);
     return `  <diagram id="${dId}" name="${dName}">\n    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827">\n      <root>\n${cells.join('\n')}\n      </root>\n    </mxGraphModel>\n  </diagram>`;
   }).join('\n');
 

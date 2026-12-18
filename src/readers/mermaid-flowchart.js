@@ -420,7 +420,7 @@ function mfWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object';
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), has = x => x != null && x !== '', str = x => typeof x === 'string';
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), has = x => x != null && x !== '', str = x => typeof x === 'string';
   const views = arr(m.views).filter(isObj);
   const isMap = v => v.diagram == null || v.diagram === 'map';
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'flowchart') || views.find(isMap);
@@ -432,7 +432,7 @@ function mfWrite(model, viewId) {
   // entity, which the reader's trim keeps; # first, so no other text reads as a code
   const ent = c => `#${c.codePointAt(0)};`;
   const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`; // \r too, so it reads back
-  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->') && mermaidHintOk(id); // a hint keeps it
+  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n\u0085\v\f]/.test(id) && !id.includes('->') && mermaidHintOk(id); // a hint keeps it
   const out = [], notWritten = [], skip = x => notWritten.push(`${flat(x.id)} (${flat(x.type)})`), lose = (id, what) => notWritten.push(`${flat(id)}: ${flat(what)}`);
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
@@ -516,7 +516,7 @@ const MF_MAP_SHAPES = mfTable({ 'double-circle': ['(((', ')))'], stadium: ['([',
 const MF_MAP_KEEP = new Set(['id', 'label', 'kind', 'shape', 'props']);
 function mfWriteMap(m, view) {
   const arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object' && !Array.isArray(x), str = x => typeof x === 'string';
-  const flat = s => mermaidTxt(s).replace(/\r\n|\r|\n/g, '\\n'), ent = c => `#${c.codePointAt(0)};`;
+  const flat = s => mermaidTxt(s).replace(/\r\n|\r|\n/g, '\\n').replace(/[\u2028\u2029\u0085\v\f]/g, ' '), ent = c => `#${c.codePointAt(0)};`;
   const enc = s => `"${String(s).replace(/[#"%|;<>\\`\r]/g, ent).replace(/\n/g, '<br>').replace(/^\s|\s$/g, ent)}"`;
   const out = [], lost = [], lose = (id, what) => lost.push(`${flat(id)}: ${what}`);
   // the title, as the typed writer writes it (the view's, else the model's)
@@ -524,7 +524,7 @@ function mfWriteMap(m, view) {
   const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   // an id a hint keeps whole: one line, no space at either end, no "->", no directive (as the typed writer's okId)
-  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n]/.test(id) && !id.includes('->') && mermaidHintOk(id);
+  const okId = id => str(id) && id !== '' && id.trim() === id && !/[\r\n\u0085\v\f]/.test(id) && !id.includes('->') && mermaidHintOk(id);
   if (view.id != null && view.id !== MF_VIEW && str(view.id)) { if (okId(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a hint cannot carry"); }
   out.push(`flowchart ${view.direction === 'down' ? 'TD' : 'LR'}`);
   const byId = new Map(), dropped = new Set();

@@ -91,7 +91,9 @@ function writeArchimateXml(model, viewId) {
   const relX = new Map(edges.map(e => [e, def(edgeRaw.get(e))]));
   const elX = id => nodeX.get(nodeById.get(id)); // an element's identifier, as its <element> has it
 
-  let hasStereotype = false;
+  // the stereotype's property definition takes its identifier as every other one does, so no element, relationship or view
+  // with id "prop-stereotype" shares it (audit R6)
+  let propX = null;
   const elXml = nodes.map(n => {
     const p = n.props || {};
     const typeShort = typeof n.type === 'string' && n.type.startsWith('ea.') ? n.type.slice(3) : '';
@@ -102,8 +104,8 @@ function writeArchimateXml(model, viewId) {
     const doc = docText ? `\n      <documentation xml:lang="en">${AMW_ESC(docText)}</documentation>` : '';
     let propXml = '';
     if (p.stereotype) {
-      hasStereotype = true;
-      propXml = `\n      <properties>\n        <property propertyDefinitionRef="prop-stereotype">\n          <value xml:lang="en">${AMW_ESC(p.stereotype)}</value>\n        </property>\n      </properties>`;
+      propX ??= fresh('prop-stereotype');
+      propXml = `\n      <properties>\n        <property propertyDefinitionRef="${AMW_ESC(propX)}">\n          <value xml:lang="en">${AMW_ESC(p.stereotype)}</value>\n        </property>\n      </properties>`;
     }
     return `    <element identifier="${AMW_ESC(nodeX.get(n))}" xsi:type="${AMW_ESC(xsi)}">\n      <name xml:lang="en">${AMW_ESC(n.label ?? n.id)}</name>${doc}${propXml}\n    </element>`;
   });
@@ -178,8 +180,8 @@ function writeArchimateXml(model, viewId) {
     return `      <view identifier="${AMW_ESC(vx)}" xsi:type="Diagram">\n        <name xml:lang="en">${AMW_ESC(v.title || vid)}</name>\n${[...nodeXml, ...connXml].join('\n')}\n      </view>`;
   });
 
-  const propDefsXml = hasStereotype
-    ? `  <propertyDefinitions>\n    <propertyDefinition identifier="prop-stereotype" type="string">\n      <name xml:lang="en">stereotype</name>\n    </propertyDefinition>\n  </propertyDefinitions>\n`
+  const propDefsXml = propX
+    ? `  <propertyDefinitions>\n    <propertyDefinition identifier="${AMW_ESC(propX)}" type="string">\n      <name xml:lang="en">stereotype</name>\n    </propertyDefinition>\n  </propertyDefinitions>\n`
     : '';
 
   const rootX = def(m.root || 'archimate-model');
