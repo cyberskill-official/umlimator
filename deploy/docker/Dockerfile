@@ -1,12 +1,14 @@
 # syntax=docker/dockerfile:1.7
 # Air-Gapped Multi-Stage Dockerfile for @cyberskill/umlimator-hub (Zero External Dependencies)
 
-FROM node:26.14.0-alpine AS builder
+# The base image is pinned by digest (the multi-platform index of node:26.14.0-alpine), so a re-pushed tag never changes
+# what is built; move the tag and the digest together.
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS builder
 WORKDIR /build
 COPY packages/hub/package.json packages/hub/README.md packages/hub/index.d.ts ./
 COPY packages/hub/src ./src
 
-FROM node:26.14.0-alpine AS runtime
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS runtime
 LABEL org.opencontainers.image.title="umlimator-hub" \
       org.opencontainers.image.description="Air-Gapped Enterprise Architecture Hub for Umlimator" \
       org.opencontainers.image.vendor="CyberSkill" \

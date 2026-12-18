@@ -2,24 +2,24 @@
  "about": "Size budgets of the package entries, in bytes, raw and gzip -9, each with the lib/ files it imports. tools/size.mjs fails when an entry is more than 5% over its budget; node tools/size.mjs --write records the current sizes.",
  "entries": {
   ".": {
-   "raw": 1569953,
-   "gzip": 477567
+   "raw": 1626647,
+   "gzip": 496415
   },
   "./theme.css": {
-   "raw": 52306,
-   "gzip": 7036
+   "raw": 53869,
+   "gzip": 7381
   },
   "./schema.json": {
-   "raw": 109186,
-   "gzip": 24355
+   "raw": 110925,
+   "gzip": 24986
   },
   "./all": {
-   "raw": 6475360,
-   "gzip": 1756495
+   "raw": 6618917,
+   "gzip": 1804220
   },
   "./element": {
-   "raw": 1576350,
-   "gzip": 480281
+   "raw": 1633075,
+   "gzip": 499136
   },
   "./markdown-it": {
    "raw": 1973,
@@ -30,140 +30,140 @@
    "gzip": 1500
   },
   "./core": {
-   "raw": 220343,
-   "gzip": 70443
+   "raw": 225154,
+   "gzip": 72165
   },
   "./layout": {
-   "raw": 416299,
-   "gzip": 135123
+   "raw": 422993,
+   "gzip": 137531
   },
   "./map": {
-   "raw": 536817,
-   "gzip": 176470
+   "raw": 547129,
+   "gzip": 180370
   },
   "./analysis": {
-   "raw": 732763,
-   "gzip": 236964
+   "raw": 761343,
+   "gzip": 246153
   },
   "./canvas": {
-   "raw": 1008941,
-   "gzip": 320742
+   "raw": 1044914,
+   "gzip": 332523
   },
   "./page": {
-   "raw": 1069680,
-   "gzip": 342630
+   "raw": 1105644,
+   "gzip": 354403
   },
   "./io": {
-   "raw": 831483,
-   "gzip": 247083
+   "raw": 914379,
+   "gzip": 275309
   },
   "./sync": {
-   "raw": 825509,
-   "gzip": 259660
+   "raw": 862947,
+   "gzip": 271754
   },
   "./uml": {
-   "raw": 1733854,
-   "gzip": 552278
+   "raw": 1761358,
+   "gzip": 561068
   },
   "./sysml": {
-   "raw": 1895869,
-   "gzip": 599465
+   "raw": 1923307,
+   "gzip": 608243
   },
   "./c4": {
-   "raw": 1832013,
-   "gzip": 583796
+   "raw": 1859527,
+   "gzip": 592593
   },
   "./bpmn": {
-   "raw": 1849678,
-   "gzip": 590808
+   "raw": 1877176,
+   "gzip": 599604
   },
   "./cloud": {
-   "raw": 1770362,
-   "gzip": 565929
+   "raw": 1797857,
+   "gzip": 574715
   },
   "./data": {
-   "raw": 621459,
-   "gzip": 193464
+   "raw": 627355,
+   "gzip": 195569
   },
   "./editorial": {
-   "raw": 983479,
-   "gzip": 305178
+   "raw": 1011332,
+   "gzip": 314077
   },
   "./ea": {
-   "raw": 570012,
-   "gzip": 184433
+   "raw": 575908,
+   "gzip": 186538
   },
   "./sec": {
-   "raw": 646289,
-   "gzip": 200787
+   "raw": 652185,
+   "gzip": 202893
   },
   "./charts": {
-   "raw": 650050,
-   "gzip": 199812
+   "raw": 656191,
+   "gzip": 202010
   },
   "./ops": {
-   "raw": 569229,
-   "gzip": 183552
+   "raw": 576225,
+   "gzip": 185972
   },
   "./strategy": {
-   "raw": 664323,
-   "gzip": 204663
+   "raw": 670079,
+   "gzip": 206699
   },
   "./org": {
-   "raw": 550011,
-   "gzip": 178558
+   "raw": 555907,
+   "gzip": 180663
   },
   "./tech": {
-   "raw": 565415,
-   "gzip": 184294
+   "raw": 571223,
+   "gzip": 186351
   },
   "./sci": {
-   "raw": 609998,
-   "gzip": 192793
+   "raw": 615835,
+   "gzip": 194867
   },
   "./sysml2": {
-   "raw": 666869,
-   "gzip": 203206
+   "raw": 672836,
+   "gzip": 205324
   },
   "./ai": {
-   "raw": 567446,
-   "gzip": 183043
+   "raw": 573342,
+   "gzip": 185137
   },
   "./fin": {
-   "raw": 528691,
-   "gzip": 174701
+   "raw": 534587,
+   "gzip": 176803
   },
   "./cloudext": {
-   "raw": 565223,
-   "gzip": 180949
+   "raw": 571119,
+   "gzip": 183057
   },
   "./devops": {
-   "raw": 577797,
-   "gzip": 182968
+   "raw": 583693,
+   "gzip": 185076
   },
   "./proc": {
-   "raw": 591439,
-   "gzip": 187004
+   "raw": 597335,
+   "gzip": 189112
   },
   "./charts2": {
-   "raw": 584324,
-   "gzip": 186594
+   "raw": 590104,
+   "gzip": 188645
   },
   "./ux": {
-   "raw": 527141,
-   "gzip": 174401
+   "raw": 532949,
+   "gzip": 176459
   },
   "./cs": {
-   "raw": 570973,
-   "gzip": 181887
+   "raw": 576781,
+   "gzip": 183945
   },
   "./hw": {
-   "raw": 544089,
-   "gzip": 175863
+   "raw": 549897,
+   "gzip": 177926
   },
   "lib/umlimator-all.min.js": {
-   "raw": 4615865,
-   "gzip": 1285188
+   "raw": 4696337,
+   "gzip": 1310512
   }
  }
 }

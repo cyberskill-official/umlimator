@@ -10,8 +10,11 @@ const readRepoFile = rel => readFileSync(resolve(repoRoot, rel), 'utf8');
 
 test('Dockerfile: multi-stage, non-root, UMLIMATOR_OFFLINE=1, and offline healthcheck', () => {
   const dockerfile = readRepoFile('deploy/docker/Dockerfile');
-  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS builder/);
-  assert.match(dockerfile, /FROM node:26\.14\.0-alpine AS runtime/);
+  // both stages use the same base, pinned by digest so a re-pushed tag never changes the build
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine@sha256:[0-9a-f]{64} AS builder/);
+  assert.match(dockerfile, /FROM node:26\.14\.0-alpine@sha256:[0-9a-f]{64} AS runtime/);
+  const bases = [...dockerfile.matchAll(/^FROM (\S+)/gm)].map(m => m[1]);
+  assert.equal(new Set(bases).size, 1, bases.join(', '));
   assert.match(dockerfile, /UMLIMATOR_OFFLINE=1/);
   assert.match(dockerfile, /USER 10001:10001/);
   assert.match(dockerfile, /HEALTHCHECK/);

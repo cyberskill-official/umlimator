@@ -207,7 +207,8 @@ if (isMain(import.meta.url)) {
     console.log(`wrote lib/umlimator.schema.json (${check.diagramCount} diagram types, draft 2020-12)`);
   } else {
     let onDisk = null;
-    try { onDisk = readFileSync(SCHEMA_OUT, 'utf8'); } catch {}
+    // a checkout that writes CRLF line ends (git on Windows) holds the same schema: compare with LF line ends
+    try { onDisk = readFileSync(SCHEMA_OUT, 'utf8').replace(/\r\n/g, '\n'); } catch {}
     if (onDisk !== text) {
       console.error('lib/umlimator.schema.json differs from what tools/generate-schema.mjs generates.');
       console.error('Edit tools/schema-base.json (or this script), then run: node tools/generate-schema.mjs');

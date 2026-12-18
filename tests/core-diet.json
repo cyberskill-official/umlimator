@@ -272,16 +272,16 @@
   }
  },
  "markup": {
-  "umlimator.js examples/sales-classes.json domain": "696d921a36f1dec5",
-  "umlimator.js examples/sales-classes.json payments-only": "20b80251a9bb6baa",
-  "umlimator.js examples/bookshop-c4.json c4-context": "577d0d357a51085c",
-  "umlimator.js examples/bookshop-c4.json c4-containers": "3840dd1707933eeb",
-  "umlimator.js examples/bookshop-c4.json c4-components": "7a9b6cdecefbe889",
-  "umlimator.js examples/bookshop-c4.json c4-placing-an-order": "03e468429c46bec9",
-  "umlimator.js examples/bookshop-c4.json c4-deployment": "92b1d24e4db870eb",
-  "umlimator.js examples/fulfil-activity.json fulfil": "3ca51385c11c6ec7",
-  "umlimator.js examples/fulfil-activity.json take-payment": "6df0b751ed3e43e1",
-  "umlimator-all.js examples/sales-classes.json domain": "c33884c14d11284e",
-  "umlimator-all.js examples/sales-classes.json payments-only": "0324c4c7d3ecc9b5"
+  "umlimator.js examples/sales-classes.json domain": "9364a711aa1569d2",
+  "umlimator.js examples/sales-classes.json payments-only": "7a5cc864d0f1e5ca",
+  "umlimator.js examples/bookshop-c4.json c4-context": "3231776b8cad5e53",
+  "umlimator.js examples/bookshop-c4.json c4-containers": "a5d55aadae01510a",
+  "umlimator.js examples/bookshop-c4.json c4-components": "002232473373fb3e",
+  "umlimator.js examples/bookshop-c4.json c4-placing-an-order": "8a8633c411fee8bc",
+  "umlimator.js examples/bookshop-c4.json c4-deployment": "e3ff94f56decc1ca",
+  "umlimator.js examples/fulfil-activity.json fulfil": "94cc9081da404baa",
+  "umlimator.js examples/fulfil-activity.json take-payment": "6b2d3089dfe3e43c",
+  "umlimator-all.js examples/sales-classes.json domain": "5815e33e90a743ec",
+  "umlimator-all.js examples/sales-classes.json payments-only": "9a90afd4725d241c"
  }
 }

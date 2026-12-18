@@ -19,10 +19,10 @@ the layout-flow note's fixed corpus (docs/diagrams/notes/layout-flow.md section 
 a8: the import fixtures' eight views as `umlimator.py import --arrange` writes them, with kindsFromLabels (as the page draws
 them), so the score tracks the arranged layout of imported maps (the default of `import --arrange`
 waits until these draw no layout check problems).
-a8 is pinned, not seeded: it is what the importer wrote when bench/expected.json and bench/score-expected.json were
-recorded. The importer has since learned more (Mermaid node shapes: `props.mermaidShape`, and `shape` on a hexagon), so a
-fresh a8 differs from the committed one, and replacing it changes the geometry those two files pin. Write it again only
-together with `python3 bench/bench.py --write-expected --models a8` and a new score expectation. --check reports a8's
+a8 is pinned, not seeded: it follows the importer, which can learn more and change what it writes. It was last written
+when the importer learned Mermaid node shapes (`props.mermaidShape`, and `shape` on a hexagon), which left the geometry
+bench/expected.json and bench/score-expected.json pin unchanged. When the importer changes again, write it with
+--pinned and run `python3 bench/bench.py --write-expected --models a8` and the score check together. --check reports a8's
 drift without failing on it, and a plain run leaves it alone (--pinned writes it).
 """
 import json, random, sys
