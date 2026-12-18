@@ -148,6 +148,23 @@ function writeXmi(model, viewId) {
   // the nodes first, so an edge or member that shares a node's id never takes the id the edges point at
   const nodeX = new Map();
   for (const n of nodes) nodeX.set(n, DEF(n.id));
+  /* a member's type (valueType, a parameter's, returnType): type="" is an IDREF, so it names an element only when the
+     type is one this file writes, by its id, else by a label no other written node has; any other type (int, String) is
+     a <type href="#..."/> child, which the reader reads back as the text after "#" (audit R4) */
+  const typeNode = new Map(), byLabel = new Map();
+  for (const n of nodes) {
+    if (!typeNode.has(XMW_STR(n.id))) typeNode.set(XMW_STR(n.id), n);
+    const l = XMW_STR(n.label);
+    if (l) byLabel.set(l, byLabel.has(l) ? null : n);
+  }
+  const typeOf = v => {
+    const t = XMW_STR(v);
+    if (!t) return { attr: '', child: null };
+    const n = typeNode.get(t) || byLabel.get(t);
+    return n ? { attr: ` type="${XMW_ESC(nodeX.get(n))}"`, child: null } : { attr: '', child: `<type href="#${XMW_ESC(t)}" />` };
+  };
+  // an ownedParameter: self-closed, or holding its <type> child
+  const param = (pad, head, ty) => (ty.child ? `${pad}<ownedParameter ${head}${ty.attr}>\n${pad}  ${ty.child}\n${pad}</ownedParameter>` : `${pad}<ownedParameter ${head}${ty.attr} />`);
   let genK = 0, realK = 0;
   const stereotypes = [];
   const emitNode = (n, pad) => {
@@ -177,8 +194,8 @@ function writeXmi(model, viewId) {
       if (mem.type === 'uml.EnumerationLiteral') {
         inner.push(`${pad}  <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}" />`);
       } else if (mem.type === 'uml.Operation') {
-        const ps = arr(mp.parameters).filter(a => a && typeof a === 'object').map((a, pi) => `${pad}    <ownedParameter xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-p${pi}`)}" name="${XMW_ESC(a.name || `p${pi}`)}"${a.valueType ? ` type="${XMW_ESC(a.valueType)}"` : ''}${a.direction ? ` direction="${XMW_ESC(a.direction)}"` : ''} />`);
-        if (mp.returnType) ps.push(`${pad}    <ownedParameter xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-ret`)}" direction="return" type="${XMW_ESC(mp.returnType)}" />`);
+        const ps = arr(mp.parameters).filter(a => a && typeof a === 'object').map((a, pi) => param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-p${pi}`)}" name="${XMW_ESC(a.name || `p${pi}`)}"${a.direction ? ` direction="${XMW_ESC(a.direction)}"` : ''}`, typeOf(a.valueType)));
+        if (mp.returnType) ps.push(param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-ret`)}" direction="return"`, typeOf(mp.returnType)));
         const vis = mp.visibility ? ` visibility="${XMW_ESC(mp.visibility)}"` : '';
         if (ps.length) inner.push(`${pad}  <ownedOperation xmi:type="uml:Operation" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}"${vis}>\n${ps.join('\n')}\n${pad}  </ownedOperation>`);
         else inner.push(`${pad}  <ownedOperation xmi:type="uml:Operation" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}"${vis} />`);
@@ -187,9 +204,9 @@ function writeXmi(model, viewId) {
         const rawVt = XMW_STR(mp.valueType);
         const conj = rawVt.startsWith('~');
         const cleanVt = conj ? rawVt.slice(1).trim() : rawVt;
-        const vt = cleanVt ? ` type="${XMW_ESC(cleanVt)}"` : '';
+        const ty = typeOf(cleanVt), vt = ty.attr;
         const conjAttr = conj ? ' isConjugated="true"' : '';
-        const subEls = xmwMultXml(`${pad}    `, mp.multiplicity);
+        const subEls = [...(ty.child ? [`${pad}    ${ty.child}`] : []), ...xmwMultXml(`${pad}    `, mp.multiplicity)];
         if (subEls.length) {
           inner.push(`${pad}  <ownedAttribute xmi:type="uml:Port" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}"${vis}${vt}${conjAttr}>\n${subEls.join('\n')}\n${pad}  </ownedAttribute>`);
         } else {
@@ -202,9 +219,9 @@ function writeXmi(model, viewId) {
         }
       } else {
         const vis = mp.visibility ? ` visibility="${XMW_ESC(mp.visibility)}"` : '';
-        const vt = mp.valueType ? ` type="${XMW_ESC(mp.valueType)}"` : '';
+        const ty = typeOf(mp.valueType), vt = ty.attr;
         const agg = mem.type === 'sysml.PartProperty' ? ' aggregation="composite"' : '';
-        const subEls = xmwMultXml(`${pad}    `, mp.multiplicity);
+        const subEls = [...(ty.child ? [`${pad}    ${ty.child}`] : []), ...xmwMultXml(`${pad}    `, mp.multiplicity)];
         if (mp.default != null && mp.default !== '') {
           subEls.push(`${pad}    <defaultValue xmi:type="uml:LiteralString" xmi:id="${FRESH(`${mx}-def`)}" value="${XMW_ESC(mp.default)}" />`);
         }

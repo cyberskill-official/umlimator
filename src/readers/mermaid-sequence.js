@@ -1,6 +1,6 @@
 import { unreadable, jsonText } from '../core/model.js';
 import { interactionProblems } from '../uml/interaction.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub } from './mermaid-front.js';
 /* ---------- Mermaid sequenceDiagram: a reader and a writer (notes/stage-3.md §8, S10; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's sequence diagram page (docs/syntax/sequenceDiagram.md, read 12 Nov 2026), as the class
    reader is against its class page. Internal: the CLI (`umlimator.py import`) imports this file through Node; a host
@@ -394,10 +394,10 @@ function readMermaidSequence(text) {
 }
 
 function writeMermaidSequence(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return msWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(msWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -407,7 +407,7 @@ function msWrite(model, viewId) {
   const m = model && typeof model === 'object' ? model : {}, arr = x => (Array.isArray(x) ? x : []), isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   // text of any value: an object whose toString is no function (JSON's {"toString":1}) gives its tag, not a throw (audit 23)
   const txt = mermaidTxt;
-  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)), badId = id => typeof id !== 'string' || id === '' || nl(id) || id.trim() !== id || id.includes('->'), has = x => x != null && x !== '';
+  const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)), badId = id => typeof id !== 'string' || id === '' || nl(id) || id.trim() !== id || id.includes('->') || !mermaidHintOk(id), has = x => x != null && x !== '';
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'uml.sequence');
   if (viewId != null && !view) return `%% not written: view ${flat(viewId)}, which the model does not have\n`;
@@ -427,7 +427,7 @@ function msWrite(model, viewId) {
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   if (view.id !== MS_VIEW) { if (badId(view.id)) lose(view.id, "the view's id, which a hint cannot carry"); else out.push(`%% id: ${view.id}`); }
   out.push('sequenceDiagram');

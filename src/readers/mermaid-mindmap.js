@@ -1,5 +1,5 @@
 import { unreadable } from '../core/model.js';
-import { mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub, mermaidComment, mermaidUncomment, MERMAID_IN_STRING } from './mermaid-front.js';
 /* ---------- Mermaid mindmap: a reader and a writer (notes/milestone-4a.md §8, 4a.5; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's mindmap page (docs/syntax/mindmap.md) and its lexer and database
    (diagrams/mindmap/parser/mindmap.jison, mindmapDb.ts), read on Mermaid's repository 14 Nov 2026. Internal: the CLI
@@ -255,10 +255,10 @@ function mmrRead(text, report, say, empty) {
 }
 
 function writeMermaidMindmap(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return mmrWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(mmrWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -278,9 +278,9 @@ function mmrWrite(model, viewId) {
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
-  const hintable = s => str(s) && s !== '' && s.trim() === s && !/[\r\n]/.test(s);
+  const hintable = s => str(s) && s !== '' && s.trim() === s && !/[\r\n]/.test(s) && mermaidHintOk(s);
   const okId = s => hintable(s) && !s.includes('->');
   if (view.id != null && view.id !== MMR_VIEW) { if (okId(view.id)) out.push(`%% id: ${view.id}`); else lose(view.id, "the view's id, which a comment cannot hold"); }
   out.push('mindmap');
@@ -336,8 +336,8 @@ function mmrWrite(model, viewId) {
       if (!safeId) out.push(`${pad}%% id: ${n.id}`);
       out.push(`${pad}${safeId ? n.id : 't'}${o}${body}${c}`);
     }
-    if (has(mer.icon)) { if (str(mer.icon) && !/[)\r\n]/.test(mer.icon)) out.push(`${pad}::icon(${mer.icon})`); else lose(n.id, 'its icon, which ::icon() cannot hold'); }
-    if (has(mer.classes)) { if (str(mer.classes) && mer.classes.trim() === mer.classes && !/[\r\n]/.test(mer.classes)) out.push(`${pad}:::${mer.classes}`); else lose(n.id, 'its classes, which ::: cannot hold'); }
+    if (has(mer.icon)) { if (str(mer.icon) && !/[)\r\n]/.test(mer.icon) && mermaidHintOk(mer.icon)) out.push(`${pad}::icon(${mer.icon})`); else lose(n.id, 'its icon, which ::icon() cannot hold'); }
+    if (has(mer.classes)) { if (str(mer.classes) && mer.classes.trim() === mer.classes && !/[\r\n]/.test(mer.classes) && mermaidHintOk(mer.classes)) out.push(`${pad}:::${mer.classes}`); else lose(n.id, 'its classes, which ::: cannot hold'); }
     for (const k of Object.keys(n)) if (!['id', 'type', 'label', 'parent', 'opensView', 'ext'].includes(k)) lose(n.id, k === 'props' ? 'its props' : `property ${k}`);
     if (isObj(n.ext)) for (const k of Object.keys(n.ext)) if (k !== 'mermaid') lose(n.id, `its ext.${k}`);
     for (const k of Object.keys(mer)) if (!['shape', 'icon', 'classes', 'markdown'].includes(k)) lose(n.id, `its ext.mermaid.${k}`);

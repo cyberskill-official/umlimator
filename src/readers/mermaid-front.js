@@ -160,9 +160,17 @@ const mermaidText = x => (typeof x === 'number' || typeof x === 'boolean' ? Stri
 // text of any value for writer comments: an object whose String() and Symbol.toStringTag throw gives '(unreadable)'
 const mermaidTxt = s => { try { if (Array.isArray(s) && tooBigList(s, false)) return Object.prototype.toString.call(s); return String(s); } catch { try { return Object.prototype.toString.call(s); } catch { return '(unreadable)'; } } };
 // a value quoted for a writer's %% not written: comment: strings as they are, non-text via jsonText (never [object Object])
-// a writer's whole text with no %%{...}%% directive in it: Mermaid reads one anywhere in a file, inside a comment or a
-// string too, and none of the writers writes one, so any "%%{" left (in a hint or a not-written note) is cut as "#37;%{"
-const mermaidNoDirective = text => text.replace(/%%\{/g, '#37;%{');
+// a writer's text with no %%{...}%% directive in its notes: Mermaid reads one anywhere in a file, inside a comment or a
+// string too. A hint or a name that would hold "%%{" is never written (mermaidHintOk: the writer names it in a note
+// instead), and a label writes % as an entity, so only a `%% not written:` note can hold one: there it is cut as "#37;%{",
+// as a note is read by people, not by the reader (audit R4). No other line is changed, so a hint reads back as written
+const MERMAID_NOTE = /^([ \t]*%% not written:.*)$/gm;
+const mermaidNoDirective = text => text.replace(MERMAID_NOTE, l => l.replace(/%%\{/g, '#37;%{'));
+// whether a writer may write s as a hint's value or a name: not when it holds "%%{", a directive to Mermaid
+const mermaidHintOk = s => typeof s !== 'string' || !s.includes('%%{');
+// a front matter title as a YAML double-quoted string: JSON's, its "%%{" written %\u0025{, which YAML and the readers'
+// JSON read back as %, so the title holds no directive
+const mermaidYamlJson = t => JSON.stringify(t).replace(/%(?=%\{)/g, '\\u0025');
 const mermaidSaid = v => (typeof v === 'string' ? v : jsonText(v) ?? mermaidTxt(v));
 const MERMAID_REPORT_MAX = 1000, MERMAID_TAILS = new WeakSet();
 function mermaidSort(report) {
@@ -180,4 +188,4 @@ function mermaidSay(report) {
   };
 }
 
-export { mermaidTitle, mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidLegal, mermaidRawChar, mermaidScrub, mermaidOver, mermaidOpen, mermaidComment, mermaidUncomment, MERMAID_IN_STRING, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, MERMAID_REPORT_MAX };
+export { mermaidTitle, mermaidFrontTitle, mermaidCut, mermaidClip, mermaidChar, mermaidBadChar, mermaidLegal, mermaidRawChar, mermaidScrub, mermaidOver, mermaidOpen, mermaidComment, mermaidUncomment, MERMAID_IN_STRING, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, MERMAID_REPORT_MAX };

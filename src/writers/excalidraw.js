@@ -74,20 +74,49 @@ function writeExcalidraw(model, viewId) {
   const nodeById = new Map();
   for (const n of arr(m.nodes)) if (n && n.id != null) nodeById.set(n.id, n);
   if (view) for (const n of arr(view.nodes)) if (n && n.id != null) nodeById.set(n.id, n);
-  const shownIds = view && Array.isArray(view.nodeIds) ? view.nodeIds : [...nodeById.keys()];
+  // each id once (a view that lists one twice draws it once), and only those the model or view holds (audit R4)
+  const shownIds = [...new Set(view && Array.isArray(view.nodeIds) ? view.nodeIds : [...nodeById.keys()])].filter(id => nodeById.has(id));
   const shownSet = new Set(shownIds);
-  const boxes = view ? arr(view.containers).filter(c => c && c.id != null) : [];
+  const boxes = [], boxSet = new Set();
+  if (view) for (const c of arr(view.containers)) if (c && typeof c === 'object' && c.id != null && !boxSet.has(c.id)) { boxSet.add(c.id); boxes.push(c); }
   const frameOf = new Map();
   for (const b of boxes) for (const nid of arr(b.nodeIds)) frameOf.set(nid, b.id);
+  const edgeById = new Map();
+  for (const e of arr(m.edges)) if (e && e.id != null) edgeById.set(e.id, e);
+  const listed = view && Array.isArray(view.edges) ? view.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)) : arr(m.edges);
+  const rawEdges = [...new Set(listed.filter(e => e && typeof e === 'object'))] // each edge once, both ends drawn (audit R4)
+    .filter(e => (shownSet.has(e.from) || boxSet.has(e.from)) && (shownSet.has(e.to) || boxSet.has(e.to)));
+
+  /* every element's id unique in the file (audit R4): a frame, a node or an edge keeps its own id when no element before
+     holds it, else takes the next free "-2", "-3"...; then each derived one (a node's "__text", an edge's "edge-" and its
+     place when it has no id, a label's "__label") the same way. A made id is never one the model names. Every frameId,
+     containerId, boundElements entry and binding names the element's id as written */
+  const used = new Set(), named = new Set();
+  for (const id of nodeById.keys()) named.add(EXW_STR(id));
+  for (const b of boxes) named.add(EXW_STR(b.id));
+  for (const e of listed) if (e && typeof e === 'object') named.add(EXW_STR(e.id));
+  named.delete('');
+  const claim = (raw, fb) => {
+    const s = EXW_STR(raw) || fb;
+    if (!used.has(s)) { used.add(s); return s; }
+    let k = 2;
+    while (used.has(`${s}-${k}`) || named.has(`${s}-${k}`)) k++;
+    used.add(`${s}-${k}`);
+    return `${s}-${k}`;
+  };
+  const boxCid = new Map(), nodeCid = new Map(), edgeCid = new Map();
+  for (const b of boxes) boxCid.set(b.id, claim(b.id, 'frame'));
+  for (const id of shownIds) nodeCid.set(nodeById.get(id), claim(id, 'node'));
+  for (const e of rawEdges) if (EXW_STR(e.id)) edgeCid.set(e, claim(e.id, 'edge'));
+  const textCid = new Map();
+  for (const id of shownIds) { const n = nodeById.get(id); textCid.set(n, claim(`${nodeCid.get(n)}__text`, 'text')); }
+  rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`, 'edge')); });
 
   const elements = [], elById = new Map(), posMap = new Map();
   let seed = 100;
 
-  shownIds.forEach((id, idx) => {
-    const n = nodeById.get(id);
-    if (!n) return;
-    posMap.set(id, exwGeom(id, n, view, idx));
-  });
+  shownIds.forEach((id, idx) => posMap.set(id, exwGeom(id, nodeById.get(id), view, idx)));
+  const boxPos = new Map();
 
   boxes.forEach((b, bi) => {
     const explicit = view && view.ext && view.ext.excalidraw && view.ext.excalidraw.pins && view.ext.excalidraw.pins[b.id];
@@ -106,23 +135,21 @@ function writeExcalidraw(model, viewId) {
         g = { x: 40 + bi * 300, y: 40, w: 260, h: 160 };
       }
     }
-    const frameEl = { ...exwBaseEl(b.id, 'frame', g.x, g.y, g.w, g.h, seed += 7), name: b.label || b.id };
+    const frameEl = { ...exwBaseEl(boxCid.get(b.id), 'frame', g.x, g.y, g.w, g.h, seed += 7), name: b.label || b.id };
     elements.push(frameEl);
     elById.set(b.id, frameEl);
-    posMap.set(b.id, g);
+    boxPos.set(b.id, g);
   });
 
   shownIds.forEach(id => {
     const n = nodeById.get(id);
-    if (!n) return;
     const g = posMap.get(id), st = exwShapeType(n);
-    const el = exwBaseEl(id, st, g.x, g.y, g.w, g.h, seed += 11);
+    const el = exwBaseEl(nodeCid.get(n), st, g.x, g.y, g.w, g.h, seed += 11);
     if (n.kind === 'external' || (n.props && n.props.external)) el.strokeStyle = 'dashed';
-    if (frameOf.has(id)) el.frameId = frameOf.get(id);
+    if (frameOf.has(id)) el.frameId = boxCid.get(frameOf.get(id));
     el.customData = { umlimator: { ...(n.kind ? { kind: n.kind } : {}), ...(n.shape ? { shape: n.shape } : {}), label: n.label ?? id } };
     const labelStr = EXW_STR(n.label, EXW_STR(id));
-    const sid = EXW_STR(id, 'node');
-    const tid = `${sid}__text`;
+    const tid = textCid.get(n);
     el.boundElements.push({ id: tid, type: 'text' });
     const txtEl = {
       ...exwBaseEl(tid, 'text', g.x + 8, g.y + Math.max(8, g.h / 2 - 10), Math.max(20, g.w - 16), 22, seed += 5),
@@ -131,7 +158,7 @@ function writeExcalidraw(model, viewId) {
       fontFamily: 1,
       textAlign: 'center',
       verticalAlign: 'middle',
-      containerId: id,
+      containerId: el.id,
       originalText: labelStr,
       lineHeight: 1.25,
     };
@@ -139,16 +166,12 @@ function writeExcalidraw(model, viewId) {
     elements.push(el, txtEl);
     elById.set(id, el);
   });
+  for (const [id, g] of boxPos) if (!posMap.has(id)) posMap.set(id, g); // a node and a box of one id: the node's place, as its element
 
-  const edgeById = new Map();
-  for (const e of arr(m.edges)) if (e && e.id != null) edgeById.set(e.id, e);
-  const rawEdges = view && Array.isArray(view.edges) ? view.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)).filter(Boolean)
-    : arr(m.edges).filter(e => e && (shownSet.has(e.from) || elById.has(e.from)) && (shownSet.has(e.to) || elById.has(e.to)));
-
-  rawEdges.forEach((e, ei) => {
+  rawEdges.forEach(e => {
     const s = posMap.get(e.from), t = posMap.get(e.to), sEl = elById.get(e.from), tEl = elById.get(e.to);
     if (!s || !t || !sEl || !tEl) return;
-    const eid = e.id || `edge-${ei + 1}`;
+    const eid = edgeCid.get(e);
     const sx = s.x + s.w / 2, sy = s.y + s.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2;
     // the arrow's own points and origin, each coordinate a finite number (a point that is no pair is left out)
     const given = e.ext && e.ext.excalidraw && Array.isArray(e.ext.excalidraw.points)
@@ -159,19 +182,18 @@ function writeExcalidraw(model, viewId) {
     const ar = {
       ...exwBaseEl(eid, 'arrow', ox, oy, Math.abs(tx - sx), Math.abs(ty - sy), seed += 13),
       points: pts,
-      startBinding: { elementId: e.from, focus: 0, gap: 4 },
-      endBinding: { elementId: e.to, focus: 0, gap: 4 },
+      startBinding: { elementId: sEl.id, focus: 0, gap: 4 },
+      endBinding: { elementId: tEl.id, focus: 0, gap: 4 },
       startArrowhead: null,
       endArrowhead: 'arrow',
       ...(e.kind === 'state' || e.style === 'removed' || e.style === 'security' ? { strokeStyle: 'dashed' } : {}),
     };
     sEl.boundElements.push({ id: eid, type: 'arrow' });
-    tEl.boundElements.push({ id: eid, type: 'arrow' });
+    if (tEl !== sEl) tEl.boundElements.push({ id: eid, type: 'arrow' });
     elements.push(ar);
     const labelTxt = EXW_STR(e.label);
     if (labelTxt) {
-      const seId = EXW_STR(eid, 'edge');
-      const tid = `${seId}__label`;
+      const tid = claim(`${eid}__label`, 'label');
       ar.boundElements.push({ id: tid, type: 'text' });
       elements.push({
         ...exwBaseEl(tid, 'text', ox + (tx - sx) / 2 - 40, oy + (ty - sy) / 2 - 10, 80, 20, seed += 3),

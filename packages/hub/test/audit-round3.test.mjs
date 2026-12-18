@@ -149,7 +149,9 @@ function fixture() {
 test('graph mode: visible repos list only visible node keys and counts', () => {
   const { atlas, visible } = fixture();
   const g = atlas.getEnterpriseGraph({ visible });
-  assert.deepEqual(g.repos.map(r => [r.repoKey, r.nodeKeys, r.nodeCount, r.edgeCount]), [['o/pay', ['o/pay#api'], 1, 0]]);
+  // edgeCount (audit round 4): the repo's own raw edges less those from a hidden node, so
+  // api->vault (to a hidden node) and api->nowhere/y count; vault->nowhere/x does not.
+  assert.deepEqual(g.repos.map(r => [r.repoKey, r.nodeKeys, r.nodeCount, r.edgeCount]), [['o/pay', ['o/pay#api'], 1, 2]]);
   // The stored record is untouched.
   assert.equal(atlas.repos.get('o/pay').nodeCount, 2);
 });

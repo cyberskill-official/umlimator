@@ -58,7 +58,7 @@ export class FederatedAtlas {
     classifications: string[];
     scopes: Array<{ domain: string; classification: string }>;
     claimedUrns: Array<{ urn: string; nodeId: string }>;
-    urnConflicts: Array<{ urn: string; nodeId: string; reason: string }>;
+    urnConflicts: Array<{ urn: string; nodeId: string; reason: string; ownerKey?: string }>;
   };
   storedRepoScope(repoKey: string): { domains: string[]; classifications: string[]; scopes: Array<{ domain: string; classification: string }> } | null;
   getEnterpriseGraph(options?: { visible?: (record: any) => boolean }): {

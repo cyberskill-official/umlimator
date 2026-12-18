@@ -1,5 +1,5 @@
 import { unreadable, jsonText } from '../core/model.js';
-import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
+import { mermaidFrontTitle, mermaidClip, mermaidChar, mermaidBadChar, mermaidSay, mermaidSort, mermaidText, mermaidTxt, mermaidSaid, mermaidNoDirective, mermaidHintOk, mermaidYamlJson, mermaidScrub, mermaidOver, mermaidOpen } from './mermaid-front.js';
 /* ---------- Mermaid classDiagram: a reader and a writer (plan.md 1.10; risks.md R1 to R4, R7) ----------
    Written against Mermaid 12.3.0's class diagram page (docs/syntax/classDiagram.md, read 11 Nov 2026). Internal: the CLI
    (`umlimator.py import`) imports this file through Node; a host gets it once the registry is public.
@@ -729,10 +729,10 @@ function readMermaidClass(text) {
 }
 
 function writeMermaidClass(model, viewId) { // it never throws: what a host built that breaks it is said in one comment
-  try { return mcWrite(model, viewId); } catch (e) {
+  try { return mermaidNoDirective(mcWrite(model, viewId)); } catch (e) {
     let why = '(unreadable)';
     try { why = mermaidTxt(e && e.message || e).split('\n')[0]; } catch { try { why = mermaidTxt(e).split('\n')[0]; } catch {} }
-    return `%% not written: the model (${why})\n`;
+    return mermaidNoDirective(`%% not written: the model (${why})\n`);
   }
 }
 
@@ -744,7 +744,7 @@ function mcWrite(model, viewId) {
   const txt = mermaidTxt;
   const flat = s => txt(s).replace(/\r\n|\r|\n/g, '\\n'), nl = s => /[\r\n]/.test(txt(s)); // a comment is one line
   const badStr = id => typeof id !== 'string' || id === '' || nl(id) || id.trim() !== id;
-  const badId = id => badStr(id) || id.includes('->'); // the reader trims a hint and a name, and rejects "->"
+  const badId = id => badStr(id) || id.includes('->') || !mermaidHintOk(id); // the reader trims a hint and a name, and rejects "->"; a directive is never written
   const views = arr(m.views).filter(isObj);
   const view = viewId != null ? views.find(v => v.id === viewId) : views.find(v => v.diagram === 'uml.class');
   // a model with views is written through its class view; one with none, whole
@@ -773,7 +773,7 @@ function mcWrite(model, viewId) {
   // the title as text (a number or true too, audit 23), as it is only when YAML reads it as text: a letter first, and
   // not one of YAML's null or boolean words; a title that is no text is not written
   const word = x => ['string', 'number', 'boolean'].includes(typeof x) ? String(x) : '', title = word(view && view.title) || word(m.title);
-  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : JSON.stringify(t);
+  const yamlText = t => /^\p{L}[\p{L}\p{N} _.,()-]*$/u.test(t) && !t.endsWith(' ') && !/^(null|true|false|yes|no|on|off|y|n)$/i.test(t) ? t : mermaidYamlJson(t);
   if (title) out.push('---', `title: ${yamlText(title)}`, '---');
   if (view && view.id !== MC_VIEW) { if (badId(view.id)) lose(view.id, "the view's id, which a hint cannot carry"); else out.push(`%% id: ${view.id}`); }
   out.push('classDiagram', view && view.direction === 'down' ? '  direction TB' : '  direction LR');

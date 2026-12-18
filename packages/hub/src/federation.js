@@ -105,14 +105,19 @@ function ingestBase(entry) {
   const model = entry.model || entry;
   const meta = (model && model.meta) || {};
   const org = String(entry.org || meta.org || DEFAULT_ORG);
-  const repo = String(entry.repo || meta.repo || model.title || '');
+  const named = entry.repo || meta.repo;
+  // A repo named only by its model's title takes the title with "/", "#" and ":" made "-";
+  // a repo named explicitly (entry.repo, meta.repo) is refused for them below.
+  const repo = named ? String(named) : String(model.title || '').replace(/[/#:]/g, '-');
   if (!repo) {
     throw new Error('ingestModel requires repo name');
   }
   // Keys are `${org}/${repo}` and `${org}/${repo}#${id}`: a separator inside a part
   // would let one repo's keys spell another's (org "a", repo "b/c" vs org "a/b", repo "c").
-  if (/[/#]/.test(org)) throw badRequest(`org "${org}" must not contain "/" or "#"`);
-  if (/[/#]/.test(repo)) throw badRequest(`repo "${repo}" must not contain "/" or "#"`);
+  // ":" separates URN parts, so in an org or repo it would make urn:umlimator:x:y:id read
+  // as repo "x:y" or as org "x", repo "y".
+  if (/[/#:]/.test(org)) throw badRequest(`org "${org}" must not contain "/", "#" or ":"`);
+  if (/[/#:]/.test(repo)) throw badRequest(`repo "${repo}" must not contain "/", "#" or ":"`);
   return {
     model,
     meta,
@@ -141,6 +146,41 @@ function nodeId(node) {
   return id;
 }
 
+/**
+ * Check every node id of a model before anything is written: no "#" (nodeId) and no id twice.
+ * Two nodes with one id share one key, so the second would replace the first and orphan
+ * the URNs the first indexed.
+ */
+function checkNodeIds(rawNodes) {
+  const seen = new Set();
+  for (const node of rawNodes) {
+    if (!node || !node.id) continue;
+    const id = nodeId(node);
+    if (seen.has(id)) throw badRequest(`node id "${id}" appears more than once in the model`);
+    seen.add(id);
+  }
+}
+
+/** True when `urn` parses as exactly (org, repo, id). */
+function parsesExactly(urn, org, repo, id) {
+  const parsed = parseUrn(urn);
+  return parsed.valid && parsed.org === org && parsed.repo === repo && parsed.id === id;
+}
+
+/**
+ * The URNs derived from a node's org, repo and id: the canonical service URN, the umlimator
+ * form, and for the default org only the org-less short forms. Each is kept only when it
+ * parses back as exactly (org, repo, id): an id holding ":" or "/" can make a derived form
+ * read as another repo's URN, and such a form is left out (the node still resolves by its
+ * canonical key org/repo#id). These resolve by parseUrn and the canonical key, never through
+ * urnIndex, so no other repo can claim them.
+ */
+function derivedUrns(org, repo, id) {
+  const out = [buildUrn({ scheme: 'service', org, repo, id }), buildUrn({ scheme: 'umlimator', org, repo, id })];
+  if (org === DEFAULT_ORG) out.push(`urn:service:${repo}/${id}`, `urn:umlimator:${repo}:${id}`);
+  return [...new Set(out)].filter(urn => parsesExactly(urn, org, repo, id));
+}
+
 /** The URNs a node names for itself (node.urn, props.urn, props.urnAliases): unlike the derived ones, the author chose them. */
 function explicitUrns(node) {
   const props = nodeProps(node);
@@ -153,12 +193,14 @@ function explicitUrns(node) {
   return out;
 }
 
-/** True when `urn` parses as a URN of a repo other than org/repo (a claim on someone else's name). */
+/**
+ * True when `urn` parses as a URN of a repo other than org/repo (a claim on someone else's name).
+ * An org-less URN parses with the default org, so it names this repo only when org is the default org.
+ */
 function pointsIntoOtherRepo(urn, org, repo) {
   const parsed = parseUrn(urn);
   if (!parsed.valid) return false;
-  if (parsed.repo !== repo) return true;
-  return parsed.org !== DEFAULT_ORG && parsed.org !== org;
+  return parsed.org !== org || parsed.repo !== repo;
 }
 
 function nodeProps(node) {
@@ -222,11 +264,15 @@ export class FederatedAtlas {
    * urnConflicts lists the URNs the entry names for its nodes (node.urn, props.urn,
    * props.urnAliases) that are indexed to a node of another repo, or that parse as a URN of
    * another repo: ingestModel would skip them, and the hub server refuses the entry (403).
-   * Throws (status 400) for an org, repo or node id containing "/" or "#", which would make keys ambiguous.
+   * A conflict with an indexed URN carries ownerKey, the key of the node holding it, so a caller
+   * can tell whether the subject may see that node.
+   * The URNs derived from a node's own org, repo and id are never conflicts: they belong to it.
+   * Throws (status 400) for an org or repo containing "/", "#" or ":", a node id containing "#",
+   * or a node id that appears twice, which would make keys ambiguous.
    * @returns {{ org: string, repo: string, repoKey: string, domains: string[], classifications: string[],
    *   scopes: Array<{ domain: string, classification: string }>,
    *   claimedUrns: Array<{ urn: string, nodeId: string }>,
-   *   urnConflicts: Array<{ urn: string, nodeId: string, reason: string }> }}
+   *   urnConflicts: Array<{ urn: string, nodeId: string, reason: string, ownerKey?: string }> }}
    */
   planIngest(entry) {
     const base = ingestBase(entry);
@@ -235,7 +281,9 @@ export class FederatedAtlas {
     const scopes = new Map([[`${base.domain}\u0000${base.classification}`, { domain: base.domain, classification: base.classification }]]);
     const claimedUrns = [];
     const urnConflicts = [];
-    for (const node of normalizeNodes(base.model)) {
+    const rawNodes = normalizeNodes(base.model);
+    checkNodeIds(rawNodes);
+    for (const node of rawNodes) {
       if (!node || !node.id) continue;
       const id = nodeId(node);
       const domain = nodeDomain(node, base.domain);
@@ -247,7 +295,7 @@ export class FederatedAtlas {
         claimedUrns.push({ urn, nodeId: id });
         const owner = this._urnOwner(urn);
         if (owner && owner !== base.repoKey) {
-          urnConflicts.push({ urn, nodeId: id, reason: 'mapped to a node of another repo' });
+          urnConflicts.push({ urn, nodeId: id, reason: 'mapped to a node of another repo', ownerKey: this.urnIndex.get(urn) });
         } else if (pointsIntoOtherRepo(urn, base.org, base.repo)) {
           urnConflicts.push({ urn, nodeId: id, reason: 'names a node of another repo' });
         }
@@ -313,7 +361,7 @@ export class FederatedAtlas {
     const rawNodes = normalizeNodes(model);
     const rawEdges = normalizeEdges(model);
     // Validate every id before the first write, so a bad entry leaves the atlas as it was.
-    for (const node of rawNodes) if (node && node.id) nodeId(node);
+    checkNodeIds(rawNodes);
     if (this.repos.has(repoKey)) {
       this.removeRepo(org, repo);
     }
@@ -344,10 +392,7 @@ export class FederatedAtlas {
         && [null, repoKey].includes(this._urnOwner(chosenUrn));
       // A refused claim (see claim()) must not become the node's displayed urn either.
       const primaryUrn = chosenFree ? chosenUrn : canonicalUrn;
-      const altUrn = buildUrn({ scheme: 'umlimator', org, repo, id: node.id });
-      // repo/id reads as org/repo/id once the id holds "/", so that short form is left out for such ids.
-      const shortServiceUrn = String(node.id).includes('/') ? null : `urn:service:${repo}/${node.id}`;
-      const shortUmlimatorUrn = `urn:umlimator:${repo}:${node.id}`;
+      const derived = derivedUrns(org, repo, String(node.id));
 
       const record = {
         key,
@@ -365,7 +410,7 @@ export class FederatedAtlas {
         description: props.description || node.description || '',
         technology: props.technology || node.technology || '',
         urn: primaryUrn,
-        aliases: [primaryUrn, altUrn, shortServiceUrn, shortUmlimatorUrn].filter(Boolean),
+        aliases: [...new Set([primaryUrn, ...derived])],
         external: Boolean(props.external),
         props: { ...props },
         rawNode: node
@@ -375,12 +420,21 @@ export class FederatedAtlas {
       repoNodeKeys.push(key);
       this._claims.set(key, []);
 
-      const explicit = new Set(explicitUrns(node));
-      for (const alias of record.aliases) {
-        if (alias) claim(alias, key, node.id, explicit.has(alias));
+      // The derived URNs resolve by parseUrn and the canonical key, so they are not indexed.
+      // One indexed to a node of another repo (a squatter: no ingest can put it there today,
+      // but a library caller can) is taken back, since the canonical owner wins, and reported.
+      for (const urn of derived) {
+        const held = this.urnIndex.get(urn);
+        if (held && held !== key && this.nodes.has(held) && this.nodes.get(held).repoKey !== repoKey) {
+          this.urnIndex.delete(urn);
+          const claims = this._claims.get(held);
+          if (claims) this._claims.set(held, claims.filter(u => u !== urn));
+          urnConflicts.push({ urn, nodeId: node.id, reason: 'reclaimed from a node of another repo (the canonical owner wins)' });
+        }
       }
-      for (const a of explicit) {
-        if (!record.aliases.includes(a)) claim(a, key, node.id, true);
+      const derivedSet = new Set(derived);
+      for (const a of new Set(explicitUrns(node))) {
+        if (!derivedSet.has(a)) claim(a, key, node.id, true);
       }
     }
 
@@ -445,7 +499,7 @@ export class FederatedAtlas {
       branch,
       commitSha,
       nodeCount: repoNodeKeys.length,
-      edgeCount: rawEdges.length,
+      edgeCount: this.rawEdges.filter(e => e.repoKey === repoKey).length,
       schemaVersion: model.schemaVersion || 1,
       nodeKeys: repoNodeKeys,
       ingestedAt: new Date().toISOString()
@@ -502,19 +556,15 @@ export class FederatedAtlas {
     if (!ref || typeof ref !== 'string') return null;
     if (this.nodes.has(ref)) return ref;
     if (ref.startsWith('urn:')) {
-      if (this.urnIndex.has(ref)) return this.urnIndex.get(ref);
+      // The node a URN parses as wins over any alias indexed for it, and an org-less URN
+      // means the default org, never "any org".
       const parsed = parseUrn(ref);
       if (parsed.valid) {
         const candidate = canonicalNodeKey(parsed.org, parsed.repo, parsed.id);
         if (this.nodes.has(candidate)) return candidate;
-        // Fallback: search matching repo+id if org differs from DEFAULT_ORG
-        for (const [k, node] of this.nodes) {
-          if (node.repo === parsed.repo && node.id === parsed.id && (parsed.org === DEFAULT_ORG || node.org === parsed.org)) {
-            return k;
-          }
-        }
       }
-      return null;
+      const hit = this.urnIndex.get(ref);
+      return hit && this.nodes.has(hit) ? hit : null;
     }
     if (repo) {
       const localKey = canonicalNodeKey(org, repo, ref);
@@ -551,6 +601,16 @@ export class FederatedAtlas {
       }
       const fromNode = this.nodes.get(fromKey);
       const toNode = this.nodes.get(toKey);
+      if (!fromNode || !toNode) {
+        this.unresolvedRefs.push({
+          repoKey: edge.repoKey,
+          edgeId: edge.id,
+          fromRef: edge.fromRef,
+          toRef: edge.toRef,
+          missing: !fromNode && !toNode ? 'both' : !fromNode ? 'from' : 'to'
+        });
+        continue;
+      }
       const dedupKey = `${fromKey}->${toKey}:${edge.type}`;
       if (seenEdge.has(dedupKey)) continue;
       seenEdge.add(dedupKey);
@@ -597,6 +657,8 @@ export class FederatedAtlas {
    * @param {{ visible?: (record: { domain: string, classification: string }) => boolean }} [options]
    *   visible: keep only the nodes and repos it accepts, and the edges among visible nodes.
    *   Each repo is a copy whose nodeKeys, nodeCount and edgeCount count only what the caller sees.
+   *   edgeCount, scoped or not, counts the repo's own raw edges (from model edges and node refs);
+   *   scoped, an edge whose source node is hidden is left out.
    *   unresolvedRefs keeps refs of visible repos whose from node is visible (or itself unresolved);
    *   an edge from a visible node to a hidden one is reported as unresolved ("to"), so the caller
    *   cannot tell a hidden target from a missing one.
@@ -609,8 +671,13 @@ export class FederatedAtlas {
     const edges = visible ? this.resolvedEdges.filter(e => nodeKeys.has(e.from) && nodeKeys.has(e.to)) : this.resolvedEdges;
     let repos = [...this.repos.values()];
     if (visible) {
+      // A repo's edgeCount counts its own raw edges, as unscoped, less those whose source
+      // node is hidden; an edge to a hidden node counts, as it does in unresolvedRefs.
       const edgesFrom = new Map();
-      for (const e of edges) edgesFrom.set(e.fromRepo, (edgesFrom.get(e.fromRepo) || 0) + 1);
+      for (const { edge, fromKey } of this._edgeResolution) {
+        if (fromKey && !nodeKeys.has(fromKey)) continue;
+        edgesFrom.set(edge.repoKey, (edgesFrom.get(edge.repoKey) || 0) + 1);
+      }
       repos = repos.filter(r => visible(r)).map(r => {
         const shownKeys = r.nodeKeys.filter(k => nodeKeys.has(k));
         return { ...r, nodeKeys: shownKeys, nodeCount: shownKeys.length, edgeCount: edgesFrom.get(r.repoKey) || 0 };

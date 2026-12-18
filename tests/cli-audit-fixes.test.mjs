@@ -161,6 +161,57 @@ print(json.dumps({"sub": said("other-project/secret.json"), "own": said("before.
   }
 });
 
+const flatHomeProbe = (home, modelDir, asks) => {
+  const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})
+from pathlib import Path
+import umlimator_mcp as mcp
+mcp.MODEL = Path(sys.argv[1]) / "model.json"
+def said(p):
+    try:
+        return mcp.call("diff", {"other_model_path": p})
+    except mcp.Fail as e:
+        return "Fail: " + str(e)
+print(json.dumps({"flat": all(isinstance(r, mcp.FlatRoot) for r in mcp.readable_roots()), **{k: said(v) for k, v in json.loads(sys.argv[2]).items()}}))
+`, modelDir, JSON.stringify(asks)], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME: home }, timeout: 120000 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+};
+
+test('mcp diff: a model in the home folder opens no dotfile and no file that is not .json', () => {
+  const home = tmp('um-home-dot-');
+  try {
+    const m = { nodes: [{ id: 'x' }], edges: [], views: [{ id: 'v', nodeIds: ['x'] }] };
+    for (const f of ['model.json', 'before.json', '.hidden.json', 'notes.txt']) fs.writeFileSync(path.join(home, f), JSON.stringify(m));
+    fs.symlinkSync(path.join(home, '.hidden.json'), path.join(home, 'link.json'));
+    const got = flatHomeProbe(home, home, { own: 'before.json', dot: '.hidden.json', txt: 'notes.txt', link: 'link.json' });
+    assert.equal(got.flat, true);
+    assert.ok(Array.isArray(got.own.summary), JSON.stringify(got.own));
+    for (const k of ['dot', 'txt', 'link']) assert.match(got[k], /^Fail: .*name a file in the model's folder or its git checkout/, k);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('mcp diff: the home folder spelled in another case is still the home folder on a case-insensitive disk', t => {
+  const home = tmp('um-home-case-');
+  try {
+    const variant = path.join(path.dirname(home), path.basename(home).toUpperCase());
+    if (variant === home || !fs.existsSync(variant)) return t.skip('the file system is case-sensitive');
+    const m = { nodes: [{ id: 'x' }], edges: [], views: [{ id: 'v', nodeIds: ['x'] }] };
+    fs.mkdirSync(path.join(home, 'other-project'));
+    fs.mkdirSync(path.join(home, '.git'));
+    fs.writeFileSync(path.join(home, 'model.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'before.json'), JSON.stringify(m));
+    fs.writeFileSync(path.join(home, 'other-project', 'secret.json'), JSON.stringify(m));
+    const got = flatHomeProbe(home, variant, { sub: 'other-project/secret.json', own: 'before.json' });
+    assert.equal(got.flat, true);
+    assert.match(got.sub, /^Fail: .*name a file in the model's folder or its git checkout/);
+    assert.ok(Array.isArray(got.own.summary), JSON.stringify(got.own));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('mcp diff and story_from_diff schemas state the confinement rule, not "else to where the server runs"', () => {
   const got = py(`
 import umlimator_mcp as mcp

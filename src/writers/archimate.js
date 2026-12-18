@@ -6,6 +6,20 @@ const AMW_ESC = s => AMW_STR(s).replace(AMW_BADS, '\uFFFD').replace(/&/g, '&amp;
 // a geometry attribute: a whole number, the default for anything that is not a finite number
 const AMW_NUM = (v, d) => (v != null && typeof v !== 'object' && typeof v !== 'boolean' && v !== '' && Number.isFinite(+v) && +v ? Math.round(+v) : d);
 const AMW_NCNAME = /^[A-Za-z_][\w.-]*$/;
+// each key's parent, with every loop of parents cut: up(k) gives k's parent key or null; a parent that would close a loop
+// is dropped (the key then sits at the top), so no element or view node is its own ancestor (audit R4). Linear
+function amwCutLoops(keys, up) {
+  const out = new Map(), state = new Map();
+  for (const k of keys) out.set(k, up(k));
+  for (const k of keys) {
+    const path = [];
+    let x = k;
+    while (x != null && out.has(x) && !state.has(x)) { state.set(x, 1); path.push(x); x = out.get(x); }
+    if (x != null && state.get(x) === 1) out.set(path[path.length - 1], null);
+    for (const y of path) state.set(y, 2);
+  }
+  return out;
+}
 
 const AMW_ARCHI_ELEMS = new Set([
   'Stakeholder', 'Driver', 'Goal', 'Requirement', 'Constraint',
@@ -34,7 +48,8 @@ function writeArchimateXml(model, viewId) {
   const shownIds = view && Array.isArray(view.nodeIds) ? view.nodeIds : [...nodeById.keys()];
   const shownSet = new Set(shownIds);
   const nodes = [...nodeById.values()];
-  const edges = arr(m.edges).filter(e => e && e.from != null && e.to != null);
+  // a relationship whose end names no element would reference no identifier: it is not written (audit R4)
+  const edges = arr(m.edges).filter(e => e && e.from != null && e.to != null && nodeById.has(e.from) && nodeById.has(e.to));
   // each edge's raw id, the same at its relationship and at every connection that draws it: its id, else "rel-" and its
   // place, with "-2", "-3"... where a node, edge or view id (or an earlier such fallback) holds that
   const named = new Set([...nodes.map(n => AMW_STR(n.id)), ...edges.map(e => AMW_STR(e.id)), ...views.map(v => AMW_STR(v.id))].filter(Boolean));
@@ -74,6 +89,7 @@ function writeArchimateXml(model, viewId) {
   const def = raw => { const x = sid(raw); if (!defined.has(x)) { defined.add(x); return x; } return fresh(x); };
   const nodeX = new Map(nodes.map(n => [n, def(n.id)]));
   const relX = new Map(edges.map(e => [e, def(edgeRaw.get(e))]));
+  const elX = id => nodeX.get(nodeById.get(id)); // an element's identifier, as its <element> has it
 
   let hasStereotype = false;
   const elXml = nodes.map(n => {
@@ -100,26 +116,28 @@ function writeArchimateXml(model, viewId) {
       ? (p.relationType && !AMW_ARCHI_RELS.has(p.relationType) ? p.relationType : relShort)
       : (p.relationType || 'Serving');
     const nm = e.label ? `\n      <name xml:lang="en">${AMW_ESC(e.label)}</name>` : '';
-    return `    <relationship identifier="${AMW_ESC(relX.get(e))}" source="${AMW_ESC(sid(e.from))}" target="${AMW_ESC(sid(e.to))}" xsi:type="${AMW_ESC(xsi)}">${nm}\n    </relationship>`;
+    return `    <relationship identifier="${AMW_ESC(relX.get(e))}" source="${AMW_ESC(elX(e.from))}" target="${AMW_ESC(elX(e.to))}" xsi:type="${AMW_ESC(xsi)}">${nm}\n    </relationship>`;
   });
 
   // Model-level organization tree if any nodes declare parents
   const orgKids = new Map();
   let hasParent = false;
+  const orgUp = amwCutLoops(nodes.map(n => n.id), id => { const p = nodeById.get(id).parent; return p && nodeById.has(p) && p !== id ? p : null; });
   for (const n of nodes) {
-    if (n.parent && nodeById.has(n.parent) && n.parent !== n.id) {
+    const p = orgUp.get(n.id);
+    if (p != null) {
       hasParent = true;
-      if (!orgKids.has(n.parent)) orgKids.set(n.parent, []);
-      orgKids.get(n.parent).push(n.id);
+      if (!orgKids.has(p)) orgKids.set(p, []);
+      orgKids.get(p).push(n.id);
     }
   }
   const emitOrgItem = (id, pad) => {
     const kids = orgKids.get(id) || [];
-    if (!kids.length) return `${pad}<item identifierRef="${AMW_ESC(sid(id))}" />`;
-    return `${pad}<item identifierRef="${AMW_ESC(sid(id))}">\n${kids.map(k => emitOrgItem(k, pad + '  ')).join('\n')}\n${pad}</item>`;
+    if (!kids.length) return `${pad}<item identifierRef="${AMW_ESC(elX(id))}" />`;
+    return `${pad}<item identifierRef="${AMW_ESC(elX(id))}">\n${kids.map(k => emitOrgItem(k, pad + '  ')).join('\n')}\n${pad}</item>`;
   };
   const orgXml = hasParent
-    ? `  <organizations>\n    <item>\n      <label xml:lang="en">Elements</label>\n${nodes.filter(n => !n.parent || !nodeById.has(n.parent) || n.parent === n.id).map(n => emitOrgItem(n.id, '      ')).join('\n')}\n    </item>\n  </organizations>\n`
+    ? `  <organizations>\n    <item>\n      <label xml:lang="en">Elements</label>\n${nodes.filter(n => orgUp.get(n.id) == null).map(n => emitOrgItem(n.id, '      ')).join('\n')}\n    </item>\n  </organizations>\n`
     : '';
 
   const targetViews = view ? [view] : [{ id: 'archimate-1', title, nodeIds: shownIds }];
@@ -129,15 +147,17 @@ function writeArchimateXml(model, viewId) {
     const vnOf = new Map(), vcOf = new Map();
     const vn = id => { if (!vnOf.has(id)) vnOf.set(id, fresh(`vn-${vx}-${sid(id)}`)); return vnOf.get(id); };
     const vc = e => { if (!vcOf.has(e)) vcOf.set(e, fresh(`vc-${vx}-${relX.get(e)}`)); return vcOf.get(e); };
-    const vNodes = arr(v.nodeIds).filter(id => nodeById.has(id));
-    const vShown = new Set(vNodes.length ? vNodes : shownSet);
+    const vNodes = [...new Set(arr(v.nodeIds))].filter(id => nodeById.has(id)); // each once (audit R4)
+    const vShown = new Set(vNodes);
     const vPins = (v.ext && v.ext.archimate && v.ext.archimate.pins) || {};
     const vKids = new Map();
+    // a node under its parent's node when the view shows the parent, a loop of parents cut (audit R4)
+    const vUp = amwCutLoops(vNodes, id => { const p = nodeById.get(id).parent; return p && vShown.has(p) && p !== id ? p : null; });
     for (const id of vNodes) {
-      const n = nodeById.get(id);
-      if (n && n.parent && vShown.has(n.parent) && n.parent !== id) {
-        if (!vKids.has(n.parent)) vKids.set(n.parent, []);
-        vKids.get(n.parent).push(id);
+      const p = vUp.get(id);
+      if (p != null) {
+        if (!vKids.has(p)) vKids.set(p, []);
+        vKids.get(p).push(id);
       }
     }
     const vIndex = new Map(vNodes.map((id, i) => [id, i]));
@@ -145,15 +165,13 @@ function writeArchimateXml(model, viewId) {
       const idx = vIndex.get(id) || 0;
       const p = vPins[id] || (v.layout && Array.isArray(v.layout[id]) ? { x: v.layout[id][0] * 200 + 20, y: v.layout[id][1] * 120 + 20, w: 140, h: 64 } : { x: (idx % 4) * 200 + 20, y: Math.floor(idx / 4) * 120 + 20, w: 140, h: 64 });
       const kids = vKids.get(id) || [];
-      const attrs = `identifier="${AMW_ESC(vn(id))}" elementRef="${AMW_ESC(sid(id))}" xsi:type="Element" x="${AMW_NUM(p.x, 0)}" y="${AMW_NUM(p.y, 0)}" w="${AMW_NUM(p.w, 140)}" h="${AMW_NUM(p.h, 64)}"`;
+      const attrs = `identifier="${AMW_ESC(vn(id))}" elementRef="${AMW_ESC(elX(id))}" xsi:type="Element" x="${AMW_NUM(p.x, 0)}" y="${AMW_NUM(p.y, 0)}" w="${AMW_NUM(p.w, 140)}" h="${AMW_NUM(p.h, 64)}"`;
       if (!kids.length) return `${pad}<node ${attrs} />`;
       return `${pad}<node ${attrs}>\n${kids.map(k => emitViewNode(k, pad + '  ')).join('\n')}\n${pad}</node>`;
     };
-    const rootIds = vNodes.filter(id => {
-      const n = nodeById.get(id);
-      return !n || !n.parent || !vShown.has(n.parent) || n.parent === id;
-    });
+    const rootIds = vNodes.filter(id => vUp.get(id) == null);
     const nodeXml = rootIds.map(id => emitViewNode(id, '        '));
+    // a connection only between two nodes this view draws (every one of vNodes is, under its root)
     const connXml = edges.filter(e => vShown.has(e.from) && vShown.has(e.to)).map((e, ei) => {
       return `        <connection identifier="${AMW_ESC(vc(e))}" relationshipRef="${AMW_ESC(relX.get(e))}" xsi:type="Relationship" source="${AMW_ESC(vn(e.from))}" target="${AMW_ESC(vn(e.to))}" />`;
     });

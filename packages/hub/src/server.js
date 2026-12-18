@@ -225,6 +225,12 @@ export function createHubServer(options = {}) {
           }
           if (conflicts.length > 0) {
             recordAudit(subject, 'atlas:ingest', plan.repoKey, 'denied', { reason: 'urn conflict', urns: conflicts.map(c => c.urn) });
+            // A URN held by a node the subject may not read is not listed: which of its URNs
+            // are taken would tell it that the hidden node exists. The refusal stays.
+            const hidden = conflicts.some(c => c.ownerKey && !(atlas.nodes.has(c.ownerKey) && visibleTo('atlas:read')(atlas.nodes.get(c.ownerKey))));
+            if (hidden) {
+              return sendJson(res, 403, { error: `Ingest of ${plan.repoKey} refused: one or more URNs it names are not available` });
+            }
             return sendJson(res, 403, {
               error: `Ingest of ${plan.repoKey} refused: it names URNs of another repo`,
               urnConflicts: conflicts.map(c => ({ urn: c.urn, nodeId: c.nodeId }))

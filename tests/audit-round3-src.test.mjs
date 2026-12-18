@@ -98,7 +98,7 @@ test('exportSqlDdl: dollar quotes, BigQuery triple quotes and Oracle q-quotes in
 test('exportSqlDdl quotes a name as each dialect escapes it, without line breaks or control characters (round 3, 1)', () => {
   const ddl = (label, d) => exportSqlDdl({ nodes: [{ id: 't', label: 't', members: [{ id: 'c', label, props: { dataType: 'int' } }] }] }, d).split('\n')[3];
   assert.equal(ddl('a"b', 'postgres'), '  "a""b" int');
-  assert.equal(ddl('a"b', 'oracle'), '  "a""b" NUMBER(10)');
+  assert.equal(ddl('a"b', 'oracle'), '  "ab" NUMBER(10)'); // Oracle's quoted names cannot hold a double quote (round 4, 13)
   assert.equal(ddl('a"b', 'snowflake'), '  "a""b" int');
   assert.equal(ddl('a`b', 'mysql'), '  `a``b` int');
   assert.equal(ddl('a`b\\', 'bigquery'), '  `a\\`b\\\\` INT64');
@@ -126,7 +126,7 @@ test('writePlantUml: a class-body line cannot start a comment, hide its first ch
   const body = out.split('\n').filter(l => /^ {2}/.test(l));
   for (const l of body) assert.doesNotMatch(l, /^\s*(?:'|\/'|!|@)/, JSON.stringify(l));
   assert.doesNotMatch(out, /[\x00-\x08\x0b-\x1f\x7f]/);
-  assert.ok(body.includes("  &#x2F;'") && body.includes('  &#x27;hidden') && body.includes('  &#x21;include /etc/passwd') && body.includes('  &#x40;enduml'), out);
+  assert.ok(body.includes('  /&#x27;') && body.includes('  &#x27;hidden') && body.includes('  &#x21;include /etc/passwd') && body.includes('  &#x40;enduml'), out);
   for (const title of ['   ', '\t', '\n']) assert.doesNotMatch(writePlantUml({ title, views: [{ id: 'v', diagram: 'uml.class' }], nodes: [{ id: 'A', label: 'A' }] }), /^title/m);
   assert.match(writePlantUml({ title: 'T', nodes: [] }), /^title T$/m);
 });

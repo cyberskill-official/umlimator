@@ -1471,18 +1471,29 @@ def call(name, a):
     return command(fold)
 
 
+def same_dir(a, b):
+    """Whether a and b are the same folder on disk, by identity (device and inode), not by spelling: on a case-insensitive
+    disk /Users/Me and /users/me are one folder, and a check by string would take the home folder for some other one."""
+    try:
+        return os.path.samestat(os.stat(a), os.stat(b))
+    except (OSError, ValueError):
+        return False
+
+
 class FlatRoot:
     """A readable root that opens only its own files, none in its subfolders: the model's folder when that folder is the
-    home folder (or holds it), so a model kept in ~ reads ~/before.json but never ~/.ssh/... or any project under ~."""
+    home folder (or holds it), so a model kept in ~ reads ~/before.json but never ~/.ssh/... or any project under ~. Only
+    .json files, and no dotfile (~/.netrc.json, or a link that resolves to a dotfile), are opened through it."""
 
     def __init__(self, path):
         self.path = path
 
     def __str__(self):
-        return f"{self.path} (its own files only, not its subfolders)"
+        return f"{self.path} (its own .json files only, not its subfolders or dotfiles)"
 
     def holds(self, real):
-        return real.parent == self.path
+        name = real.name
+        return not name.startswith(".") and name.lower().endswith(".json") and same_dir(real.parent, self.path)
 
 
 def readable_roots():
@@ -1490,17 +1501,18 @@ def readable_roots():
     nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine. A .git in the
     home folder (dotfiles kept in git) is no checkout of the model's: it would open the whole home, so the search stops
     there and only the model's folder is read. A model in the home folder itself (or in a folder above it) opens only that
-    folder's own files (FlatRoot), never the home folder as a whole."""
+    folder's own files (FlatRoot), never the home folder as a whole. Folders are compared by identity (same_dir), so a
+    path spelled in another case on a case-insensitive disk is still known as the home folder."""
     folder = MODEL.parent.resolve()
     try:
         home = Path.home().resolve()
     except (RuntimeError, OSError):
         home = None
-    if home is not None and (folder == home or folder in home.parents):
+    if home is not None and any(same_dir(folder, h) for h in (home, *home.parents)):
         return [FlatRoot(folder)]
     roots = [folder]
     for up in (folder, *folder.parents):
-        if home is not None and up == home:
+        if home is not None and same_dir(up, home):
             break
         if (up / ".git").exists():
             if up != folder:
@@ -1510,12 +1522,12 @@ def readable_roots():
 
 
 def within(path, roots):
-    """Whether path, its links followed, is in one of roots (directly in a FlatRoot)."""
+    """Whether path, its links followed, is in one of roots (directly in a FlatRoot), folders compared by identity."""
     try:
         real = Path(os.path.realpath(path))
     except (OSError, ValueError):
         return False
-    return any(r.holds(real) if isinstance(r, FlatRoot) else (real == r or r in real.parents) for r in roots)
+    return any(r.holds(real) if isinstance(r, FlatRoot) else any(same_dir(p, r) for p in (real, *real.parents)) for r in roots)
 
 
 def given_story(m, s):

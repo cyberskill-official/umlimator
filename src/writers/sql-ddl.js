@@ -2,57 +2,160 @@ const SQW_DIALECTS = ['postgres', 'mysql', 'sqlserver', 'oracle', 'snowflake', '
 
 const SQW_STR = (s, fb = '') => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : fb);
 
-// line breaks, NUL and the other control characters, which no quoted name or one-line comment should carry
-const SQW_CTRL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+// line breaks, NUL and the other control characters, which no quoted name or one-line comment should carry, and the
+// invisible format characters that would make a name or comment read other than it runs: the bidirectional embeddings,
+// overrides and isolates (U+202A-202E, U+2066-2069), zero-width spaces and joiners and the direction marks
+// (U+200B-200F), the line and paragraph separators (U+2028, U+2029) and the byte order mark (U+FEFF) (audit R4)
+const SQW_CTRL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
 
-// a quoted identifier, escaped the way each dialect reads it: the closing quote doubled ("" for ANSI, Postgres, Oracle
-// and Snowflake, `` for MySQL, ]] for SQL Server), and for BigQuery, whose quoted names take string escapes, a backslash
-// before each backtick and backslash
+// a quoted identifier, escaped the way each dialect reads it: the closing quote doubled ("" for ANSI, Postgres and
+// Snowflake, `` for MySQL, ]] for SQL Server); for Oracle, whose quoted names cannot hold a double quote at all, each
+// one taken out (audit R4); and for BigQuery, whose quoted names take string escapes, a backslash before each backtick
+// and backslash
 function sqwQuote(name, dialect) {
   const s = SQW_STR(name, 'col').replace(SQW_CTRL, '') || 'col';
   if (dialect === 'mysql') return '`' + s.replace(/`/g, '``') + '`';
   if (dialect === 'bigquery') return '`' + s.replace(/[\\`]/g, '\\$&') + '`';
   if (dialect === 'sqlserver') return '[' + s.replace(/\]/g, ']]') + ']';
+  if (dialect === 'oracle') return '"' + (s.replace(/"/g, '') || 'col') + '"';
   return '"' + s.replace(/"/g, '""') + '"';
 }
+// a table's quoted name: for BigQuery a "." in a quoted name is a path (project.dataset.table), so a name with one
+// would name a table in another dataset or project; each "." is written "_" (audit R4)
+const sqwTable = (name, dialect) => sqwQuote(dialect === 'bigquery' ? SQW_STR(name, 'table').replace(/\./g, '_') : name, dialect);
 
-// a column type as written, kept only when every character is on an allowlist, so nothing can end the column and start
-// another column, clause or statement. Outside literals only letters, digits, "_", spaces and , ( ) [ ] < > . : appear;
-// (), [] and <> balance; commas sit only inside brackets; a single-quoted literal of [A-Za-z0-9 _.-] appears only inside
-// parentheses, right after "(" or "," and right before "," or ")" (spaces aside). With the literals and the phrases
-// "with time zone" and "without time zone" blanked, no keyword that would carry the definition past its type may appear.
-// Kept: enum('a','b'), timestamp(3) with time zone, decimal(10,2) unsigned, geometry(Point, 4326), ARRAY<STRING>,
-// STRUCT<a INT64, b STRING>, numeric(10,2)[], varchar2(100 char), varchar(max)
-const SQW_TYPE_STOP = /\b(?:REFERENCES|CONSTRAINT|PRIMARY|FOREIGN|KEY|UNIQUE|CHECK|DEFAULT|NOT|NULL|GENERATED|AS|ON|COLLATE|IDENTITY|AUTO_INCREMENT|AUTOINCREMENT|CHARACTER|CHARSET|WITH|USING|COMMENT|ENCODE|COMPRESSION|VIRTUAL|STORED)\b/i;
-const SQW_TYPE_CHAR = /[A-Za-z0-9_ ,()[\]<>.:]/;
+// a column type as written, kept only when it reads as one type by this grammar, so nothing can end the column and
+// start another column, clause or statement (audit R4: a grammar, not a character allowlist, so a type cannot carry
+// MASKING POLICY, SRID, INVISIBLE, ENCRYPT, SPARSE, ROWGUIDCOL, FILESTREAM or any other column option):
+//   type  := head [args] [generic] array*            then, at the top, tail*
+//   head  := word (" " varying | " " precision)*      (national char..., long raw|varchar too); a word is
+//            [A-Za-z_][A-Za-z0-9_]* with "."-joined parts (a schema's type), never a keyword that would extend the column
+//   args  := "(" arg ("," arg)* ")"                    arg: words and numbers ([A-Za-z0-9_.]) apart by spaces, or a
+//            single-quoted literal of [A-Za-z0-9 _.-]
+//   generic := "<" item ("," item)* ">"               item: [name (" " | ":")] type
+//   array := "[" digits "]"
+//   tail  := unsigned | zerofill | signed | varying | precision | char | byte | with time zone | without time zone |
+//            with local time zone
+// Spaces may sit between tokens. A type over SQW_TYPE_MAX characters is not written; the check is one pass, linear in
+// the type. Kept: enum('a','b'), timestamp(3) with time zone, decimal(10,2) unsigned, geometry(Point, 4326),
+// ARRAY<STRING>, STRUCT<a INT64, b STRING>, numeric(10,2)[], varchar2(100 char), varchar(max), double precision,
+// character varying(255)
+const SQW_TYPE_STOP = new Set(['references', 'constraint', 'primary', 'foreign', 'key', 'unique', 'check', 'default', 'not', 'null', 'generated', 'as', 'on',
+  'collate', 'identity', 'auto_increment', 'autoincrement', 'charset', 'with', 'without', 'using', 'comment', 'encode', 'compression', 'virtual', 'stored',
+  'masking', 'policy', 'srid', 'invisible', 'visible', 'encrypt', 'sparse', 'rowguidcol', 'filestream', 'tag', 'projection']);
+const SQW_TYPE_MODS = new Set(['varying', 'precision']);
+const SQW_TYPE_TAILS = new Set(['unsigned', 'zerofill', 'signed', 'varying', 'precision', 'char', 'byte']);
+const SQW_TYPE_MAX = 1024, SQW_TYPE_DEPTH = 32;
+const sqwIsAlpha = c => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c === '_';
+const sqwIsDigit = c => c >= '0' && c <= '9';
+const sqwIsWordCh = c => sqwIsAlpha(c) || sqwIsDigit(c);
+const sqwIsLit = c => sqwIsWordCh(c) || c === ' ' || c === '.' || c === '-';
 function sqwTypeOk(raw) {
-  const t = SQW_STR(raw);
-  if (!t.trim()) return false;
-  const close = { '(': ')', '[': ']', '<': '>' }, stack = [];
-  let blanked = '';
-  for (let i = 0; i < t.length; i++) {
-    const ch = t[i];
-    if (ch === "'") {
-      if (stack[stack.length - 1] !== ')') return false;
-      const before = blanked.replace(/ +$/, '').slice(-1);
-      if (before !== '(' && before !== ',') return false;
-      let j = i + 1;
-      for (; j < t.length && t[j] !== "'"; j++) if (!/[A-Za-z0-9 _.-]/.test(t[j])) return false;
-      if (j >= t.length) return false;
-      const after = t.slice(j + 1).replace(/^ +/, '').charAt(0);
-      if (after !== ',' && after !== ')') return false;
-      i = j;
-      blanked += "''";
+  const t = SQW_STR(raw), n = t.length;
+  if (!t.trim() || n > SQW_TYPE_MAX) return false;
+  let i = 0;
+  const sp = () => { const s = i; while (i < n && t[i] === ' ') i++; return i > s; };
+  // a word at i (letters, digits, "_", "."-joined parts), lower case, or null with i unmoved
+  const word = () => {
+    if (i >= n || !sqwIsAlpha(t[i])) return null;
+    const s = i;
+    for (;;) {
+      while (i < n && sqwIsWordCh(t[i])) i++;
+      if (i + 1 < n && t[i] === '.' && sqwIsAlpha(t[i + 1])) { i++; continue; }
+      break;
+    }
+    return t.slice(s, i).toLowerCase();
+  };
+  // the word at i when it is the next one after spaces, else null with i unmoved
+  const nextWord = () => { const s = i; if (!sp()) return null; const w = word(); if (w === null) i = s; return w; };
+  const args = () => { // at "("
+    i++;
+    for (;;) {
+      sp();
+      if (t[i] === "'") {
+        i++;
+        while (i < n && t[i] !== "'") { if (!sqwIsLit(t[i])) return false; i++; }
+        if (i >= n) return false;
+        i++;
+      } else {
+        if (i >= n || !(sqwIsWordCh(t[i]) || t[i] === '.')) return false;
+        for (;;) { // words and numbers apart by spaces: 10, max, 100 char, Point
+          while (i < n && (sqwIsWordCh(t[i]) || t[i] === '.')) i++;
+          const s = i;
+          sp();
+          if (i < n && (sqwIsWordCh(t[i]) || t[i] === '.')) continue;
+          i = s;
+          break;
+        }
+      }
+      sp();
+      if (t[i] === ',') { i++; continue; }
+      if (t[i] === ')') { i++; return true; }
+      return false;
+    }
+  };
+  let type;
+  const generic = depth => { // at "<"
+    i++;
+    for (;;) {
+      sp();
+      const w = word();
+      if (w === null) return false;
+      // a field's name before its type (STRUCT<a INT64>, struct<a:int>), else the word is the type's own head
+      if (t[i] === ':') { i++; sp(); if (!type(depth + 1)) return false; } else {
+        const s = i;
+        sp();
+        if (i > s && i < n && sqwIsAlpha(t[i]) && !SQW_TYPE_MODS.has(peek())) { if (!type(depth + 1)) return false; } else { i = s; if (!type(depth + 1, w)) return false; }
+      }
+      sp();
+      if (t[i] === ',') { i++; continue; }
+      if (t[i] === '>') { i++; return true; }
+      return false;
+    }
+  };
+  const peek = () => { const s = i, w = word(); i = s; return w; };
+  type = (depth, head) => {
+    if (depth > SQW_TYPE_DEPTH) return false;
+    const w = head ?? word();
+    if (w === null || (SQW_TYPE_STOP.has(w) && w !== 'character')) return false;
+    let prev = w;
+    for (;;) { // the words of a type's head: character varying, double precision, national char, long raw
+      const s = i, m = nextWord();
+      if (m !== null && (SQW_TYPE_MODS.has(m) || (prev === 'national' && /^(?:char|character|nchar|varchar)$/.test(m)) || (prev === 'long' && /^(?:raw|varchar)$/.test(m)))) { prev = m; continue; }
+      i = s;
+      break;
+    }
+    let s = i;
+    sp();
+    if (t[i] === '(') { if (!args()) return false; s = i; sp(); }
+    if (t[i] === '<') { if (!generic(depth)) return false; s = i; sp(); }
+    while (t[i] === '[') {
+      i++;
+      while (i < n && sqwIsDigit(t[i])) i++;
+      if (t[i] !== ']') return false;
+      i++;
+      s = i;
+      sp();
+    }
+    i = s;
+    return true;
+  };
+  sp();
+  if (!type(0)) return false;
+  for (;;) { // the words allowed after a type
+    const w = nextWord();
+    if (w === null) break;
+    if (SQW_TYPE_TAILS.has(w)) continue;
+    if (w === 'with' || w === 'without') {
+      let z = nextWord();
+      if (w === 'with' && z === 'local') z = nextWord();
+      if (z !== 'time' || nextWord() !== 'zone') return false;
       continue;
     }
-    if (!SQW_TYPE_CHAR.test(ch)) return false;
-    if (close[ch]) stack.push(close[ch]);
-    else if (ch === ')' || ch === ']' || ch === '>') { if (stack.pop() !== ch) return false; }
-    else if (ch === ',' && !stack.length) return false;
-    blanked += ch;
+    return false;
   }
-  if (stack.length) return false;
-  return !SQW_TYPE_STOP.test(blanked.replace(/\bwith(?:out)? +time +zone\b/gi, ' '));
+  sp();
+  return i === n;
 }
 const SQW_ACTIONS = new Set(['CASCADE', 'SET NULL', 'SET DEFAULT', 'RESTRICT', 'NO ACTION']);
 // the referential actions each dialect accepts, for ON DELETE and ON UPDATE (Oracle has no ON UPDATE)
@@ -206,9 +309,9 @@ function exportSqlDdl(model, dialect = 'postgres') {
         const ref = colLookup.get(p.references);
         if (d === 'bigquery') {
           // BigQuery uses table-level NOT ENFORCED constraints
-          alterFks.push(`ALTER TABLE ${sqwQuote(tName, d)} ADD FOREIGN KEY (${sqwQuote(cName, d)}) REFERENCES ${sqwQuote(ref.table, d)} (${sqwQuote(ref.column, d)}) NOT ENFORCED;`);
+          alterFks.push(`ALTER TABLE ${sqwTable(tName, d)} ADD FOREIGN KEY (${sqwQuote(cName, d)}) REFERENCES ${sqwTable(ref.table, d)} (${sqwQuote(ref.column, d)}) NOT ENFORCED;`);
         } else {
-          alterFks.push(`ALTER TABLE ${sqwQuote(tName, d)} ADD CONSTRAINT ${sqwQuote(`fk_${tName}_${cName}`, d)} FOREIGN KEY (${sqwQuote(cName, d)}) REFERENCES ${sqwQuote(ref.table, d)} (${sqwQuote(ref.column, d)});`);
+          alterFks.push(`ALTER TABLE ${sqwTable(tName, d)} ADD CONSTRAINT ${sqwQuote(`fk_${tName}_${cName}`, d)} FOREIGN KEY (${sqwQuote(cName, d)}) REFERENCES ${sqwTable(ref.table, d)} (${sqwQuote(ref.column, d)});`);
         }
       }
       lines.push(parts.join(' '));
@@ -220,7 +323,7 @@ function exportSqlDdl(model, dialect = 'postgres') {
       const pkExpr = `PRIMARY KEY (${pkCols.map(c => sqwQuote(c, d)).join(', ')})`;
       lines.push(d === 'bigquery' ? `  ${pkExpr} NOT ENFORCED` : `  ${pkExpr}`);
     }
-    out.push(`CREATE TABLE ${sqwQuote(tName, d)} (\n${lines.join(',\n')}\n);`);
+    out.push(`CREATE TABLE ${sqwTable(tName, d)} (\n${lines.join(',\n')}\n);`);
 
     // Emit CREATE INDEX for data.Index members (skipping data.Constraint / er.Key from table columns)
     const colNames = cols.map(c => SQW_STR(c.label) || SQW_STR(c.id, 'col')).filter(Boolean);
@@ -239,7 +342,7 @@ function exportSqlDdl(model, dialect = 'postgres') {
       }
       const method = SQW_STR(ip.method).trim().toLowerCase();
       const using = d === 'postgres' && SQW_METHODS.has(method) ? ` USING ${method}` : '';
-      createIndexes.push(`CREATE${ip.unique ? ' UNIQUE' : ''} INDEX ${sqwQuote(idxName, d)} ON ${sqwQuote(tName, d)}${using} (${idxCols.map(cn => sqwQuote(cn, d)).join(', ')});`);
+      createIndexes.push(`CREATE${ip.unique ? ' UNIQUE' : ''} INDEX ${sqwQuote(idxName, d)} ON ${sqwTable(tName, d)}${using} (${idxCols.map(cn => sqwQuote(cn, d)).join(', ')});`);
     }
   }
 
@@ -260,8 +363,8 @@ function exportSqlDdl(model, dialect = 'postgres') {
       if (skipped.length) actions += ` /* not supported by ${d}: ${skipped.join(', ')} */`;
     }
     const stmt = d === 'bigquery'
-      ? `ALTER TABLE ${sqwQuote(toName, d)} ADD FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwQuote(fromName, d)} (${sqwQuote(refCol, d)}) NOT ENFORCED;`
-      : `ALTER TABLE ${sqwQuote(toName, d)} ADD CONSTRAINT ${sqwQuote(`fk_${toName}_${fromName}_${fkCol}`, d)} FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwQuote(fromName, d)} (${sqwQuote(refCol, d)})${actions};`;
+      ? `ALTER TABLE ${sqwTable(toName, d)} ADD FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwTable(fromName, d)} (${sqwQuote(refCol, d)}) NOT ENFORCED;`
+      : `ALTER TABLE ${sqwTable(toName, d)} ADD CONSTRAINT ${sqwQuote(`fk_${toName}_${fromName}_${fkCol}`, d)} FOREIGN KEY (${sqwQuote(fkCol, d)}) REFERENCES ${sqwTable(fromName, d)} (${sqwQuote(refCol, d)})${actions};`;
     if (!seenPairs.has(stmt)) { seenPairs.add(stmt); out.push(stmt); }
   }
 

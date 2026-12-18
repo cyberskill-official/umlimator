@@ -69,6 +69,10 @@ function xmrParseXml(xml) {
 }
 
 const xmrXmiType = el => el.attrs['xmi:type'] || el.attrs.type || '';
+// a <type href="..."/> (or xmi:idref) child's type: the text after the "#" of a same-file reference ("#int", as the XMI
+// writer writes a type no element is, whole even when it holds a "#"), else after the last "#" (a library's
+// PrimitiveTypes.xmi#Integer)
+const xmrTypeRef = el => { const h = el.attrs.href || el.attrs['xmi:idref']; return h.startsWith('#') ? h.slice(1) : h.split('#').pop(); };
 const xmrXmiId = el => el.attrs['xmi:id'] || el.attrs.id || '';
 const xmrLocal = tag => { const idx = tag.indexOf(':'); return idx < 0 ? tag : tag.slice(idx + 1); };
 
@@ -181,6 +185,7 @@ function readXmi(xml) {
     };
 
     const idMap = new Map(), typeNames = new Map(), nodes = [], rawEdges = [];
+    const laterTypes = []; // [holder, key, ref]: a parameter's or return type="" naming an element read after it (audit R4)
 
     const visitPackaged = (el, parentId) => {
       for (const ch of el.children) {
@@ -241,10 +246,7 @@ function readXmi(xml) {
               if (tRef) mp.valueType = typeNames.get(tRef) || tRef;
               else {
                 const tEl = sub.children.find(c => xmrLocal(c.tag) === 'type');
-                if (tEl && (tEl.attrs.href || tEl.attrs['xmi:idref'])) {
-                  const href = tEl.attrs.href || tEl.attrs['xmi:idref'];
-                  mp.valueType = href.split('#').pop();
-                }
+                if (tEl && (tEl.attrs.href || tEl.attrs['xmi:idref'])) mp.valueType = xmrTypeRef(tEl);
               }
               const isConj = sub.attrs.isConjugated === 'true';
               members.push({ id: mid, type: mType, label: sub.attrs.name || mid, ...(isConj ? { _conjugated: true } : {}), ...(Object.keys(mp).length ? { props: mp } : {}) });
@@ -255,9 +257,15 @@ function readXmi(xml) {
               const params = [];
               for (const pEl of sub.children) {
                 if (xmrLocal(pEl.tag) !== 'ownedParameter') continue;
-                const pType = typeNames.get(pEl.attrs.type) || pEl.attrs.type;
-                if (pEl.attrs.direction === 'return') { if (pType) mp.returnType = pType; }
-                else params.push({ name: pEl.attrs.name || 'arg', ...(pType ? { valueType: pType } : {}), ...(pEl.attrs.direction ? { direction: pEl.attrs.direction } : {}) });
+                const pTel = pEl.attrs.type ? null : pEl.children.find(c => xmrLocal(c.tag) === 'type' && (c.attrs.href || c.attrs['xmi:idref']));
+                const pType = pTel ? xmrTypeRef(pTel) : typeNames.get(pEl.attrs.type) || pEl.attrs.type;
+                const later = !pTel && pEl.attrs.type && !typeNames.has(pEl.attrs.type);
+                if (pEl.attrs.direction === 'return') { if (pType) { mp.returnType = pType; if (later) laterTypes.push([mp, 'returnType', pType]); } }
+                else {
+                  const prm = { name: pEl.attrs.name || 'arg', ...(pType ? { valueType: pType } : {}), ...(pEl.attrs.direction ? { direction: pEl.attrs.direction } : {}) };
+                  if (later) laterTypes.push([prm, 'valueType', pType]);
+                  params.push(prm);
+                }
               }
               if (params.length) mp.parameters = params;
               members.push({ id: mid, type: 'uml.Operation', label: sub.attrs.name || mid, ...(Object.keys(mp).length ? { props: mp } : {}) });
@@ -311,6 +319,7 @@ function readXmi(xml) {
     visitPackaged(modelEl, null);
 
     // Resolve type names on attributes if referenced class was parsed later
+    for (const [holder, key, ref] of laterTypes) if (typeNames.has(ref)) holder[key] = typeNames.get(ref);
     for (const n of nodes) {
       for (const m of n.members || []) {
         if (m.props && m.props.valueType && idMap.has(m.props.valueType)) {

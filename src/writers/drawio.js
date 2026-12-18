@@ -61,24 +61,28 @@ function writeDrawio(model, viewId) {
   const diagXml = targetViews.map((v, vi) => {
     const localNodes = new Map(nodeById);
     for (const n of arr(v.nodes)) if (n && n.id != null) localNodes.set(n.id, n);
-    const shownIds = arr(v.nodeIds).length ? arr(v.nodeIds) : [...localNodes.keys()];
+    // each id once (a view that lists one twice draws it once), and only those the model or view holds (audit R4)
+    const shownIds = [...new Set(arr(v.nodeIds).length ? arr(v.nodeIds) : [...localNodes.keys()])].filter(id => localNodes.has(id));
     const shownSet = new Set(shownIds);
-    const boxes = arr(v.containers).filter(c => c && c.id != null);
-    const boxSet = new Set(boxes.map(b => b.id));
+    const boxes = [], boxSet = new Set();
+    for (const c of arr(v.containers)) if (c && typeof c === 'object' && c.id != null && !boxSet.has(c.id)) { boxSet.add(c.id); boxes.push(c); }
     const holderOf = new Map();
     for (const b of boxes) for (const nid of arr(b.nodeIds)) holderOf.set(nid, b.id);
 
     const cells = ['        <mxCell id="0" />', '        <mxCell id="1" parent="0" />'];
-    const rawEdges = Array.isArray(v.edges) ? v.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)).filter(Boolean)
-      : arr(m.edges).filter(e => e && (shownSet.has(e.from) || boxSet.has(e.from)) && (shownSet.has(e.to) || boxSet.has(e.to)));
+    const listed = Array.isArray(v.edges) ? v.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)) : arr(m.edges);
+    const rawEdges = [...new Set(listed.filter(e => e && typeof e === 'object'))] // each edge once (audit R4)
+      .filter(e => (shownSet.has(e.from) || boxSet.has(e.from)) && (shownSet.has(e.to) || boxSet.has(e.to))); // both ends drawn
 
     /* each cell's id unique in its diagram: "0" and "1" are the root and layer cells, and a box, node or edge whose id one
        written before holds (or that names "0" or "1") takes its id and the next free "-2", "-3"...; an edge with no id is
-       "edge-" and its place (after the edges that have ids). Every parent, source and target names the cell id */
+       "edge-" and its place (after the edges that have ids). A made id is never one the model names (a node's, the
+       view's or an edge's or its ends', audit R4). Every parent, source and target names the cell id */
     const used = new Set(['0', '1']), named = new Set();
     for (const b of boxes) named.add(DWW_STR(b.id));
-    for (const id of shownIds) if (localNodes.has(id)) named.add(DWW_STR(id));
-    for (const e of rawEdges) if (DWW_STR(e.id)) named.add(DWW_STR(e.id));
+    for (const id of localNodes.keys()) named.add(DWW_STR(id));
+    for (const e of listed) if (e && typeof e === 'object') { named.add(DWW_STR(e.id)); named.add(DWW_STR(e.from)); named.add(DWW_STR(e.to)); }
+    for (const e of arr(m.edges)) if (e && typeof e === 'object') named.add(DWW_STR(e.id));
     const claim = raw => {
       const s = DWW_STR(raw) || 'cell';
       if (!used.has(s)) { used.add(s); return s; }
@@ -87,15 +91,47 @@ function writeDrawio(model, viewId) {
       used.add(`${s}-${k}`);
       return `${s}-${k}`;
     };
+    // cells keyed by the box's id and by the node itself, never by its id's text: ids {} and [] are two cells (audit R4)
     const boxCid = new Map(), nodeCid = new Map();
-    for (const b of boxes) if (!boxCid.has(DWW_STR(b.id))) boxCid.set(DWW_STR(b.id), claim(b.id));
-    for (const id of shownIds) if (localNodes.has(id) && !nodeCid.has(DWW_STR(id))) nodeCid.set(DWW_STR(id), claim(id));
+    for (const b of boxes) boxCid.set(b.id, claim(b.id));
+    for (const id of shownIds) nodeCid.set(localNodes.get(id), claim(id));
+    const nodeRef = id => (shownSet.has(id) ? nodeCid.get(localNodes.get(id)) : undefined);
     const edgeCid = new Map();
     rawEdges.forEach(e => { if (DWW_STR(e.id)) edgeCid.set(e, claim(e.id)); });
     rawEdges.forEach((e, ei) => { if (!edgeCid.has(e)) edgeCid.set(e, claim(`edge-${ei + 1}`)); });
-    // a parent's cell id: a box's, or a node's; a node's or box's for an edge's end
-    const boxRef = id => boxCid.get(DWW_STR(id)) ?? nodeCid.get(DWW_STR(id)) ?? '1';
-    const endRef = id => nodeCid.get(DWW_STR(id)) ?? boxCid.get(DWW_STR(id)) ?? DWW_STR(id);
+    // a node's or box's cell for an edge's end (both ends are drawn: rawEdges keeps no other)
+    const endRef = id => nodeRef(id) ?? boxCid.get(id);
+
+    /* parents, with no cell its own parent or ancestor: a box under a box, a node under its holding box, else under the
+       box or shown node its parent names. A parent that is itself, or that closes a loop of parents, is dropped and the
+       cell sits on the layer, as the XMI writer cuts one (audit R4) */
+    const cutLoops = (keys, up) => { // up(k) -> the parent key or null; returns k -> parent key or null, loops cut
+      const out = new Map(), state = new Map();
+      for (const k of keys) out.set(k, up(k));
+      for (const k of keys) {
+        const path = [];
+        let x = k;
+        while (x != null && !state.has(x)) { state.set(x, 1); path.push(x); x = out.get(x) ?? null; }
+        if (x != null && state.get(x) === 1) out.set(path[path.length - 1], null); // the loop closes here: cut its last link
+        for (const y of path) state.set(y, 2);
+      }
+      return out;
+    };
+    const boxById = new Map(boxes.map(b => [b.id, b]));
+    const boxUp = cutLoops(boxes.map(b => b.id), id => { const p = boxById.get(id).parent; return p != null && p !== id && boxSet.has(p) ? p : null; });
+    const shownAt = new Map(shownIds.map((id, k) => [id, k])), nodeKey = id => `n:${shownAt.get(id)}`; // a node's key apart from any box's id
+    const nodeParent = new Map(); // node id -> { box } | { node } | null, loops among nodes cut
+    const rawUp = new Map();
+    for (const id of shownIds) {
+      const n = localNodes.get(id), h = holderOf.get(id);
+      rawUp.set(nodeKey(id), h !== undefined ? { box: h } : n.parent != null && n.parent !== id && boxSet.has(n.parent) ? { box: n.parent }
+        : n.parent != null && n.parent !== id && shownSet.has(n.parent) ? { node: n.parent } : null);
+    }
+    const nodeUp = cutLoops(shownIds.map(nodeKey), k => { const r = rawUp.get(k); return r && r.node !== undefined ? nodeKey(r.node) : null; });
+    for (const id of shownIds) {
+      const r = rawUp.get(nodeKey(id));
+      nodeParent.set(id, r && r.node !== undefined && nodeUp.get(nodeKey(id)) == null ? null : r);
+    }
 
     // every box's and node's absolute geometry first, so a child's coordinates relative to its parent do not depend on
     // which of the two the view lists first
@@ -128,23 +164,21 @@ function writeDrawio(model, viewId) {
 
     boxes.forEach(b => {
       const g = boxPos.get(b.id);
-      const parentId = b.parent && boxSet.has(b.parent) ? b.parent : '1';
-      const pg = boxPos.get(parentId) || { x: 0, y: 0 };
+      const parentId = boxUp.get(b.id);
+      const pg = parentId != null ? boxPos.get(parentId) : { x: 0, y: 0 };
       const rx = g.x - pg.x, ry = g.y - pg.y, style = 'swimlane;whiteSpace=wrap;html=1;';
-      const cid = boxCid.get(DWW_STR(b.id)), pcid = parentId === '1' ? '1' : boxCid.get(DWW_STR(parentId));
+      const cid = boxCid.get(b.id), pcid = parentId != null ? boxCid.get(parentId) : '1';
       cells.push(`        <mxCell id="${DWW_ESC(cid)}" value="${DWW_VAL(b.label || b.id, style)}" style="${style}" vertex="1" parent="${DWW_ESC(pcid)}">`
         + `<mxGeometry x="${rx}" y="${ry}" width="${g.w}" height="${g.h}" as="geometry" /></mxCell>`);
     });
 
     shownIds.forEach(id => {
       const n = localNodes.get(id);
-      if (!n) return;
-      const g = nodePos.get(id);
-      const pid = holderOf.get(id) || (n.parent && (boxSet.has(n.parent) || shownSet.has(n.parent)) ? n.parent : '1');
-      const pg = absPos.get(pid) || { x: 0, y: 0 };
+      const g = nodePos.get(id), up = nodeParent.get(id);
+      const pg = (up && (up.box !== undefined ? boxPos.get(up.box) : nodePos.get(up.node))) || { x: 0, y: 0 };
       const rx = g.x - pg.x, ry = g.y - pg.y, style = dwwBoxStyle(n);
-      const pcid = pid === '1' ? '1' : boxSet.has(pid) ? boxRef(pid) : nodeCid.get(DWW_STR(pid)) ?? '1';
-      cells.push(`        <mxCell id="${DWW_ESC(nodeCid.get(DWW_STR(id)))}" value="${DWW_VAL(n.label ?? id, style)}" style="${DWW_ESC(style)}" vertex="1" parent="${DWW_ESC(pcid)}">`
+      const pcid = !up ? '1' : up.box !== undefined ? boxCid.get(up.box) : nodeRef(up.node);
+      cells.push(`        <mxCell id="${DWW_ESC(nodeCid.get(n))}" value="${DWW_VAL(n.label ?? id, style)}" style="${DWW_ESC(style)}" vertex="1" parent="${DWW_ESC(pcid)}">`
         + `<mxGeometry x="${rx}" y="${ry}" width="${g.w}" height="${g.h}" as="geometry" /></mxCell>`);
     });
 

@@ -1,10 +1,14 @@
 const PUW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
 // a value on one line: every line break (CR, LF, U+2028, U+2029) a space, so no value starts a line of its own (a
 // directive such as !include), every other control character but tab dropped (so none hides a line's real first
-// character), no double quote to end the quoted string it sits in, and no "%" that starts a call the preprocessor runs
-// (%getenv(...)): that one is written as the character reference &#x25;, which PlantUML draws as "%"
+// character), and the invisible bidirectional controls, zero-width characters and byte order mark (U+202A-202E,
+// U+2066-2069, U+200B-200F, U+FEFF) dropped too, so no text reads other than it runs (audit R4); no double quote to end
+// the quoted string it sits in (each written "'"), and no "/'" anywhere, which opens a block comment mid-line: its quote
+// is written as the character reference &#x27;, which PlantUML draws as "'" (audit R4); and no "%" that starts a call
+// the preprocessor runs (%getenv(...)): that one is written as the character reference &#x25;, which PlantUML draws as "%"
 const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ')
-  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/%(?=[\w$])/g, '&#x25;');
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').replace(/%(?=[\w$])/g, '&#x25;')
+  .replace(/\/'/g, '/&#x27;');
 // a line of a class body whose text starts (after spaces) with "!" (a directive), "@" (@enduml), "}" (the body's end),
 // "'" (a comment) or "/'" (a block comment): that first character is written as its character reference, which
 // PlantUML draws as the character itself
@@ -42,6 +46,8 @@ function writePlantUml(model, viewId) {
   if (diagram.startsWith('c4.')) {
     // PlantUML's bundled standard library, so rendering fetches nothing over the network
     out.push('!include <C4/C4_Component>');
+    // a deployment node's macros (Deployment_Node) are C4_Deployment's, which C4_Component does not include (audit R4)
+    if (nodes.some(n => n.type === 'c4.DeploymentNode')) out.push('!include <C4/C4_Deployment>');
     const c4Nodes = nodes.filter(n => n.type !== 'uml.Comment');
     const c4ShownSet = new Set(c4Nodes.map(n => n.id));
     const childrenOf = new Map();
