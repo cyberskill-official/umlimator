@@ -187,7 +187,8 @@ test('sql ddl bigquery: tables whose names read as one once "." is "_" take dist
   assert.deepEqual(creates, ['a_b_3', 'a_b', 'a_b_2', 'c_d']);
   assert.match(out, /ALTER TABLE `a_b` ADD FOREIGN KEY \(`x`\) REFERENCES `a_b_3` \(`id`\)/);
   assert.match(out, /ALTER TABLE `a_b_2` ADD FOREIGN KEY \(`y`\) REFERENCES `a_b_3` \(`id`\)/);
-  assert.match(out, /ALTER TABLE `c_d` ADD FOREIGN KEY \(`a\.b_id`\) REFERENCES `a_b_3` \(`id`\)/);
+  // the key column is named for the parent as written (audit R9)
+  assert.match(out, /ALTER TABLE `c_d` ADD FOREIGN KEY \(`a_b_3_id`\) REFERENCES `a_b_3` \(`id`\)/);
   assert.match(out, /INDEX `ix` ON `c_d`/);
   // other dialects keep the names as they are
   assert.match(exportSqlDdl(m, 'postgres'), /CREATE TABLE "a\.b"/);
