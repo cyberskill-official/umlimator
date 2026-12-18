@@ -9,6 +9,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -55,6 +58,7 @@ jobs:
           node tools/generate-schema.mjs --check
           node tools/build.mjs
           git diff --exit-code lib || { echo "::error::lib/ is not what src/ builds: run npm run build and commit it"; exit 1; }
+          [ -z "$(git status --porcelain -- lib)" ] || { git status --porcelain -- lib; echo "::error::the build left untracked or changed files in lib/: run npm run build and commit them"; exit 1; }
           mapfile -t js_files < <(find src -name '*.js' | sort)
           s=0; npx --yes -p typescript@5.9.3 tsc --allowJs --checkJs --noEmit --skipLibCheck --noUnusedLocals --target es2022 --module es2022 \
             --moduleResolution bundler --lib es2023,dom,dom.iterable "${js_files[@]}" > /tmp/tsc.txt || s=$?
@@ -333,13 +337,13 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.npm/_cacache
-          key: npm-cacache-ajv-cli@5
+          key: npm-cacache-ajv-cli@5.0.0
 
       - name: The MCP server's page in headless Chrome says what it shows
         run: python3 tests/mcp.py
 
       - name: Every example model is valid under the model's JSON Schema
-        run: npx --yes ajv-cli@5 validate --spec=draft2020 --all-errors -s lib/umlimator.schema.json -d "examples/*.json"
+        run: npx --yes ajv-cli@5.0.0 validate --spec=draft2020 --all-errors -s lib/umlimator.schema.json -d "examples/*.json"
 
       - name: The Claude Code plugin manifests parse, its skills describe themselves, and map-repo runs against the local CLI
         run: |
@@ -348,12 +352,33 @@ jobs:
           market = json.load(open(".claude-plugin/marketplace.json"))
           for p in market["plugins"]:
               json.load(open(pathlib.Path(p["source"]) / ".claude-plugin" / "plugin.json"))
-          for s in pathlib.Path("plugins").glob("*/skills/*/SKILL.md"):
-              m = re.match(r"---\n(.*?)\n---\n", s.read_text(encoding="utf-8"), re.S)
-              meta = dict(line.split(":", 1) for line in (m.group(1).splitlines() if m else []) if ":" in line)
-              if not (meta.get("name", "").strip() and meta.get("description", "").strip()):
+          def frontmatter(text):
+              # The top-level keys of a SKILL.md frontmatter: plain scalars, quoted scalars, and folded (>) or literal (|) block scalars.
+              m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+              meta, lines, i = {}, (m.group(1).splitlines() if m else []), 0
+              while i < len(lines):
+                  k = re.match(r"([A-Za-z_][\w-]*):\s*(.*)$", lines[i]); i += 1
+                  if not k:
+                      continue
+                  key, val = k.group(1), k.group(2).strip()
+                  if val[:1] in (">", "|"):
+                      block = []
+                      while i < len(lines) and (not lines[i].strip() or lines[i][:1] in (" ", "\t")):
+                          block.append(lines[i].strip()); i += 1
+                      val = (" " if val[0] == ">" else "\n").join(block).strip()
+                  elif len(val) >= 2 and val[0] == val[-1] and val[0] in "'\"":
+                      val = val[1:-1]
+                  meta[key] = val
+              return meta
+          skills = sorted(pathlib.Path("plugins").glob("*/skills/*/SKILL.md")) + [pathlib.Path("SKILL.md")]
+          for s in skills:
+              meta = frontmatter(s.read_text(encoding="utf-8"))
+              desc = meta.get("description", "")
+              if not (meta.get("name", "").strip() and desc.strip()):
                   sys.exit(f"{s}: its frontmatter needs a name and a description")
-          print(f"{len(market['plugins'])} plugin(s), manifests and skills ok")
+              if not 0 < len(desc) <= 1024:
+                  sys.exit(f"{s}: its description is {len(desc)} characters; it must be 1 to 1024")
+          print(f"{len(market['plugins'])} plugin(s), manifests and {len(skills)} skills ok")
           PY
           python3 plugins/umlimator/skills/map-repo/scripts/cli.py --help > /tmp/cli-help
           python3 -I - <<'PY'

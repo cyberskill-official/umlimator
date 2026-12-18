@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -20,7 +20,7 @@ const DEVOPS_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x)
 const DEVOPS_ARR = x => (Array.isArray(x) ? x : []);
 const DEVOPS_HAS = x => x != null && String(x).trim() !== '';
 const DEVOPS_P = x => (DEVOPS_OBJ(x && x.props) ? x.props : {});
-const DEVOPS_plural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const DEVOPS_plural = (k, w) => countOf(k, w);
 const DEVOPS_view = (model, view) => (DEVOPS_OBJ(view) ? view : DEVOPS_ARR(model && model.views).find(v => DEVOPS_OBJ(v) && v.id === view)) || null;
 const DEVOPS_idx = model => {
   const at = new Map(), edges = [];

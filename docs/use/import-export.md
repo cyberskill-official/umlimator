@@ -8,11 +8,11 @@ BPMN XML.
 
 | Source | Becomes | Needs |
 |---|---|---|
-| Structurizr DSL (`.dsl`) | a map: people, systems, containers and components, their relationships, and the workspace's views | — |
+| Structurizr DSL (`.dsl`) | a map: people, systems, containers and components, their relationships, and the workspace's views | - |
 | Structurizr JSON workspace | typed C4 views | Node |
-| C4-PlantUML | a map, from its element, relationship and boundary macros | — |
+| C4-PlantUML | a map, from its element, relationship and boundary macros | - |
 | Mermaid `flowchart` or `graph` | a map; with `--typed`, a flowchart | Node for `--typed` |
-| Mermaid `C4Context`, `C4Container`, `C4Component` | a map | — |
+| Mermaid `C4Context`, `C4Container`, `C4Component` | a map | - |
 | Mermaid `classDiagram` | a UML class diagram | Node |
 | Mermaid `sequenceDiagram` | a UML sequence diagram | Node |
 | Mermaid `stateDiagram` | a UML state machine diagram | Node |
@@ -21,8 +21,8 @@ BPMN XML.
 | Mermaid `mindmap` | a mindmap | Node |
 | DBML (`.dbml`) | an ER diagram | Node and `@dbml/core`, installed by you |
 | BPMN XML (`.bpmn`) | a BPMN diagram | Node and `bpmn-moddle`, installed by you |
-| `docker compose config --format json` | a map of services, `depends_on` and networks | — |
-| `kubectl get … -o json` | a map of workloads, Services and Ingresses | — |
+| `docker compose config --format json` | a map of services, `depends_on` and networks | - |
+| `kubectl get … -o json` | a map of workloads, Services and Ingresses | - |
 
 `@dbml/core` and `bpmn-moddle` are never dependencies of umlimator: install them yourself when you need them.
 

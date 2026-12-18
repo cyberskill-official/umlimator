@@ -53,10 +53,10 @@ Backspace goes up a level):
 | Edit | Pointer | Keyboard |
 |---|---|---|
 | add a card | double-click empty space while holding Alt, or the **+** control | `N` |
-| add a line | drag from the handle on a selected card's edge to another card | — |
+| add a line | drag from the handle on a selected card's edge to another card | - |
 | rename | `F2`, or double-click the label of a selected card | `F2`, Enter to commit, Esc to cancel |
-| move to a container | drag a card into (or out of) a container box | — |
-| delete | — | `Delete` (never Backspace) |
+| move to a container | drag a card into (or out of) a container box | - |
+| delete | - | `Delete` (never Backspace) |
 | reorder | drag a card up or down within its column | `Alt + ↑ / ↓`; chips and badges (a card's or a container's) `Alt + ← / →` after a click on one (or Enter on a focused tab) |
 
 Rename edits in place: a text field over the label inside the shadow root. While dragging, a ghost card and the
@@ -78,8 +78,8 @@ for it.
 ## Decisions to approve
 
 1. **What the user sees between the drop and the host's `update`.**
-   - (a) The card snaps back at once; the host's update moves it. Simplest, but a slow (network) host shows a jump.
-   - (b) A faint ghost stays at the drop spot until the next `update`, or 3 s. Feels immediate, and still never
+  - (a) The card snaps back at once; the host's update moves it. Simplest, but a slow (network) host shows a jump.
+  - (b) A faint ghost stays at the drop spot until the next `update`, or 3 s. Feels immediate, and still never
      claims the edit was accepted. **Recommended.**
 2. **Stable positions across updates (above).** Without it, any edit can rearrange the whole view through the auto
    layout. Keeping it in the handle (never in the model) keeps the host's data clean. **Recommended: yes**, with
@@ -353,7 +353,7 @@ The **state machine diagram** (`uml.state-machine`, `examples/order-states.json`
 | add a region | the palette's Region with a state selected | | `add` of a `uml.Region` member; with no state selected the hint line says so |
 | add a transition | the handle or a drag (to its own state: a self-transition) | `L`, the other end (or the state's own name), Enter | `add` |
 | a transition's text | double-click once selected, or the properties panel's Trigger, Guard and Effect | `F2`: `trigger [guard] / effect` | one `set` per part that changed (`undefined` clears one); a text the parser refuses is kept, with why. A transition has no Name field: its label is drawn nowhere |
-| an activity, an internal transition | the state's member rows: a row `entry / …`, `do / …` or `exit / …` sets that activity | F2, Enter | `set props.entry` …, or the member hook |
+| an activity, an internal transition | the state's member rows: a row `entry / …`, `do / …` or `exit / …` sets that activity | F2, Enter | `set props.entry` ..., or the member hook |
 | a pseudostate's kind | the properties panel | Enter | `set props.kind`: its shape is drawn again |
 | nest a state | drop it into an open state's box or a region's (a one-region state's drop goes to its region); refused on the hint line, in the rule's words, when the move brings an error or makes a transition one that is not drawn (`composite-inner`) or crosses regions (`region-cross`) | the Owner field: states and regions by their path, " / " between, less the owners such a move would need | `reparent` |
 | reorder regions | the state's member rows | `Alt + ↑ / ↓` | the member order: the panel, the PDF and the reading order, not the picture |
@@ -585,7 +585,7 @@ typed canvas's gestures (1.7), with the type's hooks:
 |---|---|---|---|
 | a pool, a lane, a task, an event, a gateway, data, an annotation, a group | the palette (22 entries) | `N` | `add`: into the lane, pool or expanded sub-process selected; a lane into the pool or lane selected (a member); data into the pool, never a lane; events and gateways with no name field |
 | a boundary event | the palette's Boundary with an activity selected | `N` | `add` with `props.attachedTo`; refused with no activity selected |
-| a flow | the handle or a drag between two elements | `L`, the other end, Enter | `add` of the one kind the ends allow (no picker): a sequence flow in one pool and one level, a message flow between pools, a data association with data at one end and an activity or event of the data's pool, or of any pool for data in none (audit 20) ("Data stays in the pool of what it is associated with", as a move says, audit 19), an association with an annotation at one end; anything else refused with the rule's words ("A sequence flow cannot leave its pool: …") |
+| a flow | the handle or a drag between two elements | `L`, the other end, Enter | `add` of the one kind the ends allow (no picker): a sequence flow in one pool and one level, a message flow between pools, a data association with data at one end and an activity or event of the data's pool, or of any pool for data in none (audit 20) ("Data stays in the pool of what it is associated with", as a move says, audit 19), an association with an annotation at one end; anything else refused with the rule's words ("A sequence flow cannot leave its pool: ...") |
 | a name, a flow's name, an annotation's text | double-click once selected | `F2` | `set label` |
 | task type, event definition, interrupting, called element, data store, direction, documentation | the properties panel | | `set props.<field>` |
 | move a flow node to another lane | drag it into the lane's band, or the Owner field | | `reparent` to the lane, its pin removed; its boundary events with it; into another pool refused while it has sequence flows ("Move its sequence flows first"); a drop on a pool's header strip refused; an Owner that would bring a new problem refused with the rule's words (audit 18) |

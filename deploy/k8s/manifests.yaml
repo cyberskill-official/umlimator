@@ -20,6 +20,9 @@ data:
   PORT: "8080"
   HOST: "0.0.0.0"
 ---
+# UMLIMATOR_REQUIRE_AUTH is on: put one of UMLIMATOR_JWT_SECRET, UMLIMATOR_JWT_PUBLIC_KEY or UMLIMATOR_JWT_JWKS
+# (and optionally UMLIMATOR_JWT_ISSUER / UMLIMATOR_JWT_AUDIENCE) in a Secret named umlimator-hub-auth. Without it the
+# hub starts, but every route but /healthz and /readyz answers 401.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -29,7 +32,8 @@ metadata:
     app.kubernetes.io/name: umlimator-hub
     app.kubernetes.io/version: "2026.12.1"
 spec:
-  replicas: 2
+  # One replica: the hub keeps models in memory (InMemoryStorage), so replicas would not share them.
+  replicas: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: umlimator-hub
@@ -57,6 +61,9 @@ spec:
           envFrom:
             - configMapRef:
                 name: umlimator-hub-config
+            - secretRef:
+                name: umlimator-hub-auth
+                optional: true
           securityContext:
             runAsNonRoot: true
             runAsUser: 10001
@@ -144,23 +151,19 @@ spec:
           port: 5432
         - protocol: TCP
           port: 9000
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: umlimator-hub
-  namespace: umlimator-hub
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: umlimator-hub
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 75
+    - to:
+        - ipBlock:
+            cidr: 172.16.0.0/12
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 9000
+    - to:
+        - ipBlock:
+            cidr: 192.168.0.0/16
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 9000

@@ -81,28 +81,47 @@ function sqrField(obj, ...names) {
 }
 
 function sqrFromInfoSchema(dump, diagram, title) {
-  const tables = new Map(), fkLinks = [];
-  const ensureTable = name => {
+  const tables = new Map(), fkLinks = [], byName = new Map();
+  const rows = Array.isArray(dump) ? dump : Array.isArray(dump.columns) ? dump.columns : Array.isArray(dump.rows) ? dump.rows : [];
+  // Tables are keyed by schema + name; the schema shows in ids and labels only when the dump spans more than one.
+  const schemas = new Set();
+  for (const r of rows) { const sc = sqrField(r, 'table_schema', 'TABLE_SCHEMA'); if (sc) schemas.add(String(sc)); }
+  const multi = schemas.size > 1;
+  const keyOf = (name, schema) => {
     const tName = SQR_TBL(name);
-    if (!tables.has(tName)) {
-      tables.set(tName, {
-        id: tName,
+    return multi && schema ? `${schema}.${tName}` : tName;
+  };
+  const ensureTable = (name, schema) => {
+    const tName = SQR_TBL(name), key = keyOf(name, schema);
+    if (!tables.has(key)) {
+      tables.set(key, {
+        id: key,
         type: 'er.Entity',
-        label: tName,
+        label: key,
         members: [],
         cols: new Map(),
-        meta: { sourceKey: `sql:table:${tName}` },
+        meta: { sourceKey: `sql:table:${key}` },
       });
+      if (!byName.has(tName)) byName.set(tName, []);
+      byName.get(tName).push(key);
     }
-    return tables.get(tName);
+    return tables.get(key);
+  };
+  // A reference names a table, maybe without its schema: prefer the given schema, then the referrer's, then any.
+  const resolveRef = (name, schema, ownSchema) => {
+    const tName = SQR_TBL(name);
+    if (!multi) return tName;
+    for (const sc of [schema, ownSchema]) if (sc && tables.has(`${sc}.${tName}`)) return `${sc}.${tName}`;
+    return (byName.get(tName) || [])[0] || tName;
   };
 
-  const rows = Array.isArray(dump) ? dump : Array.isArray(dump.columns) ? dump.columns : Array.isArray(dump.rows) ? dump.rows : [];
+  const pending = [];
   for (const r of rows) {
     const tName = sqrField(r, 'table_name', 'TABLE_NAME');
     const cName = sqrField(r, 'column_name', 'COLUMN_NAME');
     if (!tName || !cName) continue;
-    const t = ensureTable(tName);
+    const schema = sqrField(r, 'table_schema', 'TABLE_SCHEMA');
+    const t = ensureTable(tName, schema ? String(schema) : '');
     const colKey = String(sqrField(r, 'column_key', 'COLUMN_KEY') || '').toUpperCase();
     const isNull = String(sqrField(r, 'is_nullable', 'IS_NULLABLE') || '').toUpperCase();
     const dtype = String(sqrField(r, 'data_type', 'DATA_TYPE') || 'varchar');
@@ -111,17 +130,25 @@ function sqrFromInfoSchema(dump, diagram, title) {
     if (colKey === 'UNI' || sqrField(r, 'unique') === true) props.unique = true;
     if (colKey === 'MUL' || colKey === 'FK' || sqrField(r, 'foreignKey', 'foreign_key') === true) props.foreignKey = true;
     if ((isNull === 'YES' || isNull === 'Y' || isNull === 'TRUE') && !props.primaryKey) props.nullable = true;
-    const cid = `${t.id}.${cName}`;
-    const col = { id: cid, type: 'er.Column', label: cName, props, meta: { sourceKey: `sql:col:${t.id}.${cName}` } };
-    t.cols.set(cName, col);
-    t.members.push(col);
+    const prev = t.cols.get(cName);
+    if (prev) {
+      // The same column shows once per constraint it takes part in (a PK that is also an FK): merge, never repeat.
+      Object.assign(prev.props, props);
+      if (prev.props.primaryKey) delete prev.props.nullable;
+    } else {
+      const cid = `${t.id}.${cName}`;
+      const col = { id: cid, type: 'er.Column', label: cName, props, meta: { sourceKey: `sql:col:${t.id}.${cName}` } };
+      t.cols.set(cName, col);
+      t.members.push(col);
+    }
 
     const refTable = sqrField(r, 'referenced_table_name', 'REFERENCED_TABLE_NAME');
     const refCol = sqrField(r, 'referenced_column_name', 'REFERENCED_COLUMN_NAME');
     if (refTable && refCol) {
-      fkLinks.push({ fromTable: SQR_TBL(refTable), fromCol: SQR_UNQ(refCol), toTable: t.id, toCol: cName });
+      pending.push({ refTable, refSchema: sqrField(r, 'referenced_table_schema', 'REFERENCED_TABLE_SCHEMA'), ownSchema: schema, fromCol: SQR_UNQ(refCol), toTable: t.id, toCol: cName });
     }
   }
+  for (const p of pending) fkLinks.push({ fromTable: resolveRef(p.refTable, p.refSchema, p.ownSchema), fromCol: p.fromCol, toTable: p.toTable, toCol: p.toCol });
 
   for (const k of Array.isArray(dump.key_column_usage) ? dump.key_column_usage : []) {
     const tName = sqrField(k, 'table_name', 'TABLE_NAME');
@@ -129,13 +156,14 @@ function sqrFromInfoSchema(dump, diagram, title) {
     const refT = sqrField(k, 'referenced_table_name', 'REFERENCED_TABLE_NAME');
     const refC = sqrField(k, 'referenced_column_name', 'REFERENCED_COLUMN_NAME');
     if (tName && cName && refT && refC) {
-      fkLinks.push({ fromTable: SQR_TBL(refT), fromCol: SQR_UNQ(refC), toTable: SQR_TBL(tName), toCol: SQR_UNQ(cName) });
+      const ownSchema = sqrField(k, 'table_schema', 'TABLE_SCHEMA');
+      fkLinks.push({ fromTable: resolveRef(refT, sqrField(k, 'referenced_table_schema', 'REFERENCED_TABLE_SCHEMA'), ownSchema), fromCol: SQR_UNQ(refC), toTable: resolveRef(tName, ownSchema, ownSchema), toCol: SQR_UNQ(cName) });
     }
   }
 
   if (Array.isArray(dump.tables)) {
     for (const tb of dump.tables) {
-      const t = ensureTable(tb.name || tb.id);
+      const t = ensureTable(tb.name || tb.id, tb.schema || '');
       for (const c of Array.isArray(tb.columns) ? tb.columns : []) {
         const cName = c.name || c.label;
         const cid = `${t.id}.${cName}`;
@@ -166,7 +194,7 @@ function sqrFromDdl(sql, diagram, title) {
   };
 
   // Match CREATE TABLE [IF NOT EXISTS] name ( ... )
-  const ctRe = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([^\s(]+)\s*\(/gi;
+  const ctRe = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[^\s(."`[]+)\.)*(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[^\s(."`[]+))\s*\(/gi;
   let m;
   while ((m = ctRe.exec(cleaned))) {
     const t = ensureTable(m[1]);
@@ -237,7 +265,7 @@ function sqrFromDdl(sql, diagram, title) {
 }
 
 function sqrFinalize(tables, fkLinks, diagram, title) {
-  const edges = [], seenEdges = new Set();
+  const edges = [], seenEdges = new Set(), usedEdgeIds = new Set();
   for (const fk of fkLinks) {
     const fromT = tables.get(fk.fromTable), toT = tables.get(fk.toTable);
     if (!fromT || !toT) continue;
@@ -246,9 +274,13 @@ function sqrFinalize(tables, fkLinks, diagram, title) {
       toCol.props.foreignKey = true;
       toCol.props.references = fromCol.id;
     }
-    const eid = `${fromT.id}-${toT.id}`;
-    if (seenEdges.has(eid)) continue;
-    seenEdges.add(eid);
+    const pair = `${fromT.id}\0${toT.id}`;
+    if (seenEdges.has(pair)) continue;
+    seenEdges.add(pair);
+    // from-to reads well, but ids holding "-" can collide (a + b-c vs a-b + c): number the later ones.
+    let eid = `${fromT.id}-${toT.id}`;
+    for (let n = 2; usedEdgeIds.has(eid); n++) eid = `${fromT.id}-${toT.id}~${n}`;
+    usedEdgeIds.add(eid);
     edges.push({
       id: eid,
       type: 'er.Relationship',

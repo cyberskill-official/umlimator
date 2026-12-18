@@ -342,7 +342,7 @@ onBeforeUnmount(() => {
       <a class="um-skip" href="#um-after-stage">Skip the live diagram</a>
       <div ref="stageHostRef" class="um-stage-canvas" />
       <div v-if="loading && !renderError" class="um-stage-overlay" aria-live="polite">
-        Loading live diagram…
+        Loading live diagram...
       </div>
       <div v-else-if="renderError" class="um-stage-overlay is-error" role="alert">
         {{ renderError }}

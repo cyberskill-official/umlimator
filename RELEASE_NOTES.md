@@ -67,7 +67,7 @@ The fixes from the 15 Dec 2026 audit and cross-tool benchmark. On that benchmark
 
 ---
 
-## v2026.12.3 (2026-12-10, dist-tag `latest`) — Universal Animated Docs, Web Component Embedding & Release Hardening
+## v2026.12.3 (2026-12-10, dist-tag `latest`) - Universal Animated Docs, Web Component Embedding & Release Hardening
 
 Documentation, npm package metadata, and release-pipeline alignment following `v2026.12.2` so `@cyberskill/umlimator` on npmjs.com ships the updated README, homepage, and docs site parity.
 
@@ -80,7 +80,7 @@ Documentation, npm package metadata, and release-pipeline alignment following `v
 
 ---
 
-## v2026.12.2 (2026-12-10, dist-tag `latest`) — 187 Diagram Types, 3-Tier Notation, Semantic Motion & Plugin Distribution
+## v2026.12.2 (2026-12-10, dist-tag `latest`) - 187 Diagram Types, 3-Tier Notation, Semantic Motion & Plugin Distribution
 
 Expansion to **187 explicit diagram types** (**188 registered entries** including backward-compatible `strat.loop-venn-pyramid`) across **12 unified domains**, authentic domain geometry, semantic animation with deterministic 30fps video recording, and full Claude Plugin distribution automation.
 
@@ -94,7 +94,7 @@ Expansion to **187 explicit diagram types** (**188 registered entries** includin
 
 ---
 
-## v2026.12.1 (2026-12-08, dist-tag `latest`) — CyberSkill initial release
+## v2026.12.1 (2026-12-08, dist-tag `latest`) - CyberSkill initial release
 
 First general-availability release under `cyberskill-official/umlimator` (`@cyberskill/umlimator` and the `@cyberskill/umlimator-*` workspace packages), adopting CyberSkill monotonic `YYYY.M.INT` versioning and OIDC Trusted Publishing.
 

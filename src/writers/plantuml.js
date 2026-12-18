@@ -1,5 +1,7 @@
 const PUW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
-const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r?\n/g, ' ');
+// a value on one line: every line break (CR, LF, U+2028, U+2029) a space, so no value starts a line of its own (a
+// directive such as !include), and no double quote to end the quoted string it sits in
+const PUW_SAFE = s => PUW_STR(s).replace(/"/g, "'").replace(/\r\n?|[\n\u2028\u2029]/g, ' ');
 
 function puwId(id) {
   const s = PUW_STR(id);
@@ -26,7 +28,7 @@ function writePlantUml(model, viewId) {
     ? view.edges.map(e => (typeof e === 'string' ? edgeById.get(e) : e)).filter(Boolean)
     : arr(m.edges).filter(e => e && shownSet.has(e.from) && shownSet.has(e.to));
 
-  const out = [`@startuml${view && view.id ? ' ' + view.id : ''}`];
+  const out = [`@startuml${view && PUW_SAFE(view.id) ? ' ' + PUW_SAFE(view.id) : ''}`];
   if (title) out.push(`title ${PUW_SAFE(title)}`);
 
   if (diagram.startsWith('c4.')) {
@@ -96,36 +98,43 @@ function writePlantUml(model, viewId) {
       if (!kidsOf.has(p)) kidsOf.set(p, []);
       kidsOf.get(p).push(n);
     }
+    const isStar = n => !!n && (n.type === 'uml.FinalState' || (n.type === 'uml.Pseudostate' && n.props && n.props.kind === 'initial'));
+    const starName = id => (isStar(nodeById.get(id)) ? '[*]' : puwId(id));
+    const line = e => `${starName(e.from)} --> ${starName(e.to)}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`;
+    // a transition from a nested initial state or to a nested final one is written inside its composite state's block,
+    // where [*] means that state's own start or end (at the top level it would mean the machine's)
+    const ownerOf = new Map(); // a region's id -> the state that holds it
+    for (const n of nodes) for (const r of arr(n.members)) if (r && r.type === 'uml.Region' && r.id != null) ownerOf.set(r.id, n.id);
+    const inside = new Map(), written = new Set();
+    for (const e of edges) {
+      const star = isStar(nodeById.get(e.from)) ? nodeById.get(e.from) : isStar(nodeById.get(e.to)) ? nodeById.get(e.to) : null;
+      const holder = star && star.parent ? (ownerOf.get(star.parent) || star.parent) : '';
+      if (!holder) continue;
+      if (!inside.has(holder)) inside.set(holder, []);
+      inside.get(holder).push(e);
+    }
     const emitState = (n, pad) => {
-      if (n.type === 'uml.Pseudostate' && n.props && n.props.kind === 'initial') return;
-      if (n.type === 'uml.FinalState') return;
+      if (isStar(n)) return;
       if (n.type === 'uml.Pseudostate') {
-        out.push(`${pad}state ${n.id} <<${n.props && n.props.kind || 'choice'}>>`);
+        out.push(`${pad}state ${puwId(n.id)} <<${PUW_SAFE(n.props && n.props.kind || 'choice')}>>`);
         return;
       }
       const sub = kidsOf.get(n.id) || [];
-      const regs = arr(n.members).filter(m => m.type === 'uml.Region');
+      const regs = arr(n.members).filter(m => m && m.type === 'uml.Region');
       if (sub.length || regs.length) {
-        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${n.id} {`);
+        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)} {`);
         for (const s of sub) emitState(s, pad + '  ');
         for (const r of regs) for (const s of kidsOf.get(r.id) || []) emitState(s, pad + '  ');
+        for (const e of inside.get(n.id) || []) if (!written.has(e)) { written.add(e); out.push(`${pad}  ${line(e)}`); }
         out.push(`${pad}}`);
       } else {
-        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
+        out.push(`${pad}state "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}`);
       }
       const p = n.props || {};
-      for (const k of ['entry', 'do', 'exit']) if (p[k]) out.push(`${pad}${n.id} : ${k} / ${PUW_SAFE(p[k])}`);
+      for (const k of ['entry', 'do', 'exit']) if (p[k]) out.push(`${pad}${puwId(n.id)} : ${k} / ${PUW_SAFE(p[k])}`);
     };
     for (const n of kidsOf.get('') || []) emitState(n, '');
-    const starName = id => {
-      const n = nodeById.get(id);
-      if (!n) return id;
-      if (n.type === 'uml.FinalState' || (n.type === 'uml.Pseudostate' && n.props && n.props.kind === 'initial')) return '[*]';
-      return id;
-    };
-    for (const e of edges) {
-      out.push(`${starName(e.from)} --> ${starName(e.to)}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`);
-    }
+    for (const e of edges) if (!written.has(e)) out.push(line(e));
   } else if (diagram === 'uml.activity') {
     for (const n of nodes) {
       if (n.type === 'uml.InitialNode') out.push('start');
@@ -135,20 +144,20 @@ function writePlantUml(model, viewId) {
     }
   } else if (diagram === 'uml.component') {
     for (const n of nodes) {
-      if (n.type === 'uml.Interface') out.push(`interface "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
-      else if (n.type === 'uml.Package') out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${n.id} { }`);
-      else out.push(`component "${PUW_SAFE(n.label || n.id)}" as ${n.id}`);
+      if (n.type === 'uml.Interface') out.push(`interface "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}`);
+      else if (n.type === 'uml.Package') out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)} { }`);
+      else out.push(`component "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}`);
     }
     for (const e of edges) {
-      out.push(`${e.from} ..> ${e.to}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`);
+      out.push(`${puwId(e.from)} ..> ${puwId(e.to)}${e.label ? ' : ' + PUW_SAFE(e.label) : ''}`);
     }
   } else {
     // uml.class or generic map
     const visChar = { public: '+', private: '-', protected: '#', package: '~' };
     for (const n of nodes) {
-      if (n.type === 'uml.Package') { out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${n.id}`); continue; }
+      if (n.type === 'uml.Package') { out.push(`package "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}`); continue; }
       const kw = n.type === 'uml.Interface' ? 'interface' : n.type === 'uml.Enumeration' ? 'enum' : n.props && n.props.isAbstract ? 'abstract class' : 'class';
-      const st = n.props && Array.isArray(n.props.stereotypes) && n.props.stereotypes[0] ? ` <<${n.props.stereotypes[0]}>>` : '';
+      const st = n.props && Array.isArray(n.props.stereotypes) && PUW_SAFE(n.props.stereotypes[0]) ? ` <<${PUW_SAFE(n.props.stereotypes[0])}>>` : '';
       const ms = arr(n.members);
       if (!ms.length) {
         out.push(`${kw} "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}${st}`);
@@ -156,12 +165,12 @@ function writePlantUml(model, viewId) {
         out.push(`${kw} "${PUW_SAFE(n.label || n.id)}" as ${puwId(n.id)}${st} {`);
         for (const mem of ms) {
           const p = mem.props || {}, v = visChar[p.visibility] || '';
-          if (mem.type === 'uml.EnumerationLiteral') out.push(`  ${mem.label}`);
+          if (mem.type === 'uml.EnumerationLiteral') out.push(`  ${PUW_SAFE(mem.label)}`);
           else if (mem.type === 'uml.Operation') {
-            const ps = arr(p.parameters).map(a => `${a.name}${a.valueType ? ': ' + a.valueType : ''}`).join(', ');
-            out.push(`  ${v}${mem.label}(${ps})${p.returnType ? ': ' + p.returnType : ''}`);
+            const ps = arr(p.parameters).filter(a => a && typeof a === 'object').map(a => `${PUW_SAFE(a.name)}${PUW_SAFE(a.valueType) ? ': ' + PUW_SAFE(a.valueType) : ''}`).join(', ');
+            out.push(`  ${v}${PUW_SAFE(mem.label)}(${ps})${PUW_SAFE(p.returnType) ? ': ' + PUW_SAFE(p.returnType) : ''}`);
           } else {
-            out.push(`  ${v}${mem.label}${p.valueType ? ': ' + p.valueType : ''}`);
+            out.push(`  ${v}${PUW_SAFE(mem.label)}${PUW_SAFE(p.valueType) ? ': ' + PUW_SAFE(p.valueType) : ''}`);
           }
         }
         out.push('}');
@@ -170,8 +179,8 @@ function writePlantUml(model, viewId) {
     for (const e of edges) {
       const arrow = e.type === 'uml.Generalization' ? '--|>' : e.type === 'uml.InterfaceRealization' ? '..|>' : e.type === 'uml.Dependency' ? '..>' : '-->';
       const ends = (e.props && e.props.ends) || {};
-      const c1 = ends.from && ends.from.multiplicity ? ` "${ends.from.multiplicity}"` : '';
-      const c2 = ends.to && ends.to.multiplicity ? `"${ends.to.multiplicity}" ` : '';
+      const c1 = ends.from && PUW_SAFE(ends.from.multiplicity) ? ` "${PUW_SAFE(ends.from.multiplicity)}"` : '';
+      const c2 = ends.to && PUW_SAFE(ends.to.multiplicity) ? `"${PUW_SAFE(ends.to.multiplicity)}" ` : '';
       out.push(`${puwId(e.from)}${c1} ${arrow} ${c2}${puwId(e.to)}${PUW_STR(e.label) ? ' : ' + PUW_SAFE(e.label) : ''}`);
     }
   }

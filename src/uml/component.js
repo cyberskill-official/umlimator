@@ -1,4 +1,4 @@
-import { aKind, drawnKind, ownNodes, propRefs, registerDiagramType } from '../core/registry.js';
+import { aKind, drawnKind, ownNodes, propRefs, registerDiagramType, countOf } from '../core/registry.js';
 import { esc } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
 import { pinCells, rowsFor, untangle } from '../layout/layered.js';
@@ -25,7 +25,7 @@ const CP_OWN = (o, k) => { try { return CP_OBJ(o) && Object.hasOwn(o, k) ? o[k] 
 const cpProps = x => (CP_OBJ(x && x.props) ? x.props : {});
 const cpName = elName;
 const cpStereo = x => CP_ARR(cpProps(x).stereotypes).filter(CP_HAS).map(String);
-const cpPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const cpPlural = (k, w) => countOf(k, w);
 const CP_LINES = ['uml.InterfaceRealization', 'uml.ComponentRealization', 'uml.Usage', 'uml.Connector', 'uml.Dependency', 'uml.Manifestation', 'uml.CommentLink'];
 const CP_SIDE = { L: 'left', R: 'right', T: 'top', B: 'bottom' }, CP_OPP = { L: 'R', R: 'L', T: 'B', B: 'T' }, CP_TURN = { L: 'T', T: 'L', R: 'B', B: 'R' };
 const cpPortsOf = n => CP_ARR(n && n.members).filter(m => CP_OBJ(m) && m.type === 'uml.Port' && typeof m.id === 'string');

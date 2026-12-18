@@ -13,7 +13,7 @@
    "type": "epc.Function",
    "label": "3-Way PO Match",
    "props": {
-    "system": "SAP S/4HANA"
+    "system": "ERP System"
    }
   },
   {

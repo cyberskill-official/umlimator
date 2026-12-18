@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -18,7 +18,7 @@ const C_HAS = x => x != null && String(x).trim() !== '';
 const C_P = x => (C_OBJ(x && x.props) ? x.props : {});
 const C_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const cName = elName;
-const cPlural = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const cPlural = (k, w) => countOf(k, w);
 const cNKind = n => (n && n.type ? kindWord(n.type) : 'Element');
 const cEKind = e => (e && e.type ? kindWord(e.type) : 'Line');
 const cEAria = (e, sL, tL) => {
@@ -2023,7 +2023,7 @@ registerDiagramType('math.markov', {
       const ep = C_P(e), p = ep.prob ?? ep.p;
       if (p != null) {
         if (typeof p !== 'number' || !Number.isFinite(p) || p < 0 || p > 1) {
-          out.push({ level: 'error', rule: 'markov-prob', path: `${I.path.get(e.id) || 'edge'}.props.prob`, ids: [e.id], message: `markov-prob: transition ${e.id} probability ${jsonText(p)} must be in [0, 1]` });
+          out.push({ level: 'error', rule: 'markov-prob', path: `${I.path.get(e.id) || 'edge'}.props.${ep.prob != null ? 'prob' : 'p'}`, ids: [e.id], message: `markov-prob: transition ${e.id} probability ${jsonText(p)} must be in [0, 1]` });
         } else if (outSum.has(e.from)) {
           outSum.set(e.from, outSum.get(e.from) + p);
           outCnt.set(e.from, outCnt.get(e.from) + 1);

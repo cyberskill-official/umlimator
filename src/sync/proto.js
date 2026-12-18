@@ -162,8 +162,19 @@ function extractProto(text, options = {}) {
   // Move raw edge specs into resolved edges
   const rawEdges = edges.splice(0, edges.length);
   const seenAssoc = new Set();
+  // Protobuf scoping: look in the innermost scope first, then each enclosing one, so Order.Status and
+  // Payment.Status stay apart. A leading "." names the type in full. The short-name map is the last resort.
+  const resolve = (refType, scope) => {
+    if (refType.startsWith('.')) return messages.get(refType.slice(1)) || null;
+    const parts = scope ? scope.split('.') : [];
+    for (let k = parts.length; k > 0; k--) {
+      const hit = messages.get(`${parts.slice(0, k).join('.')}.${refType}`);
+      if (hit) return hit;
+    }
+    return messages.get(refType) || messages.get(refType.split('.').pop()) || null;
+  };
   for (const r of rawEdges) {
-    const tgt = messages.get(r.refType) || messages.get(r.refType.split('.').pop());
+    const tgt = resolve(r.refType, r.fromNode.meta && r.fromNode.meta.fullName);
     if (!tgt || tgt === r.fromNode) continue;
     const key = `${r.fromNode.id}->${tgt.id}:${r.label}`;
     if (seenAssoc.has(key)) continue;
@@ -204,7 +215,7 @@ function extractProto(text, options = {}) {
     nodes.push(sNode);
     for (const r of svc.rpcs) {
       for (const refName of [r.req, r.res]) {
-        const tgt = messages.get(refName) || messages.get(refName.split('.').pop());
+        const tgt = resolve(refName, pkgName);
         if (tgt) {
           const key = `${sid}->${tgt.id}:${r.name}`;
           if (!seenAssoc.has(key)) {

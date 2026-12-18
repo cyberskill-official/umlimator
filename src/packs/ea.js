@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -19,7 +19,7 @@ const EA_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const EA_ARR = x => (Array.isArray(x) ? x : []);
 const EA_HAS = x => x != null && String(x).trim() !== '';
 const EA_P = x => (EA_OBJ(x && x.props) ? x.props : {});
-const eaPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const eaPlural = (k, w) => countOf(k, w);
 const eaIdx = model => {
   const at = new Map(), edges = [];
   EA_ARR(model && model.nodes).forEach(n => { if (EA_OBJ(n) && typeof n.id === 'string' && !at.has(n.id)) at.set(n.id, n); });

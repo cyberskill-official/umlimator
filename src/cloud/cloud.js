@@ -1,4 +1,4 @@
-import { everyOwn, registerDiagramType } from '../core/registry.js';
+import { everyOwn, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest, wrap2 } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { brLines } from '../typed/draw.js';
@@ -27,7 +27,7 @@ const CL_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x), CL
 const CL_HAS = x => x != null && x !== '';
 const clName = x => String(labelOr(x.label, x.id)); // a label "" by its id, as a map's card (audit 34)
 const clProps = x => (CL_OBJ(x.props) ? x.props : {});
-const clPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const clPlural = (k, w) => countOf(k, w);
 
 /* ---- the three families (model.md rows 26 to 28, §5.5): group kinds, where each may sit, the dashed ones ---- */
 const CL_FAM = {

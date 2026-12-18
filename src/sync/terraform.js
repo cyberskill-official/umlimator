@@ -16,7 +16,22 @@ function tfStripComments(hcl) {
       if (c === q) q = '';
       continue;
     }
-    if (c === '"' || c === "'") { q = c; out += c; continue; }
+    // HCL strings use double quotes only; an apostrophe is plain text (echo we can't wait).
+    if (c === '"') { q = c; out += c; continue; }
+    // Heredoc (<<EOT or <<-EOT ... EOT): copy the body without quotes or braces, so it can neither open a
+    // string nor close a block, while ${aws_x.y.id} references inside it still read as references.
+    if (c === '<' && n === '<') {
+      const hm = /^<<-?([A-Za-z_]\w*)[ \t]*\r?\n/.exec(hcl.slice(i, i + 200));
+      if (hm) {
+        const bodyStart = i + hm[0].length;
+        const endRe = new RegExp(`^[ \\t]*${hm[1]}[ \\t]*$`, 'm');
+        const em = endRe.exec(hcl.slice(bodyStart));
+        const bodyEnd = em ? bodyStart + em.index : hcl.length;
+        out += '""\n' + hcl.slice(bodyStart, bodyEnd).replace(/["'{}#]/g, ' ');
+        i = em ? bodyEnd + em[0].length - 1 : hcl.length;
+        continue;
+      }
+    }
     if (c === '#' || (c === '/' && n === '/')) { inLine = true; continue; }
     if (c === '/' && n === '*') { inBlock = true; i++; continue; }
     out += c;
@@ -35,7 +50,7 @@ function tfParseHcl(text) {
     while (i < s.length && depth > 0) {
       const c = s[i];
       if (q) { if (c === '\\') i++; else if (c === q) q = ''; }
-      else if (c === '"' || c === "'") q = c;
+      else if (c === '"') q = c;
       else if (c === '{') depth++;
       else if (c === '}') depth--;
       i++;
@@ -176,7 +191,9 @@ function extractTerraform(input, options = {}) {
     for (const r of Array.isArray(st.resources) ? st.resources : []) {
       if (!TF_OBJ(r) || !r.type) continue;
       const prefix = r.mode === 'data' ? 'data.' : '';
-      const addr = `${prefix}${r.type}.${r.name}`;
+      // Resources inside a module carry its path (module.a); their dependencies are written with it too.
+      const modPrefix = typeof r.module === 'string' && r.module ? `${r.module}.` : '';
+      const addr = `${modPrefix}${prefix}${r.type}.${r.name}`;
       const p = tfProviderOf(r.type);
       bump(p);
       const inst = Array.isArray(r.instances) && r.instances[0] ? r.instances[0] : {};
@@ -209,7 +226,7 @@ function extractTerraform(input, options = {}) {
 
   const lineType = diagram === 'gcp' ? 'gcp.Path' : diagram === 'azure' ? 'azure.Connector' : diagram === 'infra.k8s' ? 'k8s.Link' : 'aws.Connection';
   const groupTypes = new Set(['aws.Group', 'gcp.Zone', 'azure.Group']);
-  const seenEdges = new Set();
+  const seenEdges = new Set(), usedEdgeIds = new Set();
 
   for (const it of rawItems) {
     const src = byAddr.get(it.addr);
@@ -228,8 +245,12 @@ function extractTerraform(input, options = {}) {
       const key = `${src.id}->${tgt.id}`;
       if (seenEdges.has(key)) continue;
       seenEdges.add(key);
+      // Ids may hold "-" themselves (a + b-c vs a-b + c): number a colliding id.
+      let eid = `${src.id}-${tgt.id}`;
+      for (let k = 2; usedEdgeIds.has(eid); k++) eid = `${src.id}-${tgt.id}~${k}`;
+      usedEdgeIds.add(eid);
       edges.push({
-        id: `${src.id}-${tgt.id}`,
+        id: eid,
         type: lineType,
         from: src.id,
         to: tgt.id,

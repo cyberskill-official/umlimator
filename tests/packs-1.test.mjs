@@ -60,7 +60,7 @@ const FIXTURES = {
   'ea.it-state': () => ({
     schemaVersion: 2,
     nodes: [
-      { id: 'ext', type: 'ea.ExternalSystem', label: 'Stripe' },
+      { id: 'ext', type: 'ea.ExternalSystem', label: 'Payments Provider' },
       { id: 'app', type: 'ea.Application', label: 'Billing API', props: { lifecycle: 'invest', tech: 'Go', owner: 'Payments' } },
       { id: 'db', type: 'ea.Database', label: 'Ledger DB', props: { lifecycle: 'tolerate', tech: 'Postgres' } },
     ],

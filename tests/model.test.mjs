@@ -1983,7 +1983,12 @@ test('audit 91 [3]: svgOf() emits unique avatar clipPath IDs when distinct node 
   assert.equal(clipIds1.length, 5);
   assert.equal(new Set(clipIds1).size, 5, `duplicate clipPath ids in single SVG: ${clipIds1.join(', ')}`);
   assert.deepEqual(usedIds1, clipIds1, 'every avatar image binds its own clipPath id');
-  assert.ok(clipIds1.every(cid => !clipIds2.includes(cid)), 'consecutive svgOf() calls do not collide');
+  // ids depend on the picture alone (audit-core 16): the same input draws the same bytes, a different picture other ids
+  assert.equal(s1, s2, 'consecutive svgOf() calls on one input draw the same bytes');
+  assert.deepEqual(clipIds2, clipIds1);
+  const other = svgOf(layout({ ...m, views: [{ id: 'v1', nodeIds: ['a.b', 'a_b', 'a:b', 'a/b'] }] }, 'v1'));
+  const otherIds = [...other.matchAll(/<clipPath id="([^"]+)"/g)].map(x => x[1]);
+  assert.ok(otherIds.length && otherIds.every(cid => !clipIds1.includes(cid)), 'a different picture does not collide');
 
   // Same node ID listed twice in a view's nodeIds also gets distinct clipPath IDs
   const mDup = { ...m, views: [{ id: 'v1', nodeIds: ['a.b', 'a.b', 'a_b'] }] };

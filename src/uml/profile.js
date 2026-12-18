@@ -1,4 +1,4 @@
-import { aKind, kindWord, registerDiagramType } from '../core/registry.js';
+import { aKind, kindWord, registerDiagramType, countOf } from '../core/registry.js';
 import { esc } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
 import { CLASSIFIERS, classAdd, classDefField, classOwner, classOwners, classRename, closesCycle, commentConnect, compartmentsOf, CLASS_DEF, CLASS_LINES, CLASS_TYPE, RULES, multBounds, rowMember, classProblems, drawnLines, lineName, typeGeo, umlModelMemo } from './class.js';
@@ -265,7 +265,7 @@ function prDescribe(model, viewId) {
   const v = PR_ARR(model && model.views).find(x => PR_OBJ(x) && x.id === viewId); if (!v) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
   const { at, pic, lines: all } = drawnLines(model, v, PR_LINES), lines = all.filter(({ from, to }) => !holdsLine(pic, from, to)), I = prIndex(model), ids = readingOrder(pic);
   PR_PIC_IDX.set(pic, I);
-  const pl = (k, w) => `${k} ${k === 1 ? w : w + 's'}`, box = new Map(pic.boxes.map(b => [b.id, prBox(b, model, pic, I).aria]));
+  const pl = (k, w) => countOf(k, w), box = new Map(pic.boxes.map(b => [b.id, prBox(b, model, pic, I).aria]));
   const said = id => { const x = at.get(id).x; return box.get(id) ?? (x.type === 'uml.Comment' ? 'Comment: ' + prName(x) : prAria(model, x, pic.name(id), I)); };
   return [`${labelOr(v.title, v.id)}: a profile diagram of ${pl(ids.length, 'element')} and ${pl(lines.length, 'line')}.`, ...ids.map(id => said(id) + '.'), ...lines.map(({ e }) => lineName(e, at, pic) + '.')].join('\n');
 }

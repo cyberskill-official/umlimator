@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -26,7 +26,7 @@ const S_P = x => (S_OBJ(x && x.props) ? x.props : {});
 const S_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const S_CLAMP = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const sName = elName;
-const sPlural = (k, w) => `${k} ${k === 1 ? w : w === 'axis' ? 'axes' : w === 'series' ? 'series' : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const sPlural = (k, w) => countOf(k, w);
 const sNKind = n => (n && n.type ? kindWord(n.type) : 'Element');
 const sEKind = e => (e && e.type ? kindWord(e.type) : 'Line');
 const sEAria = (e, sL, tL) => {

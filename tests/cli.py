@@ -1748,12 +1748,12 @@ if part("mcp"):
     import umlimator_mcp
     ok("mcp · the page served while the model does not render declares its language, <html lang=\"en\"> (audit 37)", page_lang(umlimator_mcp.WAITING), umlimator_mcp.WAITING[:120])
     ok("mcp · broken_rules and validate: the integration fixture breaks none of its rules and has no problems", tool("broken_rules") == ("[]", False) and tool("validate") == ("[]", False))
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=ROOT / "tests" / "fixtures") as tmp:  # in the model's folder: diff reads nowhere else
         (Path(tmp) / "other.json").write_text(json.dumps(edited(fixture)))
         said, err = tool("diff", other_model_path=str(Path(tmp) / "other.json"))
     ok("mcp · diff: what changed from another model file to this one", not err and json.loads(said) == {"summary": ["renames Accounts and sign-in to Accounts", "adds Feature flags",
        "removes Payments queue", "adds a line from Trip service to Payment provider (charges)", "moves Payment provider in the view What runs"], "views": ["system"]}, said)
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=ROOT / "tests" / "fixtures") as tmp:
         (Path(tmp) / "v5.json").write_text(json.dumps({"nodes": [{"id": "a"}], "views": [{"id": 5, "nodeIds": ["a"]}]}))
         said, err = tool("diff", other_model_path=str(Path(tmp) / "v5.json"))
     ok("mcp · diff: another model render refuses is a tool error naming it (audit 11)", err and said.endswith("v5.json: views[0].id is not a string"), said)
@@ -1943,8 +1943,10 @@ if part("audit 26"):
             with contextlib.suppress(OSError):
                 mcp.stdin.close()
             mcp.wait(timeout=30)
-            ok("mcp · diff of a FIFO, a device or a folder is a tool error saying it is not a file, and the next call is answered (audit 26)",
-               all(x.get("result", {}).get("isError") and x["result"]["content"][0]["text"].endswith(": not a file") for x in said)
+            ok("mcp · diff of a FIFO, a device or a folder is a tool error (not a file; a device outside the model's folder is refused unread), and the next call is answered (audit 26)",
+               all(x.get("result", {}).get("isError") for x in said)
+               and [x["result"]["content"][0]["text"].endswith(": not a file") for x in said] == [True, False, True]
+               and "name a file in the model's folder" in said[1]["result"]["content"][0]["text"]
                and after.get("id") == 5 and not after.get("result", {}).get("isError"), (said, after))
 if part("audit 28"):
     with tempfile.TemporaryDirectory() as tmp:

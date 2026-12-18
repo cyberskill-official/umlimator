@@ -277,10 +277,10 @@ function aliasPage() {
 
 \`strat.loop-venn-pyramid\` is preserved as a 100% backward-compatible runtime alias dispatching by \`view.mode\` (\`loop\`, \`venn\`, \`pyramid\`, or \`funnel\`). New models should prefer the four explicit diagram types:
 
-- [Causal loop (\`strat.causal-loop\`)](./strat-causal-loop.md) — system-dynamics causal loops and growth flywheels
-- [Venn diagram (\`strat.venn\`)](./strat-venn.md) — overlapping translucent set circles
-- [Pyramid diagram (\`strat.pyramid\`)](./strat-pyramid.md) — stacked hierarchy and maturity pyramids
-- [Conversion funnel (\`strat.funnel\`)](./strat-funnel.md) — inverted conversion funnels with drop-off rates
+- [Causal loop (\`strat.causal-loop\`)](./strat-causal-loop.md): system-dynamics causal loops and growth flywheels
+- [Venn diagram (\`strat.venn\`)](./strat-venn.md): overlapping translucent set circles
+- [Pyramid diagram (\`strat.pyramid\`)](./strat-pyramid.md): stacked hierarchy and maturity pyramids
+- [Conversion funnel (\`strat.funnel\`)](./strat-funnel.md): inverted conversion funnels with drop-off rates
 
 ${frame(`types/${id}.html`, 'Loop / Venn / Pyramid diagram')}
 ${links([['Open full screen', `types/${id}.html`], ['PDF', `types/${id}.pdf`], ['Model', `types/${id}.json`]], 'Loop / Venn / Pyramid')}
@@ -301,10 +301,13 @@ ${noteBody}
 export function sidebar() {
   const D = json('tools/gallery.json').docs, inv = inventory(), items = xs => xs.map(([text, link]) => ({ text, link }));
   const type = id => ({ text: inv.find(t => t.id === id).name, link: `/types/${id}` });
+  // the strat.loop-venn-pyramid alias page (aliasPage) sits in the Strategy family, after the four types it splits into
+  const ALIAS = { text: 'Loop / Venn / Pyramid (alias)', link: '/types/strat-loop-venn-pyramid' };
+  const familyItems = f => f.types.flatMap(id => id === 'strat-funnel' ? [type(id), ALIAS] : [type(id)]);
   return [
     { text: 'Start', items: items(D.start) },
     { text: 'Diagrams', items: [{ text: 'All 181 type pages (187 types)', link: '/types/' },
-      ...allFamilies().map(f => f.types.length === 1 ? type(f.types[0]) : { text: f.name, collapsed: true, items: f.types.map(type) })] },
+      ...allFamilies().map(f => f.types.length === 1 ? type(f.types[0]) : { text: f.name, collapsed: true, items: familyItems(f) })] },
     { text: 'Maps and atlases', items: [...items(D.maps), { text: 'Atlases', link: '/atlas/' }, ...atlases().map(A => ({ text: A.name, link: `/atlas/${A.page}` }))] },
     { text: 'Use it', items: items(D.use) },
     { text: 'Reference', items: items(D.reference) },

@@ -1,7 +1,7 @@
 import { apply } from '../core/apply.js';
 import { copyOf, usedIds, jsonText, labelOr, propTextProblems, isGone } from '../core/model.js';
 import { goneIn } from '../typed/draw.js';
-import { everyOwn, heldBy, passCtx, registerDiagramType, validatePass } from '../core/registry.js';
+import { everyOwn, heldBy, passCtx, registerDiagramType, validatePass, countOf } from '../core/registry.js';
 import { esc, linesW, trimDash } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { routeAudit } from '../layout/audit.js';
@@ -104,7 +104,7 @@ const BZ_PIN = { __proto__: null, left: 'L', right: 'R', top: 'T', bottom: 'B' }
 const BZ_V = { __proto__: null, L: [-1, 0], R: [1, 0], T: [0, -1], B: [0, 1] };
 const bzProps = x => (BZ_OBJ(x && x.props) ? x.props : {});
 const bzLabel = x => String((x ? labelOr(x.label, x.id) : null) ?? ''); // a pool, lane or group labelled "" by its id (audit 34)
-const bzPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const bzPlural = (k, w) => countOf(k, w);
 const bzDef = x => (BZ_HAS(bzProps(x).definition) ? String(bzProps(x).definition) : 'none');
 const bzDocOf = x => (BZ_HAS(bzProps(x).documentation) ? [String(bzProps(x).documentation).trim()] : []);
 const bzRefs = x => BZ_ARR(bzProps(x).categoryValueRef).filter(BZ_HAS).map(String);
@@ -834,7 +834,9 @@ function bzProblemsCheck(model, view, ctx, includeOwn) {
       if (!outs(id).length) say('warning', 'boundary-out', id, [id], `${q(id)} has no sequence flow out: where does the process go when it fires?`); }
     if (BZ_GATE.includes(t)) { const i = ins(id).length, o = outs(id);
       if (i === 1 && o.length === 1) say('warning', 'gateway-flows', id, [id], `${q(id)} has one flow in and one out: a gateway with one exit does nothing`);
-      if (t === 'bpmn.ExclusiveGateway' && o.length > 1 && o.some(e => !BZ_HAS(e.label))) say('warning', 'gateway-flows', id, [id, ...o.filter(e => !BZ_HAS(e.label)).map(e => e.id)], `${q(id)} splits the flow: name each way out (${o.filter(e => !BZ_HAS(e.label)).map(e => e.id).join(', ')} has none)`); }
+      // the default flow (props.default) is the way taken when no other holds: it needs no name (audit)
+      const unnamed = o.filter(e => !BZ_HAS(e.label) && e.id !== p.default);
+      if (t === 'bpmn.ExclusiveGateway' && o.length > 1 && unnamed.length) say('warning', 'gateway-flows', id, [id, ...unnamed.map(e => e.id)], `${q(id)} splits the flow: name each way out (${unnamed.map(e => e.id).join(', ')} has none)`); }
     if (BZ_ACT.includes(t) && !ins(id).length) say('warning', 'flow-start', id, [id], `${q(id)} has no sequence flow in: it never starts`);
     if (Object.hasOwn(p, 'default') && p.default != null) { const d = p.default, e = typeof d === 'string' ? (E.get(d) ?? (ownE && ownE.get(d))) : undefined;
       const eGone = e && isGone(e), eGoneOk = eGone && e.type === BZ_SEQ && e.from === id && String(x.change || '').toLowerCase() === 'changed';

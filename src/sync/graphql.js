@@ -34,8 +34,9 @@ function gqParseTypeExpr(raw) {
   const isList = s.includes('[');
   const nonNullOuter = s.endsWith('!');
   const inner = s.replace(/[[\]!]/g, '').trim();
-  const mult = isList ? (s.includes('!]') ? '1..*' : '0..*') : (nonNullOuter ? '1' : '0..1');
-  return { baseType: inner, valueType: s, multiplicity: mult };
+  // A list, even [T!]!, may be empty: its multiplicity is 0..*. The ! marks only say the list and items are not null.
+  const mult = isList ? '0..*' : (nonNullOuter ? '1' : '0..1');
+  return { baseType: inner, valueType: s, multiplicity: mult, nullable: !nonNullOuter };
 }
 
 function gqParseFields(body) {
@@ -65,7 +66,8 @@ function gqParseFields(body) {
     i++;
     while (i < n && /\s/.test(body[i])) i++;
     let typeStart = i;
-    while (i < n && !/[\n\r@]/.test(body[i])) {
+    // A type ends at a newline, a directive or a comma (one-line bodies: { a: Int, b: String }).
+    while (i < n && !/[\n\r@,}]/.test(body[i])) {
       if (/[A-Za-z_]\w*\s*(?:\(|:)/.test(body.slice(i))) {
         if (i > typeStart && /\s/.test(body[i - 1])) break;
       }
@@ -141,7 +143,8 @@ function extractGraphql(sdl, options = {}) {
   }
 
   // Union & scalar definitions
-  const unionRe = /(?:^|\s)union\s+([A-Za-z_]\w*)(?:\s*@[^{=\n]+)?\s*=\s*([^\n]+)/g;
+  // Members may run over several lines, each led by "|".
+  const unionRe = /(?:^|\s)union\s+([A-Za-z_]\w*)(?:\s*@[^{=\n]+)?\s*=\s*(\|?\s*[A-Za-z_]\w*(?:\s*\|\s*[A-Za-z_]\w*)*)/g;
   while ((m = unionRe.exec(s))) {
     const rec = ensureType(m[1], 'union');
     rec.unionMembers = m[2].split('|').map(x => x.trim()).filter(x => /^[A-Za-z_]\w*$/.test(x));
@@ -161,7 +164,7 @@ function extractGraphql(sdl, options = {}) {
         props: {
           dataType: f.valueType,
           ...(f.name === 'id' ? { primaryKey: true } : {}),
-          ...(f.multiplicity.startsWith('0') ? { nullable: true } : {}),
+          ...(f.nullable ? { nullable: true } : {}),
         },
         meta: { sourceKey: `gql:field:${rec.name}.${f.name}` },
       }));

@@ -443,12 +443,12 @@ least, strokes `--um-muted`, fills the stage's background; text cut with `fit`.
 
 | Shape | For | Drawn |
 |---|---|---|
-| `bpmn-task` | Task, sub-process (collapsed), call activity | `SHAPE.rounded`'s size and outline, 100 × 64 px at least; its name centred, wrapped to three lines. A user task's figure, a service task's gear, 14 px at the top left; a collapsed sub-process's `+` in a 12 px square at the bottom centre; a call activity's border 3 px |
+| `bpmn-task` | Task, sub-process (collapsed), call activity | `SHAPE.rounded`'s size and outline, 100 x 64 px at least; its name centred, wrapped to three lines. A user task's figure, a service task's gear, 14 px at the top left; a collapsed sub-process's `+` in a 12 px square at the bottom centre; a call activity's border 3 px |
 | `bpmn-frame` | Expanded sub-process (a box) | A rounded rectangle, its name at the top left in the 24 px title room |
 | `bpmn-event` | Start, intermediate, end, boundary | A 32 px circle: start 1.5 px, intermediate and boundary a double ring, end 3.5 px; a non-interrupting boundary event dashed. Markers 16 px: an envelope (filled when it throws), a clock, a filled circle (terminate) |
 | `bpmn-gateway` | Exclusive, parallel | `SHAPE.diamond`'s outline at a fixed 40 px, with an X or a + marker |
 | `bpmn-data` | Data object | BPMN's page: square corners, its top right folded 10 px. Not the map's `document` (Q6, S10) |
-| `bpmn-store` | Data store reference | The map's `cylinder` outline and inset, 50 × 50 px at least, painted in the typed look (no kind colour) |
+| `bpmn-store` | Data store reference | The map's `cylinder` outline and inset, 50 x 50 px at least, painted in the typed look (no kind colour) |
 | `bpmn-note` | Text annotation | An open bracket on its left, its text beside it, wrapped to five lines of 160 px |
 | `bpmn-pool`, `bpmn-lane` | Pool and lane headers | `SHAPE.partition`'s header, read only |
 | `bpmn-group` | Group | A dashed and dotted rounded rectangle, its name at the top |
@@ -484,7 +484,7 @@ A group naming nothing shown is not drawn, and `describe()` says so.
 - **`bpmn-task`** takes `SHAPE.rounded`'s outline and its name's wrap (three lines of 180 px at 12 px, 100 to 320 px
   wide), not its size: a top-left marker keeps a 22 px row above the name and a collapsed sub-process's `+` a 20 px row
   under it, so a three-line name with a marker grows the box past 64 px instead of meeting the marker.
-- **`bpmn-data`** is 36 × 50 px (§9.1 gave no size). Every marker carries `data-mark` (`user`, `service`, `collapsed`,
+- **`bpmn-data`** is 36 x 50 px (§9.1 gave no size). Every marker carries `data-mark` (`user`, `service`, `collapsed`,
   `message`, `timer`, `terminate`, `exclusive`, `parallel`) for the tests.
 - **Labels outside**: `bpmnLabels(items, lines, also)` returns `[{ id, x, y, w, h, lines }]` for items
   `[{ id, x, y, w, h, label }]`, keeping clear of each line's segments (4 px round them), the items' shapes, `also` (every
@@ -603,7 +603,7 @@ resolves.
   `bpmn.SequenceFlow`, its condition (and the gateway's `default`) kept under `ext.bpmn` keyed by the flow's (gateway's)
   id; a send or receive task is read as a `bpmn.Task` with `taskType: none`, its kind kept under `ext.bpmn`. Each is one
   report item, `weakened`. The writer writes them plain, and its report says what was dropped (§12.3).
-- Any other element outside S1's subset (a signal event, an inclusive gateway…) is reported `skipped` and kept under the
+- Any other element outside S1's subset (a signal event, an inclusive gateway...) is reported `skipped` and kept under the
   model's `ext.bpmn` as moddle's JSON with its parent's id (`model.md` rule 12); its flows are reported too. That JSON
   holds its references as ids (moddle's are non-enumerable properties, read by the descriptor's names) and a foreign
   extension's children (`$children`), attributes and bodies (audit 17).
@@ -702,7 +702,7 @@ pool's band, no line end off its outline or boundary circle (1 px).
 
 The example moves to `examples/bookshop-order-to-shipment.json` and joins the gallery and CI. Its 14 ids that are other
 types in the atlas and `take-payment` (a view there) are renamed with a `bp-` start (`bp-shopper`, `bp-order`,
-`bp-take-payment`, `bp-f-paid`…, Q10), so `tools/atlas.mjs` merges it without a disagreement. Every reference to a
+`bp-take-payment`, `bp-f-paid`..., Q10), so `tools/atlas.mjs` merges it without a disagreement. Every reference to a
 renamed id is renamed with it: views' `nodeIds`, lines' `from` and `to`, `props.attachedTo` (`payment-timeout` names
 `take-payment`), `parent` (the `sales` lane's members), `subject` and `opensView`. 4b.5 checks the renamed file: the
 atlas builds, `check.mjs` passes, and the example validates with the same problems as before the rename.

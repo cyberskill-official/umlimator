@@ -2,7 +2,7 @@
   "name": "@cyberskill/umlimator-collab",
   "version": "2026.12.7",
   "description": "Enterprise multiplayer collaboration for Umlimator: CRDT transactions over apply(), live presence & cursors, Ref-anchored comments, and baseline approval workflow.",
-  "license": "SEE LICENSE IN LICENSE-ENTERPRISE.md",
+  "license": "MIT",
   "umlimatorTier": "enterprise-l3",
   "type": "module",
   "sideEffects": false,
@@ -29,6 +29,7 @@
     }
   },
   "peerDependencies": {
+    "@cyberskill/umlimator": ">=2026.12.7",
     "yjs": "^13.6.0"
   },
   "peerDependenciesMeta": {

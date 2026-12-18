@@ -1,45 +1,28 @@
-# Enterprise Long-Term Support (LTS) & Open-Core Licensing Policy
+# Release support and licensing
 
-## 1. Open-Core Licensing Boundary
+## Licensing
 
-Umlimator follows a clear, sustainable **Open-Core** separation:
+Everything in this repository is released under the MIT License in [`LICENSE`](https://github.com/cyberskill-official/umlimator/blob/main/LICENSE). That covers the core library (`src/`, `lib/`), the Python CLI and MCP server (`umlimator*.py`), the GitHub Action, the plugins, every package under `packages/` (including `packages/hub`, `packages/collab` and `packages/policy`), and the deployment files under `deploy/`. There is no separate commercial or enterprise license.
 
-| Tier | Scope | Packages / Paths | License |
-|---|---|---|---|
-| **Open-Source Core (Forever MIT)** | Core layout engine, deterministic orthogonal routing, `187` diagram types across `19` modular packs, 6 editorial skins, WCAG AA/AAA viewer, bidirectional I/O (Mermaid, Draw.io, Excalidraw, PlantUML, ArchiMate XML, XMI 2.5), IaC/DB/Telemetry sync, CLI, GitHub Action, Stdio/HTTP MCP server, standards-based `<umlimator-map>` Web Component (`@cyberskill/umlimator/element`), IDE/ecosystem plugins | Root `@cyberskill/umlimator` (`lib/*`, `src/*`), `umlimator*.py`, `plugins/*`, `packages/{vscode,jetbrains,backstage,integrations}` | **MIT License** (`LICENSE`) |
-| **Enterprise Extensions** | Federated Multi-Repo Atlas (100+ repos), Cross-Repo Blast Radius, SAML 2.0 / OIDC / SCIM 2.0 / RBAC / ABAC / Contractor Perspective Redaction, BYOK KMS Envelope Encryption, Immutable SIEM Audit Log, Air-Gapped K8s/Helm Hub Server, Yjs CRDT Enterprise Governance & OPA Policy CI Enforcement | `packages/hub` (`@cyberskill/umlimator-hub`), `packages/collab` (`@cyberskill/umlimator-collab`), `packages/policy` (`@cyberskill/umlimator-policy`), `deploy/*` | **Enterprise Commercial License** (or Source-Available evaluation in this repository) |
+## Supported versions
 
-> **Guarantee**: All MIT-licensed core functionality works 100% offline with zero telemetry, zero license-server phone-home, and zero feature regressions.
+Security fixes go into the latest `YYYY.M.INT` release only. Older releases do not receive backported fixes, and there are no long-term support lines. Upgrade to the latest release to receive fixes.
 
----
+## Security response
 
-## 2. 24-Month Enterprise LTS Lifecycle
+Report vulnerabilities privately as [`SECURITY.md`](https://github.com/cyberskill-official/umlimator/blob/main/SECURITY.md) describes. The targets there are the only response commitments the project makes:
 
-Every major/LTS release line (starting with the `2026.12.x` baseline) receives **24 months of Enterprise Long-Term Support**:
+| Response milestone | Target timeline |
+|---|---|
+| Acknowledgement | Within 3 working days |
+| Assessment and severity triage | Within 10 working days |
+| Fix or mitigation (high severity) | Within 30 days |
+| Public security advisory | Published with the patched release |
 
-| Phase | Duration | Scope |
-|---|---|---|
-| **Active Support** | Months 0–12 | Bug fixes, security patches, dependency/runtime compatibility (Node.js LTS, Python 3.9–3.13, Kubernetes N to N-2), non-breaking performance improvements |
-| **Maintenance & Security Support** | Months 12–24 | Critical & High CVE backports, compliance attestation updates, schema backward-compatibility guarantees (`schemaVersion: 1 -> 2 -> 3` preserved) |
-| **End of Life (EOL)** | After Month 24 | Final security rollup + migration guide to the next active LTS line |
+Everything else, including questions, bug reports and feature requests, is handled on a best-effort basis, as [`SUPPORT.md`](https://github.com/cyberskill-official/umlimator/blob/main/SUPPORT.md) says.
 
----
+## Compatibility
 
-## 3. Vulnerability Remediation & CVE SLAs
-
-Security vulnerabilities reported via GitHub Security Advisories (`SECURITY.md`) are triaged under the following Enterprise LTS Service Level Objectives:
-
-| Severity (CVSS v3.1) | Acknowledgement | Patch / Advisory Release SLA | Backport Scope |
-|---|---|---|---|
-| **Critical (9.0–10.0)** | <= 4 business hours | <= 24 hours | All active & maintenance LTS lines |
-| **High (7.0–8.9)** | <= 1 business day | <= 7 calendar days | All active & maintenance LTS lines |
-| **Medium (4.0–6.9)** | <= 3 business days | <= 30 calendar days | Active LTS line (maintenance by request) |
-| **Low (0.1–3.9)** | <= 5 business days | Next scheduled minor/patch release | Active LTS line |
-
----
-
-## 4. Backward Compatibility Guarantees
-
-1. **Model Schema Stability**: `migrate()` guarantees lossless reading of `schemaVersion: 1`, `2`, and `3` models, preserving manual layout `pins`, `nodeOverrides`, `stories`, `lenses`, and `rules`.
-2. **Public API Stability**: The 21 core exports of `@cyberskill/umlimator` (`lib/umlimator.js`) remain stable across LTS minor releases.
-3. **Supply Chain Integrity**: Every LTS release includes CycloneDX 1.5 & SPDX 2.3 SBOMs, SHA-256 checksums, and SLSA Level 3 build provenance attestations.
+- `migrate()` reads `schemaVersion` 1, 2 and 3 models without loss, preserving manual layout `pins`, `nodeOverrides`, `stories`, `lenses` and `rules`.
+- Breaking changes to the public exports of `@cyberskill/umlimator` are called out in `RELEASE_NOTES.md`.
+- Releases are built by the supply-chain workflow, which publishes SBOMs, SHA-256 checksums and build provenance attestations.

@@ -25,7 +25,7 @@ The scale (`notes/stage-6.md` §6.3): one time base for every lane, from the ear
 derived, never stored; the narrowest that keeps consecutive changes on a lane 12 px apart and every value's text inside
 its segment, with a plot of 480 to 4,800 px; ticks a 1, 2 or 5 step at least 64 px apart.
 
-Rules (`notes/stage-6.md` §7.2): `change-lifeline`, `change-time` (a change's `at`, a message's times are numbers within ±1e300; past it one is not drawn, and the message says so), `message-ends`, `message-times` (received no earlier than sent), `reply-call` and `constraint-ends` (errors); `change-state` (a state its lifeline does not list, drawn on an extra row), `change-instant` (two changes of one lifeline at one instant: the one whose id sorts last is drawn), `sort`, `constraint-order`, `timing-kinds` (an element the view lists that is no lifeline: no type, a comment, a class or a type of no notation, not drawn and named once) and `view` (layout pins, or a direction other than right: drawn as without them, as a sequence view says its own) (warnings). The layout's own problems: `timing-dense` (at the 4,800 px cap, what does not fit, named once), `timing-label` (a message label it could not place clear). A lifeline the view does not list keeps its changes, not drawn and not warned (a hidden one). Deleting a lifeline deletes its changes and their constraints, from every view (the core's cascade, 0.23.0).
+Rules (`notes/stage-6.md` §7.2): `change-lifeline`, `change-time` (a change's `at`, a message's times are numbers within +/-1e300; past it one is not drawn, and the message says so), `message-ends`, `message-times` (received no earlier than sent), `reply-call` and `constraint-ends` (errors); `change-state` (a state its lifeline does not list, drawn on an extra row), `change-instant` (two changes of one lifeline at one instant: the one whose id sorts last is drawn), `sort`, `constraint-order`, `timing-kinds` (an element the view lists that is no lifeline: no type, a comment, a class or a type of no notation, not drawn and named once) and `view` (layout pins, or a direction other than right: drawn as without them, as a sequence view says its own) (warnings). The layout's own problems: `timing-dense` (at the 4,800 px cap, what does not fit, named once), `timing-label` (a message label it could not place clear). A lifeline the view does not list keeps its changes, not drawn and not warned (a hidden one). Deleting a lifeline deletes its changes and their constraints, from every view (the core's cascade, 0.23.0).
 
 **Departures from UML 2.5.1:** no `sd` frame round the view, as round a sequence view (the view's title names it);
 nothing is drawn before a lifeline's first change (UML leaves the state there undefined); times are numbers in one unit,
@@ -50,7 +50,7 @@ dropped 21 false findings on the stress view's `all`); the timing views are held
 
 - The example lays out clean: `check()` finds nothing, and the predicate holds (every step and row in its lane, every
   message's ends on its lanes' levels within 1 px, no label over a step, a row, a value or another label).
-- A lifeline's name is cut at 160 px: on the example, "payments : PaymentProv…" (its whole name is in its accessible
+- A lifeline's name is cut at 160 px: on the example, "payments : PaymentProv..." (its whole name is in its accessible
   name and the PDF).
 - `tests/timing-stress.json`'s `edge-cases` view holds the predicate; the 40-character value in a 5 ms segment takes the
   ruler to its cap and is cut (`timing-dense`, one change named). Its `dense` view, from 0 to 1,000,000 with changes 1
@@ -74,7 +74,7 @@ was looked at, the SVG read, the PDF's text read back (`tests/cli.py` reads its 
 | Text | Text, in the page's font family; not embedded unless `fontCSS` is given | Pixels | Selectable text |
 | Accessible names | Each node's `aria-label` kept ("worker: Waiting for payment from 100 ms", "Time ruler, 0 to 900 ms, a tick every 200 ms"); the lines' `<title>` removed | None | None |
 | Theme | The page's | The page's | `--theme`, light by default |
-| Tables | None | None | "Elements": each lifeline, its changes in time order (`100 ms: Waiting for payment`), each message it sends (`charge(total) to payments at 100 ms → 140 ms`), each constraint on its changes. "Lines": every message, from → to, its label and kind |
+| Tables | None | None | "Elements": each lifeline, its changes in time order (`100 ms: Waiting for payment`), each message it sends (`charge(total) to payments at 100 ms → 140 ms`), each constraint on its changes. "Lines": every message, from -> to, its label and kind |
 
 ## Accessibility
 

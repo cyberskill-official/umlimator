@@ -21,12 +21,13 @@ RUN addgroup -g 10001 -S umlimator && \
     adduser -u 10001 -S -G umlimator -H -s /sbin/nologin umlimator
 
 WORKDIR /app
-COPY --from=builder --chown=10001:10001 /build /app
+# Owned by root and read-only to the runtime user: the app cannot rewrite its own code
+COPY --from=builder /build /app
 
 USER 10001:10001
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["node", "-e", "import('node:http').then(({default:h})=>{const r=h.get('http://127.0.0.1:8080/healthz',res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1));})"]
+  CMD ["node", "-e", "import('node:http').then(({default:h})=>{const r=h.get('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz',res=>process.exit(res.statusCode===200?0:1));r.on('error',()=>process.exit(1));})"]
 
 ENTRYPOINT ["node", "/app/src/cli.js"]

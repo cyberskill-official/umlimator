@@ -56,9 +56,21 @@ function layoutTyped(dg0, memo) {
   const said0 = new WeakMap();
   let sided = false; // a layout tried kept a side swap (dg.sideSwap): the view is laid out without them too, below
   let moved = false; // a layout tried moved a line's end to another side (dg.endSides)
-  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap) }, lay = u => { const [g, w] = held(() => { const g = dg.direction === 'down'
+  // the tries below reach one way by several roads (FAR's try after the ports' one, the side swaps' retry through every try):
+  // each way is laid out once per call and its layout reused, by the flags and fields that tell the ways apart (audit: nested
+  // retries laid one view out 89 times). A layout is a pure function of its way, so the view drawn is the same
+  // A call lays out at most LAY_BUDGET ways: past it the optional retries below are skipped and the best layout so far kept
+  // (no shipped example or fixture comes near it; a dense view laid out down with every try firing took 89 and 14 s). A retry
+  // that cannot win is skipped too: none beats a layout check() has nothing to say of
+  const tried0 = new Map(), nodeSets = new Map(); let passes = 0;
+  const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
+  const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
+    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
+  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap) }, lay = u => { const wk = wayKey(u);
+    if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; return g; }
+    passes++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
-    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); return g; }); said0.set(g, w); if (g.side) sided = true; if (g.ends) moved = true; return g; };
+    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; return g; };
   // a layout that took audit 38's ways (nesting the lines between one pair, a box grown for them, a route that meets its end's
   // stub from the side) and that check() still has more than crossings to say of: the view is laid out as before them too, and
   // the one with fewer such issues kept (then fewer in all), so none is drawn worse than it was
@@ -77,11 +89,11 @@ function layoutTyped(dg0, memo) {
   // has less to say of it; one whose main line kept its side of a card one port high (layoutPass, audit 68) is laid out with the
   // main line moved as before too, and that one kept when check() has less to say of it
   const best = u => { let g = lay(u), tried = false;
-    if (g.grew) { const v = { ...u, [SPAN]: true }, h = lay(v); if (!less(said(g), said(h))) { g = h; u = v; } }
-    if (g.turns) { const v = { ...u, [TURNS]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
-    if (g.kept) { const v = { ...u, [MAIN_SIDE]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
-    if (g.nested) { const a0 = said(g);
-      const judged = (v, h = lay(v), b = said(h)) => { if (!memo || v.noSwap || !h.rr || (h.nodes || []).length > 30) return [h, b, false];
+    if (g.grew && room()) { const v = { ...u, [SPAN]: true }, h = lay(v); if (!less(said(g), said(h))) { g = h; u = v; } }
+    if (g.turns && room() && !clean(said(g))) { const v = { ...u, [TURNS]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
+    if (g.kept && room() && !clean(said(g))) { const v = { ...u, [MAIN_SIDE]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
+    if (g.nested && room()) { const a0 = said(g);
+      const judged = (v, h = lay(v), b = said(h)) => { if (!memo || v.noSwap || !h.rr || (h.nodes || []).length > 30 || !room()) return [h, b, false];
         const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) ? [h2, b2, true] : [h, b, true]; };
       if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) ? p : n; g = w[0]; tried = w[2]; } }
     return [g, tried]; };
@@ -105,13 +117,13 @@ function layoutTyped(dg0, memo) {
     // a view whose port ends followed the far ports' places (spreadPorts, audit 39) is laid out with them in their own ports'
     // order too, as up to 0.41, and that one is kept unless following has no more crossings and no more other issues (check()'s),
     // so following them never draws a view worse
-    if (g.edges.some(e => e[FOLLOWED])) {
+    if (room() && g.edges.some(e => e[FOLLOWED])) {
       const a = told(g); if (a[0] || a[1]) { const u = { ...t, [PORTS_PLAIN]: true }, [h, ht] = best(u), b = told(h); if (a[0] > b[0] || a[1] > b[1]) { g = h; tried = ht; u0 = u; } } }
     // main cards centred on their row (an arranged view's, memo.flow) are laid out top-aligned too, and that kept when check()
     // has less to say of it: a centred event can push a line into a crossing (tests/bpmn-stress.json's edge cases)
-    if (F && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
-    if (g.far && !dg.noFar) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; let [h, ht] = best(u), b = told(h);
-      if (b[0]) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
+    if (F && room() && !clean(said(g)) && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
+    if (g.far && !dg.noFar && room()) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; let [h, ht] = best(u), b = told(h);
+      if (b[0] && room()) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
       if (fewer(b, a, h, g)) { g = h; tried = ht; } } }
     return [g, tried]; };
   const run = t => {
@@ -122,7 +134,7 @@ function layoutTyped(dg0, memo) {
     // do-while loop among 25 other cards, laid out down, kept a swap that its two lines judged better and the finished view drew
     // one crossing more; audit 81: a boxed component view whose FAR try kept a swap drew a crossing that FAR without it had not),
     // nor more lines through a box that holds neither of their ends or inside a cube box's faces (boxed, faced: as FAR's)
-    if (sided && t.sideSwap) { const a = told(g), [h, ht] = pick({ ...t, sideSwap: false }), b = told(h); if (a[0] > b[0] || a[1] > b[1] || boxed(g) > boxed(h) || faced(g) > faced(h)) { g = h; tried = ht; } }
+    if (sided && t.sideSwap && room() && !(clean(told(g)) && !boxed(g) && !faced(g))) { const a = told(g), [h, ht] = pick({ ...t, sideSwap: false }), b = told(h); if (a[0] > b[0] || a[1] > b[1] || boxed(g) > boxed(h) || faced(g) > faced(h)) { g = h; tried = ht; } }
     return [g, tried];
   };
   let [g, tried] = run(t);
@@ -134,10 +146,10 @@ function layoutTyped(dg0, memo) {
   const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
     return [n(/ share a line$/), n(/ cross$/), is.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
-  if (t.endSides && moved) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
+  if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
-  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, rr: !!g.rr && !tried });
+  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, rr: !!g.rr && !tried });
   return g;
 }
 
@@ -149,6 +161,7 @@ function layoutTyped(dg0, memo) {
    it did not cross, takes no label off its line, and gives check() nothing new to say of that line; then the next. A forward
    stair, two stretches the same way round one shorter than a stub, is folded the same way where it is the last turns before
    an end (audit 26: the shipped container view's Order worker to Database, 10 px across and 7 px up into the card) */
+const LAY_BUDGET = 24;
 const UH_EQ = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
 const uhDir = (p, q) => [Math.sign(Math.round((q[0] - p[0]) * 1e6)), Math.sign(Math.round((q[1] - p[1]) * 1e6))];
 const uhLen = (p, q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);

@@ -1,8 +1,8 @@
-# Conformance: Configurable N×M Strategy Matrix
+# Conformance: Configurable NxM Strategy Matrix
 
 Release 2026.12.7 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
-A view of a schema version 2 or 3 model whose `diagram` is `"strat.matrix-2x2"` is a configurable N×M strategy matrix. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy`. The example is [`examples/types/strat-matrix-2x2.json`](../../../examples/types/strat-matrix-2x2.json).
+A view of a schema version 2 or 3 model whose `diagram` is `"strat.matrix-2x2"` is a configurable NxM strategy matrix. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy`. The example is [`examples/types/strat-matrix-2x2.json`](../../../examples/types/strat-matrix-2x2.json).
 
 ## The subset
 
@@ -14,7 +14,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.matrix-2x2"` 
 
 Rules (`src/packs/strategy.js`): `matrix-bounds` (item `col` and `row` indices must lie within `[0, cols-1]` and `[0, rows-1]`).
 
-**Layout & flow:** Configurable N×M matrix honoring `direction`, `grid` snapping, and `view.layout` pins.
+**Layout & flow:** Configurable NxM matrix honoring `direction`, `grid` snapping, and `view.layout` pins.
 
 ## Left out
 

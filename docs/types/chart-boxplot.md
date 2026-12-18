@@ -48,7 +48,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.boxplot"` is 
 
 | Concept | In the model | Drawn as |
 |---|---|---|
-| Distribution | `chart.Distribution`; props `min`, `q1`, `median`, `q3`, `max`, `outliers`, `violin`, `samples` | min–max whiskers, Q1–Q3 IQR box, Q2 median accent bar, optional KDE violin envelope, and outlier dots using `var(--um-*)` tokens |
+| Distribution | `chart.Distribution`; props `min`, `q1`, `median`, `q3`, `max`, `outliers`, `violin`, `samples` | min-max whiskers, Q1-Q3 IQR box, Q2 median accent bar, optional KDE violin envelope, and outlier dots using `var(--um-*)` tokens |
 
 Rules (`src/packs/charts.js`): `boxplot-order` (boxplot quantiles must satisfy `min <= q1 <= median <= q3 <= max`).
 

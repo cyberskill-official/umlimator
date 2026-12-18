@@ -13,7 +13,7 @@ The protocol: JSON-RPC 2.0, one message per line on stdin and stdout; logs go to
 the current specification (per-request `_meta`, server/discover), and the `initialize` handshake of the versions before
 it, which a client sends that predates 2026-07-28 or falls back to it.
 """
-import codecs, errno, hashlib, hmac, html, http.server, itertools, json, math, os, queue, re, secrets, signal, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.parse
+import codecs, errno, hashlib, hmac, html, http.server, itertools, json, math, os, queue, re, secrets, signal, socket, stat, subprocess, sys, tempfile, threading, time, traceback, urllib.parse
 from pathlib import Path
 
 import umlimator as cli
@@ -1310,6 +1310,13 @@ def call(name, a):
         impacted = node("reach", m, v["id"], card, {"backward": direction != "forward"})
         return {"view": v["id"], "card": card, "direction": direction, "blastRadius": br, "impacted": impacted}
     if name == "split_view":
+        read, _ = model_file()  # the text split, so the write below is refused if another editor wrote the file meanwhile
+        try:
+            m = cli.load_json(read, MODEL.name)
+        except (ValueError, RecursionError):
+            raise Fail("the model file changed while split_view read it (another editor wrote it); nothing written: call it again") from None
+        if not isinstance(m, dict) or cli.not_objects(m):
+            raise Fail("the model file changed while split_view read it (another editor wrote it); nothing written: call it again")
         v = view(m, a["view"])
         res = node("splitView", m, v["id"], {"maxNodes": a.get("max_nodes", 20)})
         cmds = res.get("commands") or []
@@ -1318,8 +1325,10 @@ def call(name, a):
             return {"written": False, "indexViewId": res.get("indexViewId"), "views": created, "commands": cmds}
         h = kept_history()
         new_text = json.dumps(res["model"], indent=2, ensure_ascii=False) + "\n"
-        with rendering:
+        with rendering:  # as commit(): one writer at a time, and only over the text that was split
             now, form = model_file()
+            if now != read:
+                raise Fail("the model file changed while split_view ran (another editor wrote it); nothing written: call it again")
             write(MODEL, new_text, form)
         h["done"].append({"before": now, "form": form, "after_sha": sha(new_text), "summary": [f"split view {v['id']}"], "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
         h["undone"] = []
@@ -1349,6 +1358,10 @@ def call(name, a):
         except RuntimeError:  # ~name for no user of that name: an Internal error, and a traceback in the log (audit 27)
             raise Fail(f"cannot read {a['other_model_path']}: no such user, so no home folder to look in") from None
         tried = list(dict.fromkeys([given] if given.is_absolute() else [MODEL.parent / given, Path.cwd() / given]))
+        roots = readable_roots()
+        tried = [t for t in tried if within(t, roots)]
+        if not tried:  # refused before it is looked at: whether a path outside exists, or what it is, is never said
+            raise Fail(f"cannot read {a['other_model_path']}: name a file in the model's folder or its git checkout ({', '.join(map(str, roots))})")
         try:  # a name too long for the disk raises (ENAMETOOLONG) where a missing one is only not there (audit 27)
             other = next((p for p in tried if p.is_file()), None)
             said = "" if other else "no such file" if not any(p.exists() for p in tried) else "not a file"
@@ -1440,6 +1453,28 @@ def call(name, a):
         def fold(w, n):
             w.update(highlight=None, tour=None, story=None)
     return command(fold)
+
+
+def readable_roots():
+    """Where diff and story_from_diff read another model from: the model's folder, and the git checkout it is in (the
+    nearest folder above it with a .git), so a call never probes or reads a file elsewhere on the machine."""
+    folder = MODEL.parent.resolve()
+    roots = [folder]
+    for up in (folder, *folder.parents):
+        if (up / ".git").exists():
+            if up != folder:
+                roots.append(up)
+            break
+    return roots
+
+
+def within(path, roots):
+    """Whether path, its links followed, is in one of roots."""
+    try:
+        real = Path(os.path.realpath(path))
+    except (OSError, ValueError):
+        return False
+    return any(real == r or r in real.parents for r in roots)
 
 
 def given_story(m, s):
@@ -2094,6 +2129,41 @@ def wire(said):
 MCP_HOSTS = set()
 MCP_SESSIONS = {}
 MCP_SESSIONS_LOCK = threading.Lock()
+# each initialize over HTTP opens a session: at most MCP_SESSION_MAX are kept (the oldest goes first), and each ends
+# MCP_SESSION_TTL s after it opened; a client whose session ended gets 404 and initializes again, as the spec says
+MCP_SESSION_MAX, MCP_SESSION_TTL = 256, 24 * 3600
+
+
+def _end_session(sess):
+    for q in list(sess["queues"]):
+        q.put(None)
+
+
+def live_session(sid):
+    """The session sid, or None when there is none or it has expired (and is then ended). Call with MCP_SESSIONS_LOCK held."""
+    sess = MCP_SESSIONS.get(sid)
+    if sess is not None and time.time() - sess["created"] > MCP_SESSION_TTL:
+        _end_session(MCP_SESSIONS.pop(sid))
+        return None
+    return sess
+
+
+def new_session():
+    """A new session's id: expired sessions ended first, then the oldest while MCP_SESSION_MAX are open."""
+    sid = secrets.token_urlsafe(24)
+    now = time.time()
+    with MCP_SESSIONS_LOCK:
+        for old in [k for k, v in MCP_SESSIONS.items() if now - v["created"] > MCP_SESSION_TTL]:
+            _end_session(MCP_SESSIONS.pop(old))
+        while len(MCP_SESSIONS) >= MCP_SESSION_MAX:
+            _end_session(MCP_SESSIONS.pop(min(MCP_SESSIONS, key=lambda k: MCP_SESSIONS[k]["created"])))
+        MCP_SESSIONS[sid] = {"id": sid, "created": now, "queues": set()}
+    return sid
+
+
+class ThreadingHTTPServer6(http.server.ThreadingHTTPServer):
+    """The MCP endpoint on an IPv6 host (--host ::1)."""
+    address_family = socket.AF_INET6
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -2142,7 +2212,7 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
         q = queue.Queue()
         if sid:
             with MCP_SESSIONS_LOCK:
-                sess = MCP_SESSIONS.get(sid)
+                sess = live_session(sid)
                 if sess is None:
                     return self.send_error(404, explain="Unknown Mcp-Session-Id")
                 sess["queues"].add(q)
@@ -2192,7 +2262,7 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
         sid = self.headers.get("Mcp-Session-Id")
         if sid:
             with MCP_SESSIONS_LOCK:
-                if sid not in MCP_SESSIONS:
+                if live_session(sid) is None:
                     return self.send_error(404, explain="Unknown Mcp-Session-Id")
 
         try:
@@ -2202,10 +2272,12 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
 
         first = msg[0] if isinstance(msg, list) and msg else msg
         if not sid and isinstance(first, dict) and first.get("method") in ("initialize", "server/discover"):
-            sid = secrets.token_urlsafe(24)
-            with MCP_SESSIONS_LOCK:
-                MCP_SESSIONS[sid] = {"id": sid, "created": time.time(), "queues": set()}
+            sid = new_session()
 
+        # each tools/call is registered as stdio's are, so a notifications/cancelled (another POST) stops it
+        mine = {i: {"proc": None, "cancelled": False} for i in tool_calls(raw) or ()}
+        with calls_lock:
+            calls.update(mine)
         here.tools = True
         try:
             if isinstance(msg, list):
@@ -2214,6 +2286,10 @@ class McpHttpHandler(http.server.BaseHTTPRequestHandler):
                 said = reply(msg)
         finally:
             here.tools = False
+            with calls_lock:
+                for i, c in mine.items():
+                    if calls.get(i) is c:
+                        del calls[i]
 
         if said is None:
             self.send_response(202)
@@ -2293,7 +2369,7 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             sys.exit(f"mcp --transport http: refuses non-loopback host {host!r} (only 127.0.0.1, localhost, ::1 allowed)")
         for mp in dict.fromkeys((mcp_port, 0)):
             try:
-                mcp_httpd = http.server.ThreadingHTTPServer((host, mp), McpHttpHandler)
+                mcp_httpd = (ThreadingHTTPServer6 if ":" in host else http.server.ThreadingHTTPServer)((host, mp), McpHttpHandler)
                 break
             except OSError:
                 if not mp:
@@ -2304,9 +2380,9 @@ def serve(model, port, transport="stdio", host="127.0.0.1", mcp_port=7392, enter
             f"127.0.0.1:{actual_mp}",
             f"localhost:{actual_mp}",
             f"[::1]:{actual_mp}",
-            f"{host.lower()}:{actual_mp}",
+            f"[{host.lower()}]:{actual_mp}" if ":" in host else f"{host.lower()}:{actual_mp}",
         }
-        print(f"umlimator mcp (http): {MODEL.name}, endpoint http://{host}:{actual_mp}/mcp, page at {URL}", file=sys.stderr)
+        print(f"umlimator mcp (http): {MODEL.name}, endpoint http://{f'[{host}]' if ':' in host else host}:{actual_mp}/mcp, page at {URL}", file=sys.stderr)
         sys.stderr.flush()
         try:
             mcp_httpd.serve_forever()

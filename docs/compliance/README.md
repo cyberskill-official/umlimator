@@ -8,10 +8,10 @@ This directory documents the technical controls, audit evidence, and support gua
 
 | Document | Scope | Primary Standards |
 |---|---|---|
-| [`SOC2_TYPE_II.md`](./SOC2_TYPE_II.md) | Trust Services Criteria (Security CC1–CC9, Availability, Processing Integrity, Confidentiality) mapped to technical controls & test evidence | AICPA SOC 2 Type II |
+| [`SOC2_TYPE_II.md`](./SOC2_TYPE_II.md) | Trust Services Criteria (Security CC1-CC9, Availability, Processing Integrity, Confidentiality) mapped to technical controls & test evidence | AICPA SOC 2 Type II |
 | [`ISO_27001_2022.md`](./ISO_27001_2022.md) | Statement of Applicability (SoA) across Annex A Organizational, People, Physical, and Technological controls | ISO/IEC 27001:2022 |
 | [`ISO_42001.md`](./ISO_42001.md) | AI Management System (AIMS) controls for MCP server, Agent Skills, deterministic rendering, zero-telemetry, and air-gap LLM boundaries | ISO/IEC 42001:2023 |
-| [`LTS_POLICY.md`](./LTS_POLICY.md) | 24-month Enterprise Long-Term Support (LTS), CVE remediation SLAs, and Open-Core MIT vs Enterprise licensing boundary | Enterprise Support & Licensing |
+| [`LTS_POLICY.md`](./LTS_POLICY.md) | MIT licensing for the whole repository, latest-release-only security fixes, and the security response targets from `SECURITY.md` | Support & Licensing |
 
 ## Architectural Security Foundations
 

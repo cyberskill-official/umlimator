@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -19,7 +19,7 @@ const Y_HAS = x => x != null && String(x).trim() !== '';
 const Y_P = x => (Y_OBJ(x && x.props) ? x.props : {});
 const Y_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const yName = elName;
-const yPlural = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const yPlural = (k, w) => countOf(k, w);
 const yNKind = n => (n && n.type ? kindWord(n.type) : 'Element');
 const yEKind = e => (e && e.type ? kindWord(e.type) : 'Line');
 const yEAria = (e, sL, tL) => {
@@ -1272,7 +1272,9 @@ const SYSML2_P4_ARR = x => (Array.isArray(x) ? x : []);
 const SYSML2_P4_HAS = x => x != null && String(x).trim() !== '';
 const SYSML2_P4_P = x => (SYSML2_P4_OBJ(x && x.props) ? x.props : {});
 const SYSML2_P4_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
-const SYSML2_P4_PLURAL = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+// a node's path in the model, as validate() reports it: nodes[i] and the field, else 'nodes' for one that is no model node
+const SYSML2_NODE_PATH = (model, id, tail = '') => { const i = (Array.isArray(model && model.nodes) ? model.nodes : []).findIndex(n => n && n.id === id); return i < 0 ? 'nodes' : `nodes[${i}]${tail}`; };
+const SYSML2_P4_PLURAL = (k, w) => countOf(k, w);
 const SYSML2_P4_TONES = ['var(--um-cyan)', 'var(--um-green)', 'var(--um-violet)', 'var(--um-amber)', 'var(--um-rose)', 'var(--um-orange)'];
 const SYSML2_P4_TONE = (t, i = 0) =>
   typeof t === 'string' && /^(cyan|green|violet|amber|rose|orange|slate|fuchsia|accent)$/.test(t)
@@ -2269,7 +2271,7 @@ const SYSML2_P4_INTERCONNECTION = registerDiagramType('sysml2.interconnection', 
     shown.forEach(id => {
       const n = I.at.get(id), p = SYSML2_P4_P(n);
       if (n && n.type === 'sysml2.Port' && SYSML2_P4_HAS(p.dir) && !['in', 'out', 'inout'].includes(String(p.dir).toLowerCase())) {
-        out.push({ level: 'error', rule: 'ic-port-dir', path: 'nodes', ids: [id], message: `ic-port-dir: invalid port direction ${jsonText(p.dir)}` });
+        out.push({ level: 'error', rule: 'ic-port-dir', path: SYSML2_NODE_PATH(model, id, '.props.dir'), ids: [id], message: `ic-port-dir: invalid port direction ${jsonText(p.dir)}` });
       }
     });
     return out;
@@ -3236,7 +3238,7 @@ const SYSML2_P4_BROWSER = registerDiagramType('sysml2.browser', {
       let cur = I.at.get(id);
       while (cur && cur.parent && shown.has(cur.parent)) {
         if (seen.has(cur.id)) {
-          out.push({ level: 'error', rule: 'browser-cycle', path: 'nodes', ids: [id], message: `browser-cycle: containment cycle involving ${elName(I.at.get(id))}` });
+          out.push({ level: 'error', rule: 'browser-cycle', path: SYSML2_NODE_PATH(model, id, '.parent'), ids: [id], message: `browser-cycle: containment cycle involving ${elName(I.at.get(id))}` });
           break;
         }
         seen.add(cur.id);
@@ -3372,7 +3374,7 @@ const SYSML2_P4_QUEUING = registerDiagramType('sys.queuing', {
       if (!n) return;
       ['rate', 'mu', 'rho'].forEach(k => {
         if (p[k] != null && (typeof p[k] !== 'number' || !Number.isFinite(p[k]) || p[k] <= 0)) {
-          out.push({ level: 'error', rule: 'queuing-rate', path: 'nodes', ids: [id], message: `queuing-rate: ${elName(n)} ${k} must be a positive finite number` });
+          out.push({ level: 'error', rule: 'queuing-rate', path: SYSML2_NODE_PATH(model, id, `.props.${k}`), ids: [id], message: `queuing-rate: ${elName(n)} ${k} must be a positive finite number` });
         }
       });
     });

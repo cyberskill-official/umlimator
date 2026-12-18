@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { isGone } from '../core/model.js';
-import { aKind, everyOwn, passCtx, registerDiagramType, idTable } from '../core/registry.js';
+import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
 import { esc, fit, trimDash } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
@@ -251,7 +251,7 @@ const acProps = x => (AC_OBJ(x && x.props) ? x.props : {});
 const acStereo = x => AC_ARR(acProps(x).stereotypes).filter(AC_HAS).map(String);
 // a diamond's or a partition's drawn name, its stereotypes first: their shapes draw no «…» row of their own (audit 16)
 const acStLabel = x => [...acStereo(x).map(t => `«${t}»`), acName(x)].join(' ');
-const acPlural = (k, w, ws = w + 's') => `${k} ${k === 1 ? w : ws}`;
+const acPlural = (k, w, ws) => (ws && k !== 1 ? `${k} ${ws}` : countOf(k, w));
 // a node with no label is named as drawn (audit 38): an action or object node, or a decision or merge diamond, by its id, as
 // elName draws it ("Merge stock-ready, 2 entries": the diamond draws its id, audit 39); a glyph or a fork or join bar by its word
 const AC_GLYPHS = ['initial', 'final', 'flow-final', 'bar'], acById = x => !AC_HAS(x.label) && !AC_GLYPHS.includes(acLook(x)[0]);

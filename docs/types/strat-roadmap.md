@@ -54,7 +54,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.roadmap"` is 
 
 Rules (`src/packs/strategy.js`): `roadmap-horizon` (horizon should match declared horizons); `roadmap-cycle` (dependencies must be acyclic).
 
-**Layout & flow:** Swimlanes × horizons grid honoring `direction`, `grid` snapping, and `view.layout` pins.
+**Layout & flow:** Swimlanes x horizons grid honoring `direction`, `grid` snapping, and `view.layout` pins.
 
 ### Left out
 

@@ -243,13 +243,13 @@
   "strat-radar": "A radar chart comparing Current and Target series across Latency, Security, Reliability and Clarity axes",
   "strat-polar": "A polar radial lollipop chart plotting Speed (85), Scale (64), Security (92) and Cost (52)",
   "strat-journey": "A user journey map across Discovery, Checkout and Delivery showing a negative pain point at 3DS Challenge",
-  "strat-story-map": "A user story map organizing Author Filter, Stripe Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
+  "strat-story-map": "A user story map organizing Author Filter, Hosted Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases",
   "strat-causal-loop": "A growth and capacity causal loop connecting Traffic, Signups, Support Load, Retention and Referrals with reinforcing and balancing feedback arcs",
   "strat-venn": "A three-set Venn diagram intersecting Developer Experience, Reliability & Security and Cost Governance",
   "strat-pyramid": "A four-tier reliability engineering pyramid from Monitoring, SLOs & Telemetry up to Product Innovation",
   "strat-funnel": "A five-stage checkout conversion funnel from Storefront Visits (100%) down to Paid Orders (11%) with drop-off rates",
   "strat-loop-venn-pyramid": "A causal flywheel loop connecting Traffic, Signups, Retention and Referrals",
-  "org-chart": "An org chart rooted at CEO Ada Lovelace with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
+  "org-chart": "An org chart rooted at CEO Mara Quill with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead",
   "org-tree": "A balanced N-ary tree rooted at Platform branching to Core (Model, Registry), Layout and Packs",
   "org-nested": "Nested concentric scopes showing Global Cloud enclosing EU Cluster with Ingress and Worker members",
   "tech-git-graph": "A git commit graph across main and feat/packs branches with v0.1 and v1.0 tags and a merge commit",
@@ -265,7 +265,7 @@
   "ed-freeform": "A freeform whiteboard showing Checkout Workshop frame, an amber Async Stock Hold sticky and ADR-014 Adopted card",
   "sysml-v2": "A SysML v2 diagram inside BrakingSys linking BrakeController, frontBrake, StoppingDistance and WetTrackTest",
   "ai-agent-graph": "A multi-agent orchestration graph linking Planner Supervisor, PII & Policy Guard, Research Agent, Code Agent, Web & Docs Search tool and Episodic Memory",
-  "ai-rag-pipeline": "A RAG retrieval pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer",
+  "ai-rag-pipeline": "A RAG retrieval pipeline connecting Team Wiki & PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer",
   "ai-nn-arch": "A transformer neural network architecture showing Token IDs, Token + RoPE Embed, Grouped-Query Attention, SwiGLU FFN, RMSNorm, residual skip and LM Logits Head",
   "ai-mlops": "An MLOps pipeline from Online Feature Store through Distributed Fine-Tune, Offline Benchmark, Safety & Quality Gate, Model Registry and vLLM Inference Cluster",
   "ai-context-budget": "A 128k context window token budget bar partitioning System Prompt, Tool Schemas, RAG Citations, Chat History, Output Reserve and Headroom",
@@ -907,7 +907,7 @@
     "Physical fiber link connecting Compute-01 to ToR Switch"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view rack: label \"25GbE 25G\" has no room on edge Compute-01→ToR Switch: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view rack: label \"25GbE 25G\" has no room on edge Compute-01->ToR Switch: not drawn)."
   },
   "data-medallion": {
    "name": "Lakehouse medallion",
@@ -1117,7 +1117,7 @@
     "Acyclic FS dependency links driving critical path"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view gantt: edges Design RFC→Core Engine and Design RFC→Docs Draft share a line)."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view gantt: edges Design RFC->Core Engine and Design RFC->Docs Draft share a line)."
   },
   "ops-schedule-network": {
    "name": "PERT / CPM",
@@ -1184,7 +1184,7 @@
     "Custom Impact and Urgency axis labels"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view quadrant: edge Legacy Batch→Platform Core passes through card \"AI Search\")."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view quadrant: edge Legacy Batch->Platform Core passes through card \"AI Search\")."
   },
   "strat-radar": {
    "name": "Radar chart",
@@ -1316,7 +1316,7 @@
     "Cycle-free hierarchical validation"
    ],
    "issues": 4,
-   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view org-tree: edges Core→Model and Core→Registry share a line)."
+   "why": "Pack layout check reports 4 geometric note(s) on this multi-element example (view org-tree: edges Core->Model and Core->Registry share a line)."
   },
   "org-nested": {
    "name": "Nested scopes",
@@ -1331,7 +1331,7 @@
     "Cycle-checked parent containment hierarchy"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view org-nested: label \"forwards\" has no room on edge Ingress→Worker: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view org-nested: label \"forwards\" has no room on edge Ingress->Worker: not drawn)."
   },
   "tech-git-graph": {
    "name": "Git graph",
@@ -1346,7 +1346,7 @@
     "Acyclic commit DAG validation"
    ],
    "issues": 3,
-   "why": "Pack layout check reports 3 geometric note(s) on this multi-element example (view git-graph: edges init core→feat: packs and init core→docs share a line)."
+   "why": "Pack layout check reports 3 geometric note(s) on this multi-element example (view git-graph: edges init core->feat: packs and init core->docs share a line)."
   },
   "tech-dependency": {
    "name": "Dependency graph",
@@ -1374,7 +1374,7 @@
     "FieldRef link relating IHL to Total Length"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view packet: edge IHL→Total Length passes through card \"DSCP\")."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view packet: edge IHL->Total Length passes through card \"DSCP\")."
   },
   "tech-wavedrom": {
    "name": "Digital waveform",
@@ -1443,7 +1443,7 @@
     "Ordered subsystem separation along the assembly axis"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view exploded: label \"4x M5\" has no room on edge Copper Rotor→Endcap: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view exploded: label \"4x M5\" has no room on edge Copper Rotor->Endcap: not drawn)."
   },
   "ed-timeline": {
    "name": "Timeline",
@@ -1458,7 +1458,7 @@
     "Parseable ISO-8601 date labels on each milestone"
    ],
    "issues": 2,
-   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view timeline: label \"packs\" has no room on edge Core Alpha→Enterprise Beta: not drawn)."
+   "why": "Pack layout check reports 2 geometric note(s) on this multi-element example (view timeline: label \"packs\" has no room on edge Core Alpha->Enterprise Beta: not drawn)."
   },
   "ed-fishbone": {
    "name": "Fishbone",
@@ -1473,7 +1473,7 @@
     "Cycle-free root-cause validation"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view fishbone: edge GC Stop-the-World→P95 Latency Spike passes through card \"Missing Index\")."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view fishbone: edge GC Stop-the-World->P95 Latency Spike passes through card \"Missing Index\")."
   },
   "ed-freeform": {
    "name": "Freeform whiteboard",
@@ -1488,7 +1488,7 @@
     "Containment of Sticky and Card inside Checkout Workshop frame"
    ],
    "issues": 1,
-   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view freeform: label \"ratified\" has no room on edge Async Stock Hold→ADR-014 Adopted: not drawn)."
+   "why": "Pack layout check reports 1 geometric note(s) on this multi-element example (view freeform: label \"ratified\" has no room on edge Async Stock Hold->ADR-014 Adopted: not drawn)."
   },
   "sysml-v2": {
    "name": "SysML v2",
@@ -1520,7 +1520,7 @@
    "name": "RAG pipeline",
    "text": "Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking.",
    "title": "RAG & vector retrieval pipeline",
-   "intro": "An enterprise RAG pipeline connecting Confluence & PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer.",
+   "intro": "An enterprise RAG pipeline connecting Team Wiki & PDFs through Semantic Chunker, Dense Embedder, Vector Index (HNSW) and Cross-Encoder Reranker to Grounded Synthesizer.",
    "main": "rag-pipeline",
    "alternatives": [],
    "shows": [

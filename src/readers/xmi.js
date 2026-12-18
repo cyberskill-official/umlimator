@@ -1,5 +1,8 @@
 const XMR_LIMIT = 4 << 20;
 
+// characters XML 1.0 cannot hold (as XML_BADS in src/core/text.js): a reference to one, or a lone surrogate, reads U+FFFD
+const XMR_BADS = /[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu;
+
 function xmrDecodeXml(s) {
   return String(s ?? '').replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (all, e) => {
     if (e === 'amp') return '&';
@@ -9,7 +12,7 @@ function xmrDecodeXml(s) {
     if (e === 'apos') return "'";
     const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
     return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
-  });
+  }).replace(XMR_BADS, '\uFFFD');
 }
 
 function xmrParseAttrs(str) {
@@ -22,7 +25,7 @@ function xmrParseAttrs(str) {
 
 function xmrParseXml(xml) {
   const root = { tag: '#root', attrs: Object.create(null), children: [], text: '' };
-  const stack = [root];
+  const stack = [root], open = new Map();
   let i = 0;
   const n = xml.length;
   while (i < n) {
@@ -36,7 +39,13 @@ function xmrParseXml(xml) {
       const end = xml.indexOf('>', lt + 2);
       if (end < 0) break;
       const tag = xml.slice(lt + 2, end).trim();
-      for (let k = stack.length - 1; k >= 1; k--) if (stack[k].tag === tag) { stack.length = k; break; }
+      // a close tag no open element names is skipped without a scan of the stack (per-tag counts of the open elements)
+      if (open.get(tag)) {
+        let k = stack.length - 1;
+        while (k >= 1 && stack[k].tag !== tag) k--;
+        for (let j = stack.length - 1; j >= k; j--) open.set(stack[j].tag, open.get(stack[j].tag) - 1);
+        stack.length = k;
+      }
       i = end + 1;
       continue;
     }
@@ -53,7 +62,7 @@ function xmrParseXml(xml) {
     const sp = body.search(/[\s/]/), tag = sp < 0 ? body : body.slice(0, sp), attrStr = sp < 0 ? '' : body.slice(sp);
     const el = { tag, attrs: xmrParseAttrs(attrStr), children: [], text: '' };
     stack[stack.length - 1].children.push(el);
-    if (!selfClose && tag) stack.push(el);
+    if (!selfClose && tag) { stack.push(el); open.set(tag, (open.get(tag) || 0) + 1); }
     i = end + 1;
   }
   return root;
@@ -97,11 +106,13 @@ function readXmi(xml) {
     const title = modelEl.attrs.name || undefined;
     const cleanId = raw => String(raw || '').replace(/->+/g, '-') || 'el';
     const usedIds = new Set();
+    const nextSuffix = new Map(); // per base id, the lowest suffix not yet tried: ids are never freed, so the search resumes there
     const uniq = base => {
       const b = cleanId(base);
       if (!usedIds.has(b)) { usedIds.add(b); return b; }
-      let k = 2;
+      let k = nextSuffix.get(b) || 2;
       while (usedIds.has(`${b}-${k}`)) k++;
+      nextSuffix.set(b, k + 1);
       const id = `${b}-${k}`;
       usedIds.add(id);
       return id;

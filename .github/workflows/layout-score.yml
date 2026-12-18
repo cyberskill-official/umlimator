@@ -6,9 +6,6 @@ name: layout-score
 on:
   pull_request:
     paths: ["src/layout/**", "src/map/**", "lib/**", "bench/**", ".github/workflows/layout-score.yml"]
-  push:
-    branches: [audit-loop]
-    paths: ["src/layout/**", "src/map/**", "lib/**", "bench/**"]
   workflow_dispatch:
 
 permissions:

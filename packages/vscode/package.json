@@ -7,7 +7,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "vscode": "^1.85.0",
+    "vscode": "^1.100.0",
     "node": ">=18"
   },
   "categories": [
@@ -77,16 +77,8 @@
         "title": "Umlimator: Show Model Source"
       },
       {
-        "command": "umlimator.exportSvg",
-        "title": "Umlimator: Export Current View as SVG"
-      },
-      {
         "command": "umlimator.runDiagnosis",
         "title": "Umlimator: Run Architecture Diagnosis"
-      },
-      {
-        "command": "umlimator.startMcpBridge",
-        "title": "Umlimator: Start Local MCP Bridge"
       }
     ],
     "configuration": {

@@ -91,6 +91,8 @@ python3 umlimator.py record page.html --format og --view overview --out og-card.
 
 `record` renders deterministic story frames using `--smooth` (`window.__umSeek` virtual clock), configurable `--fps` (default `30`), `--size` (`1160x740` default for APNG, `1920x1080` for MP4/WebM), `--scale`, `--theme light|dark`, `--format {apng,mp4,webm,pptx,og}`, `--views` (for `pptx`), and `--view` (for `og`). See [Motion, animation & skins](../maps/motion-and-animation.md).
 
+MP4 and WebM need `ffmpeg` on PATH. Without it (or when it cannot encode), `record` exits 1 and writes nothing. Pass `--fallback-bundle` to get something instead: an animated PNG and a ZIP of the frames, named as `--out` with its extension changed to `.png` and `.zip` (`tour.mp4` gives `tour.png` and `tour.zip`), and `record` exits 0. `--out` itself is never written with another format.
+
 ## Change over time & code sync
 
 ```bash
@@ -137,6 +139,7 @@ See [Icons and icon packs](./icon-packs.md).
 
 ```bash
 python3 umlimator.py mcp model.json   # an MCP server over stdio, for an AI assistant
+python3 umlimator.py mcp model.json --transport http   # Streamable HTTP at http://127.0.0.1:7392/mcp
 ```
 
-See [MCP server](./mcp.md).
+`--transport http` serves MCP over HTTP on a loopback `--host` (default `127.0.0.1`) and `--mcp-port` (default `7392`, `0` for any free port), and turns on the four enterprise tools (`diagnose`, `blast_radius`, `split_view`, `export_diagram`); on stdio, `--enterprise-tools` or `UMLIMATOR_MCP_ENTERPRISE=1` turns them on. See [MCP server](./mcp.md#transports-and-enterprise-tools).

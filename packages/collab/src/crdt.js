@@ -1,4 +1,14 @@
-import { apply as coreApply } from '../../../src/core/apply.js';
+// apply() comes from the peer dependency @cyberskill/umlimator. Inside the
+// source repository, where that package is not installed under node_modules,
+// fall back to the repository's own built core bundle.
+let coreModule;
+try {
+  coreModule = await import('@cyberskill/umlimator/core');
+} catch (err) {
+  if (err?.code !== 'ERR_MODULE_NOT_FOUND') throw err;
+  coreModule = await import('../../../lib/umlimator-core.min.js');
+}
+const coreApply = coreModule.apply;
 
 const INIT_CLIENT = '__init__';
 const KEY_ORDER = [

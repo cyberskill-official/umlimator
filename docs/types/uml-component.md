@@ -84,7 +84,7 @@ loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/
 
 | UML 2.5.1 | In the model | Drawn as |
 |---|---|---|
-| 11.6 Component | `uml.Component`; `props.stereotypes`; `parent` a component or a package | a rectangle, its name centred, UML's component icon (16 × 12 px) at the top right; holding a shown component, a box with its name and icon in the header room |
+| 11.6 Component | `uml.Component`; `props.stereotypes`; `parent` a component or a package | a rectangle, its name centred, UML's component icon (16 x 12 px) at the top right; holding a shown component, a box with its name and icon in the header room |
 | 11.3 Port | a `uml.Port` member of a component or class; `props.valueType` | a 12 px square centred on its owner's border, on the side `present.<port>.side` names or the side facing most of its lines; longer along the border by 10 px for each further line on a face; its name `name : Type` outside, beside it |
 | 10.4 Interface | `uml.Interface`; its members as the class type's | a rectangle with «interface» (the class type's look), or with `present.<id>.as: "ball"` a 16 px circle, its name under it |
 | 10.4 InterfaceRealization (provided) | `uml.InterfaceRealization`, from a component, a class or a port to the interface | to a ball: a plain solid line (the stem); to a rectangle: dashed, a hollow triangle |
@@ -162,7 +162,7 @@ its rendered page. The PNG was looked at, the SVG read, the PDF's text read back
 | Text | Text, in the page's font family; the font is not embedded unless `fontCSS` is given | Pixels | Selectable text |
 | Accessible names | Each component's, port's, interface's and artifact's `aria-label` kept ("Port orders of Shop API, provides Orders"); the lines' `<title>` removed, as for maps | None | None |
 | Theme | The page's, every colour resolved | The page's | `--theme`, light by default |
-| Tables | None | None | "Elements": each component with its ports (`name : Type`, what each provides), an interface's kind and operations, what an artifact manifests; "Lines": each line between two elements, from → to and its kind. A line from or to a port is a row of "Lines" too (since 0.30.0, `risks.md` R10), between the components that own its ends; a port's realization is also in its row ("provides Orders"). A connector is listed once, in "Lines" (audit 17) |
+| Tables | None | None | "Elements": each component with its ports (`name : Type`, what each provides), an interface's kind and operations, what an artifact manifests; "Lines": each line between two elements, from -> to and its kind. A line from or to a port is a row of "Lines" too (since 0.30.0, `risks.md` R10), between the components that own its ends; a port's realization is also in its row ("provides Orders"). A connector is listed once, in "Lines" (audit 17) |
 
 The site builds every example's stills and PDF ([umlimator.cyberskill.world](https://umlimator.cyberskill.world/)).
 

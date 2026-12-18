@@ -58,13 +58,13 @@ test('Helm chart: Chart.yaml, values.yaml, and all templates exist with air-gap 
   assert.match(cm, /UMLIMATOR_OFFLINE:/);
 });
 
-test('Kubernetes manifests: Namespace, ConfigMap, Deployment, Service, NetworkPolicy, HPA with hardened securityContext', () => {
+test('Kubernetes manifests: Namespace, ConfigMap, Deployment, Service, NetworkPolicy with hardened securityContext (one replica, no HPA: in-memory storage)', () => {
   const manifests = readRepoFile('deploy/k8s/manifests.yaml');
   const docs = manifests.split(/^---\s*$/m).map(d => d.trim()).filter(Boolean);
-  assert.equal(docs.length, 6);
+  assert.equal(docs.length, 5);
 
   const kinds = docs.map(d => d.match(/^kind:\s*(\S+)/m)?.[1]);
-  assert.deepEqual(kinds, ['Namespace', 'ConfigMap', 'Deployment', 'Service', 'NetworkPolicy', 'HorizontalPodAutoscaler']);
+  assert.deepEqual(kinds, ['Namespace', 'ConfigMap', 'Deployment', 'Service', 'NetworkPolicy']);
 
   assert.match(manifests, /pod-security\.kubernetes\.io\/enforce:\s*restricted/);
   assert.match(manifests, /UMLIMATOR_OFFLINE:\s*"1"/);
@@ -112,6 +112,7 @@ test('Supply-chain workflow and Enterprise Compliance docs are complete', () => 
   assert.match(iso42k, /umlimator_mcp\.py/);
 
   const lts = readRepoFile('docs/compliance/LTS_POLICY.md');
-  assert.match(lts, /24 months/i);
   assert.match(lts, /MIT License/i);
+  assert.match(lts, /latest `YYYY\.M\.INT` release only/);
+  assert.doesNotMatch(lts, /commercial license|24 months/i);
 });

@@ -17,7 +17,7 @@ repositories {
 dependencies {
     intellijPlatform {
         intellijIdeaCommunity("2024.1")
-        bundledPlugin("com.intellij.modules.json")
+        bundledPlugin("com.intellij.json")
         instrumentationTools()
     }
 }

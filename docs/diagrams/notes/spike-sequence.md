@@ -59,7 +59,7 @@ Rerun: `node spike/run.mjs`, `node spike/probe.mjs`; `python3 -m http.server` at
 | P11 | `move { id: 'f3', view, index: 2 }` | Refused: `"f3" is not in view` (a fragment is looked for in `nodeIds`) |
 | P12 | `hide { id: 'm1', view }` | Refused: it lives only in the view; delete it. Right for a message |
 | R1 | Frames, then stems, then bars, in one layer under the lines | The `[else]` guard and the `ref` tag were hidden under activation bars until the texts moved above the bars |
-| R2 | Laid out inside `measured(hostMeasure(el))`, drawn outside it | Heads cut to "storefront : Sto…": the classifier sized by the font, then cut by the estimate |
+| R2 | Laid out inside `measured(hostMeasure(el))`, drawn outside it | Heads cut to "storefront : Sto...": the classifier sized by the font, then cut by the estimate |
 
 ## 1. What a type's definition must hold when it does not use the layered layout
 
@@ -153,10 +153,10 @@ What 1.7's gestures do on a sequence view, and what the type must give:
 | Gesture (1.7) | Today | A sequence needs |
 |---|---|---|
 | Drag a card, Alt + arrows | Sets a `layout` pin | `pins: false`. Alt + Up/Down moves a message one slot (`edits.moveTo`); Alt + Left/Right moves a lifeline in `nodeIds` (`move { id, view, index }`, which works today) |
-| Connect (drag, `L`) | `add` with `view`, no index, no parent: a model edge at the end (P4) | `edits.connect(model, view, from, to, at, line)` → `[{ op: 'add', element: { …, parent: at.parent, props: line.props }, view, index: at.index, in: 'view' }]` |
+| Connect (drag, `L`) | `add` with `view`, no index, no parent: a model edge at the end (P4) | `edits.connect(model, view, from, to, at, line)` -> `[{ op: 'add', element: { …, parent: at.parent, props: line.props }, view, index: at.index, in: 'view' }]` |
 | Relationship picker | Copies `type` only from a `lines` entry | Entries carry `props` (`{ type: 'uml.Message', label: 'Reply', props: { sort: 'reply' } }`) and the new line takes them; a reply also takes `replyTo`, the open call it answers |
-| Drag a message up or down | None | `edits.moveTo` → `[move { id, view, index }, reparent { id, parent }]` (P5: both commands exist) |
-| Wrap a selection | None | `edits.wrap(model, view, ids, operator)` → `add` a fragment into `view.fragments`, `reparent` each selected occurrence to its first operand, the fragment's `parent` the operand they shared |
+| Drag a message up or down | None | `edits.moveTo` -> `[move { id, view, index }, reparent { id, parent }]` (P5: both commands exist) |
+| Wrap a selection | None | `edits.wrap(model, view, ids, operator)` -> `add` a fragment into `view.fragments`, `reparent` each selected occurrence to its first operand, the fragment's `parent` the operand they shared |
 | Delete, Shift + Delete | An inline line is deleted (it lives in the view) | Right as it is (P12) |
 
 `edits` is a hook that returns commands, so `edit.js` stays generic: it finds the slot under the pointer or the key and

@@ -85,6 +85,8 @@ export function checkVersions() {
     ['packages/vscode/src/extension.js', /version\s*:\s*'([^']+)'/g],
     ['plugins/umlimator/.claude-plugin/plugin.json', /"version"\s*:\s*"([^"]+)"/g],
     ['.claude-plugin/marketplace.json', /"version"\s*:\s*"([^"]+)"/g],
+    // the SARIF tool driver's own version (the file's other `version: '2.1.0'` is the SARIF spec's)
+    ['packages/policy/src/formatters.js', /name\s*:\s*'@cyberskill\/umlimator-policy'\s*,\s*version\s*:\s*'([^']+)'/g],
   ]) {
     const txt = readFileSync(join(ROOT, rel), 'utf8');
     for (const m of txt.matchAll(re)) {
@@ -99,6 +101,10 @@ export function checkVersions() {
     }
     for (const m of txt.matchAll(/cyberskill-official\/umlimator(?:\.git\b|\s+|#)v(\d+\.\d+\.\d+)/g)) {
       if (m[1] !== v) errors.push(`${rel} pins v${m[1]} != v${v}`);
+    }
+    // git clone --branch vX.Y.Z https://.../umlimator.git (the tag before the URL)
+    for (const m of txt.matchAll(/--branch\s+v(\d+\.\d+\.\d+)\s+\S*cyberskill-official\/umlimator\b/g)) {
+      if (m[1] !== v) errors.push(`${rel} pins --branch v${m[1]} != v${v}`);
     }
   }
 

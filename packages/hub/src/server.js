@@ -184,6 +184,10 @@ export function createHubServer(options = {}) {
         const body = await readJsonBody(req);
         enforce(subject, 'atlas:ingest', { domain: body.domain || 'platform' });
         const entries = Array.isArray(body.repos) ? body.repos : [body];
+        // Every entry carries its own domain: check each one, not only the envelope.
+        for (const entry of entries) {
+          enforce(subject, 'atlas:ingest', { domain: entry?.domain || body.domain || 'platform' });
+        }
         const ingested = atlas.ingestBatch(entries);
         recordAudit(subject, 'atlas:ingest', `${ingested.length}-repos`);
         return sendJson(res, 201, { ingestedCount: ingested.length, repos: ingested });
@@ -241,6 +245,18 @@ export function createHubServer(options = {}) {
           classification: body.classification || model.meta?.classification || 'internal'
         };
         enforce(subject, 'model:write', resource);
+        // An upsert replaces the stored record, including its workspace and
+        // classification, so the subject must also be allowed to write the
+        // record as it is stored today.
+        const existing = await storage.getModel(id);
+        if (existing) {
+          enforce(subject, 'model:write', {
+            id,
+            workspace: existing.workspace,
+            domain: existing.domain,
+            classification: existing.classification
+          });
+        }
 
         const keyId = body.kmsKeyId || defaultKmsKeyId;
         let payload = model;
@@ -277,8 +293,22 @@ export function createHubServer(options = {}) {
       const modelIdMatch = path.match(/^\/api\/v1\/models\/([^/]+)$/);
       if (modelIdMatch) {
         const id = decodeURIComponent(modelIdMatch[1]);
+        const action = method === 'DELETE' ? 'model:delete' : 'model:read';
         const record = await storage.getModel(id);
-        if (!record) return sendJson(res, 404, { error: `Model ${id} not found` });
+        if (!record) {
+          // Authorize before answering so a missing id is no existence oracle:
+          // without the role the subject gets 403, and a subject limited by
+          // domain, workspace or clearance gets 403 for unknown ids too, the
+          // same answer it gets for a record outside its scope.
+          enforce(subject, action, { id });
+          const scoped = ['domains', 'workspaces'].some(k => Array.isArray(subject[k]) && subject[k].length > 0 && !subject[k].includes('*'))
+            || !authorize(subject, action, { id, classification: 'restricted' }).allowed;
+          if (scoped) {
+            recordAudit(subject, action, id, 'denied', { reason: 'not found or outside scope' });
+            return sendJson(res, 403, { error: 'Forbidden' });
+          }
+          return sendJson(res, 404, { error: `Model ${id} not found` });
+        }
 
         const resource = {
           id: record.id,

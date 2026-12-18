@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -20,7 +20,7 @@ const CLX_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 const CLX_ARR = x => (Array.isArray(x) ? x : []);
 const CLX_HAS = x => x != null && String(x).trim() !== '';
 const CLX_P = x => (CLX_OBJ(x && x.props) ? x.props : {});
-const CLX_plural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const CLX_plural = (k, w) => countOf(k, w);
 const CLX_view = (model, view) => (CLX_OBJ(view) ? view : CLX_ARR(model && model.views).find(v => CLX_OBJ(v) && v.id === view)) || null;
 const CLX_idx = model => {
   const at = new Map(), edges = [];

@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { brLines, esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -24,7 +24,7 @@ const CSP_HAS = x => x != null && String(x).trim() !== '';
 const CSP_P = x => (CSP_OBJ(x && x.props) ? x.props : {});
 const CSP_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const CSP_NAME = elName;
-const CSP_PLURAL = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const CSP_PLURAL = (k, w) => countOf(k, w);
 const CSP_WORD = (untyped, n) => (n && n.type != null && n.type !== '' ? kindWord(n.type) : untyped);
 const CSP_LINE_WORD = (untypedL, e) => (!e || !e.type || !String(e.type).includes('.') ? untypedL : kindWord(e.type));
 const CSP_EAria = (untypedL, e, sL, tL) => {

@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
@@ -20,7 +20,7 @@ const T_HAS = x => x != null && String(x).trim() !== '';
 const T_P = x => (T_OBJ(x && x.props) ? x.props : {});
 const T_NUM = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
 const tName = elName;
-const tPlural = (k, w) => `${k} ${k === 1 ? w : /(s|x|z|ch|sh)$/i.test(w) ? w + 'es' : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's'}`;
+const tPlural = (k, w) => countOf(k, w);
 const tNKind = n => (n && n.type ? kindWord(n.type) : 'Element');
 const tEKind = e => (e && e.type ? kindWord(e.type) : 'Line');
 const tEAria = (e, sL, tL) => {

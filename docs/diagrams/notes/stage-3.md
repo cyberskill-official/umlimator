@@ -406,7 +406,7 @@ Also rejected: reading a trace directly and writing replies at span ends. That n
 | `-)` | async | |
 | `--)`, `->`, `-->`, `-x`, `--x`, `<<->>`, `<<-->>` | async, call, reply, async, async, call, reply | approximated, saying what is not drawn |
 | `+`, `-`, `activate`, `deactivate` | Nothing: activations are derived | approximated where they disagree with the derived bars |
-| `alt`/`else`, `opt`, `loop`, `par`/`and`, `break` … `end` | Fragments, and operands whose text is the guard. Ids are `<operator>-<n>` for fragments and `<fragment>.<k>` for operands | |
+| `alt`/`else`, `opt`, `loop`, `par`/`and`, `break` ... `end` | Fragments, and operands whose text is the guard. Ids are `<operator>-<n>` for fragments and `<fragment>.<k>` for operands | |
 | `critical`/`option`, `rect` | Their content, with no frame | approximated / skipped |
 | `Note …` | Not read, unless it follows the writer's `%% use:` comment (below) | skipped |
 | `autonumber`, `box`, `link`, `links`, `accTitle`, `accDescr`, styling, `%%{init}%%` | Not read | skipped |
@@ -575,21 +575,21 @@ Both: XMI; references by id to classes (`represents` is text, M8); copy and past
 
 - **`model.md`.** Rows 11 and 12 point here. Row 12 says that only the messages' order in `edges` means anything, and gives §6.3's numbering. Row 11 adds that a fragment's content is one run in `edges`, operand by operand in `members` order. §3's three sequence rows link this note.
 - **`notes/spike-sequence.md`.** It gains a line at the top saying where this note departs from it:
-  - `frame()` lives in `src/uml/frame.js`, and `kit` is unchanged (S2);
-  - `layout.directions` and `layout.bake` are dropped (§4.1);
-  - frames and stems are hit as nodes, and a stem's strip is cut around messages (S2, S3);
-  - `edits.add` and `edits.remove` are new hooks, and `wraps` is a new field (§4.1);
-  - slots gain `after`, and geometry gains `geo.order` (§3.2, S13);
-  - the refusal in its §3 waits for the reference store (D7), which no stage builds yet (S5).
+ - `frame()` lives in `src/uml/frame.js`, and `kit` is unchanged (S2);
+ - `layout.directions` and `layout.bake` are dropped (§4.1);
+ - frames and stems are hit as nodes, and a stem's strip is cut around messages (S2, S3);
+ - `edits.add` and `edits.remove` are new hooks, and `wraps` is a new field (§4.1);
+ - slots gain `after`, and geometry gains `geo.order` (§3.2, S13);
+ - the refusal in its §3 waits for the reference store (D7), which no stage builds yet (S5).
 - **`plan.md`.** §5's stage 3 row points here. §4.3 lists `src/layout/timeaxis.js` as built in `ALL` only.
 - **`proposal.md`.** D7's row notes that the reference store has no stage yet (S5).
 - **`risks.md`.**
-  - C7 points to §7.
-  - C10 states the deferral (S15).
-  - E9 and E10 point to §5.2 and §5.4.
-  - L4 gains the communication stack (§6.2).
-  - L12 says it does not apply to stage 3.
-  - P1 gains the communication message edit (§10).
-  - There are three new rows: deleting an operand (Q1), self lines by gesture (Q4), and a node's hit area over lines (Q8).
-  - The spike's risks 4.3 to 4.10 close in 3.2 to 3.4.
+ - C7 points to §7.
+ - C10 states the deferral (S15).
+ - E9 and E10 point to §5.2 and §5.4.
+ - L4 gains the communication stack (§6.2).
+ - L12 says it does not apply to stage 3.
+ - P1 gains the communication message edit (§10).
+ - There are three new rows: deleting an operand (Q1), self lines by gesture (Q4), and a node's hit area over lines (Q8).
+ - The spike's risks 4.3 to 4.10 close in 3.2 to 3.4.
 - **`README.md` in this folder.** The status table shows this note and stage 3's work packages, and the lead records the diet's freed bytes and their split (S14).

@@ -1,4 +1,4 @@
-import { registerDiagramType, idTable, kindWord } from '../core/registry.js';
+import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit } from '../core/text.js';
 import { SHAPE, r2, portsOn } from '../draw/shapes.js';
@@ -31,7 +31,7 @@ const CH_PALETTE = [
   'var(--um-chart-8, var(--um-slate))',
 ];
 const chColor = i => CH_PALETTE[((i % CH_PALETTE.length) + CH_PALETTE.length) % CH_PALETTE.length];
-const chPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const chPlural = (k, w) => countOf(k, w);
 const chIdx = model => {
   const at = new Map(), edges = [];
   CH_ARR(model && model.nodes).forEach(n => { if (CH_OBJ(n) && typeof n.id === 'string' && !at.has(n.id)) at.set(n.id, n); });
@@ -783,7 +783,7 @@ registerDiagramType('chart.scatter', {
     CH_ARR(model && model.nodes).forEach((n, i) => {
       if (!CH_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
       const p = CH_P(n);
-      if (p.size != null && !(typeof p.size === 'number' && p.size >= 0)) out.push({ level: 'error', rule: 'scatter-size', path: `nodes[${i}].props.size`, ids: [n.id], message: `scatter-size: "${elName(n)}" size must be >= 0` });
+      if (p.size != null && !(Number.isFinite(p.size) && p.size >= 0)) out.push({ level: 'error', rule: 'scatter-size', path: `nodes[${i}].props.size`, ids: [n.id], message: `scatter-size: "${elName(n)}" size must be >= 0` });
     });
     return out;
   },
@@ -1089,11 +1089,11 @@ registerDiagramType('chart.treemap', {
 /* ============================================================================
    22. chart.waterfall — Cumulative Bridge Bars
    ============================================================================ */
-function chWaterfallGeo({ model, view, pos }) {
-  const I = chIdx(model), shown = [...new Set(CH_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
-  shown.sort(chOrd(shown, pos));
+// The running total behind both the bars and describe(): start sets it, increase/decrease move it by the
+// value (a positive decrease counts down) and subtotal/total show it.
+function chWaterfallSteps(I, shown) {
   let running = 0;
-  const steps = shown.map(id => {
+  return shown.map(id => {
     const n = I.at.get(id), p = CH_P(n), kind = String(p.kind || '').toLowerCase();
     const raw = safeNum(p.value, 0, -1e6, 1e6);
     if (kind === 'start') { running = raw; return { id, n, kind: 'start', lo: Math.min(0, raw), hi: Math.max(0, raw), val: raw }; }
@@ -1101,8 +1101,13 @@ function chWaterfallGeo({ model, view, pos }) {
     const delta = kind === 'decrease' && raw > 0 ? -raw : raw;
     const prev = running;
     running += delta;
-    return { id, n, kind: delta >= 0 ? 'increase' : 'decrease', lo: Math.min(prev, running), hi: Math.max(prev, running), val: delta };
+    return { id, n, kind: delta >= 0 ? 'increase' : 'decrease', lo: Math.min(prev, running), hi: Math.max(prev, running), val: delta, total: running };
   });
+}
+function chWaterfallGeo({ model, view, pos }) {
+  const I = chIdx(model), shown = [...new Set(CH_ARR(view && view.nodeIds))].filter(id => I.at.has(id));
+  shown.sort(chOrd(shown, pos));
+  const steps = chWaterfallSteps(I, shown);
   const minY = Math.min(0, minOf(steps.map(s => s.lo), 0)), maxY = Math.max(1, maxOf(steps.map(s => s.hi), 1));
   const span = maxY - minY || 1;
   const padL = 56, padT = 30, barW = 52, gap = 18, plotH = 200;
@@ -1176,8 +1181,12 @@ registerDiagramType('chart.waterfall', {
     const v = CH_ARR(model && model.views).find(x => CH_OBJ(x) && x.id === viewId);
     if (!v) throw new Error(`umlimator: no view ${jsonText(viewId)}`);
     const I = chIdx(model), ids = CH_ARR(v.nodeIds).filter(id => I.at.has(id));
-    return [`${labelOr(v.title, v.id)}: a waterfall bridge of ${chPlural(ids.length, 'step')}.`,
-      ...ids.map(id => { const n = I.at.get(id), p = CH_P(n); return `${chWord('Step', n)} ${elName(n)} [${p.kind || 'increase'}]: ${p.value ?? 0}.`; })].join('\n');
+    const steps = chWaterfallSteps(I, [...new Set(ids)]);
+    return [`${labelOr(v.title, v.id)}: a waterfall bridge of ${chPlural(steps.length, 'step')}.`,
+      ...steps.map(st => {
+        const head = `${chWord('Step', st.n)} ${elName(st.n)} [${st.kind}]`;
+        return st.kind === 'increase' || st.kind === 'decrease' ? `${head}: ${st.val >= 0 ? '+' : ''}${r2(st.val)} (running total ${r2(st.total)}).` : `${head}: ${r2(st.val)}.`;
+      })].join('\n');
   },
   motion: {
     archetype: 'data-morph',

@@ -1,4 +1,4 @@
-import { everyOwn, ownNodes, registerDiagramType } from '../core/registry.js';
+import { everyOwn, ownNodes, registerDiagramType, countOf } from '../core/registry.js';
 import { brLines, esc, fit } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { extraEnds, layoutTyped, typedLines } from '../typed/layout.js';
@@ -23,7 +23,7 @@ const IF_OBJ = x => x !== null && typeof x === 'object' && !Array.isArray(x), IF
 const IF_HAS = x => x != null && x !== '';
 const ifName = elName;
 const ifStereo = x => IF_ARR(IF_OBJ(x.props) ? x.props.stereotypes : null).filter(IF_HAS).map(String);
-const ifPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const ifPlural = (k, w) => countOf(k, w);
 const ifAnd = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
 const IF_ENDS = ['uml.Class', 'uml.Interface', 'uml.Component', 'uml.Actor']; // what a flow joins (§3, §13)
 // what a flow may convey: UML 2.5.1 §20.2.4's convey_classifiers, a class, an interface, an information item, a signal or a component

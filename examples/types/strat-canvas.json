@@ -4,7 +4,7 @@
  "root": "canvas",
  "nodes": [
   { "id": "kp1", "type": "strat.CanvasItem", "label": "Cloud Infra (AWS/CF)", "props": { "block": "kp", "tone": "violet" } },
-  { "id": "kp2", "type": "strat.CanvasItem", "label": "Stripe Billing", "props": { "block": "kp", "tone": "violet" } },
+  { "id": "kp2", "type": "strat.CanvasItem", "label": "Payments Provider", "props": { "block": "kp", "tone": "violet" } },
   { "id": "ka1", "type": "strat.CanvasItem", "label": "Platform R&D", "props": { "block": "ka", "tone": "cyan" } },
   { "id": "kr1", "type": "strat.CanvasItem", "label": "Diagram Engine IP", "props": { "block": "kr", "tone": "cyan" } },
   { "id": "vp1", "type": "strat.CanvasItem", "label": "Instant Architecture Maps", "props": { "block": "vp", "tone": "green" } },

@@ -1,4 +1,4 @@
-import { passCtx, registerDiagramType, idTable } from '../core/registry.js';
+import { passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
 import { copyOf, usedIds, jsonText, labelOr, elName, labelProblem, isGone } from '../core/model.js';
 import { apply } from '../core/apply.js';
 import { interactionEvery } from './interaction.js';
@@ -47,7 +47,7 @@ const tmNameType = s => { // `a : B : C` is a, represents B:C
 const tmLabel = x => (TM_HAS(x.label) ? String(x.label) : '');
 // a message's drawn text: its «stereotypes», then its label (audit 19); F2 takes the «…» off before it reads the rest
 const tmMsgText = m => [tmSt(m), tmLabel(m)].filter(TM_HAS).join(' ');
-const tmPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const tmPlural = (k, w) => countOf(k, w);
 
 /* The view read once: its lanes (nodeIds that are nodes), every node by id, the timeline's changes and constraints, its
    messages, the unit, and each lane's form; shown: the constraints drawn (one on a hidden lifeline's change is not, §7.2) */

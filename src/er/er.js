@@ -1,4 +1,4 @@
-import { ownNodes, registerDiagramType } from '../core/registry.js';
+import { ownNodes, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { ENDS, brLines } from '../typed/draw.js';
@@ -19,7 +19,7 @@ const ER_HAS = x => x != null && x !== '';
 const erName = elName;
 const erProps = x => (ER_OBJ(x.props) ? x.props : {});
 const erCols = n => ER_ARR(n.members).filter(c => ER_OBJ(c) && c.type === 'er.Column');
-const erPlural = (k, w) => `${k} ${k === 1 ? w : w + 's'}`;
+const erPlural = (k, w) => countOf(k, w);
 const erAnd = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 // a table: an entity, or a node with no type (drawn as one, as before), to the rules, the edits and the PDF as to the picture (audit 27)
 const erTable = n => ER_OBJ(n) && (n.type == null || n.type === '' || n.type === 'er.Entity'); // no type, or "": a table (audit 30)

@@ -71,7 +71,7 @@ What is left out of the subsets is in §18.
 | Q9 | The properties panel's field kinds | `text`, `enum` (static options), `list`, `bool`; every field writes under `props`. `opensView` is not a `props` field | S18 |
 | Q10 | `print.js` | A typed view lists each element's type word and its members by the type's `member.print`, and each line's label and kind, under the map's heading "Cards" | S13 |
 | Q11 | `context.js`'s `opensOf` | A typed node's `opensView` opens its view as a card's does (a click on the selected node) | §9, §11 |
-| Q12 | `ownersOn` (`src/uml/owners.js`) | Box types are fixed (`OWN_BOXES = ['uml.Package']`), names are qualified, and only model nodes are indexed, not members: `chain()` stops at a member. Every box gets `shape: 'package'` and the accessible name "Package …" | §8.2, §6 |
+| Q12 | `ownersOn` (`src/uml/owners.js`) | Box types are fixed (`OWN_BOXES = ['uml.Package']`), names are qualified, and only model nodes are indexed, not members: `chain()` stops at a member. Every box gets `shape: 'package'` and the accessible name "Package ..." | §8.2, §6 |
 | Q13 | `layoutTyped`'s memo (`src/typed/layout.js`) | On a cache hit it returns `memo.g` itself, which `repaint` mutates. For a typed view `svgOf`'s `drawn[i]` is that `e.pts` (Q1) | §2.4, §4.2, §5, §6.2 |
 | Q14 | `layoutPass`'s ports | The router reads no shape's `face`, `out` or `ports`: ports are spread along the box's sides. Only map drawing reads them (`sidePorts`, `face` in `svg.js`, rings in `render.js`). A line's `fromSide` and `toSide` are read, and are in `EDGE_GEO` | §4.1 |
 | Q15 | The hooks and the picker (`src/typed/edit.js`) | A hook is a plain function of the model and never sees `c.picker`; only `wrap()` opens one. `I.addNode` asks for a name in `api.editor` before it calls `add` | §12 |
@@ -194,14 +194,14 @@ outline. Text is cut with `fit`, never overflows; strokes are `--um-muted`, fill
 | `final` | Activity final, final state | 22 px, a ring round a filled circle | A circle | 24 px |
 | `flow-final` | Flow final | 22 px, a circle with an X | A circle | 24 px |
 | `diamond` | Decision, merge, choice | 28 px with no text; with text, grown to hold it on at most two lines of 11 px, cut at 160 px a line (S8) | A diamond; a line's end slides onto its edges when drawn | Its own outline |
-| `bar` | Fork, join (both node and pseudostate) | 6 px thick, across the flow: `L × 6` laid out down, `6 × L` right, `L` = max(48, 16 × (lines on its busiest side + 1)) | Its long sides: the type sets `fromSide`/`toSide` on every line of a bar (the side facing the flow's start for lines in, the other for lines out), since the router does not read the shape | A transparent band 24 px thick |
+| `bar` | Fork, join (both node and pseudostate) | 6 px thick, across the flow: `L × 6` laid out down, `6 × L` right, `L` = max(48, 16 x (lines on its busiest side + 1)) | Its long sides: the type sets `fromSide`/`toSide` on every line of a bar (the side facing the flow's start for lines in, the other for lines out), since the router does not read the shape | A transparent band 24 px thick |
 | `junction` | Junction pseudostate | 12 px filled circle | A circle, one port per side | 24 px |
 | `history` | Shallow and deep history | 24 px circle with `H` or `H*` | A circle | Its own outline |
 | `terminate` | Terminate pseudostate | 20 px X | Its box (an X has no outline to slide to) | 24 px |
 | `rounded` | Action, call behaviour action, state | As the classifier: text from 96 to 320 px wide; an action's name wraps to three lines of 180 px, then is cut | A rectangle with 10 px corners; an end within a corner slides onto the arc | Itself |
 | `signal` | Send signal action (convex pentagon), accept event action (concave) | As `rounded`, plus 14 px for the point or notch | The pentagon; an end on the pointed side slides to its edges | Itself |
 | `ellipse` | Use case | Its name wrapped to three lines of 160 px, the ellipse 1.3 times that box; with extension points, a divider and the compartment "extension points" under the name | An ellipse; ends slide onto it | Itself |
-| `actor` | Actor | A stick figure 24 × 44, its name under it, the node as wide as the wider | Its box, narrowed to the figure's 24 px column on the left and right | Itself |
+| `actor` | Actor | A stick figure 24 x 44, its name under it, the node as wide as the wider | Its box, narrowed to the figure's 24 px column on the left and right | Itself |
 
 The state's frame, the subject's frame, the partition's header and the inline interaction are boxes, in §5, §6, §8 and §11.
 The overview's interaction use is stage 3's `SHAPE.use`, which has `draw` only: `overview.js` gives a look over it with
@@ -243,7 +243,7 @@ unchanged.
 
 | File | Holds | Why there |
 |---|---|---|
-| `src/uml/flow.js` | `initial`, `final`, `flow-final`, `diamond`, `bar`, `rounded`; the flow rules shared by the activity and overview types (§9.3, §11.3); the flow label's print (`name [guard]`). As built in 4.2: `flowProblems(model, view, ends)` (`ends`: the node types a flow of the calling type may end on) checks the model's flows that touch a node the view shows and the control nodes it shows, with `FLOW_RULES` to spread into a type's `rules` and `FLOW_CONTROL`, the seven control node types; `flowText(name, guard)` draws a flow's label, `printFlow` is null where it would not read back, `parseFlow(text)` gives `{ name, guard }` or `{ error }`; `flowWrap(text, px, max, lines)` wraps a name. The bar reads `n.busy` (the lines on its busiest side) and `n.down` (the view laid out down) in `size`. A diamond's text is one line up to 80 px, else two balanced lines (`wrap2`), the diamond twice the text's box plus 12 px across and 4 px along; a rounded box's name is 12 px on 16 px lines, its stereotypes 11 px over it, at least 96 × 36 px | Three types draw them; one lane builds them before the types. `rounded` is here so that neither the activity file nor the state file imports the other |
+| `src/uml/flow.js` | `initial`, `final`, `flow-final`, `diamond`, `bar`, `rounded`; the flow rules shared by the activity and overview types (§9.3, §11.3); the flow label's print (`name [guard]`). As built in 4.2: `flowProblems(model, view, ends)` (`ends`: the node types a flow of the calling type may end on) checks the model's flows that touch a node the view shows and the control nodes it shows, with `FLOW_RULES` to spread into a type's `rules` and `FLOW_CONTROL`, the seven control node types; `flowText(name, guard)` draws a flow's label, `printFlow` is null where it would not read back, `parseFlow(text)` gives `{ name, guard }` or `{ error }`; `flowWrap(text, px, max, lines)` wraps a name. The bar reads `n.busy` (the lines on its busiest side) and `n.down` (the view laid out down) in `size`. A diamond's text is one line up to 80 px, else two balanced lines (`wrap2`), the diamond twice the text's box plus 12 px across and 4 px along; a rounded box's name is 12 px on 16 px lines, its stereotypes 11 px over it, at least 96 x 36 px | Three types draw them; one lane builds them before the types. `rounded` is here so that neither the activity file nor the state file imports the other |
 | `src/uml/activity.js` | `signal`; the action's and the call behaviour action's looks on `rounded` | The activity's own |
 | `src/uml/state.js` | `junction`, `history`, `terminate`; the state's look (`rounded` with a compartment of activities, and the decomposition indicator when closed); the state's and the region's frames | The state machine's own |
 | `src/uml/usecase.js` | `ellipse`, `actor`, the subject's frame | The use case's own |
@@ -489,8 +489,8 @@ Each problem is `{ level, rule, path, message, ids }`, as in `class.js`.
 Where `src/uml/usecase.js` departs from §8.1 to §8.4 and §4.1:
 
 - **The ellipse is 1.42 times its text block, not 1.3.** A box 1.3 times as wide and as tall does not fit inside its
-  ellipse at the corners ((1/1.3)² × 2 = 1.18 > 1); about √2 does, so a long first or last line never leaves the ellipse.
-  It is 96 × 44 px at least.
+  ellipse at the corners ((1/1.3)^2 x 2 = 1.18 > 1); about sqrt(2) does, so a long first or last line never leaves the ellipse.
+  It is 96 x 44 px at least.
 - **Actors first, by the type.** `rankFlip` sees a line only, not its ends' types, so it cannot turn an association drawn
   from a use case; and a generalization between two actors, turned, put the specialized actor in a column of its own
   between the actors and the subject (`08-use-case.json` then had a crossing in both directions). So the layout moves
@@ -860,7 +860,7 @@ With no view of the right kind, the picker says so on the hint line, and nothing
 
 ## 13. The Mermaid state reader and writer (S12)
 
-`src/readers/mermaid-state.js` has `readMermaidState(text) → { model, report }` and `writeMermaidState(model, viewId?) →
+`src/readers/mermaid-state.js` has `readMermaidState(text) → { model, report }` and `writeMermaidState(model, viewId?) ->
 text`, internal like the other two readers. It is written against Mermaid 12.3.0's stateDiagram page, the version the
 class and sequence readers use: hand-written and linear, with a 1 MiB limit (R2), ids from names (R3), and it never throws.
 `umlimator.py import` routes `stateDiagram` and `stateDiagram-v2` to it through Node (R7). Its helpers are its own (`mt…`),
@@ -874,9 +874,9 @@ since the readers share one scope in `lib/umlimator-all.js`.
 | `s1 --> s2`, `s1 --> s2 : text`, `s1 --> s2: text` | A `uml.Transition`, its text parsed (§7); the label starts at the first `:` after the target | approximated when the parser refuses: the text kept as the trigger's in `ext.mermaid.label` |
 | `[*] --> s1`, `s1 --> [*]` | An initial pseudostate and a final state of the enclosing scope, once each per scope; each `--` region is a scope of its own | |
 | `state s1 { … }`, `state "Long" as s1 { … }`, nested | A composite state; its contents get it as `parent`. Mermaid's ids are global: a state's parent is the scope of the first body that names it, even when it was named at the top first | reported: a state named in two composites' bodies, kept in the first |
-| `--` inside a composite | Regions: ids `<state>.r1`, `<state>.r2`, …; contents get the region as `parent` | |
+| `--` inside a composite | Regions: ids `<state>.r1`, `<state>.r2`, ...; contents get the region as `parent` | |
 | `state f <<fork>>`, `<<join>>`, `<<choice>>` | A pseudostate of that kind | |
-| `note left of s1 : text`, `note right of s1` … `end note` | A `uml.Comment` and a `uml.CommentLink` to `s1` | approximated: the side is not kept. A note with no `end note` is closed at the end of the text, reported |
+| `note left of s1 : text`, `note right of s1` ... `end note` | A `uml.Comment` and a `uml.CommentLink` to `s1` | approximated: the side is not kept. A note with no `end note` is closed at the end of the text, reported |
 | `direction LR`, `TB` | The view's `direction`: `right`, `down` | approximated for `RL`, `BT`, and a `direction` inside a composite |
 | `classDef`, `class`, `:::`, `style`, `hide empty description`, `scale`, `accTitle`, `accDescr`, `%%{init}%%` | Not read | skipped |
 | `title`, or `title` in front matter | The view's title | |
@@ -891,7 +891,7 @@ Ids and limits:
   inserting one renames only the later transitions of its own pair; an internal transition's `<state>.t<k>`, a note's
   `note-<n>` and its line's `<note>-link` (4.8). Reading the same text twice gives the same ids.
 - **Collisions.** States take their names first (a first pass over the text), then pseudostates and transitions their
-  derived ids; a derived id already taken takes the next free `-2`, `-3`, … So a user state named `start` or `end` keeps
+  derived ids; a derived id already taken takes the next free `-2`, `-3`, ... So a user state named `start` or `end` keeps
   its name and the initial pseudostate becomes `start-2`, and `a-b --> c` against `a --> b-c` gives `a-b-c` and `a-b-c-2`.
   The writer writes `%% id:` where the reader would not derive the id.
 - **`%% id:`** naming an id already taken is ignored, the derived id kept, reported; one holding `->` has it as `-`,
@@ -1161,11 +1161,11 @@ Where 4.10 departs from row 4.10 and from §15 to §17:
   (2 on the plain pass, 2 more unfolded) and 2 for `order-states`. `tests/cli.py` pins the plain pass's 2 each. A new
   crossing fails CI. `.github/workflows/check.yml` is outside row 4.10's Owns: decision 19 (§20).
   Decision 19 (§20), taken: the first option, the maintainer's decision of 13 Nov 2026; the options were:
-  - *Accept the edit as it is* (recommended): CI checks the examples as drawn, and a change in their crossings fails it;
+ - *Accept the edit as it is* (recommended): CI checks the examples as drawn, and a change in their crossings fails it;
     the cost is a per-file count in the workflow to update when a layout change moves them.
-  - *Move the examples off their crossings* (edit examples 9 and 10 until `check` finds nothing): the loop needs no
+ - *Move the examples off their crossings* (edit examples 9 and 10 until `check` finds nothing): the loop needs no
     exception, but the examples bend to the layout, and their stills and PDFs change.
-  - *Drop the two files from the loop*: simplest, but CI no longer checks them in the browser.
+ - *Drop the two files from the loop*: simplest, but CI no longer checks them in the browser.
 - **The PDF's tables (§15)** list what 4.9 built, and two gaps were found (`risks.md` R9): the state machine type gives
   no `word` or `rows`, so a pseudostate reads "Pseudostate" and a state's entry, do and exit are not listed; and a line's
   row reads its `label` only, so a transition's trigger, guard and effect, a flow's guard and an extend's points and
@@ -1177,14 +1177,14 @@ Where 4.10 departs from row 4.10 and from §15 to §17:
   `trigger [guard] / effect`, each region), with no core bytes (`lib/umlimator.js` byte-identical); `tests/cli.py` reads
   "createdInitial pseudostate" and a state's activities, `tests/state.test.mjs` the example's rows and words. The line
   rows (a transition's trigger, guard and effect in the Lines table) stay the stated gap of R9. The options were:
-  - *State first, by 4.6's owner or with the lead's leave* (recommended): in `src/uml/state.js`, `word` returns
+ - *State first, by 4.6's owner or with the lead's leave* (recommended): in `src/uml/state.js`, `word` returns
     `ST_KIND_WORD[kind]` for a pseudostate (as `activity.js` does) and `rows` lists `entry / …`, `do / …`, `exit / …` and
     the internal transitions with the type's own row builder. No core bytes; the PDF's state table becomes §15's. The
     line rows wait for the second option.
-  - *The line rows too*: a line's printed text in `print.js` (about 40 B of the core, inside stage 4's share) or a
+ - *The line rows too*: a line's printed text in `print.js` (about 40 B of the core, inside stage 4's share) or a
     `rows` for lines in each type, so a transition's trigger, guard and effect, a flow's guard and an extend's drawn
     label are listed. Closes §15 whole; spends core bytes or touches four family files.
-  - *Release 0.21.0 with the gaps stated* (R9 and the fidelity tables): no code, but the row's done-when stays unmet.
+ - *Release 0.21.0 with the gaps stated* (R9 and the fidelity tables): no code, but the row's done-when stays unmet.
 - **Seen in the stills:** an unnamed merge or decision of the activity type is drawn with its id inside the diamond
   (example 9's `stock-ready`), in Node too; and in Chrome's measure example 9's `[else]` finds no room laid out down,
   left to its line's name. Both are stated in `docs/diagrams/conformance/uml-activity.md`.

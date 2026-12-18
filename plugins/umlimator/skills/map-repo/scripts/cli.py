@@ -4,8 +4,11 @@
 Resolves a local `umlimator` installation without downloading code at runtime:
   1. UMLIMATOR_HOME (folder containing `umlimator.py`, or direct path to `umlimator.py`)
   2. UMLIMATOR_CLI_CACHE (+ optional UMLIMATOR_REF) holding `umlimator.py`
-  3. Ancestor repository checkout containing `umlimator.py`
+  3. The checkout this launcher itself lives in (a parent folder of this script holding `umlimator.py`)
   4. `umlimator` or `umlimator.py` on PATH
+
+The current working directory is never searched: the skill runs inside the repository it maps, and a
+`umlimator.py` planted in that repository must not be executed.
 
   python3 cli.py render map.json --out map.html     the page, then its layout check
   python3 cli.py check map.html                     the layout check again
@@ -38,15 +41,11 @@ def resolve_local_cli():
             if cand.is_file():
                 return [sys.executable, str(cand)]
 
-    seen = set()
-    for start in (Path.cwd(), Path(__file__).resolve().parent):
-        for parent in (start, *start.parents):
-            if parent in seen:
-                continue
-            seen.add(parent)
-            cand = parent / "umlimator.py"
-            if cand.is_file():
-                return [sys.executable, str(cand)]
+    here = Path(__file__).resolve().parent
+    for parent in (here, *here.parents):
+        cand = parent / "umlimator.py"
+        if cand.is_file():
+            return [sys.executable, str(cand)]
 
     for exe in ("umlimator", "umlimator.py"):
         found = shutil.which(exe)

@@ -16,7 +16,7 @@ and `verifyMethod`) and Annex A (the frame and its header).
 | SysML v1.7 | In the model | Drawn as |
 |---|---|---|
 | 16, «requirement» | `sysml.Requirement`; `props.reqId`, `props.text` | a classifier with «requirement» over its name and one compartment `id = "EB-1.1"`, `text = "…"`, the text wrapped at 224 px into as many rows as it needs (`present.<id>.rows` caps them, "+k more") |
-| Mermaid's five other kinds | `props.stereotypes` (`functionalRequirement`, …) | the kind over the name, beside «requirement» |
+| Mermaid's five other kinds | `props.stereotypes` (`functionalRequirement`, ...) | the kind over the name, beside «requirement» |
 | Non-normative annex, extendedRequirement | `props.risk` (`low`, `medium`, `high`), `props.verifyMethod` (`analysis`, `inspection`, `test`, `demonstration`) | rows when set |
 | 16, requirement containment | a requirement's `parent`, a requirement or a package | a requirement in a requirement: a derived line with a crosshair (⊕) at the owner's end, never stored; in a package: inside the package's box |
 | 16, «deriveReqt», «satisfy», «verify», «refine», «trace», «copy» | `sysml.DeriveReqt`, `sysml.Satisfy`, `sysml.Verify`, `sysml.Refine`, `sysml.Trace`, `sysml.Copy`, client to supplier | a dashed line, an open arrow at the supplier, its keyword |

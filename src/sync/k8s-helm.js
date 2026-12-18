@@ -28,6 +28,19 @@ function khStripComment(line) {
   return line;
 }
 
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote, so "a:b": x keys on a:b.
+function khKeyColon(t) {
+  const q = t[0];
+  if (q !== '"' && q !== "'") return t.indexOf(':');
+  for (let i = 1; i < t.length; i++) {
+    if (q === '"' && t[i] === '\\') { i++; continue; }
+    if (t[i] !== q) continue;
+    if (q === "'" && t[i + 1] === "'") { i++; continue; }
+    return t[i + 1] === ':' ? i + 1 : -1;
+  }
+  return -1;
+}
+
 function khParseYamlDocs(text) {
   const docs = String(text || '').split(/^\s*---\s*$/m);
   const out = [];
@@ -51,7 +64,7 @@ function khParseYamlDocs(text) {
             const [val, next] = parseNode(idx + 1, indent + 1);
             arr.push(val);
             idx = next;
-          } else if (/^[^"':]+:\s*(?:$|[^/])/.test(rest) && rest.includes(':')) {
+          } else if ((/^[^"':]+:\s*(?:$|[^/])/.test(rest) && rest.includes(':')) || (/^["']/.test(rest) && khKeyColon(rest) > 0)) {
             // Inline mapping item starting on `- key: val`
             const synth = ' '.repeat(indent + 2) + rest;
             const saved = lines[idx];
@@ -74,7 +87,7 @@ function khParseYamlDocs(text) {
         if (ind > indent) { idx++; continue; }
         const tr = l.slice(ind);
         if (tr.startsWith('- ')) break;
-        const c = tr.indexOf(':');
+        const c = khKeyColon(tr);
         if (c < 0) { idx++; continue; }
         const key = khUnquoteScalar(tr.slice(0, c));
         const rest = tr.slice(c + 1).trim();
@@ -220,7 +233,9 @@ function extractK8sHelm(input, options = {}) {
       nodes.push(node);
     }
     if (['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob', 'Pod'].includes(kind)) {
-      const tpl = kind === 'Pod' ? r : (spec.template || {});
+      // A CronJob's pod template sits one level deeper, under its job template.
+      const jobSpec = kind === 'CronJob' && KH_OBJ(spec.jobTemplate) && KH_OBJ(spec.jobTemplate.spec) ? spec.jobTemplate.spec : spec;
+      const tpl = kind === 'Pod' ? r : (jobSpec.template || {});
       const labels = (tpl.metadata && tpl.metadata.labels) || meta.labels || {};
       const podSpec = (tpl.spec || spec || {});
       workloads.push({ node, ns, labels, podSpec });
@@ -231,14 +246,18 @@ function extractK8sHelm(input, options = {}) {
     }
   }
 
-  const seenE = new Set();
+  const seenE = new Set(), usedEdgeIds = new Set();
   const addEdge = (from, to, label) => {
     if (!from || !to || from === to) return;
     const key = `${from}->${to}`;
     if (seenE.has(key)) return;
     seenE.add(key);
+    // Ids may hold "-" themselves (a + b-c vs a-b + c): number a colliding id.
+    let eid = `${from}-${to}`;
+    for (let k = 2; usedEdgeIds.has(eid); k++) eid = `${from}-${to}~${k}`;
+    usedEdgeIds.add(eid);
     edges.push({
-      id: `${from}-${to}`,
+      id: eid,
       type: 'k8s.Route',
       from,
       to,

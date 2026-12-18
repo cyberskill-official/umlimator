@@ -9,7 +9,7 @@ Build schema-validated, interactive multi-view models (maps, or typed diagrams w
 
 ## Quick Workflow
 
-When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"` helper paths (`"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"` and `"${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, which accepts `UMLIMATOR_REF=main` to track latest `main`); inside a workspace checkout of `umlimator`, run `python3 umlimator.py` directly.
+When invoked inside an installed Claude plugin, prefer `"${CLAUDE_PLUGIN_ROOT}"` helper paths (`"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"` and `"${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, which runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`); inside a workspace checkout of `umlimator`, run `python3 umlimator.py` directly.
 
 1. **Draft or sync a model**: Start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
 2. **Validate before rendering, and check the rendered HTML**:
@@ -112,7 +112,7 @@ Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for te
 - **Record video, slides, and social cards**:
   ```bash
   python3 umlimator.py record diagram.html --story walkthrough --out anim.png                     # default APNG
-  python3 umlimator.py record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (APNG/ZIP fallback if no ffmpeg)
+  python3 umlimator.py record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (needs ffmpeg; add --fallback-bundle for APNG/ZIP)
   python3 umlimator.py record diagram.html --story walkthrough --format webm --out tour.webm     # 1080p VP9
   python3 umlimator.py record diagram.html --format pptx --out deck.pptx     # 16:9 OOXML + describe() speaker notes
   python3 umlimator.py record diagram.html --format og --out og-card.png     # 1200x630 OG social card

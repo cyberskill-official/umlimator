@@ -38,7 +38,7 @@ test('all 181 explicit type pages (covering 187 registered types + alias) have c
   }
 });
 
-const SITE = p => p.endsWith('.md') && p !== 'types/strat-loop-venn-pyramid.md' && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
+const SITE = p => p.endsWith('.md') && !/^(diagrams\/|editing\.md$|module-api\.md$|node_modules\/|\.vitepress\/)/.test(p);
 const walk = (dir = '') => readdirSync(new URL(`docs/${dir}`, root), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'node_modules' || e.name.startsWith('.') ? [] : walk(`${dir}${e.name}/`)) : [`${dir}${e.name}`]);
 

@@ -36,9 +36,9 @@ spec:
             cidr: {{ . }}
       ports:
         - protocol: TCP
-          port: 5432
+          port: {{ $.Values.networkPolicy.egressPorts.postgres }}
         - protocol: TCP
-          port: 9000
+          port: {{ $.Values.networkPolicy.egressPorts.s3 }}
     {{- end }}
     {{- else }}
     - {}

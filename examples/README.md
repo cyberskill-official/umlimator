@@ -27,7 +27,7 @@ The Atlas's story of a pull request, as `umlimator.py record` writes it (CI reco
 
 ## Diagrams
 
-Each of the 28 diagram types — UML's 14 and its information flow diagram, SysML's four, ER, flowchart, data flow, C4, BPMN, mindmap, and AWS, GCP and Azure architecture — draws a typed model (`"schemaVersion": 2`, [`docs/diagrams/model.md`](../docs/diagrams/model.md)) in its own notation. Every type is shipped and has a live example below (and a comprehensive model in [`types/`](types/)). CI renders and checks each as it does the maps, validates it against the JSON Schema, and runs the diff Action on it in a pull request; the site shows its stills and its PDF.
+Umlimator registers 187 diagram types; the table below covers the original 28 diagram types - UML's 14 and its information flow diagram, SysML's four, ER, flowchart, data flow, C4, BPMN, mindmap, and AWS, GCP and Azure architecture. Each draws a typed model (`"schemaVersion": 2`, [`docs/diagrams/model.md`](../docs/diagrams/model.md)) in its own notation and has a live example below. Every registered type has a comprehensive model in [`types/`](types/) and a page on the site: see [`docs/types/`](../docs/types/index.md) for all of them. CI renders and checks each as it does the maps, validates it against the JSON Schema, and runs the diff Action on it in a pull request; the site shows its stills and its PDF.
 
 | Model | Diagram | What it shows |
 |---|---|---|
@@ -84,10 +84,7 @@ Each of the 28 diagram types — UML's 14 and its information flow diagram, SysM
 [![Azure: the bookshop, icons and full names](https://umlimator.cyberskill.world/examples/stills/bookshop-azure/az-on-azure.png)](https://umlimator.cyberskill.world/examples/bookshop-azure.html)
 [![AWS: the bookshop, icons and full names](https://umlimator.cyberskill.world/examples/stills/bookshop-aws/aws-on-aws.png)](https://umlimator.cyberskill.world/examples/bookshop-aws.html)
 
-Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Google or Microsoft. No vendor icon is in
-this repository: every page and still committed is built with `UMLIMATOR_NO_PACKS=1`. Since 16 Nov 2026 the GitHub Pages
-site is built with the Google Cloud, Azure and AWS packs fetched, their terms accepted, so the cloud examples there show
-the real icons with the vendors' legal lines.
+Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Google, Microsoft, Oracle, Cloudflare, Alibaba Cloud, or any other cloud provider or vendor whose name appears in these examples. No vendor icon is in this repository: every page and still committed is built with `UMLIMATOR_NO_PACKS=1`. Since 16 Nov 2026 the GitHub Pages site is built with the Google Cloud, Azure and AWS packs fetched, their terms accepted, so the cloud examples there show the real icons with the vendors' legal lines.
 
 ## Why the Umlimator atlas is not a test model
 

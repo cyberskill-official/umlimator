@@ -14,6 +14,19 @@ function aaUnquote(s) {
   return t;
 }
 
+// Where a mapping key ends: after a quoted key the colon must follow the closing quote, so "a:b": x keys on a:b.
+function aaKeyColon(t) {
+  const q = t[0];
+  if (q !== '"' && q !== "'") return t.indexOf(':');
+  for (let i = 1; i < t.length; i++) {
+    if (q === '"' && t[i] === '\\') { i++; continue; }
+    if (t[i] !== q) continue;
+    if (q === "'" && t[i + 1] === "'") { i++; continue; }
+    return t[i + 1] === ':' ? i + 1 : -1;
+  }
+  return -1;
+}
+
 function aaParseYaml(text) {
   const stripCmt = line => {
     let q = '';
@@ -41,7 +54,7 @@ function aaParseYaml(text) {
         if (!t0.startsWith('- ') && t0 !== '-') break;
         const rest = t0.slice(1).trim();
         if (!rest) { const [v, nx] = parseNode(idx + 1, ind + 1); arr.push(v); idx = nx; }
-        else if (rest.includes(':') && /^[^"':]+:\s*/.test(rest)) {
+        else if ((rest.includes(':') && /^[^"':]+:\s*/.test(rest)) || (/^["']/.test(rest) && aaKeyColon(rest) > 0)) {
           const saved = lines[idx];
           lines[idx] = ' '.repeat(ind + 2) + rest;
           const [obj, nx] = parseNode(idx, ind + 2);
@@ -59,7 +72,7 @@ function aaParseYaml(text) {
       if (i0 > ind) { idx++; continue; }
       const t0 = l.slice(i0);
       if (t0.startsWith('- ')) break;
-      const c = t0.indexOf(':');
+      const c = aaKeyColon(t0);
       if (c < 0) { idx++; continue; }
       const key = String(aaUnquote(t0.slice(0, c)));
       const rest = t0.slice(c + 1).trim();
@@ -103,6 +116,9 @@ function extractAsyncApi(spec, options = {}) {
     }
     return byId.get(n.id);
   };
+  // Two channels can carry one message: its svc->ev and ev->svc flows are the same edge, so keep the first.
+  const edgeIds = new Set();
+  const addEdge = e => { if (!edgeIds.has(e.id)) { edgeIds.add(e.id); edges.push(e); } };
 
   const svcId = aaCleanId(`svc-${info.title || 'service'}`);
   addNode({ id: svcId, type: 'em.Actor', label: title, meta: { sourceKey: `asyncapi:service:${svcId}` } });
@@ -125,11 +141,11 @@ function extractAsyncApi(spec, options = {}) {
         const evType = act === 'publish' ? 'em.Event' : 'em.Command';
         addNode({ id: evId, type: evType, label: msgName, meta: { sourceKey: `asyncapi:msg:${msgName}` } });
         if (act === 'publish') {
-          edges.push({ id: aaCleanId(`${svcId}-${evId}`), type: 'em.Flow', from: svcId, to: evId, label: 'emits', meta: { sourceKey: `asyncapi:e:${svcId}->${evId}` } });
-          edges.push({ id: aaCleanId(`${evId}-${cid}`), type: 'em.Flow', from: evId, to: cid, label: 'publishes', meta: { sourceKey: `asyncapi:e:${evId}->${cid}` } });
+          addEdge({ id: aaCleanId(`${svcId}-${evId}`), type: 'em.Flow', from: svcId, to: evId, label: 'emits', meta: { sourceKey: `asyncapi:e:${svcId}->${evId}` } });
+          addEdge({ id: aaCleanId(`${evId}-${cid}`), type: 'em.Flow', from: evId, to: cid, label: 'publishes', meta: { sourceKey: `asyncapi:e:${evId}->${cid}` } });
         } else {
-          edges.push({ id: aaCleanId(`${cid}-${evId}`), type: 'em.Flow', from: cid, to: evId, label: 'delivers', meta: { sourceKey: `asyncapi:e:${cid}->${evId}` } });
-          edges.push({ id: aaCleanId(`${evId}-${svcId}`), type: 'em.Flow', from: evId, to: svcId, label: 'consumes', meta: { sourceKey: `asyncapi:e:${evId}->${svcId}` } });
+          addEdge({ id: aaCleanId(`${cid}-${evId}`), type: 'em.Flow', from: cid, to: evId, label: 'delivers', meta: { sourceKey: `asyncapi:e:${cid}->${evId}` } });
+          addEdge({ id: aaCleanId(`${evId}-${svcId}`), type: 'em.Flow', from: evId, to: svcId, label: 'consumes', meta: { sourceKey: `asyncapi:e:${evId}->${svcId}` } });
         }
       }
       // AsyncAPI 3.0 inline channel messages
@@ -155,11 +171,11 @@ function extractAsyncApi(spec, options = {}) {
     const opType = action === 'send' ? 'em.Command' : 'em.ReadModel';
     addNode({ id: opId, type: opType, label: opDef.title || opKey, meta: { sourceKey: `asyncapi:op:${opKey}` } });
     if (action === 'send') {
-      edges.push({ id: aaCleanId(`${svcId}-${opId}`), type: 'em.Flow', from: svcId, to: opId, label: 'send', meta: { sourceKey: `asyncapi:e:${svcId}->${opId}` } });
-      if (chNode) edges.push({ id: aaCleanId(`${opId}-${chNode.id}`), type: 'em.Flow', from: opId, to: chNode.id, label: msgRefs.join(', ') || 'to', meta: { sourceKey: `asyncapi:e:${opId}->${chNode.id}` } });
+      addEdge({ id: aaCleanId(`${svcId}-${opId}`), type: 'em.Flow', from: svcId, to: opId, label: 'send', meta: { sourceKey: `asyncapi:e:${svcId}->${opId}` } });
+      if (chNode) addEdge({ id: aaCleanId(`${opId}-${chNode.id}`), type: 'em.Flow', from: opId, to: chNode.id, label: msgRefs.join(', ') || 'to', meta: { sourceKey: `asyncapi:e:${opId}->${chNode.id}` } });
     } else {
-      if (chNode) edges.push({ id: aaCleanId(`${chNode.id}-${opId}`), type: 'em.Flow', from: chNode.id, to: opId, label: msgRefs.join(', ') || 'from', meta: { sourceKey: `asyncapi:e:${chNode.id}->${opId}` } });
-      edges.push({ id: aaCleanId(`${opId}-${svcId}`), type: 'em.Flow', from: opId, to: svcId, label: 'receive', meta: { sourceKey: `asyncapi:e:${opId}->${svcId}` } });
+      if (chNode) addEdge({ id: aaCleanId(`${chNode.id}-${opId}`), type: 'em.Flow', from: chNode.id, to: opId, label: msgRefs.join(', ') || 'from', meta: { sourceKey: `asyncapi:e:${chNode.id}->${opId}` } });
+      addEdge({ id: aaCleanId(`${opId}-${svcId}`), type: 'em.Flow', from: opId, to: svcId, label: 'receive', meta: { sourceKey: `asyncapi:e:${opId}->${svcId}` } });
     }
   }
 

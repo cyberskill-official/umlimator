@@ -29,6 +29,7 @@ jobs:
 | `stable` | `true` | draw each changed model against its version on the base branch, so the cards the pull request left alone keep their places and the pictures show only what moved; `"false"` draws each model fresh, as before 0.46.0 |
 | `comment` | `true` | post one comment on the pull request with the summary, and update it on later pushes |
 | `github-token` | the job's token | the token that posts the comment (`pull-requests: write`) |
+| `artifact-name` | `umlimator-diff` | the name of the run's artifact of pages and stills, which the comment links to; an artifact name can be used once per workflow run, so give each job or matrix leg that runs the Action its own (for example `umlimator-diff-linux` and `umlimator-diff-macos`, built from the matrix values) |
 
 | Output | What it holds |
 |---|---|

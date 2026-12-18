@@ -19,7 +19,7 @@ diagram (§10). With it the Bookshop atlas holds the 14 UML types, and takes its
 | S1 | The vocabulary of `model.md` rows 7 and 14 | Kept, with refinements: a stereotype may be named `Profile::name`; a stereotype may be abstract; a profile may own `uml.Enumeration` (a tag's type); a metaclass reference names a metaclass of a stated table; a timing view's changes are ordered by `at`, not by list; `present.<lifeline>.as: "values"` draws a value lifeline; a constraint's ends are changes | §3 |
 | S2 | Where the cross-model check runs | A hook slot in `validate()`: `TYPED.across(model)`, filled by `src/uml/stereotypes.js`, run on every version-2 model that holds a `uml.Profile`, whatever views it has. About 35 B in the core | §5.1 |
 | S3 | Where a profile applies | Through ownership: a profile applied to a package applies to everything the package owns, at any depth; a member takes its owner's; a line its `parent`'s, else its `from` end's | §5.2 |
-| S4 | A name that is not a defined stereotype | Outside any applied profile, a keyword, as today: nothing said. Inside one, warned, unless UML's standard profile or UML's keywords (Annex C: `use`, `import`, …) have it. The first letter compares either case (`Entity` is «entity»). `Profile::name` picks one of two profiles that share a name | §5.3 |
+| S4 | A name that is not a defined stereotype | Outside any applied profile, a keyword, as today: nothing said. Inside one, warned, unless UML's standard profile or UML's keywords (Annex C: `use`, `import`, ...) have it. The first letter compares either case (`Entity` is «entity»). `Profile::name` picks one of two profiles that share a name | §5.3 |
 | S5 | Which elements a stereotype fits | Its extensions' metaclasses, its generals' too, and every metaclass that specializes them, by a table of UML 2.5.1's generalizations with a row for every `uml.*` type the registry's types use, and a stated mapping for the five that are not metaclasses | §5.4 |
 | S6 | A required extension (`isRequired`) | Applied by the tool to every element of that metaclass in the profile's scope (UML 2.5.1, 12.3.3 says such a model must have it; supplying it is this tool's reading, a departure in §15): no warning that it is missing; its tags are the element's; `describe()`, the profile view and the panel show it. An abstract required stereotype is met by a concrete specialization the element applies (decision 22) | §5.5 |
 | S7 | Tags (tagged values) | Text values in `props.tags`, keyed by stereotype then tag (`{ "column": { "name": "placed_at" } }`, decision 21), checked against the tag's definition: defined, of its type (Boolean, Integer, Real, UnlimitedNatural, an enumeration of the profile; any text otherwise), present when its lower bound is 1 and it has no default | §5.6 |
@@ -323,7 +323,7 @@ For each name in an element's `props.stereotypes`:
    instantiate, library, metaclass, modelLibrary, process, realization, refine, responsibility, script, send, service,
    source, specification, subsystem, systemModel, trace, type, utility) or one of UML's keywords (Annex C: access, apply,
    artifact, centralBuffer, component, dataStore, deploy, device, executionEnvironment, extend, import, include,
-   information, interface, manifest, merge, model, primitive, profile, signal, stereotype, use, …; the whole list is
+   information, interface, manifest, merge, model, primitive, profile, signal, stereotype, use, ...; the whole list is
    copied into the file): fine, as a keyword. Standard-profile names are not checked against their own metaclasses
    (Entity extends Component, Utility Class): they are free keywords here. Any other name: `stereotype-unknown`. (Without
    the keywords, the atlas's `order-uses-money`, a dependency inside `sales` that stores «use», would be warned.)
@@ -396,7 +396,7 @@ reads every registered type's element types and checks each `uml.*` one has a ro
 | Region, Transition, Vertex, ExtensionPoint, Lifeline, Message, CollaborationUse | NamedElement (Region and Transition through Namespace) |
 | CombinedFragment, InteractionUse, InteractionOperand | InteractionFragment |
 | DurationConstraint, TimeConstraint | IntervalConstraint, Constraint |
-| Classifier, Package, Relationship, ActivityNode, ActivityEdge, ActivityGroup, InteractionFragment, NamedElement, … | Element |
+| Classifier, Package, Relationship, ActivityNode, ActivityEdge, ActivityGroup, InteractionFragment, NamedElement, ... | Element |
 
 | Registry type, not a metaclass | Treated as |
 |---|---|
@@ -494,7 +494,7 @@ the model and is warned (`tag-defined`), not shown as a field.
 Where `src/uml/stereotypes.js` departs from or settles what §5 left open:
 
 - **The metaclass table** keeps UML 2.5.1's abstract metaclasses between a row and `Element` (`Namespace`, `Type`,
-  `RedefinableElement`, `TypedElement`, `PackageableElement`, `ConnectableElement`, `StructuralFeature`, …), where §5.4's
+  `RedefinableElement`, `TypedElement`, `PackageableElement`, `ConnectableElement`, `StructuralFeature`, ...), where §5.4's
   last row put `Classifier`, `Package` and the rest straight under `Element`: what fits is the same for every row §5.4
   names, and a stereotype on `NamedElement` or `Namespace` fits what UML says it does. Each row's generals are all those
   OMG's `UML.xmi` (20161101) lists, not only the first: `Node` is also a `DeploymentTarget`, `Artifact` a
@@ -565,7 +565,7 @@ other; a time mark's are its 6 px tick; a band segment's `text` is null under 16
 px) and 12 px do not fit; a state a lane does not list gets a row at the bottom, as wide as the change's `w`; a slot's
 `index` counts the lane's drawn changes at or before its `t`. The tick labels are measured by the ruler itself with the
 core's `textW` at 10 px (they are numbers it makes). With every time at one instant, or within 1e-90 of one another
-(finer than a tick label's 100 digits), the ruler runs one unit from `t0`, and the changes it cannot part are `timing-dense`; a time past ±1e300 is an item it cannot place
+(finer than a tick label's 100 digits), the ruler runs one unit from `t0`, and the changes it cannot part are `timing-dense`; a time past +/-1e300 is an item it cannot place
 (`change-time`), as the span and a step past it are no number. Constraints are placed before messages, so a message label
 keeps off theirs too; a label moves up only. A change skipped at its instant has no hit box (one per drawn change), and
 a constraint on it is drawn on the change drawn at that instant. A constraint whose `kind` is neither is not drawn
@@ -580,7 +580,7 @@ bottoms level; a strip's level is 20 px, or its tallest label and 4 px.
   12 px apart (a state step's hit area, E8; a zero gap, two changes at one instant, is skipped, `change-instant` says
   it) and every value's text plus 12 px inside its segment (text cut at 160 px), and makes the plot at least 480 px; it is capped where the plot would pass 4,800 px. Under the cap, what does not fit is cut
   (`fit`) and reported once, naming the changes (`timing-dense`, a layout problem).
-- **Ticks:** the step is the smallest of 1, 2 or 5 × 10ⁿ units whose ticks lie at least 64 px apart and whose labels fit
+- **Ticks:** the step is the smallest of 1, 2 or 5 x 10^n units whose ticks lie at least 64 px apart and whose labels fit
   with 12 px between; minor ticks at a fifth of a step, whatever the step (one rule, the snap of S16 and §6.7). The ruler is drawn under the last lane,
   labels under the major ticks, the unit after the last label. Ticks start at the first minor tick (a multiple of a fifth
   of the step) at or after `t0`, and so do the slots (as built, 6.4).
@@ -742,7 +742,7 @@ As built (6.5), `src/uml/timing.js`, where it departs or settles what the sectio
   "Hid worker; deleted its 2 messages; its changes stay in the timeline", "Deleted worker, 4 changes, 2 messages and 2
   constraints", "Deleted 2 messages: a change, a message or a constraint is deleted, not hidden". The counts are read off
   the model after the transaction, so a call's reply and a change's constraints, which the core's cascade takes with
-  them, are counted, and so is a change deleted beside a lifeline hidden ("…; deleted its 2 messages, and 1 change; …").
+  them, are counted, and so is a change deleted beside a lifeline hidden ("...; deleted its 2 messages, and 1 change; ...").
 - **One change at an instant:** `add` puts a change at the first minor tick its lifeline has free (on a selected
   lifeline, from the ruler's start); a drop, Alt + ←/→ or F2's `@` that would put a change on another's instant is
   refused, the guard holding `change-instant` as it holds an error, since only one of the two would be drawn.
@@ -868,7 +868,7 @@ proposes its row and writes its release notes in its pull request's description,
 | 6.3 | **The profile type.** §4: definition, look (`class.js`'s `IMPLIED`, `lineLook`, `keyword` entries, the package-like test in `typeGeo`, `nodeName` and `drawnLines`' boxes, and `generalization-kinds`' stereotype kind in `CLASSIFIERS`; `owners.js`'s `OWN_BOXES`, `owner-kinds`, `holdsLine`, `ownerChoices` and the box title's «profile»; `package.js`'s element and line lists gain `uml.Profile` and `uml.ProfileApplication`), the filled triangle in `ENDS`, tag compartments from `appliedOf`, rules, `describe()`, names, legend, `rows` and `word`, hooks | `src/uml/profile.js`, `src/uml/class.js` (those lines only), `src/uml/owners.js` (those lines only), `src/uml/package.js` (its two lists only), `src/typed/draw.js` (`ENDS` only), `tests/profile.test.mjs` (new), `tests/profile.html` (replaces 6.0's placeholder) | 6.0, 6.2's `appliedOf` (written against §5's contract until it merges) | Definition of done 2, 4, 5, 6 and 8 on row 7's subset; every gesture by pointer and key through `apply()`; a 30-step session undone, redone and reopened to byte-identical models; an inline copy of `07-profile.json` lays out clean, down and right; class, package and object tests (`tests/class.test.mjs`'s cross-kind loop with `uml.Stereotype` among the kinds) and `tests/core-diet.*` unchanged; geometry hashes and stills unchanged |
 | 6.4 | **The time ruler.** §6: `layoutTimeRuler`, tested alone on hand-built inputs | `src/layout/timeruler.js`, `tests/timeruler.test.mjs` (new) | 6.0 | On a table of inputs: the scale and step chosen as §6.3 (zero gaps skipped; a level before a lane's first change or on a lane with none at its middle; minor ticks a fifth of the step); consecutive changes 12 px apart or `timing-dense`; values inside their segments or cut and reported; strips' levels; message labels clear of steps and of each other within the lane's height, or reported (`timing-label`); §11's timing predicate; slots at every minor tick; the same input twice gives the same output; the stress fixture's size laid out, printed against 100 ms and held to 1 s in a " (timed)" test; geometry hashes and stills unchanged |
 | 6.5 | **The timing type.** §7 and §8 for timing: input, drawing, change nodes, slots, rules, `describe()`, names, legend, `rows` and `word`, hooks (`add` and `connect` writing time items by `set` of the timeline path, `moveTo`, `rename` with the state row and the ruler's unit, `remove`, `key`) | `src/uml/timing.js`, `tests/timing.test.mjs` (new), `tests/timing.html` (replaces 6.0's placeholder) | 6.4; 6.1 for the delete cascade's gesture tests | As 6.3 on row 14; an inline copy of `14-timing.json` lays out clean; F2's `@` forms parse and print back; a new time item's id checked unused; the sequence type's tests unchanged, and its panel and `describe()` ignore a lifeline's `states` (asserted) |
-| 6.6 | **Fixtures, examples, docs, CLI.** §11's files and their tests (`tests/stage6-fixtures.test.mjs`, `tests/stage6.html`); the two examples revised (§14) and moved, with `check.mjs`'s `MOVED` (and its hand timing rule dropped); `tests/core-diet.json` re-recorded for the two moved and revised targets (as 5.8 did for 04 to 06); `render`, `check`, `stills` and `pdf` on each; the schema and `.d.ts`; C10's tests; every document of `plan.md` §7; `docs/diagrams/conformance/uml-profile.md` and `uml-timing.md`, each with its departures and a fidelity table of every writer's limits (SVG, PNG, PDF: value text cut in short segments, constraint labels overflowing their span, tag rows cut, …); `model.md` and `risks.md` (§17); the lanes' release notes gathered into `docs/module-api.md` | `examples/` but the atlas's files and `bookshop-packages.json`, `tests/profile-*.json`, `tests/timing-*.json`, `tests/stage6-fixtures.test.mjs`, `tests/stage6.html` (replaces 6.0's placeholder), `tests/notation.html`, `tests/cli.py`, `tests/mcp.py`, `tests/core-diet.json`, `lib/umlimator.d.ts`, `lib/umlimator.schema.json`, `docs/diagrams/examples/check.mjs`, `docs/` (but the status table) | 6.2 to 6.5; 5.8 merged | Definition of done 1, 3, 7 (the fidelity tables), 9, 10, 11 and 12 for both types; the revised `bookshop-profile.json` gets no problem; §12's budgets in CI; each PDF lists §9's rows; both examples in the gallery and CI |
+| 6.6 | **Fixtures, examples, docs, CLI.** §11's files and their tests (`tests/stage6-fixtures.test.mjs`, `tests/stage6.html`); the two examples revised (§14) and moved, with `check.mjs`'s `MOVED` (and its hand timing rule dropped); `tests/core-diet.json` re-recorded for the two moved and revised targets (as 5.8 did for 04 to 06); `render`, `check`, `stills` and `pdf` on each; the schema and `.d.ts`; C10's tests; every document of `plan.md` §7; `docs/diagrams/conformance/uml-profile.md` and `uml-timing.md`, each with its departures and a fidelity table of every writer's limits (SVG, PNG, PDF: value text cut in short segments, constraint labels overflowing their span, tag rows cut, ...); `model.md` and `risks.md` (§17); the lanes' release notes gathered into `docs/module-api.md` | `examples/` but the atlas's files and `bookshop-packages.json`, `tests/profile-*.json`, `tests/timing-*.json`, `tests/stage6-fixtures.test.mjs`, `tests/stage6.html` (replaces 6.0's placeholder), `tests/notation.html`, `tests/cli.py`, `tests/mcp.py`, `tests/core-diet.json`, `lib/umlimator.d.ts`, `lib/umlimator.schema.json`, `docs/diagrams/examples/check.mjs`, `docs/` (but the status table) | 6.2 to 6.5; 5.8 merged | Definition of done 1, 3, 7 (the fidelity tables), 9, 10, 11 and 12 for both types; the revised `bookshop-profile.json` gets no problem; §12's budgets in CI; each PDF lists §9's rows; both examples in the gallery and CI |
 | 6.7 | **The Bookshop atlas, full pass** (`plan.md` §7: the 14 UML types). The two examples join by drill-down (§14); `tools/atlas.mjs`'s `KEYS.props` gain `tags`, `states`, `sentAt`, `receivedAt` and `isRequired`, and a view's `timeline`; the package example shows the profile and its application; a test that the atlas holds a view of each of the 14 UML diagram kinds, each reached from the map, each laid out as in its own file, `describe()` and the PDF of the whole atlas succeeding | `examples/bookshop-atlas.json`, `examples/bookshop-packages.json`, `tools/atlas.mjs`, `tools/atlas-links.json`, `tests/atlas.test.mjs` | 6.6 (the moved examples); 6.3 for the package view's profile | `node tools/atlas.mjs` builds with no clash; `tests/atlas.test.mjs`'s pinned problems stay the class rule's two (none from `order-uses-money`'s «use» or any other stored keyword); exactly the elements that get «owned» pinned (§5.5); deleting `lifeline-worker` from the sequence view takes its timing changes; the atlas's class view's `describe()` and PDF rows checked for `placedAt`'s new stereotype and tags; the package example's new stills in the pull request for the maintainer |
 
 6.1's "deleting any element of any example or target leaves a model that validates" is held, as `tests/apply.test.mjs`
@@ -984,7 +984,7 @@ type. The `map-repo` skill's pin does not move: it writes neither type.
 Both examples are read by `tools/atlas.mjs`, which stops on a clash (Q10). 6.6 revises them so they agree with the files
 already in the atlas; 6.7 joins them.
 
-- **`07-profile.json` → `examples/bookshop-profile.json`.** Order applies `["entity"]`, as `sales-classes.json` has it,
+- **`07-profile.json` -> `examples/bookshop-profile.json`.** Order applies `["entity"]`, as `sales-classes.json` has it,
   with `tags: { "entity": { "table": "orders" }, "owned": { "team": "checkout" } }` (keyed by stereotype, decision 21; the
 other tags rewritten the same way); «aggregateRoot» stays defined, a specialization of «entity» with
   its own tag, and is applied in the stress fixture, not here; `owned` stays required (applied by itself to every class
@@ -999,7 +999,7 @@ other tags rewritten the same way); «aggregateRoot» stays defined, a specializ
   | **(a) The profile example agrees with the class example (recommended)** | No picture of the class example changes; the atlas builds | The example applies a plain stereotype to Order, not the specialized one |
   | (b) The class example's Order applies «aggregateRoot» | The example shows the specialization in use | The class example's stills and the atlas's class view change: a picture change for the maintainer |
 
-- **`14-timing.json` → `examples/bookshop-timing.json`.** Its lifelines take the sequence's ids, `lifeline-worker` and
+- **`14-timing.json` -> `examples/bookshop-timing.json`.** Its lifelines take the sequence's ids, `lifeline-worker` and
   `lifeline-payments` (the overview's and the sequence's, same labels and `represents`), and gain `states`; the map's
   cards `worker` and `payments` are other elements. After the merge the sequence view's lifelines carry `states`: the
   sequence type's panel and `describe()` ignore them (6.5 asserts it), and deleting `lifeline-worker` from the sequence
@@ -1059,7 +1059,7 @@ other tags rewritten the same way); «aggregateRoot» stays defined, a specializ
   (2.6's known limit, a line through `payments`' box, is now stated on the example as stage 2 made it: with the profile
   the line goes round `catalog`'s right side), and `tests/embed.py`'s line for `tests/package.html`.
 - **The links.** `bookshop-packages/conventions` opens `profile`; `fulfil-activity/record` opens `one-charge`. From the
-  map: overview → packages → profile, and overview → shopping → take-payment → one-charge.
+  map: overview -> packages -> profile, and overview -> shopping -> take-payment -> one-charge.
 - **What `tests/atlas.test.mjs` pins:** the 14 kinds; `describe()` and the PDF's tables of every view; «owned» supplied
   to exactly `customer`, `order` and `line`; the merged `placedAt`'s «column» and tags, with the class view's
   `describe()` and PDF rows equal to the class file's (it does not draw member stereotypes); the problem list unchanged,
@@ -1129,7 +1129,7 @@ gap until then.
 
 The maintainer's question of 13 Nov 2026, whether stages 5 and 6 can run in parallel, is decision 19: yes, for everything
 but stage 6's documents, examples and atlas (6.6, 6.7), which wait for 5.8 because they own the same files
-(`examples/`, `docs/`, the atlas, `tests/core-diet.json`, …). The one edit both stages make while open is a single line
+(`examples/`, `docs/`, the atlas, `tests/core-diet.json`, ...). The one edit both stages make while open is a single line
 of `tests/embed.py` (5.8's and 6.0's), rehearsed once; every other stage 6 lane touches no file a stage 5 branch changes.
 
 ## 17. What this note changes elsewhere

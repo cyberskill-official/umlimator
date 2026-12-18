@@ -1,5 +1,7 @@
 const XMW_STR = s => (typeof s === 'string' ? s : typeof s === 'number' || typeof s === 'boolean' ? String(s) : '');
-const XMW_ESC = s => XMW_STR(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// characters XML 1.0 cannot hold (as XML_BADS in src/core/text.js) become U+FFFD
+const XMW_BADS = /[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]|\p{Cs}/gu;
+const XMW_ESC = s => XMW_STR(s).replace(XMW_BADS, '\uFFFD').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function xmwMultXml(pad, mult) {
   if (mult == null || mult === '') return [];
@@ -78,9 +80,21 @@ function writeXmi(model, viewId) {
     }
   }
 
+  // a node on a parent cycle (a holds b, b holds a, or a holds itself) is written at the top level, so every node the
+  // edges name is in the file; the nodes it holds stay inside it
+  const onCycle = new Set();
+  for (const n of nodes) {
+    const path = [], at = new Map();
+    let cur = n;
+    while (cur && !onCycle.has(cur.id) && !at.has(cur.id)) {
+      at.set(cur.id, path.length); path.push(cur.id);
+      cur = cur.parent && exportSet.has(cur.parent) ? nodeById.get(cur.parent) : null;
+    }
+    if (cur && at.has(cur.id)) for (const id of path.slice(at.get(cur.id))) onCycle.add(id);
+  }
   const childrenOf = new Map();
   for (const n of nodes) {
-    const p = n.parent && exportSet.has(n.parent) ? n.parent : '';
+    const p = n.parent && exportSet.has(n.parent) && !onCycle.has(n.id) ? n.parent : '';
     if (!childrenOf.has(p)) childrenOf.set(p, []);
     childrenOf.get(p).push(n);
   }
@@ -171,10 +185,11 @@ function writeXmi(model, viewId) {
   for (const e of extraEdges) {
     const eid = e.id || `${e.from}-${e.to}`;
     const ep = e.props || {};
-    if (e.type && e.type.startsWith('sysml.')) {
+    if (typeof e.type === 'string' && e.type.startsWith('sysml.')) {
+      // the stereotype's element name comes from the type: written only when it is a plain XML name
       const stTag = e.type.slice(6);
       pkgBody.push(`    <packagedElement xmi:type="uml:Abstraction" xmi:id="${XMW_ESC(eid)}" client="${XMW_ESC(e.from)}" supplier="${XMW_ESC(e.to)}" />`);
-      stereotypes.push(`  <sysml:${stTag} xmi:id="st-${XMW_ESC(eid)}" base_Abstraction="${XMW_ESC(eid)}" />`);
+      if (/^[A-Za-z_][\w-]*$/.test(stTag)) stereotypes.push(`  <sysml:${stTag} xmi:id="st-${XMW_ESC(eid)}" base_Abstraction="${XMW_ESC(eid)}" />`);
     } else if (e.type === 'uml.Dependency') {
       const sts = Array.isArray(ep.stereotypes) && ep.stereotypes.length ? ` stereotypes="${XMW_ESC(ep.stereotypes.join(','))}"` : '';
       const xt = Array.isArray(ep.stereotypes) && ep.stereotypes.includes('use') && ep.stereotypes.length === 1 ? 'uml:Usage' : 'uml:Dependency';

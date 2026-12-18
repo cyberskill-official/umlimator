@@ -425,7 +425,8 @@ def record_video(cli, a, page, story, fmt):
             cli.apng(frames, delays, a.out)
             return {"story": a.story, "format": "apng", "frames": len(frames), "out": a.out, "bytes": Path(a.out).stat().st_size}
 
-        ffmpeg_bin = None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else shutil.which("ffmpeg")
+        ffmpeg_bin = _ffmpeg_bin()
+        encoded = codec = None
         if ffmpeg_bin:
             encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp)
             if encoded is not None:
@@ -441,15 +442,18 @@ def record_video(cli, a, page, story, fmt):
                     "bytes": Path(a.out).stat().st_size,
                 }
 
-        # Graceful APNG + frame-bundle fallback when ffmpeg is missing or encoder unavailable
-        out_p = Path(a.out)
-        fallback_png = out_p.with_suffix(".apng.png") if out_p.suffix.lower() == ".png" else out_p.with_suffix(".png")
+        # ffmpeg missing, or every encoder failed: an APNG and a ZIP of the frames, beside --out and named for what they
+        # are, only when --fallback-bundle asks for them; --out itself is never written with something else
+        why = "ffmpeg could not encode {} with any of its encoders".format(fmt) if ffmpeg_bin else "no ffmpeg on PATH"
+        if not getattr(a, "fallback_bundle", False):
+            sys.exit(_no_encoder(fmt, why))
+        fallback_png, bundle = _fallback_paths(a.out)
         cli.apng(frames, delays, str(fallback_png))
         apng_bytes = fallback_png.read_bytes()
-        _write_frame_bundle(cli, frames, delays, apng_bytes, a.out, fmt)
+        _write_frame_bundle(cli, frames, delays, apng_bytes, str(bundle), fmt)
         print(
-            "record: ffmpeg not available for {}; wrote APNG fallback to {} and frame bundle to {}".format(
-                fmt, fallback_png, a.out
+            "record: {}: wrote no {}; wrote an APNG to {} and a frame bundle to {} (--fallback-bundle)".format(
+                why, a.out, fallback_png, bundle
             ),
             file=sys.stderr,
         )
@@ -459,9 +463,26 @@ def record_video(cli, a, page, story, fmt):
             "fallback": "apng+frames",
             "fallbackOut": str(fallback_png),
             "frames": len(frames),
-            "out": a.out,
-            "bytes": Path(a.out).stat().st_size,
+            "out": str(bundle),
+            "bytes": bundle.stat().st_size,
         }
+
+
+def _ffmpeg_bin():
+    return None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else shutil.which("ffmpeg")
+
+
+def _no_encoder(fmt, why):
+    return ("record: {} needs ffmpeg ({}); nothing written. Install ffmpeg, or pass --fallback-bundle for an animated PNG "
+            "and a ZIP of the frames beside --out instead".format(fmt, why))
+
+
+def _fallback_paths(out):
+    """--fallback-bundle's two files beside --out: the APNG (x.png, or x.apng.png when --out is x.png) and the frame
+    bundle (x.zip)."""
+    out_p = Path(out)
+    png = out_p.with_suffix(".apng.png") if out_p.suffix.lower() == ".png" else out_p.with_suffix(".png")
+    return png, out_p.with_suffix(".zip")
 
 
 def _xml_esc(s):
@@ -921,6 +942,15 @@ def run_record(cli, a):
     bad = [n for n, s in enumerate(steps, 1) if not isinstance(s, dict)]
     if bad:
         sys.exit("record: story {!r} step {} is not an object".format(a.story, bad[0]))
+
+    if fmt in ("mp4", "webm"):
+        if getattr(a, "fallback_bundle", False):  # the fallback's own files, checked as --out is, before any frame is taken
+            for f in _fallback_paths(a.out):
+                cli._check_out_file(f)
+                if f.resolve() == page or (f.exists() and os.path.samefile(f, page)):
+                    sys.exit("record: --fallback-bundle would write {} over its input page: name another --out".format(f))
+        elif not _ffmpeg_bin():  # no ffmpeg and no fallback asked for: said before the story is played
+            sys.exit(_no_encoder(fmt, "no ffmpeg on PATH"))
 
     res = record_video(cli, a, page, story, fmt)
     print(json.dumps(res, indent=1))

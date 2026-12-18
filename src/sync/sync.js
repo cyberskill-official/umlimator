@@ -157,18 +157,22 @@ function syncModel(existingModel, extractedModel, options = {}) {
     const sk = sySourceKey(e);
     if (sk) oldEdgeByKey.set(sk, e);
     if (e.id != null) oldEdgeById.set(e.id, e);
-    oldEdgeBySig.set(`${e.from}\0${e.to}\0${e.type || ''}`, e);
+    const sigKey = `${e.from}\0${e.to}\0${e.type || ''}`;
+    if (!oldEdgeBySig.has(sigKey)) oldEdgeBySig.set(sigKey, []);
+    oldEdgeBySig.get(sigKey).push(e);
   }
 
-  const matchedEdgeIds = new Set(), mergedEdges = [], edgeIdRemap = new Map();
+  // Each old edge is claimed at most once, so two incoming edges never inherit the same id.
+  const matchedOldEdges = new Set(), mergedEdges = [], edgeIdRemap = new Map();
+  const freeEdge = e => (e && !matchedOldEdges.has(e) ? e : null);
   for (const ne of newEdges) {
     const from = idRemap.get(ne.from) ?? ne.from;
     const to = idRemap.get(ne.to) ?? ne.to;
     const sk = sySourceKey(ne);
     const sig = `${from}\0${to}\0${ne.type || ''}`;
-    const oe = (sk && oldEdgeByKey.get(sk)) || (ne.id != null && oldEdgeById.get(ne.id)) || oldEdgeBySig.get(sig) || null;
+    const oe = (sk && freeEdge(oldEdgeByKey.get(sk))) || (ne.id != null && freeEdge(oldEdgeById.get(ne.id))) || (oldEdgeBySig.get(sig) || []).find(e => !matchedOldEdges.has(e)) || null;
     if (oe) {
-      matchedEdgeIds.add(oe.id);
+      matchedOldEdges.add(oe);
       if (ne.id != null) edgeIdRemap.set(ne.id, oe.id);
       const me = { ...copyOf(oe), ...copyOf(ne), id: oe.id, from, to };
       for (const k of ['style', 'flow', 'weight', 'fromSide', 'toSide']) if (oe[k] !== undefined) me[k] = oe[k];
@@ -183,8 +187,7 @@ function syncModel(existingModel, extractedModel, options = {}) {
     }
   }
   for (const oe of oldEdges) {
-    if (oe.id != null && matchedEdgeIds.has(oe.id)) continue;
-    if (matchedEdgeIds.has(oe)) continue;
+    if (matchedOldEdges.has(oe)) continue;
     const drop = prune === true || prune === 'all' || (prune === 'synced' && syIsSynced(oe));
     if (!drop && liveNodeIds.has(oe.from) && liveNodeIds.has(oe.to)) mergedEdges.push(copyOf(oe));
   }

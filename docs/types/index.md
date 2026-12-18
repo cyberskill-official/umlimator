@@ -88,7 +88,7 @@ Layered [maps](../atlas/bookshop.md#view-overview), C4 views, ArchiMate 3.2, cap
 <div class="ex-links"><a href="./ai-agent-graph.html">Open<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/examples/types/ai-agent-graph.pdf" target="_self">PDF<span class="visually-hidden"> (Multi-agent graph)</span></a><a href="/examples/types/ai-agent-graph.json" target="_self">Model<span class="visually-hidden"> (Multi-agent graph)</span></a></div>
 </article>
 <article class="ex-card" id="type-ai-rag-pipeline" data-domain="software-enterprise-architecture" data-archetype="packet-flow" data-controls="trace">
-<a class="ex-still" href="./ai-rag-pipeline.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/ai-rag-pipeline/rag-pipeline.png'" alt="A RAG retrieval pipeline connecting Confluence &amp; PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer" loading="lazy" width="640" height="320"></a>
+<a class="ex-still" href="./ai-rag-pipeline.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/ai-rag-pipeline/rag-pipeline.png'" alt="A RAG retrieval pipeline connecting Team Wiki &amp; PDFs through Semantic Chunker, Dense Embedder, Vector Index, Cross-Encoder Reranker and Grounded Synthesizer" loading="lazy" width="640" height="320"></a>
 <h3><a href="./ai-rag-pipeline.html">RAG pipeline</a></h3>
 <div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">packet-flow</span><span class="ex-chip ex-chip-ctl" title="Interactive runtime control">trace</span></div>
 <p>Retrieval-augmented generation pipelines from document ingestion and chunking to vector search and reranking.</p>
@@ -1267,7 +1267,7 @@ Wardley maps, quadrants, user journeys, story maps, causal loops, Venn, pyramid,
 <div class="ex-links"><a href="./strat-journey.html">Open<span class="visually-hidden"> (User journey)</span></a><a href="/examples/types/strat-journey.pdf" target="_self">PDF<span class="visually-hidden"> (User journey)</span></a><a href="/examples/types/strat-journey.json" target="_self">Model<span class="visually-hidden"> (User journey)</span></a></div>
 </article>
 <article class="ex-card" id="type-strat-story-map" data-domain="strategy-product-frameworks" data-archetype="timeline-sweep" data-controls="">
-<a class="ex-still" href="./strat-story-map.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/strat-story-map/story-map.png'" alt="A user story map organizing Author Filter, Stripe Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases" loading="lazy" width="640" height="320"></a>
+<a class="ex-still" href="./strat-story-map.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/strat-story-map/story-map.png'" alt="A user story map organizing Author Filter, Hosted Checkout and Saved Cards under Browse Catalog and Checkout across MVP and v1.1 releases" loading="lazy" width="640" height="320"></a>
 <h3><a href="./strat-story-map.html">Story map</a></h3>
 <div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">timeline-sweep</span></div>
 <p>Agile user story maps organized by activities, tasks and release slices.</p>
@@ -1418,7 +1418,7 @@ Org charts, N-ary trees, concentric scopes, mindmaps, concept maps, Toulmin argu
 
 <div class="ex-grid">
 <article class="ex-card" id="type-org-chart" data-domain="organization-thinking-editorial" data-archetype="hierarchy-unfold" data-controls="">
-<a class="ex-still" href="./org-chart.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/org-chart/org-chart.png'" alt="An org chart rooted at CEO Ada Lovelace with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead" loading="lazy" width="640" height="320"></a>
+<a class="ex-still" href="./org-chart.html" tabindex="-1" aria-hidden="true"><img :src="'/examples/types/stills/org-chart/org-chart.png'" alt="An org chart rooted at CEO Mara Quill with Chief of Staff assistant, VP Engineering, Platform Team and dotted-line Security Lead" loading="lazy" width="640" height="320"></a>
 <h3><a href="./org-chart.html">Org chart</a></h3>
 <div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">hierarchy-unfold</span></div>
 <p>Reporting hierarchies, assistant roles, dotted lines and unit boxes.</p>

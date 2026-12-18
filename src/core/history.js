@@ -1,6 +1,7 @@
 /* undo for a host: the models it had and has undone, in order. The host makes it, holds it and decides what goes in;
    render() never sees it. `limit` caps how many steps back are kept. */
 export function history(model, limit = 100) {
+  if (!(Number.isFinite(limit) && limit >= 0)) limit = 100; // NaN, a string or a negative cap would keep every step
   const past = [], future = []; let now = model;
   return {
     get model() { return now; },
