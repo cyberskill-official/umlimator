@@ -46,6 +46,8 @@ export class FederatedAtlas {
   nodes: Map<string, any>;
   resolvedEdges: Array<any>;
   unresolvedRefs: Array<any>;
+  /** A fresh copy of every repo's declared edges; changing it changes nothing. */
+  readonly rawEdges: Array<any>;
   ingestModel(entry: FederatedModelEntry): Record<string, any>;
   ingestBatch(entries: FederatedModelEntry[]): Array<Record<string, any>>;
   removeRepo(org: string, repo: string): boolean;

@@ -109,7 +109,7 @@ const names = (out, re) => [...out.matchAll(re)].map(x => x[1]);
 test('sql ddl: two tables of one written name take distinct names, the same in CREATE, ALTER, REFERENCES and INDEX', () => {
   const m = { nodes: [
     { id: 'a', label: 'users', members: [{ id: 'a.id', label: 'id', props: { dataType: 'int', primaryKey: true } }] },
-    { id: 'b', label: 'users', members: [{ id: 'b.id', label: 'id', props: { dataType: 'int', references: 'a.id' } }, { id: 'b.ix', type: 'data.Index', label: 'ix', props: { column: 'id' } }] },
+    { id: 'b', label: 'users', members: [{ id: 'b.id', label: 'id', props: { dataType: 'int', unique: true, references: 'a.id' } }, { id: 'b.ix', type: 'data.Index', label: 'ix', props: { column: 'id' } }] },
     { id: 'c', label: 'us\u0000ers', members: [{ id: 'c.id', label: 'id', props: { dataType: 'int' } }] },
   ], edges: [{ from: 'b', to: 'a', props: { toColumn: 'owner' } }] };
   const out = exportSqlDdl(m, 'postgres');

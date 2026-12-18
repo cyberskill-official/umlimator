@@ -692,6 +692,11 @@ export class FederatedAtlas {
     return [...this._rawEdgeIter()];
   }
 
+  /** rawEdges is a read-only copy: edges come only from ingested models. */
+  set rawEdges(_value) {
+    throw new TypeError('rawEdges is read-only; ingest a model instead');
+  }
+
   /** Raw edges in rawEdges order, without building the flat array. */
   *_rawEdgeIter() {
     for (const edges of this._edgesByRepo.values()) yield* edges;

@@ -56,7 +56,7 @@ test('sql ddl bigquery: a STRUCT field name that is not a plain name is backtick
 test('sql ddl: an edge column named id on a table with no columns is its generated id, never a second one', () => {
   for (const d of ['postgres', 'mysql', 'bigquery']) {
     const q = d === 'mysql' || d === 'bigquery' ? '`' : '"';
-    const sql = exportSqlDdl({ nodes: [table('A', [col('k', { primaryKey: true })]), table('B')], edges: [rel('A', 'B', { toColumn: 'id' })] }, d);
+    const sql = exportSqlDdl({ nodes: [table('A', [col('k', { primaryKey: true, dataType: 'bigint' })]), table('B')], edges: [rel('A', 'B', { toColumn: 'id' })] }, d);
     const lines = colLines(sql, 'B', q);
     assert.equal(lines.filter(l => l.startsWith(`${q}id${q}`)).length, 1, d);
     assert.equal(lines.length, 1, d);

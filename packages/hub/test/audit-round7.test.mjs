@@ -77,3 +77,10 @@ test('rawEdges is a fresh array: changing it does not change the atlas', () => {
   edges.length = 0;
   assert.equal(atlas.rawEdges.length, 2);
 });
+
+test('rawEdges cannot be assigned: the setter throws instead of dropping the value', () => {
+  const atlas = new FederatedAtlas();
+  atlas.ingestModel({ repo: 'a', model: { nodes: [{ id: 'x' }], edges: [{ from: 'x', to: 'x' }] } });
+  assert.throws(() => { atlas.rawEdges = []; }, TypeError);
+  assert.equal(atlas.rawEdges.length, 1);
+});

@@ -171,12 +171,11 @@ test('ingest 409: a repo named by its title that only shares a key with another 
 test('ingest: edgeCount counts this ingest\'s edges without scanning every repo\'s edges', () => {
   const atlas = new FederatedAtlas();
   atlas.ingestModel({ repo: 'a', model: { nodes: [{ id: 'x' }], edges: [{ from: 'x', to: 'x' }] } });
+  // Every repo's stored edge array counts its reads; ingesting b must read none of a's.
   let scans = 0;
-  const filter = atlas.rawEdges.filter;
-  atlas.rawEdges.filter = function (...args) {
-    scans += 1;
-    return filter.apply(this, args);
-  };
+  for (const [key, edges] of atlas._edgesByRepo) {
+    atlas._edgesByRepo.set(key, new Proxy(edges, { get(t, p, rcv) { if (typeof p === 'string' && /^\d+$/.test(p)) scans += 1; return Reflect.get(t, p, rcv); } }));
+  }
   const info = atlas.ingestModel({ repo: 'b', model: { nodes: [{ id: 'y', props: { dependsOn: ['default/a#x'] } }], edges: [{ from: 'y', to: 'urn:service:default/a/x' }] } });
   assert.equal(scans, 0);
   assert.equal(info.edgeCount, 2);

@@ -111,7 +111,7 @@ test('exportSqlDdl quotes a name as each dialect escapes it, without line breaks
 });
 
 test('exportSqlDdl writes for MySQL only the actions it has: CASCADE, SET NULL, RESTRICT, NO ACTION (round 3, 4)', () => {
-  const m = a => ({ nodes: [{ id: 'u', label: 'users', members: [col('id', 'int')] }, { id: 'o', label: 'orders', members: [col('id', 'int')] }],
+  const m = a => ({ nodes: [{ id: 'u', label: 'users', members: [{ id: 'id', label: 'id', props: { dataType: 'int', primaryKey: true } }] }, { id: 'o', label: 'orders', members: [col('id', 'int')] }],
     edges: [{ id: 'e', type: 'er.Relationship', from: 'u', to: 'o', props: { toColumn: 'uid', ...a } }] });
   const fk = a => exportSqlDdl(m(a), 'mysql').split('\n').find(l => /FOREIGN KEY/.test(l));
   assert.match(fk({ onDelete: 'set default', onUpdate: 'no action' }), /\) ON UPDATE NO ACTION \/\* not supported by mysql: ON DELETE SET DEFAULT \*\/;$/);
