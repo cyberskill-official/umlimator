@@ -132,7 +132,7 @@ What the exit status says:
 
 - **1, and no page is written**, when the model cannot be drawn at all: a line to an element that is not there, an element with no `id`. The page already at `--out` is left as it was.
 - **0, and the page is written**, when the model can be drawn. That holds for a warning, and also for an error of a diagram type's own rule (a BPMN sequence flow that joins two things it cannot join, say): the element is drawn as the message says, and one last line counts the errors and names `--strict`.
-- **1, after the page is written**, with `--strict`, when there is any problem at all.
+- **1, after the page is written**, with `--strict`, when the check printed any problem.
 
 So in a script, or as an agent, add `--strict`, or read stderr even when the exit status is 0. `validate(model)` returns the same problems, each with `path`, `message`, `code` and `fix` ([validation codes](../api/apply-and-commands.md)).
 
