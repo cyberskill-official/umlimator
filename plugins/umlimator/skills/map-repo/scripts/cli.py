@@ -7,7 +7,8 @@ Resolves a local `umlimator` installation without downloading code at runtime:
   2. UMLIMATOR_CLI_CACHE (+ optional UMLIMATOR_REF) holding `umlimator.py`
   3. The umlimator checkout this launcher is a file of: only when this script is at its own place in one,
      <root>/plugins/umlimator/skills/<skill>/scripts/cli.py, with `umlimator.py` and a package.json named
-     @cyberskill/umlimator at <root>
+     @cyberskill/umlimator at <root>, and only when that checkout is apart from the working directory (not it, not
+     inside it, not a folder that holds it, and with no folder in common below your home folder)
   4. `umlimator` or `umlimator.py` on PATH, unless it resolves inside the current working directory
 
 UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, UMLIMATOR_REF and PATH are the user's own environment and are trusted: whoever
@@ -21,11 +22,18 @@ PATH hit under the working directory is dropped.
 No folder above this script is searched either. A skill copied into a project (<repo>/.agents/skills/<skill>/, or
 .claude/skills/) has that project's root among its parents, and a package.json with the umlimator name is two lines
 anyone can write: a walk up would run the repository's own `umlimator.py`. Step 3 therefore looks at one folder only,
-the fixed number of levels up that a real checkout puts this script at, and in every other install it finds nothing.
-The path the script is called by must be that place too, as written: a skill reached through a symlink (one a
-repository ships, or your own link to a checkout's skill folder) is no checkout's, and needs UMLIMATOR_HOME or PATH.
-What this cannot tell from a checkout: a copy that lies at the checkout's place through such a symlink and is then
-called by the path with the symlinks followed. Set UMLIMATOR_HOME when a skill is copied into a repository.
+the fixed number of levels up that a real checkout puts this script at.
+
+That place can be forged too: a repository that ships `.agents` as a symlink to its own `plugins/umlimator` makes a
+skill copied into `.agents/skills/` a file at exactly that place, whatever path it is then called by, and the forged
+checkout may be any subfolder of it. So step 3 takes a checkout only when it is apart from the work: not the working
+directory, not a folder that holds it or lies inside it, and sharing no folder with it below your home folder. An
+installed plugin or a checkout elsewhere under your home folder (~/umlimator, with the work in ~/work/app) still runs
+its own umlimator.py. Working inside a umlimator checkout, or with it beside the project (~/src/umlimator and
+~/src/app), set UMLIMATOR_HOME to it (`UMLIMATOR_HOME=.` at its root), as for a skill copied on its own.
+
+What is left: a repository that looks like a checkout and is itself apart from the working directory, when an agent
+runs a skill copied into it from somewhere else. With UMLIMATOR_HOME set, step 3 is never reached.
 
   python3 cli.py render map.json --out map.html     the page, then its layout check
   python3 cli.py check map.html                     the layout check again
@@ -76,56 +84,58 @@ def own_checkout():
     """The root of the umlimator checkout this script is a file of, or None. A checkout keeps it at exactly
     <root>/plugins/umlimator/skills/<skill>/scripts/cli.py: that one folder is looked at, never the folders above.
 
-    The script must be at that place twice: where it is once every symlink is followed, and by every path it was called
-    through, as written. A repository can ship `.agents` as a symlink to its own `plugins/umlimator`: a skill copied into
-    `.agents/skills/` then lies at the checkout's place in that repository, and only the path it was called by tells."""
+    And only a checkout that is apart from the work. The working directory is in the repository being worked on, and no
+    path tells a real checkout from a repository that looks like one: it can ship `.agents` as a symlink to its own
+    `plugins/umlimator`, so that a skill copied into `.agents/skills/` is a file at the checkout's place, and it can keep
+    that forged checkout in a subfolder. Where the repository is cannot be forged by it, so the checkout is refused when
+    it is the working directory, holds it or lies inside it, and when the two share any folder below your home folder
+    (the repository's top may be any folder above the working directory, short of that)."""
     here = Path(__file__).resolve()
-    root = root_above(here.parent) if here.name == "cli.py" else None
-    if not root or not (root / "umlimator.py").is_file() or not is_umlimator_checkout(root):
+    scripts, skill = here.parent, here.parent.parent
+    if here.name != "cli.py" or scripts.name != "scripts" or [p.name for p in list(skill.parents)[:3]] != ["skills", "umlimator", "plugins"]:
         return None
-    for folder in called_through(here.parent):
-        written = root_above(folder)
-        if not written or not same(written, root):
-            return None
+    root = skill.parents[3]
+    if not (root / "umlimator.py").is_file() or not is_umlimator_checkout(root):
+        return None
+    work = working_folders()
+    if not work:
+        return None
+    cwd, through = work
+    if is_within(cwd, root) or is_within(root, cwd) or any(is_within(p, root) for p in through):
+        return None
+    if any(share_a_project(root, folder) for folder in (cwd, *through)):
+        return None
     return root
 
 
-def root_above(scripts):
-    """The folder five levels above `scripts` when its path, as written, ends plugins/umlimator/skills/<skill>/scripts."""
-    parts = Path(scripts).parts
-    names = [os.path.normcase(p) for p in parts[-5:]]
-    if len(parts) < 6 or names[:3] != ["plugins", "umlimator", "skills"] or names[4] != "scripts":
-        return None
-    return Path(*parts[:-5])
-
-
-def called_through(scripts):
-    """Every path this script's folder was reached by, as written, with no symlink followed: this file's own path, and
-    the folder of the script Python was started with (this file, or one beside it that loads it) under the working
-    directory, both as the system names it and as the shell does (PWD keeps the symlinks a `cd` went through)."""
-    own = os.path.dirname(os.path.abspath(__file__))
-    found = [own if same(own, scripts) else ""]
-    started = sys.argv[0] if sys.argv else ""
-    if started and started != "-c":
-        try:
-            cwds = [os.getcwd()]
-        except OSError:
-            cwds = []
-        pwd = os.environ.get("PWD", "")
-        if cwds and os.path.isabs(pwd) and same(pwd, cwds[0]):
-            cwds.append(pwd)
-        for cwd in cwds:
-            folder = os.path.dirname(os.path.normpath(os.path.join(cwd, started)))
-            if same(folder, scripts):
-                found.append(folder)
-    return found
-
-
-def same(a, b):
+def share_a_project(a, b):
+    """True when two folders have a folder in common that may be a project's: any but the top of the file system, your
+    home folder and the folders above it."""
     try:
-        return os.path.samefile(a, b)
-    except (OSError, ValueError):
+        common = Path(os.path.commonpath([str(a), str(b)]))
+    except ValueError:  # two drives
         return False
+    if common == Path(common.anchor):
+        return False
+    try:
+        return not is_within(Path.home().resolve(), common)
+    except (OSError, RuntimeError):  # no home folder to tell by
+        return True
+
+
+def working_folders():
+    """(the working directory with every symlink followed, the folders the shell reached it through), or None when it
+    cannot be read. The shell's own name for it (PWD) keeps the symlinks a `cd` went through: each folder of that path
+    is followed on its own, so a working directory entered through a link inside a repository counts as inside it."""
+    try:
+        cwd = Path.cwd().resolve()
+        pwd = os.environ.get("PWD", "")
+        if not (os.path.isabs(pwd) and os.path.samefile(pwd, cwd)):
+            return cwd, []
+        shell = Path(os.path.normpath(pwd))
+        return cwd, [p.resolve() for p in (shell, *shell.parents)]
+    except (OSError, ValueError, RuntimeError):
+        return None
 
 
 def is_umlimator_checkout(folder):
@@ -150,7 +160,9 @@ def main():
     if not cmd:
         sys.exit(
             "umlimator CLI is not installed locally. Install umlimator (https://umlimator.cyberskill.world/) "
-            "and put `umlimator` on PATH or set UMLIMATOR_HOME to a folder containing umlimator.py."
+            "and put `umlimator` on PATH or set UMLIMATOR_HOME to a folder containing umlimator.py. "
+            "A umlimator checkout that holds the working directory, lies inside it or shares a project folder "
+            "with it is never run on its own: set UMLIMATOR_HOME to it."
         )
     sys.exit(subprocess.run([*cmd, *sys.argv[1:]]).returncode)
 

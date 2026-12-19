@@ -7,7 +7,8 @@ Usage:
 Each finding is one line, and under it a `fix:` line with what to change, as `umlimator.py render` prints it.
 umlimator's own check (validate(), which gives the fixes) runs in Node from a local umlimator installation, found as the
 launcher next to this file finds it (scripts/cli.py: UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, the checkout this skill lives
-in, or PATH; never the working directory). Without Node or an installation only the checks written here run, and a
+in when that is apart from the working directory, or PATH; never the working directory: inside a umlimator checkout,
+set UMLIMATOR_HOME to it). Without Node or an installation only the checks written here run, and a
 line on stderr says so.
 """
 import argparse

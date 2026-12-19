@@ -518,7 +518,7 @@ describe('Enterprise Skill Pack Self-Check (`verify_model.py` & frontmatter)', (
     const script = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py');
     for (const ex of ['ea-landscape.json', 'platform-k8s-threat.json', 'data-lakehouse.json']) {
       const p = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/examples', ex);
-      const out = execFileSync(PY, [script, p, '--strict'], { cwd: ROOT, encoding: 'utf8' });
+      const out = execFileSync(PY, [script, p, '--strict'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, UMLIMATOR_HOME: ROOT } });
       assert.match(out, /^PASS /);
     }
 
@@ -531,7 +531,7 @@ describe('Enterprise Skill Pack Self-Check (`verify_model.py` & frontmatter)', (
     }));
     let exitCode = 0;
     try {
-      execFileSync(PY, [script, broken], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+      execFileSync(PY, [script, broken], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, UMLIMATOR_HOME: ROOT } });
     } catch (e) {
       exitCode = e.status ?? 1;
     }

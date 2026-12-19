@@ -14,10 +14,10 @@ description: Universal multi-agent entry skill for umlimator - codebase mapping,
 
 ## Offline Self-Check
 
-Always validate generated or edited models before presenting them. The paths below start at this file's folder, the umlimator checkout: run them from there, or write the checkout's path in front of each. Each skill folder also works copied on its own (into `.agents/skills/` or `.claude/skills/`), with its `scripts/cli.py` and `scripts/verify_model.py` found next to its `SKILL.md` and `UMLIMATOR_HOME` naming this checkout.
+Always validate generated or edited models before presenting them. The paths below start at this file's folder, the umlimator checkout: run them from there, or write the checkout's path in front of each. Each skill folder also works copied on its own (into `.agents/skills/` or `.claude/skills/`), with its `scripts/cli.py` and `scripts/verify_model.py` found next to its `SKILL.md` and `UMLIMATOR_HOME` naming this checkout. Run from inside this checkout, the skills' scripts need `UMLIMATOR_HOME` too (the first line below sets it): they never run a checkout the working directory is in on their own, since a repository being worked on may only look like one.
 
 ```bash
-python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict
+UMLIMATOR_HOME=. python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict
 python3 umlimator.py diagnose model.json --format markdown
 python3 umlimator.py render model.json --out diagram.html
 python3 umlimator.py check diagram.html
