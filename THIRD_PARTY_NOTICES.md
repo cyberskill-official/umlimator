@@ -6,7 +6,8 @@ umlimator contains, or builds on, the work below. Each entry says what is used a
    kept as super-board wrote them, with one note added on archify's later licence change.
 2. caru-ini/stack-diagram (MIT): `tools/fetch_icons.py` and the rules for brand logos.
 3. Lucide (ISC, some icons MIT from Feather): the line icons in `icons/`.
-4. Brand logos: not distributed with umlimator (see the last section).
+4. `@cyberskill/design` (its `package.json` says `UNLICENSED`) and the three typefaces it carries (SIL Open Font License 1.1): the documentation site built from `docs/` only, not the npm package.
+5. Brand logos: not distributed with umlimator (see the last section).
 
 ## EricTechPro/super-board, `/visual` skill
 
@@ -204,6 +205,143 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## The documentation site: `@cyberskill/design` and its typefaces
+
+This entry is about the site built from `docs/`. The npm package (`lib/`, `package.json`, `README.md`, `LICENSE`, `RELEASE_NOTES.md` and this file) holds no file of what follows.
+
+The site takes its colours, type scale and fonts from `@cyberskill/design` 2026.12.1, a dependency named in `docs/package.json`. `docs/.vitepress/theme/index.js` imports the package's `tokens.css` and `fonts.css`, and the build copies the 14 font files `fonts.css` names into the site's assets. No file of the package is committed to this repository.
+
+### The package
+
+Its `package.json` declares `"license": "UNLICENSED"`. Its `LICENSE` file reads, in full:
+
+```text
+CyberSkill Design System — restricted rights
+
+Copyright CyberSkill. All rights reserved except as expressly granted in
+writing. The package license remains UNLICENSED; public source availability
+and installation from npm do not grant a general right to use, redistribute,
+modify, sublicense or publish this system.
+
+The existing limited grant for named CyberSkill products is recorded in
+docs/consumer-grant.md. Further uses require a written grant from the rights
+holder. This notice does not expand or replace that instrument.
+
+CyberSkill names, logos, Lumi, slogans and other brand assets remain reserved.
+Third-party materials retain their applicable upstream licenses, identified
+in THIRD-PARTY-NOTICES.md and adjacent license files. This notice does not
+relicense those materials or establish rights approval for materials whose
+provenance/distribution review is recorded as pending.
+```
+
+The installed package's files do not include the `docs/consumer-grant.md` that text names.
+
+### The typefaces
+
+The package's own `THIRD-PARTY-NOTICES.md` says the font files are unmodified Latin and Vietnamese subsets from Fontsource 5.3.0, each under the SIL Open Font License 1.1, and the package carries one licence file for each typeface (`fonts/LICENSE-*.txt`).
+
+| Typeface | Files in the site | Copyright line of its licence file |
+|---|---|---|
+| Be Vietnam Pro | 10: weights 400, 500, 600 and 700, and 400 italic, each as a Latin and a Vietnamese subset | Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) |
+| Manrope | 2: the variable weight font, as a Latin and a Vietnamese subset | Copyright 2019 The Manrope Project Authors (https://github.com/sharanda/manrope) |
+| JetBrains Mono | 2: the variable weight font, as a Latin and a Vietnamese subset | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) |
+
+Be Vietnam Pro's licence file gives its copyright line 18 times, 17 of them before the name of a source font file, and JetBrains Mono's gives its line twice, once before the name of its italic source file. After the copyright lines the three files hold the same text:
+
+```text
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+```
 
 ## Brand logos (not distributed)
 
