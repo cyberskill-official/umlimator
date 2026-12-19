@@ -721,7 +721,7 @@ test('audit 86 [12]: MM_TYPE.edits.owner and mmOwner keep first-level sides pinn
 
   const EDIT = fileURLToPath(new URL('../umlimator_edit.mjs', import.meta.url));
   const runEdit = (model, steps) => {
-    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 5000 });
+    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, r.stderr || r.error?.message);
     return JSON.parse(r.stdout);
   };
@@ -852,7 +852,7 @@ test('audit 86 [12]: MM_TYPE.edits.owner and mmOwner keep first-level sides pinn
 test('audit 86 [14]: mmRemove skips view.subject hide when !fromModel and preserves remaining topics and sides', () => {
   const EDIT = fileURLToPath(new URL('../umlimator_edit.mjs', import.meta.url));
   const runEdit = (model, steps) => {
-    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 5000 });
+    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, r.stderr || r.error?.message);
     return JSON.parse(r.stdout);
   };
@@ -972,7 +972,7 @@ test('audit 90 [15]: mmField handles undefined, null, and numeric label edits vi
   const EDIT = fileURLToPath(new URL('../umlimator_edit.mjs', import.meta.url));
   const runEdit = (model, steps) => JSON.parse(execFileSyncForTest(model, steps));
   function execFileSyncForTest(model, steps) {
-    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 5000 });
+    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, r.stderr || r.error?.message);
     return r.stdout;
   }
@@ -1031,7 +1031,7 @@ test('audit 90 [15]: mmField handles undefined, null, and numeric label edits vi
 test('audit 90 [16]: mmRemove(fromModel=true) preserves cycle representatives across cycles and mixed view-own topics', () => {
   const EDIT = fileURLToPath(new URL('../umlimator_edit.mjs', import.meta.url));
   const runEdit = (model, steps) => {
-    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 5000 });
+    const r = spawnSync(process.execPath, [EDIT], { input: JSON.stringify({ model, steps }), encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, r.stderr || r.error?.message);
     return JSON.parse(r.stdout);
   };

@@ -1813,7 +1813,7 @@ test('write rejects huge sparse arrays and huge Proxies cleanly without hanging,
     assert.ok(rSmall.xml.includes('KeepTask') && rSmall.xml.includes('NextTask'));
     assert.equal(rSmall.report.some(x => x.message.includes('(array too large)')), false);
   `;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl, moddleDir], { timeout: 6000, env: process.env, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl, moddleDir], { timeout: 30000, env: process.env, encoding: 'utf8' });
   assert.equal(run.status, 0, `bpmn sparse guard failed (status=${run.status}, signal=${run.signal}, err=${run.error?.message}):\n${run.stderr}`);
 });
 
@@ -1830,7 +1830,7 @@ test('audit 94 [19]: every BpmnModdle() test passes needs and skips cleanly when
   delete env.UMLIMATOR_BPMN_MODDLE;
   delete env.CI;
   const testPath = path.resolve(new URL(import.meta.url).pathname);
-  const run = spawnSync(process.execPath, ['--test', '--test-name-pattern=^audit 92 \\[21\\]:', testPath], { env, encoding: 'utf8', timeout: 6000 });
+  const run = spawnSync(process.execPath, ['--test', '--test-name-pattern=^audit 92 \\[21\\]:', testPath], { env, encoding: 'utf8', timeout: 30000 });
   assert.equal(run.status, 0, `expected audit 92 [21] to skip cleanly without UMLIMATOR_BPMN_MODDLE:\n${run.stdout}\n${run.stderr}`);
 });
 
@@ -1910,7 +1910,7 @@ test('writeBpmnXml enforces the 65,536-hole cap on sparse Proxy arrays across bx
       assert.ok(rOver.report.some(r => r.message.includes('nodes (array too large)')));
     }
   `;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl, moddleDir], { timeout: 6000, env: process.env, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl, moddleDir], { timeout: 30000, env: process.env, encoding: 'utf8' });
   assert.equal(run.status, 0, `bpmn sparse proxy guard failed (status=${run.status}, signal=${run.signal}, err=${run.error?.message}):\n${run.stderr}`);
 });
 

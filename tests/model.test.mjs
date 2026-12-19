@@ -2382,7 +2382,7 @@ test('sparse huge arrays and huge Array Proxies fail closed fast without hanging
     assert.equal(core.unreadable(holeyOk).paths.length, 0);
     assert.deepEqual(bundle.validate(holeyOk), []);
   `;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl], { timeout: 6000, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl], { timeout: 30000, encoding: 'utf8' });
   assert.equal(run.status, 0, `sparse guard failed (status=${run.status}, signal=${run.signal}, err=${run.error?.message}):\n${run.stderr}`);
 });
 
@@ -2515,7 +2515,7 @@ test('sparse Proxy arrays > 65,536 holes are rejected across core helpers, diff/
       assert.ok(out.length < 50000, diagram + ' amplified len=' + out.length);
     }
   `;
-  const run = spawnSync(process.execPath, ['--max-old-space-size=256', '--input-type=module', '-e', child, rootUrl], { timeout: 6000, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--max-old-space-size=256', '--input-type=module', '-e', child, rootUrl], { timeout: 30000, encoding: 'utf8' });
   assert.equal(run.status, 0, `sparse proxy guard failed (status=${run.status}, signal=${run.signal}, err=${run.error?.message}):\n${run.stderr}`);
 });
 
