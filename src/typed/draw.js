@@ -21,6 +21,10 @@ const VIS = { public: '+', private: '-', protected: '#', package: '~' };
 // a member's row in UML's form, its «stereotypes» first: "+ total: Money [1]", "+ /count: Integer = 0", "+ place(at: Date): Order"; a literal's label
 const obj = x => !!x && typeof x === 'object'; // an entry the classifier reads; null, text or a number is passed over
 function memberText(m) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', name = (Array.isArray(p.stereotypes) ? p.stereotypes.filter(has).map(t => `«${t}» `).join('') : '') + (hasKey(VIS, p.visibility) ? VIS[p.visibility] + ' ' : '') + (p.isDerived ? '/' : '') + (m.label ?? '');
+  // an operation whose name already holds its parameter list ("selfTest()", "place(at: Date): Order") is drawn as written:
+  // no second list after it (it read "selfTest()()"); its return type follows unless the name ends with one
+  const own = /Operation$/.test(m.type || '') ? /\([^()]*\)\s*(:\s*\S.*)?$/.exec(String(m.label ?? '')) : null;
+  if (own) return name + (!own[1] && has(p.returnType) ? ': ' + p.returnType : '');
   if (/Operation$/.test(m.type || '')) return name + '(' + (Array.isArray(p.parameters) ? p.parameters.filter(obj) : []).map(a => (has(a.direction) && a.direction !== 'in' ? a.direction + ' ' : '') + (a.name ?? '') + (has(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + (has(p.returnType) ? ': ' + p.returnType : '');
   return name + (has(p.valueType) ? ': ' + p.valueType : '') + (has(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (has(p.default) ? ' = ' + p.default : ''); }
 // the classifier as drawn: its stereotypes, its compartments (all: every one, each with every member; comps: those shown,

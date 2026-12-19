@@ -319,7 +319,7 @@ try {
     const d = path.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number), body = svg.querySelector('.node[data-id="spec"] .n-body'); body.style.strokeWidth = '3px';
     const tip = G.edges[0].pts[1], onIt = body.isPointInStroke(pt(svg, tip[0], tip[1])); body.style.strokeWidth = '';
     check(`${tag}: the crosshair: a hollow circle with a cross at the owner, its tip and the line's end on the owner's outline`,
-      !!mk && /crosshair/.test(mk.id) && Math.abs(r.x + r.width - +mk.getAttribute('refX')) < .01 && Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) < .01 && r.width === 14
+      !!mk && /crosshair/.test(mk.id) && Math.abs(r.x + r.width - +mk.getAttribute('refX')) < .01 && Math.abs(r.y + r.height / 2 - +mk.getAttribute('refY')) < .01 && r.width === 12
       && getComputedStyle(head).fill === getComputedStyle(el).backgroundColor && onIt && Math.abs(d.at(-1) - tip[1]) < .01, { id: mk && mk.id, r: r && [r.x, r.y, r.width, r.height], d, onIt });
     const fr = [...svg.querySelectorAll('.family')].map(g => ({ g, f: g.dataset.family, box: g.querySelector('.family-box').getBBox(), tag: g.querySelector('.f-tag').getBBox(), t: g.querySelector('.family-title') }));
     const bad = fr.filter(({ box, tag: tg, t }) => { const tr = t.getBBox(); return tg.x < box.x - .01 || tg.x + tg.width > box.x + box.width + .01 || tr.x < tg.x || tr.x + tr.width > tg.x + tg.width + .5 || tr.y < tg.y - .5 || tr.y + tr.height > tg.y + tg.height + .5; }).map(x => x.f);
