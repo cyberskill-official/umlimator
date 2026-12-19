@@ -118,9 +118,11 @@ function SYS_IB_SPOT(e) {
   const pts = SYS_IB_ARR(e.pts), L = e.lbl, segs = pts.slice(1).map((q, k) => [pts[k], q]).filter(([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]) > 0);
   if (!segs.length) return null;
   const len = ([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]), by = [...segs].sort((a, b) => len(b) - len(a));
-  const clear = (x, y) => !L || x + 4 + 12 <= L.x || x - 4 - 12 >= L.x + L.w || y + 4 + 12 <= L.y || y - 4 - 12 >= L.y + L.h;
-  for (const s of by) { const n = len(s), u = [(s[1][0] - s[0][0]) / n, (s[1][1] - s[0][1]) / n];
-    for (let t = 0; t <= n / 2 - 8; t += 2) for (const o of t ? [n / 2 - t, n / 2 + t] : [n / 2]) { const x = s[0][0] + u[0] * o, y = s[0][1] + u[1] * o; if (clear(x, y)) return { x, y, u }; } }
+  // 12 px off the label where a segment has the room; 4 px where none has (a straight connector is its label and 21 px each
+  // side: no place 12 px off it, and the triangle lay under the label, its direction unseen)
+  for (const gap of [12, 4]) { const clear = (x, y) => !L || x + 4 + gap <= L.x || x - 4 - gap >= L.x + L.w || y + 4 + gap <= L.y || y - 4 - gap >= L.y + L.h;
+    for (const s of by) { const n = len(s), u = [(s[1][0] - s[0][0]) / n, (s[1][1] - s[0][1]) / n];
+      for (let t = 0; t <= n / 2 - 8; t += 2) for (const o of t ? [n / 2 - t, n / 2 + t] : [n / 2]) { const x = s[0][0] + u[0] * o, y = s[0][1] + u[1] * o; if (clear(x, y)) return { x, y, u }; } } }
   const s = by[0], n = len(s); return { x: (s[0][0] + s[1][0]) / 2, y: (s[0][1] + s[1][1]) / 2, u: [(s[1][0] - s[0][0]) / n, (s[1][1] - s[0][1]) / n] };
 }
 const SYS_IB_DRAW = g => ({ under: '', over: `<g class="ib-marks" aria-hidden="true">${SYS_IB_ARR(g.nodes).map(n => (n.flow ? `<path class="ib-flow" d="${SYS_IB_ARROW(n)}" fill="var(--um-muted)"/>` : '')).join('')}`
