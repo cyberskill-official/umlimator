@@ -6,7 +6,7 @@
 // drives its gestures. Imports src/ to reach the internals; lib/umlimator-all.js holds the same code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerDiagramType } from '../src/core/registry.js';
+import { registerDiagramType, TYPED } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { esc } from '../src/core/text.js';
 import { SHAPE, boxOut, r2 } from '../src/draw/shapes.js';
@@ -156,11 +156,22 @@ test('a box whose id is a member\'s is placed by blockPos and holds exactly its 
 test('a typed line\'s cut: its label is cut at that width, not 150 px; a change of it lays the view out again (notes/stage-4.md S7)', () => {
   const label = 'capture failed [attempts < 3] / count the attempt, then wait for the next payment provider callback';
   const m = { schemaVersion: 2, nodes: [N('a', 'Thing', 'A'), N('b', 'Thing', 'B')], edges: [E('e', 'a', 'b', label)], views: [{ id: 'all', diagram: 'test.shapes', nodeIds: ['a', 'b'] }] };
+  // the placer's cut, as it leaves the label: TYPED.relabel, which looks at each label again once the lines are routed, is off
+  const relabel = TYPED.relabel; TYPED.relabel = null;
+  try {
+    const memos = {}, wide = v => mapContext(viewOf(m, v), { memos }).buildGeo('all').edges[0].lbl;
+    const at150 = wide({}), at280 = wide({ cut: 280 });
+    assert.equal(memos.all.runs, 2, 'cut is in the geometry key');
+    assert.ok(at150.w <= 150 + 12 && at280.w > 150 + 12 && at280.w <= 280 + 12, `${at150.w} then ${at280.w}`);
+    assert.ok(at280.text.length > at150.text.length && at280.text.endsWith('…'), `${at150.text} then ${at280.text}`);
+  } finally { TYPED.relabel = relabel; }
+  // with it on: the room the layout made for the label cut at 280 px holds the whole text on two rows, and it is drawn so;
+  // the room made for the one cut at 150 px holds it on no number of rows, and it stays cut
   const memos = {}, wide = v => mapContext(viewOf(m, v), { memos }).buildGeo('all').edges[0].lbl;
   const at150 = wide({}), at280 = wide({ cut: 280 });
   assert.equal(memos.all.runs, 2, 'cut is in the geometry key');
-  assert.ok(at150.w <= 150 + 12 && at280.w > 150 + 12 && at280.w <= 280 + 12, `${at150.w} then ${at280.w}`);
-  assert.ok(at280.text.length > at150.text.length && at280.text.endsWith('…'), `${at150.text} then ${at280.text}`);
+  assert.ok(at150.w <= 150 + 12 && at150.text.endsWith('…'), `${at150.w}: ${at150.text}`);
+  assert.deepEqual([at280.text.split('\n').length, at280.text.replace(/\n/g, ' ')], [2, label], at280.text);
 });
 
 // ---- §17's spike: 50 nodes and 60 lines with four lanes (simulated: each lane a run of rows, as laneRows will give), and

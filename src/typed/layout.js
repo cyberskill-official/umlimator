@@ -70,7 +70,7 @@ function layoutTyped(dg0, memo) {
     if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; return g; }
     passes++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
-    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; return g; };
+    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; return g; };
   // a layout that took audit 38's ways (nesting the lines between one pair, a box grown for them, a route that meets its end's
   // stub from the side) and that check() still has more than crossings to say of: the view is laid out as before them too, and
   // the one with fewer such issues kept (then fewer in all), so none is drawn worse than it was

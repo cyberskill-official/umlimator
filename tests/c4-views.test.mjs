@@ -61,7 +61,7 @@ test('the definitions: c4.dynamic and c4.deployment, each its own; the static ty
 const pinned = (m, vid) => { const kinds = {}; check(m, vid).map(p => p.message).forEach(p => { const k = / cross$/.test(p) ? 'cross' : / lies on edge /.test(p) ? 'label on a line' : / shows$/.test(p) ? 'label cut to its step' : p; kinds[k] = (kinds[k] || 0) + 1; });
   return Object.entries(kinds).map(([k, n]) => `${n} ${k}`); };
 test('23-c4.json\'s dynamic and deployment views lay out right and down: every line routed, no overlap, ends on outlines, boxes holding what they hold; the crossings and labels on lines pinned', () => {
-  const want = { [`${DV} right`]: ['2 cross'], [`${DV} down`]: ['3 cross', '1 label on a line', '2 label cut to its step'], [`${PV} right`]: ['1 cross'], [`${PV} down`]: ['1 cross'] }, got = {};
+  const want = { [`${DV} right`]: ['2 cross'], [`${DV} down`]: ['2 cross', '2 label cut to its step'], [`${PV} right`]: ['1 cross'], [`${PV} down`]: ['1 cross'] }, got = {};
   for (const vid of [DV, PV]) for (const direction of ['right', 'down']) {
     const m = withDir(C4, vid, direction), [g, warned] = said(() => layout(m, vid)), tag = `${vid} ${direction}`;
     assert.deepEqual(warned, [], `${tag}: drawn, every line routed`);
@@ -75,9 +75,9 @@ test('23-c4.json\'s dynamic and deployment views lay out right and down: every l
   assert.deepEqual(got, want, 'no overlap, overflow or line through a node; the crossings and labels on lines pinned (repair and reroute off, §11)');
 });
 
-test('audit 23: check() names a dynamic view\'s step whose label had no room and is cut to its number, as on a map (laid out down: steps 1 and 8)', () => {
+test('audit 23: check() names a dynamic view\'s step whose label had no room and is cut to its number, as on a map (laid out down: steps 8 and 9)', () => {
   const m = withDir(C4, DV, 'down'), g = layout(m, DV), cut = g.edges.filter(e => e.lbl && e.lbl.short);
-  assert.deepEqual(cut.map(e => [e.step, e.lbl.text]), [[1, '1'], [8, '8']]);
+  assert.deepEqual(cut.map(e => [e.step, e.lbl.text]), [[8, '8'], [9, '9']]);
   assert.deepEqual(check(m, DV).map(p => p.message).filter(s => / shows$/.test(s)),
     cut.map(e => `view ${DV}: label "${e.label}" has no room on edge ${e.s.label}→${e.t.label}: only its step ${e.step} shows`));
   assert.deepEqual(check(withDir(C4, DV, 'right'), DV).map(p => p.message).filter(s => / shows$/.test(s)), [], 'right: every label whole');

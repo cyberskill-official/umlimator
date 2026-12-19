@@ -179,7 +179,8 @@ test('information-flow-stress.json, edge-cases: each case of §10, and what the 
   // every label placed, right and down: the flow to a gone id's found no spot beside the class flow into the same box and was
   // left off with nothing said; it takes a spot beside its line now (audit 6)
   for (const d of ['right', 'down']) assert.deepEqual(layout(turned(m, 'edge-cases', d), 'edge-cases').edges.filter(x => !x.lbl).map(x => x.id), [], d);
-  const six = g.edges.find(x => x.id === 'ec-six').lbl; assert.ok(six && /…/.test(six.text ?? JSON.stringify(six)), 'six conveyed: the label cut');
+  // six conveyed: the label was cut at 288 px on a line with 376 px of room; it is drawn whole there now (TYPED.relabel)
+  const six = g.edges.find(x => x.id === 'ec-six'); assert.ok(six.lbl && six.lbl.text === six.label && /^«flow» (\w+, ){5}\w+$/.test(six.label), `six conveyed: the label whole: ${JSON.stringify(six.lbl)}`);
   assert.deepEqual([['ec-app', 'ec-api'], ['ec-api', 'ec-app']].map(([a, b]) => m.edges.filter(x => x.from === a && x.to === b).length), [2, 2], 'two flows each way between one pair');
   assert.ok(!V(m, 'edge-cases').nodeIds.includes('ec-hidden') && e('ec-not-shown').props.conveyed.includes('ec-hidden'), 'an item conveyed and not shown');
   assert.equal(node(m, e('ec-class').props.conveyed[0]).type, 'uml.Class', 'a flow conveying a class');
