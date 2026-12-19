@@ -553,4 +553,12 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.ok(still.length < css.length, 'the sheet guards its movement');
   assert.doesNotMatch(still, /\banimation(?:-name)?\s*:(?!\s*none)/, 'an animation outside the reduced-motion guard');
   assert.doesNotMatch(css, /transition:\s*all\b/);
+  // on a phone a link or a button that stands alone (catalogue actions, the type index, the home page's example links and
+  // control chips, the drawer's rows) is a 44 px target: the system's --control-touch, not a length of the sheet's own
+  const phone = css.match(/@media \(max-width: 767px\) \{\s*(\.ex-links a,[^{]*)\{([^}]*)\}/);
+  assert.ok(phone, 'the phone block for stand-alone links');
+  assert.match(phone[2], /min-width:\s*var\(--control-touch\)/);
+  assert.match(phone[2], /min-height:\s*var\(--control-touch\)/);
+  for (const sel of ['.ex-links a', '.ex-jump li a', '.ex-shows-short li > a:only-child', '.um-stage-links a', '.um-arch-links a', '.um-ctl-chip']) assert.ok(phone[1].includes(sel), sel);
+  assert.match(css, /@media \(max-width: 959px\) \{\s*\.VPSidebar \.VPSidebarItem \.item \{ min-height: var\(--control-touch\); \}/);
 });

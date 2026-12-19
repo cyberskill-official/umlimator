@@ -528,3 +528,22 @@ umlimator-map {
 @media (max-width: 767px) {
   .DocSearch-Button .DocSearch-Button-Placeholder { display: inline-block; position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* a phone: a link or a button that stands alone (not a link inside a sentence) is a 44 px target, the height the
+   system gives a control under a finger (--control-touch). Each keeps its look; the box around it grows. */
+@media (max-width: 767px) {
+  .ex-links a, .ex-jump li a, .ex-shows-short li > a:only-child, .ex-card :is(h2, h3, h4) a, .ex-variant h3 a,
+  .gallery-page .vp-doc h2 > a:not(.header-anchor), .um-stage-links a, .um-arch-links a, .um-ctl-chip, .vp-doc a.um-ctl-chip,
+  .um-home-block td:first-child > a:only-child {
+    display: inline-flex; align-items: center; min-width: var(--control-touch); min-height: var(--control-touch);
+  }
+  .ex-links a { justify-content: center; }
+  .VPLocalNav .container .VPLocalNavOutlineDropdown { padding-block: 0; }
+  .VPLocalNavOutlineDropdown > button { min-height: var(--control-touch); }
+  .edit-link .VPLink.link { min-height: var(--control-touch); }
+  .vp-doc div[class*='language-'] > button.copy { width: var(--control-touch); height: var(--control-touch); }
+}
+/* the sidebar as a drawer (under 960 px): each row is a 44 px target */
+@media (max-width: 959px) {
+  .VPSidebar .VPSidebarItem .item { min-height: var(--control-touch); }
+}
