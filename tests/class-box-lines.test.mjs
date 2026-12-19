@@ -57,6 +57,6 @@ test('audit 74: a small class view never trades one line through a package for t
   const sum = m => { const ps = check(m, 'v', { throughBoxes: true }).map(p => p.message);
     return [ps.filter(s => / cross$/.test(s)).length, ps.filter(s => / which holds neither of its ends$/.test(s)).length]; };
   const turned = (m, d) => ({ ...m, views: [{ ...m.views[0], direction: d }] });
-  const want = [{ right: [0, 1], down: [3, 0] }, { right: [0, 0], down: [2, 0] }]; // model 1, down: 0 lines through a box since M1a
+  const want = [{ right: [0, 0], down: [3, 0] }, { right: [0, 0], down: [2, 0] }]; // model 1, down: 0 lines through a box since M1a; model 0, right: [0, 1] till a row's nodes were centred on it
   T.forEach((m, k) => { for (const d of ['right', 'down']) assert.deepEqual(sum(turned(m, d)), want[k][d], `model ${k}, ${d}: [crossings, lines through a box]`); });
 });

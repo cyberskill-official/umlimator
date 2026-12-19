@@ -96,10 +96,8 @@ const PINNED = { // a pseudostate is named by its id (audit 5)
   right: [],
   // audit 26: the payment region holds the retry loop and its label (its label no longer on two lines), and one more crossing;
   // audit 39: payment-outcome's line into Cancelled, routed again round Fulfilling, four fewer
-  down: ['view order-life: edges payment-outcome→Fulfilling and prepaid→Payment captured cross', 'view order-life: edges Capturing payment→Cancelled and Capturing payment→Payment captured cross',
-    // a label that found no spot and was left off with nothing said: drawn now, on a looser spot (audit 6)
-    'view order-life: label "cancel requested / refund the payment" lies on edge Capturing payment→Cancelled',
-    'view order-life: label "cancel requested / refund the payment" lies on edge Payment captured→ready'],
+  // a row's nodes centred on it: none (two crossings and a label on two lines before)
+  down: [],
 };
 test('order-states.json (example 10) draws: shapes by kind, composites as boxes, regions stacked with dividers across their state, laid out clean right and down', () => {
   assert.deepEqual(validate(SM), []);

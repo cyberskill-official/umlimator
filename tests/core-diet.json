@@ -261,13 +261,13 @@
  },
  "all": {
   "examples/sales-classes.json": {
-   "layout domain": "933bcba8a9dbe400",
+   "layout domain": "7fab802c55bba5e9",
    "describe domain": "6895f2f5bfbdd8d8",
-   "layout payments-only": "7e228d016e736177",
+   "layout payments-only": "7386f34307597e1f",
    "describe payments-only": "18a817b76e2956a0",
    "validate": "643d5437104296e2",
    "edit": "b44ba8a9f8e15e68",
-   "edited layout domain": "84b73c8f40179ca5",
+   "edited layout domain": "36261f2e82720a29",
    "edited validate": "643d5437104296e2"
   }
  },

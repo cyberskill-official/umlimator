@@ -477,7 +477,7 @@ test('audit 28: a line the last resort routed round its own table (er-through2-m
   const g = layout(ER_WRAP, 'v'), e = g.edges.find(x => x.id === 'r14'), s = g.nodes.find(n => n.id === 'e11');
   const round = ['left', 'above', 'right', 'below'].filter((w, k) => e.pts.some(([x, y]) => [x < s.x, y < s.y, x > s.x + s.w, y > s.y + s.h][k]));
   assert.deepEqual(round.filter(w => w === "left" || w === "above"), [], `r14 runs ${round.join(', ')} of its own source: ${JSON.stringify(e.pts)}`);
-  assert.deepEqual(check(ER_WRAP, 'v').map(p => p.message), ['view v: edges customer→address and supplier→address cross'], 'one crossing at most, as before');
+  assert.deepEqual(check(ER_WRAP, 'v').map(p => p.message), [], 'no crossing (one, customer to address over supplier to address, till a row\'s nodes were centred on it)');
 });
 
 // audit 33: an entity sized to hold its widest column name cut it with an ellipsis all the same, the name's room (worked out
