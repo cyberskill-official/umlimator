@@ -199,7 +199,7 @@ background and stroked `--um-muted` (T2). A port with `k` lines leaving one face
 border, so each line keeps its own end at the router's separation (`SEP`, 10 px): stage 4's bar grows with its busier side
 the same way. A port's hit area is a transparent 24 px square (E8).
 
-A node is sized so its ports fit: on each side, `16 + Σ (port length + 8)` px at least, above its shape's own size. The
+A node is sized so its ports fit: on each side, `24 + Σ port length + 16 between two` px at least (two ports with a line each stand 28 px apart, so a name fits between their lines), above its shape's own size. The
 type computes it before the layout, from the sides it has chosen (§4.2). A box is not sized by the type: its size comes
 from its contents only (`frameOf`). Where a box's side cannot hold its ports, the hook narrows their spacing to 4 px
 (§4.4, step 3), and the layout check reports what still does not fit; the fixtures' ten ports on one side are on a node

@@ -69,8 +69,8 @@ const PINNED = {
       right: [2,[],[]],
       down: [1,[],[]] },
     'all': {
-      right: [128,[],[]],
-      down: [138,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings
+      right: [131,[],[]],
+      down: [141,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings; 128 and 138 crossings till two ports of a side stood 28 px apart, not 20 (a name between their lines)
   'deployment-minimal': {
     'v': {
       right: [0,[],[]],

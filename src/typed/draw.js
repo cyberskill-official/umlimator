@@ -131,6 +131,8 @@ function tdBoxGrid(boxes = []) {
 
 function endLabels(e, pts = e.pts, also = [], skip) { // also: boxes to keep clear of too (other lines, their labels: svgOf)
   const T = e.end && e.end.labels, out = []; if (!T || !pts || pts.length < 2) return out;
+  // a port's name (e.port: { r, side, lined, box, sibs, all }, portsDrawn's): by its own port where it can be (portName)
+  if (e.port && also && also[TD_BOXES] && T.from && T.from.role) { const b = portName(T.from.role, e.port.r, e.port.side, pts, e.s, also, e.port.lined, e.port.box, e.port.sibs, e.port.all); if (b) return [b]; }
   const local = [];
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i - 1], q = pts[i];
@@ -155,6 +157,51 @@ function endLabels(e, pts = e.pts, also = [], skip) { // also: boxes to keep cle
       search: for (let o = 8; o <= 400; o += 4) for (const s of [side, -side]) for (const mid of [false, true]) { const c = box(o, s, mid); if (!blocked(c)) { b = c; break search; } }
       out.push(b || box(8, side, false)); }); });
   return out;
+}
+
+// a port's name (portsDrawn, src/uml/structure.js): by its own port, outside its owner, beside the port's first line out. r: the
+// port's square; side: the side of its owner it is on; pts: its first line from the port outwards (lined false: a line straight
+// out, where one would be); owner: its node or box; grid: what a name keeps clear of (tdBoxGrid: nodes, ports, lines, labels, the
+// names before it). First 4 px out from the square and 3 px off the line, over a line that leaves sideways and left of one that
+// leaves up or down (a role's side; a port with no line: level with its square), then on the line's other side, then by the
+// square's own ends (over or under it, 2 px off the owner's border), then further out along the line's first stretch 8 px at
+// a time, beside its next two stretches, (a node's port: box0 false) past the node's nearer corner, or further from its line
+// 4 px at a time: of these the free one nearest the square. null where none of those is free: the end labels' march then (endLabels: 4 px at a time away from the line, however
+// far), which with ports 20 px apart put every name of a side in one stack 55 to 70 px from its port, in the reverse of the ports' order
+function portName(text, r, side, pts0, owner, grid, lined = true, box0 = false, sibs = [], all = null) {
+  const ls = brLines(text), w = r2(widest(ls, l => textW(l, 10)) + 6), h = 14 + (ls.length - 1) * 12, v = side === 'L' || side === 'R', d = side === 'R' || side === 'B' ? 1 : -1;
+  // the line's turns only: a point on a straight stretch (its stub's end) is no turn
+  const pts = pts0.filter((q, k) => !k || k === pts0.length - 1 || !((Math.abs(pts0[k - 1][0] - q[0]) < 1e-6 && Math.abs(q[0] - pts0[k + 1][0]) < 1e-6) || (Math.abs(pts0[k - 1][1] - q[1]) < 1e-6 && Math.abs(q[1] - pts0[k + 1][1]) < 1e-6)));
+  const A = v ? w : h, C = v ? h : w, i = v ? 0 : 1, face = (v ? r.x : r.y) + (d > 0 ? (v ? r.w : r.h) : 0), p = pts[0];
+  const lc = lined ? p[1 - i] : (v ? r.y + r.h / 2 : r.x + r.w / 2);
+  const r0 = v ? r.y : r.x, near = k => (d > 0 ? face + k : face - k - A), off = lined ? [r0 + 3 - C, r0 + (v ? r.h : r.w) - 3] : [lc - 3 - C, lc + 3]; // over its first line, under its last
+  const box = (a, c) => ({ end: 'from', kind: 'role', text: String(text), x: r2(v ? a : c), y: r2(v ? c : a), w, h });
+  const free = b => !(owner && tdMeets(b, owner)) && !grid.hits(b);
+  const len = v ? r.h : r.w, bc = (v ? r.x + r.w / 2 : r.y + r.h / 2), by = d > 0 ? bc + 2 : bc - 2 - A, end = lined ? pts[1][i] : null;
+  // a name under its line (right of one that leaves up or down) is over the next port's line: only the last port of a side
+  // takes that side of its line, and only the first and last go past their owner's corner (sibs: the squares of the side's ports)
+  const at = q => (v ? q.y : q.x), last = !sibs.some(q => q !== r && at(q) > r0), first = !sibs.some(q => q !== r && at(q) < r0), ok = c => c < lc || last;
+  const tries = lined ? [] : [box(near(4), lc - C / 2)];
+  for (const c of off) if (ok(c)) tries.push(box(near(4), c));
+  for (const c of [r0 - 2 - C, r0 + len + 2]) if (ok(c)) tries.push(box(by, c)); // by the square's end, from 2 px off its owner's border: where the line turns at once
+  const first1 = tries.length; // so far: by the square itself, the first that is free; from here on: the free one nearest the square
+  if (lined) for (let k = 12; k <= 52 && (d > 0 ? near(k) + A <= end + 4 : near(k) >= end - 4); k += 8) for (const c of off) if (ok(c)) tries.push(box(near(k), c));
+  // beside the line's next two stretches, within 60 px of the port along the line: from each one's start, 8 px at a time
+  if (lined) for (let k = 1, reach = Math.abs(end - p[i]); k < 3 && k + 1 < pts.length && reach <= 60; k++) { const a = pts[k], b = pts[k + 1], hz = Math.abs(a[1] - b[1]) < 1e-6, L = Math.abs(hz ? b[0] - a[0] : b[1] - a[1]), dr = Math.sign(hz ? b[0] - a[0] : b[1] - a[1]) || 1;
+    for (let t = 4; t + (hz ? w : h) <= L + 4 && t <= 44; t += 8) for (const sd of hz !== v ? [-d, d] : [-1, 1]) { if (hz === v && sd > 0 && !last) continue;
+      tries.push({ ...box(0, 0), x: r2(hz ? (dr > 0 ? a[0] + t : a[0] - t - w) : sd < 0 ? a[0] - 3 - w : a[0] + 3), y: r2(hz ? (sd < 0 ? a[1] - 3 - h : a[1] + 3) : dr > 0 ? a[1] + t : a[1] - t - h) }); }
+    reach += L; }
+  // a node's port in a gap narrower than its name: past the node's nearer corner, along the side the port is not on
+  if (owner && !box0) { const o0 = v ? owner.y : owner.x, o1 = o0 + (v ? owner.h : owner.w), a = d > 0 ? bc - A : bc, cs = [o0 - 2 - C, o1 + 2];
+    for (const c of lc - o0 <= o1 - lc ? cs : cs.reverse()) if (c < lc ? first : last) tries.push(box(a, c)); }
+  // further from its line, 4 px at a time: over it (as far as the port before it leaves room), under it the side's last only
+  for (let m = 4; m <= 96; m += 4) for (const c of [off[0] - m, off[1] + m]) if (c < lc ? first || m <= 12 : last) tries.push(box(near(4), c));
+  // never nearer another port's square than its own (all: every port's square, a Map's values)
+  const gapTo = (b, q) => Math.max(b.x - q.x - q.w, q.x - b.x - b.w, b.y - q.y - q.h, q.y - b.y - b.h), far = b => gapTo(b, r);
+  const mine = b => { if (all) { const f = far(b); for (const q of all.values()) if (q !== r && gapTo(b, q) < f) return false; } return true; };
+  let best = null, bd = Infinity;
+  for (let k = 0; k < tries.length; k++) { const b = tries[k]; if (k >= first1 && far(b) >= bd) continue; if (!free(b) || !mine(b)) continue; if (k < first1) return b; best = b; bd = far(b); }
+  return best;
 }
 
 // svgOf's typed lines (TYPED.lines): { id, edges, drawn, lstyle, MC } -> defs, the markers of the ends drawn; edge(e, i), a

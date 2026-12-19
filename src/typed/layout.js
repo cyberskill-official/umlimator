@@ -244,7 +244,7 @@ function unhook(g, stub) {
    placePorts(sides, turned), from LP.ports: every end that names a port leaves its side's list for the border its port is on,
    with the other ends on that border, each a group of one; the groups are ordered by the mean of their far ends along the
    border, ties as spreadPorts orders them, and spread over the border's free span (a box's: below its title, off its corners, as layoutPass
-   spreads a box's ends), 8 px apart (down to 4 where they do not fit, and a warning where they still leave the side),
+   spreads a box's ends), 16 px apart (down to 4 where they do not fit, and a warning where they still leave the side),
    centred; a port's ends 10 px apart on each face */
 const PORT_SIDE = Object.assign(Object.create(null), { left: 'L', right: 'R', top: 'T', bottom: 'B' }), PORT_OPP = { L: 'R', R: 'L', T: 'B', B: 'T' };
 function placePorts(sides, turned, plain) {
@@ -304,7 +304,10 @@ function spreadPorts({ n, side, ends }, turned, placed, plain) {
     hi = a0 + len - r1 - (across ? 16 : 20) - (n.grew > 0 && side === (turned ? 'R' : 'B') ? n.grew : 0); }
   // a box with a fit (layoutPass's boxEnd): its ports centred past the title it was sized for, as before, unless that puts them
   // under the title as drawn; then past that (audit 76)
-  const sum = groups.reduce((a, g) => a + g.L, 0), k = groups.length - 1, spread = a => (k ? Math.max(4, Math.min(8, (hi - a - sum) / k)) : 0);
+  // (16 px apart where the side has the room: a port's name, 14 px high, goes between its line and the next port's; 8 px apart,
+  // 20 from centre to centre, left a name no room by its own port, and the names of a side were stacked away from all of them.
+  // A side with a port of a length of its own, portMin, a boundary event's, keeps 8 px: those carry no name beside them)
+  const sum = groups.reduce((a, g) => a + g.L, 0), k = groups.length - 1, wide = groups.some(g => g.ends.some(x => least(x) > 0)) ? 8 : 16, spread = a => (k ? Math.max(4, Math.min(wide, (hi - a - sum) / k)) : 0);
   let gap = spread(lo0), s = (lo0 + hi - sum - gap * k) / 2;
   if (s < lo) { gap = spread(lo); s = (lo + hi - sum - gap * k) / 2; }
   if (sum + gap * k > (n.box ? hi - lo : len)) warn(`the ports on the ${Object.keys(PORT_SIDE).find(w => PORT_SIDE[w] === (turned ? SIDE_T[side] : side))} side of "${n.id}" do not fit it: they need ${Math.ceil(sum + gap * k)} px, it has ${Math.floor(n.box ? hi - lo : len)}`);

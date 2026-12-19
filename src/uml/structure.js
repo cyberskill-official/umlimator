@@ -130,9 +130,10 @@ function portSides(ports, pos, down = false) {
   later.forEach(p => { const c = count[p.owner] || { L: 0, R: 0, T: 0, B: 0 }; put(p, SN_SIDES.reduce((a, s) => (c[s] < c[a] ? s : a), 'L')); });
   return { ...out };
 }
-// the least size of each port's owner (a node, not a box): on each side 16 + Σ (port length + 8) px; ports: [{ id, owner, lines }]
+// the least size of each port's owner (a node, not a box): on each side 24 + Σ port length + 16 px between two (room for a
+// port's name between its line and the next port's: spreadPorts, src/typed/layout.js); ports: [{ id, owner, lines }]
 function portFit(ports, sides) {
-  const sum = Object.create(null); SN_ARR(ports).forEach(p => { const s = SN_OBJ(sides) && Object.hasOwn(sides, p.id) && sides[p.id]; if (Object.hasOwn(SN_OUT, s)) (sum[p.owner] ||= { L: 16, R: 16, T: 16, B: 16 })[s] += portLen(p.lines) + 8; });
+  const sum = Object.create(null); SN_ARR(ports).forEach(p => { const s = SN_OBJ(sides) && Object.hasOwn(sides, p.id) && sides[p.id]; if (Object.hasOwn(SN_OUT, s)) { const k = sum[p.owner] ||= { L: 16, R: 16, T: 16, B: 16 }; k[s] += portLen(p.lines) + (k[s] > 16 ? 16 : 8); } });
   return Object.fromEntries(Object.entries(sum).map(([o, k]) => [o, { w: Math.max(k.T, k.B), h: Math.max(k.L, k.R) }]));
 }
 
@@ -245,7 +246,7 @@ function portsDrawn(g, ports, held0 = null) {
     const out = edgeByPortSide.get(p.id + '|' + s);
     const v = s === 'L' || s === 'R', face = [r.x + r.w / 2 + (v ? r.w / 2 * SN_OUT[s][0] : 0), r.y + r.h / 2 + (v ? 0 : r.h / 2 * SN_OUT[s][1])];
     const pts = out ? (out.fromPort === p.id && out.fs === s ? out.pts : out.pts.slice().reverse()) : [face, [face[0] + 30 * SN_OUT[s][0], face[1] + 30 * SN_OUT[s][1]]];
-    const [nameBox] = text.trim() ? endLabels({ end: { labels: { from: { role: text } } }, s: o, t: null }, pts, grid) : [];
+    const [nameBox] = text.trim() ? endLabels({ end: { labels: { from: { role: text } } }, s: o, t: null, port: { r, side: s, lined: !!out, box: isBox(p.owner), sibs: byOwner.get(p.owner).filter(q => q.side === s).map(q => at.get(q.id)), all: at } }, pts, grid) : [];
     if (nameBox) grid.add(nameBox);
     return { id: p.id, label: p.label, type: 'uml.Port', shape: 'port', kind: 'file', k: 'file', owner: p.owner, side: s, col: o.col ?? 0, row: o.row ?? 0, ...r, aria: p.aria || SN_SAY.port(p.label, o.label, { valueType: p.valueType }), ...(nameBox ? { nameBox } : {}) }; });
   const all = [g.bounds, ...nodes, ...nodes.map(n => n.nameBox)].filter(Boolean);
