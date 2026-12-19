@@ -151,7 +151,9 @@ def verify_offline(model, strict=False):
 
 def local_lib():
     """lib/umlimator-all.js of the local umlimator installation, as scripts/cli.py (the launcher beside this file) resolves
-    it, or None. Never one under the working directory: this runs inside the repository being worked on."""
+    it, or None. This script runs inside the repository being worked on, which may be hostile: the one file it imports is
+    the launcher in its own folder, and the library is the one beside the umlimator.py the launcher resolves, which is
+    never under the working directory and never found by walking up from this script."""
     launcher = Path(__file__).resolve().parent / "cli.py"
     if not launcher.is_file():
         return None
