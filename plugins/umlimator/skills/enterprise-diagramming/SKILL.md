@@ -9,26 +9,27 @@ Build schema-validated, interactive multi-view models (maps, or typed diagrams w
 
 ## Quick Workflow
 
-Run the umlimator CLI through the plugin launcher, `python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py"`, as every command below does. It runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`, and never a `umlimator.py` in the working directory. Never run `python3 umlimator.py` from the repository you are working in: that runs whatever file of that name the repository holds. The model check is `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py"`.
+The CLI is `python3 <this skill's folder>/scripts/cli.py`, the `scripts/cli.py` next to this file (in Claude Code, `python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/cli.py"`; in another agent, the folder it installed this skill in, such as `.agents/skills/enterprise-diagramming`); below it is `cli`. The model check is `python3 <this skill's folder>/scripts/verify_model.py`, in the same folder; below it is `verify`. Both are found from this skill's own folder, so the skill works copied on its own.
 
-1. **Draft or sync a model**: For one typed diagram (UML, SysML, C4, ER, BPMN, flowchart, DFD, mind map, cloud), start from the small model under "A Typed Diagram in One Pass" below. For a multi-view landscape, start from an example in `examples/` or `"${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/examples/"` (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
+`cli` runs a local umlimator CLI only: `UMLIMATOR_HOME`, then `UMLIMATOR_CLI_CACHE` (where `UMLIMATOR_REF` picks a subfolder of that cache, for example `UMLIMATOR_REF=main` runs `$UMLIMATOR_CLI_CACHE/main/umlimator.py`; nothing is fetched), then the checkout holding the launcher, then `PATH`, and never a `umlimator.py` in the working directory. Never run `python3 umlimator.py` from the repository you are working in: that runs whatever file of that name the repository holds. `verify` runs umlimator's own check from the same installation; when it finds none, it says so on stderr and runs only its own checks.
+
+1. **Draft or sync a model**: For one typed diagram (UML, SysML, C4, ER, BPMN, flowchart, DFD, mind map, cloud), start from the small model under "A Typed Diagram in One Pass" below. For a multi-view landscape, start from an example in the `examples/` folder next to this file (`ea-landscape.json`, `platform-k8s-threat.json`, `data-lakehouse.json`), or run `sync` from Terraform, Helm/Kustomize, OpenAPI, AsyncAPI, GraphQL, Protobuf, or SQL DDL.
 2. **Validate before rendering, and check the rendered HTML**:
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/enterprise-diagramming/scripts/verify_model.py" model.json --strict
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" render model.json --out diagram.html
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" check diagram.html
+   verify model.json --strict
+   cli render model.json --out diagram.html
+   cli check diagram.html
    ```
-   *(Outside a plugin install, run `python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict`.)*
-   `render` prints every problem `validate()` finds on stderr as `render: warning at <path> (<ids>): <message>`, with a `fix:` line under it that says what to change. A warning still renders, so read stderr even when the exit status is 0: apply each fix and render again until nothing is printed. `check` then reports overlaps, crossings and cut labels in the drawn page. The defaults need no flags; `--skin`, `--grid` and `--brand` are optional (see "Skins, Grid, and Brand Tokens").
+   `verify` and `render` print every problem `validate()` finds, `render` on stderr as `render: warning at <path> (<ids>): <message>`, each with a `fix:` line under it that says what to change. Apply each fix and run again until nothing is printed. Exit status: `render` exits 1 and writes no page when the model cannot be drawn at all (a line to an id that does not exist, an element with no `id`); a model it can draw is written and exits 0 even when a diagram type's rule is broken with level `error`, and one line then counts the errors; with `--strict`, any problem exits 1 after the page is written. `verify --strict` fails on any problem too, so it is the gate; read `render`'s stderr even when its exit status is 0. `check` then reports overlaps, crossings and cut labels in the drawn page. The defaults need no flags; `--skin`, `--grid` and `--brand` are optional (see "Skins, Grid, and Brand Tokens").
 3. **Run architecture diagnostics**:
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --format markdown
+   cli diagnose model.json --format markdown
    ```
 4. **Record presentation media from the rendered page**:
    ```bash
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format mp4 --out tour.mp4
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format pptx --out deck.pptx
-   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format og --out og-card.png
+   cli record diagram.html --story walkthrough --format mp4 --out tour.mp4
+   cli record diagram.html --format pptx --out deck.pptx
+   cli record diagram.html --format og --out og-card.png
    ```
 
 ## A Typed Diagram in One Pass
@@ -59,9 +60,11 @@ A complete typed model: a UML class diagram of two classes and one association. 
 
 Every typed model has this shape, whatever the diagram type:
 
-- `"schemaVersion": 2` at the top. Elements go in `nodes` (each an `id`, a `type` and a `label`), lines in `edges` (each an `id`, a `type`, `from` and `to`, both element ids), and each picture is one entry of `views` (an `id`, a `title`, its `diagram` and, in `nodeIds`, the ids of the elements it shows). A line of a type the diagram reads is drawn in every view that shows both of its ends.
+- `"schemaVersion": 2` at the top. Elements go in `nodes` (each an `id`, a `type` and a `label`), lines in `edges` (each an `id`, a `type`, `from` and `to`, both element ids, never labels), and each picture is one entry of `views` (an `id`, a `title`, its `diagram` and, in `nodeIds`, the ids of the elements it shows). `diagram` is a field of the view, never of the model: each view names its own type. A view's `nodes` is not its list of ids; that is `nodeIds`. A line of a type the diagram reads is drawn in every view that shows both of its ends.
 - A diagram type reads only its own element, member and line types (`uml.Class`, `er.Entity`, `c4.Container`, `bpmn.Task`...). A type it does not read is not drawn as meant. `validate()` warns of a plain slip (a misspelling such as `uml.Clas`, a shortening such as `uml.Assoc`, or a common other name such as `uml.Attribute` for `uml.Property`) and says the type it was meant as, but it stays silent on a type name that is simply wrong. Do not guess a type name: take it from the type's page.
 - The type's page lists every element, member and line type with its `props`, and for the core types starts with a small complete model to copy: `https://umlimator.cyberskill.world/types/<page>`, or `docs/types/<page>.md` in an umlimator checkout, where `<page>` is the `diagram` key with its dot as a hyphen (`uml.class` is `uml-class`; the six `c4.*` keys share the page `c4`). In a checkout the small models are also files, `tools/minimal/<page>.json`, and each type's fuller example is `examples/types/<page>.json`. A plugin install carries neither folder, so use the page.
+- An operation's `label` is its name alone (`"label": "open"`): its brackets are drawn for it, and its parameters go in `props.parameters`.
+- A cloud card (`aws.Service`, `gcp.Product`, `azure.Service`...) names its icon in `props.icon`, an id of the vendor's icon pack. `cli pack ids aws lambda` lists the ids of a fetched pack that hold a word; with no pack fetched no id is checked and each card draws a glyph.
 - Messages of a sequence or communication diagram are not in the model's `edges`: they go in the view's own `edges`, in the order they happen, each with `props.sort` (`call`, `async`, `reply`, `create` or `delete`).
 - Layout is automatic: never write coordinates. A view is laid out left to right unless it says otherwise, which turns a chain of more than four or five elements into a wide strip. Add `"direction": "down"` to the view for class, use case, state machine, communication, C4 and data flow diagrams with a long chain, then look at the picture (`stills diagram.html --out stills/` writes a PNG per view).
 
@@ -111,7 +114,7 @@ CLI flags on `render` / `export` / `view`:
 
 Extract a brand profile offline from W3C DTCG JSON, Style Dictionary JSON, Tailwind config, or CSS custom properties (or online via URL when not offline):
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" brand init tokens.json --offline --out .umlimator/brand-profile.json
+cli brand init tokens.json --offline --out .umlimator/brand-profile.json
 ```
 Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for text/ink, `>= 3.0:1` for accents/UI strokes).
 
@@ -119,53 +122,53 @@ Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for te
 
 - **Diagnose architecture smells** (cycles, single points of failure, trust-boundary crossings without TLS/auth, orphaned nodes, high fan-out):
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --format json
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" diagnose model.json --view threat --format markdown
+  cli diagnose model.json --format json
+  cli diagnose model.json --view threat --format markdown
   ```
 - **Sync from live sources while preserving manual pins**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" sync ./infra --model model.json --out model.json --source-type auto
+  cli sync ./infra --model model.json --out model.json --source-type auto
   # Supported: auto | terraform | helm | kustomize | openapi | asyncapi | graphql | proto | sql
   ```
 - **Export / Import**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format mermaid --out diagram.mmd
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format drawio --out diagram.drawio
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format excalidraw --out diagram.excalidraw
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format plantuml --out diagram.puml
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format archimate --out model.archimate
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format xmi --out model.xmi
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" export model.json --format sql --dialect postgres --out schema.sql
+  cli export model.json --format mermaid --out diagram.mmd
+  cli export model.json --format drawio --out diagram.drawio
+  cli export model.json --format excalidraw --out diagram.excalidraw
+  cli export model.json --format plantuml --out diagram.puml
+  cli export model.json --format archimate --out model.archimate
+  cli export model.json --format xmi --out model.xmi
+  cli export model.json --format sql --dialect postgres --out schema.sql
   # SQL dialects: postgres | mysql | sqlserver | oracle | snowflake | bigquery
 
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.drawio --format drawio --out imported.json
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.excalidraw --format excalidraw --out imported.json
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import diagram.puml --format plantuml-uml --out imported.json
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import model.archimate --format archimate --out imported.json
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" import model.xmi --format xmi --out imported.json
+  cli import diagram.drawio --format drawio --out imported.json
+  cli import diagram.excalidraw --format excalidraw --out imported.json
+  cli import diagram.puml --format plantuml-uml --out imported.json
+  cli import model.archimate --format archimate --out imported.json
+  cli import model.xmi --format xmi --out imported.json
   ```
 - **Record video, slides, and social cards**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --out anim.png                     # default APNG
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (needs ffmpeg; add --fallback-bundle for APNG/ZIP)
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --story walkthrough --format webm --out tour.webm     # 1080p VP9
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format pptx --out deck.pptx     # 16:9 OOXML + describe() speaker notes
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" record diagram.html --format og --out og-card.png     # 1200x630 OG social card
+  cli record diagram.html --story walkthrough --out anim.png                     # default APNG
+  cli record diagram.html --story walkthrough --format mp4 --out tour.mp4       # 1080p H.264 (needs ffmpeg; add --fallback-bundle for APNG/ZIP)
+  cli record diagram.html --story walkthrough --format webm --out tour.webm     # 1080p VP9
+  cli record diagram.html --format pptx --out deck.pptx     # 16:9 OOXML + describe() speaker notes
+  cli record diagram.html --format og --out og-card.png     # 1200x630 OG social card
   ```
 
 ## MCP Server (Stdio & Streamable HTTP/SSE)
 
 - **Default stdio (27 core tools, strictly backward-compatible)**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json
+  cli mcp model.json
   ```
 - **Stdio with enterprise tools enabled (31 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json --enterprise-tools
+  cli mcp model.json --enterprise-tools
   ```
 - **Streamable HTTP / SSE (localhost-guarded `POST /mcp`, `GET /mcp`, `DELETE /mcp`, `Mcp-Session-Id`)**:
   ```bash
-  python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765
+  cli mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765
   ```
 
 ## Multi-Agent Setup Snippets
