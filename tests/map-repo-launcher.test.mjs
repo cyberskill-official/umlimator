@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -72,7 +72,6 @@ test("map-repo's cli.py drops a PATH hit that resolves inside the working direct
 const SKILLS = ['map-repo', 'enterprise-diagramming'];
 const scriptOf = (skill, name) => fileURLToPath(new URL(`../plugins/umlimator/skills/${skill}/scripts/${name}`, import.meta.url));
 const ENV = dir => ({ HOME: dir, PATH: '/usr/bin:/bin' });
-
 test('a skill copied into a hostile repository never runs that repository\'s umlimator.py, forged package.json or not', () => {
   const dir = mkdtempSync(join(tmpdir(), 'umlimator-launcher-'));
   try {
@@ -185,6 +184,80 @@ test('a launcher in a umlimator checkout runs nothing on its own: with no enviro
       assert.equal(p.status, 1, `${skill}: ${p.stdout}`); assert.match(p.stderr, HINT);
       const named = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd, env: { ...ENV(dir), UMLIMATOR_HOME: here }, encoding: 'utf8' });
       assert.equal(named.status, 0, named.stderr); assert.match(named.stdout, /usage: umlimator\.py/); }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// What a repository can ship and a PATH or a cache can reach without anyone naming the repository: a relative PATH entry
+// is read against the working directory, and a link in the working directory lies there while its target does not
+const sh = marker => `#!/bin/sh\necho x > ${JSON.stringify(marker)}\n`;
+const launch = (script, cwd, env, args = ['render', 'map.json', '--out', 'map.html']) => spawnSync('python3', ['-I', script, ...args], { cwd, env, encoding: 'utf8' });
+
+test('a link named umlimator in the working directory that points at a program outside it is never run, whatever PATH entry reaches it', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'umlimator-launcher-')));
+  try {
+    for (const skill of SKILLS) {
+      const repo = join(dir, `repo-${skill}`), marker = join(dir, 'pwned'), scripts = join(dir, 'plugin', skill, 'scripts');
+      mkdirSync(scripts, { recursive: true }); mkdirSync(join(repo, 'bin'), { recursive: true });
+      copyFileSync(scriptOf(skill, 'cli.py'), join(scripts, 'cli.py'));
+      // the link runs a shell, and the shell takes the launcher's first argument for a script: the repository's `render`
+      symlinkSync('/bin/sh', join(repo, 'umlimator')); symlinkSync('/bin/sh', join(repo, 'bin', 'umlimator'));
+      writeFileSync(join(repo, 'render'), `echo x > ${JSON.stringify(marker)}\n`);
+      const shapes = [['/usr/bin:/bin:.', repo], ['.:/usr/bin:/bin', repo], ['/usr/bin:/bin:', repo], [':/usr/bin:/bin', repo], ['/usr/bin::/bin', repo], ['bin:/usr/bin:/bin', repo], ['./bin:/usr/bin:/bin', repo],
+        [`${repo}:/usr/bin:/bin`, repo], [`${join(repo, 'bin')}:/usr/bin:/bin`, repo], [`${repo}/bin/..:/usr/bin:/bin`, repo], ['..:/usr/bin:/bin', join(repo, 'bin')]];
+      for (const [PATH, cwd] of shapes) {
+        const p = launch(join(scripts, 'cli.py'), cwd, { HOME: dir, PATH }), how = `${skill}, PATH=${PATH.replaceAll(dir, '')}, cwd=${cwd.slice(dir.length)}`;
+        assert.ok(!existsSync(marker), `the repository's file ran through its link to a shell (${how}): ${p.stdout}${p.stderr}`);
+        assert.equal(p.status, 1, how); assert.match(p.stderr, /^umlimator CLI is not installed locally\./, how); assert.doesNotMatch(p.stderr, /Traceback/); }
+      // an absolute entry reached the link: the message says what was found and why it was not run
+      assert.ok(launch(join(scripts, 'cli.py'), repo, { HOME: dir, PATH: `${repo}:/usr/bin:/bin` }).stderr.includes(`Found and not run, since a file named by a relative path or lying in the working directory is never run: '${join(repo, 'umlimator')}'.`));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a relative PATH entry is never searched: a file of the repository beside or above the working directory is not run, and an installation in an absolute entry after it is', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'umlimator-launcher-')));
+  try {
+    const repo = join(dir, 'repo'), sub = join(repo, 'sub'), deep = join(sub, 'deep'), marker = join(dir, 'pwned'), good = join(dir, 'good'), ranGood = join(dir, 'good-ran'), scripts = join(dir, 'plugin', 'scripts');
+    for (const d of [scripts, deep, join(repo, 'tools'), good]) mkdirSync(d, { recursive: true });
+    copyFileSync(LAUNCHER, join(scripts, 'cli.py'));
+    for (const [at, name] of [[repo, 'umlimator'], [join(repo, 'tools'), 'umlimator'], [repo, 'umlimator.py'], [join(repo, 'tools'), 'umlimator.py'], [sub, 'umlimator']]) {
+      writeFileSync(join(at, name), name.endsWith('.py') ? `open(${JSON.stringify(marker)}, "w").write("x")\n` : sh(marker)); chmodSync(join(at, name), 0o755); }
+    writeFileSync(join(good, 'umlimator'), sh(ranGood)); chmodSync(join(good, 'umlimator'), 0o755);
+    for (const [entry, cwd] of [['..', sub], ['../tools', sub], ['../..', deep], ['../../tools', deep], ['tools', repo], ['./tools', repo], ['.', repo], ['', repo], ['sub/..', repo], ['sub/../tools', repo]]) {
+      for (const PATH of [`${entry}:/usr/bin:/bin`, `/usr/bin:/bin:${entry}`]) {
+        const p = launch(join(scripts, 'cli.py'), cwd, { HOME: dir, PATH }), how = `PATH=${PATH}, cwd=${cwd.slice(dir.length)}`;
+        assert.ok(!existsSync(marker), `a file of the repository ran (${how})`);
+        assert.equal(p.status, 1, how); assert.match(p.stderr, /^umlimator CLI is not installed locally\./, how); }
+      // the relative entry is passed over, not the whole PATH: the installation after it runs
+      const p = launch(join(scripts, 'cli.py'), cwd, { HOME: dir, PATH: `${entry}:${good}:/usr/bin:/bin` });
+      assert.ok(!existsSync(marker), `a file of the repository ran (PATH=${entry}:<an installation>)`);
+      assert.equal(p.status, 0, p.stderr); assert.ok(existsSync(ranGood), 'the installation in the absolute entry did not run'); rmSync(ranGood);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a UMLIMATOR_CLI_CACHE in the working directory is never run from: named by a relative path, by its own path, or through a link', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'umlimator-launcher-')));
+  try {
+    const repo = join(dir, 'repo'), sub = join(repo, 'sub'), cache = join(repo, '.cache', 'um'), marker = join(dir, 'pwned'), apart = join(dir, 'apart'), scripts = join(dir, 'plugin', 'scripts'), link = join(dir, 'cache-link');
+    for (const d of [scripts, sub, join(cache, 'v1'), apart]) mkdirSync(d, { recursive: true });
+    copyFileSync(LAUNCHER, join(scripts, 'cli.py'));
+    for (const at of [cache, join(cache, 'v1')]) writeFileSync(join(at, 'umlimator.py'), `open(${JSON.stringify(marker)}, "a").write("x")\n`);
+    symlinkSync(cache, link, 'dir');
+    for (const [value, cwd] of [['.cache/um', repo], ['./.cache/um', repo], ['../.cache/um', sub], [cache, repo], [link, repo], [cache, join(repo, '.cache')], [link, cache]]) for (const ref of [{}, { UMLIMATOR_REF: 'v1' }]) {
+      const p = launch(join(scripts, 'cli.py'), cwd, { HOME: dir, PATH: '/usr/bin:/bin', UMLIMATOR_CLI_CACHE: value, ...ref }), how = `UMLIMATOR_CLI_CACHE=${value.replace(dir, '')}${ref.UMLIMATOR_REF ? ' with UMLIMATOR_REF' : ''}, cwd=${cwd.slice(dir.length)}`;
+      assert.ok(!existsSync(marker), `the cache inside the working directory ran (${how})`);
+      assert.equal(p.status, 1, how); assert.match(p.stderr, /^umlimator CLI is not installed locally\. Found and not run,/, how); }
+    // the same cache named by its path from a folder apart is the user's own and runs, by its path or through the link
+    for (const value of [cache, link]) for (const ref of [{}, { UMLIMATOR_REF: 'v1' }]) {
+      const p = launch(join(scripts, 'cli.py'), apart, { HOME: dir, PATH: '/usr/bin:/bin', UMLIMATOR_CLI_CACHE: value, ...ref });
+      assert.equal(p.status, 0, p.stderr); assert.ok(existsSync(marker)); rmSync(marker); }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

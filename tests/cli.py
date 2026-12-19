@@ -1344,7 +1344,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not part(f"map-repo {path.stem}"):
             continue
         p = subprocess.run([sys.executable, str(ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"), "render", str(path),
-                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env)
+                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env, cwd=t)
         try:
             r = json.loads(p.stdout)
         except ValueError:
