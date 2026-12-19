@@ -114,7 +114,7 @@ A model is one JSON file: the elements in `nodes`, the lines in `edges`, and one
 }
 ```
 
-Draw it with `python3 umlimator.py render model.json --out page.html` and open `page.html`. A slip in the model is said with the field to change, for example `type "uml.Clas" is not a type this release reads` and under it `fix: Did you mean "uml.Class"?`. Every [diagram type's page](https://umlimator.cyberskill.world/types/) has a small complete model of that type to start from, and [First Diagram](https://umlimator.cyberskill.world/start/first-diagram.html) walks through it.
+Draw it with `python3 umlimator.py render model.json --out page.html` and open `page.html`. A slip in the model is said with the field to change, for example `type "uml.Clas" is not a type this release reads` and under it `fix: Did you mean "uml.Class"?`. `render` exits 1 and writes no page when the model cannot be drawn (a line to an id that is not there); a model it can draw exits 0 even with a warning or a broken rule, so add `--strict` to exit 1 on any problem. Every [diagram type's page](https://umlimator.cyberskill.world/types/) has a small complete model of that type to start from, and [First Diagram](https://umlimator.cyberskill.world/start/first-diagram.html) walks through it.
 
 ### 1. Embed & Animate in JavaScript / TypeScript
 

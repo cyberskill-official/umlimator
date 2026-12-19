@@ -9,7 +9,8 @@
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
   render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
-  stills'); --strict makes any of them exit 1
+  stills'), each with its fix; --strict makes any of them exit 1. Without it render exits 1 only for a model it cannot
+  draw (no page is written), and 0 for one it draws, a diagram type's broken rule included
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -422,7 +423,12 @@ def not_objects(d):
         seen.add(v.get("id") if isinstance(v.get("id"), str) else None)
         out += [f"views[{i}].{k} is not a list" for k in ("nodes", "nodeIds", "edges", "containers", "stepIds", "browserOrder", "intake", "tour")
                 if k in v and not isinstance(v[k], list)]
-        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k))) if not isinstance(n, dict)]
+        # a view's "nodes" holding ids is its nodeIds under the other name: one line that says so, not one per id
+        as_ids = bool(lst(v.get("nodes"))) and all(isinstance(n, str) for n in v["nodes"])
+        out += [f'views[{i}].nodes holds ids, and a view lists the ids of what it draws in "nodeIds": rename "nodes" to "nodeIds" '
+                '("nodes" holds cards of the view\'s own, each an object)'] if as_ids else []
+        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k)))
+                if not isinstance(n, dict) and not (k == "nodes" and as_ids)]
         out += [f"views[{i}].containers[{j}].nodeIds is not a list" for j, c in enumerate(lst(v.get("containers")))
                 if isinstance(c, dict) and "nodeIds" in c and not isinstance(c["nodeIds"], list)]
         o = v.get("nodeOverrides")
@@ -1322,16 +1328,28 @@ def ids_on(m, path):
     return list(dict.fromkeys(out))
 
 
-CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind")
+CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind", "diagram-on-model")
 
 
-def warn_model(found, cmd, strict, say=True):
+def a_cause(f):
+    """Whether the problem is a misspelt or misplaced name (of a field, a type, a diagram, an id): by its code, or by a fix
+    that names what was most likely meant."""
+    return f.get("code") in CAUSES or (isinstance(f.get("fix"), str) and f["fix"].startswith("Did you mean"))
+
+
+def counted(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def warn_model(found, cmd, strict, say=True, drawn=True):
     """validate()'s problems said on stderr, one line each (unless not `say`), and under each the one sentence validate()
     gives on what to change (its `fix`), when it gives one; with --strict, the end of the command when there are any, or
-    when there was no Node to ask."""
+    when there was no Node to ask. A model with an error that was drawn all the same (a diagram type's rule it breaks) ends
+    with one line that counts them and names --strict, since they leave the exit status as it is without it (not `drawn`:
+    the command is about to fail for a reason of its own, or --strict is about to say the count itself)."""
     fixes = set()  # a fix is said once, under the first problem it answers: forty lines to one missing card repeat nothing
     # a misspelt name (of a field, a type, a diagram) is said first: the problems after it are mostly what it led to
-    for f in sorted(found or [], key=lambda f: f.get("code") not in CAUSES) if say else []:
+    for f in sorted(found or [], key=lambda f: not a_cause(f)) if say else []:
         where = f.get("path") or "the model"
         print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
               file=sys.stderr)
@@ -1339,6 +1357,11 @@ def warn_model(found, cmd, strict, say=True):
         if fix and fix not in fixes:
             fixes.add(fix)
             print(f"  fix: {fix}", file=sys.stderr)
+    errors = sum(1 for f in found or [] if f.get("level") == "error")
+    if say and drawn and errors and not strict:
+        rest = len(found) - errors
+        print(f"{cmd}: the model has {counted(errors, 'error')}" + (f" and {counted(rest, 'warning')}" if rest else "") + " (above). The page is drawn all the same and they leave the exit status as it is: "
+              f"add --strict to exit 1 on any problem", file=sys.stderr)
     if strict and found is None:
         sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
     if strict and found:
@@ -1454,7 +1477,7 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
             # the engine's reason names no place in the model: validate()'s problems, each with its path and its fix, are
             # said first, so a model the engine rejects (a line to a card that is not there, a card with no id) says where
             if found:
-                warn_model(found(), "render", False)
+                warn_model(found(), "render", False, drawn=False)
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
     i = r.stdout.find("{")  # the engine's report; what it says on stderr (a cache it cannot keep) is passed on, never read as it
     try:
@@ -2271,7 +2294,7 @@ def cmd_check(a):
     shown = [o for o, k in zip(ov, of) if k not in asked]
     print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
                       "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
-    warn_model(said, "check", False)  # said before the check's own ends, whose exit status stays as it was
+    warn_model(said, "check", False, drawn=not a.strict)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
@@ -2880,7 +2903,8 @@ def main():
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
     r.add_argument("--source-link", metavar="URL", help="where the repository's files are on the web, as https://forge/owner/repo/blob/<commit>/: each card's and line's source links there, at its lines (#L12-L20)")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
-    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
+    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way); "
+                   "without it a model that can be drawn exits 0, a diagram type's broken rule included, and one that cannot exits 1 with no page written")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])
