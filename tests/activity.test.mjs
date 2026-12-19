@@ -108,7 +108,7 @@ test('example 9: it validates and lays out clean down and right: lanes as bands,
     console.log(`# example 9, ${d}: ${r.g.nodes.length} nodes, ${r.g.edges.length} flows, ${r.crossings.length} crossings`);
     assert.equal(r.crossings.length, crossings, `${d}: the crossings pinned here (no port repair, §17)`);
     const g = r.g;
-    assert.deepEqual(g.edges.filter(e => e.label).map(e => [e.id, e.lbl && e.lbl.text]), [['f-in-stock', '[all books in stock]'], ['f-short', '[else]']], `${d}: every guard drawn, whole`);
+    assert.deepEqual(g.edges.filter(e => e.label).map(e => [e.id, e.lbl && e.lbl.text.replace(/\n/g, ' ')]), [['f-in-stock', '[all books in stock]'], ['f-short', '[else]']], `${d}: every guard drawn, whole (on one row or on two)`);
     assert.deepEqual(g.bands.map(b => [b.id, b.depth]), [['lane-worker', 0], ['lane-warehouse', 0], ['lane-email', 0]]);
     // the bands follow each other across the flow, each as long as the diagram; each header strip at the flow's start
     g.bands.forEach((b, i) => { const L = d === 'down' ? ['y', 'h', 'x', 'w'] : ['x', 'w', 'y', 'h'];

@@ -24,8 +24,8 @@ test('a 20-member class lays out clean, its row as tall as it is; a row with no 
     edges: [{ id: 'a', from: 'order', to: 'line', label: 'lines' }, { id: 'b', from: 'order', to: 'pay', label: 'paid by' }, { id: 'c', from: 'cust', to: 'pay', label: 'pays' }, { id: 'd', from: 'line', to: 'note' }] });
   clean(g);
   const at = Object.fromEntries(g.nodes.map(n => [n.id, n]));
-  assert.equal(at.line.y, 0); assert.equal(at.pay.y, 400 + 44); assert.equal(at.cust.y, 400 + 44); // row 0 is 400 tall, then the 44 px gap
-  assert.equal(at.note.y, (0 + 444) / 2); // a half row: halfway between its two rows' tops
+  assert.equal(at.line.y, (400 - 64) / 2); assert.equal(at.pay.y, 400 + 44); assert.equal(at.cust.y, 400 + 44); // row 0 is 400 tall, then the 44 px gap; Line is centred on its row
+  assert.equal(at.note.y + 32, (200 + 444 + 32) / 2); // a half row: its middle halfway between its two rows' centre lines
   g.edges.forEach(e => assert.ok(e.lbl || !e.label, `line ${e.id} keeps its label`));
 });
 
