@@ -17,17 +17,17 @@ const DOMAINS: DomainCard[] = [
   },
   {
     id: 'uml',
-    name: 'UML 2.5.1 (Full Suite)',
+    name: 'UML 2.5.1, the full suite',
     count: 15,
     archetypes: 'topology-pulse / sequence-cascade',
     highlights: 'All 7 Structure & 8 Behaviour diagrams: Class, Sequence, State Machine, Activity, Component, Deployment, Information Flow',
   },
   {
     id: 'sysml',
-    name: 'Systems Engineering (SysML)',
+    name: 'Systems Engineering with SysML',
     count: 14,
     archetypes: 'hierarchy-unfold / loop-circulation',
-    highlights: 'SysML v1.7 (req, bdd, ibd, par), 8 SysML v2 KerML views, System Dynamics Stock & Flow, M/M/c Queuing',
+    highlights: 'SysML v1.7 req, bdd, ibd and par diagrams, 8 SysML v2 KerML views, System Dynamics Stock & Flow, M/M/c Queuing',
   },
   {
     id: 'cloud-infra-network',
@@ -116,7 +116,6 @@ const DOMAINS: DomainCard[] = [
         <p class="um-bento-highlights">{{ d.highlights }}</p>
         <div class="um-bento-foot">
           <code>{{ d.archetypes }}</code>
-          <span aria-hidden="true">-></span>
         </div>
       </a>
     </div>

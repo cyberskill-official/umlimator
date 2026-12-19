@@ -31,6 +31,7 @@ const translate = createSearchTranslate(defaultTranslations)
 </template>
 
 <style>
+/* read by the search button's base sheet (@docsearch/css, which VitePress loads): its text, key and muted colours */
 [class*='DocSearch'] {
   --docsearch-primary-color: var(--vp-c-brand-1);
   --docsearch-highlight-color: var(--docsearch-primary-color);
@@ -54,6 +55,7 @@ const translate = createSearchTranslate(defaultTranslations)
   --docsearch-hit-shadow: none;
 }
 
+
 .DocSearch-Button {
   display: flex;
   justify-content: center;
@@ -70,19 +72,13 @@ const translate = createSearchTranslate(defaultTranslations)
   background: transparent;
 }
 
-.DocSearch-Button:focus {
-  outline: 1px dotted;
-  outline: 5px auto -webkit-focus-ring-color;
-}
 
 .DocSearch-Button-Key--pressed {
   transform: none;
   box-shadow: none;
 }
 
-.DocSearch-Button:focus:not(:focus-visible) {
-  outline: none !important;
-}
+/* the focus ring is the site's (custom.css): 2 px, on :focus-visible only */
 
 @media (min-width: 768px) {
   .DocSearch-Button {
@@ -193,7 +189,7 @@ const translate = createSearchTranslate(defaultTranslations)
 }
 
 .DocSearch-Button .DocSearch-Button-Key:first-child {
-  font-size: 0 !important;
+  font-size: 0;
 }
 
 .DocSearch-Button .DocSearch-Button-Key:first-child:after {
