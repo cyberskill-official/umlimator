@@ -290,8 +290,22 @@ def tracked(specs):
     return [os.fsdecode(x) for x in r.stdout.split(b"\0") if x]
 
 
-def is_map(model):
-    return isinstance(model, dict) and isinstance(model.get("nodes"), list)
+def read_model(path, name):
+    """A model file as every command of umlimator.py reads one: (the map model, None), or (None, why it is none, in
+    words that follow the file's name). UTF-8 with or without a BOM, UTF-16 and UTF-32 are read, a nest too deep for the
+    parser is said and not a traceback, and a map model is what `diff --base` takes for one: an object with a nodes list
+    and a views list (umlimator.py's model_of)."""
+    import umlimator as cli  # umlimator.py, beside this file: it loads this module, and the MCP server loads both
+    try:
+        data = Path(path).read_bytes()
+    except OSError as e:
+        return None, f"cannot be read ({e.strerror or e})"
+    m, err = cli.model_of(data, "evidence: " + one_line(name))
+    if err is not None:
+        return None, "nests too deep to read" if isinstance(err, RecursionError) else f"is not a JSON model: {one_line(err)}"
+    if m is None:
+        return None, "is not a map model (an object with a nodes list and a views list)"
+    return m, None
 
 
 def md_code(s):
@@ -311,38 +325,43 @@ def markdown(results, failed, limit=30):
     return "\n".join(out) + "\n"
 
 
+def write_out(flag, path, text):
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as e:
+        sys.exit(f"evidence: cannot write {flag} {one_line(path)} ({e.strerror or e})")
+
+
 def run_evidence(a):
-    results, roots = [], {}
+    results = []
     names = list(a.models or [])
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
-    for name in names + picked:
+    # a file named on the command line is a model, or the run ends saying why not; a file --models matched is one of many
+    # tracked files and is passed over when it is no model, and when it is no file here (a sparse checkout, a deleted file)
+    for name, named in [(n, True) for n in names] + [(n, False) for n in picked if n not in names]:
         p = Path(name)
         if not p.is_file():
-            sys.exit(f"evidence: no model at {name}")
-        try:
-            model = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
-            if name in picked:
-                continue  # a JSON file the pathspec matched that is no model
-            sys.exit(f"evidence: {name} is not a JSON model: {e}")
-        if not is_map(model):
-            if name in picked:
-                continue
-            sys.exit(f"evidence: {name} is not a map model (an object with a nodes list)")
+            if named:
+                sys.exit(f"evidence: no model at {name}")
+            continue
+        model, why = read_model(p, name)
+        if model is None:
+            if named:
+                sys.exit(f"evidence: {one_line(name)} {why}")
+            continue  # a JSON file the pathspec matched that is no model
         root = Path(a.root) if a.root else (git_top(p.resolve().parent) or p.resolve().parent)
         if not root.is_dir():
             sys.exit(f"evidence: --root {a.root} is not a folder")
         root = root.resolve()
-        roots[name] = str(root)
         results += check_model(model, root, name)
     failed = [f for f in results if f["status"] in FAILED]
     count = {s: sum(1 for f in results if f["status"] == s) for s in ("ok", *FAILED, "skipped")}
     report = {"checked": len(results), "ok": count["ok"], "failed": len(failed), "skipped": count["skipped"],
               "counts": {k: v for k, v in count.items() if v}, "citations": results}
     if a.out:
-        Path(a.out).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        write_out("--out", a.out, json.dumps(report, indent=1) + "\n")
     else:
         print(json.dumps(report, indent=1))
     # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
@@ -359,7 +378,7 @@ def run_evidence(a):
     else:
         print(f"evidence: {len(results)} citation{'s' if len(results) != 1 else ''}, {count['ok']} hold, {len(failed)} failed, {count['skipped']} not checked", file=sys.stderr)
     if a.markdown:
-        Path(a.markdown).write_text(markdown(results, failed) if failed else "", encoding="utf-8")
+        write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
     if failed and a.strict:
         sys.exit(1)
 
@@ -396,7 +415,7 @@ def run_cite(a):
 def add_parsers(sub):
     ev = sub.add_parser("evidence", help="check each card's and line's source citations against the working tree: the file, the lines, the anchor, the hash")
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
-    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); JSON files that are no map model are passed over")
+    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); a file that is no map model, or is not in the working tree, is passed over")
     ev.add_argument("--root", help="the repository root the paths start from (default: the git checkout around each model, else its folder)")
     ev.add_argument("--strict", action="store_true", help="exit 1 when a citation is missing, stale, out of range or refused")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")

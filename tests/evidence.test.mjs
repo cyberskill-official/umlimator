@@ -209,3 +209,76 @@ test('umlimator.py copied on its own still runs: evidence and cite say they need
     fs.rmSync(bare, { recursive: true, force: true });
   }
 });
+
+const git = (dir, ...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+
+// ---- the files evidence reads and writes ----
+test('evidence --models passes over a tracked name that is no file in the working tree (a sparse checkout, a deleted file); a named model that is not there still ends the run', () => {
+  const { top, dir } = repo();
+  try {
+    put(path.join(dir, 'docs', 'kept.json'), JSON.stringify(model(['src/api.js:2', 'src/gone.js'])));
+    put(path.join(dir, 'docs', 'away.json'), JSON.stringify(model(['src/api.js:2'])));
+    put(path.join(dir, 'docs', 'folder.json', 'x.txt'), 'a folder named like a model\n');
+    git(dir, 'add', '-A');
+    fs.rmSync(path.join(dir, 'docs', 'away.json')); // tracked, and not in the working tree
+    for (const [extra, status] of [[[], 0], [['--strict'], 1]]) {
+      const r = run(['evidence', '--models', '*.json', ...extra], { cwd: dir });
+      assert.equal(r.status, status, r.stderr);
+      assert.deepEqual(report(r).citations.map(c => [c.model, c.status]), [['docs/kept.json', 'ok'], ['docs/kept.json', 'missing']]);
+      assert.doesNotMatch(r.stderr, /no model at|Traceback/);
+    }
+    const named = run(['evidence', path.join(dir, 'docs', 'away.json')]);
+    assert.equal(named.status, 1); assert.match(named.stderr, /^evidence: no model at .*away\.json\n$/);
+    // named and matched at once: it is a named model, and is checked once
+    const both = run(['evidence', 'docs/kept.json', '--models', '*.json'], { cwd: dir });
+    assert.equal(report(both).checked, 2);
+    assert.equal(run(['evidence', 'docs/away.json', '--models', '*.json'], { cwd: dir }).status, 1, 'a named model that is gone ends the run, matched or not');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence reads a model file as every other command does: with a BOM, in UTF-16, and one object with a nodes list and a views list', () => {
+  const { top, dir } = repo();
+  try {
+    const m = JSON.stringify(model(['src/api.js:2', 'src/gone.js']));
+    fs.writeFileSync(path.join(dir, 'bom.json'), Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(m, 'utf8')]));
+    fs.writeFileSync(path.join(dir, 'utf16.json'), Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(m, 'utf16le')]));
+    // an object with a nodes list and no views is no map model to diff --base, and is none here: a lock file, say
+    fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ nodes: [{ id: 'x', source: 'src/gone.js' }] }));
+    fs.writeFileSync(path.join(dir, 'list.json'), '[1, 2]'); fs.writeFileSync(path.join(dir, 'broken.json'), '{"nodes": [');
+    git(dir, 'add', '-A');
+    for (const f of ['bom.json', 'utf16.json']) {
+      const named = run(['evidence', path.join(dir, f), '--strict']);
+      assert.equal(named.status, 1, `${f}: ${named.stderr}`);
+      assert.deepEqual(report(named).citations.map(c => c.status), ['ok', 'missing'], f);
+    }
+    const all = run(['evidence', '--models', '*.json', '--strict'], { cwd: dir });
+    assert.equal(all.status, 1, 'the stale citation of a model saved with a BOM fails --strict: ' + all.stderr);
+    assert.deepEqual(report(all).citations.map(c => [c.model, c.status]), [['bom.json', 'ok'], ['bom.json', 'missing'], ['utf16.json', 'ok'], ['utf16.json', 'missing']]);
+    for (const [f, why] of [['lock.json', /is not a map model \(an object with a nodes list and a views list\)/], ['list.json', /is not a map model/], ['broken.json', /is not a JSON model: /]]) {
+      const named = run(['evidence', path.join(dir, f)]);
+      assert.equal(named.status, 1, f); assert.equal(named.stdout, ''); assert.match(named.stderr, why); assert.doesNotMatch(named.stderr, /Traceback/);
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence says in one line what it cannot read or write: JSON nested too deep, and an --out or --markdown file in a folder that is not there', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'deep.json'), '['.repeat(200000) + ']'.repeat(200000));
+    const ok = write(dir, model(['src/gone.js']));
+    git(dir, 'add', '-A');
+    const named = run(['evidence', path.join(dir, 'deep.json')]);
+    assert.equal(named.status, 1); assert.equal(named.stdout, '');
+    assert.match(named.stderr, /^evidence: .*deep\.json nests too deep to read\n$/);
+    const all = run(['evidence', '--models', '*.json'], { cwd: dir });
+    assert.equal(all.status, 0, all.stderr); assert.doesNotMatch(all.stderr, /Traceback/);
+    assert.equal(report(all).checked, 1, 'the file that is no model is passed over, and the model beside it is checked');
+    for (const flag of ['--out', '--markdown']) {
+      const r = run(['evidence', ok, flag, path.join(top, 'no-such-folder', 'report')]);
+      assert.equal(r.status, 1, flag);
+      assert.doesNotMatch(r.stderr, /Traceback/);
+      assert.match(r.stderr, new RegExp(`^evidence: cannot write ${flag} .*no-such-folder.*\\(No such file or directory\\)$`, 'm'));
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
