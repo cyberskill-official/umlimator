@@ -78,15 +78,18 @@ const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 // The site's colours are the design system's tokens (@cyberskill/design, a dependency of docs/package.json; custom.css
 // points VitePress's variables at them). The tokens' values are read from the installed package, light and dark, so
-// the contrast below is measured on what a reader sees; without the package (npm ci --prefix docs) these tests skip.
+// the contrast below is measured on what a reader sees. Where the docs dependencies are not installed at all (no
+// docs/node_modules: npm ci --prefix docs) these tests skip; where they are and the tokens file is not among them the
+// tests fail, since the site then has no colours to build with either.
 const TOKENS = new URL('docs/node_modules/@cyberskill/design/dist/tokens.css', root);
 const designTokens = () => {
+  assert.ok(existsSync(TOKENS), 'docs/node_modules is installed without @cyberskill/design/dist/tokens.css, the file the site takes its colours from (docs/package.json names the package): npm ci --prefix docs');
   const css = readFileSync(TOKENS, 'utf8');
   const block = re => Object.fromEntries([...css.match(re)[1].matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
   const light = block(/:root, \[data-theme="light"\], \[data-theme="system"\] \{([^}]*)\}/);
   return { ':root': light, '.dark': { ...light, ...block(/\[data-theme="dark"\] \{([^}]*)\}/) } };
 };
-const noTokens = !existsSync(TOKENS) && 'the docs dependencies are not installed (npm ci --prefix docs)';
+const noTokens = !existsSync(new URL('docs/node_modules/', root)) && 'the docs dependencies are not installed (npm ci --prefix docs)';
 // the token a VitePress variable is set to in custom.css's one block for both themes, followed through var(--vp-...)
 const siteVar = (css, name) => {
   const block = css.match(/^:root, :root\.dark \{([^}]*)\}/m)[1];
