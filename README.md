@@ -77,16 +77,16 @@ Every diagram type ships with domain-tuned **semantic motion**, **interactive ru
 
 ### Bundle sizes
 
-Measured from `lib/` of this release with `gzip -9`. A host ships the entry it imports plus the chunks that entry imports.
+Measured from `lib/` of this release by `node tools/size.mjs`: gzip at level 9, each file compressed on its own, 1 kB being 1000 bytes. A host ships the entry it imports plus the chunks that entry imports.
 
 | Import | What it gives you | gzip |
 |---|---|---|
-| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`). No `render()`: it cannot draw on its own | 70 KB |
-| `@cyberskill/umlimator/canvas` | `render()` for maps; it imports the core, layout, map and analysis chunks | 318 KB in all |
-| `@cyberskill/umlimator` | `render()`, `layout()`, `validate()` and the rest of the map API, in one file | 476 KB |
-| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.75 MB |
-| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 KB, plus `@cyberskill/umlimator` (476 KB); a schema version 2 model also loads `/all` | 479 KB or more |
-| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 KB |
+| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`). No `render()`: it cannot draw on its own | 72 kB |
+| `@cyberskill/umlimator/canvas` | `render()` for maps; it imports the core, layout, map and analysis chunks | 339 kB in all |
+| `@cyberskill/umlimator` | `render()`, `layout()`, `validate()` and the rest of the map API, in one file | 507 kB |
+| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.83 MB |
+| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 kB, plus `@cyberskill/umlimator` (507 kB); a schema version 2 model also loads `/all` | 510 kB or more |
+| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 kB |
 
 ### 0. Write a Model
 

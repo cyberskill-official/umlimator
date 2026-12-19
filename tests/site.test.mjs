@@ -9,6 +9,7 @@ import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 import { promisify } from 'node:util';
 import { posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MOVED } from '../docs/diagrams/examples/check.mjs';
 import { typeIds } from '../tools/types.mjs';
 import { types as galleryTypes } from '../tools/gallery.mjs';
@@ -135,6 +136,54 @@ test('README and docs/index list all 187 registered diagram types (12 domains); 
   for (const p of ['README.md', 'docs/index.md'])
     assert.match(read(p).replace(/\s+/g, ' '), /187 registered diagram types\W[^.]*information flow/, p);
   assert.match(read('examples/README.md').replace(/\s+/g, ' '), /28 diagram types\W[^.]*information flow/);
+});
+
+// Each bundle size the README and the site state, with the package entry it is the size of. tools/size.mjs measures lib/,
+// and CI holds each entry within 5% of its budget (tools/size.json); the text is held to the same 5% of what the tool
+// measures, or to the rounding of the number as it is written where that is wider (the element's own "3 kB").
+const SIZE = String.raw`(\d[\d.]*) (kB|MB)`;
+const sizeRows = [
+  [/`@cyberskill\/umlimator\/core` \|[^\n]*\| SIZE \|$/m, './core'],
+  [/`@cyberskill\/umlimator\/canvas` \|[^\n]*\| SIZE in all \|$/m, './canvas'],
+  [/`@cyberskill\/umlimator` \|[^\n]*\| SIZE \|$/m, '.'],
+  [/`@cyberskill\/umlimator\/all` \|[^\n]*\| SIZE \|$/m, './all'],
+  [/`@cyberskill\/umlimator\/element` \|[^\n]*\| SIZE or more \|$/m, './element'],
+  [/`@cyberskill\/umlimator\/element` \| `<umlimator-map>`:? \(?SIZE\)?[, ]/, 'element alone'],
+  [/`@cyberskill\/umlimator\/theme\.css` \|[^\n]*\| SIZE \|$/m, './theme.css'],
+];
+const STATED_SIZES = {
+  'README.md': [...sizeRows, [/plus `@cyberskill\/umlimator` \(SIZE\)/, '.']],
+  'docs/start/install.md': sizeRows,
+  'docs/start/known-limits.md': [[/`@cyberskill\/umlimator\/all`, is SIZE gzip/, './all']],
+  'docs/start/first-diagram.md': [[/`umlimator\.js` draws maps \(SIZE gzip\)/, '.'], [/`umlimator-all\.js` instead \(SIZE gzip\)/, './all']],
+  'docs/api/typed-diagrams.md': [[/loads only the core engine \(SIZE gzip/, './core']],
+  'docs/api/index.md': [[/Zero-dependency ESM core \(SIZE gzip\)/, './core']],
+  'docs/index.md': [[/maps from SIZE gzip/, './canvas'], [/every type SIZE gzip/, './all']],
+};
+
+test('each bundle size the README and the site state is within 5% of what tools/size.mjs measures in lib/', async () => {
+  // the tool exits 1 when an entry is over its budget; its table is on stdout either way
+  const out = await promisify(execFile)(process.execPath, [fileURLToPath(new URL('tools/size.mjs', root))]).catch(e => e);
+  const measured = Object.fromEntries([...String(out.stdout).matchAll(/^(\.\S*) +[\d.]+ +([\d.]+) /gm)].map(m => [m[1], Math.round(Number(m[2]) * 1000)]));
+  for (const k of ['.', './all', './core', './canvas', './element', './theme.css']) assert.ok(measured[k] > 0, `tools/size.mjs prints the gzip size of ${k}: ${String(out.stdout || out).slice(0, 200)}`);
+  measured['element alone'] = measured['./element'] - measured['.'];
+  const wrong = [];
+  let checked = 0;
+  for (const [file, rows] of Object.entries(STATED_SIZES)) {
+    const text = read(file);
+    for (const [re, entry] of rows) {
+      const m = text.match(new RegExp(re.source.replace('SIZE', SIZE), re.flags));
+      assert.ok(m, `${file} states the size of ${entry} (${re})`);
+      const unit = m[2] === 'MB' ? 1e6 : 1000, stated = Number(m[1]) * unit;
+      const rounding = unit / 2 / 10 ** (m[1].split('.')[1] || '').length;
+      if (Math.abs(stated - measured[entry]) > Math.max(0.05 * measured[entry], rounding)) wrong.push(`${file}: ${m[1]} ${m[2]} for ${entry}, which tools/size.mjs measures at ${(measured[entry] / 1000).toFixed(1)} kB`);
+      checked++;
+    }
+    // a size written into one of these files with no row above is one nothing holds (the unit's own definition is no size)
+    assert.equal((text.replace(/1 kB being 1000 bytes/g, '').match(/\d (?:kB|KB|kb|MB|Mb)\b/g) || []).length, rows.length, `${file}: every size it states is in STATED_SIZES`);
+  }
+  assert.equal(checked, 22);
+  assert.deepEqual(wrong, [], 'a stated size is more than 5% from lib/: write what node tools/size.mjs prints (1 kB is 1000 bytes)');
 });
 
 test('the API docs send the field list to a page that exists, not the README\'s gone Model section (audit 17)', () => {
