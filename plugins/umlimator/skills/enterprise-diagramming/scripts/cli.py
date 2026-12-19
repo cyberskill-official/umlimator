@@ -22,6 +22,10 @@ No folder above this script is searched either. A skill copied into a project (<
 .claude/skills/) has that project's root among its parents, and a package.json with the umlimator name is two lines
 anyone can write: a walk up would run the repository's own `umlimator.py`. Step 3 therefore looks at one folder only,
 the fixed number of levels up that a real checkout puts this script at, and in every other install it finds nothing.
+The path the script is called by must be that place too, as written: a skill reached through a symlink (one a
+repository ships, or your own link to a checkout's skill folder) is no checkout's, and needs UMLIMATOR_HOME or PATH.
+What this cannot tell from a checkout: a copy that lies at the checkout's place through such a symlink and is then
+called by the path with the symlinks followed. Set UMLIMATOR_HOME when a skill is copied into a repository.
 
   python3 cli.py render map.json --out map.html     the page, then its layout check
   python3 cli.py check map.html                     the layout check again
@@ -70,13 +74,58 @@ def resolve_local_cli():
 
 def own_checkout():
     """The root of the umlimator checkout this script is a file of, or None. A checkout keeps it at exactly
-    <root>/plugins/umlimator/skills/<skill>/scripts/cli.py: that one folder is looked at, never the folders above."""
+    <root>/plugins/umlimator/skills/<skill>/scripts/cli.py: that one folder is looked at, never the folders above.
+
+    The script must be at that place twice: where it is once every symlink is followed, and by every path it was called
+    through, as written. A repository can ship `.agents` as a symlink to its own `plugins/umlimator`: a skill copied into
+    `.agents/skills/` then lies at the checkout's place in that repository, and only the path it was called by tells."""
     here = Path(__file__).resolve()
-    scripts, skill = here.parent, here.parent.parent
-    if here.name != "cli.py" or scripts.name != "scripts" or [p.name for p in list(skill.parents)[:3]] != ["skills", "umlimator", "plugins"]:
+    root = root_above(here.parent) if here.name == "cli.py" else None
+    if not root or not (root / "umlimator.py").is_file() or not is_umlimator_checkout(root):
         return None
-    root = skill.parents[3]
-    return root if (root / "umlimator.py").is_file() and is_umlimator_checkout(root) else None
+    for folder in called_through(here.parent):
+        written = root_above(folder)
+        if not written or not same(written, root):
+            return None
+    return root
+
+
+def root_above(scripts):
+    """The folder five levels above `scripts` when its path, as written, ends plugins/umlimator/skills/<skill>/scripts."""
+    parts = Path(scripts).parts
+    names = [os.path.normcase(p) for p in parts[-5:]]
+    if len(parts) < 6 or names[:3] != ["plugins", "umlimator", "skills"] or names[4] != "scripts":
+        return None
+    return Path(*parts[:-5])
+
+
+def called_through(scripts):
+    """Every path this script's folder was reached by, as written, with no symlink followed: this file's own path, and
+    the folder of the script Python was started with (this file, or one beside it that loads it) under the working
+    directory, both as the system names it and as the shell does (PWD keeps the symlinks a `cd` went through)."""
+    own = os.path.dirname(os.path.abspath(__file__))
+    found = [own if same(own, scripts) else ""]
+    started = sys.argv[0] if sys.argv else ""
+    if started and started != "-c":
+        try:
+            cwds = [os.getcwd()]
+        except OSError:
+            cwds = []
+        pwd = os.environ.get("PWD", "")
+        if cwds and os.path.isabs(pwd) and same(pwd, cwds[0]):
+            cwds.append(pwd)
+        for cwd in cwds:
+            folder = os.path.dirname(os.path.normpath(os.path.join(cwd, started)))
+            if same(folder, scripts):
+                found.append(folder)
+    return found
+
+
+def same(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except (OSError, ValueError):
+        return False
 
 
 def is_umlimator_checkout(folder):
