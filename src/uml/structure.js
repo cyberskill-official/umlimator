@@ -1,6 +1,6 @@
 import { isGone, jsonText } from '../core/model.js';
 import { esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { brLines, endLabels, tdBoxGrid } from '../typed/draw.js';
 import { countOf, diagramOf, drawnKind, idTable, kindWord } from '../core/registry.js';
 import { OWNER_RULES, ovGone, umlPassMemo, umlViewGone } from './owners.js';
@@ -53,7 +53,7 @@ const SN_SAY = {
 SHAPE.port = {
   size: () => ({ w: SN.port, h: SN.port }), out: snRect, inset: () => 0,
   draw(n) { const w = Math.max(24, n.w), h = Math.max(24, n.h), b = n.nameBox;
-    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n)) + `<rect x="${r2(n.x + 3)}" y="${r2(n.y + 3)}" width="${r2(Math.max(2, n.w - 6))}" height="${r2(Math.max(2, n.h - 6))}" class="n-det n-accent" stroke="${SN.line}"/>`
+    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n)) + accentRing(snRect(n), SN.line) // a plain square, as UML draws a port: no second square inside it
       + (b ? brLines(b.text).map((l, i) => `<text x="${r2(b.x + b.w / 2)}" y="${r2(b.y + 10.5 + i * 12)}" text-anchor="middle" class="port-name" data-box="${r2(b.x)} ${r2(b.y)} ${r2(b.w)} ${r2(b.h)}" fill="${SN.line}" style="font:500 10px var(--um-sans, sans-serif)">${esc(l)}</text>`).join('') : '')); }, // a name the author broke: a line each (endLabels, audit 23)
 };
 
@@ -105,7 +105,7 @@ SHAPE.ball = {
   ports: (n, side, k = 1) => portsOn(SN_CIRCLE, snBallBox(n), side, k),
   draw(n) { const b = snBallBox(n), t = snBallName(n), cx = n.x + n.w / 2;
     return snNode(n, 'ball', SN_SAY.iface(n.label, { ball: true }), `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="12" class="fl-hit" fill="transparent"/>` + snBody(snCircle(b))
-      + `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="${r2(SN.ball / 2 - 3)}" class="n-det n-accent" fill="transparent" stroke="${SN.line}" stroke-opacity="0.45"/>`
+      + accentRing(snCircle(b), SN.line) // one circle: a ring inside it read as a second one
       + (t ? snText(cx, b.y + SN.ball + 4 + 11, t, SN.bpx, 500, SN.ink, 'c-name') : '')); },
 };
 for (const k of ['port', 'component', 'artifact']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }

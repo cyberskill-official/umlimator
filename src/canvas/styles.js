@@ -149,6 +149,7 @@ const STYLES = `
   .flowing svg .n-floor { opacity: .7; animation: floor calc(1.07s / var(--um-speed, 1)) linear infinite; }
   @keyframes floor { to { stroke-dashoffset: -71; } }
   svg .node.flash .n-accent { animation: accent 1.3s ease-out; }
+  svg .node.flash .n-own, svg .node.um-wave .n-own { stroke-opacity: .7; } /* an outline as accent (shapes.js accentRing): unseen at rest */
   @keyframes accent { 0%, 35% { stroke-width: 3.6; } }
   @media (prefers-reduced-motion: reduce) { svg .node.flash .n-accent, .flowing svg .n-floor { animation: none; } .flowing svg .n-floor { opacity: 0; } }
   @keyframes flash { 0%, 40% { stroke: var(--um-amber); stroke-width: 8; } 100% { stroke-width: 0; } }
