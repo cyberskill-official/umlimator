@@ -558,4 +558,14 @@ umlimator-map {
   :root :is([class^='vpi-'], [class*=' vpi-'], .vp-icon)[class] { forced-color-adjust: none; background-color: CanvasText; }
   :root a :is([class^='vpi-'], [class*=' vpi-'])[class] { background-color: LinkText; }
   .VPSwitch .check { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* the phone menu button's three bars are background colours too */
+  :root .VPNavBarHamburger .container > span[class] { forced-color-adjust: none; background-color: ButtonText; }
+  /* what is selected keeps a mark of its own: the stage's tab its underline, the search's current result an edge */
+  .um-tab.is-active::after { forced-color-adjust: none; height: 3px; background: Highlight; }
+  .VPLocalSearchBox .result.selected { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+/* a phone: the stage's tab row scrolls sideways. Its end fades, so a tab cut by the edge reads as "more this way",
+   and the row's end padding lets the last tab scroll clear of the fade */
+@media (max-width: 767px) {
+  .um-tablist { padding-inline-end: var(--space-8); mask-image: linear-gradient(to right, var(--foreground) calc(100% - var(--space-8)), transparent); }
 }

@@ -572,6 +572,13 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.match(sb, /<button ref="button" type="button" class="DocSearch DocSearch-Button">/);
   assert.match(sb, /watcher\.observe\(document\.body, \{ childList: true \}\)/);
   assert.match(sb, /document\.activeElement === document\.body\)\) button\.value\.focus\(\{ preventScroll: true \}\)/);
+  // Escape closes the phone's navigation screen; in forced colours its button keeps its bars, and the selected tab
+  // and search result keep a mark; on a phone the tab row's end fades where more tabs wait
+  assert.match(read('docs/.vitepress/theme/index.js'), /querySelector\('\.VPNavBarHamburger\[aria-expanded="true"\]'\);\s*if \(open\) \{ open\.click\(\); open\.focus\(\); \}/);
+  assert.match(css, /:root \.VPNavBarHamburger \.container > span\[class\] \{ forced-color-adjust: none; background-color: ButtonText; \}/);
+  assert.match(css, /\.um-tab\.is-active::after \{ forced-color-adjust: none; height: 3px; background: Highlight; \}/);
+  assert.match(css, /\.VPLocalSearchBox \.result\.selected \{ outline: 2px solid Highlight;/);
+  assert.match(css, /\.um-tablist \{ padding-inline-end: var\(--space-8\); mask-image: linear-gradient\(to right, var\(--foreground\) calc\(100% - var\(--space-8\)\), transparent\); \}/);
   // forced colours: the icons VitePress draws as masks keep a colour (the mode had turned each into the page's own)
   assert.match(css, /@media \(forced-colors: active\) \{\s*:root :is\(\[class\^='vpi-'\], \[class\*=' vpi-'\], \.vp-icon\)\[class\] \{ forced-color-adjust: none; background-color: CanvasText; \}/);
   // the theme switch's edge is at 3:1 in each theme and never between the two: it eases only under the pointer, so a
