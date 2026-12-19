@@ -4,6 +4,24 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 ---
 
+
+## v2026.12.8 (2026-12-19, dist-tag `latest`)
+
+- Merge pull request #31 from cyberskill-official/chore/audit-fix-loop
+- fix: CI fixes and open follow-ups (schema on Windows, size, embed, a8, ops)
+- fix: audit round 11 - BigQuery identifier rules and lone surrogates
+- fix: audit round 10 - BigQuery table bytes and key column ownership
+- fix: audit round 9 - identifier length limits and per-parent key columns
+- fix: audit round 8 - foreign keys always target a typed key
+- fix: audit round 7 - SQL key targets, BigQuery precision, per-repo edges
+- fix: audit round 6 - line separators, BigQuery types and generic 403s
+- fix: audit round 5 - edge ownership, generic denials and SQL grammar gaps
+- fix: audit round 4 - URN ownership, id integrity and type grammar
+- fix: audit round 3 - allowlists, unique ids and hub scope checks
+- fix: audit round 2 - harden round 1 fixes and close follow-ups
+- fix: audit round 1 - security, correctness and docs fixes
+
+---
 ## v2026.12.7 (2026-12-16, dist-tag `latest`) - A Faster Render, Step Numbers When Zoomed Out and Typed Views That Open Once
 
 Small follow-ups to 2026.12.6. A model lays out exactly as before: the same cells, the same pictures.

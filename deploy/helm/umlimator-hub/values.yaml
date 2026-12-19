@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: registry.internal/umlimator/hub
-  tag: "2026.12.7"
+  tag: "2026.12.8"
   pullPolicy: IfNotPresent
 
 airgap:
