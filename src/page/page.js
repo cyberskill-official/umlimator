@@ -452,6 +452,7 @@ export function mountPage(container, model, options = {}) {
     };
     box.addEventListener('input', e => { const i = e.target.dataset.i; if (i != null) rec.steps[+i].caption = e.target.value; });
     box.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return; // a key that belongs to an input method's composition
       if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && layer() === 'recorder') {
         e.preventDefault(); e.stopPropagation(); closeRec(true);
       }
@@ -517,6 +518,7 @@ export function mountPage(container, model, options = {}) {
   const pickHit = h => { if (!h) return; closePal(); if (!X) return; Promise.resolve(h.t === 'n' ? findNode(h.n.id) : go(h.v.id)).then(ok => { if (ok !== false) X.focus(); }); };
   q.addEventListener('input', () => { hi = 0; drawHits(); });
   q.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return; // Enter and the arrows pick a candidate while an input method composes
     if (e.key === 'ArrowDown') { hi = Math.min(hits.length - 1, hi + 1); drawHits(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { hi = Math.max(0, hi - 1); drawHits(); e.preventDefault(); }
     else if (e.key === 'Enter') { pickHit(hits[hi]); e.preventDefault(); }
