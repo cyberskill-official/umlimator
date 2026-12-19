@@ -39,6 +39,7 @@ const TR = {
   gap: 12, room: 12, bare: 16, // two changes' least distance; a value's room in its segment; a segment too short for text
   plot: 480, max: 4800, tick: 64, font: 10, // the plot's least and greatest width; majors' least distance; their labels' size
   lift: 4, level: 20, hit: 12, mark: 6, ruler: 28, // a label over its line, and each move; a strip's level; a change's hit width; a tick; the ruler's height
+  head: 12, // a message's arrowhead: the end of its line its own label keeps off
 };
 
 const trArr = x => (Array.isArray(x) ? x : []);
@@ -289,10 +290,14 @@ function layoutTimeRuler(input = {}) {
     const [A, B, p, q] = msgPts[mIdx];
     const w = trNum(m.w), h = trNum(m.h), xMid = r2((p[0] + q[0]) / 2 - w / 2), y0 = r2((p[1] + q[1]) / 2 - TR.lift - h);
     const lbl = { x: xMid, y: y0, w: r2(w), h: r2(h) };
+    // the line's own arrowhead: its last 12 px (half the line, of a shorter one) and 4 px round them. A label 4 px over the
+    // middle of a line under 48 px tall lay on it
+    const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, hl = Math.min(TR.head, len / 2), hx = q[0] - (q[0] - p[0]) * hl / len, hy = q[1] - (q[1] - p[1]) * hl / len;
+    const head = { x: Math.min(q[0], hx) - 4, y: Math.min(q[1], hy) - 4, w: Math.abs(q[0] - hx) + 8, h: Math.abs(q[1] - hy) + 8 };
     const hits = () => {
       if (!w || !h) return false;
       if (input.staggeredLabels) {
-        if (lbl.x < X0 + 1) return true;
+        if (lbl.x < X0 + 1 || trMeets(lbl, head)) return true;
         padLbl.x = lbl.x - 0.5; padLbl.y = lbl.y - 0.5; padLbl.w = lbl.w + 1; padLbl.h = lbl.h + 1;
         return trHits(obstBins, padLbl) || hitsSeg(lbl, mIdx);
       }
@@ -300,6 +305,9 @@ function layoutTimeRuler(input = {}) {
     };
     // 1. Classic upward climb within A.h
     while (hits() && y0 - lbl.y + TR.lift <= A.h) lbl.y = r2(lbl.y - TR.lift);
+    // a climb that ends past the top end of its own line (more than the 4 px a label sits over a line) has left the line: the
+    // search below starts again from the middle and takes the nearest clear place, beside the line before over its end
+    if (input.staggeredLabels && lbl.y < y0 && lbl.y + h < Math.min(p[1], q[1]) - TR.lift - 1e-6) lbl.y = y0;
     // 2. Staggered lane search (up/down/horizontal) when enabled, else legacy timing-label warning
     if (hits()) {
       let placed = false;
@@ -374,8 +382,13 @@ function layoutTimeRuler(input = {}) {
       slots.push({ index: n, x: tk.x, y: r2(L.mid), parent: L.ln.id, after: n ? L.cs[n - 1].id : null, t: tk.t }); }); });
 
   // ---- out
+  // the room a lane's name has: 160 px (TR.cut), or more where the state names on the rows beside it are short: up to 12 px
+  // before the widest of them (a name was cut at 160 px with 135 px free beside it)
+  const nameCut = L => { const nh = trNum((L.ln.name || {}).h), top = L.y + (L.h - nh) / 2; let sw = 0;
+    for (const r of L.rows) { const ry = rowY(L, r.state), half = 8 + (r.n - 1) * TR.rl / 2; if (ry + half > top && ry - half < top + nh) sw = Math.max(sw, r.w); }
+    return Math.max(TR.cut, X0 - TR.pad - sw - TR.gap - TR.edge - TR.pad); };
   const outLanes = lanes.map(L => ({ id: L.ln.id, x: TR.edge, y: r2(L.y), w: r2(X1 - TR.edge), h: r2(L.h),
-    name: { x: TR.edge + TR.pad, y: r2(L.y + (L.h - trNum((L.ln.name || {}).h)) / 2) }, rows: L.rows.map(r => ({ state: r.state, y: r2(rowY(L, r.state)) })),
+    name: { x: TR.edge + TR.pad, y: r2(L.y + (L.h - trNum((L.ln.name || {}).h)) / 2), cut: r2(nameCut(L)) }, rows: L.rows.map(r => ({ state: r.state, y: r2(rowY(L, r.state)) })),
     strip: { y: r2(L.sy), h: r2(L.sh) } }));
   const uls = unit == null ? [] : brLines(unit); // a unit the author broke: a line each, under the one before (audit 26)
   const last = ticks.filter(t => t.major).pop(), right = X1 + (last ? textW(last.label, TR.font) / 2 : 0) + (unit ? TR.lift + widest(uls, l => textW(l, TR.font)) : 0);
