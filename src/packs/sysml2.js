@@ -2097,7 +2097,7 @@ const SYSML2_P4_GENERAL = registerDiagramType('sysml2.general', {
     { type: 'sysml2.Satisfy', label: 'Satisfy' },
   ],
   props: {
-    'sysml2.PartDef': [{ key: 'attributes', label: 'Attributes', kind: 'text' }],
+    'sysml2.PartDef': [{ key: 'attributes', label: 'Attributes', kind: 'list' }],
     'sysml2.Attribute': [{ key: 'valueType', label: 'Value Type', kind: 'text' }],
     'sysml2.Requirement': [{ key: 'reqId', label: 'Requirement ID', kind: 'text' }],
   },

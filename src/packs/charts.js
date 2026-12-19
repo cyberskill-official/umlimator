@@ -2594,7 +2594,7 @@ registerDiagramType('chart.bullet', {
       { key: 'actual', label: 'Actual', kind: 'number' },
       { key: 'target', label: 'Target', kind: 'number' },
       { key: 'prev', label: 'Prior Baseline', kind: 'number' },
-      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'text' },
+      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'list' },
     ],
   },
   layout: CH_P4_bulletGeo,
@@ -2909,7 +2909,7 @@ registerDiagramType('chart.bump', {
   elements: [{ type: 'chart.Series', label: 'Ranked Series' }, { type: 'chart.Point', label: 'Rank Point' }],
   lines: [],
   props: {
-    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'text' }],
+    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'list' }],
   },
   layout: CH_P4_bumpGeo,
   draw(g) {

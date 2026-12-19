@@ -1,0 +1,64 @@
+// A pack's field that holds a list (a bullet chart's bands, a bump chart's ranks, a B-tree node's keys, a permission's
+// actions, a part definition's attributes) is declared kind 'list': validate() reads an array there as what the pack draws,
+// and the panel shows it joined by commas and writes it back as an array. (Declared 'text', each warned "is not text" on its
+// own type page's model, and the panel wrote one string, which the pack does not read as a list.)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import '../src/map/typed.js';
+import '../src/packs/charts.js';
+import '../src/packs/cs.js';
+import '../src/packs/ea.js';
+import '../src/packs/sysml2.js';
+import { diagramOf } from '../src/core/registry.js';
+import { apply } from '../src/core/apply.js';
+import { layout } from '../src/map/api.js';
+import { validate } from '../src/map/validate.js';
+import { typedEditor } from '../src/canvas/edit.js';
+
+const page = id => JSON.parse(readFileSync(new URL(`../examples/types/${id}.json`, import.meta.url)));
+// each: the type page's model, the element or line type that holds the list, its key
+const LISTS = [['chart-bullet', 'chart.Metric', 'ranges'], ['chart-bump', 'chart.Series', 'ranks'], ['cs-data-struct', 'cs.BTreeNode', 'keys'],
+  ['ea-rbac-matrix', 'ea.Permission', 'actions'], ['sysml2-general', 'sysml2.PartDef', 'attributes']];
+
+test('a pack\'s list field is declared a list, and its type page\'s model validates with no "is not text"', () => {
+  for (const [id, type, key] of LISTS) { const m = page(id), T = diagramOf(m.views[0]);
+    const f = (T.props[type] || []).find(x => x.key === key);
+    assert.equal(f && f.kind, 'list', `${id}: ${type}.${key}`);
+    const holders = [...m.nodes, ...m.edges].filter(x => x.type === type && x.props && Array.isArray(x.props[key]));
+    assert.ok(holders.length, `${id}: the model holds a ${key} list`);
+    assert.deepEqual(validate(m).filter(p => / is not text: /.test(p.message)), [], id); }
+});
+
+// the panel, over a document that keeps what it is given: the properties section's markup, and the change handler
+function panelOf(m, sel) {
+  const sections = {}, handlers = {}, got = [];
+  const panel = { set innerHTML(v) {}, setAttribute() {}, remove() {}, addEventListener: (k, f) => { handlers[k] = f; }, querySelector: q => (sections[q] ||= { innerHTML: '', hidden: false }) };
+  const was = globalThis.document; globalThis.document = { createElement: () => panel };
+  try { const ed = typedEditor({ root: { addEventListener() {}, appendChild() {}, activeElement: null }, stage: { addEventListener() {}, parentNode: null }, can: () => true, say() {}, status() {},
+    emit: c => got.push(c), view: () => m.views[0].id, model: () => m, picked: () => [], sel: () => sel, geo: () => layout(m, m.views[0].id), cam: () => null, focus() {}, touch() {} });
+    ed.mount(); } finally { if (was === undefined) delete globalThis.document; else globalThis.document = was; }
+  return { html: sections['.um-props'].innerHTML, change: target => handlers.change({ target: { type: 'text', setAttribute() {}, removeAttribute() {}, ...target } }), got };
+}
+const field = (html, key) => { const t = new RegExp(`<input data-f="p:${key}"[^>]*>`).exec(html); assert.ok(t, `a field for ${key}`); return t[0]; };
+
+test('the panel shows a pack\'s list joined by commas and writes what is typed back as an array, which the pack draws', () => {
+  const m = page('chart-bullet'), P = panelOf(m, { type: 'node', id: 'arr' }), t = field(P.html, 'ranges');
+  assert.match(t, /value="50, 75, 100"/, 'the list, joined');
+  assert.match(t, / data-list/, 'marked a list');
+  P.change({ value: '40, 70, 90', dataset: { f: 'p:ranges', key: 'ranges', list: '', was: '50, 75, 100' } });
+  assert.deepEqual(P.got, [[{ op: 'set', id: 'arr', path: 'props.ranges', value: ['40', '70', '90'] }]]);
+  const r = apply(m, P.got[0]);
+  assert.deepEqual(r.nodes.find(n => n.id === 'arr').props.ranges, ['40', '70', '90']);
+  assert.deepEqual(validate(r), [], 'an array of text is a list too');
+  // the pack draws the bands that were typed, not its defaults
+  const bands = g => JSON.stringify(g.nodes.find(n => n.id === 'arr'));
+  assert.notEqual(bands(layout(r, r.views[0].id)), bands(layout(m, m.views[0].id)), 'the picture follows the list');
+  // a line's list too: a permission's actions
+  const e = page('ea-rbac-matrix'), perm = e.edges.find(x => x.type === 'ea.Permission' && Array.isArray(x.props.actions));
+  const E = panelOf(e, { type: 'edge', ids: [perm.id] });
+  assert.match(field(E.html, 'actions'), new RegExp(`value="${perm.props.actions.join(', ')}"[^>]* data-list`));
+  E.change({ value: 'R,  X ', dataset: { f: 'p:actions', key: 'actions', list: '', was: perm.props.actions.join(', ') } });
+  assert.deepEqual(E.got, [[{ op: 'set', id: perm.id, path: 'props.actions', value: ['R', 'X'] }]]);
+  assert.deepEqual(validate(apply(e, E.got[0])), []);
+});

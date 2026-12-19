@@ -1132,7 +1132,7 @@ const CS_DATA_STRUCT = registerDiagramType('cs.data-struct', {
   ],
   props: {
     'cs.ListNode': [{ key: 'nextNull', label: 'Null next', kind: 'boolean' }],
-    'cs.BTreeNode': [{ key: 'keys', label: 'Sorted keys', kind: 'text' }],
+    'cs.BTreeNode': [{ key: 'keys', label: 'Sorted keys', kind: 'list' }],
   },
   layout: csDataStructLayout,
   validate: csDataStructValidate,
