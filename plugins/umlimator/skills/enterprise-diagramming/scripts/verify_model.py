@@ -3,8 +3,15 @@
 
 Usage:
   python3 verify_model.py MODEL.json [--strict] [--json]
+
+Each finding is one line, and under it a `fix:` line with what to change, as `umlimator.py render` prints it.
+umlimator's own check (validate(), which gives the fixes) runs in Node from a local umlimator installation, found as the
+launcher next to this file finds it (scripts/cli.py: UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, the checkout this skill lives
+in, or PATH; never the working directory). Without Node or an installation only the checks written here run, and a
+line on stderr says so.
 """
 import argparse
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -142,11 +149,32 @@ def verify_offline(model, strict=False):
     return findings
 
 
-def verify_with_node(model, repo_root):
-    lib = repo_root / "lib" / "umlimator-all.js"
-    node_bin = shutil.which("node")
-    if not (node_bin and lib.is_file()):
+def local_lib():
+    """lib/umlimator-all.js of the local umlimator installation, as scripts/cli.py (the launcher beside this file) resolves
+    it, or None. Never one under the working directory: this runs inside the repository being worked on."""
+    launcher = Path(__file__).resolve().parent / "cli.py"
+    if not launcher.is_file():
         return None
+    try:
+        spec = importlib.util.spec_from_file_location("umlimator_skill_cli", launcher)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        cmd = mod.resolve_local_cli()
+    except Exception:  # a launcher that cannot be read is no installation
+        return None
+    if not cmd:
+        return None
+    lib = Path(cmd[-1]).resolve().parent / "lib" / "umlimator-all.js"
+    return lib if lib.is_file() else None
+
+
+def verify_with_node(model, lib):
+    """validate()'s problems and the first view's diagnosis score, or None with the reason it did not run."""
+    node_bin = shutil.which("node")
+    if not lib:
+        return None, "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
+    if not node_bin:
+        return None, "Node.js 18 or later is not on PATH"
     code = (
         "import * as u from " + json.dumps(lib.as_uri()) + ";"
         "let s = ''; process.stdin.setEncoding('utf8'); for await (const c of process.stdin) s += c;"
@@ -157,11 +185,11 @@ def verify_with_node(model, repo_root):
     )
     r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=json.dumps(model), capture_output=True, text=True)
     if r.returncode != 0:
-        return None
+        return None, "Node failed on it"
     try:
-        return json.loads(r.stdout)
+        return json.loads(r.stdout), None
     except ValueError:
-        return None
+        return None, "Node gave no report"
 
 
 def main():
@@ -182,16 +210,15 @@ def main():
         return 1
 
     findings = verify_offline(model, strict=a.strict)
-    here = Path(__file__).resolve()
-    repo_root = next((p for p in here.parents if (p / "lib" / "umlimator-all.js").is_file()), here.parents[min(5, len(here.parents) - 1)])
-    node_res = verify_with_node(model, repo_root)
+    node_res, why_not = verify_with_node(model, local_lib())
     if node_res is not None:
-        seen = {(f.get("level"), f.get("path"), f.get("message")) for f in findings}
-        for prob in node_res.get("problems") or []:
-            key = (prob.get("level"), prob.get("path"), prob.get("message"))
-            if key not in seen:
-                findings.append(prob)
-                seen.add(key)
+        # validate() says the same problems with a fix each: where it speaks of a place, its words stand alone
+        problems = [p for p in node_res.get("problems") or [] if isinstance(p, dict)]
+        told = {p.get("path") for p in problems}
+        findings = [f for f in findings if f.get("path") not in told] + problems
+    else:
+        print("verify_model: umlimator's own check (validate()) did not run: {}. Only this script's checks ran; "
+              "`render` runs it too".format(why_not), file=sys.stderr)
 
     errors = [f for f in findings if f.get("level") == "error"]
     warnings = [f for f in findings if f.get("level") != "error"]
@@ -204,6 +231,7 @@ def main():
         "errors": len(errors),
         "warnings": len(warnings),
         "diagnosisScore": node_res.get("score") if node_res else None,
+        "validate": "ran" if node_res is not None else "not run: {}".format(why_not),
         "findings": findings,
     }
     if a.json:
@@ -214,8 +242,13 @@ def main():
             status, mp.name, len(errors), len(warnings),
             report["diagnosisScore"] if report["diagnosisScore"] is not None else "n/a",
         ))
+        said = set()  # a fix is printed once, under the first finding it answers, as `render` prints it
         for f in findings:
             print("  [{}] {}: {}".format(f.get("level"), f.get("path"), f.get("message")))
+            fix = f["fix"].strip() if isinstance(f.get("fix"), str) else ""
+            if fix and fix not in said:
+                said.add(fix)
+                print("    fix: {}".format(fix))
     return 0 if ok else 1
 
 

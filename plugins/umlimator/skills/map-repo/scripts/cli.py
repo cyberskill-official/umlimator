@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The umlimator CLI launcher for the map-repo skill (local installation only).
+"""The umlimator CLI launcher of a umlimator skill (local installation only). The map-repo and enterprise-diagramming
+skills each carry this file as scripts/cli.py, so either folder works when it is copied on its own.
 
 Resolves a local `umlimator` installation without downloading code at runtime:
   1. UMLIMATOR_HOME (folder containing `umlimator.py`, or direct path to `umlimator.py`)
