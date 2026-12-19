@@ -57,8 +57,9 @@ SHAPE.port = {
       + (b ? brLines(b.text).map((l, i) => `<text x="${r2(b.x + b.w / 2)}" y="${r2(b.y + 10.5 + i * 12)}" text-anchor="middle" class="port-name" data-box="${r2(b.x)} ${r2(b.y)} ${r2(b.w)} ${r2(b.h)}" fill="${SN.line}" style="font:500 10px var(--um-sans, sans-serif)">${esc(l)}</text>`).join('') : '')); }, // a name the author broke: a line each (endLabels, audit 23)
 };
 
-/* ---- the component and the artifact: an icon's band at the top, then the keywords and stereotypes, then the name ---- */
-const snIconBand = 24;
+/* ---- the component and the artifact: an icon's band at the top, then the keywords and stereotypes, then the name. The icon's
+   right edge is snIconIn px inside the border: a port on that border reaches 6 px in, and drawn 6 px in the icon lay under it ---- */
+const snIconBand = 24, snIconIn = 14;
 // a name the author broke (a Mermaid <br>): a line each, 16 px apart, the card as wide as the widest and taller by the rest (audit 23)
 const snParts = (n, kw) => { const st = [...(kw ? [kw] : []), ...SN_ARR(n.stereotypes).filter(t => String(t ?? '').trim() !== '')].map(t => `«${t}»`), name = brLines(n.label);
   return { st, name, w: Math.ceil(Math.min(SN.maxW, Math.max(SN.minW, widest(st, t => textW(t, SN.st) + 2 * SN.pad), widest(name, l => textW(l, SN.name) + 2 * SN.pad)))),
@@ -75,7 +76,7 @@ function snClassifier(shape, said, icon) {
       let y = n.y + snIconBand + (n.h - snIconBand - p.st.length * SN.sth - p.name.length * SN.nlh - 8) / 2;
       const tx = p.st.map(t => { const s = snText(cx, y + 11, fit(t, SN.st, max), SN.st, 400, SN.line, 'c-st'); y += SN.sth; return s; });
       p.name.forEach((l, i) => tx.push(snText(cx, y + 12 + i * SN.nlh, fit(l, SN.name, max), SN.name, 600, SN.ink, 'c-name').replace('<text ', () => `<text data-o="${esc(n.id)}" `)));
-      return snNode(n, shape, said(n), snBody(snRect(n)) + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - 28)}" class="n-det n-accent" stroke="${SN.line}"/>` + icon(n.x + n.w - 22, n.y + 6) + tx.join('')); },
+      return snNode(n, shape, said(n), snBody(snRect(n)) + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - snIconIn - 22)}" class="n-det n-accent" stroke="${SN.line}"/>` + icon(n.x + n.w - snIconIn - 16, n.y + 6) + tx.join('')); },
   };
   return S;
 }
@@ -84,8 +85,8 @@ SHAPE.artifact = snClassifier('artifact', n => SN_SAY.artifact(n.label, { spec: 
 // a component that holds something shown is a box: its border, its name at the top left of the 24 px header room, its icon at the top right;
 // a title the author broke a line each, 16 px apart, in the header room its head grew (titleLh: src/uml/owners.js, audit 23)
 SHAPE.component.frame = f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="${SN.line}"/>`
-  + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * SN.nlh)}" fill="${SN.ink}" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 44))}</text>`).join('')
-  + snCompIcon(f.x + f.w - 26, f.y + 6);
+  + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * SN.nlh)}" fill="${SN.ink}" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 34 - snIconIn))}</text>`).join('')
+  + snCompIcon(f.x + f.w - snIconIn - 16, f.y + 6);
 SHAPE.component.titleLh = SN.nlh;
 
 /* ---- the ball: the circle at the top, centred, its name under it; a line's end slides onto the circle ---- */
