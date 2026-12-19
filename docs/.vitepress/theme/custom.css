@@ -376,7 +376,8 @@ umlimator-map {
   border: 1px solid var(--border); background: var(--raised); color: var(--foreground); font-size: var(--text-caption-size);
   line-height: var(--text-caption-line); font-weight: var(--text-caption-weight);
 }
-.um-pill code { font-size: inherit; color: inherit; background: none; padding: 0; }
+/* .vp-doc in front: VitePress sets inline code to 0.875em with more weight than one class, which made these 10.5 px */
+.vp-doc .um-pill code, .um-pill code { font-size: inherit; color: inherit; background: none; padding: 0; }
 .um-stage-links { display: flex; flex-wrap: wrap; gap: var(--space-4); font-weight: 600; }
 .um-stage-links a, .um-arch-links a { color: var(--primary); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .um-stage-links a:hover, .um-arch-links a:hover { text-decoration-thickness: 2px; }
@@ -405,7 +406,7 @@ umlimator-map {
 .um-bento-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-caption-size); line-height: var(--text-caption-line); color: var(--muted); font-weight: var(--text-caption-weight); }
 /* the card's "go" mark, drawn (a text arrow would be read as part of the link's name) */
 .um-bento-foot::after { content: ""; flex: none; width: var(--space-2); height: var(--space-2); margin-inline-end: var(--space-1); border-block-start: 2px solid currentColor; border-inline-end: 2px solid currentColor; transform: rotate(45deg); }
-.um-bento-foot code { font-size: inherit; background: var(--raised); border: 1px solid var(--border); padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--foreground); }
+.vp-doc .um-bento-foot code, .um-bento-foot code { font-size: inherit; background: var(--raised); border: 1px solid var(--border); padding: 0 var(--space-2); border-radius: var(--radius-sm); color: var(--foreground); }
 
 /* MotionShowcase: eight small drawings of the motion archetypes; the drawings loop only while motion is welcome */
 .um-arch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); }
@@ -548,4 +549,13 @@ umlimator-map {
 /* the sidebar as a drawer (under 960 px): each row is a 44 px target */
 @media (max-width: 959px) {
   .VPSidebar .VPSidebarItem .item { min-height: var(--control-touch); }
+}
+/* forced colours: an icon drawn as a mask is its own background colour, and the mode replaces that with the page's,
+   so the search glass, the chevrons, the theme switch's sun and moon and the repository link vanished. Each takes
+   the text colour of its place again; the switch's knob gets an edge. :root and [class] add the weight that beats
+   VitePress's own background-color: currentColor on each icon. */
+@media (forced-colors: active) {
+  :root :is([class^='vpi-'], [class*=' vpi-'], .vp-icon)[class] { forced-color-adjust: none; background-color: CanvasText; }
+  :root a :is([class^='vpi-'], [class*=' vpi-'])[class] { background-color: LinkText; }
+  .VPSwitch .check { outline: 1px solid CanvasText; outline-offset: -1px; }
 }

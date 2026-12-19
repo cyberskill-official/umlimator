@@ -567,6 +567,8 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.doesNotMatch(css, /\n:where\([^)]*\):focus-visible/);
   // with a filter on, the catalogue's index of every type steps aside: the matches follow the filter panel
   assert.match(read('docs/.vitepress/theme/CatalogFilter.vue'), /querySelectorAll\('\.vp-doc nav\.ex-jump'\)\) \(nav as HTMLElement\)\.style\.display = filtered \? 'none' : ''/);
+  // forced colours: the icons VitePress draws as masks keep a colour (the mode had turned each into the page's own)
+  assert.match(css, /@media \(forced-colors: active\) \{\s*:root :is\(\[class\^='vpi-'\], \[class\*=' vpi-'\], \.vp-icon\)\[class\] \{ forced-color-adjust: none; background-color: CanvasText; \}/);
   // the theme switch's edge is at 3:1 in each theme and never between the two: it eases only under the pointer, so a
   // theme change (VitePress's own rule animated it for a quarter of a second, with !important) repaints it at once
   const sw = read('docs/.vitepress/theme/VPSwitch.vue').replace(/\/\*[\s\S]*?\*\//g, '');
