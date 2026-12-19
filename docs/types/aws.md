@@ -68,7 +68,7 @@ Save it as `model.json` and draw it with `python3 umlimator.py render model.json
 
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.
+`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon. `props.icon` is an id of the vendor's icon pack: with the pack fetched, `python3 umlimator.py pack ids aws lambda` lists the ids that hold a word, and `render` warns of an id the pack has no icon of and names the nearest ones. With no pack fetched no id is checked, and every card draws a glyph ([Icons and icon packs](../use/icon-packs.md)).
 
 | Type | Values |
 |---|---|

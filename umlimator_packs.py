@@ -143,7 +143,7 @@ def tell(p, row):
     """The one line per pack, per run, that says a pack is not fetched and how to fetch it (§4.5)."""
     if p not in _told:
         _told.add(p)
-        print(f"icons: the {row['vendor']} pack is not fetched, so its cards draw a glyph or their sigil; "
+        print(f"icons: the {row['vendor']} pack is not fetched, so its cards draw a glyph or their sigil and no icon id is checked; "
               f"`umlimator.py pack fetch {p}` fetches it after showing its terms", file=sys.stderr)
 
 
@@ -183,6 +183,20 @@ def cards(m):
     return [*lists(m.get("nodes")), *(n for v in lists(m.get("views")) if isinstance(v, dict) for n in lists(v.get("nodes")))]
 
 
+NEAR_WORD, NEAR_ASKS = 64, 50
+
+
+def near_ids(i, ids, asked):
+    """The (up to three) ids of a pack nearest to the icon id `i` a card names, for "nearest" and "Did you mean". A model
+    is untrusted, and each answer compares `i` with every id of the pack: none for a word longer than NEAR_WORD letters
+    (no icon id is), and none past the first NEAR_ASKS words of a run. asked: the run's answers by word, which this fills."""
+    if i not in asked:
+        if len(i) > NEAR_WORD or len(asked) >= NEAR_ASKS:
+            return []
+        asked[i] = difflib.get_close_matches(i, list(ids), 3, 0.4)
+    return asked[i]
+
+
 def check(model):
     """What only the cached pack knows, for `umlimator.py check` (§5.5): an id the pack lacks with the three nearest, an
     id an alias moved, and a model's iconPacks label other than the pin. Lines on stderr; nothing fails on them."""
@@ -193,7 +207,7 @@ def check(model):
     for p, label in (asked.items() if isinstance(asked, dict) else ()):
         if p in rs and label != rs[p]["label"]:
             print(f"icons: the model's icons were chosen from the {p} pack's pin {label}; this release pins {rs[p]['label']}", file=sys.stderr)
-    seen = set()
+    seen, asked = set(), {}
     for n in cards(model):  # a view's own cards too, whose icons table() draws (audit 9)
         p, i = pick(n)
         if p not in rs or not isinstance(i, str) or not i or (p, i) in seen:
@@ -206,7 +220,7 @@ def check(model):
         if to:
             print(f"icons: {p} icon {i!r} is {to!r} in the pin {rs[p]['label']} (an alias); write {to!r}", file=sys.stderr)
         elif i not in ids and row_cat(rs[p], i) not in ids:
-            near = difflib.get_close_matches(i, list(ids), 3, 0.4)
+            near = near_ids(i, ids, asked.setdefault(p, {}))
             print(f"icons: the {p} pack has no icon {i!r} ({n.get('id')}); nearest: {', '.join(near) or 'none'}", file=sys.stderr)
 
 

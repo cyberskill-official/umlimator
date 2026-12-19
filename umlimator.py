@@ -1315,6 +1315,65 @@ def validating(m):
     return said
 
 
+def with_icons(found, m):
+    """validating()'s call, with icon_problems(m) after validate()'s own (None stays None: there was no Node to ask)."""
+    def said():
+        got = found()
+        if got is None:
+            return None
+        have = {(f.get("path"), f.get("code")) for f in got}
+        return got + [f for f in icon_problems(m) if (f["path"], f["code"]) not in have]
+    return said
+
+
+def icon_problems(m):
+    """What only a fetched icon pack knows, as validate() would say it: each cloud card whose props.icon the pack has no icon
+    of, with the nearest ids it has. An alias and a product that draws its category's icon are drawn, and not said. Nothing
+    for a pack that is not fetched: its ids are in the vendor's files only, and one line on stderr says so (packs().tell)."""
+    if os.environ.get("UMLIMATOR_NO_PACKS") or not isinstance(m, dict):
+        return []
+    P, out, asked, got = packs(), [], {}, {}
+    rs = P.rows()
+    lst = lambda x: x if isinstance(x, list) else []
+    at = [(f"nodes[{i}]", n) for i, n in enumerate(lst(m.get("nodes")))]
+    at += [(f"views[{i}].nodes[{j}]", n) for i, v in enumerate(lst(m.get("views"))) if isinstance(v, dict) for j, n in enumerate(lst(v.get("nodes")))]
+    for path, n in at:
+        p, i = P.pick(n)
+        if p not in rs or not isinstance(i, str) or not i:
+            continue
+        if p not in got:
+            got[p] = P.ids_of(p, rs[p])  # read once a run, not once a card
+        ids = got[p]
+        if ids is None or i in ids or i in rs[p].get("aliases", {}) or P.row_cat(rs[p], i) in ids:
+            continue
+        near = P.near_ids(i, ids, asked.setdefault(p, {}))  # bounded: a model is untrusted
+        name = n.get("label") if isinstance(n.get("label"), str) and n["label"] else n.get("id")
+        out.append({"level": "warning", "code": "icon-missing", "rule": "icon-missing", "path": f"{path}.props.icon", "ids": [n["id"]] if isinstance(n.get("id"), str) else [],
+                    "message": f"icon-missing: the {rs[p]['vendor']} pack (pin {rs[p]['label']}) has no icon {json.dumps(i)} for {json.dumps(name)}: it is drawn with a glyph",
+                    "fix": (f"Did you mean {' or '.join(json.dumps(x) for x in near)}? " if near else "")
+                    + f"Write an icon id of the pack in props.icon: `umlimator.py pack ids {p}` lists them, and a word after it filters them."})
+    return out
+
+
+def cmd_pack(a):
+    """`pack list` and `pack fetch` (umlimator_packs.py), and `pack ids PACK [WORD...]`: the icon ids a fetched pack has, one
+    a line, those that hold every WORD (letter case aside) when any is given. A card names one in props.icon."""
+    if a.what != "ids":
+        return packs().main(a)
+    P = packs()
+    rs = P.rows()
+    row = rs.get(a.pack) or sys.exit(f"pack ids: no pack {a.pack!r}; packs: {', '.join(rs)}")
+    ids = P.ids_of(a.pack, row)
+    if ids is None:
+        sys.exit(f"pack ids: the {row['vendor']} pack is not fetched, and its icon ids are read from it: "
+                 f"`umlimator.py pack fetch {a.pack}` fetches it after showing its terms")
+    words = [w.lower() for w in a.words]
+    hits = [i for i in sorted({*ids, *(k for k, c in row.get("category", {}).items() if c in ids)}, key=str.lower) if all(w in i.lower() for w in words)]
+    if not hits:
+        sys.exit(f"pack ids: no icon id of the {row['vendor']} pack holds {' and '.join(json.dumps(w) for w in a.words)}")
+    print("\n".join(hits))
+
+
 def ids_on(m, path):
     """The ids the place `path` (validate()'s, as views[2].nodeIds[4] or edges[10]) passes through: each object's id, a line's
     ends, and the id it ends on."""
@@ -1434,7 +1493,8 @@ def cmd_render(a):
             brand_skin = prof["skin"].strip()
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
-    found = validating(read_json(a.model))  # beside the engine's run
+    asked = read_json(a.model)
+    found = with_icons(validating(asked), asked)  # beside the engine's run
     link = getattr(a, "source_link", None)
     if link is not None and not re.fullmatch(r"https?://[^\s/\\?#][^\s]*", link):
         sys.exit(f"render: --source-link {link!r} is not a web address (http:// or https://)")
@@ -2934,7 +2994,9 @@ def main():
     pks = pk.add_subparsers(dest="what", required=True); pks.add_parser("list", help="each pack's pin, whether it is fetched and accepted")
     pf = pks.add_parser("fetch", help="show a pack's terms, ask for a yes, then download its pinned zips into the cache"); pf.add_argument("pack")
     pf.add_argument("--accept-terms", metavar="PACK@LABEL", help="with no terminal: the user's yes to the terms printed, for this pack and pin only")
-    pk.set_defaults(f=lambda a: packs().main(a))
+    pi = pks.add_parser("ids", help="the icon ids a fetched pack has (what a cloud card's props.icon names), one a line; words after the pack filter them")
+    pi.add_argument("pack"); pi.add_argument("words", nargs="*", metavar="WORD", help="keep the ids that hold every word, letter case aside")
+    pk.set_defaults(f=cmd_pack)
     c = sub.add_parser("check"); c.add_argument("page"); c.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)")
     c.add_argument("--timeout", type=seconds, default=600, help="how long Chrome may take, in seconds, 1 to 86400 (default 600)")
     c.add_argument("--expand", action="store_true", help="also check each view with each stacked card unfolded in place, one at a time (#71)")

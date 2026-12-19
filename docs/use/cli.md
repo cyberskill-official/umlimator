@@ -155,6 +155,7 @@ python3 umlimator.py brand init https://example.com                   # extract 
 ```bash
 python3 umlimator.py pack list        # the cloud icon packs: each one's label, and whether it is fetched and accepted
 python3 umlimator.py pack fetch gcp   # Google Cloud's icons: their terms first, then your yes
+python3 umlimator.py pack ids gcp run # the icon ids of a fetched pack that hold "run": what a card writes in props.icon
 python3 umlimator.py pin-icons        # records each new logo's sha256
 ```
 
