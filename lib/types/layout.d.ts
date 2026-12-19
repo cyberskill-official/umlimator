@@ -26,6 +26,8 @@ export declare const OWN_ROUTE: unknown;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const PLAIN: unknown;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
+export declare const ROW_TOP: unknown;
+/** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const SPAN: unknown;
 /** Exported by this entry for the module's other bundles; not part of the documented API. */
 export declare const TA: unknown;

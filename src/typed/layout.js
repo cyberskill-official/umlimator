@@ -1,6 +1,6 @@
 import { TYPED } from '../core/registry.js';
 import { held, warn } from '../core/warn.js';
-import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
+import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, ROW_TOP, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
 import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
 
 /* A typed view's layout (work package 1.4): layoutGraph's plain layout with what a typed view needs, none of it on a map.
@@ -13,7 +13,7 @@ import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, t
 // what moves a typed view's geometry: every field of the view layoutGraph reads but VIEW_PAINT (a test holds the two lists to
 // layered.js), and these of a node and a line. Anything else (a colour, a `props` field) only repaints
 const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
-const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin'];
+const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin', 'rows'];
 const geometryKey = dg => JSON.stringify([VIEW_GEO.map(k => dg[k]), (dg.nodes || []).map(n => NODE_GEO.map(k => n[k])), (dg.edges || []).map(e => EDGE_GEO.map(k => e[k]))]);
 
 // direction "down": laid out left to right with every box turned, then turned back, x for y and the sides L for T, R for B
@@ -65,8 +65,10 @@ function layoutTyped(dg0, memo) {
   const tried0 = new Map(), nodeSets = new Map(); let passes = 0;
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
-    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
-  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap) }, lay = u => { const wk = wayKey(u);
+    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
+  // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.7: centred, a
+  // view that leaves check() something to say is laid out both ways below, which a large view cannot afford)
+  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap), ...((dg.nodes || []).length > CENTRE_CAP ? { [ROW_TOP]: true } : {}) }, lay = u => { const wk = wayKey(u);
     if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; return g; }
     passes++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
@@ -137,7 +139,6 @@ function layoutTyped(dg0, memo) {
     if (sided && t.sideSwap && room() && !(clean(told(g)) && !boxed(g) && !faced(g))) { const a = told(g), [h, ht] = pick({ ...t, sideSwap: false }), b = told(h); if (a[0] > b[0] || a[1] > b[1] || boxed(g) > boxed(h) || faced(g) > faced(h)) { g = h; tried = ht; } }
     return [g, tried];
   };
-  let [g, tried] = run(t);
   // a view laid out with dg.endSides (layoutPass: a line that still crosses another has an end moved to another side) in which a
   // layout moved one is laid out as before without them too, every try above taken again, and the move kept only where check()
   // finds fewer crossings, or as many and fewer other problems (audit 81): judged at routing, a move can trade a crossing for a
@@ -146,7 +147,19 @@ function layoutTyped(dg0, memo) {
   const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
     return [n(/ share a line$/), n(/ cross$/), is.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
-  if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
+  const whole = t => { moved = false; let [g, tried] = run(t);
+    if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
+    return [g, tried]; };
+  let [g, tried] = whole(t);
+  // a view with a row of nodes of other sizes is laid out with each node centred on its row (layoutPass's place), so a chain of
+  // them runs straight. Where check() has something to say of that view, it is laid out with each node at its row's top too
+  // (ROW_TOP, as up to 2026.12.7), every try above taken again, and that kept only where check() says less of it: centring a
+  // node can move a line into a crossing the view did not have
+  // (with as much to say of each: the one with fewer lines the router found no way for, drawn by the last resort, whose hooks
+  // check() says nothing of; then the one with fewer turns in its lines, which is what centring is for)
+  const lost = h => (h.edges || []).filter(e => e.how === 'fallback').length, turnsOf = h => (h.edges || []).reduce((n, e) => n + Math.max(0, (e.pts || []).length - 2), 0);
+  if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const [h, ht] = whole({ ...t, [ROW_TOP]: true }), a = ranked(g), b = ranked(h);
+    if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
   if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, rr: !!g.rr && !tried });
@@ -162,6 +175,14 @@ function layoutTyped(dg0, memo) {
    stair, two stretches the same way round one shorter than a stub, is folded the same way where it is the last turns before
    an end (audit 26: the shipped container view's Order worker to Database, 10 px across and 7 px up into the card) */
 const LAY_BUDGET = 24;
+// ponytail: a view's nodes are centred on their rows only up to this many nodes; a larger one keeps each at its row's top
+const CENTRE_CAP = 40;
+// a view with a row that holds nodes of other sizes across it (their heights; laid out down, their widths): centring moves one
+const mixedRows = dg => { const H = new Map(), k = dg.direction === 'down' ? 'w' : 'h', d = dg.direction === 'down' ? NW : dg.nodeH || 64, ns = dg.nodes || [];
+  const rs = n => { const r = n.row ?? 0; return [Math.floor(r), Math.ceil(r)]; }, sz = n => (typeof n[k] === 'number' && n[k] > 0 ? n[k] : d);
+  const ported = new Set(); (dg.edges || []).forEach(e => { if (e.fromPort != null) ported.add(e.from); if (e.toPort != null) ported.add(e.to); }); // these keep their row's top
+  ns.forEach(n => rs(n).forEach(r => H.set(r, Math.max(H.get(r) ?? 0, sz(n)))));
+  return ns.some(n => { if (ported.has(n.id)) return false; const [a, b] = rs(n); return a === b ? sz(n) < H.get(a) : sz(n) < Math.max(H.get(a), H.get(b)) || H.get(a) !== H.get(b); }); };
 const UH_EQ = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
 const uhDir = (p, q) => [Math.sign(Math.round((q[0] - p[0]) * 1e6)), Math.sign(Math.round((q[1] - p[1]) * 1e6))];
 const uhLen = (p, q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
@@ -172,8 +193,8 @@ const uhTidy = pts => { const o = [];
     o.push(q); }
   return o; };
 // the stretches k between two opposite ones, k shorter than a stub; and between two the same way next to an end's stretch
-const uhAt = (p, stub) => { const o = []; for (let k = 1; k + 2 < p.length; k++) { const a = uhDir(p[k - 1], p[k]), c = uhDir(p[k + 1], p[k + 2]);
-  if ((a[0] || a[1]) && uhLen(p[k], p[k + 1]) < stub && ((a[0] === -c[0] && a[1] === -c[1]) || (a[0] === c[0] && a[1] === c[1] && (k === 2 || k === p.length - 4)))) o.push(k); } return o; };
+const uhAt = (p, stub, all) => { const o = []; for (let k = 1; k + 2 < p.length; k++) { const a = uhDir(p[k - 1], p[k]), c = uhDir(p[k + 1], p[k + 2]);
+  if ((a[0] || a[1]) && uhLen(p[k], p[k + 1]) < stub && ((a[0] === -c[0] && a[1] === -c[1]) || (a[0] === c[0] && a[1] === c[1] && (all || k === 2 || k === p.length - 4)))) o.push(k); } return o; };
 // stretch k (points k and k + 1) moved onto the line through point q, along the other axis
 const uhMove = (p, k, q) => { const o = p.map(x => [...x]), ax = Math.abs(p[k][1] - p[k + 1][1]) < 1e-6 ? 1 : 0; o[k][ax] = q[ax]; o[k + 1][ax] = q[ax]; return o; };
 const uhIn = (a, b, r) => Math.max(a[0], b[0]) > r.x + 0.5 && Math.min(a[0], b[0]) < r.x + r.w - 0.5 && Math.max(a[1], b[1]) > r.y + 0.5 && Math.min(a[1], b[1]) < r.y + r.h - 0.5;
@@ -195,7 +216,9 @@ function unhook(g, stub) {
         const tries = [uhMove(p, k, a <= c ? p[k - 1] : p[k + 2]), ...(k - 1 >= 1 ? [uhMove(p, k - 1, p[k + 1])] : []), ...(k + 1 <= n - 2 ? [uhMove(p, k + 1, p[k])] : []),
           ...(k - 2 >= 1 ? [uhMove(p, k - 2, p[k])] : []), ...(k + 2 <= n - 2 ? [uhMove(p, k + 2, p[k])] : [])];
         for (const t of tries.map(uhTidy)) { const m = t.length - 1;
-          if (m < 1 || !UH_EQ(t[0], p[0]) || !UH_EQ(t[m], p[n]) || uhAt(t, stub).length >= ks.length) continue;
+          // (two stairs in a row before an end: folding the last leaves the one before it next to the end, as many as there were;
+          // that fold is kept too, as it leaves fewer stairs along the whole line, and the next round folds the other)
+          if (m < 1 || !UH_EQ(t[0], p[0]) || !UH_EQ(t[m], p[n]) || (uhAt(t, stub).length >= ks.length && uhAt(t, stub, true).length >= uhAt(p, stub, true).length)) continue;
           const e0 = uhDir(t[0], t[1]), e1 = uhDir(t[m - 1], t[m]);
           if (e0[0] !== d0[0] || e0[1] !== d0[1] || e1[0] !== d1[0] || e1[1] !== d1[1] || uhLen(t[0], t[1]) < Math.min(stub, first) || uhLen(t[m - 1], t[m]) < Math.min(stub, last)) continue;
           if (e.lbl && uhNear(t, e.lbl) > uhNear(p, e.lbl) + 0.5) continue;
@@ -347,8 +370,10 @@ TYPED.rows = (dg, nodes, pitch, NH, RG) => {
     nodes.forEach(n => [Math.floor(n.row), Math.ceil(n.row)].forEach(k => { rowH[k] = Math.max(rowH[k] ?? 0, n.h); }));
     const r0 = Math.min(...Object.keys(rowH).map(Number)), r1 = Math.max(...Object.keys(rowH).map(Number));
     for (let k = r0, y = r0 * pitch; k <= r1 + 1; k++) { rowTop[k] = y; y += (rowH[k] ?? NH) + RG; } }
+  // off(r, h): how far under its row's top a node h tall lies when centred on the row; on a part row, between its two rows' centre lines
   return { at: r => { const k = Math.floor(r), f = r - k; return rowTop[k] == null || rowTop[k + 1] == null ? r * pitch : rowTop[k] + f * (rowTop[k + 1] - rowTop[k]); },
-    ht: r => Math.max(rowH[Math.floor(r)] ?? NH, rowH[Math.ceil(r)] ?? NH) };
+    ht: r => Math.max(rowH[Math.floor(r)] ?? NH, rowH[Math.ceil(r)] ?? NH),
+    off: (r, h) => { const k = Math.floor(r), f = r - k, a = rowH[k] ?? NH, b = f ? rowH[k + 1] ?? NH : a; return Math.max(0, (a + f * (b - a) - h) / 2); } };
 };
 
 // A view laid out down (turned): the labels of lines between one pair are wider than the 16 px between the lines, so the
