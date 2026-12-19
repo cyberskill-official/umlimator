@@ -1,7 +1,10 @@
-// The default theme, umlimator's brand colours, <umlimator-map> for ```umlimator blocks,
+// The default theme in the CyberSkill Design System's tokens and fonts (@cyberskill/design, a dependency of
+// docs/package.json; custom.css points VitePress's variables at them), <umlimator-map> for ```umlimator blocks,
 // custom interactive site components, and light/dark syncing on live diagram frames.
 import { h } from 'vue';
 import DefaultTheme from 'vitepress/theme';
+import '@cyberskill/design/tokens.css';
+import '@cyberskill/design/fonts.css';
 import '../../../lib/umlimator-theme.css';
 import './custom.css';
 import { followSiteTheme } from './frames.js';

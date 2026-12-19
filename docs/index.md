@@ -107,7 +107,7 @@ height: 500
 | Reference | [API overview](./api/index.md), [render()](./api/render.md), [Typed diagrams](./api/typed-diagrams.md), [Changelog](./changelog.md), [Releasing](./releasing.md) |
 | Compliance &amp; Governance | Control mappings (not certifications) to [SOC 2](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md) and [ISO/IEC 42001](./compliance/ISO_42001.md), [release support &amp; licensing](./compliance/LTS_POLICY.md) |
 
-  <p class="um-section-lead" style="margin-top: 16px;">
+  <p class="um-section-lead um-section-note">
     <strong>Open Source &amp; Neutral:</strong> umlimator is MIT licensed and not affiliated with, endorsed by, or sponsored by Amazon Web Services, Google, or Microsoft. Questions go to <a href="https://github.com/cyberskill-official/umlimator/discussions">GitHub Discussions</a>, and if umlimator saves you time, you can support it on <a href="https://buymeacoffee.com/cyberskill">Buy Me a Coffee</a>.
   </p>
 </section>

@@ -75,25 +75,60 @@ test('the built changelog starts at the latest release and names no host applica
 // WCAG's contrast ratio between two #rrggbb colours
 const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-// VitePress's colours (vitepress/dist/client/theme-default/styles/vars.css, 1.6.4): a code block's background
-// (--vp-code-block-bg, bg-alt) and --vp-c-text-2
-const BLOCK = { ':root': '#f6f6f7', '.dark': '#161618' }, TEXT2 = { ':root': '#67676c', '.dark': '#98989f' };
+// The site's colours are the design system's tokens (@cyberskill/design, a dependency of docs/package.json; custom.css
+// points VitePress's variables at them). The tokens' values are read from the installed package, light and dark, so
+// the contrast below is measured on what a reader sees; without the package (npm ci --prefix docs) these tests skip.
+const TOKENS = new URL('docs/node_modules/@cyberskill/design/dist/tokens.css', root);
+const designTokens = () => {
+  const css = readFileSync(TOKENS, 'utf8');
+  const block = re => Object.fromEntries([...css.match(re)[1].matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
+  const light = block(/:root, \[data-theme="light"\], \[data-theme="system"\] \{([^}]*)\}/);
+  return { ':root': light, '.dark': { ...light, ...block(/\[data-theme="dark"\] \{([^}]*)\}/) } };
+};
+const noTokens = !existsSync(TOKENS) && 'the docs dependencies are not installed (npm ci --prefix docs)';
+// the token a VitePress variable is set to in custom.css's one block for both themes, followed through var(--vp-...)
+const siteVar = (css, name) => {
+  const block = css.match(/^:root, :root\.dark \{([^}]*)\}/m)[1];
+  let v = name;
+  for (let i = 0; i < 4 && v.startsWith('--vp-'); i++) { const m = block.match(new RegExp(`${v}:\\s*var\\((--[a-z0-9-]+)\\)`)); assert.ok(m, `custom.css sets ${v} to a token`); v = m[1]; }
+  return v.slice(2);
+};
 
-test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, linked or not, in both themes (audit 16, audit 17)', () => {
-  const css = read('docs/.vitepress/theme/custom.css');
-  // VitePress colours inline code with --vp-code-color, and code in a link with --vp-code-link-color (else both are the
-  // brand accent, under 4.5:1); the even table rows under it are these (bg-soft plus the code tint)
-  for (const [scope, row] of [[':root', '#e7e9ec'], ['.dark', '#2b2e36']]) {
-    const block = css.match(new RegExp(`^${scope.replace('.', '\\.')} \\{([^}]*)\\}`, 'm'))[1];
+test('inline code on the site reads at WCAG AA (4.5:1) on its chip and on a table row, linked or not, in both themes (audit 16, audit 17)', { skip: noTokens }, () => {
+  const css = read('docs/.vitepress/theme/custom.css'), ds = designTokens();
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i, 'custom.css names tokens, never a colour literal');
+  // VitePress colours inline code with --vp-code-color, and code in a link with --vp-code-link-color; it sits on its own
+  // chip (--vp-code-bg), and a row of a table under it is --vp-c-bg-soft or, in a header, the raised surface
+  for (const scope of [':root', '.dark']) {
+    const t = ds[scope];
     for (const v of ['--vp-code-color', '--vp-code-link-color', '--vp-code-link-hover-color']) {
-      const c = block.match(new RegExp(`${v}:\\s*(#[0-9a-f]{6})`, 'i'));
-      assert.ok(c, `${scope} sets ${v}`);
-      assert.ok(ratio(c[1], row) >= 4.5, `${scope} ${v}: ${c[1]} on ${row} is ${ratio(c[1], row).toFixed(2)}:1`);
+      const c = t[siteVar(css, v)];
+      for (const bg of [t[siteVar(css, '--vp-code-bg')], t[siteVar(css, '--vp-c-bg-soft')], t.raised]) {
+        assert.ok(ratio(c, bg) >= 4.5, `${scope} ${v}: ${c} on ${bg} is ${ratio(c, bg).toFixed(2)}:1`);
+      }
     }
-    // a code block's language label: VitePress's text-3 is under 4.5:1 on the block
-    assert.match(block, /--vp-code-lang-color:\s*var\(--vp-c-text-2\)/, `${scope} sets the code block's label to text-2`);
-    assert.ok(ratio(TEXT2[scope], BLOCK[scope]) >= 4.5);
+    // a code block's language label: VitePress's text-3 is under 4.5:1 on the block, so the label is text-2
+    assert.match(css, /--vp-code-lang-color:\s*var\(--vp-c-text-2\)/, 'the code block\'s label is text-2');
+    assert.ok(ratio(t[siteVar(css, '--vp-c-text-2')], t[siteVar(css, '--vp-code-block-bg')]) >= 4.5);
+    // running text and secondary text on the page and on a panel
+    for (const fg of ['--vp-c-text-1', '--vp-c-text-2', '--vp-c-brand-1']) for (const bg of ['--vp-c-bg', '--vp-c-bg-soft']) {
+      assert.ok(ratio(t[siteVar(css, fg)], t[siteVar(css, bg)]) >= 4.5, `${scope} ${fg} on ${bg}`);
+    }
   }
+});
+
+test('the site takes the design system from docs/package.json only, at one exact version, and the page theme follows the site\'s switch', () => {
+  const docs = JSON.parse(read('docs/package.json')), pkg = JSON.parse(read('package.json'));
+  assert.match(docs.dependencies['@cyberskill/design'], /^\d+\.\d+\.\d+$/, 'an exact version, so a build is repeatable');
+  assert.equal(JSON.parse(read('docs/package-lock.json')).packages['node_modules/@cyberskill/design'].version, docs.dependencies['@cyberskill/design']);
+  for (const k of ['dependencies', 'peerDependencies', 'optionalDependencies']) assert.equal(Object.keys(pkg[k] || {}).length, 0, `the library has no ${k}`);
+  const index = read('docs/.vitepress/theme/index.js');
+  assert.ok(index.indexOf("import '@cyberskill/design/tokens.css';") < index.indexOf("import './custom.css';"), 'tokens load before the site\'s sheet');
+  assert.match(index, /import '@cyberskill\/design\/fonts\.css';/);
+  // the tokens switch on <html data-theme>, VitePress on html.dark: a head script keeps the two equal
+  const config = read('docs/.vitepress/config.mts');
+  assert.match(config, /\['script', \{ id: 'um-theme-sync' \}/);
+  assert.match(config, /attributeFilter: \['class', 'data-theme'\]/);
 });
 
 test('README and docs/index list all 187 registered diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
@@ -164,6 +199,9 @@ const pages = (dir = new URL('docs/.vitepress/dist/', root)) => readdirSync(dir,
 test('the built site\'s code blocks read at WCAG AA (4.5:1) on their background, every token in both themes (audit 17)', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
   const low = new Set();
   let n = 0;
+  // a code block's background is --vp-code-block-bg: the design system's token it is set to, in each theme
+  const ds = designTokens(), bg = siteVar(read('docs/.vitepress/theme/custom.css'), '--vp-code-block-bg');
+  const BLOCK = { ':root': ds[':root'][bg], '.dark': ds['.dark'][bg] };
   for (const p of pages()) {
     const page = readFileSync(p, 'utf8');
     for (const [, light, dark] of page.matchAll(/--shiki-light:(#[0-9a-f]{6})[0-9a-f]{0,2};--shiki-dark:(#[0-9a-f]{6})/gi)) {
