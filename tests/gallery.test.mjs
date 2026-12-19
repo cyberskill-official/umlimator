@@ -335,8 +335,14 @@ test('the examples\' README nodeOverrides row names the cards that carry an over
 // card for each on its overview, the gallery before 20 Nov; a type's page is one live example, its checklist and its
 // alternatives, with no cards, then how to write it and what is drawn and left out (one page per type since 20 Nov)
 test('the Diagrams page describes a type\'s page as tools/gallery.mjs writes it: one live example, its checklist and alternatives, how to write it, what is drawn and left out', () => {
-  const intro = html.slice(html.indexOf('# Diagram types'), html.indexOf('<nav')).replace(/\s+/g, ' ');
-  assert.doesNotMatch(intro, /variant|a card for each|every example/);
+  // above the filter stands one sentence, so the filter and the first cards are on the first screen; what the count
+  // holds, the packs and what a type's page shows are the page's last section, which that sentence links
+  const lead = html.slice(html.indexOf('# Diagram types'), html.indexOf('<nav')).replace(/\s+/g, ' ');
+  assert.match(lead, /^# Diagram types umlimator draws 187 registered diagram types in 12 domains, on 181 type pages: [^.]*\(\[about these pages\]\(#about\)\)\. <CatalogFilter \/> $/);
+  const at = html.indexOf('\n## About these pages {#about}\n');
+  assert.ok(at > html.lastIndexOf('</article>'), 'the closing section follows the last card');
+  const intro = html.slice(at).replace(/\s+/g, ' ');
+  assert.doesNotMatch(lead + intro, /variant|a card for each|every example/);
   assert.match(intro, /Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own \(a layout direction, a notation\); then how to write the type in the model, and what of its notation is drawn and left out, and why/);
   for (const t of typePages.filter(id => id !== 'strat-loop-venn-pyramid')) {
     const page = written[`docs/types/${t}.md`]; assert.ok(page, t);

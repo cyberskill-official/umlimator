@@ -117,6 +117,8 @@ function applyFilters(announce = true) {
       if (cur.classList.contains('ex-grid') && cur.style.display !== 'none') hasVisibleGrid = true;
       cur = cur.nextElementSibling as HTMLElement | null;
     }
+    // a section that holds no cards at all (the page's closing notes) is no domain: the filter leaves it as it is
+    if (!nodes.some(el => el.classList.contains('ex-grid'))) continue;
     h2.style.display = hasVisibleGrid ? '' : 'none';
     for (const el of nodes) {
       if (el.tagName === 'P') el.style.display = hasVisibleGrid ? '' : 'none';

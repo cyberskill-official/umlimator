@@ -626,6 +626,8 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.match(filter, /<input\s+id="um-cat-q"\s+ref="searchInput"/);
   assert.match(filter, /<p ref="statusLine" class="um-filter-status" role="status" aria-live="polite" tabindex="-1">/);
   assert.equal(filter.match(/@click="resetFilters"/g).length, 2);
+  // a section with no cards (the catalogue's closing notes) is no domain, and the filter does not hide it
+  assert.match(filter, /if \(!nodes\.some\(el => el\.classList\.contains\('ex-grid'\)\)\) continue;/);
   // closing the search box in place (Escape) returns focus to the button that opened it, not to the page's body
   const sb = read('docs/.vitepress/theme/VPNavBarSearchButton.vue');
   assert.match(sb, /<button ref="button" type="button" class="DocSearch DocSearch-Button">/);
