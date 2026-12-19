@@ -75,25 +75,60 @@ test('the built changelog starts at the latest release and names no host applica
 // WCAG's contrast ratio between two #rrggbb colours
 const lum = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-// VitePress's colours (vitepress/dist/client/theme-default/styles/vars.css, 1.6.4): a code block's background
-// (--vp-code-block-bg, bg-alt) and --vp-c-text-2
-const BLOCK = { ':root': '#f6f6f7', '.dark': '#161618' }, TEXT2 = { ':root': '#67676c', '.dark': '#98989f' };
+// The site's colours are the design system's tokens (@cyberskill/design, a dependency of docs/package.json; custom.css
+// points VitePress's variables at them). The tokens' values are read from the installed package, light and dark, so
+// the contrast below is measured on what a reader sees; without the package (npm ci --prefix docs) these tests skip.
+const TOKENS = new URL('docs/node_modules/@cyberskill/design/dist/tokens.css', root);
+const designTokens = () => {
+  const css = readFileSync(TOKENS, 'utf8');
+  const block = re => Object.fromEntries([...css.match(re)[1].matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
+  const light = block(/:root, \[data-theme="light"\], \[data-theme="system"\] \{([^}]*)\}/);
+  return { ':root': light, '.dark': { ...light, ...block(/\[data-theme="dark"\] \{([^}]*)\}/) } };
+};
+const noTokens = !existsSync(TOKENS) && 'the docs dependencies are not installed (npm ci --prefix docs)';
+// the token a VitePress variable is set to in custom.css's one block for both themes, followed through var(--vp-...)
+const siteVar = (css, name) => {
+  const block = css.match(/^:root, :root\.dark \{([^}]*)\}/m)[1];
+  let v = name;
+  for (let i = 0; i < 4 && v.startsWith('--vp-'); i++) { const m = block.match(new RegExp(`${v}:\\s*var\\((--[a-z0-9-]+)\\)`)); assert.ok(m, `custom.css sets ${v} to a token`); v = m[1]; }
+  return v.slice(2);
+};
 
-test('inline code on the site reads at WCAG AA (4.5:1) on a table row\'s tint, linked or not, in both themes (audit 16, audit 17)', () => {
-  const css = read('docs/.vitepress/theme/custom.css');
-  // VitePress colours inline code with --vp-code-color, and code in a link with --vp-code-link-color (else both are the
-  // brand accent, under 4.5:1); the even table rows under it are these (bg-soft plus the code tint)
-  for (const [scope, row] of [[':root', '#e7e9ec'], ['.dark', '#2b2e36']]) {
-    const block = css.match(new RegExp(`^${scope.replace('.', '\\.')} \\{([^}]*)\\}`, 'm'))[1];
+test('inline code on the site reads at WCAG AA (4.5:1) on its chip and on a table row, linked or not, in both themes (audit 16, audit 17)', { skip: noTokens }, () => {
+  const css = read('docs/.vitepress/theme/custom.css'), ds = designTokens();
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i, 'custom.css names tokens, never a colour literal');
+  // VitePress colours inline code with --vp-code-color, and code in a link with --vp-code-link-color; it sits on its own
+  // chip (--vp-code-bg), and a row of a table under it is --vp-c-bg-soft or, in a header, the raised surface
+  for (const scope of [':root', '.dark']) {
+    const t = ds[scope];
     for (const v of ['--vp-code-color', '--vp-code-link-color', '--vp-code-link-hover-color']) {
-      const c = block.match(new RegExp(`${v}:\\s*(#[0-9a-f]{6})`, 'i'));
-      assert.ok(c, `${scope} sets ${v}`);
-      assert.ok(ratio(c[1], row) >= 4.5, `${scope} ${v}: ${c[1]} on ${row} is ${ratio(c[1], row).toFixed(2)}:1`);
+      const c = t[siteVar(css, v)];
+      for (const bg of [t[siteVar(css, '--vp-code-bg')], t[siteVar(css, '--vp-c-bg-soft')], t.raised]) {
+        assert.ok(ratio(c, bg) >= 4.5, `${scope} ${v}: ${c} on ${bg} is ${ratio(c, bg).toFixed(2)}:1`);
+      }
     }
-    // a code block's language label: VitePress's text-3 is under 4.5:1 on the block
-    assert.match(block, /--vp-code-lang-color:\s*var\(--vp-c-text-2\)/, `${scope} sets the code block's label to text-2`);
-    assert.ok(ratio(TEXT2[scope], BLOCK[scope]) >= 4.5);
+    // a code block's language label: VitePress's text-3 is under 4.5:1 on the block, so the label is text-2
+    assert.match(css, /--vp-code-lang-color:\s*var\(--vp-c-text-2\)/, 'the code block\'s label is text-2');
+    assert.ok(ratio(t[siteVar(css, '--vp-c-text-2')], t[siteVar(css, '--vp-code-block-bg')]) >= 4.5);
+    // running text and secondary text on the page and on a panel
+    for (const fg of ['--vp-c-text-1', '--vp-c-text-2', '--vp-c-brand-1']) for (const bg of ['--vp-c-bg', '--vp-c-bg-soft']) {
+      assert.ok(ratio(t[siteVar(css, fg)], t[siteVar(css, bg)]) >= 4.5, `${scope} ${fg} on ${bg}`);
+    }
   }
+});
+
+test('the site takes the design system from docs/package.json only, at one exact version, and the page theme follows the site\'s switch', () => {
+  const docs = JSON.parse(read('docs/package.json')), pkg = JSON.parse(read('package.json'));
+  assert.match(docs.dependencies['@cyberskill/design'], /^\d+\.\d+\.\d+$/, 'an exact version, so a build is repeatable');
+  assert.equal(JSON.parse(read('docs/package-lock.json')).packages['node_modules/@cyberskill/design'].version, docs.dependencies['@cyberskill/design']);
+  for (const k of ['dependencies', 'peerDependencies', 'optionalDependencies']) assert.equal(Object.keys(pkg[k] || {}).length, 0, `the library has no ${k}`);
+  const index = read('docs/.vitepress/theme/index.js');
+  assert.ok(index.indexOf("import '@cyberskill/design/tokens.css';") < index.indexOf("import './custom.css';"), 'tokens load before the site\'s sheet');
+  assert.match(index, /import '@cyberskill\/design\/fonts\.css';/);
+  // the tokens switch on <html data-theme>, VitePress on html.dark: a head script keeps the two equal
+  const config = read('docs/.vitepress/config.mts');
+  assert.match(config, /\['script', \{ id: 'um-theme-sync' \}/);
+  assert.match(config, /attributeFilter: \['class', 'data-theme'\]/);
 });
 
 test('README and docs/index list all 187 registered diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
@@ -164,6 +199,9 @@ const pages = (dir = new URL('docs/.vitepress/dist/', root)) => readdirSync(dir,
 test('the built site\'s code blocks read at WCAG AA (4.5:1) on their background, every token in both themes (audit 17)', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
   const low = new Set();
   let n = 0;
+  // a code block's background is --vp-code-block-bg: the design system's token it is set to, in each theme
+  const ds = designTokens(), bg = siteVar(read('docs/.vitepress/theme/custom.css'), '--vp-code-block-bg');
+  const BLOCK = { ':root': ds[':root'][bg], '.dark': ds['.dark'][bg] };
   for (const p of pages()) {
     const page = readFileSync(p, 'utf8');
     for (const [, light, dark] of page.matchAll(/--shiki-light:(#[0-9a-f]{6})[0-9a-f]{0,2};--shiki-dark:(#[0-9a-f]{6})/gi)) {
@@ -465,4 +503,88 @@ test('no site page has "{{" where VitePress would read it as a Vue template (pro
   assert.deepEqual(mustaches('```yaml\ngroup: "maps-${{ github.event.pull_request.number }}"\n```'), []);
   assert.deepEqual(mustaches('<div v-pre>\n`{{ }}`\n</div>'), []);
   assert.deepEqual(mustaches('Text.\n<!-- the conformance note, as written: x.md -->\n`{{ }}`', { note: true }), []);
+});
+
+test('the canvas chunk the home page draws with binds every name its sources import from outside the chunk', () => {
+  // lib/umlimator-canvas.min.js is src/canvas/* with the imports replaced by bindings tools/build.mjs writes by hand: a name
+  // imported in the source and missing from those bindings is a ReferenceError only in the browser (lodGeo was: the home
+  // page's hero showed "The live diagram did not load")
+  const chunk = read('lib/umlimator-canvas.min.js');
+  const missing = [];
+  for (const f of readdirSync(new URL('src/canvas/', root)).filter(n => n.endsWith('.js'))) {
+    for (const [, names, from] of read(`src/canvas/${f}`).matchAll(/^import\s*\{([^}]+)\}\s*from\s*'([^']+)'/gm)) {
+      if (from.startsWith('./')) continue; // the chunk's own modules
+      for (const n of names.split(',').map(s => s.trim().split(/\s+as\s+/).pop()).filter(Boolean)) {
+        const bound = new RegExp(`[{,]\\s*${n}\\s*[,}]|function\\*?\\s+${n}\\b|(?:const|let|var|,)\\s*${n}\\s*=`).test(chunk);
+        if (!bound) missing.push(`${f}: ${n} (${from})`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+// A static floor under the design audit's score (DSAF, run on the built site: audit-pipeline.mjs --scope docs/.vitepress
+// and audit-runtime.mjs --live --extended-viewports --reflow-400 on the home page, /types/, /404.html and one docs page,
+// in both themes). The audit needs a browser, so it is not run here; these are the rules its findings came from, read
+// from the sheet itself, so a change that would lower the score fails without one.
+test('the site\'s sheet keeps to the design system: tokens for colour, type and space, one focus ring, motion only when it is wanted', () => {
+  const css = read('docs/.vitepress/theme/custom.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /!important/, 'no rule needs !important');
+  const bad = [];
+  for (const [, prop, value] of css.matchAll(/[;{\s]((?:min-|max-)?(?:font-size|font-family|line-height|padding|margin|gap|border-radius)(?:-[a-z-]+)?)\s*:\s*([^;}]+)/g)) {
+    const v = value.replace(/var\(--[a-z0-9-]+\)/g, 'T').trim();
+    // type is a token; space and radius are a token, 0, auto, or a sum of them (calc); a hairline (1px, 2px) is a hairline
+    if (/font/.test(prop) ? !/^(T|inherit|0)$/.test(v) : /\d(?:\.\d+)?(?:rem|em|pt)|(?<![\d.])(?:[3-9]|\d{2,})(?:\.\d+)?px/.test(v)) bad.push(`${prop}: ${value.trim()}`);
+  }
+  assert.deepEqual(bad, [], 'a length that is not a token of the 4 px scale or the type scale');
+  // text is never under the caption step, and a form field is at the body step (16 px: a phone does not zoom on focus)
+  assert.doesNotMatch(css, /font-size:\s*(?:0?\.\d+r?em|\d+(?:\.\d+)?px)/);
+  for (const m of css.matchAll(/([^{}]*\b(?:select|input|textarea)\b[^{}]*)\{([^}]*font-size[^}]*)\}/g)) assert.match(m[2], /font-size:\s*var\(--text-body-size\)/, m[1].trim());
+  // keyboard focus: one ring, from the system's token, and never removed
+  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
+  assert.doesNotMatch(css, /outline:\s*(?:none|0)\b/);
+  // movement is drawn only for a reader who has not asked for less
+  let still = css;
+  for (let i; (i = still.indexOf('@media (prefers-reduced-motion: no-preference)')) >= 0;) { // cut each guarded block out, to its closing brace
+    let j = still.indexOf('{', i) + 1;
+    for (let depth = 1; depth && j < still.length; j++) depth += still[j] === '{' ? 1 : still[j] === '}' ? -1 : 0;
+    still = still.slice(0, i) + still.slice(j);
+  }
+  assert.ok(still.length < css.length, 'the sheet guards its movement');
+  assert.doesNotMatch(still, /\banimation(?:-name)?\s*:(?!\s*none)/, 'an animation outside the reduced-motion guard');
+  assert.doesNotMatch(css, /transition:\s*all\b/);
+  // on a phone a link or a button that stands alone (catalogue actions, the type index, the home page's example links and
+  // control chips, the drawer's rows) is a 44 px target: the system's --control-touch, not a length of the sheet's own
+  const phone = css.match(/@media \(max-width: 767px\) \{\s*(\.ex-links a,[^{]*)\{([^}]*)\}/);
+  assert.ok(phone, 'the phone block for stand-alone links');
+  assert.match(phone[2], /min-width:\s*var\(--control-touch\)/);
+  assert.match(phone[2], /min-height:\s*var\(--control-touch\)/);
+  for (const sel of ['.ex-links a', '.ex-jump li a', '.ex-shows-short li > a:only-child', '.um-stage-links a', '.um-arch-links a', '.um-ctl-chip']) assert.ok(phone[1].includes(sel), sel);
+  assert.match(css, /@media \(max-width: 959px\) \{\s*\.VPSidebar \.VPSidebarItem \.item \{ min-height: var\(--control-touch\); \}/);
+  // the focus ring outranks VitePress's own rules (button:focus-visible, and outline: none on a field): :is(), not
+  // :where(), whose weight is nothing, so a field, a select and the search button show the system's 2 px ring
+  assert.match(css, /\n:is\(a, button, input, select, textarea, summary, \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--ring\);/);
+  assert.doesNotMatch(css, /\n:where\([^)]*\):focus-visible/);
+  // with a filter on, the catalogue's index of every type steps aside: the matches follow the filter panel
+  assert.match(read('docs/.vitepress/theme/CatalogFilter.vue'), /querySelectorAll\('\.vp-doc nav\.ex-jump'\)\) \(nav as HTMLElement\)\.style\.display = filtered \? 'none' : ''/);
+  // closing the search box in place (Escape) returns focus to the button that opened it, not to the page's body
+  const sb = read('docs/.vitepress/theme/VPNavBarSearchButton.vue');
+  assert.match(sb, /<button ref="button" type="button" class="DocSearch DocSearch-Button">/);
+  assert.match(sb, /watcher\.observe\(document\.body, \{ childList: true \}\)/);
+  assert.match(sb, /document\.activeElement === document\.body\)\) button\.value\.focus\(\{ preventScroll: true \}\)/);
+  // Escape closes the phone's navigation screen; in forced colours its button keeps its bars, and the selected tab
+  // and search result keep a mark; on a phone the tab row's end fades where more tabs wait
+  assert.match(read('docs/.vitepress/theme/index.js'), /querySelector\('\.VPNavBarHamburger\[aria-expanded="true"\]'\);\s*if \(open\) \{ open\.click\(\); open\.focus\(\); \}/);
+  assert.match(css, /:root \.VPNavBarHamburger \.container > span\[class\] \{ forced-color-adjust: none; background-color: ButtonText; \}/);
+  assert.match(css, /\.um-tab\.is-active::after \{ forced-color-adjust: none; height: 3px; background: Highlight; \}/);
+  assert.match(css, /\.VPLocalSearchBox \.result\.selected \{ outline: 2px solid Highlight;/);
+  assert.match(css, /\.um-tablist \{ padding-inline-end: var\(--space-8\); mask-image: linear-gradient\(to right, var\(--foreground\) calc\(100% - var\(--space-8\)\), transparent\); \}/);
+  // forced colours: the icons VitePress draws as masks keep a colour (the mode had turned each into the page's own)
+  assert.match(css, /@media \(forced-colors: active\) \{\s*:root :is\(\[class\^='vpi-'\], \[class\*=' vpi-'\], \.vp-icon\)\[class\] \{ forced-color-adjust: none; background-color: CanvasText; \}/);
+  // the theme switch's edge is at 3:1 in each theme and never between the two: it eases only under the pointer, so a
+  // theme change (VitePress's own rule animated it for a quarter of a second, with !important) repaints it at once
+  const sw = read('docs/.vitepress/theme/VPSwitch.vue').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(read('docs/.vitepress/config.mts'), /find: \/\^\\\.\\\/VPSwitch\\\.vue\$\/, replacement: fileURLToPath\(new URL\('\.\/theme\/VPSwitch\.vue'/);
+  assert.doesNotMatch(sw.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
+  assert.doesNotMatch(css.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
 });

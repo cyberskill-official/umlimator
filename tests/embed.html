@@ -775,7 +775,7 @@ try {
       && c.label && c.label.fs === 13 && c.label.fw >= 600 && isSans(c.label.ff, wantHost)
       && c.edge && c.edge.fs === 10.5 && c.edge.fw === 600 && isSans(c.edge.ff, wantHost)
       && c.ft && c.ft.fs === 11 && isMono(c.ft.ff)
-      && c.depth && c.depth.fs === 10 && isMono(c.depth.ff)
+      && c.depth && c.depth.fs === 11 && isMono(c.depth.ff) // 11 px: the smallest size the page's chrome sets (it was 10)
       && !/font:[^;]*var\(--um-(?:sans|mono)/.test(c.svg);
     const clsOk = fr.umlClass && fr.umlClass.fs <= 13.5 && fr.umlClass.fw === 600 && isSans(fr.umlClass.ff, false) && fr.umlClass.w <= fr.umlClass.boxW + 0.5 && !/font:[^;]*var\(--um-(?:sans|mono)/.test(fr.umlClass.svg);
     check('audit 95 [0]: render() and uml.class keep font sizes, weights and fallbacks when --um-mono or both font vars are unset',

@@ -121,6 +121,11 @@ function applyFilters(announce = true) {
     }
   }
 
+  // the index of every type belongs to the whole catalogue: with a filter on it would stand between the panel and
+  // the matches (or the line that says there are none), so it steps aside until the filter is cleared
+  const filtered = Boolean(q || d || a || c);
+  for (const nav of document.querySelectorAll('.vp-doc nav.ex-jump')) (nav as HTMLElement).style.display = filtered ? 'none' : '';
+
   visibleCards.value = shown;
   if (announce) {
     statusText.value = hasFilters.value

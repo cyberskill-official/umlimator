@@ -15,6 +15,7 @@
     border-bottom: 1px solid var(--um-border); font-size: 13px; }
   header .grow { flex: 1; }
   button, select { font: inherit; }
+  @media (max-width: 760px) { select { font-size: 16px; } } /* under 16 px a phone's browser zooms the page on focus */
   #map { min-height: 0; }
   main { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; } /* the page's main landmark, around the map */
   /* a host's own palette: any --um-* variable, set on the map's element or above it; --um-tint: 2 doubles the tints */

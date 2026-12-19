@@ -1328,7 +1328,7 @@ export function render(container, model, options = {}) {
     // the field's value has its line breaks as \n (a textarea's does): \r\n in the name is no change made (audit 21)
     const finish = ok => { if (closed) return; closed = true; naming = null; touch(); const v = inp.value.trim(); if (ok && (v || empty) && v !== text.replace(/\r\n?/g, '\n').trim()) done(v); inp.remove(); stage.focus({ preventScroll: true }); };
     naming = { ref, place, close: finish }; touch();
-    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !(lines && e.shiftKey)) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !(lines && e.shiftKey)) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
     inp.addEventListener('blur', () => finish(false));
     inp.addEventListener('pointerdown', e => e.stopPropagation());
     return inp;
@@ -1501,7 +1501,7 @@ export function render(container, model, options = {}) {
     if (!id) return; e.preventDefault(); if (e.target.closest('.open-hint') || (e.altKey && !E)) return; // Alt: its click unfolded
     if (can('rename') && sel && sel.type === 'node' && sel.id === id && g && g.dataset.id === id && e.target.closest('.n-label, .n-far')) return rename(sel); // a selected card's name edits
     open(id); });
-  stage.addEventListener('keydown', e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || (e.altKey && !E) || e.target.closest('input')) return;
+  stage.addEventListener('keydown', e => { if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.metaKey || e.ctrlKey || (e.altKey && !E) || e.target.closest('input')) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) return; // a button of the map's own (zoom, ↑, ≋, Back) presses itself
     if (key(e)) { e.preventDefault(); e.stopPropagation(); } });
   stage.addEventListener('pointerover', e => { const g = e.target.closest('.node'); if (!g) return; svg.querySelectorAll('.edge-g').forEach(x => x.classList.toggle('hov', x.dataset.from === g.dataset.id || x.dataset.to === g.dataset.id)); });
@@ -2037,7 +2037,7 @@ export function render(container, model, options = {}) {
       // the scrubber: its own keys and a drag move it, and each step it comes to is shown (playing goes on from there, as ‹ and › do)
       bar.addEventListener('input', e => { const s = story; if (!s || !e.target.classList.contains('um-scrub')) return;
         const k = Math.max(0, Math.min(s.steps.length - 1, Math.round(+e.target.value) - 1)); if (k !== s.at) showStep(s, k); });
-      bar.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.classList.contains('um-scrub')) { e.preventDefault(); stopStory(); } }); // the map's keys leave a field alone
+      bar.addEventListener('keydown', e => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Escape' && e.target.classList.contains('um-scrub')) { e.preventDefault(); stopStory(); } }); // the map's keys leave a field alone
     }
     const k = st.at, n = st.steps.length, b = s => bar.querySelector(`[data-s="${s}"]`), main = labelOr(st.s.title, st.s.id);
     bar.setAttribute('aria-label', 'Story: ' + main);

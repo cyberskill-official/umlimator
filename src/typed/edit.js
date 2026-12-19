@@ -205,6 +205,6 @@ TYPED.edit = (I, c) => {
       else { t.removeAttribute('aria-invalid'); if (d.new != null) t.value = ''; else d.was = t.value; }
       return x; };
     ran(settle(r)); };
-  api.root.addEventListener('keydown', e => { if (e.key === 'Enter') row(e); }, true);
+  api.root.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) row(e); }, true); // not the Enter that picks an input method's candidate
   api.root.addEventListener('change', row, true);
 };
