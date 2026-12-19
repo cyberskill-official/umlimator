@@ -117,14 +117,16 @@ The generated HTML page works offline from a single file.
 
 ### When the model has a slip
 
-`render` checks the model before it draws and says each problem on its own line, with the place in the model, and under it what to change:
+`render` checks the model before it draws and says each problem on its own line, with the place in the model, and under it what to change. This is what it prints, on stderr, for the class model above with the first class's `type` written `uml.Clas` and the line's written `uml.Assoc`:
 
 ```text
 render: warning at nodes[0].type (member): type "uml.Clas" is not a type this release reads
   fix: Did you mean "uml.Class"? Use an element, member or line type the diagram's page lists (docs/types/).
-render: warning at elements: unknown property "elements": ignored
-  fix: Remove "elements", or rename it to "nodes": no release reads it.
+render: warning at edges[0].type (takes, member, loan): type "uml.Assoc" is not a type this release reads
+  fix: Did you mean "uml.Association"? Use an element, member or line type the diagram's page lists (docs/types/).
 ```
+
+The page is written and the exit status is 0: both are warnings.
 
 Where the model says enough, the fix names what you most likely meant: a line whose `to` is a slip of an id (`laon` for `loan`) or a card's label says `Did you mean "loan"?`, a `diagram` written beside the model's `title` says the view to move it to, and a view whose `nodes` holds ids says to rename it `nodeIds`.
 
