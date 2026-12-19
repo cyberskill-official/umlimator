@@ -148,6 +148,8 @@ python3 umlimator.py record page.html --story pull-request --smooth --fps 30 --f
 python3 umlimator.py diagnose examples/umlimator-atlas.json --format markdown
 ```
 
+A card or a line of a map can cite the code it stands for: its `source` is a path, and with it the lines, a text they hold and their hash. `python3 umlimator.py cite FILE:12-40` prints such a citation, and `python3 umlimator.py evidence model.json --strict` checks every one against the working tree and exits 1 when one no longer holds: the file is gone, or the cited lines have moved or changed ([Code evidence](https://umlimator.cyberskill.world/use/code-evidence.html)).
+
 ### 3. GitHub Action: PR Architecture Diffs & CI Rule Gates
 
 ```yaml

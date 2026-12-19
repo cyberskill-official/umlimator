@@ -103,7 +103,7 @@ height: 500
 | [Diagrams](./types/index.md) | Interactive searchable catalog of all 187 registered diagram types (`181` pages across 12 domains), each page ending with a conformance note on what is drawn and what is left out |
 | [Motion &amp; Skins](./maps/motion-and-animation.md) | All 8 semantic motion archetypes, 13 runtime controls, 6 editorial skins, and 30 fps smooth video export |
 | Maps &amp; Atlases | [The model](./maps/model.md), [Views and layers](./maps/views-and-layers.md), [Stories, lenses &amp; live data](./maps/stories-lenses-live.md), and [Atlases](./atlas/index.md) |
-| Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
+| Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Code evidence](./use/code-evidence.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
 | Reference | [API overview](./api/index.md), [render()](./api/render.md), [Typed diagrams](./api/typed-diagrams.md), [Changelog](./changelog.md), [Releasing](./releasing.md) |
 | Compliance &amp; Governance | Control mappings (not certifications) to [SOC 2](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md) and [ISO/IEC 42001](./compliance/ISO_42001.md), [release support &amp; licensing](./compliance/LTS_POLICY.md) |
 
