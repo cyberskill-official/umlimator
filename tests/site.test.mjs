@@ -561,6 +561,12 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.match(phone[2], /min-height:\s*var\(--control-touch\)/);
   for (const sel of ['.ex-links a', '.ex-jump li a', '.ex-shows-short li > a:only-child', '.um-stage-links a', '.um-arch-links a', '.um-ctl-chip']) assert.ok(phone[1].includes(sel), sel);
   assert.match(css, /@media \(max-width: 959px\) \{\s*\.VPSidebar \.VPSidebarItem \.item \{ min-height: var\(--control-touch\); \}/);
+  // the focus ring outranks VitePress's own rules (button:focus-visible, and outline: none on a field): :is(), not
+  // :where(), whose weight is nothing, so a field, a select and the search button show the system's 2 px ring
+  assert.match(css, /\n:is\(a, button, input, select, textarea, summary, \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--ring\);/);
+  assert.doesNotMatch(css, /\n:where\([^)]*\):focus-visible/);
+  // with a filter on, the catalogue's index of every type steps aside: the matches follow the filter panel
+  assert.match(read('docs/.vitepress/theme/CatalogFilter.vue'), /querySelectorAll\('\.vp-doc nav\.ex-jump'\)\) \(nav as HTMLElement\)\.style\.display = filtered \? 'none' : ''/);
   // the theme switch's edge is at 3:1 in each theme and never between the two: it eases only under the pointer, so a
   // theme change (VitePress's own rule animated it for a quarter of a second, with !important) repaints it at once
   const sw = read('docs/.vitepress/theme/VPSwitch.vue').replace(/\/\*[\s\S]*?\*\//g, '');

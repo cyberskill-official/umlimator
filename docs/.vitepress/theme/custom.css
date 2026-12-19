@@ -121,8 +121,10 @@
   --vp-code-tab-active-bar-color: var(--primary);
 }
 
-/* 2. Base: the system's focus ring, type and measure on VitePress's own parts */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* 2. Base: the system's focus ring, type and measure on VitePress's own parts. :is(), not :where(): the rule has to
+   outrank VitePress's own (button:focus-visible draws the browser's blue ring; input and select take outline: none),
+   or a field shows no focus at all */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

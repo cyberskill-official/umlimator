@@ -1,7 +1,9 @@
-<!-- VitePress's VPSwitch (theme-default/components/VPSwitch.vue, 1.6.4) with one change: its edge colour does not
-     animate when the theme changes (see the note in the style block). config.mts aliases ./VPSwitch.vue to this file. -->
+<!-- VitePress's VPSwitch (theme-default/components/VPSwitch.vue, 1.6.4), changed in three ways: its edge colour does
+     not animate when the theme changes (see the note in the style block); it states aria-checked itself (false until
+     the component that uses it passes the real value, as VPSwitchAppearance does); and its movement is the design
+     system's, with no !important. config.mts aliases ./VPSwitch.vue to this file. -->
 <template>
-  <button class="VPSwitch" type="button" role="switch">
+  <button class="VPSwitch" type="button" role="switch" :aria-checked="$attrs['aria-checked'] ?? false">
     <span class="check">
       <span class="icon" v-if="$slots.default">
         <slot />
@@ -13,7 +15,7 @@
 <style scoped>
 .VPSwitch {
   position: relative;
-  border-radius: 11px;
+  border-radius: var(--radius-full);
   display: block;
   width: 40px;
   height: 22px;
@@ -26,7 +28,7 @@
    once, so it is never a quarter of a second at a colour between the two that neither theme's track shows (1.66:1) */
 .VPSwitch:hover {
   border-color: var(--vp-c-brand-1);
-  transition: border-color 0.25s;
+  transition: border-color var(--motion-state);
 }
 
 .check {
@@ -39,7 +41,7 @@
   border-radius: 50%;
   background-color: var(--vp-c-neutral-inverse);
   box-shadow: var(--vp-shadow-1);
-  transition: transform 0.25s !important;
+  transition: transform var(--motion-move);
 }
 
 .icon {
@@ -62,6 +64,6 @@
 
 .dark .icon :deep([class^='vpi-']) {
   color: var(--vp-c-text-1);
-  transition: opacity 0.25s !important;
+  transition: opacity var(--motion-fade);
 }
 </style>
