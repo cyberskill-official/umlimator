@@ -159,8 +159,8 @@
 }
 
 /* the theme switch is a switch: on (dark) is gold, as the system's switch is */
-.VPSwitch { border-color: var(--input); transition: border-color var(--motion-state), background-color var(--motion-state); }
-.VPSwitch:hover { border-color: var(--foreground); }
+.VPSwitch { border-color: var(--input); }
+.VPSwitch:hover { border-color: var(--foreground); transition: border-color var(--motion-state); }
 .dark .VPSwitchAppearance { background-color: var(--accent); border-color: var(--accent-text); }
 .dark .VPSwitchAppearance .check { background-color: var(--accent-foreground); }
 .dark .VPSwitchAppearance .icon { color: var(--accent); }

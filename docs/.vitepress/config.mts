@@ -159,6 +159,8 @@ export default defineConfig({
       { find: /^\.\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) },
       // the search button named by its own text, its keys left out (theme/VPNavBarSearchButton.vue, audit 2026-12-15)
       { find: /^\.\/VPNavBarSearchButton\.vue$/, replacement: fileURLToPath(new URL('./theme/VPNavBarSearchButton.vue', import.meta.url)) },
+      // the theme switch's edge takes the new theme's colour at once (theme/VPSwitch.vue)
+      { find: /^\.\/VPSwitch\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSwitch.vue', import.meta.url)) },
     ] },
   },
   vue: { template: { compilerOptions: { isCustomElement: t => t.startsWith('umlimator-') } } },

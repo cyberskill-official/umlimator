@@ -561,4 +561,10 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.match(phone[2], /min-height:\s*var\(--control-touch\)/);
   for (const sel of ['.ex-links a', '.ex-jump li a', '.ex-shows-short li > a:only-child', '.um-stage-links a', '.um-arch-links a', '.um-ctl-chip']) assert.ok(phone[1].includes(sel), sel);
   assert.match(css, /@media \(max-width: 959px\) \{\s*\.VPSidebar \.VPSidebarItem \.item \{ min-height: var\(--control-touch\); \}/);
+  // the theme switch's edge is at 3:1 in each theme and never between the two: it eases only under the pointer, so a
+  // theme change (VitePress's own rule animated it for a quarter of a second, with !important) repaints it at once
+  const sw = read('docs/.vitepress/theme/VPSwitch.vue').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(read('docs/.vitepress/config.mts'), /find: \/\^\\\.\\\/VPSwitch\\\.vue\$\/, replacement: fileURLToPath\(new URL\('\.\/theme\/VPSwitch\.vue'/);
+  assert.doesNotMatch(sw.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
+  assert.doesNotMatch(css.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
 });
