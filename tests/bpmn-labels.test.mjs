@@ -1,0 +1,65 @@
+// bpmn: where an event's, a gateway's or a data item's name goes, outside its shape. A place inside the item's own pool is
+// taken before one outside it, and a name is tried with its left or right edge on its shape's as well as centred. (A start
+// event's name wider than the event, beside a lane's header, was clear nowhere centred till it had left the pool: it was
+// drawn over the pool's border, as if it were the pool's caption.)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import '../src/map/typed.js';
+import '../src/bpmn/process.js';
+import { layout } from '../src/map/api.js';
+import { bpmnLabels } from '../src/bpmn/notation.js';
+
+const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const within = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+const read = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
+// a view's outside labels, each with its item, its item's pool (the largest band that holds the item's middle) and what it meets
+const labelsOf = (m, vid) => { const g = layout(m, vid);
+  return g.labels.map(b => { const n = g.byId[b.id], cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+    const pool = g.bands.filter(p => cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h).sort((p, q) => q.w * q.h - p.w * p.h)[0];
+    const hits = [...g.nodes.filter(o => o.id !== b.id && !o.holder && !/^bpmn-(pool|lane|group)/.test(o.shape || '') && meets(b, o)).map(o => o.id), ...g.labels.filter(o => o !== b && meets(b, o)).map(o => o.id + "'s name"),
+      ...g.edges.filter(e => e.pts.slice(1).some((q, k) => meets(b, { x: Math.min(e.pts[k][0], q[0]), y: Math.min(e.pts[k][1], q[1]), w: Math.abs(q[0] - e.pts[k][0]) || .01, h: Math.abs(q[1] - e.pts[k][1]) || .01 }))).map(e => e.id)];
+    return { b, n, pool, hits, gap: Math.max(n.x - (b.x + b.w), b.x - (n.x + n.w), 0) + Math.max(n.y - (b.y + b.h), b.y - (n.y + n.h), 0) }; }); };
+
+test('bpmnLabels: a name wider than its event, beside a header, goes under the event with their left edges in line, inside the pool', () => {
+  // a start event 32 px wide at the left of a pool, a header strip beside it, its sequence flow leaving to the right
+  const event = { id: 'start', x: 0, y: 16, w: 32, h: 32, label: 'Request received' }, head = { x: -46, y: -24, w: 22, h: 160 }, pool = { x: -46, y: -24, w: 800, h: 160 };
+  const flow = [[32, 32], [80, 32]];
+  const [b] = bpmnLabels([event], [flow], [head], [pool]);
+  assert.ok(!b.clash && within(b, pool), `inside the pool: ${JSON.stringify(b)}`);
+  assert.equal(b.x, event.x, 'its left edge on the event\'s');
+  assert.equal(b.y, event.y + event.h + 4, '4 px under it');
+  assert.ok(!meets(b, head));
+  // with no pool said, the centred places alone would do here only outside the header: the place is still a clear one
+  const [free] = bpmnLabels([event], [flow], [head]);
+  assert.ok(!free.clash && !meets(free, head));
+  // nothing in the way: centred, 4 px under, as it was
+  const [plain] = bpmnLabels([{ ...event, label: 'Go' }], [], [], [pool]);
+  assert.equal(plain.x + plain.w / 2, event.x + event.w / 2);
+  assert.equal(plain.y, event.y + event.h + 4);
+});
+
+test('bpmnLabels: a place inside the item\'s pool is taken before a nearer one outside it', () => {
+  // an end event against its pool's right border, a task under it and one over it: right of it is clear at 8 px, outside the
+  // pool; inside, the first clear place is left of it, past its sequence flow's end
+  const event = { id: 'end', x: 760, y: 16, w: 32, h: 32, label: 'Order shipped' }, pool = { x: 0, y: -24, w: 800, h: 100 };
+  const borders = [{ x: 799, y: -24, w: 1, h: 100 }, { x: 0, y: 75, w: 800, h: 1 }], tasks = [{ x: 600, y: 50, w: 195, h: 24 }, { x: 600, y: -20, w: 195, h: 34 }], flow = [[700, 32], [760, 32]];
+  const [was] = bpmnLabels([event], [flow], [...borders, ...tasks]); // no pool said: wherever is nearest
+  assert.ok(!was.clash && !within(was, pool) && was.x >= event.x + event.w, `the nearest clear place is outside: ${JSON.stringify(was)}`);
+  const [b] = bpmnLabels([event], [flow], [...borders, ...tasks], [pool]);
+  assert.ok(!b.clash && within(b, pool), `inside the pool: ${JSON.stringify(b)}`);
+  assert.ok(b.x + b.w <= event.x && ![...borders, ...tasks].some(k => meets(b, k)), 'left of the event, clear of the tasks and the borders');
+});
+
+test('the newcomer\'s model and the examples: every outside name is inside its item\'s pool and meets nothing', () => {
+  const MIN = read('../tools/minimal/bpmn.json'), start = labelsOf(MIN, 'appointment').find(l => l.b.id === 'start');
+  assert.ok(start.pool && within(start.b, start.pool), `"Request received" is inside the Clinic pool: ${JSON.stringify(start.b)}`);
+  assert.ok(start.gap <= 20, `and beside its event: ${start.gap} px`);
+  let n = 0;
+  for (const [f, m] of [['tools/minimal/bpmn.json', MIN], ['examples/types/bpmn.json', read('../examples/types/bpmn.json')], ['examples/bookshop-order-to-shipment.json', read('../examples/bookshop-order-to-shipment.json')]])
+    for (const v of m.views.filter(v => v.diagram === 'bpmn')) for (const l of labelsOf(m, v.id)) { n++;
+      assert.ok(!l.b.clash, `${f} ${v.id}: ${l.b.id} has a clear place`);
+      assert.ok(!l.pool || within(l.b, l.pool), `${f} ${v.id}: ${l.b.id}'s name is inside its pool`);
+      assert.deepEqual(l.hits, [], `${f} ${v.id}: ${l.b.id}'s name meets nothing`); }
+  assert.ok(n >= 30, `the names checked: ${n}`); // the three files hold 30 or more named events, gateways and data items
+});
