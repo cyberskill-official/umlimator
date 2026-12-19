@@ -11,7 +11,7 @@
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <link rel="stylesheet" href="../lib/umlimator-theme.css">
 <style>
-  body { margin: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh;
+  body { margin: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; /* one column, never wider than the window */
     background: var(--um-bg); color: var(--um-text); font: 14px/1.5 var(--um-sans); }
   main { display: grid; grid-template: minmax(0, 1fr) / minmax(300px, 38%) minmax(0, 1fr); min-height: 0; }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px;
@@ -34,6 +34,8 @@
     main { grid-template: minmax(240px, 42dvh) minmax(0, 1fr) / minmax(0, 1fr); }
     .side { border-right: 0; border-bottom: 1px solid var(--um-border); }
     select, textarea { font-size: 16px; } /* under 16 px a phone's browser zooms the page on focus */
+    header label { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; } /* the wider field shrinks: no sideways scroll at 320 px */
+    header select { flex: 1 1 auto; min-width: 0; }
   }
   header h1 { margin: 0; font-size: inherit; } /* the page's heading, drawn as the bold title it was */
   header nav { display: flex; gap: 12px; } header nav a { color: var(--um-accent); }

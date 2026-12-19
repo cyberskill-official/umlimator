@@ -31,10 +31,9 @@ const translate = createSearchTranslate(defaultTranslations)
 </template>
 
 <style>
-/* read by the search button's base sheet (@docsearch/css, which VitePress loads): its text, key and muted colours */
+/* the seven variables the search button's base sheet reads (@docsearch/css/dist/button.css, which VitePress loads);
+   the search box itself is VitePress's local one, so the hosted dialog's variables are not set */
 [class*='DocSearch'] {
-  --docsearch-primary-color: var(--vp-c-brand-1);
-  --docsearch-highlight-color: var(--docsearch-primary-color);
   --docsearch-text-color: var(--vp-c-text-1);
   --docsearch-muted-color: var(--vp-c-text-2);
   --docsearch-searchbox-shadow: none;
@@ -42,19 +41,7 @@ const translate = createSearchTranslate(defaultTranslations)
   --docsearch-searchbox-focus-background: transparent;
   --docsearch-key-gradient: transparent;
   --docsearch-key-shadow: none;
-  --docsearch-modal-background: var(--vp-c-bg-soft);
-  --docsearch-footer-background: var(--vp-c-bg);
 }
-
-.dark [class*='DocSearch'] {
-  --docsearch-modal-shadow: none;
-  --docsearch-footer-shadow: none;
-  --docsearch-logo-color: var(--vp-c-text-2);
-  --docsearch-hit-background: var(--vp-c-default-soft);
-  --docsearch-hit-color: var(--vp-c-text-2);
-  --docsearch-hit-shadow: none;
-}
-
 
 .DocSearch-Button {
   display: flex;
