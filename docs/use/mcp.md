@@ -131,7 +131,7 @@ From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-o
 
 ## Other agents
 
-The two skills, `map-repo` and `enterprise-diagramming`, are plain [Agent Skills](https://agentskills.io) folders (`SKILL.md` and its scripts), so any agent that reads that format runs them. Codex, OpenCode, Gemini CLI, GitHub Copilot and Cursor all read `.agents/skills/` in a project and `~/.agents/skills/` in your home folder; Claude Code reads `.claude/skills/` and `~/.claude/skills/`. Clone a release ([Command line](./cli.md) names the latest tag), then copy the folders into the one your agent reads, and point the skills at the checkout:
+The two skills, `map-repo` and `enterprise-diagramming`, are plain [Agent Skills](https://agentskills.io) folders (`SKILL.md` and its scripts), so any agent that reads that format runs them. Each agent reads skills from a folder of its own, which its documentation names: Claude Code reads `.claude/skills/` in a project and `~/.claude/skills/` in your home folder, and the commands below copy to `~/.agents/skills/`, so write your agent's folder in its place. Clone a release ([Command line](./cli.md) names the latest tag), then copy the folders into the one your agent reads, and point the skills at the checkout:
 
 ```bash
 git clone --depth 1 --branch <release tag> https://github.com/cyberskill-official/umlimator.git ~/umlimator   # the tag the Command line guide names
