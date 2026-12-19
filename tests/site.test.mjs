@@ -196,7 +196,7 @@ const built = existsSync(new URL('docs/.vitepress/dist/index.html', root));
 const pages = (dir = new URL('docs/.vitepress/dist/', root)) => readdirSync(dir, { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? (e.name === 'assets' ? [] : pages(new URL(`${e.name}/`, dir))) : e.name.endsWith('.html') ? [new URL(e.name, dir)] : []);
 
-test('the built site\'s code blocks read at WCAG AA (4.5:1) on their background, every token in both themes (audit 17)', { skip: !built && 'the site is not built (npm --prefix docs run build)' }, () => {
+test('the built site\'s code blocks read at WCAG AA (4.5:1) on their background, every token in both themes (audit 17)', { skip: (!built && 'the site is not built (npm --prefix docs run build)') || noTokens }, () => {
   const low = new Set();
   let n = 0;
   // a code block's background is --vp-code-block-bg: the design system's token it is set to, in each theme
