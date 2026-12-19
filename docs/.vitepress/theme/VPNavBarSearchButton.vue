@@ -1,10 +1,13 @@
 <!-- VitePress 1.6.4's search button (components/VPNavBarSearchButton.vue), named by its own text, "Search": the keys are
      hidden from the name and there is no aria-label, which left the keys out of the name (axe label-content-name-mismatch,
      audit 2026-12-15). On a phone the text is hidden by sight only (custom.css), so the button keeps its name. config.mts
-     points VPNavBarSearch's import of VitePress's button here; the rest is VitePress's. -->
+     points VPNavBarSearch's import of VitePress's button here; the rest is VitePress's. One more change: when the
+     search box closes without going anywhere (Escape, or a click outside it), focus returns to this button; VitePress
+     left it on the page's body, so a keyboard user started again from the top. -->
 <script lang="ts" setup>
 import type { ButtonTranslations } from 'vitepress/types/local-search'
 import { createSearchTranslate } from 'vitepress/dist/client/theme-default/support/translation.js'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 // Button-Translations
 const defaultTranslations: { button: ButtonTranslations } = {
@@ -15,10 +18,28 @@ const defaultTranslations: { button: ButtonTranslations } = {
 }
 
 const translate = createSearchTranslate(defaultTranslations)
+
+// the search box is a child of body while it is open: when it leaves, the page has not moved and focus is nowhere,
+// the button that opened it takes focus again
+const button = ref<HTMLButtonElement>()
+let watcher: MutationObserver | undefined
+let openedAt = ''
+onMounted(() => {
+  watcher = new MutationObserver(() => {
+    const open = Boolean(document.querySelector('.VPLocalSearchBox'))
+    if (open) { if (!openedAt) openedAt = location.pathname + location.hash; return }
+    if (!openedAt) return
+    const stayed = openedAt === location.pathname + location.hash
+    openedAt = ''
+    if (stayed && button.value?.offsetParent && (!document.activeElement || document.activeElement === document.body)) button.value.focus({ preventScroll: true })
+  })
+  watcher.observe(document.body, { childList: true })
+})
+onUnmounted(() => watcher?.disconnect())
 </script>
 
 <template>
-  <button type="button" class="DocSearch DocSearch-Button">
+  <button ref="button" type="button" class="DocSearch DocSearch-Button">
     <span class="DocSearch-Button-Container">
       <span class="vp-icon DocSearch-Search-Icon"></span>
       <span class="DocSearch-Button-Placeholder">{{ translate('button.buttonText') }}</span>
