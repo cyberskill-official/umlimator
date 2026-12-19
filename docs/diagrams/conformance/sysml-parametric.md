@@ -14,7 +14,7 @@ composite structure type.
 | SysML v1.7 | In the model | Drawn as |
 |---|---|---|
 | Annex A, the frame | the view's `subject`, a block or a constraint block | `par [Block] CargoBike [view title]`; a constraint block subject's own parameters on the frame |
-| 10, constraint properties | `sysml.ConstraintProperty`, typed by a constraint block | a box with 10 px rounded corners, `laden : RangeEquation`, its block's expression `{range = energy / consumption}` under the name, cut to the box |
+| 10, constraint properties | `sysml.ConstraintProperty`, typed by a constraint block | a box with 10 px rounded corners, `laden : RangeEquation`, its block's expression `{range = energy / consumption}` under the name, the box as wide as the expression needs |
 | 10, parameters | `sysml.ConstraintParameter` of the constraint block | squares on the constraint property's border, their names beside them |
 | 8, value properties | `sysml.ValueProperty` of the subject | a plain box `ladenRange : Distance` |
 | 8, binding connectors | `sysml.BindingConnector`, ends through constraint properties (`ends.to.part`) | a plain solid line, no ends |
@@ -36,7 +36,7 @@ Rules (`src/sysml/parametric.js`), each with a passing and a failing fixture in 
 **Departures from SysML v1.7:**
 
 - **Parameters** are drawn as stage 5's ports, their names outside the constraint property, where SysML puts them inside.
-- **A constraint property's expression** is cut to the box, which is sized by its name (the composite type's part size);
+- **A constraint property's expression** is drawn whole: the box is as wide as the expression needs, up to 300 px of text. A longer expression is filled word by word onto a second line, which is cut;
   whole in its accessible name and the PDF's rows.
 - **A binding drawn from a parameter** to a value runs from the value, so the parameter's constraint property is
   `ends.to.part` either way; one drawn to a constraint property's box is refused.
@@ -55,7 +55,7 @@ Layout limits, measured on `examples/ebike-range.json` and `tests/parametric-str
 - The composite type's geometry, `repair: false`, `reroute: false`. A parameter's name the geometry places outside the
   frame is placed again inside it.
 - The example lays out clean right and down, in Node and in Chrome.
-- The stress file's `edge-cases` view (two constraint properties of one type, a parameter bound twice, an unbound parameter, a binding to a parameter the type lacks, a binding between two values, a 120-character expression, cut) crosses once, right and down. `ec-constraint-block` (a constraint block subject built from constraint properties of another, its parameters on the frame) is clean right and down. The frame is laid out for its SysML header: a parameter on the frame's top sits right of the header, the frame growing for it, and no line crosses the header (till audit 76, laid out down, one parameter on the frame's top crossed the header band with its line inward). The generated `all` (16 constraint properties, 48 parameters, 30 values, 60 bindings) crosses 208 times right and 210 down, with 0 and 0 findings of lines sharing a track (201 down and 16 and 18 findings before M1a; 207 and 205 crossings, 22 and 24 findings, till audit 60).
+- The stress file's `edge-cases` view (two constraint properties of one type, a parameter bound twice, an unbound parameter, a binding to a parameter the type lacks, a binding between two values, a 120-character expression, on two lines, the second cut) crosses once, right and down. `ec-constraint-block` (a constraint block subject built from constraint properties of another, its parameters on the frame) is clean right and down. The frame is laid out for its SysML header: a parameter on the frame's top sits right of the header, the frame growing for it, and no line crosses the header (till audit 76, laid out down, one parameter on the frame's top crossed the header band with its line inward). The generated `all` (16 constraint properties, 48 parameters, 30 values, 60 bindings) crosses 208 times right and 207 down, with 0 and 0 findings of lines sharing a track (201 down and 16 and 18 findings before M1a; 207 and 205 crossings, 22 and 24 findings, till audit 60).
 
 ## Writers: what each shows of a parametric diagram
 

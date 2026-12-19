@@ -78,15 +78,43 @@ function clParts(n) {
   const tw = Math.max(widest(label, t => textW(t, CLD.label)), widest(name, t => textW(t, CLD.name))), text = label.length * CLD.llh + (name.length ? 2 + name.length * CLD.nlh : 0);
   return { label, name, left, text, w: Math.ceil(Math.min(CLD.maxW, Math.max(CLD.minW, left + tw + CLD.pad))), h: Math.max(CLD.minH, Math.ceil(text + 20)) };
 }
+/* ---- a card's mark where there is no icon to draw (no pack fetched, or none for this service): a plain glyph of the service's
+   kind, drawn by this library in the line colour, in the 24 px the empty square took: a cylinder for a database, drawers for
+   storage, a chip for compute, a globe for networking, an envelope for messaging, a shield for security, a chart for
+   monitoring, a person for users, a cube for anything else. No vendor's artwork or mark. The kind is read from the words of
+   the service's id (its name or label where it has none); the first kind one of them names, in this order ---- */
+const CL_KINDS = [
+  ['people', /^(users?|clients?|customers?|people|person|visitors?)$/],
+  ['database', /^(rds|sql|databases?|db|dynamodb|aurora|cosmos|spanner|bigtable|firestore|redshift|bigquery|synapse|cache|redis|memorystore|elasticache|datastore|documentdb|neptune)$/],
+  ['storage', /^(storage|s3|buckets?|blobs?|disks?|ebs|efs|files|filestore|backup|archive|glacier)$/],
+  ['messaging', /^(queues?|sqs|sns|pub|sub|pubsub|bus|events?|eventbridge|kinesis|streams?|email|ses|notifications?|mq|messaging|kafka)$/],
+  ['network', /^(vpc|route|dns|cdn|cloudfront|load|balanc\w*|gateway|door|network\w*|nat|vpn|interconnect|endpoints?|firewall|peering|subnet)$/],
+  ['security', /^(iam|identity|keys?|vaults?|kms|secrets?|cognito|shield|waf|certificates?|guard|guardduty|security|directory|armor)$/],
+  ['monitoring', /^(cloudwatch|watch|monitor\w*|logging|logs|trac\w+|insights|metrics|analytics|observability|xray)$/],
+  ['compute', /^(ec2|compute|lambda|functions?|run|containers?|kubernetes|eks|gke|aks|ecs|fargate|apps?|vms?|machines?|batch|engine|instances?)$/],
+];
+const CL_GLYPH = { __proto__: null,
+  people: 'M12 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM5 20c0-3.6 3.1-6 7-6s7 2.4 7 6',
+  database: 'M4 6.5C4 4.6 7.6 3 12 3s8 1.6 8 3.5v11c0 1.9-3.6 3.5-8 3.5s-8-1.6-8-3.5zM4 6.5C4 8.4 7.6 10 12 10s8-1.6 8-3.5M4 12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5',
+  storage: 'M4 4h16v5H4zM4 9.5h16v5H4zM4 15h16v5H4zM7 6.5h2.5M7 12h2.5M7 17.5h2.5',
+  messaging: 'M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5l8.5-6.5',
+  network: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c-3.2 2.6-3.2 15.4 0 18M12 3c3.2 2.6 3.2 15.4 0 18',
+  security: 'M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5c-4.5-1.5-7.5-5-7.5-9.5V6zM8.8 12l2.2 2.2l4.2-4.4',
+  monitoring: 'M4 4v16h16M7 15l3.5-4l3 2.5L19 7',
+  compute: 'M7 7h10v10H7zM10 10h4v4h-4zM9.5 4v3M14.5 4v3M9.5 17v3M14.5 17v3M4 9.5h3M4 14.5h3M17 9.5h3M17 14.5h3',
+  service: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9' };
+const clKind = n => { const ws = String(n.iconId ?? n.name ?? n.label ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  for (const [k, re] of CL_KINDS) if (ws.some(w => re.test(w))) return k;
+  return 'service'; };
 const clNodeG = (n, cls, body) => `<g class="node ${cls}" data-id="${esc(n.id)}" data-shape="${cls}" tabindex="-1" role="img" aria-label="${esc(n.aria || n.label || n.id)}">${body}</g>`;
 SHAPE['cloud-card'] = {
   size: n => { const p = clParts(n); return { w: p.w, h: p.h }; },
   out: SHAPE.box.out, face: SHAPE.box.face, inset: SHAPE.box.inset,
   draw(n) {
     const P = clParts(n), o = SHAPE.box.out(n), tx = n.x + CLD.pad, ty = n.y + (n.h - CL_TILE) / 2, max = n.w - P.left - CLD.pad, x = n.x + P.left, I = n.img;
-    // the icon unmodified, scaled only (S6); the glyph risks.md §6 asks for where the table has none
+    // the icon unmodified, scaled only (S6); the glyph risks.md §6 asks for where the table has none: one of its service's kind (clKind)
     const mark = I ? `<rect x="${r2(tx)}" y="${r2(ty)}" width="${r2(CL_TILE)}" height="${r2(CL_TILE)}" rx="${CLD.icon / 4}" class="n-logo${I.dark ? ' dark' : ''}"/><image class="cl-icon" href="${esc(I.src)}" x="${r2(tx + CLD.icon * 3 / 28)}" y="${r2(ty + CLD.icon * 3 / 28)}" width="${CLD.icon}" height="${CLD.icon}" preserveAspectRatio="xMidYMid meet"/>`
-      : `<rect x="${r2(tx + (CL_TILE - 24) / 2)}" y="${r2(n.y + (n.h - 24) / 2)}" width="24" height="24" rx="3" class="cl-glyph" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>`;
+      : `<g class="cl-glyph" fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${clKind(n)}" transform="translate(${r2(tx + (CL_TILE - 24) / 2)} ${r2(n.y + (n.h - 24) / 2)})"><path d="${CL_GLYPH[clKind(n)]}"/></g>`;
     let y = n.y + (n.h - P.text) / 2; const t = [];
     P.label.forEach((s, i) => { t.push(clText(x, y + 12.5, fit(s, CLD.label, max, true), CLD.label, 600, 'var(--um-text)', 'c-name', i ? '' : ` data-o="${esc(n.id)}"`)); y += CLD.llh; });
     if (P.name.length) y += 2;

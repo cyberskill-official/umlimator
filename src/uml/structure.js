@@ -1,6 +1,6 @@
 import { isGone, jsonText } from '../core/model.js';
 import { esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { brLines, endLabels, tdBoxGrid } from '../typed/draw.js';
 import { countOf, diagramOf, drawnKind, idTable, kindWord } from '../core/registry.js';
 import { OWNER_RULES, ovGone, umlPassMemo, umlViewGone } from './owners.js';
@@ -53,12 +53,13 @@ const SN_SAY = {
 SHAPE.port = {
   size: () => ({ w: SN.port, h: SN.port }), out: snRect, inset: () => 0,
   draw(n) { const w = Math.max(24, n.w), h = Math.max(24, n.h), b = n.nameBox;
-    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n)) + `<rect x="${r2(n.x + 3)}" y="${r2(n.y + 3)}" width="${r2(Math.max(2, n.w - 6))}" height="${r2(Math.max(2, n.h - 6))}" class="n-det n-accent" stroke="${SN.line}"/>`
+    return snNode(n, 'port', SN_SAY.port(n.label), snHit(n.x + n.w / 2 - w / 2, n.y + n.h / 2 - h / 2, w, h) + snBody(snRect(n)) + accentRing(snRect(n), SN.line) // a plain square, as UML draws a port: no second square inside it
       + (b ? brLines(b.text).map((l, i) => `<text x="${r2(b.x + b.w / 2)}" y="${r2(b.y + 10.5 + i * 12)}" text-anchor="middle" class="port-name" data-box="${r2(b.x)} ${r2(b.y)} ${r2(b.w)} ${r2(b.h)}" fill="${SN.line}" style="font:500 10px var(--um-sans, sans-serif)">${esc(l)}</text>`).join('') : '')); }, // a name the author broke: a line each (endLabels, audit 23)
 };
 
-/* ---- the component and the artifact: an icon's band at the top, then the keywords and stereotypes, then the name ---- */
-const snIconBand = 24;
+/* ---- the component and the artifact: an icon's band at the top, then the keywords and stereotypes, then the name. The icon's
+   right edge is snIconIn px inside the border: a port on that border reaches 6 px in, and drawn 6 px in the icon lay under it ---- */
+const snIconBand = 24, snIconIn = 14;
 // a name the author broke (a Mermaid <br>): a line each, 16 px apart, the card as wide as the widest and taller by the rest (audit 23)
 const snParts = (n, kw) => { const st = [...(kw ? [kw] : []), ...SN_ARR(n.stereotypes).filter(t => String(t ?? '').trim() !== '')].map(t => `«${t}»`), name = brLines(n.label);
   return { st, name, w: Math.ceil(Math.min(SN.maxW, Math.max(SN.minW, widest(st, t => textW(t, SN.st) + 2 * SN.pad), widest(name, l => textW(l, SN.name) + 2 * SN.pad)))),
@@ -75,7 +76,7 @@ function snClassifier(shape, said, icon) {
       let y = n.y + snIconBand + (n.h - snIconBand - p.st.length * SN.sth - p.name.length * SN.nlh - 8) / 2;
       const tx = p.st.map(t => { const s = snText(cx, y + 11, fit(t, SN.st, max), SN.st, 400, SN.line, 'c-st'); y += SN.sth; return s; });
       p.name.forEach((l, i) => tx.push(snText(cx, y + 12 + i * SN.nlh, fit(l, SN.name, max), SN.name, 600, SN.ink, 'c-name').replace('<text ', () => `<text data-o="${esc(n.id)}" `)));
-      return snNode(n, shape, said(n), snBody(snRect(n)) + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - 28)}" class="n-det n-accent" stroke="${SN.line}"/>` + icon(n.x + n.w - 22, n.y + 6) + tx.join('')); },
+      return snNode(n, shape, said(n), snBody(snRect(n)) + `<path d="M${r2(n.x + 8)} ${r2(n.y + 3)}H${r2(n.x + n.w - snIconIn - 22)}" class="n-det n-accent" stroke="${SN.line}"/>` + icon(n.x + n.w - snIconIn - 16, n.y + 6) + tx.join('')); },
   };
   return S;
 }
@@ -84,8 +85,8 @@ SHAPE.artifact = snClassifier('artifact', n => SN_SAY.artifact(n.label, { spec: 
 // a component that holds something shown is a box: its border, its name at the top left of the 24 px header room, its icon at the top right;
 // a title the author broke a line each, 16 px apart, in the header room its head grew (titleLh: src/uml/owners.js, audit 23)
 SHAPE.component.frame = f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="${SN.line}"/>`
-  + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * SN.nlh)}" fill="${SN.ink}" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 44))}</text>`).join('')
-  + snCompIcon(f.x + f.w - 26, f.y + 6);
+  + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * SN.nlh)}" fill="${SN.ink}" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 34 - snIconIn))}</text>`).join('')
+  + snCompIcon(f.x + f.w - snIconIn - 16, f.y + 6);
 SHAPE.component.titleLh = SN.nlh;
 
 /* ---- the ball: the circle at the top, centred, its name under it; a line's end slides onto the circle ---- */
@@ -105,7 +106,7 @@ SHAPE.ball = {
   ports: (n, side, k = 1) => portsOn(SN_CIRCLE, snBallBox(n), side, k),
   draw(n) { const b = snBallBox(n), t = snBallName(n), cx = n.x + n.w / 2;
     return snNode(n, 'ball', SN_SAY.iface(n.label, { ball: true }), `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="12" class="fl-hit" fill="transparent"/>` + snBody(snCircle(b))
-      + `<circle cx="${r2(cx)}" cy="${r2(b.y + 8)}" r="${r2(SN.ball / 2 - 3)}" class="n-det n-accent" fill="transparent" stroke="${SN.line}" stroke-opacity="0.45"/>`
+      + accentRing(snCircle(b), SN.line) // one circle: a ring inside it read as a second one
       + (t ? snText(cx, b.y + SN.ball + 4 + 11, t, SN.bpx, 500, SN.ink, 'c-name') : '')); },
 };
 for (const k of ['port', 'component', 'artifact']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }

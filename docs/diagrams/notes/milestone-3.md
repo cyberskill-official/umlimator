@@ -331,7 +331,7 @@ built on the classifier sets it to §13's name.
 | (b) Nested boxes, as packages | Stage 2's code | Deep trees nest four boxes deep; SysML draws requirement trees with the crosshair |
 | (c) A stored `sysml.Containment` edge | An ordinary line | Two places for one fact (`parent` and the edge) to disagree |
 
-The crosshair is a new row of `ENDS` (`crosshair`: a 14 px circle with a cross, hollow), added from `src/sysml/sysml.js`
+The crosshair is a new row of `ENDS` (`crosshair`: a 12 px circle with a cross, hollow), added from `src/sysml/sysml.js`
 when M2.2 has exported the table, or as one row in `src/typed/draw.js` by M3.1 otherwise (§16.4). The derived line is
 not hidden on its own (the child or its owner is); Delete on it un-owns the child (`reparent` to the owner's own owner,
 so a requirement in a package stays in it), said first on the hint line; connecting a requirement to another with the
@@ -1011,7 +1011,7 @@ Departures, in the conformance notes:
 - **Parameters** are drawn as stage 5's ports, their names outside the constraint property, where SysML puts them inside.
 - **A subject holding no part** (an ibd's block with only ports, a constraint block with only parameters) is framed at
   its card's size, which the composite type sizes for its ports: the header is cut to it (§5.1's as built).
-- **A constraint property's expression** is cut to the box, which is sized by its name (the composite type's part size).
+- **A constraint property's expression** was cut to the box, which was sized by its name (the composite type's part size). Since the star-set fixes the box is as wide as the expression needs, up to 300 px of text, and a longer expression goes onto a second line, which is cut.
 - **Items flow on the connector's middle**, one triangle per connector, whatever the number of items (one per connector
   in the subset).
 - **Mermaid's `contains`** is read as `parent`: an element contained twice keeps the first container.

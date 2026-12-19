@@ -1,6 +1,6 @@
 import { passCtx, registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { extraEnds, layoutTyped } from '../typed/layout.js';
 import { commentConnect, umlModelMemo } from '../uml/class.js'; // SHAPE.note, a comment's look too
 import { flowWrap } from '../uml/flow.js'; // and SHAPE.diamond, SHAPE.initial's circle, read only
@@ -40,17 +40,20 @@ const grow = (n, d) => ({ x: n.x - d, y: n.y - d, w: n.w + 2 * d, h: n.h + 2 * d
 const WAVE = FC.wave / 0.2887; // a cubic's control offset that swings its curve by FC.wave each way
 // the document's wavy bottom at u (0 at its right, 1 at its left): how far above the box's bottom it is
 const waveIn = u => FC.wave - 3 * WAVE * u * (1 - u) * (2 * u - 1);
-// [text padding left, right, top, bottom] past FC.padX and FC.padY, out(n, d), inset(n, side, t), det(n): a shape's own
+// [text padding left, right, top, bottom] past FC.padX and FC.padY, out(n, d), inset(n, side, t), det(n): a shape's own.
+// det 'ring': the shape has no straight top a header rule could follow (a terminator's round ends, a slanted side or top), so
+// its accent is its outline, unseen at rest (shapes.js accentRing); a process and a document keep the rule, a predefined process
+// its two side bars and a database its lid, which are their notation
 const FC_SHAPES = {
   process: [() => [0, 0, 0, 0], boxOut(0), () => 0,
     n => `<path d="M${r2(n.x + 6)} ${r2(n.y + 3)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
   terminator: [h => [h / 4, h / 4, 0, 0], (n, d = 0) => boxOut(n.h / 2)(n, d),
     (n, s, t) => { const r = n.h / 2; return s === 'L' || s === 'R' ? arcIn(r, t - n.y - r) : t < n.x + r ? arcIn(r, n.x + r - t) : t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; },
-    n => `<path d="M${r2(n.x + n.h / 2)} ${r2(n.y + 3)}H${r2(n.x + n.w - n.h / 2)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
+    'ring'],
   io: [() => [FC.slant, FC.slant, 0, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d), k = FC.slant; return `M${r2(x + k)} ${r2(y)}H${r2(x + w)}L${r2(x + w - k)} ${r2(y + h)}H${r2(x)}Z`; },
     (n, s, t) => { const k = FC.slant, v = Math.min(1, Math.max(0, (t - n.y) / n.h)), u = Math.max(0, Math.min(1, (n.x + k - t) / k)), b = Math.max(0, Math.min(1, (t - n.x - n.w + k) / k));
       return s === 'L' ? k * (1 - v) : s === 'R' ? k * v : s === 'T' ? n.h * u : n.h * b; },
-    n => `<path d="M${r2(n.x + FC.slant + 4)} ${r2(n.y + 3)}H${r2(n.x + n.w - 6)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
+    'ring'],
   predefined: [() => [FC.side, FC.side, 0, 0], boxOut(0), () => 0,
     n => `<path d="M${r2(n.x + FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}M${r2(n.x + n.w - FC.side)} ${r2(n.y)}V${r2(n.y + n.h)}" class="n-det n-accent" stroke="${FC.line}"/>`],
   doc: [() => [0, 0, 0, 2 * FC.wave], (n, d = 0) => { const { x, y, w, h } = grow(n, d), b = y + h - FC.wave;
@@ -64,11 +67,11 @@ const FC_SHAPES = {
     n => SHAPE.cylinder.face(n)],
   manual: [() => [0, 0, FC.slope, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d); return `M${r2(x)} ${r2(y + FC.slope)}L${r2(x + w)} ${r2(y)}V${r2(y + h)}H${r2(x)}Z`; },
     (n, s, t) => (s === 'T' ? FC.slope * Math.max(0, Math.min(1, 1 - (t - n.x) / n.w)) : s === 'L' && t < n.y + FC.slope ? n.w * (n.y + FC.slope - t) / FC.slope : 0),
-    n => `<path d="M${r2(n.x + 4)} ${r2(n.y + FC.slope + 3)}L${r2(n.x + n.w - 4)} ${r2(n.y + 3.5)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`,
+    'ring',
     n => [n.y + FC.slope, n.y + n.h]],
   delay: [h => [0, h / 2, 0, 0], (n, d = 0) => { const { x, y, w, h } = grow(n, d), r = h / 2; return `M${r2(x)} ${r2(y)}H${r2(x + w - r)}A${r2(r)} ${r2(r)} 0 0 1 ${r2(x + w - r)} ${r2(y + h)}H${r2(x)}Z`; },
     (n, s, t) => { const r = n.h / 2; return s === 'R' ? arcIn(r, t - n.y - r) : (s === 'T' || s === 'B') && t > n.x + n.w - r ? arcIn(r, t - n.x - n.w + r) : 0; },
-    n => `<path d="M${r2(n.x + 4)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="${FC.line}" stroke-opacity="0.45"/>`],
+    'ring'],
 };
 const fcG = (n, shape, said, inner) => `<g class="node ${shape}" data-id="${esc(n.id)}" data-shape="${shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || said)}">${inner}</g>`;
 const fcBody = d => `<path d="${d}" class="n-mask"/><path d="${d}" class="n-body" fill="${FC.bg}" stroke="${FC.line}"/>`;
@@ -81,13 +84,13 @@ for (const [shape, [pad, out, inset, det, face]] of Object.entries(FC_SHAPES)) {
       return { w: Math.ceil(Math.max(FC.minW, widest(ls, x => textW(x, FC.px) + 2 * FC.padX)) + l + r), h: Math.ceil(h + t + b) }; },
     draw(n) { const [l, r, t, b] = pad(n.h), w = n.w - l - r - 2 * FC.padX, ls = flowWrap(n.label, FC.px, FC.max, 3);
       const y0 = n.y + t + (n.h - t - b - ls.length * FC.lh) / 2, cx = n.x + l + (n.w - l - r) / 2;
-      return fcG(n, shape, fcSaid(n, word), fcBody(out(n)) + (det ? det(n) : '') + ls.map((x, i) => fcText(cx, y0 + i * FC.lh + 12, fit(x, FC.px, w))).join('')); } };
+      return fcG(n, shape, fcSaid(n, word), fcBody(out(n)) + (det === 'ring' ? accentRing(out(n), FC.line) : det ? det(n) : '') + ls.map((x, i) => fcText(cx, y0 + i * FC.lh + 12, fit(x, FC.px, w))).join('')); } };
   S.ports = (n, side, k = 1) => portsOn(S, n, side, k);
 }
 // the connector: a circle 28 px across, or as wide as its label (one or two characters) up to 40 px, a longer label cut
 SHAPE.connector = { out: SHAPE.initial.out, inset: SHAPE.initial.inset, face: n => [n.y, n.y + n.h],
   size: n => { const d = Math.min(40, Math.max(28, Math.ceil(textW(FC_TXT(n.label), FC.px) + 10))); return { w: d, h: d }; },
-  draw: n => fcG(n, 'connector', fcSaid(n, 'Connector'), fcBody(SHAPE.initial.out(n)) + `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(n.w / 2 - 3)}" class="n-det n-accent" fill="none" stroke="${FC.line}" stroke-opacity="0.45"/>` + (FC_TXT(n.label) ? fcText(n.x + n.w / 2, n.y + n.h / 2 + 4, fit(FC_TXT(n.label), FC.px, n.w - 6)) : '')) };
+  draw: n => fcG(n, 'connector', fcSaid(n, 'Connector'), fcBody(SHAPE.initial.out(n)) + accentRing(SHAPE.initial.out(n), FC.line) + (FC_TXT(n.label) ? fcText(n.x + n.w / 2, n.y + n.h / 2 + 4, fit(FC_TXT(n.label), FC.px, n.w - 6)) : '')) };
 SHAPE.connector.ports = (n, side, k = 1) => portsOn(SHAPE.connector, n, side, k);
 
 /* ---- the view read: its nodes, its lines, its flows in and out of each node, its starts and ends, its reading order ---- */

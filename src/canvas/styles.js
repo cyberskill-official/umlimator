@@ -36,7 +36,7 @@ const STYLES = `
   svg .n-label { fill: var(--um-text); font: 600 13px var(--um-mono, monospace); letter-spacing: -.01em; }
   svg .n-sub { fill: var(--um-muted); font: 10px var(--um-mono, monospace); }
   svg .e-label { fill: var(--um-muted); font: 600 10px var(--um-mono, monospace); }
-  svg .e-lbg { fill: var(--um-bg-2); stroke: var(--um-border); }
+  svg .e-lbg { fill: var(--um-bg-2); stroke: var(--um-dim); } /* a label's pill: its border 3:1 on the stage (--um-border was 1.4:1) */
   svg .g-label { font: 700 10px var(--um-mono, monospace); letter-spacing: .12em; text-transform: uppercase; }
   svg .badge-tx { font: 700 8.5px var(--um-mono, monospace); letter-spacing: .08em; }
   /* a line's weight (#44) scales what is drawn for it, on hover, selection and keyboard focus only: at rest every line has
@@ -149,13 +149,14 @@ const STYLES = `
   .flowing svg .n-floor { opacity: .7; animation: floor calc(1.07s / var(--um-speed, 1)) linear infinite; }
   @keyframes floor { to { stroke-dashoffset: -71; } }
   svg .node.flash .n-accent { animation: accent 1.3s ease-out; }
+  svg .node.flash .n-own, svg .node.um-wave .n-own { stroke-opacity: .7; } /* an outline as accent (shapes.js accentRing): unseen at rest */
   @keyframes accent { 0%, 35% { stroke-width: 3.6; } }
   @media (prefers-reduced-motion: reduce) { svg .node.flash .n-accent, .flowing svg .n-floor { animation: none; } .flowing svg .n-floor { opacity: 0; } }
   @keyframes flash { 0%, 40% { stroke: var(--um-amber); stroke-width: 8; } 100% { stroke-width: 0; } }
 
 
   /* map: rounded wires with pill labels, lanes, step badges, author name tags */
-  :host svg .e-lbg { fill: var(--um-panel); stroke: var(--um-border-2); }
+  :host svg .e-lbg { fill: var(--um-panel); stroke: var(--um-dim); }
   :host svg .e-label { fill: var(--um-text); font: 600 10.5px var(--um-sans, sans-serif); }
   :host svg .edge { stroke-width: calc(1.8px * var(--um-ew, 1)); }
   :host svg .w-state .edge { stroke-width: calc(1.4px * var(--um-ew, 1)); }

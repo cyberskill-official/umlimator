@@ -1,7 +1,7 @@
 import { apply } from '../core/apply.js';
 import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
-import { SHAPE, r2 } from '../draw/shapes.js';
+import { SHAPE, r2, accentRing } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
 import { layoutTyped } from '../typed/layout.js';
 import { leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
@@ -86,7 +86,7 @@ SHAPE.ellipse = {
       rows.push(ucText(cx, dy + UC.head - 2, UC.st, 400, 'var(--um-muted)', 'extension points', max, ' class="c-st"'));
       p.eps.forEach((t, i) => rows.push(ucText(cx, dy + UC.head + i * UC.eph + 12, UC.ep, 400, 'var(--um-text)', t, max, ' class="c-row"')));
       out.push(`<g class="c-comp" data-comp="extension points" data-band="${r2(dy)} ${r2(n.y + n.h)}"><path d="M${r2(cx - half)} ${r2(dy)}H${r2(cx + half)}" class="n-det n-accent" stroke="${c}"/>${rows.join('')}</g>`); }
-    else out.push(`<path d="M${r2(n.x + n.w * 0.28)} ${r2(n.y + 4)}Q${r2(cx)} ${r2(n.y + 2.5)} ${r2(n.x + n.w * 0.72)} ${r2(n.y + 4)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`);
+    else out.push(accentRing(ucEllPath(n), c)); // no chord across its top: its accent is its outline
     return ucNodeG(n, 'usecase', out.join(''));
   },
 };
@@ -111,7 +111,7 @@ SHAPE.actor = {
 // header room (24 px). Closed, it is a classifier with its name only (src/typed/draw.js)
 // header room; a title the author broke (a Mermaid <br>) a line each, its room grown by ucPic's head (audit 22)
 SHAPE.subject = {
-  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="var(--um-muted)"/><path d="M${r2(f.x + 12)} ${r2(f.y + 3)}H${r2(f.x + Math.min(f.w - 12, 48))}" class="n-det n-accent" stroke="var(--um-muted)"/>`
+  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="var(--um-muted)"/>`
     + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * UC.lh)}" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 24))}</text>`).join(''),
 };
 

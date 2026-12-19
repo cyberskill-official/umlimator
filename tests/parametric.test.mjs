@@ -100,16 +100,21 @@ test('a constraint block subject: its parameters on its frame, its constraint pr
   ['range', 'energy', 'consumption'].forEach(p => assert.ok(onBorder(b, b.byId['range-equation.' + p]), p));
 });
 
-test('a constraint property\'s shape: rounded corners, its name over its expression, each cut to the box', () => {
+test('a constraint property\'s shape: rounded corners, its name over its expression, the box as wide as the expression needs', () => {
   const { markup } = mapContext(M19).buildView(VID);
   assert.match(markup, /<g class="node part constraint" data-id="ebike.empty"[^>]*aria-label="Constraint empty: RangeEquation \{range = energy \/ consumption\}, in CargoBike, 3 parameters">/);
   assert.equal((markup.match(/rx="10" class="n-body"/g) || []).length, 3, 'three constraint properties, rounded');
-  // sized by the composite type from its name and its parameters (§17): the example's expressions are cut, whole in the name
-  assert.match(markup, /class="c-expr"[^>]*>\{range = energy \/ cons…<\/text>/);
+  // sized by the composite type from its name, its parameters and its expression (§17): the example's expressions are whole
+  assert.match(markup, /class="c-expr"[^>]*>\{range = energy \/ consumption\}<\/text>/);
+  assert.ok(!/class="c-expr"[^>]*>[^<]*…<\/text>/.test(markup), 'no expression of the example is cut');
   const long = structuredClone(M19); node(long, 'range-equation').props.constraint = ('range = ' + 'energy / consumption + '.repeat(5)).padEnd(120, 'x').slice(0, 120); // 120 characters
   assert.equal(node(long, 'range-equation').props.constraint.length, 120);
-  const g = layout(long, VID), n = g.byId['ebike.empty'], cut = /class="c-expr"[^>]*>([^<]*)<\/text>/.exec(mapContext(long).buildView(VID).markup)[1];
-  assert.ok(cut.endsWith('…') && cut.length < 30, cut); assert.equal(n.w, layout(M19, VID).byId['ebike.empty'].w, 'sized by its name, not its expression (§17)');
+  // a 120-character one: two lines of at most 300 px, the first whole words, the second cut; the box no wider than a part's most
+  const g = layout(long, VID), n = g.byId['ebike.empty'], own = /data-id="ebike\.empty"[\s\S]*?<\/g>/.exec(mapContext(long).buildView(VID).markup)[0];
+  const ls = [...own.matchAll(/class="c-expr"[^>]*>([^<]*)<\/text>/g)].map(x => x[1]);
+  assert.equal(ls.length, 2, ls.join(' | '));
+  assert.ok(ls[0].startsWith('{range = energy / consumption') && !ls[0].endsWith('…') && ls[1].endsWith('…'), ls.join(' | '));
+  assert.ok(n.w <= 320 && n.w > layout(M19, VID).byId['ebike.empty'].w && ls.every(l => textW(l, 11) * 1.05 <= n.w - 20 + 1e-6), `each line inside its box (${n.w})`);
 });
 
 test('names, reading order, legend and describe() (§13)', () => {

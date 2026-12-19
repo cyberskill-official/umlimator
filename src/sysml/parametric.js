@@ -1,6 +1,6 @@
 import { jsonText, labelOr, elName, oneNamed, isGone } from '../core/model.js';
 import { registerDiagramType, idTable, passCtx, validatePass, countOf } from '../core/registry.js';
-import { esc, fit } from '../core/text.js';
+import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { tdBoxGrid } from '../typed/draw.js';
 import { SN_SAY } from '../uml/structure.js';
@@ -65,15 +65,25 @@ const SYS_PAR_SHOWN = I => (I.S ? SYS_PAR_ARR(I.S.members).filter(m => SYS_PAR_O
 const SYS_PAR_PART = (e, k) => { const p = (SYS_PAR_PROPS(e).ends || {})[k]; return SYS_PAR_OBJ(p) && p.part != null ? p.part : null; };
 const SYS_PAR_EXPR = B => (B && SYS_PAR_HAS(SYS_PAR_PROPS(B).constraint) ? `{${SYS_PAR_PROPS(B).constraint}}` : '');
 
-/* ---- a constraint property's shape: the part's box with 10 px rounded corners, its name over its block's expression, each cut
-   to the box, the two centred; sized by the composite type from its name alone (§17) ---- */
+/* ---- a constraint property's shape: the part's box with 10 px rounded corners, its name over its block's expression, the two
+   centred. The box is as wide as the expression needs (SYS_PAR_LEAST, which the composite type's layout takes as the node's
+   least size): one line up to 300 px, a longer one filled word by word onto two, the second cut. An expression was cut to a
+   box sized from the name alone, so every equation ended in an ellipsis ---- */
+const SYS_PAR_XPX = 11, SYS_PAR_XMAX = 300, SYS_PAR_SLANT = 1.05; // the expression's size; its line's most; italics, a twentieth wider than the upright measure
+const SYS_PAR_XW = t => textW(t, SYS_PAR_XPX) * SYS_PAR_SLANT;
+function SYS_PAR_XLINES(x, max = SYS_PAR_XMAX) {
+  if (!x) return []; if (SYS_PAR_XW(x) <= max + 1e-6) return [x];
+  const ls = wrapLines(x, SYS_PAR_XPX, max / SYS_PAR_SLANT).map(l => l[0]);
+  return ls.length > 2 ? [ls[0], fit(ls.slice(1).join(' '), SYS_PAR_XPX, max / SYS_PAR_SLANT)] : ls;
+}
+const SYS_PAR_LEAST = x => { const ls = SYS_PAR_XLINES(x); return ls.length ? { w: Math.ceil(Math.min(SYS_PAR_XMAX, widest(ls, SYS_PAR_XW)) + 20), h: 48 + 14 * (ls.length - 1) } : null; };
 SHAPE['sysml-constraint'] = { ...SHAPE.part,
-  draw(n, c, f) { const { x, y, w, h } = n, e = n.expr ? fit(n.expr, 11, w - 20) : '';
+  draw(n, c, f) { const { x, y, w, h } = n, es = n.expr ? SYS_PAR_XLINES(n.expr, Math.max(SYS_PAR_XMAX, w - 20)).map(l => fit(l, SYS_PAR_XPX, (w - 20) / SYS_PAR_SLANT)) : [], e = es.length, up = 7 * Math.max(0, e - 1);
     return `<g class="node part constraint" data-id="${esc(n.id)}" data-shape="part" tabindex="-1" role="img" aria-label="${esc(n.aria || 'Constraint ' + (n.label ?? ''))}">`
       + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="n-mask"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="n-body" fill="${f}" stroke="${c}"/>`
       + `<path d="M${r2(x + 10)} ${r2(y + 3)}H${r2(x + w - 10)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`
-      + `<text x="${r2(x + w / 2)}" y="${r2(e ? y + h / 2 - 4 : y + h / 2 + 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:500 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label ?? '', 12, w - 20))}</text>`
-      + (e ? `<text x="${r2(x + w / 2)}" y="${r2(y + h / 2 + 12)}" text-anchor="middle" class="c-expr" fill="var(--um-text)" style="font:italic 11px var(--um-sans, sans-serif)">${esc(e)}</text>` : '') + '</g>'; },
+      + `<text x="${r2(x + w / 2)}" y="${r2(e ? y + h / 2 - 4 - up : y + h / 2 + 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)" style="font:500 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label ?? '', 12, w - 20))}</text>`
+      + es.map((l, i) => `<text x="${r2(x + w / 2)}" y="${r2(y + h / 2 + 12 - up + 14 * i)}" text-anchor="middle" class="c-expr" fill="var(--um-text)" style="font:italic 11px var(--um-sans, sans-serif)">${esc(l)}</text>`).join('') + '</g>'; },
 };
 
 /* ---- names (§13): the type's words for each property, parameter and binding; null leaves the composite type's ---- */
@@ -111,7 +121,9 @@ const SYS_PAR_LEGEND = [
    constraint property's shape and expression, SysML's legend ---- */
 function SYS_PAR_GEO({ model, view, pos, memo }) {
   const I = SYS_PAR_INDEX(model, view), P = SYS_AS_UML(model, view);
-  const raw = csGeo({ model: P.model, view: P.view, pos, memo, head: SYS_HEAD(model, view).title, denseGap: 116 });
+  // a constraint property is laid out with the room its block's expression takes
+  const least = id => { const m = I.mem.get(id); return m && m.owner === I.S && m.m.type === 'sysml.ConstraintProperty' ? SYS_PAR_LEAST(SYS_PAR_EXPR(I.block(m.m))) : null; };
+  const raw = csGeo({ model: P.model, view: P.view, pos, memo, head: SYS_HEAD(model, view).title, denseGap: 116, least });
   const portCounts = new Map();
   SYS_PAR_ARR(raw.nodes).forEach(n => {
     if (n.shape === 'port' && n.owner != null) {

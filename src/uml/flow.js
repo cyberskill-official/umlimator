@@ -1,7 +1,7 @@
 import { isGone } from '../core/model.js';
 import { passCtx } from '../core/registry.js';
 import { esc, fit, joinWords, textW, widest, wrap2, wrapLines } from '../core/text.js';
-import { SHAPE, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { lineRemoved, ovGone } from './owners.js';
 import { printTransition, transitionText, trScan } from './transition.js';
 
@@ -48,7 +48,7 @@ const circleIn = (n, s, t) => { const r = n.w / 2, u = t - (s === 'L' || s === '
 const circleHit = n => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${FL.hit}" class="fl-hit" fill="transparent"/>`;
 const circle = (shape, D, word, body) => ({ size: () => ({ w: D, h: D }), out: circleOut, inset: circleIn, draw: n => flowNode(n, shape, word, circleHit(n) + body(n)) });
 const dot = (n, r) => `<circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(r)}" class="fl-dot n-accent" fill="${FL.ink}"/>`;
-SHAPE.initial = circle('initial', 20, 'Initial node', n => `<path d="${circleOut(n)}" class="n-mask"/><path d="${circleOut(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/><circle cx="${r2(n.x + n.w / 2)}" cy="${r2(n.y + n.h / 2)}" r="${r2(n.w / 2 - 3.5)}" class="n-det n-accent" fill="transparent" stroke="${FL.line}" stroke-opacity="0.35"/>`);
+SHAPE.initial = circle('initial', 20, 'Initial node', n => `<path d="${circleOut(n)}" class="n-mask"/><path d="${circleOut(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/>${accentRing(circleOut(n), FL.line)}`);
 SHAPE.final = circle('final', 22, 'Final node', n => flowBody(circleOut(n), FL.bg) + dot(n, n.w / 2 - 5));
 SHAPE['flow-final'] = circle('flow-final', 22, 'Flow final', n => { const cx = n.x + n.w / 2, cy = n.y + n.h / 2, k = n.w / 2 * Math.SQRT1_2;
   return flowBody(circleOut(n), FL.bg) + `<path d="M${r2(cx - k)} ${r2(cy - k)}L${r2(cx + k)} ${r2(cy + k)}M${r2(cx + k)} ${r2(cy - k)}L${r2(cx - k)} ${r2(cy + k)}" class="n-det n-accent" stroke="${FL.line}"/>`; });
@@ -64,8 +64,8 @@ SHAPE.diamond = {
     return s === 'L' || s === 'R' ? a * Math.min(1, Math.abs(t - n.y - b) / b) : b * Math.min(1, Math.abs(t - n.x - a) / a); },
   draw(n) { const ls = diamondLines(n), cx = n.x + n.w / 2, y0 = n.y + n.h / 2 - ls.length * FL.lh / 2;
     return flowNode(n, 'diamond', String(n.label ?? '').trim() ? `Decision ${String(n.label).trim()}` : 'Decision', flowBody(SHAPE.diamond.out(n), FL.bg)
-      + `<path d="M${r2(cx - 4)} ${r2(n.y + 5)}L${r2(cx)} ${r2(n.y + 2.5)}L${r2(cx + 4)} ${r2(n.y + 5)}" class="n-det n-accent" stroke="${FL.line}" stroke-opacity="0.5"/>`
-      + ls.map((l, i) => flowSvgText(cx, y0 + i * FL.lh + 10.5, l, FL.px, 500, FL.ink, 'c-name')).join('')); },
+      + accentRing(SHAPE.diamond.out(n), FL.line) // no mark inside it: a caret under its top point read as a stray stroke
+      + ls.map((l, i) => flowSvgText(cx, y0 + i * FL.lh + 10.5, l, FL.px, 600, FL.ink, 'c-name')).join('')); }, // its text semibold, as an action's or a process's
 };
 
 /* ---- the bar: a fork or a join, with a band 24 px thick to hit ---- */
@@ -75,7 +75,7 @@ SHAPE.bar = {
   inset: () => 0,
   draw(n) { const flat = n.w >= n.h, hit = flat ? [n.x, n.y + n.h / 2 - FL.hit, n.w, 2 * FL.hit] : [n.x + n.w / 2 - FL.hit, n.y, 2 * FL.hit, n.h];
     return flowNode(n, 'bar', 'Fork or join', `<rect x="${r2(hit[0])}" y="${r2(hit[1])}" width="${r2(hit[2])}" height="${r2(hit[3])}" class="fl-hit" fill="transparent"/>`
-      + `<path d="${SHAPE.bar.out(n)}" class="n-mask"/><path d="${SHAPE.bar.out(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/><path d="${flat ? `M${r2(n.x + 4)} ${r2(n.y + n.h / 2)}H${r2(n.x + n.w - 4)}` : `M${r2(n.x + n.w / 2)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}`}" class="n-det n-accent" stroke="${FL.line}" stroke-opacity="0.4"/>`); },
+      + `<path d="${SHAPE.bar.out(n)}" class="n-mask"/><path d="${SHAPE.bar.out(n)}" class="n-body" fill="${FL.ink}" stroke="${FL.ink}"/>${accentRing(SHAPE.bar.out(n), FL.line)}`); },
 };
 
 /* ---- the rounded rectangle: stereotypes, then the name on up to three lines, centred ---- */

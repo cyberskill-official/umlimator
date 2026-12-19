@@ -13,6 +13,11 @@ const cornerIn = (r, t, a, b) => t < a + r ? r - Math.sqrt(Math.max(0, r * r - (
 const rectIn = (n, s, t, r) => s === 'L' || s === 'R' ? cornerIn(r, t, n.y, n.y + n.h) : cornerIn(r, t, n.x, n.x + n.w);
 const ellIn = (e, u, r) => e * (1 - Math.sqrt(Math.max(0, 1 - (u / r) ** 2))); // an ellipse's depth at u from its axis
 const grown = (n, d) => ({ ...n, x: n.x - d, y: n.y - d, w: n.w + 2 * d, h: n.h + 2 * d });
+// A shape's accent (.n-accent) is the part of it that motion lights. A rectangle's is a header rule just under its top border.
+// A shape with no straight top to carry one (an ellipse, a diamond, a circle, a hexagon, a slanted or rounded outline) has its
+// own outline as its accent: accentRing(d, c), the outline again, not painted at rest (a rule there read as a stray chord, caret
+// or second ring), lit when the shape flashes or waves (styles.js .n-own)
+const accentRing = (d, c) => `<path d="${d}" class="n-det n-accent n-own" fill="transparent" stroke="${c}" stroke-opacity="0"/>`;
 const deeper = (k, p) => `color-mix(in srgb, var(--um-${KIND[k][0]}) ${p}%, var(--um-${KIND[k][0]}-f))`; // a detail's tint, over the card's own
 const BAR = 14; // a window's title bar: browser, window, terminal
 function chrome(n, c, k, what) { // a tinted title bar, three dots after the card's tabs, then an address field (browser) or a prompt (terminal)
@@ -93,7 +98,7 @@ const SHAPE = {
     hx: n => Math.min(16, n.h / 3),
     out(n, d = 0) { const hx = this.hx(n), { x, y, w, h } = grown(n, d); return `M${r2(x + hx)} ${r2(y)}H${r2(x + w - hx)}L${r2(x + w)} ${r2(y + h / 2)}L${r2(x + w - hx)} ${r2(y + h)}H${r2(x + hx)}L${r2(x)} ${r2(y + h / 2)}Z`; },
     face: n => [n.y, n.y + n.h],
-    det(n, c) { const hx = this.hx(n), { x, y, w } = n; return `<path d="M${r2(x + hx + 2)} ${r2(y + 4)}H${r2(x + w - hx - 2)}" class="n-det n-accent" stroke="${c}"/>`; },
+    det(n, c) { return accentRing(this.out(n), c); },
     inset(n, s, t) { const hx = this.hx(n); if (s === 'L' || s === 'R') return hx * Math.abs(t - n.y - n.h / 2) / (n.h / 2);
       const a = n.x + hx, b = n.x + n.w - hx; return t < a ? (a - t) * n.h / 2 / hx : t > b ? (t - b) * n.h / 2 / hx : 0; } },
   folder: { // UML's package: a folder with its tab on top, after the card's own tabs
@@ -203,4 +208,4 @@ function markShape(n, out) { const ch = CHG[typeof n.change === 'string' ? n.cha
     .replace(FADE, (m, t, a, c) => / opacity="|\bn-logo\b/.test(a) ? m : `<${t}${a} opacity=".6"${c}>`);
   return !(Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.w)) ? o : o.replace(/<\/g>\s*$/, `<g class="change-tab" aria-hidden="true"><rect x="${r2(bx)}" y="${r2(n.y - 8)}" width="${bw}" height="16" rx="8" fill="var(--um-mask)" stroke="var(--um-${ch[0]})" stroke-dasharray="none"/><text x="${r2(bx + bw / 2)}" y="${r2(n.y + 3)}" text-anchor="middle" class="badge-tx" fill="var(--um-${ch[0]})" text-decoration="none">${ch[1]}</text></g></g>`); }
 
-export { markShape, num, r2, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts };
+export { markShape, num, r2, accentRing, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts };

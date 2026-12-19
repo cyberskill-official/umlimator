@@ -4,7 +4,7 @@ import { apply } from '../core/apply.js';
 import { interactionEvery } from './interaction.js';
 import { lineRemoved, ovGone } from './owners.js';
 import { esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, r2 } from '../draw/shapes.js';
+import { SHAPE, r2, accentRing } from '../draw/shapes.js';
 import { TR, layoutTimeRuler } from '../layout/timeruler.js';
 import { TR_MAX } from './transition.js';
 import { brLines } from '../typed/draw.js'; // a typed line's ends (TYPED.lines): a message's arrowheads
@@ -161,7 +161,7 @@ function tmRun(model, view) {
   const nodes = [], order = [], changesAt = new Map();
   for (const h of o.changes) { const lid = X.C.get(h.id).lifeline; let a = changesAt.get(lid); if (!a) changesAt.set(lid, a = []); a.push(h); }
   o.lanes.forEach(l => { const n = X.N.get(l.id), vals = X.values(l.id), cs = X.said(l.id); // the changes drawn, as describe() counts them (audit 40)
-    nodes.push({ id: l.id, shape: 'tm-lane', type: 'uml.Lifeline', label: tmHead(n), ...tmSt(n) ? { st: tmSt(n) } : {}, k: 'file', holder: true, x: l.x, y: l.y, w: l.w, h: l.h, nx: l.name.x, ny: l.name.y,
+    nodes.push({ id: l.id, shape: 'tm-lane', type: 'uml.Lifeline', label: tmHead(n), ...tmSt(n) ? { st: tmSt(n) } : {}, k: 'file', holder: true, x: l.x, y: l.y, w: l.w, h: l.h, nx: l.name.x, ny: l.name.y, cut: l.name.cut,
       aria: `${vals ? 'Value lifeline' : 'Lifeline'} ${tmHead(n)}${tmStereo(n).length ? ` (${tmStereo(n).join(', ')})` : ''}${vals ? '' : `, ${tmPlural(l.rows.length, 'state')}`}, ${tmPlural(cs.length, 'change')}` });
     order.push(l.id);
     l.rows.forEach(r => { const w = Math.ceil(widest(brLines(r.state), t => textW(t, TM.text))), id = tmRowId(l.id, r.state);
@@ -186,7 +186,9 @@ function tmRun(model, view) {
   return { nodes, edges, groups: [], byId, bounds: o.bounds, map: false, order, slots: o.slots, problems: o.problems, tr: o, legend: tmLegend(X, o) };
 }
 
-/* draw, under the lines (§7.1): the rules between lanes, then each step line and value band, --um-text at 1.5 px */
+/* draw (§7.1): under the lines the rules between lanes; over them each step line and value band, --um-text at 1.5 px. A
+   message is drawn on a halo of the stage's colour, which rubbed a gap out of every step line it crossed or ran beside (a
+   drop it arrives at): so the steps and bands are drawn after the lines, whole, in a layer nothing hits */
 function tmDraw(g) {
   const o = g.tr; if (!o) return { under: '', over: '' };
   const L = new Map(o.lanes.map(l => [l.id, l])), path = pts => 'M' + pts.map(p => `${p[0]} ${p[1]}`).join('L');
@@ -197,14 +199,14 @@ function tmDraw(g) {
       return `<path class="tm-band" d="M${s.x0} ${m}L${a} ${up}H${z}L${s.x1} ${m}L${z} ${dn}H${a}Z" fill="none" stroke="var(--um-text)" stroke-width="1.5" stroke-linejoin="round"/>`
         + (s.text != null ? brLines(s.text).map((t, i, ls) => // a value its author broke: a line each, centred on the band's middle (audit 27)
           `<text x="${r2((s.x0 + s.x1) / 2)}" y="${r2(m + 4 + (i - (ls.length - 1) / 2) * TR.rl)}" text-anchor="middle" class="tm-value" fill="var(--um-text)" style="font:500 ${TM.text}px var(--um-sans, sans-serif)">${esc(fit(t, TM.text, Math.min(TR.cut, s.x1 - s.x0 - TR.room)))}</text>`).join('') : ''); }).join(''); }).join('');
-  return { under: `<g class="tm-under">${rules}${steps}${bands}</g>`, over: '' };
+  return { under: `<g class="tm-under">${rules}</g>`, over: steps || bands ? `<g class="tm-over" pointer-events="none">${steps}${bands}</g>` : '' };
 }
 
 /* the shapes, each a node the canvas selects, names and focuses (§6.7) */
 const tmNode = (n, shape, inner) => `<g class="node ${shape}" data-id="${esc(n.id)}" data-shape="${shape}" tabindex="-1" role="img" aria-label="${esc(n.aria || n.label || n.id)}">${inner}</g>`;
 const tmText = (x, y, t, px, w = 500, a = 'start', cls = '') => `<text x="${r2(x)}" y="${r2(y)}" text-anchor="${a}"${cls ? ` class="${cls}"` : ''} fill="var(--um-text)" style="font:${w} ${px}px var(--um-sans, sans-serif)">${esc(t)}</text>`;
-SHAPE['tm-lane'] = { draw: n => tmNode(n, 'tm-lane', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/><path d="M${r2(n.x + 2)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.45"/>${n.st ? tmText(n.nx, n.ny + 12, fit(n.st, TM.text, TR.cut), TM.text) : ''}${brLines(n.label).map((l, i) => tmText(n.nx, n.ny + 12 + (n.st ? TM.lbl : 0) + i * TM.lbl, fit(l, TM.name, TR.cut), TM.name, 600, 'start', 'c-name')).join('')}`) };
-SHAPE['tm-row'] = { draw: n => tmNode(n, 'tm-row', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/><path d="M${r2(n.x + n.w - 4)} ${r2(n.y + 2)}V${r2(n.y + n.h - 2)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.4"/>${brLines(n.label).map((l, i) => tmText(n.x + n.w, n.y + 12 + i * TR.rl, l, TM.text, 500, 'end')).join('')}`) };
+SHAPE['tm-lane'] = { draw: n => tmNode(n, 'tm-lane', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/><path d="M${r2(n.x + 2)} ${r2(n.y + 4)}V${r2(n.y + n.h - 4)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.45"/>${n.st ? tmText(n.nx, n.ny + 12, fit(n.st, TM.text, n.cut ?? TR.cut), TM.text) : ''}${brLines(n.label).map((l, i) => tmText(n.nx, n.ny + 12 + (n.st ? TM.lbl : 0) + i * TM.lbl, fit(l, TM.name, n.cut ?? TR.cut), TM.name, 600, 'start', 'c-name')).join('')}`) };
+SHAPE['tm-row'] = { draw: n => tmNode(n, 'tm-row', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="transparent"/>${accentRing(`M${n.x} ${n.y}H${r2(n.x + n.w)}V${r2(n.y + n.h)}H${n.x}Z`, 'var(--um-muted)')}${brLines(n.label).map((l, i) => tmText(n.x + n.w, n.y + 12 + i * TR.rl, l, TM.text, 500, 'end')).join('')}`) }; // no tick by its name: one ran through the name's last letter
 SHAPE['tm-change'] = { draw: n => tmNode(n, 'tm-change', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="n-body" fill="transparent"/><path d="M${r2(n.x + n.w / 2)} ${r2(n.y + 2)}V${r2(n.y + n.h - 2)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.45"/>`) };
 SHAPE['tm-mark'] = {
   draw(n) { const P = n.pts, d = n.kind === 'time' ? `M${P[0][0]} ${P[0][1]}V${P[1][1]}` : `M${P[0][0]} ${P[0][1]}V${P[1][1]}M${P[2][0]} ${P[2][1]}V${P[3][1]}`;

@@ -1,6 +1,6 @@
 import { registerDiagramType, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { extraEnds, layoutTyped, typedLines } from '../typed/layout.js';
 import { commentConnect, umlModelMemo } from '../uml/class.js'; // SHAPE.note, a comment's look too
 import { flowWrap } from '../uml/flow.js';
@@ -53,7 +53,7 @@ const dfdProcess = skin => ({
   draw(n, c, f) {
     const { num, ls } = dfdProcParts(n), cx = n.x + n.w / 2;
     if (skin === 'yourdon') { const max = (n.w - 16) / DF.k, y0 = n.y + n.h / 2 - ((num ? DF.numh : 0) + ls.length * DF.lh) / 2;
-      const bar = num ? `<path d="M${r2(cx - Math.min(22, n.w * 0.24))} ${r2(y0 + 13)}H${r2(cx + Math.min(22, n.w * 0.24))}" class="n-det n-accent" stroke="${c}"/>` : `<path d="M${r2(cx - Math.min(20, n.w * 0.22))} ${r2(n.y + 5)}H${r2(cx + Math.min(20, n.w * 0.22))}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.5"/>`;
+      const bar = num ? `<path d="M${r2(cx - Math.min(22, n.w * 0.24))} ${r2(y0 + 13)}H${r2(cx + Math.min(22, n.w * 0.24))}" class="n-det n-accent" stroke="${c}"/>` : accentRing(SHAPE.ellipse.out(n), c);
       return dfdNode(n, 'process', dfdBody(SHAPE.ellipse.out(n), c, f) + bar + (num ? dfdText(cx, y0 + 10.5, num, DF.num, 500, 'var(--um-muted)', max, 'c-st') : '')
         + dfdNameSvg(n, ls, cx, y0 + (num ? DF.numh : 0), n.y + n.h / 2 + ((num ? DF.numh : 0) + ls.length * DF.lh) / 2, max)); }
     const max = n.w - 2 * DF.pad;
@@ -87,7 +87,7 @@ const dfdEntity = skin => ({
   draw(n, c, f) {
     const { ls } = dfdEntityParts(n), { x, y, w, h } = n, s = skin === 'yourdon' ? 0 : DF.shadow;
     const body = s ? `<path d="${dfdRect(x, y, w, h)}" class="n-mask"/><path d="${dfdRect(x + s, y + s, w - s, h - s)}" class="n-det" fill="${c}" stroke="${c}"/><path d="${dfdRect(x, y, w - s, h - s)}" class="n-body" fill="${f}" stroke="${c}"/><path d="M${r2(x + 8)} ${r2(y + 3)}H${r2(x + w - s - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`
-      : dfdBody(dfdRect(x, y, w, h), c, f) + `<path d="M${r2(x + 4)} ${r2(y + 10)}V${r2(y + 4)}H${r2(x + 12)}" class="n-det n-accent" stroke="${c}"/>`;
+      : dfdBody(dfdRect(x, y, w, h), c, f) + `<path d="M${r2(x + 8)} ${r2(y + 3)}H${r2(x + w - 8)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`;
     return dfdNode(n, 'entity', body + dfdNameSvg(n, ls, x + (w - s) / 2, y, y + h - s, w - s - 2 * DF.pad));
   },
 });

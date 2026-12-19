@@ -51,8 +51,9 @@ Copy Abstraction copy -`.split('\n').forEach(row => { const [t, meta, st, as] = 
 [...Object.values(SYS_TABLE).map(r => r.st).filter(Boolean), ...('proxy full rationale problem allocate allocated equal nestedConnectorEnd participantProperty conform expose view viewpoint stakeholder overrides '
   + 'functionalRequirement interfaceRequirement performanceRequirement physicalRequirement designConstraint').split(' ')].forEach(s => STY_FREE.add(styKey(s)));
 
-// a requirement's containment line ends at its owner in a crosshair (§6.2): a 14 px circle with a cross, hollow
-ENDS.crosshair = [14, 7, 'M0 7A7 7 0 1 0 14 7A7 7 0 1 0 0 7ZM7 0V14M0 7H14', 'hollow'];
+// a requirement's containment line ends at its owner in a crosshair (§6.2): a 12 px circle with a cross, hollow. 12 px and
+// its 1.5 px stroke leave 2.5 px between two of them on one side of an owner, where ends sit 16 px apart (at 14 px they touched)
+ENDS.crosshair = [12, 6, 'M0 6A6 6 0 1 0 12 6A6 6 0 1 0 0 6ZM6 0V12M0 6H12', 'hollow'];
 LEGEND_ENDS.crosshair = '<path d="M14 8A6 6 0 1 0 26 8A6 6 0 1 0 14 8ZM20 2V14M14 8H26" fill="var(--um-panel)"/>';
 
 /* ---- the frame (§5): SysML's diagram frame, its header `kind [ElementType] name [view title]` in the pentagon tag ---- */
