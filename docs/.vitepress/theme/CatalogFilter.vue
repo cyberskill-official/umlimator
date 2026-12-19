@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
 const DOMAINS = [
   { id: 'software-enterprise-architecture', name: 'Software & Enterprise Architecture' },
@@ -47,6 +47,8 @@ const query = ref('');
 const domain = ref('');
 const archetype = ref('');
 const control = ref('');
+const searchInput = ref<HTMLInputElement | null>(null);
+const statusLine = ref<HTMLElement | null>(null);
 const totalCards = ref(181);
 const visibleCards = ref(181);
 const statusText = ref('Showing all 181 diagram pages (187 registered diagram types).');
@@ -152,6 +154,12 @@ function resetFilters() {
   control.value = '';
   applyFilters(true);
   syncUrl();
+  // Reset disables itself and "Clear all filters" leaves the page once nothing is filtered, and a button that goes
+  // takes the focus with it: put it on the search box, where a keyboard user starts the next search. On a touch
+  // screen a focused field opens the keyboard over the cards the reset has just brought back, so there focus goes
+  // to the status line under the filter instead
+  const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  nextTick(() => (touch ? statusLine.value : searchInput.value)?.focus());
 }
 
 onMounted(() => {
@@ -175,6 +183,7 @@ onBeforeUnmount(() => {
         <label for="um-cat-q">Search types</label>
         <input
           id="um-cat-q"
+          ref="searchInput"
           v-model="query"
           type="search"
           placeholder="Search 187 types (sankey, automata)..."
@@ -214,7 +223,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <p class="um-filter-status" role="status" aria-live="polite">{{ statusText }}</p>
+    <p ref="statusLine" class="um-filter-status" role="status" aria-live="polite" tabindex="-1">{{ statusText }}</p>
     <p v-if="visibleCards === 0" class="um-filter-empty">
       No diagram types matched your query.
       <button type="button" class="um-link-reset" @click="resetFilters">Clear all filters</button>

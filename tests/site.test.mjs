@@ -618,7 +618,14 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   assert.match(css, /\n:is\(a, button, input, select, textarea, summary, \[tabindex\]\):focus-visible \{\s*outline: 2px solid var\(--ring\);/);
   assert.doesNotMatch(css, /\n:where\([^)]*\):focus-visible/);
   // with a filter on, the catalogue's index of every type steps aside: the matches follow the filter panel
-  assert.match(read('docs/.vitepress/theme/CatalogFilter.vue'), /querySelectorAll\('\.vp-doc nav\.ex-jump'\)\) \(nav as HTMLElement\)\.style\.display = filtered \? 'none' : ''/);
+  const filter = read('docs/.vitepress/theme/CatalogFilter.vue');
+  assert.match(filter, /querySelectorAll\('\.vp-doc nav\.ex-jump'\)\) \(nav as HTMLElement\)\.style\.display = filtered \? 'none' : ''/);
+  // Reset disables itself and "Clear all filters" leaves the page with the last filter: both hand focus to the search
+  // box, or on a touch screen, where that would open the keyboard, to the status line
+  assert.match(filter, /function resetFilters\(\) \{[^}]*matchMedia\('\(pointer: coarse\)'\)\.matches;\n\s*nextTick\(\(\) => \(touch \? statusLine\.value : searchInput\.value\)\?\.focus\(\)\);\n\}/);
+  assert.match(filter, /<input\s+id="um-cat-q"\s+ref="searchInput"/);
+  assert.match(filter, /<p ref="statusLine" class="um-filter-status" role="status" aria-live="polite" tabindex="-1">/);
+  assert.equal(filter.match(/@click="resetFilters"/g).length, 2);
   // closing the search box in place (Escape) returns focus to the button that opened it, not to the page's body
   const sb = read('docs/.vitepress/theme/VPNavBarSearchButton.vue');
   assert.match(sb, /<button ref="button" type="button" class="DocSearch DocSearch-Button">/);
