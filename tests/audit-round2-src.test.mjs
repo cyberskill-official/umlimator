@@ -4,6 +4,7 @@
 // AsyncAPI edge ids.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { cpuMs } from './clock.mjs';
 
 import '../src/packs/ops.js';
 import { layout } from '../src/map/api.js';
@@ -272,7 +273,8 @@ test('writeXmi walks each node\'s parent chain once, not once per node below it 
 test('XML readers skip unmatched close tags in time linear in the input (round 2, 19) (timed)', () => {
   const doc = k => '<a>'.repeat(k) + '</b>'.repeat(k) + '</a>'.repeat(k);
   for (const read of [readDrawio, readXmi, readArchimateXml]) {
-    const time = k => { const x = doc(k), t0 = performance.now(); read(x); return performance.now() - t0; };
+    // this thread's CPU time (tests/clock.mjs), as the other timed tests: wall time stretched under load and failed it
+    const time = k => { const x = doc(k), t0 = cpuMs(); read(x); return cpuMs() - t0; };
     time(2000);
     const a = Math.min(time(10000), time(10000)), b = Math.min(time(40000), time(40000));
     assert.ok(b <= 8 * Math.max(a, 1), `${read.name}: 4x input took ${(b / Math.max(a, 1)).toFixed(1)}x (${a.toFixed(1)} ms -> ${b.toFixed(1)} ms)`);

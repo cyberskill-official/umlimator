@@ -26,19 +26,20 @@ test('audit 82 [27]: written() falls back cleanly without hanging on unclosed JS
     assert.equal(written(bad, before, after), fallback, JSON.stringify(bad));
   }
 
+  // a guard against a hang, not a measure of speed: 30 s, so a loaded machine that takes seconds to start Node does not fail it
   for (const unclosed of ['{"a": 1', '{"a": "unclosed', '[1', '{1}', '"unclosed\\', '['.repeat(2000)]) {
     const r = spawnSync(process.execPath, [
       '--input-type=module', '-e',
       `import { written } from ${JSON.stringify(EDIT_URL)}; const [src, b, a] = JSON.parse(process.argv[1]); process.stdout.write(written(src, b, a));`,
       JSON.stringify([unclosed, before, after]),
-    ], { encoding: 'utf8', timeout: 2000 });
+    ], { encoding: 'utf8', timeout: 30000 });
     assert.equal(r.status, 0, `written(${JSON.stringify(unclosed.slice(0, 20))}) failed: signal=${r.signal} stderr=${r.stderr}`);
     assert.equal(r.stdout, fallback);
 
     const cli = spawnSync(process.execPath, [EDIT], {
       input: JSON.stringify({ model: before, steps: [{ op: 'set', id: 'a', path: 'label', value: 'B' }], source: unclosed }),
       encoding: 'utf8',
-      timeout: 2000,
+      timeout: 30000,
     });
     assert.equal(cli.status, 0, `stdin written(${JSON.stringify(unclosed.slice(0, 20))}) failed: signal=${cli.signal} stderr=${cli.stderr}`);
     assert.equal(JSON.parse(cli.stdout).text, fallback);
