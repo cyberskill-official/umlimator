@@ -281,7 +281,7 @@
   "umlimator.js examples/bookshop-c4.json c4-deployment": "e3ff94f56decc1ca",
   "umlimator.js examples/fulfil-activity.json fulfil": "94cc9081da404baa",
   "umlimator.js examples/fulfil-activity.json take-payment": "6b2d3089dfe3e43c",
-  "umlimator-all.js examples/sales-classes.json domain": "5815e33e90a743ec",
-  "umlimator-all.js examples/sales-classes.json payments-only": "9a90afd4725d241c"
+  "umlimator-all.js examples/sales-classes.json domain": "90a7b795949e7ac2",
+  "umlimator-all.js examples/sales-classes.json payments-only": "04f4ab1b3f5499fe"
  }
 }
