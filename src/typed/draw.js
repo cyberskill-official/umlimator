@@ -277,7 +277,9 @@ TYPED.relabel = g => {
     if (!found && tries.length > shapes.length) found = tries[shapes.length].find(([b, s]) => clear(e, b, s));
     if (!found && misplaced) { const had = new Set(shapes.map(r => r.join('\n'))), more = shapesOf(e, 60).filter(r => !had.has(r.join('\n'))).map(rows => spots(e, cur, rows));
       for (const beside of [false, true]) { for (let k = 0; k < more.length && !found; k++) found = more[k].find(([b, s]) => !s === beside && clear(e, b, s)); if (found) break; } }
-    if (found) e.lbl = { ...cur, ...found[0], short: false }; }
+    // (a label put back as it was cut says of itself what it said before: one that shows its step alone, short, is still short,
+    // so check() still says its text has no room, audit.js leaveIssues)
+    if (found) e.lbl = { ...cur, ...found[0], short: found[0].text === was ? !!cur.short : false }; }
   return g;
 };
 

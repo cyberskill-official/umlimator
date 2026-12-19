@@ -13,6 +13,7 @@ import '../src/uml/package.js';
 import '../src/c4/c4.js';
 import { TYPED } from '../src/core/registry.js';
 import { textW, fit } from '../src/core/text.js';
+import { leaveIssues } from '../src/layout/audit.js';
 
 // the gap between two rectangles: under 0 where they overlap
 const gap = (a, b) => Math.max(b.x - a.x - a.w, a.x - b.x - b.w, b.y - a.y - a.h, a.y - b.y - b.h);
@@ -158,6 +159,24 @@ test('relabel: a moved label keeps clear of every node, every other line and eve
   const g = TYPED.relabel(geo([node('a', -100, -40, 100, 80), node('b', 900, -40, 100, 80)], [up, mid, down]));
   assert.equal(mid.lbl.text, full); sound(g, mid);
   for (const o of [up, down]) { assert.ok(gap(mid.lbl, o.lbl) >= 3, `clear of ${o.id}'s label`); for (const s of segsOf({ edges: [o] })) assert.ok(gap(mid.lbl, s) >= 0, `clear of line ${o.id}`); }
+});
+
+test('relabel: a numbered line\'s label that shows its step alone, moved off the arrowhead, is still short, and check() still says its text has no room', () => {
+  // a line 40 px long between two nodes, a node 3 px past the step's spot on either side: beside the line there is room for
+  // "5" and none for "5 \u00b7 calls"; on the line there is room for neither
+  const a = node('a', 0, 0, 200, 60), b = node('b', 0, 100, 200, 60), b2 = node('b', 0, 200, 200, 60), w5 = textW('5', 10) + 12, W = textW('5 \u00b7 calls', 10) + 12;
+  const e = { ...line('e', 'calls', [[100, 60], [100, 100]]), step: '5', from: 'a', to: 'b', s: a, t: b };
+  e.lbl = { ...pill('5', 100, 80), short: true };
+  const g = TYPED.relabel(geo([a, b, node('l', 0, 64, 92 - w5, 32), node('r', 108 + w5, 64, 92 - w5, 32)], [e]));
+  assert.ok(W > w5 + 20, 'the whole text is wider than the room beside the line');
+  assert.equal(e.lbl.text, '5'); assert.ok(gap(e.lbl, segsOf(g)[0]) >= 3, 'moved beside its line, off the arrowhead');
+  for (const n of g.nodes) assert.ok(gap(e.lbl, n) >= 0, `off ${n.id}`);
+  assert.equal(e.lbl.short, true, 'its step alone: still short');
+  assert.deepEqual(leaveIssues(g, 'v'), ['v: label "calls" has no room on edge a\u2192b: only its step 5 shows']);
+  // drawn whole where there is room, the same label is short no more
+  const f = { ...line('f', 'calls', [[100, 60], [100, 200]]), step: '5', from: 'a', to: 'b', s: a, t: b2 }; f.lbl = { ...pill('5', 100, 68), short: true };
+  const h = TYPED.relabel(geo([a, b2], [f]));
+  assert.equal(f.lbl.text, '5 \u00b7 calls'); assert.equal(f.lbl.short, false); assert.deepEqual(leaveIssues(h, 'v'), []);
 });
 
 // laid out: packages one over the other, the lines between them shorter than their labels are wide
