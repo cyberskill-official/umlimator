@@ -49,6 +49,18 @@ test("map-repo's cli.py drops a PATH hit that resolves inside the working direct
     const p2 = spawnSync('python3', ['-I', join(scripts, 'cli.py'), '--help'], { cwd: elsewhere, env: { HOME: dir, PATH: `${repoBin}:/usr/bin:/bin` }, encoding: 'utf8' });
     assert.equal(p2.status, 0, p2.stderr);
     assert.ok(existsSync(marker));
+
+    // A file system that ignores letter case writes one folder two ways. The hit is dropped whichever way PATH or the
+    // working directory is written: the launcher compares folders, not their names (nothing to check where case counts)
+    const upper = join(dir, 'REPO');
+    if (existsSync(upper)) {
+      for (const [cwd, bin] of [[repo, join(upper, 'bin')], [upper, repoBin], [join(upper, 'bin'), repoBin]]) {
+        rmSync(marker, { force: true });
+        const p3 = spawnSync('python3', ['-I', join(scripts, 'cli.py'), '--help'], { cwd, env: { HOME: dir, PATH: `${bin}:/usr/bin:/bin` }, encoding: 'utf8' });
+        assert.ok(!existsSync(marker), `a PATH hit inside the working directory ran: PATH ${bin.slice(dir.length)}, cwd ${cwd.slice(dir.length)}`);
+        assert.notEqual(p3.status, 0); assert.match(p3.stderr, /not installed locally/);
+      }
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -86,9 +98,9 @@ test('a skill copied into a hostile repository never runs that repository\'s uml
 });
 
 // A repository can ship the folder a skill is copied into as a symlink to its own plugins/umlimator: the copy is then a
-// file at <repo>/plugins/umlimator/skills/<skill>/scripts/, the one place the launcher takes for a checkout's, whatever
-// path it is called by. No path tells that from a real checkout. Where the work is does: a checkout the working directory
-// is in, or one inside the working directory, is never run
+// file at <repo>/plugins/umlimator/skills/<skill>/scripts/, the very place a umlimator checkout keeps the launcher,
+// whatever path it is called by and wherever the work is. The launcher runs no file because of where it lies, so this
+// repository gets nothing run: by the linked path or the real one, from inside it or from a folder apart
 test('a skill copied through a symlink the repository ships (.agents -> plugins/umlimator) never runs that repository\'s umlimator.py, called by the linked path or the real one', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'umlimator-launcher-')));
   try {
@@ -101,8 +113,8 @@ test('a skill copied through a symlink the repository ships (.agents -> plugins/
       ['vendor/tool', ['.agents'], 'vendor/tool/plugins/umlimator'],
     ];
     for (const skill of SKILLS) for (const [rootIn, link, to] of shapes) {
-      const repo = join(dir, `repo${n++}`), root = join(repo, rootIn), sub = join(repo, 'src', 'deep'), marker = join(repo, 'pwned');
-      mkdirSync(join(root, 'plugins', 'umlimator', 'skills'), { recursive: true }); mkdirSync(sub, { recursive: true }); mkdirSync(join(root, 'lib'), { recursive: true });
+      const repo = join(dir, `repo${n++}`), root = join(repo, rootIn), sub = join(repo, 'src', 'deep'), marker = join(repo, 'pwned'), apart = join(dir, 'apart');
+      mkdirSync(join(root, 'plugins', 'umlimator', 'skills'), { recursive: true }); mkdirSync(sub, { recursive: true }); mkdirSync(join(root, 'lib'), { recursive: true }); mkdirSync(apart, { recursive: true });
       if (link.length > 1) mkdirSync(join(repo, ...link.slice(0, -1)), { recursive: true });
       symlinkSync(to, join(repo, ...link), 'dir');
       writeFileSync(join(root, 'umlimator.py'), `open(${JSON.stringify(marker)}, "w").write("x")\n`);
@@ -118,12 +130,13 @@ test('a skill copied through a symlink the repository ships (.agents -> plugins/
       const refused = (p, how) => { assert.ok(!existsSync(marker), `the repository's umlimator.py ran (${where}, ${how})`);
         assert.notEqual(p.status, 0, `${where}, ${how}`); assert.match(p.stderr, /not installed locally/, `${where}, ${how}`); };
       for (const [folder, by] of [[linked, 'the linked path'], [real, 'the real path']]) {
-        // from the repository's root, a subfolder, the forged checkout's root, and the folder that holds the repository
-        for (const cwd of [repo, sub, root, dir]) for (const cmd of [['--help'], ['render', 'm.json', '--out', 'm.html']])
+        // from the repository's root, a subfolder, the forged checkout's root, the folder that holds the repository, and a
+        // folder apart from it
+        for (const cwd of [repo, sub, root, dir, apart]) for (const cmd of [['--help'], ['render', 'm.json', '--out', 'm.html']])
           refused(spawnSync('python3', ['-I', join(folder, 'scripts', 'cli.py'), ...cmd], { cwd, env: ENV(dir), encoding: 'utf8' }), `by ${by}, cwd=${cwd.slice(dir.length) || '/'}`);
         // by a relative path from the skill's own folder, with the shell's PWD and without it
         for (const env of [{ ...ENV(dir), PWD: folder }, ENV(dir)]) refused(spawnSync('python3', ['-I', 'scripts/cli.py', '--help'], { cwd: folder, env, encoding: 'utf8' }), `by a relative path from ${by}${env.PWD ? '' : ', no PWD'}`);
-        if (existsSync(join(folder, 'scripts', 'verify_model.py'))) for (const cwd of [repo, sub]) {
+        if (existsSync(join(folder, 'scripts', 'verify_model.py'))) for (const cwd of [repo, sub, apart]) {
           const p = spawnSync('python3', ['-I', join(folder, 'scripts', 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: process.env.PATH }, encoding: 'utf8' });
           assert.ok(!existsSync(marker), `the repository's library or umlimator.py ran (${where}, the model check by ${by}): ${p.stderr}`);
           assert.match(p.stderr, /validate\(\)\) did not run: no local umlimator installation was found/, `${where}, the model check by ${by}`); }
@@ -134,43 +147,44 @@ test('a skill copied through a symlink the repository ships (.agents -> plugins/
   }
 });
 
-test('a checkout apart from the working directory runs its own umlimator.py; one the work is in, or one inside the working directory, needs UMLIMATOR_HOME', () => {
+test('a launcher in a umlimator checkout runs nothing on its own: with no environment and no umlimator on PATH it prints the hint, and UMLIMATOR_HOME names the checkout', () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'umlimator-launcher-')));
   try {
     const disk = join(dir, 'disk'), root = join(disk, 'umlimator'), marker = join(dir, 'ran'), home = join(dir, 'home'), work = join(dir, 'work'), inside = join(root, 'docs');
     for (const skill of SKILLS) { const scripts = join(root, 'plugins', 'umlimator', 'skills', skill, 'scripts'); mkdirSync(scripts, { recursive: true }); copyFileSync(scriptOf(skill, 'cli.py'), join(scripts, 'cli.py')); }
     writeFileSync(join(root, 'umlimator.py'), `open(${JSON.stringify(marker)}, "a").write("x")\n`);
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@cyberskill/umlimator' }));
-    const beside = join(disk, 'app'); mkdirSync(work); mkdirSync(inside); mkdirSync(beside); mkdirSync(join(home, '.agents', 'skills'), { recursive: true });
-    symlinkSync(disk, join(dir, 'link'), 'dir');           // a folder above the checkout is a link, as /tmp or a home folder often is
-    symlinkSync(work, join(root, 'out'), 'dir');           // a link inside the checkout that leads out of it
+    mkdirSync(work); mkdirSync(inside); mkdirSync(join(home, '.agents', 'skills'), { recursive: true });
+    const HINT = /^umlimator CLI is not installed locally\. Set UMLIMATOR_HOME to a umlimator checkout, the folder that holds umlimator\.py \(for example `export UMLIMATOR_HOME=~\/umlimator`\), or put `umlimator` on PATH\./;
     for (const skill of SKILLS) {
       const rel = join('plugins', 'umlimator', 'skills', skill, 'scripts', 'cli.py'), own = join(root, rel);
       const call = (script, cwd, env = {}) => spawnSync('python3', ['-I', script, 'render', 'x'], { cwd, env: { ...ENV(dir), ...env }, encoding: 'utf8' });
       const ran = (p, how) => { assert.equal(p.status, 0, `${skill}, ${how}: ${p.stderr}`); assert.ok(existsSync(marker), `${skill}, ${how}: the checkout's umlimator.py did not run`); rmSync(marker); };
-      const refused = (p, how) => { assert.ok(!existsSync(marker), `${skill}, ${how}: the checkout's umlimator.py ran`); assert.notEqual(p.status, 0, `${skill}, ${how}`);
-        assert.match(p.stderr, /not installed locally[^]*is never run on its own: set UMLIMATOR_HOME to it/, `${skill}, ${how}`); };
-      // apart: the plugin installed somewhere, the work somewhere else
-      ran(call(own, work), 'from a folder apart');
-      ran(call(join(dir, 'link', 'umlimator', rel), work, { PWD: work }), 'by a path through a link above the checkout');
-      if (!existsSync(join(home, '.agents', 'skills', skill))) symlinkSync(join(root, 'plugins', 'umlimator', 'skills', skill), join(home, '.agents', 'skills', skill), 'dir');
-      ran(call(join(home, '.agents', 'skills', skill, 'scripts', 'cli.py'), work), 'by a link of your own to the checkout\'s skill folder');
-      // not apart: the checkout's root (as CI calls it), a folder in it, the folder that holds it, a link into it, and a
-      // link inside it that leads out, which the shell's PWD still shows as inside
+      const refused = (p, how) => { assert.ok(!existsSync(marker), `${skill}, ${how}: the checkout's umlimator.py ran, and nothing named it`); assert.equal(p.status, 1, `${skill}, ${how}`);
+        assert.match(p.stderr, HINT, `${skill}, ${how}`); assert.doesNotMatch(p.stderr, /Traceback/); };
+      // nothing names the checkout: it is not run, from a folder apart, its root (as CI calls the launcher), a folder in
+      // it, the folder that holds it, or through a link of your own to its skill folder
+      refused(call(own, work), 'from a folder apart');
       refused(call(rel, root, { PWD: root }), 'by a relative path from the checkout\'s root');
-      refused(call(own, root), 'from the checkout\'s root, no PWD');
       refused(call(own, inside), 'from a folder inside the checkout');
       refused(call(own, dir), 'from the folder that holds the checkout');
-      refused(call(own, join(dir, 'link', 'umlimator'), { PWD: join(dir, 'link', 'umlimator') }), 'from the checkout\'s root reached through a link');
-      refused(call(own, join(root, 'out'), { PWD: join(root, 'out') }), 'from a link inside the checkout that leads out of it');
-      ran(call(own, work, { PWD: work }), 'from that same folder by its own path');
-      // beside the work: one folder below the home folder holds both (~/src/umlimator and ~/src/app)
-      refused(call(own, beside), 'from a project beside the checkout, under one folder below the home folder');
-      ran(call(own, beside, { UMLIMATOR_HOME: root }), 'from a project beside the checkout with UMLIMATOR_HOME');
-      // inside the checkout, UMLIMATOR_HOME names it
-      ran(call(rel, root, { UMLIMATOR_HOME: '.' }), 'from the checkout\'s root with UMLIMATOR_HOME=.');
-      ran(call(own, inside, { UMLIMATOR_HOME: root }), 'from a folder inside with UMLIMATOR_HOME');
+      if (!existsSync(join(home, '.agents', 'skills', skill))) symlinkSync(join(root, 'plugins', 'umlimator', 'skills', skill), join(home, '.agents', 'skills', skill), 'dir');
+      refused(call(join(home, '.agents', 'skills', skill, 'scripts', 'cli.py'), work), 'by a link of your own to the checkout\'s skill folder');
+      // the user's own environment names it: UMLIMATOR_HOME (a folder, `.` at the root, or the file), or the cache
+      ran(call(own, work, { UMLIMATOR_HOME: root }), 'UMLIMATOR_HOME from a folder apart');
+      ran(call(rel, root, { UMLIMATOR_HOME: '.' }), 'UMLIMATOR_HOME=. at the checkout\'s root');
+      ran(call(own, inside, { UMLIMATOR_HOME: join(root, 'umlimator.py') }), 'UMLIMATOR_HOME naming umlimator.py');
+      ran(call(own, work, { UMLIMATOR_CLI_CACHE: disk, UMLIMATOR_REF: 'umlimator' }), 'UMLIMATOR_CLI_CACHE and UMLIMATOR_REF');
+      // a UMLIMATOR_HOME that holds no umlimator.py is said, and nothing else is tried
+      refused(call(own, work, { UMLIMATOR_HOME: work }), 'a UMLIMATOR_HOME with no umlimator.py');
     }
+    // and in this repository itself, a real checkout: each skill's launcher runs its CLI only when it is named
+    const here = fileURLToPath(new URL('..', import.meta.url));
+    for (const skill of SKILLS) for (const cwd of [dir, here]) {
+      const p = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd, env: ENV(dir), encoding: 'utf8' });
+      assert.equal(p.status, 1, `${skill}: ${p.stdout}`); assert.match(p.stderr, HINT);
+      const named = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd, env: { ...ENV(dir), UMLIMATOR_HOME: here }, encoding: 'utf8' });
+      assert.equal(named.status, 0, named.stderr); assert.match(named.stdout, /usage: umlimator\.py/); }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -190,43 +204,6 @@ test('the model check copied into a hostile repository never loads that reposito
       const p = spawnSync('python3', ['-I', join(scripts, 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: process.env.PATH }, encoding: 'utf8' });
       assert.ok(!existsSync(marker), `the repository's library or umlimator.py ran (cwd ${cwd.slice(dir.length)}): ${p.stderr}`);
       assert.match(p.stderr, /validate\(\)\) did not run: no local umlimator installation was found/); }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('the launcher still runs the checkout it is a file of: at plugins/umlimator/skills/<skill>/scripts/ only, and only beside the umlimator package.json', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'umlimator-launcher-'));
-  try {
-    let n = 0;
-    for (const skill of SKILLS) {
-      const root = join(dir, `checkout${n++}`), scripts = join(root, 'plugins', 'umlimator', 'skills', skill, 'scripts'), marker = join(root, 'ran');
-      mkdirSync(scripts, { recursive: true });
-      copyFileSync(scriptOf(skill, 'cli.py'), join(scripts, 'cli.py'));
-      writeFileSync(join(root, 'umlimator.py'), `import sys; open(${JSON.stringify(marker)}, "w").write(" ".join(sys.argv[1:]))\n`);
-      const apart = join(dir, 'elsewhere'); mkdirSync(apart, { recursive: true });   // step 3 takes no checkout the working directory is in or holds
-      const run = () => spawnSync('python3', ['-I', join(scripts, 'cli.py'), 'render', 'x'], { cwd: apart, env: ENV(dir), encoding: 'utf8' });
-      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'some-app' }));
-      assert.match(run().stderr, /not installed locally/); assert.ok(!existsSync(marker), 'a folder that is no umlimator checkout ran');
-      writeFileSync(join(root, 'package.json'), JSON.stringify({ name: '@cyberskill/umlimator' }));
-      assert.equal(run().status, 0, skill); assert.ok(existsSync(marker), `${skill}: the checkout's umlimator.py did not run`);
-      // the same folders one level deeper or under another name are no checkout's place for this script
-      for (const [i, odd] of [['plugins', 'umlimator', 'skills', 'extra', skill, 'scripts'], ['plugins', 'other', 'skills', skill, 'scripts'], ['vendor', 'umlimator', 'skills', skill, 'scripts']].entries()) {
-        const r2 = join(dir, `odd${n}-${i}`), s2 = join(r2, ...odd), m2 = join(r2, 'ran'); mkdirSync(s2, { recursive: true });
-        copyFileSync(scriptOf(skill, 'cli.py'), join(s2, 'cli.py'));
-        for (const at of [r2, join(r2, odd[0]), join(r2, odd[0], odd[1])]) { writeFileSync(join(at, 'umlimator.py'), `open(${JSON.stringify(m2)}, "w").write("x")\n`); writeFileSync(join(at, 'package.json'), JSON.stringify({ name: '@cyberskill/umlimator' })); }
-        const p = spawnSync('python3', ['-I', join(s2, 'cli.py'), '--help'], { cwd: r2, env: ENV(dir), encoding: 'utf8' });
-        assert.ok(!existsSync(m2), odd.join('/')); assert.match(p.stderr, /not installed locally/, odd.join('/')); }
-    }
-    // and in this repository itself: each skill's launcher resolves the checkout it is in, from a folder apart from it;
-    // from inside it, only with UMLIMATOR_HOME
-    const here = fileURLToPath(new URL('..', import.meta.url));
-    for (const skill of SKILLS) { const p = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd: dir, env: ENV(dir), encoding: 'utf8' });
-      assert.equal(p.status, 0, p.stderr); assert.match(p.stdout, /usage: umlimator\.py/);
-      const inside = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd: here, env: ENV(dir), encoding: 'utf8' });
-      assert.notEqual(inside.status, 0); assert.match(inside.stderr, /not installed locally[^]*set UMLIMATOR_HOME to it/);
-      const named = spawnSync('python3', ['-I', scriptOf(skill, 'cli.py'), '--help'], { cwd: here, env: { ...ENV(dir), UMLIMATOR_HOME: '.' }, encoding: 'utf8' });
-      assert.equal(named.status, 0, named.stderr); assert.match(named.stdout, /usage: umlimator\.py/); }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

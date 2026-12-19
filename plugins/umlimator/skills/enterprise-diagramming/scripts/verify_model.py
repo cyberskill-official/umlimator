@@ -6,9 +6,9 @@ Usage:
 
 Each finding is one line, and under it a `fix:` line with what to change, as `umlimator.py render` prints it.
 umlimator's own check (validate(), which gives the fixes) runs in Node from a local umlimator installation, found as the
-launcher next to this file finds it (scripts/cli.py: UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, the checkout this skill lives
-in when that is apart from the working directory, or PATH; never the working directory: inside a umlimator checkout,
-set UMLIMATOR_HOME to it). Without Node or an installation only the checks written here run, and a
+launcher next to this file finds it (scripts/cli.py: UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE or PATH, and nothing else:
+never the working directory, never the checkout this skill may be a file of; in a umlimator checkout, set
+UMLIMATOR_HOME to it). Without Node or an installation only the checks written here run, and a
 line on stderr says so.
 """
 import argparse
@@ -153,8 +153,9 @@ def verify_offline(model, strict=False):
 def local_lib():
     """lib/umlimator-all.js of the local umlimator installation, as scripts/cli.py (the launcher beside this file) resolves
     it, or None. This script runs inside the repository being worked on, which may be hostile: the one file it imports is
-    the launcher in its own folder, and the library is the one beside the umlimator.py the launcher resolves, which is
-    never under the working directory and never found by walking up from this script."""
+    the launcher in its own folder, and the library is the one beside the umlimator.py the launcher resolves, which the
+    user's own environment names (UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, PATH) and which is never found by where this
+    script lies."""
     launcher = Path(__file__).resolve().parent / "cli.py"
     if not launcher.is_file():
         return None

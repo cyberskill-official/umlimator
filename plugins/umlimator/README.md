@@ -10,6 +10,7 @@
 ## Install & Requirements
 
 - **Claude Code CLI**: `claude plugin install umlimator --marketplace cyberskill-official/umlimator`
+- **Every agent**: the skills run a local umlimator installation and never download one. They find it through `UMLIMATOR_HOME` (a umlimator checkout's folder, for example `export UMLIMATOR_HOME=~/umlimator`), `UMLIMATOR_CLI_CACHE`, or `umlimator` on `PATH`, and nowhere else: never by where the skill's own files lie.
 - **Codex, OpenCode, Gemini CLI, GitHub Copilot, Cursor**: copy `skills/map-repo` and `skills/enterprise-diagramming` into `~/.agents/skills/` (or a project's `.agents/skills/`), and set `UMLIMATOR_HOME` to a local umlimator checkout. Details: https://umlimator.cyberskill.world/use/mcp.html#other-agents
 - **Claude.ai / Desktop / Team**: Install from the directory or upload the `.plugin`/`.zip` archive from GitHub Releases. Running local `render`, `check`, and `stills` CLI commands requires Python 3.9+, `git`, and Google Chrome or Chromium.
 
