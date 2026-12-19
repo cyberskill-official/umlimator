@@ -12,12 +12,12 @@ A view of a schema version 2 or 3 model whose `diagram` is `"org.chart"` is a or
 | Role | `org.Role`; props `title` | drawn as org chart role shape with `var(--um-*)` skin tokens |
 | Unit | `org.Unit` | drawn as org chart unit shape with `var(--um-*)` skin tokens |
 | Comment | `uml.Comment` | drawn as org chart comment shape with `var(--um-*)` skin tokens |
-| Reports to | `org.ReportsTo` | routed connector styled for reports to |
-| Dotted line | `org.DottedLine` | routed connector styled for dotted line |
-| Escalates to | `org.EscalatesTo` | routed connector styled for escalates to |
+| Reports to | `org.ReportsTo`, from the report to its manager | a solid line with an arrow at the manager, who is ranked first: above the report in a chart laid out down, left of it in one laid out right |
+| Dotted line | `org.DottedLine`, from the report to the one reported to | a dotted line with an open arrow at the one reported to, ranked as a reporting line is |
+| Escalates to | `org.EscalatesTo`, from the one who escalates to the one escalated to | a dashed line with an arrow at the one escalated to, ranked as a reporting line is |
 | Comment link | `uml.CommentLink` | routed connector styled for comment link |
 
-Rules (`src/packs/org.js`): `org-cycle` (solid reporting hierarchy (org.ReportsTo) must not form a cycle); `org-multi-manager` (a person should have at most one primary solid-line manager).
+Rules (`src/packs/org.js`): `org-cycle` (solid reporting hierarchy (org.ReportsTo) must not form a cycle); `org-multi-manager` (a person should have at most one primary solid-line manager (a "Reports to" line runs from the report to its manager)).
 
 **Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
 
