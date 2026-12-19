@@ -103,8 +103,11 @@ def under_working_directory(found):
 def main():
     cmd = resolve_local_cli()
     if not cmd:
+        home = os.environ.get("UMLIMATOR_HOME", "").strip()
         why = "."
-        if PASSED_OVER:
+        if home:
+            why = f": UMLIMATOR_HOME is set to {home!r}, and no umlimator.py is there (nothing else is tried while it is set)."
+        elif PASSED_OVER:
             why = (". Found and not run, since a file named by a relative path or lying in the working directory is "
                    f"never run: {', '.join(repr(p) for p in PASSED_OVER)}.")
         sys.exit(

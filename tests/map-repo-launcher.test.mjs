@@ -174,8 +174,12 @@ test('a launcher in a umlimator checkout runs nothing on its own: with no enviro
       ran(call(rel, root, { UMLIMATOR_HOME: '.' }), 'UMLIMATOR_HOME=. at the checkout\'s root');
       ran(call(own, inside, { UMLIMATOR_HOME: join(root, 'umlimator.py') }), 'UMLIMATOR_HOME naming umlimator.py');
       ran(call(own, work, { UMLIMATOR_CLI_CACHE: disk, UMLIMATOR_REF: 'umlimator' }), 'UMLIMATOR_CLI_CACHE and UMLIMATOR_REF');
-      // a UMLIMATOR_HOME that holds no umlimator.py is said, and nothing else is tried
-      refused(call(own, work, { UMLIMATOR_HOME: work }), 'a UMLIMATOR_HOME with no umlimator.py');
+      // a UMLIMATOR_HOME that holds no umlimator.py is said with the value that is set, and nothing else is tried: not
+      // the cache, which holds one here (telling a person who has set it to set it would send them nowhere)
+      for (const [value, extra] of [[work, {}], [join(dir, 'no-such-folder'), {}], [work, { UMLIMATOR_CLI_CACHE: disk, UMLIMATOR_REF: 'umlimator' }]]) {
+        const p = call(own, work, { UMLIMATOR_HOME: value, ...extra }), how = `UMLIMATOR_HOME=${value.slice(dir.length)} with no umlimator.py`;
+        assert.ok(!existsSync(marker), `${skill}, ${how}: something ran`); assert.equal(p.status, 1, `${skill}, ${how}`); assert.doesNotMatch(p.stderr, /Traceback/);
+        assert.ok(p.stderr.startsWith(`umlimator CLI is not installed locally: UMLIMATOR_HOME is set to '${value}', and no umlimator.py is there (nothing else is tried while it is set). Set UMLIMATOR_HOME to a umlimator checkout, the folder that holds umlimator.py`), `${skill}, ${how}: ${p.stderr}`); }
     }
     // and in this repository itself, a real checkout: each skill's launcher runs its CLI only when it is named
     const here = fileURLToPath(new URL('..', import.meta.url));
