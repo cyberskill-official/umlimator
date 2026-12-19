@@ -466,3 +466,21 @@ test('no site page has "{{" where VitePress would read it as a Vue template (pro
   assert.deepEqual(mustaches('<div v-pre>\n`{{ }}`\n</div>'), []);
   assert.deepEqual(mustaches('Text.\n<!-- the conformance note, as written: x.md -->\n`{{ }}`', { note: true }), []);
 });
+
+test('the canvas chunk the home page draws with binds every name its sources import from outside the chunk', () => {
+  // lib/umlimator-canvas.min.js is src/canvas/* with the imports replaced by bindings tools/build.mjs writes by hand: a name
+  // imported in the source and missing from those bindings is a ReferenceError only in the browser (lodGeo was: the home
+  // page's hero showed "The live diagram did not load")
+  const chunk = read('lib/umlimator-canvas.min.js');
+  const missing = [];
+  for (const f of readdirSync(new URL('src/canvas/', root)).filter(n => n.endsWith('.js'))) {
+    for (const [, names, from] of read(`src/canvas/${f}`).matchAll(/^import\s*\{([^}]+)\}\s*from\s*'([^']+)'/gm)) {
+      if (from.startsWith('./')) continue; // the chunk's own modules
+      for (const n of names.split(',').map(s => s.trim().split(/\s+as\s+/).pop()).filter(Boolean)) {
+        const bound = new RegExp(`[{,]\\s*${n}\\s*[,}]|function\\*?\\s+${n}\\b|(?:const|let|var|,)\\s*${n}\\s*=`).test(chunk);
+        if (!bound) missing.push(`${f}: ${n} (${from})`);
+      }
+    }
+  }
+  assert.deepEqual(missing, []);
+});
