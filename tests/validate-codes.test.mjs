@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { validate } from '../lib/umlimator-all.js';
 import { CODES, KEYS, RULE_FIX } from '../src/map/codes.js';
 import { codesTable, pageWithTable, typeRules } from '../tools/validation-codes.mjs';
+import { cpuMs } from './clock.mjs';
 
 const read = p => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const FIXTURES = read('./fixtures/validate-codes.json');
@@ -198,4 +199,55 @@ test('a type a diagram says in its own words keeps the type it meant, and a comm
   const dir = new URL('../src/', import.meta.url), src = readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js') && !/codes\.js$/.test(f)).map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n');
   const said = codesTable().split('The rules ')[1] || '';
   for (const [r, fix] of Object.entries(RULE_FIX)) { assert.ok(src.includes(`'${r}'`), r); assert.ok(typeof fix === 'string' && fix.length > 20, r); assert.ok(said.includes(`\`${r}\``), r); }
+});
+
+// A model is untrusted input (the MCP server, the hub and the Action validate models they did not write), and "Did you
+// mean" compares letters: |word| x |candidate| steps a pair. Before the bounds, 200 ids of 600 letters beside 50 broken ends
+// of 600 letters took 36 s of CPU, four times the 300-letter model's 8.5 s, and thousands of ids of 200,000 letters hours
+const hostile = (len, ids, ends) => { const pad = i => (String(i).padStart(6, '0') + 'x'.repeat(len)).slice(0, len);
+  return { nodes: Array.from({ length: ids }, (_, i) => ({ id: pad(i), label: 'n' })), edges: Array.from({ length: ends }, (_, i) => ({ id: `e${i}`, from: pad(0), to: `y${pad(i).slice(1)}` })), views: [] }; };
+const spent = m => { const t = cpuMs(), out = validate(m); return [out, cpuMs() - t]; };
+
+test('a hostile model (very long ids and line ends, 5000 ids, thousands of broken ends, a 200,000-letter word in every field that is compared) is answered in bounded time (timed)', () => {
+  // 1. long ids, long ends: no word longer than 64 letters is compared at all
+  for (const [len, ids, ends] of [[600, 200, 50], [2000, 400, 100], [20000, 60, 60]]) { const [out, ms] = spent(hostile(len, ids, ends));
+    assert.equal(out.filter(p => p.code === 'edge-unknown-end').length, ends, `${len}: every broken end is still said`);
+    assert.ok(out.every(p => !/Did you mean/.test(p.fix)), `${len}: no suggestion for a word that long`);
+    assert.ok(ms < 1500, `${len} letters, ${ids} ids, ${ends} ends: ${Math.round(ms)} ms`); }
+  // 2. the longest words that are compared, against the most ids that are: the run's budget ends the search
+  { const [out, ms] = spent(hostile(64, 5000, 3000));
+    assert.equal(out.filter(p => p.code === 'edge-unknown-end').length, 3000);
+    assert.ok(ms < 3000, `5000 ids of 64 letters, 3000 broken ends: ${Math.round(ms)} ms`); }
+  // 3. a field no release reads, another on every card (twenty thousand), and a mistyped type, another on every element
+  { const m = { nodes: Array.from({ length: 20000 }, (_, i) => ({ id: `n${i}`, label: 'x', [`lablesub${i}`]: 1, [`sublabell${i}`]: 2 })), edges: [], views: [] };
+    const [, ms] = spent(m); assert.ok(ms < 3000, `40000 unknown fields: ${Math.round(ms)} ms`); }
+  { const m = { schemaVersion: 2, nodes: Array.from({ length: 30000 }, (_, i) => ({ id: `n${i}`, type: `uml.Clas${String.fromCharCode(65 + i % 26)}${i}`, label: 'x' })), edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['n0'] }] };
+    const [, ms] = spent(m); assert.ok(ms < 3000, `30000 mistyped types: ${Math.round(ms)} ms`); }
+  // 4. one word of 200,000 letters wherever a word is compared: a field, a kind, a shape, a type, a diagram, a line's end and kind, a view's id list
+  { const big = 'a'.repeat(200000);
+    const m = { schemaVersion: 2, diagram: big, nodes: [{ id: 'a', kind: big, shape: big, label: 'x', [big]: 1 }, { id: 'b', type: `uml.C${big}`, label: 'y' }], edges: [{ id: 'e', from: 'a', to: big, kind: big }],
+      views: [{ id: 'v', diagram: big, nodeIds: [big] }, { id: 'w', nodes: [{ id: 'c', kind: big }], nodeIds: ['c'] }] };
+    const [out, ms] = spent(m); assert.ok(out.length >= 4, 'the problems are still said'); assert.ok(out.every(p => !/Did you mean/.test(p.fix)));
+    assert.ok(ms < 1500, `200,000-letter words: ${Math.round(ms)} ms`); }
+});
+
+test('an ordinary slip keeps its suggestion: beside a hostile run, in a model of 5000 ids, and when the same host field is on every card', () => {
+  const near = (m, code) => validate(m).filter(p => p.code === code).map(p => p.fix);
+  const slips = { schemaVersion: 2, nodes: [{ id: 'member', type: 'uml.Clas', label: 'Member', lable: 'x' }, { id: 'loan_item', type: 'uml.Class', label: 'Loan item' }],
+    edges: [{ id: 'a1', type: 'uml.Assoc', from: 'member', to: 'loan_itm' }], views: [{ id: 'v', diagram: 'uml.clas', nodeIds: ['member', 'loan_item'] }] };
+  const expect = () => { const out = validate(slips), fix = code => out.filter(p => p.code === code).map(p => p.fix).join(' | ');
+    assert.match(fix('edge-unknown-end'), /^Did you mean "loan_item"\? /); assert.match(fix('unknown-property'), /rename it to "label"/);
+    assert.match(fix('unknown-type'), /Did you mean "uml\.Class"\?.*Did you mean "uml\.Association"\?/); assert.match(fix('unknown-diagram'), /^Did you mean "uml\.class"\? /); };
+  expect(); validate(hostile(64, 5000, 200)); validate(hostile(3000, 50, 50)); expect();  // each run has its own budget
+  // 5000 ids of ordinary length: the slip is still found among them
+  const many = { nodes: Array.from({ length: 4999 }, (_, i) => ({ id: `card-${i}`, label: `Card ${i}` })).concat([{ id: 'ledger', label: 'Ledger' }]), edges: [{ id: 'e', from: 'card-1', to: 'ledgre' }], views: [] };
+  assert.match(near(many, 'edge-unknown-end')[0], /^Did you mean "ledger"\? /);
+  // an id of 64 letters is still a candidate, one of 65 is not, and a word of 65 letters gets no suggestion
+  const id64 = 'k'.repeat(64), ends = to => near({ nodes: [{ id: id64, label: 'A' }, { id: `${id64}z`, label: 'B' }, { id: 'c', label: 'C' }], edges: [{ id: 'e', from: 'c', to }], views: [] }, 'edge-unknown-end')[0];
+  assert.match(ends(`${id64.slice(1)}`), new RegExp(`^Did you mean "${id64}"\\? `));
+  assert.ok(!/Did you mean/.test(ends(`${id64}zz`)), 'a word of 66 letters gets none, though an id is two letters away');
+  // a host's own field on fifty thousand cards is compared once, and a slip written on every card is said on every card
+  const host = { nodes: Array.from({ length: 50000 }, (_, i) => ({ id: `n${i}`, label: 'x', hostTicketRef: i, lable: 'y' })), edges: [], views: [] };
+  const said = validate(host).filter(p => p.code === 'unknown-property');
+  assert.equal(said.length, 50000); assert.ok(said.every(p => /rename it to "label"/.test(p.fix)));
 });
