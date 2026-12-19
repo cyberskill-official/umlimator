@@ -153,9 +153,16 @@ test('a round box grows by √2 about its centre: the ellipse drawn in it holds 
   g.nodes.filter(n => !['r1', 'r2'].includes(n.id)).forEach(n => assert.ok(!touch({ x: R.x - 31, y: R.y - 31, w: R.w + 62, h: R.h + 62 }, n), `${n.id} within 32 px of R`));
 });
 
-test('the long label is cut at the line\'s cut and placed; a box with neither pad nor round is the frame stage 2 measured, the same object', () => {
-  const g = layoutTyped(FIX()), e = g.edges.find(x => x.id === 'long');
-  assert.ok(e.lbl && /…$/.test(e.lbl.text), JSON.stringify(e.lbl));
+test('the long label is cut at the line\'s cut and placed, then drawn whole on its line, which has room for it; a box with neither pad nor round is the frame stage 2 measured, the same object', () => {
+  // the placer's cut, as it leaves the label: TYPED.relabel, which looks at each label again once the lines are routed, is off
+  const relabel = TYPED.relabel; TYPED.relabel = null; let cut;
+  try { cut = layoutTyped(FIX()).edges.find(x => x.id === 'long'); } finally { TYPED.relabel = relabel; }
+  assert.ok(cut.lbl && /…$/.test(cut.lbl.text), JSON.stringify(cut.lbl));
+  const g = layoutTyped(FIX()), e = g.edges.find(x => x.id === 'long'), at = e.lbl.y + e.lbl.h / 2;
+  assert.equal(e.lbl.text, e.label, JSON.stringify(e.lbl));
+  assert.ok(e.pts.slice(1).some((q, k) => { const p = e.pts[k], hz = p[1] === q[1], on = hz ? p[1] : p[0], lo = Math.min(hz ? p[0] : p[1], hz ? q[0] : q[1]), hi = Math.max(hz ? p[0] : p[1], hz ? q[0] : q[1]);
+    return (hz || p[0] === q[0]) && Math.abs(on - (hz ? at : e.lbl.x + e.lbl.w / 2)) < .01 && lo + 5 <= (hz ? e.lbl.x : e.lbl.y) && (hz ? e.lbl.x + e.lbl.w : e.lbl.y + e.lbl.h) <= hi - 5; }), `centred on a stretch of its line, 5 px clear of its turns: ${JSON.stringify(e.lbl)}`);
+  for (const n of g.nodes) assert.ok(!touch(e.lbl, n), `the long label over ${n.id}`);
   const b = { x: 1.1, y: 2.3, w: 7.7, h: 9.1 };
   assert.equal(TYPED.frame(b), b); assert.deepEqual(b, { x: 1.1, y: 2.3, w: 7.7, h: 9.1 });
   assert.deepEqual(TYPED.frame({ x: 0, y: 0, w: 10, h: 20, pad: 48 }), { x: -36, y: -36, w: 82, h: 92, pad: 48 });

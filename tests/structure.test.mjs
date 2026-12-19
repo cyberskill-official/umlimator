@@ -134,10 +134,10 @@ test('the sides chosen before the layout (§4.2) match a table of rankings', () 
   assert.deepEqual(portSides(null, null), {});
 });
 
-test('the room a node needs for its ports (§4.1): on each side 16 + Σ (port length + 8) px, a port 12 px and 10 more a further line', () => {
+test('the room a node needs for its ports (§4.1): on each side 24 + Σ port length + 16 px between two, a port 12 px and 10 more a further line', () => {
   assert.deepEqual([portLen(0), portLen(1), portLen(4)], [12, 12, 42]);
   const ports = [{ id: 'a', owner: 'n', lines: 1 }, { id: 'b', owner: 'n', lines: 4 }, { id: 'c', owner: 'n', lines: 0 }, { id: 'd', owner: 'm', lines: 2 }, { id: 'e', owner: 'n', lines: 1 }];
-  assert.deepEqual(portFit(ports, { a: 'L', b: 'L', c: 'T', d: 'B', e: 'R' }), { n: { w: 16 + 20, h: 16 + 20 + 50 }, m: { w: 16 + 30, h: 16 } });
+  assert.deepEqual(portFit(ports, { a: 'L', b: 'L', c: 'T', d: 'B', e: 'R' }), { n: { w: 24 + 12, h: 24 + 12 + 16 + 42 }, m: { w: 24 + 22, h: 16 } });
 });
 
 /* ---- the ports drawn after the layout, on a copy of hand-built geometry (§4.3, §4.5) ---- */

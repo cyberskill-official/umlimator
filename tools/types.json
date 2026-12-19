@@ -697,7 +697,7 @@
     "A container in the default box (Shop API)",
     "Relationships drawn solid with an open arrow, labelled `description [technology]`",
     "A relationship with no technology, its description alone (Load price lists with)",
-    "A label cut with an ellipsis at 280 px (Reads the catalogue and places orders through [JSO...])",
+    "A long label drawn whole, on two rows where its line is too short for one (Reads the catalogue and places orders through [JSON over HTTPS])",
     "A view that draws only the relationships its `edges` lists (the email to the shopper and the worker's database write are left out)",
     "An implied relationship, dashed: Shop API to Email service, standing for Accounts and sign-in's password reset emails",
     "External software systems in grey outside the boundary (Payment provider, Email service, Courier)",

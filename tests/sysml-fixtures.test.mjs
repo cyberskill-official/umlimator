@@ -63,9 +63,9 @@ const PINNED = {
   'block-definition-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
   'block-definition-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [49, 0, 0], down: [48, 0, 0] } },
   'internal-block-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
-  'internal-block-stress': { 'edge-cases': { right: [1, 0, 0], down: [2, 0, 0] }, 'ec-ports-only': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [1, 0, 0], down: [21, 0, 0] } }, // fewer since audit 38: lines between two parts keep their ports' order; right 1 (5) since audit 79; down 0 non-cross findings
+  'internal-block-stress': { 'edge-cases': { right: [1, 0, 0], down: [2, 0, 0] }, 'ec-ports-only': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [0, 0, 0], down: [16, 0, 1] } }, // right 1 and down 21 crossings till two ports of a side stood 28 px apart, not 20; down, c51 leaves its port on a part's top inward and runs through the next port there (the router's, in a view of 60 lines); fewer since audit 38: lines between two parts keep their ports' order; right 1 (5) since audit 79; down 0 non-cross findings
   'parametric-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
-  'parametric-stress': { 'edge-cases': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-constraint-block': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [208, 0, 0], down: [207, 0, 0] } }, // down 207 (210) since a constraint property is as wide as its expression
+  'parametric-stress': { 'edge-cases': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-constraint-block': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [209, 0, 0], down: [195, 0, 0] } }, // 208 and 207 till two ports of a side stood 28 px apart; down 207 (210) since a constraint property is as wide as its expression
 };
 
 test('every view of the eight fixtures, right and down: a line through a node, an end off its node, a label over a node, a port off its owner\'s border and check()\'s findings, each only as pinned (the stated limits)', () => {

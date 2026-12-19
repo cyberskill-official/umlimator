@@ -13,7 +13,7 @@ of Annex A's fourteen diagram types, and tools list it as a diagram kind.
 | UML 2.5.1 | In the model | Drawn as |
 |---|---|---|
 | 20.2 InformationItem | `uml.InformationItem` | a classifier with a small filled triangle in its top right corner |
-| 20.2 InformationFlow | `uml.InformationFlow`; `props.conveyed` (ids, a declared reference); `label` its name | a dashed line with an open arrow, labelled `«flow» name: Order, Card details`, cut at 280 px |
+| 20.2 InformationFlow | `uml.InformationFlow`; `props.conveyed` (ids, a declared reference); `label` its name | a dashed line with an open arrow, labelled `«flow» name: Order, Card details`, cut at 280 px only where there is no room for it whole or wrapped in rows |
 | its ends | `uml.Class`, `uml.Interface`, `uml.Component`, `uml.Actor` | the class, structure and use case types' looks, read only |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 

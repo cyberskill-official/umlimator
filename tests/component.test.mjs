@@ -657,8 +657,9 @@ test('audit 52: a port pinned to a side where a line to its component\'s body en
     assert.deepEqual(validate(c), []); assert.deepEqual(check(c, 'v'), [], direction || 'right');
     const g = layout(c, 'v'), ports = g.nodes.filter(n => n.shape === 'port');
     assert.equal(ports.length, 2); }
-  // a slot longer (56 + 20 px) for the port it held; with no line to the body, nothing grows: as big as its two ports need
-  assert.equal(layout(m, 'v').byId.n1.h, 76); const c = structuredClone(m); c.edges.pop(); assert.equal(layout(c, 'v').byId.n1.h, 56);
+  // a slot longer (64 + 20 px) for the port it held; with no line to the body, nothing grows: as big as its two ports need
+  // (24 + 12 + 16 + 12: two ports stand 28 px apart, room for a name between their lines)
+  assert.equal(layout(m, 'v').byId.n1.h, 84); const c = structuredClone(m); c.edges.pop(); assert.equal(layout(c, 'v').byId.n1.h, 64);
 });
 
 test('audit 53: two lineless ports pinned to a side where four or more lines reach the component\'s body stay clear of each other', () => {

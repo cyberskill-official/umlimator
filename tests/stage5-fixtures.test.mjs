@@ -69,8 +69,8 @@ const PINNED = {
       right: [2,[],[]],
       down: [1,[],[]] },
     'all': {
-      right: [128,[],[]],
-      down: [138,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings
+      right: [131,[],[]],
+      down: [141,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings; 128 and 138 crossings till two ports of a side stood 28 px apart, not 20 (a name between their lines)
   'deployment-minimal': {
     'v': {
       right: [0,[],[]],
@@ -166,7 +166,8 @@ test('deployment-stress.json, edge-cases: each case of §13, and the six-level w
   assert.deepEqual([node(m, 'ec-d6').type, node(m, 'ec-d5').type], ['uml.ExecutionEnvironment', 'uml.ExecutionEnvironment'], 'an execution environment in one');
   assert.deepEqual([edge(m, 'ec-deep-path').from, edge(m, 'ec-deep-path').to, node(m, 'ec-top').parent], ['ec-d6', 'ec-top', undefined], 'a path from the deepest to the top (L8)');
   const long = g.edges.find(e => e.id === 'ec-long');
-  assert.ok(long.lbl.w <= 300 && edge(m, 'ec-long').label.length > 80, 'a long path label, cut');
+  // a long path label: cut at 288 px by the placer, then drawn whole on two rows or more beside its line, each no wider than the cut one was
+  assert.ok(long.lbl.w <= 312 && edge(m, 'ec-long').label.length > 80 && long.lbl.text.split('\n').length >= 2 && long.lbl.text.replace(/\n/g, ' ') === edge(m, 'ec-long').label, `a long path label, wrapped: ${JSON.stringify(long.lbl)}`);
   assert.deepEqual([edge(m, 'ec-short').from, edge(m, 'ec-short').to], [edge(m, 'ec-long').from, edge(m, 'ec-long').to], 'two paths between one pair');
   assert.deepEqual([node(m, 'ec-spec').type, edge(m, 'ec-specdep').from], ['uml.DeploymentSpecification', 'ec-spec'], 'a deployment specification with its dependency');
   assert.deepEqual(['ec-man1', 'ec-man2'].map(id => node(m, edge(m, id).to).type), ['uml.Component', 'uml.Component'], 'manifestations into components');

@@ -140,7 +140,7 @@ UML 2.5.1 §17.10 builds the interaction overview diagram from activity notation
 | 17.7 InteractionUse | `uml.InteractionUse`; `opensView` a `uml.sequence` view | a box with `ref` in its tag and its name; Enter or a double-click opens its view |
 | 17.10 Interaction (inline) | `uml.Interaction`; `opensView` a `uml.sequence` view | an `sd` frame with the sequence diagram drawn inside at full size, read only (heads, stems, bars, messages, fragments' tags and guards, interaction uses); above 8 lifelines or 20 messages, the frame and its name only, with the warning `inline-size` |
 | 15.3 InitialNode, ActivityFinalNode, FlowFinalNode, DecisionNode, MergeNode, ForkNode, JoinNode | the activity's control nodes | as in the activity diagram: circles, a diamond that holds a decision's question (a deviation from UML), a bar |
-| 15.2 ControlFlow | `uml.ControlFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]`, cut at 280 px |
+| 15.2 ControlFlow | `uml.ControlFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]`, cut at 280 px only where there is no room for it whole or wrapped in rows |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 
 Rules, each `validate()` problem naming its `rule` and its elements (`notes/stage-4.md` §11.3): the activity's shared

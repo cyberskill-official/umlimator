@@ -94,8 +94,10 @@ try {
       check(`${tag}: nodes, partitions and flows have names a screen reader reads`, aria('in-stock') === 'Decision All books in stock?, 2 exits, in Warehouse' && aria('lane-email') === 'Partition Email service, 2 nodes'
         && aria('call-payment') === 'Call behaviour action Take payment, opens Take payment, in Order worker' && aria('split') === 'Fork, 3 branches, in Order worker'
         && pick('.edge-g[data-from="in-stock"][data-to="stock-ready"] title').textContent === 'Control flow from All books in stock? to stock-ready, guard all books in stock', [aria('in-stock'), aria('call-payment')]);
-      check(`${tag}: a guard is drawn [guard], a data store «datastore»`, all('.e-label').map(t => t.textContent).sort().join('|') === '[all books in stock]|[else]'
-        && [...pick('.node[data-id="stock"]').querySelectorAll('text')].map(t => t.textContent).join(' ') === '«datastore» Stock levels', [all('.e-label').map(t => t.textContent), [...pick('.node[data-id="stock"]').querySelectorAll('text')].map(t => t.textContent)]);
+      // a label's rows: a guard with room beside its line only on two rows is drawn on two, each a tspan
+      const rowsOf = t => { const rows = [...t.querySelectorAll('tspan')].map(s => s.textContent); return rows.length ? rows.join(' ') : t.textContent; };
+      check(`${tag}: a guard is drawn [guard], a data store «datastore»`, all('.e-label').map(rowsOf).sort().join('|') === '[all books in stock]|[else]'
+        && [...pick('.node[data-id="stock"]').querySelectorAll('text')].map(t => t.textContent).join(' ') === '«datastore» Stock levels', [all('.e-label').map(rowsOf), [...pick('.node[data-id="stock"]').querySelectorAll('text')].map(t => t.textContent)]);
       const legend = all('.m-legend b').map(b => b.textContent);
       check(`${tag}: the legend keys each line kind and control glyph drawn`, same(legend, ['Control flow', 'Object flow', 'Initial node', 'Activity final', 'Flow final', 'Fork', 'Join', 'Decision', 'Merge']), legend);
     }

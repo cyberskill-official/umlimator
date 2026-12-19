@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { isGone } from '../core/model.js';
-import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
+import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf, TYPED } from '../core/registry.js';
 import { esc, fit, trimDash } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
@@ -455,7 +455,8 @@ function actGeo({ model, view, pos, memo }) {
 function acFinish(model, g, I, down) {
   let bands = [], bounds = g.bounds;
   if (I.lanes.length) { const L = laneBands(g, I.lanes, I.laneOf, down, AC.rgap), back = b => ({ ...b, x: r2(b.x - L.shift.x), y: r2(b.y - L.shift.y) });
-    bands = L.bands.map(b => ({ ...back(b), head: back(b.head) })); bounds = back(L.bounds); }
+    bands = L.bands.map(b => ({ ...back(b), head: back(b.head) })); bounds = back(L.bounds);
+    if (TYPED.relabel) TYPED.relabel({ ...g, lanes: bands, bounds }); } // a guard astride a lane's border: beside its line, in one lane (src/typed/draw.js)
   // a header is aside, off the columns, at the first node's column and row: the canvas reads a drop's column and row from the
   // nodes when every one has them (render.js gridView, hintAt)
   const byId = idTable(g.byId), { col = 0, row = 0 } = g.nodes[0] || {};

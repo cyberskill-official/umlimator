@@ -1028,7 +1028,7 @@ test('audit 52: a part\'s port pinned to a side where a connector to the part\'s
     edges: [{ id: 'e0', type: 'uml.Connector', from: 's.b', to: 'A.p1', props: { ends: { to: { part: 's.a' } } } }, { id: 'e2', type: 'uml.Connector', from: 's.b', to: 's.a' }],
     views: [{ id: 'v', diagram: 'uml.composite-structure', subject: 's', nodeIds: ['s'], present: { 's.a': { ports: { 'A.p0': { side: 'left' } } } } }] };
   assert.deepEqual(validate(m), []); assert.deepEqual(check(m, 'v'), []);
-  assert.equal(layout(m, 'v').byId['s.a'].h, 76);
+  assert.equal(layout(m, 'v').byId['s.a'].h, 84); // 64 for its two ports, 28 px apart, and 20 for the slot
 });
 
 test('audit 53: a part\'s two lineless type ports pinned to a side where four or more connectors reach the part\'s body stay clear of each other', () => {
