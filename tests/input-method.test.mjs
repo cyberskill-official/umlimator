@@ -29,3 +29,14 @@ test('a keydown listener that acts on Enter or Escape leaves an input method\'s 
   for (const f of ['typed/edit.js', 'canvas/render.js', 'page/page.js']) assert.ok(seen.some(s => s.startsWith(f + ':')), `${f}: its listener is read`);
   assert.deepEqual(unguarded, []);
 });
+
+test('the pause button says its state in its name alone: no aria-pressed beside a name that changes', () => {
+  // "Pause" becomes "Play" when the page is paused; with aria-pressed as well a screen reader said "Play, pressed"
+  const page = readFileSync(new URL('../src/page/page.js', import.meta.url), 'utf8');
+  const button = page.match(/<button class="ibtn" id="m-pause"[^>]*>/);
+  const listener = page.split('\n').find(l => l.includes("$('m-pause').addEventListener('click'"));
+  assert.ok(button && listener, 'the pause button and its click listener are in src/page/page.js');
+  assert.doesNotMatch(button[0], /aria-pressed/);
+  assert.doesNotMatch(listener.replace(/\/\*.*?\*\//g, ''), /aria-pressed/);
+  assert.match(listener, /paused \? 'Play' : 'Pause'/);
+});
