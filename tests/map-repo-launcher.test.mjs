@@ -72,6 +72,12 @@ test("map-repo's cli.py drops a PATH hit that resolves inside the working direct
 const SKILLS = ['map-repo', 'enterprise-diagramming'];
 const scriptOf = (skill, name) => fileURLToPath(new URL(`../plugins/umlimator/skills/${skill}/scripts/${name}`, import.meta.url));
 const ENV = dir => ({ HOME: dir, PATH: '/usr/bin:/bin' });
+// The model check needs Node on PATH, and must find no umlimator there. The PATH of whoever runs the tests may hold an
+// installed `umlimator` (Node's own folder is where `npm install -g` puts one), and the check would then run it and
+// these tests would fail for no fault of the code. So: a folder that holds a link to this Node and nothing else, and the
+// system's two folders
+const NODE_ONLY = dir => { const bin = join(dir, 'node-only'); if (!existsSync(bin)) { mkdirSync(bin); symlinkSync(process.execPath, join(bin, 'node')); } return `${bin}:/usr/bin:/bin`; };
+
 test('a skill copied into a hostile repository never runs that repository\'s umlimator.py, forged package.json or not', () => {
   const dir = mkdtempSync(join(tmpdir(), 'umlimator-launcher-'));
   try {
@@ -136,7 +142,7 @@ test('a skill copied through a symlink the repository ships (.agents -> plugins/
         // by a relative path from the skill's own folder, with the shell's PWD and without it
         for (const env of [{ ...ENV(dir), PWD: folder }, ENV(dir)]) refused(spawnSync('python3', ['-I', 'scripts/cli.py', '--help'], { cwd: folder, env, encoding: 'utf8' }), `by a relative path from ${by}${env.PWD ? '' : ', no PWD'}`);
         if (existsSync(join(folder, 'scripts', 'verify_model.py'))) for (const cwd of [repo, sub, apart]) {
-          const p = spawnSync('python3', ['-I', join(folder, 'scripts', 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: process.env.PATH }, encoding: 'utf8' });
+          const p = spawnSync('python3', ['-I', join(folder, 'scripts', 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: NODE_ONLY(dir) }, encoding: 'utf8' });
           assert.ok(!existsSync(marker), `the repository's library or umlimator.py ran (${where}, the model check by ${by}): ${p.stderr}`);
           assert.match(p.stderr, /validate\(\)\) did not run: no local umlimator installation was found/, `${where}, the model check by ${by}`); }
       }
@@ -278,7 +284,7 @@ test('the model check copied into a hostile repository never loads that reposito
     writeFileSync(join(repo, 'lib', 'umlimator-all.js'), `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(marker)}, 'x'); export const validate = () => []; export const diagnose = () => ({ score: 100 });\n`);
     writeFileSync(join(repo, 'm.json'), JSON.stringify({ nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'] }] }));
     for (const cwd of [repo, join(repo, 'lib')]) {
-      const p = spawnSync('python3', ['-I', join(scripts, 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: process.env.PATH }, encoding: 'utf8' });
+      const p = spawnSync('python3', ['-I', join(scripts, 'verify_model.py'), join(repo, 'm.json')], { cwd, env: { ...ENV(dir), PATH: NODE_ONLY(dir) }, encoding: 'utf8' });
       assert.ok(!existsSync(marker), `the repository's library or umlimator.py ran (cwd ${cwd.slice(dir.length)}): ${p.stderr}`);
       assert.match(p.stderr, /validate\(\)\) did not run: no local umlimator installation was found/); }
   } finally {
