@@ -327,7 +327,8 @@ test('audit 22: a line break in a flow\'s label draws a new line, in a box as ta
     const m = structuredClone(model); m.views[0].direction = direction;
     const got = labs(m, m.views[0].id);
     const [h, t] = got.find(([, x]) => /yes/.test(x)), x = /x="([\d.-]+)"/.exec(t)[1];
-    assert.deepEqual([h, t], [30, `<tspan x="${x}">yes, once</tspan><tspan x="${x}" dy="12">checked</tspan>`], direction);
+    assert.deepEqual([h, t], [30, `<tspan x="${x}">yes, once</tspan><tspan font-size="0"> </tspan><tspan x="${x}" dy="12">checked</tspan>`], direction);
+    assert.equal(t.replace(/<[^>]*>/g, ''), 'yes, once checked', 'the label\'s text reads with a space between its rows (a copy, a find in page), the space of no width');
     assert.deepEqual(got.find(([, t]) => t === 'no'), [18, 'no'], 'one line, as before');
     assert.deepEqual(check(m, m.views[0].id), [], `${direction}: the taller box placed clear`);
     const L = layout(m, m.views[0].id).edges.find(e => /yes/.test(e.label)).lbl;
