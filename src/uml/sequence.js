@@ -1,10 +1,10 @@
 import { registerDiagramType, diagramOf, idTable, passCtx, withValidatePass, countOf } from '../core/registry.js';
 import { apply } from '../core/apply.js';
 import { esc, textW, widest } from '../core/text.js';
-import { SHAPE } from '../draw/shapes.js';
-import { layoutTimeAxis } from '../layout/timeaxis.js';
+import { SHAPE, r2 } from '../draw/shapes.js';
+import { TA, layoutTimeAxis } from '../layout/timeaxis.js';
 import { brLines } from '../typed/draw.js';
-import { frame, tagSize, guardSize, useSize } from './frame.js';
+import { frame, tagSize, guardSize, useSize, frWide, FR } from './frame.js';
 import { IA_GONE, interactionWalk, barsOf, replyCallFor, INTERACTION_RULES, interactionProblems, interactionGone, interactionCounts } from './interaction.js';
 import { copyOf, usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { lineRemoved, ovGone, umlHoldsSubject } from './owners.js';
@@ -171,6 +171,21 @@ function sqInput(model, view, X = sqIndex(model, view), ctx = null) {
   return { heads: heads.map(n => ({ id: n.id, ...SHAPE.lifeline.size({ label: sqHeadText(n), stereotypes: sqStereo(n) }), born: born.get(n.id) ?? null, ...(again.has(n.id) ? { again: again.get(n.id) } : {}), ends: ends.get(n.id) ?? null, kills: dels.get(n.id) || [] })), rows, groups, bars };
 }
 
+/* A guard and a use's name keep off what runs down the page under them. sqClear(x, w, lo, hi, obst, near): the left of a box
+   w wide that starts at x and may lie in [lo, hi]: x where nothing is under it; else the clear place nearest `near` (just
+   past an obstacle, or just before one); else, the same asked of the bars alone (a stem is a thin dashed line the text's halo
+   breaks only round its letters; a bar is a box); else x. obst: [[x0, x1, bar]], each with 2 px round it */
+function sqClear(x, w, lo, hi, obst, near = x) {
+  for (const bars of [false, true]) { const os = bars ? obst.filter(q => q[2]) : obst, clear = t => !os.some(q => t < q[1] && t + w > q[0]);
+    if (clear(x)) return x;
+    const c = [lo, ...os.flatMap(q => [q[1], q[0] - w])].filter(t => t >= lo - .01 && t + w <= hi + .01 && clear(t));
+    if (c.length) return c.reduce((a, t) => (Math.abs(t - near) < Math.abs(a - near) ? t : a)); }
+  return x;
+}
+// what crosses the band y to y + h of a time-axis layout: its bars, and its stems where stems is set
+const sqUnder = (o, y, h, stems = true) => [...o.bars.filter(b => b.y < y + h && b.y + b.h > y).map(b => [b.x - 2, b.x + b.w + 2, true]),
+  ...(stems ? o.stems.filter(s => s.y1 < y + h && s.y2 > y).map(s => [s.x - 2, s.x + 2, false]) : [])];
+
 /* run(model, view): svgOf's geometry. Nodes: the heads (shape lifeline, with the stem's hit strip), the frames, operands and
    uses (frame.js's shapes); edges: the messages, with their ends and labels; ta: layoutTimeAxis's output, for draw(); slots
    and problems from it; order (S13): heads left to right, then fragments, operands and occurrences in time order */
@@ -192,10 +207,14 @@ function sqRun(model, view, _o = null, ctx = null) {
     ...o.frames.flatMap(fr => { const f = X.F.get(fr.id), op = sqOperator(f), ms = SQ_ARR(f.members).filter(SQ_OBJ);
       const mById = new Map(); ms.forEach(x => { if (!mById.has(x.id)) mById.set(x.id, x); });
       return [{ id: fr.id, shape: 'frame', type: 'uml.CombinedFragment', label: op, k: 'file', holder: true, x: fr.x, y: fr.y, w: fr.w, h: fr.h, aria: `Combined fragment ${op}, ${ms.length} ${ms.length === 1 ? 'operand' : 'operands'}` },
-        ...fr.parts.map(p => { const m = mById.get(p.id) || {}, k = directCount.get(p.id) || 0;
+        ...fr.parts.map(p => { const m = mById.get(p.id) || {}, k = directCount.get(p.id) || 0, gs = guardSize(m.label), gw = Math.min(gs.w, p.x + p.w - p.gx - 2);
+          // its guard clear of the bars and stems under it, where the operand has the room (frame.js draws it there)
+          if (gw > 0) p = { ...p, gx: r2(sqClear(p.gx, gw, p.gx, p.x + p.w - 2, sqUnder(o, p.gy, Math.max(FR.guardH, gs.h)))) };
           return { ...p, shape: 'operand', type: 'uml.InteractionOperand', label: m.label, k: 'file', holder: true, aria: `Operand ${SQ_HAS(m.label) ? m.label + ' ' : ''}of ${op}, ${k} ${k === 1 ? 'occurrence' : 'occurrences'}` }; })]; }),
     ...o.spans.map(s => { const u = U.get(s.id), cs = SQ_ARR(sqProps(u.el).covers).filter(id => H.has(id)), cset = cs.length ? new Set(cs) : null, ids = cset ? allIds.filter(id => cset.has(id)) : allIds;
-      return { ...s, shape: 'use', type: 'uml.InteractionUse', label: sqName(u.el), k: 'file', holder: true,
+      // its name clear of the bars that run through its box (the stems pass behind it), where a gap between them holds it
+      const side = tagSize('ref').w + TA.gx, nw = Math.min(frWide(sqName(u.el), FR.name), s.w - 2 * side) + 6, nx = sqClear(s.x + s.w / 2 - nw / 2, nw, s.x + side, s.x + s.w - TA.gx, sqUnder(o, s.y, s.h, false));
+      return { ...s, ...(Math.abs(nx + nw / 2 - (s.x + s.w / 2)) > .01 ? { nx: r2(nx + nw / 2) } : {}), shape: 'use', type: 'uml.InteractionUse', label: sqName(u.el), k: 'file', holder: true,
         aria: `Interaction use ${sqName(u.el)}${ids.length ? `, over ${sqName(H.get(ids[0]))}${ids.length > 1 ? ' to ' + sqName(H.get(ids[ids.length - 1])) : ''}` : ''}` }; }),
   ];
   const byId = idTable(Object.fromEntries(nodes.map(n => [n.id, n])));
@@ -212,7 +231,7 @@ function sqRun(model, view, _o = null, ctx = null) {
 /* draw, all under the lines (notes/stage-3.md §4.2): frame outlines and dividers, then the stems, then each use's box
    (filled, so stems pass behind it), then the bars, deepest last, then a deleted lifeline's cross */
 function sqDraw(g, kit) {
-  const o = g.ta, r2 = kit.r2;
+  const o = g.ta;
   if (!o) return { under: '', over: '' };
   const under = '<g class="seq-under">' + o.frames.map(f => frame(f.x, f.y, f.w, f.h, f.dividers.map(d => d.y))).join('')
     + o.stems.map(s => `<path class="seq-stem" d="M${r2(s.x)} ${r2(s.y1)}V${r2(s.y2)}" stroke="var(--um-muted)" stroke-width="1.2" stroke-dasharray="5 4"/>`).join('')
@@ -1184,4 +1203,4 @@ const sqEdgeIdx = umlViewMemo((model, view) => {
   return m;
 });
 
-export { SEQ_TYPE, SQ_RULES, sqDrawnMessages, sqInput, sqRun, sqDraw, sqProblems, sqDescribe, sqPaths, sqConnect, sqMoveTo, sqWrap, sqAdd, sqRemove, sqRename, sqOwner };
+export { SEQ_TYPE, SQ_RULES, sqDrawnMessages, sqInput, sqRun, sqDraw, sqClear, sqProblems, sqDescribe, sqPaths, sqConnect, sqMoveTo, sqWrap, sqAdd, sqRemove, sqRename, sqOwner };
