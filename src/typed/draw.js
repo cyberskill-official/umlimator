@@ -20,13 +20,20 @@ const CL = { pad: 8, name: 13, row: 11, st: 14, nl: 18, nlh: 16, rl: 15, gap: 5,
 const VIS = { public: '+', private: '-', protected: '#', package: '~' };
 // a member's row in UML's form, its «stereotypes» first: "+ total: Money [1]", "+ /count: Integer = 0", "+ place(at: Date): Order"; a literal's label
 const obj = x => !!x && typeof x === 'object'; // an entry the classifier reads; null, text or a number is passed over
-function memberText(m) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', name = (Array.isArray(p.stereotypes) ? p.stereotypes.filter(has).map(t => `«${t}» `).join('') : '') + (hasKey(VIS, p.visibility) ? VIS[p.visibility] + ' ' : '') + (p.isDerived ? '/' : '') + (m.label ?? '');
-  // an operation whose name already holds its parameter list ("selfTest()", "place(at: Date): Order") is drawn as written:
-  // no second list after it (it read "selfTest()()"); its return type follows unless the name ends with one
-  const own = /Operation$/.test(m.type || '') ? /\([^()]*\)\s*(:\s*\S.*)?$/.exec(String(m.label ?? '')) : null;
-  if (own) return name + (!own[1] && has(p.returnType) ? ': ' + p.returnType : '');
-  if (/Operation$/.test(m.type || '')) return name + '(' + (Array.isArray(p.parameters) ? p.parameters.filter(obj) : []).map(a => (has(a.direction) && a.direction !== 'in' ? a.direction + ' ' : '') + (a.name ?? '') + (has(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + (has(p.returnType) ? ': ' + p.returnType : '');
-  return name + (has(p.valueType) ? ': ' + p.valueType : '') + (has(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (has(p.default) ? ' = ' + p.default : ''); }
+/* An operation's name and what follows it, one text for its row in the box (memberText) and for its text form, which the PDF's
+   member tables and the editor read (TYPED.opSign: src/uml/class.js printMember). A name that ends with its own parameter
+   list ("selfTest()", "place(at: Date): Order") is written as it is: no second list after it (it read "selfTest()()"), and
+   what props.parameters holds is not written (TYPED.opOwn: validate() says so, src/map/codes.js); its return type follows
+   unless the name ends with one. Any other name is followed by the list its parameters give. dir(a): a parameter's
+   direction as the caller writes it (the box leaves out "in", UML's default) */
+const OP_OWN = /\([^()]*\)\s*(:\s*\S.*)?$/;
+function opSign(m, dir) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', label = String(m.label ?? ''), own = OP_OWN.exec(label), ret = has(p.returnType) ? ': ' + p.returnType : '';
+  if (own) return label + (own[1] ? '' : ret);
+  return label + '(' + (Array.isArray(p.parameters) ? p.parameters : []).filter(a => obj(a) && !Array.isArray(a)).map(a => dir(a) + (a.name ?? '') + (has(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + ret; }
+TYPED.opSign = opSign; TYPED.opOwn = label => OP_OWN.test(String(label ?? ''));
+function memberText(m) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', pre = (Array.isArray(p.stereotypes) ? p.stereotypes.filter(has).map(t => `«${t}» `).join('') : '') + (hasKey(VIS, p.visibility) ? VIS[p.visibility] + ' ' : '') + (p.isDerived ? '/' : '');
+  if (/Operation$/.test(m.type || '')) return pre + opSign(m, a => (has(a.direction) && a.direction !== 'in' ? a.direction + ' ' : ''));
+  return pre + (m.label ?? '') + (has(p.valueType) ? ': ' + p.valueType : '') + (has(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (has(p.default) ? ' = ' + p.default : ''); }
 // the classifier as drawn: its stereotypes, its compartments (all: every one, each with every member; comps: those shown,
 // with their rows and how many they leave out), the head's height, and the size its text needs: as wide as its widest text,
 // within minW and maxW (a longer row is cut: classSvg). An abstract name is in italics, which the measure (upright) does
