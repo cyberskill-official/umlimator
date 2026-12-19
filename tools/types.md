@@ -88,7 +88,7 @@
 
 ## uml-state-machine
 
-`diagram: 'uml.state-machine'`.
+`diagram: 'uml.state-machine'`. A substate's `parent` is its state, or a `uml.Region` member of that state; substates, and the pseudostates inside a region, are listed in `nodeIds` like any other element. An internal transition is a `uml.InternalTransition` member of its state, with `props.trigger`, `props.guard` and `props.effect` as a transition has them: its `label` is not read.
 
 | Type | Values |
 |---|---|
@@ -133,7 +133,7 @@
 
 ## uml-composite-structure
 
-`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses.
+`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses. `nodeIds` lists the subject, each collaboration use (its `parent` the subject) and each comment: a collaboration use the view does not list is not drawn, nor are its role bindings. Parts and ports are members of their class, drawn with it, and need no listing. A connector that ends on a port of a part has that port's id (a member of the part's type) as its `from` or `to`, and the part in `props.ends.from.part` or `props.ends.to.part`; an end on a part itself, or on a port of the subject, names no part.
 
 | Type | Values |
 |---|---|
@@ -225,7 +225,7 @@
 
 ## sysml-requirement sysml-block-definition sysml-internal-block sysml-parametric
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|
@@ -250,7 +250,7 @@
 
 ## gcp azure aws
 
-`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.
+`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon. `props.icon` is an id of the vendor's icon pack: with the pack fetched, `python3 umlimator.py pack ids aws lambda` lists the ids that hold a word, and `render` warns of an id the pack has no icon of and names the nearest ones. With no pack fetched no id is checked, and every card draws a glyph ([Icons and icon packs](../use/icon-packs.md)).
 
 | Type | Values |
 |---|---|

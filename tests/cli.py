@@ -46,7 +46,7 @@ part = shards.Parts(__file__, {
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
-    "same bytes": 4, "model warnings": 10, "mermaid export": 2})
+    "same bytes": 4, "model warnings": 14, "mermaid export": 2})
 
 
 def ok(name, cond, info=""):
@@ -4775,6 +4775,56 @@ if part("model warnings"):
         ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
            st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, box)" in st.stderr
            and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
+        # audit 2026-12-19 (ease of use): what a first model most often gets wrong is said with what to write, and a model
+        # drawn with an error says how many and names --strict, since the exit status alone does not
+        typed = lambda nodes, edges, view: {"schemaVersion": 2, "nodes": nodes, "edges": edges, "views": [{"id": "v", "title": "V", **view}]}
+        cls = lambda i, label: {"id": i, "type": "uml.Class", "label": label}
+        (t / "near.json").write_text(json.dumps(typed([cls("member", "Member"), cls("loan", "Loan")], [{"id": "e1", "type": "uml.Association", "from": "member", "to": "laon"},
+                                                                                                         {"id": "e2", "type": "uml.Association", "from": "Loan", "to": "member"}],
+                                                      {"diagram": "uml.class", "nodeIds": ["member", "loan"]})), encoding="utf-8")
+        nr = run("render", "near.json", "--out", "near.html", "--no-check")
+        ok("render · a line's end that names nothing says the id it most likely meant, by a slip and by a label, and no page is written, exit 1",
+           nr.returncode == 1 and not (t / "near.html").exists() and '\n  fix: Did you mean "loan"? Point the line at the id' in nr.stderr
+           and '\n  fix: Did you mean "loan", whose label that is? A line\'s end is an id, never a label.' in nr.stderr and "leave the exit status" not in nr.stderr,
+           (nr.returncode, nr.stderr[-900:]))
+        (t / "ids.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}], "views": [{"id": "v", "nodes": ["a", "b"]}]}), encoding="utf-8")
+        ni = run("render", "ids.json", "--out", "ids.html", "--no-check")
+        ok("render · a view whose nodes holds ids says to rename it nodeIds, in one line however many ids, exit 1",
+           ni.returncode == 1 and ni.stderr.count("views[0].nodes") == 1 and 'rename "nodes" to "nodeIds"' in ni.stderr and "is not an object" not in ni.stderr,
+           (ni.returncode, ni.stderr[-600:]))
+        (t / "own.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "views": [{"id": "v", "nodes": ["a", 3], "nodeIds": ["a"]}]}), encoding="utf-8")
+        nm = run("render", "own.json", "--out", "own.html", "--no-check")
+        ok("render · a view's nodes that holds something else keeps one line per entry that is not an object",
+           nm.returncode == 1 and "views[0].nodes[0] is not an object" in nm.stderr and "views[0].nodes[1] is not an object" in nm.stderr and "nodeIds" not in nm.stderr,
+           (nm.returncode, nm.stderr[-600:]))
+        (t / "onmodel.json").write_text(json.dumps({"schemaVersion": 2, "diagram": "uml.class", "nodes": [cls("a", "A")], "edges": [], "views": [{"id": "v", "title": "V", "nodeIds": ["a"]}]}),
+                                        encoding="utf-8")
+        dm, dms = run("render", "onmodel.json", "--out", "onmodel.html", "--no-check"), run("render", "onmodel.json", "--out", "onmodel2.html", "--no-check", "--strict")
+        ok("render · a diagram type written on the model is a warning that says the view to move it to; exit 0, and 1 with --strict",
+           dm.returncode == 0 and 'render: warning at diagram: diagram "uml.class" is written on the model, where no release reads it: view "v" is drawn as a map' in dm.stderr
+           and '\n  fix: Move it to the view: { "id": "v", "diagram": "uml.class", "nodeIds": [...] }.' in dm.stderr and "leave the exit status" not in dm.stderr
+           and dms.returncode == 1 and (t / "onmodel2.html").is_file(), (dm.returncode, dm.stderr[-600:], dms.returncode))
+        bp = typed([{"id": "start", "type": "bpmn.StartEvent", "label": "Asked"}, {"id": "look", "type": "bpmn.Taks", "label": "Look"}],
+                   [{"id": "f1", "type": "bpmn.SequenceFlow", "from": "start", "to": "look"}], {"diagram": "bpmn", "nodeIds": ["start", "look"]})
+        (t / "rule.json").write_text(json.dumps(bp), encoding="utf-8")
+        ru, rus = run("render", "rule.json", "--out", "rule.html", "--no-check"), run("render", "rule.json", "--out", "rule2.html", "--no-check", "--strict")
+        every = said(ru).get("validate") or []
+        errs, n = [f for f in every if f.get("level") == "error"], len(every)
+        cause, led = ru.stderr.find("render: warning at nodes[1].type"), ru.stderr.find("render: error at ")
+        ok("render · a model drawn with an error of a diagram type's rule exits 0, and one line counts the errors and names --strict",
+           ru.returncode == 0 and (t / "rule.html").is_file() and [f.get("code") for f in errs] == ["sequence-ends"] and n == 3
+           and ru.stderr.rstrip().endswith("render: the model has 1 error and 2 warnings (above). The page is drawn all the same and they leave the exit status as it is: "
+                                           "add --strict to exit 1 on any problem"), (ru.returncode, ru.stderr[-900:]))
+        ok("render · the misspelt type is said first, with the type it meant, and what it led to after it",
+           0 <= cause < led and '\n  fix: Did you mean "bpmn.Task"?' in ru.stderr[cause:led], ru.stderr[-900:])
+        ok("render --strict · the same model exits 1 after the page is written, and the count is said once, by --strict",
+           rus.returncode == 1 and (t / "rule2.html").is_file() and "leave the exit status" not in rus.stderr
+           and "render --strict: the model has 3 problems validate() finds (above)" in rus.stderr, (rus.returncode, rus.stderr[-500:]))
+        rk, rks = run("check", "rule.html"), run("check", "rule.html", "--strict")
+        ok("check · a page whose model has an error says the count and --strict too, and with --strict only --strict's line",
+           "check: the model has 1 error and 2 warnings (above)" in rk.stderr and "add --strict to exit 1 on any problem" in rk.stderr
+           and rks.returncode == 1 and "leave the exit status" not in rks.stderr and "check --strict: the model has 3 problems" in rks.stderr,
+           (rk.returncode, rk.stderr[-600:], rks.returncode, rks.stderr[-400:]))
 
 if part("mermaid export"):
     # a map view exported to Mermaid is a flowchart of its cards, lines and boxes (it was one comment, "not written", exit 0);

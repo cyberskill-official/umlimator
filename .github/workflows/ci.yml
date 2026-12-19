@@ -380,7 +380,7 @@ jobs:
                   sys.exit(f"{s}: its description is {len(desc)} characters; it must be 1 to 1024")
           print(f"{len(market['plugins'])} plugin(s), manifests and {len(skills)} skills ok")
           PY
-          python3 plugins/umlimator/skills/map-repo/scripts/cli.py --help > /tmp/cli-help
+          UMLIMATOR_HOME=. python3 plugins/umlimator/skills/map-repo/scripts/cli.py --help > /tmp/cli-help
           python3 -I - <<'PY'
           import pathlib, re, sys
           has = set(re.search(r"\{([\w,-]+)\}", open("/tmp/cli-help").read()).group(1).split(","))

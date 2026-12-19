@@ -304,6 +304,56 @@ ok("socket#1 · a render with packs fetched opens no socket, entra's missing log
 ok("check#1 · check names an id the pack lacks with the nearest ids, an id an alias moved, and a label other than the pin",
    "no icon 'Test-Rn' (x); nearest: Test-Run" in err and "no icon 'Test-Rnu' (y)" in err and "'Old-Run' is 'Test-Run' in the pin test-1" in err
    and "pin test-0; this release pins test-1" in err, err)
+# audit 2026-12-19 (ease of use): an icon id the pack has no icon of drew a glyph and render said nothing; only `check` did,
+# and no command listed the ids. render says it as a warning with the nearest ids, and `pack ids` lists them
+cloud = {"schemaVersion": 2, "nodes": [{"id": "a", "type": "gcp.Product", "label": "Shop API", "props": {"icon": "Test-Run"}},
+                                       {"id": "b", "type": "gcp.Product", "label": "Old", "props": {"icon": "Old-Run"}},
+                                       {"id": "dns", "type": "gcp.Product", "label": "DNS", "props": {"icon": "Cloud-DNS"}},
+                                       {"id": "x", "type": "gcp.Product", "label": "Typo", "props": {"icon": "Test-Rn"}}],
+         "edges": [], "views": [{"id": "v", "title": "V", "diagram": "gcp", "nodeIds": ["a", "b", "dns", "x"]}]}
+(d / "cloud.json").write_text(json.dumps(cloud))
+rendered = lambda dd, *more, **e: cli(dd, "render", str(d / "cloud.json"), "--out", str(dd / "cloud.html"), "--no-check", *more, UMLIMATOR_OFFLINE="1", **e)
+r = rendered(d)
+said = [f for f in (json.loads(r.stdout).get("validate") or []) if f.get("code") == "icon-missing"] if r.returncode == 0 else []
+ok("said#1 · render: an icon id the fetched pack lacks is a warning with the nearest id; an alias and a category's icon are not said; exit 0",
+   r.returncode == 0 and [(f["level"], f["path"], f["ids"]) for f in said] == [("warning", "nodes[3].props.icon", ["x"])]
+   and 'render: warning at nodes[3].props.icon (x): icon-missing: the Google Cloud pack (pin test-1) has no icon "Test-Rn" for "Typo": it is drawn with a glyph' in r.stderr
+   and '\n  fix: Did you mean "Test-Run"? Write an icon id of the pack in props.icon: `umlimator.py pack ids gcp` lists them' in r.stderr
+   and "Old-Run" not in r.stderr and "Cloud-DNS" not in r.stderr, (r.returncode, r.stdout[-300:], r.stderr[-700:]))
+r = rendered(d, "--strict")
+ok("said#2 · render: --strict exits 1 on it, after the page is written", r.returncode == 1 and (d / "cloud.html").is_file() and "render --strict: the model has 1 problem" in r.stderr, r.stderr[-400:])
+r = rendered(d, UMLIMATOR_NO_PACKS="1")
+ok("said#3 · render: with packs turned off no icon id is checked", r.returncode == 0 and "icon-missing" not in r.stderr + r.stdout, r.stderr[-400:])
+# a model is untrusted: an icon id longer than 64 letters is no slip of one, and past the first 50 words asked no more are
+# compared with the pack's ids. Every card is still said
+long_id = "Test-Rn" + "n" * 5000
+many = {"schemaVersion": 2, "nodes": [{"id": "long", "type": "gcp.Product", "label": "Long", "props": {"icon": long_id}}]
+        + [{"id": f"n{i}", "type": "gcp.Product", "label": f"N{i}", "props": {"icon": f"Test-Rn{i}"}} for i in range(60)]
+        + [{"id": f"again{i}", "type": "gcp.Product", "label": f"Again {i}", "props": {"icon": "Test-Rn0"}} for i in range(400)],
+        "edges": [], "views": [{"id": "v", "title": "V", "diagram": "gcp", "nodeIds": ["long", "n0"]}]}
+(d / "many.json").write_text(json.dumps(many))
+r = cli(d, "render", str(d / "many.json"), "--out", str(d / "many.html"), "--no-check", UMLIMATOR_OFFLINE="1")
+found = {f["ids"][0]: f.get("fix", "") for f in (json.loads(r.stdout).get("validate") or []) if f.get("code") == "icon-missing"} if r.returncode == 0 else {}
+ok("said#5 · render: an icon id of 5000 letters gets no nearest id, nor does the 51st distinct one; each is still said, and one asked before keeps its answer",
+   r.returncode == 0 and len(found) == 461 and not found["long"].startswith("Did you mean") and found["n0"].startswith('Did you mean "Test-Run"')
+   and found["n49"].startswith("Did you mean") and not found["n50"].startswith("Did you mean") and not found["n59"].startswith("Did you mean")
+   and all(found[f"again{i}"].startswith('Did you mean "Test-Run"') for i in range(400)), (r.returncode, len(found), r.stderr[-300:]))
+bare = setup("ids-unfetched")
+r = rendered(bare)
+ok("said#4 · render: a pack that is not fetched has no ids to check: nothing is said of the id, and one line says no icon id is checked",
+   r.returncode == 0 and "icon-missing" not in r.stderr + r.stdout and r.stderr.count("pack is not fetched") == 1 and "no icon id is checked" in r.stderr
+   and "`umlimator.py pack fetch gcp`" in r.stderr, r.stderr[-500:])
+r = cli(d, "pack", "ids", "gcp")
+ok("ids#1 · pack ids lists a fetched pack's icon ids, one a line, a product that draws its category's icon among them",
+   r.returncode == 0 and r.stdout.split() == ["Cloud-DNS", "Networking", "Pub-Sub", "Test-Run", "White-Thing"] and not log, (r.stdout, r.stderr))
+r, none = cli(d, "pack", "ids", "gcp", "RUN"), cli(d, "pack", "ids", "gcp", "test", "zebra")
+ok("ids#2 · words after the pack keep the ids that hold each, letter case aside; none is said, exit 1",
+   r.returncode == 0 and r.stdout.split() == ["Test-Run"] and none.returncode == 1 and not none.stdout
+   and 'no icon id of the Google Cloud pack holds "test" and "zebra"' in none.stderr, (r.stdout, none.stderr))
+r, no = cli(bare, "pack", "ids", "gcp"), cli(d, "pack", "ids", "nope")
+ok("ids#3 · a pack that is not fetched, or that is not a pack, is said in one line with what to run, and nothing is requested",
+   r.returncode == 1 and "the Google Cloud pack is not fetched" in r.stderr and "`umlimator.py pack fetch gcp`" in r.stderr
+   and no.returncode == 1 and "no pack 'nope'; packs: gcp, azure" in no.stderr and "Traceback" not in r.stderr + no.stderr and not log, (r.stderr, no.stderr, log))
 # audit 85 finding 29: empty-string props.icon "" is unset (clIcon/icon-set), not a missing pack icon ID
 def check_empty_icon(pack_dir, pack_name, model_obj, want_keys):
     ic, _, e = probe(pack_dir, model_obj)

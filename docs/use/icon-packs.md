@@ -45,6 +45,7 @@ python3 umlimator.py pack fetch gcp     # or azure, or aws
   `$UMLIMATOR_ICON_CACHE`). A render reads it and copies the icons it draws into the page, as it does a logo, and never
   downloads a pack; with none fetched the cards draw a glyph and one line says how to fetch it.
   `UMLIMATOR_NO_PACKS=1` draws glyphs whatever the cache holds.
+- **Ids from the pack.** A cloud card names its icon in `props.icon`, an id of the vendor's pack. `python3 umlimator.py pack ids aws` lists a fetched pack's ids, and words after it keep the ids that hold each (`pack ids aws lambda`). With the pack fetched, `render` warns of an id the pack has no icon of (`icon-missing`) and its fix says the nearest ids. The ids are in the vendor's files only, so with no pack fetched no id is checked: the card draws a glyph, and one line says so.
 - **Drawn as they are.** An icon is scaled, never recoloured, cropped or reshaped, on a tile for contrast, with the
   full service name beside it.
 - **Logos from Microsoft's pack.** The logos `azuredevops`, `foundry` and `containerapps` are read from the Azure pack

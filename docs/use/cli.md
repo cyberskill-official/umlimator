@@ -64,9 +64,23 @@ python3 umlimator.py diagnose model.json --format markdown       # SPOFs, depend
 
 ```text
 render: warning at edges[10] (e11, billing): a line from the box "billing" to itself: not drawn
+  fix: Point the line at another card or box, or remove it.
 ```
 
-`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "ids"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills. A warning does not change the exit status, so a page is still written; add `--strict` to exit 1 on any (after the page or pictures are written), for CI.
+Under a problem is its `fix`: one sentence on what to change, said once however many problems share it. It names what was most likely meant where the model says enough (`Did you mean "loan"?` for a line that ends at `laon`, the view to move a model-level `diagram` to, the nearest icon ids of a fetched pack). A misspelt or misplaced name is printed first, since the problems after it are mostly what it led to.
+
+`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "code", "ids", "fix"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills.
+
+What `render`'s exit status says of the model:
+
+| Case | Page | Exit status |
+|---|---|---|
+| The model cannot be drawn: a line to an id that names nothing, an element with no `id`, a view's `nodes` holding ids | not written; the page already at `--out` is left as it was | 1 |
+| A warning, or an error of a diagram type's own rule (the element is drawn as the message says) | written | 0, and with an error one last line counts the problems and names `--strict` |
+| Any problem at all, with `--strict` | written | 1 |
+| Nothing found | written | 0 |
+
+`check`, `stills` and `pdf` read a page that is already drawn, so the model's problems leave their exit status as it is; `--strict` exits 1 on any, after the pictures are written. Use `--strict` in CI and when an agent writes the model.
 
 `check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It also reads the map view the page opens on as the page drew it, and reports cards drawn on top of each other there (`drawnOverlap`), whatever the layout says. It exits 1 when the model breaks a rule or the page draws cards on top of each other (unless `--ignore` leaves the kind out), or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. `render` without `--no-check` exits 1 on `drawnOverlap` too, after writing the page. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
 
@@ -141,6 +155,7 @@ python3 umlimator.py brand init https://example.com                   # extract 
 ```bash
 python3 umlimator.py pack list        # the cloud icon packs: each one's label, and whether it is fetched and accepted
 python3 umlimator.py pack fetch gcp   # Google Cloud's icons: their terms first, then your yes
+python3 umlimator.py pack ids gcp run # the icon ids of a fetched pack that hold "run": what a card writes in props.icon
 python3 umlimator.py pin-icons        # records each new logo's sha256
 ```
 

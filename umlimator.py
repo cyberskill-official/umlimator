@@ -9,7 +9,8 @@
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
   render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
-  stills'); --strict makes any of them exit 1
+  stills'), each with its fix; --strict makes any of them exit 1. Without it render exits 1 only for a model it cannot
+  draw (no page is written), and 0 for one it draws, a diagram type's broken rule included
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -422,7 +423,12 @@ def not_objects(d):
         seen.add(v.get("id") if isinstance(v.get("id"), str) else None)
         out += [f"views[{i}].{k} is not a list" for k in ("nodes", "nodeIds", "edges", "containers", "stepIds", "browserOrder", "intake", "tour")
                 if k in v and not isinstance(v[k], list)]
-        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k))) if not isinstance(n, dict)]
+        # a view's "nodes" holding ids is its nodeIds under the other name: one line that says so, not one per id
+        as_ids = bool(lst(v.get("nodes"))) and all(isinstance(n, str) for n in v["nodes"])
+        out += [f'views[{i}].nodes holds ids, and a view lists the ids of what it draws in "nodeIds": rename "nodes" to "nodeIds" '
+                '("nodes" holds cards of the view\'s own, each an object)'] if as_ids else []
+        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k)))
+                if not isinstance(n, dict) and not (k == "nodes" and as_ids)]
         out += [f"views[{i}].containers[{j}].nodeIds is not a list" for j, c in enumerate(lst(v.get("containers")))
                 if isinstance(c, dict) and "nodeIds" in c and not isinstance(c["nodeIds"], list)]
         o = v.get("nodeOverrides")
@@ -1309,6 +1315,65 @@ def validating(m):
     return said
 
 
+def with_icons(found, m):
+    """validating()'s call, with icon_problems(m) after validate()'s own (None stays None: there was no Node to ask)."""
+    def said():
+        got = found()
+        if got is None:
+            return None
+        have = {(f.get("path"), f.get("code")) for f in got}
+        return got + [f for f in icon_problems(m) if (f["path"], f["code"]) not in have]
+    return said
+
+
+def icon_problems(m):
+    """What only a fetched icon pack knows, as validate() would say it: each cloud card whose props.icon the pack has no icon
+    of, with the nearest ids it has. An alias and a product that draws its category's icon are drawn, and not said. Nothing
+    for a pack that is not fetched: its ids are in the vendor's files only, and one line on stderr says so (packs().tell)."""
+    if os.environ.get("UMLIMATOR_NO_PACKS") or not isinstance(m, dict):
+        return []
+    P, out, asked, got = packs(), [], {}, {}
+    rs = P.rows()
+    lst = lambda x: x if isinstance(x, list) else []
+    at = [(f"nodes[{i}]", n) for i, n in enumerate(lst(m.get("nodes")))]
+    at += [(f"views[{i}].nodes[{j}]", n) for i, v in enumerate(lst(m.get("views"))) if isinstance(v, dict) for j, n in enumerate(lst(v.get("nodes")))]
+    for path, n in at:
+        p, i = P.pick(n)
+        if p not in rs or not isinstance(i, str) or not i:
+            continue
+        if p not in got:
+            got[p] = P.ids_of(p, rs[p])  # read once a run, not once a card
+        ids = got[p]
+        if ids is None or i in ids or i in rs[p].get("aliases", {}) or P.row_cat(rs[p], i) in ids:
+            continue
+        near = P.near_ids(i, ids, asked.setdefault(p, {}))  # bounded: a model is untrusted
+        name = n.get("label") if isinstance(n.get("label"), str) and n["label"] else n.get("id")
+        out.append({"level": "warning", "code": "icon-missing", "rule": "icon-missing", "path": f"{path}.props.icon", "ids": [n["id"]] if isinstance(n.get("id"), str) else [],
+                    "message": f"icon-missing: the {rs[p]['vendor']} pack (pin {rs[p]['label']}) has no icon {json.dumps(i)} for {json.dumps(name)}: it is drawn with a glyph",
+                    "fix": (f"Did you mean {' or '.join(json.dumps(x) for x in near)}? " if near else "")
+                    + f"Write an icon id of the pack in props.icon: `umlimator.py pack ids {p}` lists them, and a word after it filters them."})
+    return out
+
+
+def cmd_pack(a):
+    """`pack list` and `pack fetch` (umlimator_packs.py), and `pack ids PACK [WORD...]`: the icon ids a fetched pack has, one
+    a line, those that hold every WORD (letter case aside) when any is given. A card names one in props.icon."""
+    if a.what != "ids":
+        return packs().main(a)
+    P = packs()
+    rs = P.rows()
+    row = rs.get(a.pack) or sys.exit(f"pack ids: no pack {a.pack!r}; packs: {', '.join(rs)}")
+    ids = P.ids_of(a.pack, row)
+    if ids is None:
+        sys.exit(f"pack ids: the {row['vendor']} pack is not fetched, and its icon ids are read from it: "
+                 f"`umlimator.py pack fetch {a.pack}` fetches it after showing its terms")
+    words = [w.lower() for w in a.words]
+    hits = [i for i in sorted({*ids, *(k for k, c in row.get("category", {}).items() if c in ids)}, key=str.lower) if all(w in i.lower() for w in words)]
+    if not hits:
+        sys.exit(f"pack ids: no icon id of the {row['vendor']} pack holds {' and '.join(json.dumps(w) for w in a.words)}")
+    print("\n".join(hits))
+
+
 def ids_on(m, path):
     """The ids the place `path` (validate()'s, as views[2].nodeIds[4] or edges[10]) passes through: each object's id, a line's
     ends, and the id it ends on."""
@@ -1322,16 +1387,28 @@ def ids_on(m, path):
     return list(dict.fromkeys(out))
 
 
-CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind")
+CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind", "diagram-on-model")
 
 
-def warn_model(found, cmd, strict, say=True):
+def a_cause(f):
+    """Whether the problem is a misspelt or misplaced name (of a field, a type, a diagram, an id): by its code, or by a fix
+    that names what was most likely meant."""
+    return f.get("code") in CAUSES or (isinstance(f.get("fix"), str) and f["fix"].startswith("Did you mean"))
+
+
+def counted(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def warn_model(found, cmd, strict, say=True, drawn=True):
     """validate()'s problems said on stderr, one line each (unless not `say`), and under each the one sentence validate()
     gives on what to change (its `fix`), when it gives one; with --strict, the end of the command when there are any, or
-    when there was no Node to ask."""
+    when there was no Node to ask. A model with an error that was drawn all the same (a diagram type's rule it breaks) ends
+    with one line that counts them and names --strict, since they leave the exit status as it is without it (not `drawn`:
+    the command is about to fail for a reason of its own, or --strict is about to say the count itself)."""
     fixes = set()  # a fix is said once, under the first problem it answers: forty lines to one missing card repeat nothing
     # a misspelt name (of a field, a type, a diagram) is said first: the problems after it are mostly what it led to
-    for f in sorted(found or [], key=lambda f: f.get("code") not in CAUSES) if say else []:
+    for f in sorted(found or [], key=lambda f: not a_cause(f)) if say else []:
         where = f.get("path") or "the model"
         print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
               file=sys.stderr)
@@ -1339,6 +1416,11 @@ def warn_model(found, cmd, strict, say=True):
         if fix and fix not in fixes:
             fixes.add(fix)
             print(f"  fix: {fix}", file=sys.stderr)
+    errors = sum(1 for f in found or [] if f.get("level") == "error")
+    if say and drawn and errors and not strict:
+        rest = len(found) - errors
+        print(f"{cmd}: the model has {counted(errors, 'error')}" + (f" and {counted(rest, 'warning')}" if rest else "") + " (above). The page is drawn all the same and they leave the exit status as it is: "
+              f"add --strict to exit 1 on any problem", file=sys.stderr)
     if strict and found is None:
         sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
     if strict and found:
@@ -1411,7 +1493,8 @@ def cmd_render(a):
             brand_skin = prof["skin"].strip()
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
-    found = validating(read_json(a.model))  # beside the engine's run
+    asked = read_json(a.model)
+    found = with_icons(validating(asked), asked)  # beside the engine's run
     link = getattr(a, "source_link", None)
     if link is not None and not re.fullmatch(r"https?://[^\s/\\?#][^\s]*", link):
         sys.exit(f"render: --source-link {link!r} is not a web address (http:// or https://)")
@@ -1454,7 +1537,7 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
             # the engine's reason names no place in the model: validate()'s problems, each with its path and its fix, are
             # said first, so a model the engine rejects (a line to a card that is not there, a card with no id) says where
             if found:
-                warn_model(found(), "render", False)
+                warn_model(found(), "render", False, drawn=False)
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
     i = r.stdout.find("{")  # the engine's report; what it says on stderr (a cache it cannot keep) is passed on, never read as it
     try:
@@ -2271,7 +2354,7 @@ def cmd_check(a):
     shown = [o for o, k in zip(ov, of) if k not in asked]
     print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
                       "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
-    warn_model(said, "check", False)  # said before the check's own ends, whose exit status stays as it was
+    warn_model(said, "check", False, drawn=not a.strict)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
@@ -2880,7 +2963,8 @@ def main():
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
     r.add_argument("--source-link", metavar="URL", help="where the repository's files are on the web, as https://forge/owner/repo/blob/<commit>/: each card's and line's source links there, at its lines (#L12-L20)")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
-    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
+    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way); "
+                   "without it a model that can be drawn exits 0, a diagram type's broken rule included, and one that cannot exits 1 with no page written")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])
@@ -2910,7 +2994,9 @@ def main():
     pks = pk.add_subparsers(dest="what", required=True); pks.add_parser("list", help="each pack's pin, whether it is fetched and accepted")
     pf = pks.add_parser("fetch", help="show a pack's terms, ask for a yes, then download its pinned zips into the cache"); pf.add_argument("pack")
     pf.add_argument("--accept-terms", metavar="PACK@LABEL", help="with no terminal: the user's yes to the terms printed, for this pack and pin only")
-    pk.set_defaults(f=lambda a: packs().main(a))
+    pi = pks.add_parser("ids", help="the icon ids a fetched pack has (what a cloud card's props.icon names), one a line; words after the pack filter them")
+    pi.add_argument("pack"); pi.add_argument("words", nargs="*", metavar="WORD", help="keep the ids that hold every word, letter case aside")
+    pk.set_defaults(f=cmd_pack)
     c = sub.add_parser("check"); c.add_argument("page"); c.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)")
     c.add_argument("--timeout", type=seconds, default=600, help="how long Chrome may take, in seconds, 1 to 86400 (default 600)")
     c.add_argument("--expand", action="store_true", help="also check each view with each stacked card unfolded in place, one at a time (#71)")

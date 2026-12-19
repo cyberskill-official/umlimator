@@ -16,22 +16,24 @@ const CODES = [
   { code: 'schema-version-invalid', level: 'warning', re: /^schemaVersion .* is not a version/, fix: 'Set schemaVersion to 2 (typed views) or 3, or remove it for a map.' },
   { code: 'nodes-not-a-list', level: 'error', re: /^the model needs a list of cards$/, fix: 'Give the model a "nodes" list, even an empty one.' },
   { code: 'no-views', level: 'error', re: /^the model has no views$/, fix: 'Add a view: { "id": "overview", "nodeIds": [...] }.' },
-  { code: 'not-an-object', level: 'error', re: /^an? (view|lane|line|rule|lens|element|selector) is an object/, fix: 'Write this entry as a JSON object with the fields the message names.' },
+  { code: 'not-an-object', level: 'error', re: /^an? (view|lane|line|rule|lens|element|selector) is an object/, fix: p => (p.idsAsNodes ? NODES_ARE_IDS : 'Write this entry as a JSON object with the fields the message names.') },
   { code: 'not-a-list', level: 'error or warning', re: /^\S+ is a list|^(rules|lenses) is a list$|^(stories|chapters) is a list of stories/, fix: 'Write this field as a JSON list ([...]), or remove it.' },
   { code: 'unknown-property', level: 'warning when a likely misspelling (error, for any unknown field, with `strict`)', strict: true, re: /^unknown property "/, fix: p => `Remove "${p.key}"${p.near ? `, or rename it to "${p.near}"` : ''}: no release reads it.` },
   { code: 'diagram-needs-schema-version', level: 'warning', strict: true, re: /^diagram .* is read only with schemaVersion 2 or 3/, fix: p => p.near ? `Add "schemaVersion": 2 to the model, and use the diagram type "${p.near}".` : 'Add "schemaVersion": 2 to the model, or remove "diagram" for a map view.' },
   { code: 'unknown-diagram', level: 'warning', strict: true, re: /^diagram .* is not drawn by this release/, fix: p => p.near ? `Did you mean "${p.near}"? Use a registered diagram type id (docs/types/), and import umlimator/all or its pack.` : 'Use a registered diagram type id (docs/types/), and import umlimator/all or its pack.' },
+  { code: 'diagram-on-model', level: 'warning', strict: true, re: /^diagram .* is written on the model, where no release reads it/, fix: p => `Move it to the view: { "id": ${jsonText(p.ids[0] ?? 'overview')}, "diagram": ${jsonText(p.near ?? p.value ?? 'uml.class')}, "nodeIds": [...] }${p.untyped ? ', and add "schemaVersion": 2 to the model' : ''}. Each view names its own diagram type.` },
   { code: 'diagram-malformed', level: 'warning', re: /^diagram .* is not <notation> or <notation>\.<kind>/, fix: 'Write the diagram id as <notation> or <notation>.<kind>, as "uml.class".' },
   // ids
-  { code: 'missing-id', level: 'error', re: /^an? (card|view|box|rule|lens|story|chapter|typed element) needs an id$/, fix: 'Give the entry an "id": text that is unique in the model.' },
+  { code: 'missing-id', level: 'error', re: /^an? (card|view|box|rule|lens|story|chapter|typed element) needs an id$/, fix: p => (p.idsAsNodes ? NODES_ARE_IDS : 'Give the entry an "id": text that is unique in the model.') },
   { code: 'duplicate-id', level: 'error', re: /^((card|view|line|box|rule|lens|story|chapter) id|id) ".*" is used twice/, fix: 'Rename one of the two so every id is unique.' },
   { code: 'id-shared', level: 'error', re: /^line id ".*" is also a card's id$|^box id ".*" is one of the view's cards$/, fix: 'Rename the line or box: a card, a line and a box never share an id.' },
   { code: 'id-has-arrow', level: 'error', re: /contains "->", which names lines by position$/, fix: 'Rename the element: "->" in an id is kept for the names of lines with no id.' },
   { code: 'listed-twice', level: 'warning', re: /^".*" is listed twice: drawn (twice|once)$/, fix: 'Remove the second entry from the list.' },
   // cards, lines, boxes, views: what they name
-  { code: 'edge-unknown-end', level: 'error', re: /is neither a card nor a box$|^\S.* is not an element or a box$/, fix: 'Point the line at the id of a card, element or box that exists, or add that card first.' },
+  { code: 'edge-unknown-end', level: 'error', re: /is neither a card nor a box$|^\S.* is not an element or a box$/, fix: p => (p.missing ? `Give the line a "${p.key}": the id of the card, element or box it ${p.key === 'from' ? 'starts' : 'ends'} at${p.source ? ` ("source" cites the code behind the line; its ${p.key === 'from' ? 'start' : 'end'} is "${p.key}")` : ''}.`
+    : `${p.near ? (p.byLabel ? `Did you mean "${p.near}", whose label that is? A line's end is an id, never a label. ` : `Did you mean "${p.near}"? `) : ''}Point the line at the id of a card, element or box that exists, or add that card first.`) },
   { code: 'unknown-part', level: 'error', re: /^part .* is not an element$/, fix: 'Name an element of the model in the end\'s part, or remove it.' },
-  { code: 'unknown-card', level: 'error', re: /^".*" is not a card$|^\S.* is not a node$/, fix: 'Add the card to the model\'s nodes, or take its id out of the list.' },
+  { code: 'unknown-card', level: 'error', re: /^".*" is not a card$|^\S.* is not a node$/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Add the card to the model's nodes, or take its id out of the list.` },
   { code: 'unknown-view', level: 'error', re: /^(root|parent) ".*" is not a view$|^".*" is not a view$|^view ".*" is not a view$/, fix: 'Name the id of a view of the model.' },
   { code: 'unknown-box', level: 'error', re: /is not a box of this view$|^".*" is not a box of view /, fix: 'Name a box of the same view (its containers), or remove the reference.' },
   { code: 'unknown-line', level: 'error', re: /^".*" is not a line$|^\S.* is not a typed edge$/, fix: 'List the id of a line of the model, or remove it from the list.' },
@@ -51,11 +53,13 @@ const CODES = [
   { code: 'view-node-not-listed', level: 'warning', strict: true, re: /^".*" is one of view ".*"'s own cards, but not in its nodeIds: not drawn$/, fix: p => `Add "${p.ids[1] ?? p.ids[0]}" to the view's nodeIds.` },
   { code: 'opens-unknown-view', level: 'warning', re: /^opens ".*", a view the model does not have/, fix: 'Add the view to the model, or make sure the host loads it when it is opened.' },
   // what a value says
-  { code: 'unknown-kind', level: 'warning', strict: true, re: /^unknown kind ".*": drawn as a script card$/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use a kind the map knows (docs/maps/model.md), or remove kind.` },
+  { code: 'unknown-kind', level: 'warning', strict: true, re: /^unknown kind ".*": drawn as a script card$/, fix: p => (p.asType ? `Write it as "type": ${jsonText(p.value)}: a typed element's type is its "type" ("kind" is a map card's, docs/maps/model.md).`
+    : `${p.near ? `Did you mean "${p.near}"? ` : ''}Use a kind the map knows (docs/maps/model.md), or remove kind.`) },
   { code: 'unknown-shape', level: 'warning', strict: true, re: /^unknown shape "/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use one of the shapes the message lists, or remove shape.` },
   { code: 'unknown-line-kind', level: 'warning', strict: true, re: /^unknown line kind "/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use calls, feeds, triggers, state or guard, or remove kind.` },
   { code: 'type-malformed', level: 'warning', re: /^(has no <notation>\.<Name> type|type .* is not <notation>\.<Name>)/, fix: 'Give the element a type written <notation>.<Name>, as "uml.Class".' },
-  { code: 'unknown-type', level: 'warning', strict: true, re: /^type ".*" is not a type this release reads/, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use an element, member or line type the diagram's page lists (docs/types/).` },
+  { code: 'unknown-type', level: 'warning', strict: true, re: /^type ".*" is not a type this release reads|, (which|so it) is no BPMN element umlimator draws: /, fix: p => `${p.near ? `Did you mean "${p.near}"? ` : ''}Use an element, member or line type the diagram's page lists (docs/types/).` },
+  { code: 'operation-brackets', level: 'warning', re: /^label ".*" holds brackets: an operation's label is its name alone/, fix: p => `Write the name alone in label${p.near ? ` ("${p.near}")` : ''} and each parameter in props.parameters, as [{ "name": "code", "valueType": "String" }]: the brackets are drawn for you.` },
   { code: 'person-icon-on-browser', level: 'warning', re: /has a person's icon, but a .* card is drawn as a browser/, fix: 'Set kind "person" (or shape "person") to draw a person.' },
   { code: 'not-text', level: 'warning', re: / is not text: (drawn as|not drawn, and the panel shows it as) /, fix: 'Write the value as text (in quotes).' },
   { code: 'wrong-value-type', level: 'warning', re: /^an owner is a name: ignored$|^\S+ is text: drawn as written$|^source is a path or a list of paths|^meta\.root is a path/, fix: 'Write the value as text, as the message says.' },
@@ -80,6 +84,16 @@ const CODES = [
   { code: 'complexity-budget', level: 'warning (error with budget strict)', re: null, fix: 'Split the view (splitView()), or raise the budget in model.budget or view.budget.' },
 ];
 const BY_CODE = new Map(CODES.map(c => [c.code, c]));
+const NODES_ARE_IDS = 'Rename this view\'s "nodes" to "nodeIds": a view lists the ids of what it draws in "nodeIds" ("nodes" holds cards of the view\'s own, each an object).';
+// what to write for the rules a first model most often breaks; every other rule has the sentence below, and its message
+const RULE_FIX = {
+  __proto__: null,
+  sort: 'Set the message\'s props.sort to one of the sorts named above, as "props": { "sort": "call" }.',
+  'internal-trigger': 'Write the event in the internal transition\'s props.trigger (and its guard and effect in props.guard and props.effect): its label is not read.',
+  'icon-set': 'Give it "props": { "icon": "<id>" }, an icon id of the vendor\'s pack (docs/use/icon-packs.md says how to list them); it is drawn with a glyph until then.',
+  'c4-box-line': 'End the line on an element the view draws inside the box (an instance, or a node that holds nothing shown), or leave the line out of this view.',
+  'item-flow': 'Write it as "props": { "itemFlow": { "item": "Water", "direction": "from-to" } }: the item is what flows, and "to-from" turns the arrowhead round.',
+};
 const TYPE_RULE_FIX = 'Change the element so it keeps this diagram type\'s rule; the message says what is wrong and how it is drawn meanwhile (see the type\'s page in docs/types/).';
 
 /* The fields a release reads, per kind of object: lib/umlimator.schema.json's properties, and those the schema leaves out
@@ -105,18 +119,70 @@ const KEY_SAID_AS = {
 const saidAs = (kind, k, x) => { const to = KEY_SAID_AS[kind] && Object.hasOwn(KEY_SAID_AS[kind], k) ? KEY_SAID_AS[kind][k] : null;
   return to && !(x && Object.hasOwn(x, to)) && (to !== 'members' || (x && typeof x.type === 'string')) && (to !== 'diagram' || (x && typeof x[k] === 'string' && DIAGRAMS().includes(x[k]))) ? to : null; };
 
-// the name in `names` nearest to `word` by edits (letter case aside; a swap of two letters side by side is one), if near enough to be a slip: at most a third of its letters
-function nearest(word, names) {
-  const w = String(word).toLowerCase(); let best = null, bestD = Infinity;
-  for (const n of names) { const t = String(n).toLowerCase(); if (n === word || Math.abs(t.length - w.length) >= bestD) continue;
-    // edits, two letters swapped (lable for label) one of them
-    let pp = null, prev = Array.from({ length: t.length + 1 }, (_, j) => j);
-    for (let i = 1; i <= w.length; i++) { const cur = [i];
-      for (let j = 1; j <= t.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (w[i - 1] === t[j - 1] ? 0 : 1));
-        if (pp && i > 1 && j > 1 && w[i - 1] === t[j - 2] && w[i - 2] === t[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1); }
-      pp = prev; prev = cur; }
-    const d = prev[t.length]; if (d < bestD) { bestD = d; best = n; } }
-  return best != null && bestD <= Math.max(1, Math.floor(w.length / 3)) ? best : null;
+/* A model is untrusted input: the MCP server, the hub and the GitHub Action all run validate() on models they did not
+   write. The search for what a word most likely meant is therefore bounded three ways, whatever the model holds. A word
+   longer than NEAR_WORD letters gets no suggestion (no slip of a field, a type or an id is that long), and an id that long
+   is no candidate. One run (moreProblems, then withCodes) spends at most NEAR_WORK steps comparing letters, after which no
+   more suggestions are computed. And an answer is kept for the run, so the same host field on fifty thousand cards is
+   compared once. Past a bound the problem is still said, with the fix that names no word; a misspelt field that is only
+   said when it is a slip (no strict) is then not said */
+const NEAR_WORD = 64, NEAR_WORK = 2e7, NEAR_KEPT = 4000;
+let nearLeft = NEAR_WORK, nearKept = new Map();
+const nearFresh = () => { nearLeft = NEAR_WORK; nearKept = new Map(); };
+const nearPay = cost => (nearLeft >= cost ? ((nearLeft -= cost), true) : false);
+const nearOnce = (key, find) => { if (nearKept.has(key)) return nearKept.get(key); const v = find(); if (nearKept.size < NEAR_KEPT) nearKept.set(key, v); return v; };
+// the name in `names` nearest to `word` by edits (letter case aside; a swap of two letters side by side is one), if near enough
+// to be a slip: at most a third of its letters. tag: the list's name, under which the answer is kept for the run
+function nearest(word, names, tag) {
+  const s = String(word); if (s.length > NEAR_WORD) return null;
+  const find = () => { const w = s.toLowerCase(), max = Math.max(1, Math.floor(w.length / 3)); let best = null, bestD = Infinity;
+    for (const n of names) { const t = String(n).toLowerCase(), gap = Math.abs(t.length - w.length); if (n === word || gap >= bestD || gap > max) continue;
+      if (!nearPay(w.length * t.length)) return null;
+      const d = edits(w, t); if (d < bestD) { bestD = d; best = n; } }
+    return best != null && bestD <= max ? best : null; };
+  return tag ? nearOnce(`${tag}\n${s}`, find) : find();
+}
+// the edits between two words, two letters swapped (lable for label) one of them: |w| x |t| steps, which the callers bound
+function edits(w, t) {
+  const n = t.length; let pp = new Uint32Array(n + 1), prev = new Uint32Array(n + 1), cur = new Uint32Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= w.length; i++) { cur[0] = i;
+    for (let j = 1; j <= n; j++) { let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (w[i - 1] === t[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && w[i - 1] === t[j - 2] && w[i - 2] === t[j - 1]) v = Math.min(v, pp[j - 2] + 1);
+      cur[j] = v; }
+    const spare = pp; pp = prev; prev = cur; cur = spare; }
+  return prev[n];
+}
+/* The id a line's end or a view's list most likely meant, for "Did you mean": { near, byLabel } or null. The one element
+   whose label is the word written (a line names an id, never a label: "Copy" for the card "book"), else the one id nearest
+   by edits, within a third of the word's letters, of a word of three letters or more. Two ids as near as each other are no
+   answer (order-1 beside order-2). memo: one per validate() run; it reads the model's ids once, and answers the first 50
+   asked only when the model has 5000 ids or fewer, so a generated model with a thousand broken ends costs nothing. A word
+   or an id longer than NEAR_WORD letters is no slip and no candidate, and the run's NEAR_WORK bounds the letters compared */
+function idsFor(m, memo) {
+  if (memo && !memo.ids) { const all = [], nodes = [], labels = new Map(), arr = x => (Array.isArray(x) ? x : []), obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+    const put = (x, top) => { const todo = [[x, top]]; while (todo.length) { const [y, isNode] = todo.pop(); if (!obj(y) || typeof y.id !== 'string' || !y.id) continue;
+      all.push(y.id); if (isNode) { nodes.push(y.id); if (typeof y.label === 'string' && y.label && y.label.length <= NEAR_WORD) { const k = y.label.toLowerCase(); labels.set(k, labels.has(k) ? null : y.id); } }
+      if (all.length > 5000) return; for (const z of arr(y.members)) todo.push([z, false]); } };
+    arr(m && m.nodes).forEach(n => put(n, true));
+    arr(m && m.views).forEach(v => { if (!obj(v)) return; arr(v.nodes).forEach(n => put(n, true)); arr(v.containers).forEach(c => { if (obj(c) && typeof c.id === 'string' && c.id) all.push(c.id); }); });
+    const short = xs => [...new Set(xs)].filter(id => id.length <= NEAR_WORD);
+    memo.ids = all; memo.idSet = new Set(all); memo.nodeSet = new Set(nodes); memo.labels = labels; memo.asked = 0;
+    memo.near = all.length > 5000 ? null : { all: short(all), nodes: short(nodes) }; }
+  return memo;
+}
+function nearId(word, m, memo, nodesOnly) {
+  if (typeof word !== 'string' || !word || word.length > NEAR_WORD || !idsFor(m, memo)) return null;
+  if (!memo.near || memo.asked++ >= 50) return null;
+  const w = word.toLowerCase();
+  if ((nodesOnly ? memo.nodeSet : memo.idSet).has(word)) return null;
+  const named = memo.labels.get(w); if (named) return { near: named, byLabel: true };
+  if (w.length < 3) return null;
+  const max = Math.max(1, Math.floor(w.length / 3)); let best = null, bestD = Infinity, tie = false;
+  for (const id of nodesOnly ? memo.near.nodes : memo.near.all) { const t = id.toLowerCase(); if (Math.abs(t.length - w.length) > Math.min(max, bestD)) continue;
+    if (!nearPay(w.length * t.length)) return null;
+    const d = edits(w, t); if (d < bestD) { bestD = d; best = id; tie = false; } else if (d === bestD) tie = true; }
+  return best != null && !tie && bestD <= max ? { near: best, byLabel: false } : null;
 }
 const KIND_NAMES = () => [...Object.keys(KIND).filter(k => !k.startsWith('m-')), ...Object.keys(MAPK), ...Object.keys(ALIAS)];
 const DIAGRAMS = () => (typeof diagramOf.names === 'function' ? diagramOf.names().filter(n => n !== 'map') : []);
@@ -149,14 +215,16 @@ const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === 
 // registered only some of a notation's diagram types, so a type this registry does not hold may be another diagram's real
 // one (uml.Component beside uml.Comment, uml.Object beside uml.ObjectNode), and that is not a slip
 function nearType(value, path) {
+  if (value.length > NEAR_WORD) return null;
   const names = TYPE_NAMES(), dot = value.indexOf('.'), notation = value.slice(0, dot), name = value.slice(dot + 1);
   if (names.has(value) || !typeNotations.has(notation)) return null;
   const said = Object.hasOwn(SAID_AS, notation) && Object.hasOwn(SAID_AS[notation], name) ? `${notation}.${SAID_AS[notation][name]}` : null; if (said && names.has(said)) return said;
   const where = /\.members\[\d+\]\.type$/.test(path) ? 'member' : /(^|\.)edges\[\d+\]\.type$/.test(path) ? 'line' : 'element';
+  return nearOnce(`type ${where}\n${value}`, () => { if (!nearPay(names.size * value.length)) return null;
   const own = [...names].filter(t => t.startsWith(notation + '.')), role = own.filter(t => (where === 'line' ? typeLines.has(t) : where === 'element' ? typeElements.has(t) : !typeLines.has(t) && !typeElements.has(t)));
   const one = (pool, is) => { const f = pool.filter(is); return f.length === 1 ? f[0] : null; };
   const begun = t => name.length >= 3 && t.length > value.length && t.toLowerCase().startsWith(value.toLowerCase()) && /[a-z0-9]/.test(t[value.length]), near = t => oneEdit(t.slice(dot + 1), name);
-  return one(role, begun) || one(own, begun) || one(role, near) || one(own, near);
+  return one(role, begun) || one(own, begun) || one(role, near) || one(own, near); });
 }
 
 /* The problems the checks above validate() add (each a warning; strict says them as errors): a misspelt field (with strict,
@@ -164,11 +232,18 @@ function nearType(value, path) {
    typed view's diagram in a model with no schemaVersion 2 or 3, a map view's own card it does not list, and with strict
    only, a map card no view shows. m: the model as validate() reads it; say(path, message) */
 function moreProblems(m, say, strict) {
+  nearFresh();
   const arr = x => (Array.isArray(x) ? x : []), obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   // a field no release reads: said when it is a slip of a field's name (lable for label), and with strict, every one. A host's
   // own fields, a field named with a leading _ (splitView's _id) and the model's own fields (a host keeps its notes there)
   // stay quiet without strict
-  const keys = (x, at, kind) => { if (!obj(x)) return; for (const k of Object.keys(x)) if (!KEYSET[kind].has(k) && (strict || saidAs(kind, k, x) || (kind !== 'model' && k[0] !== '_' && nearest(k, KEYS[kind]))))
+  // a diagram type written on the model: no release reads one there, so each view with no diagram of its own is drawn as a
+  // map and nothing said why. Said when it names a registered diagram or a slip of one (a host's own "diagram" field is its
+  // own), and some view has none; that field is then not said again as an unknown one
+  const bare = typeof m.diagram === 'string' && m.diagram && m.diagram !== 'map' && (diagramOf({ diagram: m.diagram }) || nearest(m.diagram, DIAGRAMS(), 'diagram'))
+    ? arr(m.views).filter(v => obj(v) && v.diagram == null).map(v => jsonText(v.id)) : [];
+  if (bare.length) say('diagram', `diagram ${jsonText(m.diagram)} is written on the model, where no release reads it: ${bare.length === 1 ? `view ${bare[0]} is drawn as a map` : `views ${bare.length > 3 ? `${bare.slice(0, 3).join(', ')} and ${bare.length - 3} more` : `${bare.slice(0, -1).join(', ')} and ${bare[bare.length - 1]}`} are drawn as maps`}`);
+  const keys = (x, at, kind) => { if (!obj(x)) return; for (const k of Object.keys(x)) if (!KEYSET[kind].has(k) && !(kind === 'model' && k === 'diagram' && bare.length) && (strict || saidAs(kind, k, x) || (kind !== 'model' && k[0] !== '_' && nearest(k, KEYS[kind], kind))))
     say(at ? `${at}.${k}` : k, `unknown property ${jsonText(k)}: ignored`); };
   keys(m, '', 'model');
   arr(m.nodes).forEach((n, i) => keys(n, `nodes[${i}]`, 'node'));
@@ -195,6 +270,9 @@ function moreProblems(m, say, strict) {
   if (typed) { const names = TYPE_NAMES(), seen = new Set();
     const one = (x, at) => { if (!obj(x) || seen.has(x)) return; seen.add(x);
       if (typeof x.type === 'string' && /^[a-z0-9]+\.[A-Z][A-Za-z0-9]*$/.test(x.type) && nearType(x.type, `${at}.type`)) say(`${at}.type`, `type ${jsonText(x.type)} is not a type this release reads`);
+      // an operation's row is its label, then its parameters in brackets (printMember): a label that holds brackets of its
+      // own ("open()") is drawn "open()()", and nothing said so
+      if (x.type === 'uml.Operation' && typeof x.label === 'string' && x.label.includes('(')) say(`${at}.label`, `label ${jsonText(x.label)} holds brackets: an operation's label is its name alone, so it is drawn with a second pair`);
       arr(x.members).forEach((y, k) => one(y, `${at}.members[${k}]`)); };
     if (names.size) { arr(m.nodes).forEach((n, i) => one(n, `nodes[${i}]`)); arr(m.edges).forEach((e, i) => one(e, `edges[${i}]`));
       arr(m.views).forEach((v, i) => { if (!obj(v)) return; arr(v.edges).forEach((e, j) => one(e, `views[${i}].edges[${j}]`)); arr(v.fragments).forEach((f, j) => one(f, `views[${i}].fragments[${j}]`));
@@ -207,10 +285,10 @@ const REF_KEYS = new Set(['from', 'to', 'parent', 'root', 'opensView', 'subject'
 const BY_ID_KEYS = new Set(['layout', 'nodeOverrides', 'present']);
 
 /* code, ids and fix of one problem: its own where it has them (a type's or a host's), else from the table */
-function codeOf(p, m) {
+function codeOf(p, m, memo) {
   let entry = null;
   if (typeof p.code === 'string' && p.code) entry = BY_CODE.get(p.code) || null;
-  else if (typeof p.rule === 'string' && p.rule) entry = BY_CODE.get(p.rule) || { code: p.rule, fix: TYPE_RULE_FIX };
+  else if (typeof p.rule === 'string' && p.rule) entry = BY_CODE.get(p.rule) || { code: p.rule, fix: RULE_FIX[p.rule] || TYPE_RULE_FIX };
   else { const msg = String(p.message ?? ''); entry = CODES.find(c => c.re && c.re.test(msg)) || null; }
   // the ids: the elements the path runs through (a view, a card, a line), then what the field names
   const ids = [], put = x => { if (typeof x === 'string' && x && !ids.includes(x)) ids.push(x); };
@@ -225,13 +303,32 @@ function codeOf(p, m) {
   if (!entry) entry = BY_CODE.get('unclassified');
   const code = entry.code;
   const info = { ids, key, value, near: null };
-  if (code === 'unknown-property') { const kind = kindAt(p.path), ks = keysOf(p.path).slice(0, -1); let on = m; for (const k of ks) on = on != null && typeof on === 'object' ? on[k] : undefined;
-    info.near = saidAs(kind, key, on) || nearest(key, KEYS[kind] || []); }
-  else if (code === 'unknown-kind' || code === 'selector-unknown-kind') info.near = typeof value === 'string' ? nearest(value, KIND_NAMES()) : null;
-  else if (code === 'unknown-shape') info.near = typeof value === 'string' ? nearest(value, SHAPE_NAMES) : null;
-  else if (code === 'unknown-line-kind') info.near = typeof value === 'string' ? nearest(value, ['calls', 'feeds', 'triggers', 'state', 'guard']) : null;
+  // the object the path's last field is on (a line for its "to"), read only by the codes that ask
+  const onOf = () => { let on = m; try { for (const k of keysOf(p.path).slice(0, -1)) on = on != null && typeof on === 'object' && Object.hasOwn(on, k) ? on[k] : undefined; } catch { on = undefined; } return on; };
+  if (code === 'unknown-property') { const kind = kindAt(p.path), on = onOf();
+    info.near = saidAs(kind, key, on) || nearest(key, KEYS[kind] || [], kind); }
+  else if (code === 'unknown-kind') { const on = onOf();
+    // a type written as a kind ("kind": "uml.Class"): the field is the slip, not the word
+    info.asType = typeof value === 'string' && /^[a-z0-9]+\.[A-Z][A-Za-z0-9]*$/.test(value) && !!on && typeof on === 'object' && on.type == null;
+    info.near = typeof value === 'string' && !info.asType ? nearest(value, KIND_NAMES(), 'kind') : null; }
+  else if (code === 'selector-unknown-kind') info.near = typeof value === 'string' ? nearest(value, KIND_NAMES(), 'kind') : null;
+  else if (code === 'edge-unknown-end' && (key === 'from' || key === 'to')) { const on = onOf();
+    // an end left out (a line written with "source" and "target"), or an id that is a slip of one the model has
+    info.missing = value == null && !!on && typeof on === 'object';
+    info.source = info.missing && key === 'from' && typeof on.source === 'string' && !!idsFor(m, memo) && memo.idSet.has(on.source);
+    const hit = info.missing ? null : nearId(value, m, memo, false); if (hit) { info.near = hit.near; info.byLabel = hit.byLabel; } }
+  else if (code === 'unknown-card') { const hit = nearId(value, m, memo, true); if (hit && !hit.byLabel) info.near = hit.near; }
+  else if (code === 'missing-id' || code === 'not-an-object') { const r = /^views\[(\d+)\]\.nodes\[(\d+)\](\.id)?$/.exec(String(p.path)), v = r && m && Array.isArray(m.views) ? m.views[+r[1]] : null;
+    // a view's "nodes" holding ids: its nodeIds, under the other name
+    info.idsAsNodes = !!v && typeof v === 'object' && Array.isArray(v.nodes) && typeof v.nodes[+r[2]] === 'string'; }
+  else if (code === 'diagram-on-model') { const vs = (m && Array.isArray(m.views) ? m.views : []).filter(v => v && typeof v === 'object' && v.diagram == null && typeof v.id === 'string');
+    vs.slice(0, 20).forEach(v => put(v.id)); info.untyped = !isTypedModel(m);  // the first twenty: `put` reads the list it adds to
+    info.near = typeof value === 'string' ? (diagramOf({ diagram: value }) ? value : nearest(value, DIAGRAMS(), 'diagram')) : null; }
+  else if (code === 'operation-brackets') info.near = typeof value === 'string' && value.split('(')[0].trim() ? value.split('(')[0].trim() : null;
+  else if (code === 'unknown-shape') info.near = typeof value === 'string' ? nearest(value, SHAPE_NAMES, 'shape') : null;
+  else if (code === 'unknown-line-kind') info.near = typeof value === 'string' ? nearest(value, ['calls', 'feeds', 'triggers', 'state', 'guard'], 'line') : null;
   else if (code === 'unknown-type') info.near = typeof value === 'string' && value.includes('.') ? nearType(value, String(p.path)) : null;
-  else if (code === 'unknown-diagram' || code === 'diagram-needs-schema-version') info.near = typeof value === 'string' ? (diagramOf({ diagram: value }) ? value : nearest(value, DIAGRAMS())) : null;
+  else if (code === 'unknown-diagram' || code === 'diagram-needs-schema-version') info.near = typeof value === 'string' ? (diagramOf({ diagram: value }) ? value : nearest(value, DIAGRAMS(), 'diagram')) : null;
   const fix = typeof entry.fix === 'function' ? entry.fix(info) : entry.fix;
   return { code, ids, fix };
 }
@@ -241,14 +338,20 @@ const kindAt = path => { const ks = keysOf(path).slice(0, -1), last = ks.filter(
 
 /* Each problem with its code, ids and fix (own fields kept as they are), and, with strict, the strict codes' warnings as errors */
 function withCodes(out, model, strict) {
+  const memo = {}; nearFresh();
   return onceEach(out.map(p => { if (!p || typeof p !== 'object') return p;
-    const c = codeOf(p, model), q = { ...p, code: p.code ?? c.code, ids: Array.isArray(p.ids) ? p.ids : c.ids, fix: p.fix ?? c.fix };
+    const c = codeOf(p, model, memo), q = { ...p, code: p.code ?? c.code, ids: Array.isArray(p.ids) ? p.ids : c.ids, fix: p.fix ?? c.fix };
     if (strict && q.level === 'warning' && (BY_CODE.get(q.code) || {}).strict) q.level = 'error';
     return q; }));
 }
-// a type its own diagram's rule already says at that path (BPMN's "no BPMN element umlimator draws") is said once, in the
-// rule's words: the unknown-type problem beside it goes
-const onceEach = out => { const told = new Set(out.filter(p => p && typeof p === 'object' && p.code !== 'unknown-type').map(p => p.path));
-  return out.some(p => p && p.code === 'unknown-type' && told.has(p.path)) ? out.filter(p => !(p && p.code === 'unknown-type' && told.has(p.path))) : out; };
+// a type its own diagram already says at that path (BPMN's "no BPMN element umlimator draws", or a rule) is said once, in the
+// diagram's words: the problem validate() adds beside it goes, and its fix (the type it was most likely meant as) stays, on
+// the diagram's problem, where that one had only the sentence every rule has
+const ADDED_TYPE = /^type ".*" is not a type this release reads/;
+const onceEach = out => { const added = p => !!p && typeof p === 'object' && p.code === 'unknown-type' && ADDED_TYPE.test(String(p.message));
+  const slip = new Map(out.filter(added).map(p => [p.path, p.fix]));
+  if (!slip.size) return out; const told = new Set(out.filter(p => p && typeof p === 'object' && !added(p)).map(p => p.path));
+  if (![...slip.keys()].some(at => told.has(at))) return out; const plain = new Set([TYPE_RULE_FIX, BY_CODE.get('unclassified').fix]);
+  return out.filter(p => !(added(p) && told.has(p.path))).map(p => (p && typeof p === 'object' && slip.has(p.path) && plain.has(p.fix) ? { ...p, fix: slip.get(p.path) } : p)); };
 
-export { CODES, KEYS, nearest, moreProblems, withCodes, codeOf };
+export { CODES, KEYS, RULE_FIX, nearest, moreProblems, withCodes, codeOf };

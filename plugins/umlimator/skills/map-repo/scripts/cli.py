@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""The umlimator CLI launcher for the map-repo skill (local installation only).
+"""The umlimator CLI launcher of a umlimator skill (local installation only). The map-repo and enterprise-diagramming
+skills each carry this file as scripts/cli.py, so either folder works when it is copied on its own.
 
-Resolves a local `umlimator` installation without downloading code at runtime:
+Resolves a local `umlimator` installation without downloading code at runtime, from three places and no other:
   1. UMLIMATOR_HOME (folder containing `umlimator.py`, or direct path to `umlimator.py`)
   2. UMLIMATOR_CLI_CACHE (+ optional UMLIMATOR_REF) holding `umlimator.py`
-  3. The checkout this launcher itself lives in (a parent folder of this script holding `umlimator.py`
-     next to a package.json named @cyberskill/umlimator)
-  4. `umlimator` or `umlimator.py` on PATH, unless it resolves inside the current working directory
+  3. `umlimator` or `umlimator.py` on PATH, unless it resolves inside the current working directory
 
-The current working directory is never searched: the skill runs inside the repository it maps, and a
-`umlimator.py` planted in that repository must not be executed. On Windows, shutil.which() looks in the
-current directory before PATH, and a relative PATH entry does the same anywhere, so a PATH hit under the
-working directory is dropped. A parent folder counts only with the umlimator package.json beside it, so
-a plugin copy placed inside the mapped repository does not pick up that repository's `umlimator.py`.
+UMLIMATOR_HOME, UMLIMATOR_CLI_CACHE, UMLIMATOR_REF and PATH are the user's own environment and are trusted: whoever
+sets them chooses the code that runs. Nothing else is: the skill runs inside the repository it works on, which may be
+hostile, so no file of that repository is ever run.
+
+No file is ever run because of where this script lies. It does not look beside itself, in the folders above itself, or
+for the umlimator checkout it may be a file of. A skill copied into a project (<repo>/.agents/skills/<skill>/, or
+.claude/skills/) has that project's folders above it; a project can hold a `umlimator.py` beside a package.json with
+the umlimator name, and can ship `.agents` as a symlink to its own `plugins/umlimator`, so that the copy is a file at
+the very place a real checkout keeps this script. No path and no working directory tells the two apart, so neither is
+asked. Running the skill out of a umlimator checkout takes one line: `export UMLIMATOR_HOME=/path/to/umlimator`
+(`UMLIMATOR_HOME=.` at its root).
+
+The current working directory is never searched, and a `umlimator.py` planted in it must not be executed. On Windows,
+shutil.which() looks in the current directory before PATH, and a relative PATH entry does the same anywhere, so a
+PATH hit under the working directory is dropped. Under means: one of the folders the hit lies in, once every symlink
+is followed, is the same folder as the working directory. They are compared as folders (os.path.samefile), never as
+text, since a file system that ignores letter case writes one folder two ways.
 
   python3 cli.py render map.json --out map.html     the page, then its layout check
   python3 cli.py check map.html                     the layout check again
@@ -20,7 +31,6 @@ a plugin copy placed inside the mapped repository does not pick up that reposito
 
 Needs Python 3.9+, and Google Chrome or Chromium for render, check and stills.
 """
-import json
 import os
 import shutil
 import subprocess
@@ -46,44 +56,33 @@ def resolve_local_cli():
             if cand.is_file():
                 return [sys.executable, str(cand)]
 
-    here = Path(__file__).resolve().parent
-    for parent in (here, *here.parents):
-        cand = parent / "umlimator.py"
-        if cand.is_file() and is_umlimator_checkout(parent):
-            return [sys.executable, str(cand)]
-
-    cwd = Path.cwd().resolve()
     for exe in ("umlimator", "umlimator.py"):
         found = shutil.which(exe)
-        if found and not is_within(Path(found).resolve(), cwd):
+        if found and not under_working_directory(found):
             return [sys.executable, found] if found.endswith(".py") else [found]
 
     return None
 
 
-def is_umlimator_checkout(folder):
-    """True when folder holds the umlimator package.json (the marker of a real checkout or install)."""
+def under_working_directory(found):
+    """True when the file lies in the working directory or in a folder under it: one of its folders, with every symlink
+    followed, is the working directory itself. Compared as folders, not as text. True too when that cannot be told."""
     try:
-        with open(folder / "package.json", encoding="utf-8") as fh:
-            return json.load(fh).get("name") == "@cyberskill/umlimator"
-    except (OSError, ValueError, AttributeError):
-        return False
-
-
-def is_within(path, folder):
-    try:
-        path.relative_to(folder)
+        folder = Path(found).resolve().parent
+        cwd = os.getcwd()
+        return any(os.path.samefile(p, cwd) for p in (folder, *folder.parents))
+    except (OSError, ValueError, RuntimeError):
         return True
-    except ValueError:
-        return False
 
 
 def main():
     cmd = resolve_local_cli()
     if not cmd:
         sys.exit(
-            "umlimator CLI is not installed locally. Install umlimator (https://umlimator.cyberskill.world/) "
-            "and put `umlimator` on PATH or set UMLIMATOR_HOME to a folder containing umlimator.py."
+            "umlimator CLI is not installed locally. Set UMLIMATOR_HOME to a umlimator checkout, the folder that holds "
+            "umlimator.py (for example `export UMLIMATOR_HOME=~/umlimator`), or put `umlimator` on PATH. This script "
+            "never runs a umlimator.py it finds near itself or in the working directory. "
+            "Installation: https://umlimator.cyberskill.world/"
         )
     sys.exit(subprocess.run([*cmd, *sys.argv[1:]]).returncode)
 

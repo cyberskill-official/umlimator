@@ -3,7 +3,7 @@
 // src/map/codes.js (the core's codes) and the diagram types' rule ids in src/ (each a code of its own). --check: exit 1
 // when the page differs from what this would write. Zero dependencies.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { CODES } from '../src/map/codes.js';
+import { CODES, RULE_FIX } from '../src/map/codes.js';
 import { isMain } from './main.mjs';
 
 const ROOT = new URL('../', import.meta.url), PAGE = new URL('docs/api/apply-and-commands.md', ROOT);
@@ -25,7 +25,7 @@ const fixText = c => (typeof c.fix === 'function' ? c.fix({ key: '<field>', ids:
 export function codesTable() {
   const rows = CODES.map(c => `| \`${c.code}\` | ${c.level}${c.strict && !c.level.includes('strict') ? ' (error with `strict`)' : ''} | ${fixText(c).replaceAll('|', '\\|').replaceAll('<', '&lt;')} |`);
   return [START, '', '| Code | Level | Fix |', '|---|---|---|', ...rows, '',
-    `A diagram type's own rule has its rule id as code, with the fix "${'Change the element so it keeps this diagram type\'s rule'}..." and the message's words: ${typeRules().map(r => `\`${r}\``).join(', ')}.`,
+    `A diagram type's own rule has its rule id as code, with the fix "${'Change the element so it keeps this diagram type\'s rule'}..." and the message's words: ${typeRules().map(r => `\`${r}\``).join(', ')}. The rules ${Object.keys(RULE_FIX).map(r => `\`${r}\``).join(', ')} say what to write in place of that sentence.`,
     '', END].join('\n');
 }
 

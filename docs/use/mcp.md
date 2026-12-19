@@ -127,7 +127,7 @@ The `map-repo` skill reads a codebase, writes a C4-style model (context, contain
 /plugin install umlimator@umlimator
 ```
 
-From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-official/umlimator`), Claude Code does both in one step. The skill needs Python 3.9+ and Chrome, and runs a local umlimator checkout: it never downloads code. It finds one through `UMLIMATOR_HOME` (the checkout's folder, or its `umlimator.py`), `UMLIMATOR_CLI_CACHE`, the checkout the skill itself sits in, or `umlimator.py` on `PATH`, never a `umlimator.py` in the repository being mapped.
+From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-official/umlimator`), Claude Code does both in one step. The skill needs Python 3.9+ and Chrome, and runs a local umlimator checkout: it never downloads code. It finds one in three places and no other: `UMLIMATOR_HOME` (the checkout's folder, or its `umlimator.py`), `UMLIMATOR_CLI_CACHE`, or `umlimator` on `PATH` (a hit inside the working directory is dropped). It never runs a `umlimator.py` because of where it lies: not one in the repository being mapped, not one beside or above the skill, not the umlimator checkout the skill may be a file of. So a skill copied into a project never runs that project's files, whatever they are named and whatever symlinks the project ships, and a skill run out of a umlimator checkout needs `UMLIMATOR_HOME` like any other: `export UMLIMATOR_HOME=~/umlimator`. With none of the three, the skill says so and stops.
 
 ## Other agents
 
