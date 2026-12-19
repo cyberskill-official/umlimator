@@ -13,10 +13,11 @@
   body { margin: 0; background: var(--um-bg); color: var(--um-text); font: 15px/1.55 var(--um-sans); }
   main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 24px; margin: 0 0 6px; } h2 { font-size: 17px; margin: 32px 0 6px; }
-  p { margin: 0 0 10px; color: var(--um-muted); max-width: 720px; }
+  p { margin: 0 0 10px; color: var(--um-muted); max-width: 68ch; } /* a line a reader can follow: under 80 characters */
   code, pre { font: 13px var(--um-mono); } pre { background: var(--um-bg-2); padding: 10px 12px; border-radius: 8px; overflow: auto; }
   .bar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 12px 0 8px; font-size: 14px; }
   select { font: inherit; }
+  @media (max-width: 760px) { select { font-size: 16px; } } /* under 16 px a phone's browser zooms the page on focus */
   umlimator-map { border: 1px solid var(--um-border); border-radius: 10px; }
   #said { font: 13px var(--um-mono); min-height: 1.5em; margin-top: 6px; }
 </style>
