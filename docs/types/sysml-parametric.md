@@ -81,7 +81,7 @@ Save it as `model.json` and draw it with `python3 umlimator.py render model.json
 
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|

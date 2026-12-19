@@ -76,7 +76,7 @@ Save it as `model.json` and draw it with `python3 umlimator.py render model.json
 
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'uml.state-machine'`.
+`diagram: 'uml.state-machine'`. A substate's `parent` is its state, or a `uml.Region` member of that state; substates, and the pseudostates inside a region, are listed in `nodeIds` like any other element. An internal transition is a `uml.InternalTransition` member of its state, with `props.trigger`, `props.guard` and `props.effect` as a transition has them: its `label` is not read.
 
 | Type | Values |
 |---|---|

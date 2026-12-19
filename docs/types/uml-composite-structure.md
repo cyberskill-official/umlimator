@@ -88,7 +88,7 @@ Save it as `model.json` and draw it with `python3 umlimator.py render model.json
 
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses.
+`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses. `nodeIds` lists the subject, each collaboration use (its `parent` the subject) and each comment: a collaboration use the view does not list is not drawn, nor are its role bindings. Parts and ports are members of their class, drawn with it, and need no listing. A connector that ends on a port of a part has that port's id (a member of the part's type) as its `from` or `to`, and the part in `props.ends.from.part` or `props.ends.to.part`; an end on a part itself, or on a port of the subject, names no part.
 
 | Type | Values |
 |---|---|
