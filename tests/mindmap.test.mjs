@@ -94,7 +94,8 @@ test('the picture: branches as curves in the under layer, 2.5 px from the root a
   assert.match(a, /<g class="node mm-topic mm-root" data-id="mm-opening"[^>]*><title>[^<]*<\/title><rect[^>]*\/><rect[^>]*stroke="var\(--um-text\)" stroke-width="2"/);
   assert.match(a, /class="n-label mm-text" fill="var\(--um-text\)" style="font:600 15px var\(--um-sans, sans-serif\)"[^>]*><tspan[^>]*>Opening the bookshop<\/tspan>/);
   // a long topic wraps to two lines of 200 px at most, each its own tspan
-  assert.match(a, /data-id="mm-first-titles"[^]*?<tspan[^>]*>Choose the first 500<\/tspan><tspan[^>]*>titles<\/tspan>/);
+  // each its own tspan, a space of no width between them: the topic's own text reads "Choose the first 500 titles" to a copy and a find in page
+  assert.match(a, /data-id="mm-first-titles"[^]*?<tspan[^>]*>Choose the first 500<\/tspan><tspan font-size="0"> <\/tspan><tspan[^>]*>titles<\/tspan>/);
 });
 
 test('names (A1), reading order (the root, its right branches, then its left, each in pre-order), describe() as that outline, the PDF\'s rows', () => {
