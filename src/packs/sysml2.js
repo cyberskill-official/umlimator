@@ -1,6 +1,6 @@
 import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
-import { esc, fit, textW } from '../core/text.js';
+import { esc, fit, textW, wrap2 } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { PRIMITIVES, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
@@ -1720,10 +1720,16 @@ SHAPE['sysml2-p4-sd'] = {
 SHAPE['sysml2-p4-sd'].ports = (n, side, c = 1) => portsOn(SHAPE['sysml2-p4-sd'], n, side, c);
 
 /* ---- 4. sysml2-p4-act (Action Flow View) ---- */
+// a decision's question, in the 9.5 px mono it is drawn in: whole on one row to 108 px (19 letters), on two rows of up to
+// 132 px past that (the second cut where it is longer still), and the diamond as wide as its rows need (it was 54 px
+// whatever it asked, and "TTC < 1.5s?" was drawn "TTC < ...")
+const SYSML2_P4_DEC_W = s => Math.max(textW(s, 9.5), [...String(s)].length * 5.75);
+const SYSML2_P4_DEC = label => { const s = String(label ?? ''), ls = SYSML2_P4_DEC_W(s) <= 108 ? [s] : wrap2(s, 9.5, 132, true) || [fit(s, 9.5, 132, true)], W = maxOf(ls.map(SYSML2_P4_DEC_W), 0);
+  return { ls, w: W <= 40 ? 54 : Math.ceil(ls.length > 1 ? W * 1.75 + 10 : W * 1.25 + 24), h: ls.length > 1 ? 60 : 48 }; };
 SHAPE['sysml2-p4-act'] = {
   size: n => {
     if (n.actKind === 'start' || n.actKind === 'done') return { w: 36, h: 36 };
-    if (n.actKind === 'decision') return { w: 54, h: 48 };
+    if (n.actKind === 'decision') { const d = SYSML2_P4_DEC(n.label); return { w: d.w, h: d.h }; }
     if (n.actKind === 'fork') return n.down ? { w: 72, h: 16 } : { w: 16, h: 72 };
     if (n.actKind === 'pin') return { w: Math.max(96, Math.min(168, Math.ceil(textW(n.label, 10.5) + 28))), h: 36 };
     const w = Math.max(146, Math.min(244, Math.ceil(Math.max(textW(n.label, 12), textW(n.sub || '', 9.5)) + 38)));
@@ -1749,20 +1755,21 @@ SHAPE['sysml2-p4-act'] = {
     if (n.actKind === 'start') {
       const r = Math.min(w, h) / 2 - 2;
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
-        + `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.56)}" class="n-det n-accent" fill="${tone}" stroke="none"/></g>`;
+        // the start node: one filled disc (a ring round a disc is the done node's mark)
+        + `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-body" fill="${tone}" stroke="${tone}" stroke-width="1.6"/>`
+        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.56)}" class="n-accent" fill="${tone}" stroke="none"/></g>`; // no n-det: the page's .n-det is fill: none, and the disc was not painted
     }
     if (n.actKind === 'done') {
       const r = Math.min(w, h) / 2 - 2;
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="2"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.48)}" class="n-det n-accent" fill="${tone}" stroke="none"/></g>`;
+        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.48)}" class="n-accent" fill="${tone}" stroke="none"/></g>`;
     }
     if (n.actKind === 'decision') {
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${out}" class="n-mask"/><path d="${out}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.7"/>`
         + `<path d="${SYSML2_P4_PRIM_DIAMOND.out({ x: x + 6, y: y + 6, w: w - 12, h: h - 12 }, 0)}" class="n-det n-accent" fill="none" stroke="${tone}" stroke-width="1"/>`
-        + `<text x="${cx}" y="${r2(cy + 3.5)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:700 9.5px var(--um-mono, monospace)">${esc(fit(n.label, 9.5, w - 14))}</text></g>`;
+        + SYSML2_P4_DEC(n.label).ls.map((l, i, a) => `<text x="${cx}" y="${r2(cy + 3.5 + (i - (a.length - 1) / 2) * 12)}" text-anchor="middle" class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:700 9.5px var(--um-mono, monospace)">${esc(l)}</text>`).join('') + '</g>';
     }
     if (n.actKind === 'fork') {
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
@@ -1804,16 +1811,16 @@ SHAPE['sysml2-p4-st'] = {
     const bg = `color-mix(in srgb, ${tone} 11%, var(--um-panel))`;
     if (n.stKind === 'initial' || n.stKind === 'final') {
       const r = Math.min(w, h) / 2 - 2;
-      const fill = n.stKind === 'final' ? 'var(--um-panel)' : bg;
+      const fill = n.stKind === 'final' ? 'var(--um-panel)' : tone; // the initial state: one filled disc; the final: a ring round a disc
       return `<g class="node sysml2-p4-st" data-id="${esc(n.id)}" data-shape="sysml2-p4-st" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r2(r)}" class="n-body" fill="${fill}" stroke="${tone}" stroke-width="2"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.52)}" class="n-det n-accent" fill="${tone}" stroke="none"/></g>`;
+        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.52)}" class="n-accent" fill="${tone}" stroke="none"/></g>`;
     }
     if (n.stKind === 'decision') {
       const out = SYSML2_P4_PRIM_DIAMOND.out(n, 0);
       return `<g class="node sysml2-p4-st" data-id="${esc(n.id)}" data-shape="sysml2-p4-st" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${out}" class="n-mask"/><path d="${out}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="3.2" class="n-det n-accent" fill="${tone}" stroke="none"/></g>`;
+        + `<circle cx="${cx}" cy="${cy}" r="3.2" class="n-accent" fill="${tone}" stroke="none"/></g>`;
     }
     const rows = SYSML2_P4_ARR(n.compRows);
     const divY = y + 42;
