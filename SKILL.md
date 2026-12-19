@@ -27,9 +27,9 @@ python3 umlimator.py check diagram.html
 
 Compatible with **Claude Code**, **Codex CLI**, **Cursor**, **GitHub Copilot**, **Gemini CLI**, **Windsurf**, and **Zed**:
 
-- **Stdio MCP (26 core tools, default)**:
+- **Stdio MCP (27 core tools, default)**:
   `python3 umlimator.py mcp model.json`
-- **Stdio MCP with enterprise tools (30 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
+- **Stdio MCP with enterprise tools (31 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
   `python3 umlimator.py mcp model.json --enterprise-tools`
 - **Streamable HTTP / SSE MCP (localhost-guarded `/mcp`)**:
   `python3 umlimator.py mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765`

@@ -342,6 +342,50 @@ ok("action · stable is on by default: the input's default is \"true\", and the 
    and r_on[0] == 0 and a_on and "--stable" in a_on and "--no-stable" not in a_on
    and r_off[0] == 0 and a_off and "--no-stable" in a_off and "--stable" not in a_off, (r_on, a_on, r_off, a_off))
 
+# ---------- the diff Action's evidence step (action.yml): each map model's source citations against the checkout ----------
+econd, EVIDENCE = step("action.yml", "evidence")
+ev_repo = tmp / "evidence-repo"
+(ev_repo / "src").mkdir(parents=True)
+(ev_repo / "src" / "api.js").write_text("one\ntwo\n")
+(ev_repo / "package.json").write_text('{"name": "not a model"}')
+(ev_repo / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": [{"path": "src/api.js", "lines": 2, "anchor": "two"}, "src/gone.js"]}],
+                                              "views": [{"id": "v", "nodeIds": ["a"]}]}))
+subprocess.run([real_git, "-C", str(ev_repo), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(ev_repo), "add", "-A"], check=True, capture_output=True)
+
+
+def evidence_step(mode):
+    d = Path(tempfile.mkdtemp(dir=tmp))
+    env = {"STATE": str(fresh()), "MODELS": "*.json", "MODE": mode, "OUT": str(d / "ev"), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_OUTPUT": str(d / "gho"), "GITHUB_ACTIONS": "true"}
+    r = bash(EVIDENCE, env, ev_repo)
+    md = (d / "ev.md").read_text() if (d / "ev.md").is_file() else None
+    return r, (d / "gho").read_text() if (d / "gho").is_file() else "", md
+
+
+r_rep, out_rep, md_rep = evidence_step("report")
+r_str, out_str, _ = evidence_step("strict")
+r_bad, _, _ = evidence_step("loud")
+ok("action · the evidence step runs after a failed diff too, unless evidence is \"false\"; its default is \"report\"",
+   econd == "${{ !cancelled() && inputs.evidence != 'false' }}"
+   and re.search(r'^  evidence:\n(?:    .*\n)*?    default: report$', (ROOT / "action.yml").read_text(encoding="utf-8"), re.M) is not None, econd)
+ok("action · evidence \"report\" checks every tracked map model the pathspecs match (no other JSON), annotates and writes the comment's section, and passes",
+   r_rep[0] == 0 and "failed=1" in out_rep and "::warning file=map.json" in r_rep[1] and md_rep and "### Code evidence" in md_rep
+   and "`src/gone.js` - missing" in md_rep and "package.json" not in r_rep[1], (r_rep, out_rep, md_rep))
+ok("action · evidence \"strict\" fails the step on a citation that no longer holds, with an error annotation; another value is refused",
+   r_str[0] == 1 and "failed=1" in out_str and "::error file=map.json" in r_str[1] and r_bad[0] == 1 and "evidence is report, strict or false" in r_bad[1], (r_str, r_bad))
+s = fresh()
+(s / "head").write_text(A)
+ev_md = tmp / "evidence.md"
+ev_md.write_text("\n### Code evidence\n\n1 of 2 citations no longer hold against this commit:\n\n- `map.json` nodes[0].source[1] (a): `src/gone.js` - missing\n")
+d = Path(tempfile.mkdtemp(dir=tmp))
+(d / "summary.md").write_text(f"{MARK}\n### Map changes\n\nNo map model changed.\n")
+r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": "0", "DIFF": "success", "SUMMARY": str(d / "summary.md"), "EVIDENCE": str(ev_md),
+                   "PICTURES": "", "PR": "7", "HEAD": A, "FORK": "false", "RUN": "https://github.com/o/r/actions/runs/9", "GITHUB_REPOSITORY": "o/r",
+                   "GITHUB_SHA": "f" * 40, "GITHUB_STEP_SUMMARY": str(d / "job.md"), "GH_FAIL": "", "STUB_DELAY": "0"}, d)
+b = bodies(s)
+ok("action · a citation that no longer holds is commented even when no map model changed: the code moved under the map",
+   r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "src/gone.js" in b[0], (r, b))
+
 # ---------- map-repo's cli.py: local-only resolution (zero git fetch / network download) ----------
 src = tmp / "src"
 src.mkdir()

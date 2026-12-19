@@ -4,7 +4,7 @@ import { diagramOf, idTable } from '../core/registry.js';
 import { edgeRefIds } from './api.js';
 import { mapContext } from './context.js';
 import { KIND, kindOf } from './kinds.js';
-import { WIRE_KINDS, andList, arrOf, liveIn, rules, runSteps } from './validate.js';
+import { WIRE_KINDS, andList, arrOf, citesOf, liveIn, rules, runSteps } from './validate.js';
 
 /* ---------- paths(), reach(), describe() and otlpSpans(): a view's lines walked and put in words, with no DOM (#62, #64, #65) ----------
    A line runs from → to as the model gives it. Each result is a list of Refs a host can hand to highlight(); a line's Ref
@@ -183,6 +183,10 @@ export function describe(model, viewId) {
   const linked = new Set(edges.flatMap(e => [e.from, e.to]));
   const alone = ids.filter(id => !linked.has(id));
   if (alone.length) out.push(`Not connected here: ${list(alone.map(name))}.`);
+  // the code evidence of its cards and lines (a source path, path:12-20), so a reader or an AI can check them against the code
+  const cites = x => citesOf(x).map(c => c.text).join(', ');
+  const ev = [...ids.map(id => [name(id), cites(ctx.nodeIn(id, viewId))]), ...edges.map(e => [`${name(e.from)} to ${name(e.to)}`, cites(e)])].filter(([, c]) => c);
+  if (ev.length) out.push(`Sources: ${ev.map(([w, c]) => `${w} at ${c}`).join('; ')}.`);
   return out.join('\n');
 }
 

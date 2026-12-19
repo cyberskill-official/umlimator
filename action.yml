@@ -10,6 +10,7 @@
 #         models: "docs/*.json"   # optional: git pathspecs of the model files (default: every .json that is a map model)
 #         stable: "false"         # optional: draw each model fresh (default "true": against its base version, so untouched cards keep their places)
 #         artifact-name: "umlimator-diff-${{ matrix.os }}"   # optional: a name of its own when the Action runs more than once in a workflow run
+#         evidence: "strict"      # optional: fail the job when a card's or a line's source citation no longer holds (default "report"; "false" skips the check)
 #
 # For each model file the pull request changes: a page with each change marked (umlimator.py diff), stills of the views
 # that show one, and a summary in words with a mermaid sketch, which GitHub draws in the comment, so no picture needs
@@ -17,6 +18,9 @@
 # (the bot's own: never a person's, even one that starts with the same marker). It names the commit it describes; only
 # the run for the pull request's latest commit writes it; and when the diff fails, it says so.
 # A pull request from a fork gets a read-only token: no comment, and the summary is in the job summary instead.
+# Code evidence: every map model the pathspecs match (changed or not: a change to the code can leave a map behind) has its
+# cards' and lines' source citations checked against the pull request's checkout (umlimator.py evidence). Each one that no
+# longer holds is an annotation on the pull request and a line in the comment; with evidence "strict" the job fails.
 name: umlimator diff
 description: Pictures what a pull request changes in umlimator map models, and posts it on the pull request.
 branding:
@@ -35,6 +39,9 @@ inputs:
   github-token:
     description: The token that posts the comment (pull-requests write)
     default: ${{ github.token }}
+  evidence:
+    description: Check each map model's source citations against the checkout (umlimator.py evidence). "report" (the default) annotates and comments each one that no longer holds, "strict" also fails the job, "false" skips the check
+    default: report
   artifact-name:
     description: The name of the run's artifact of pages and stills (default umlimator-diff). An artifact name is used once per workflow run, so give each use its own when the Action runs in several jobs or matrix legs
     default: umlimator-diff
@@ -45,6 +52,9 @@ outputs:
   summary:
     description: The summary, as a Markdown file
     value: ${{ steps.diff.outputs.summary }}
+  evidence-failed:
+    description: How many source citations no longer hold (empty when the check is skipped)
+    value: ${{ steps.evidence.outputs.failed }}
 runs:
   using: composite
   steps:
@@ -69,6 +79,21 @@ runs:
         name: ${{ inputs.artifact-name }}
         path: ${{ runner.temp }}/umlimator-diff
         include-hidden-files: true   # a view whose id starts with a dot has stills of hidden names (audit 25)
+    - id: evidence
+      if: ${{ !cancelled() && inputs.evidence != 'false' }}
+      shell: bash
+      env:
+        MODELS: ${{ inputs.models }}
+        MODE: ${{ inputs.evidence }}
+        OUT: ${{ runner.temp }}/umlimator-evidence
+      run: |
+        set -f   # the pathspecs are git's to match, not the shell's
+        case "$MODE" in report|strict) ;; *) echo "::error::evidence is report, strict or false, not $MODE"; exit 1 ;; esac
+        STRICT=; [ "$MODE" = strict ] && STRICT=--strict
+        status=0
+        python3 "$GITHUB_ACTION_PATH/umlimator.py" evidence --models $MODELS --out "$OUT.json" --markdown "$OUT.md" $STRICT || status=$?   # stdout: the annotations
+        [ -s "$OUT.json" ] && echo "failed=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["failed"])' "$OUT.json")" >> "$GITHUB_OUTPUT"
+        exit $status
     - id: comment
       if: ${{ !cancelled() }}   # after a failed diff too, so the comment never goes on showing an older push's map
       shell: bash
@@ -78,6 +103,7 @@ runs:
         CHANGED: ${{ steps.diff.outputs.changed }}
         DIFF: ${{ steps.diff.outcome }}
         SUMMARY: ${{ runner.temp }}/umlimator-diff/summary.md
+        EVIDENCE: ${{ runner.temp }}/umlimator-evidence.md
         PICTURES: ${{ steps.pictures.outputs.artifact-url }}
         ARTIFACT: ${{ inputs.artifact-name }}
         PR: ${{ github.event.pull_request.number }}
@@ -87,6 +113,7 @@ runs:
       run: |
         mkdir -p "${SUMMARY%/*}"; [ -f "$SUMMARY" ] || printf '<!-- umlimator-diff -->\n### Map changes\n' > "$SUMMARY"
         if [ "$DIFF" != success ]; then printf '\nThe map diff failed for %s: [its run](%s) says why.\n' "${HEAD:0:7}" "$RUN" >> "$SUMMARY"; fi
+        if [ -s "$EVIDENCE" ]; then cat "$EVIDENCE" >> "$SUMMARY"; fi   # the citations that no longer hold, written by the evidence step
         if [ -n "$PICTURES" ]; then printf '\nPictures of each changed view, and pages to click through: [%s](%s)\n' "$ARTIFACT" "$PICTURES" >> "$SUMMARY"; fi
         printf '\n<sub>For commit %s.</sub>\n<!-- umlimator-diff-sha: %s -->\n' "${HEAD:0:7}" "$HEAD" >> "$SUMMARY"   # which push it describes
         cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
@@ -102,7 +129,7 @@ runs:
         # that two runs posted at once is never left stale.
         ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- umlimator-diff -->"))) | .id') \
           || { echo "::warning::no comment: the pull request's comments could not be read, and a second comment is never posted"; exit 0; }
-        if [ "$CHANGED" = 0 ] && [ -z "$ids" ]; then exit 0; fi   # no map changed, and nothing said before
+        if [ "$CHANGED" = 0 ] && [ -z "$ids" ] && [ ! -s "$EVIDENCE" ]; then exit 0; fi   # no map changed, no citation failed, and nothing said before
         write() {
           said=$(gh api "$@" -F body=@"$SUMMARY" 2>&1 > /dev/null) && return
           if [ "$FORK" = true ]; then echo "::notice::no comment: a pull request from a fork gets a read-only token, so the summary is in this job's summary"

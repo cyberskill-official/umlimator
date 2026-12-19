@@ -981,7 +981,7 @@ def read_model(path):
     return m
 
 
-def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=None):
+def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=None, source_link=None):
     """The model as rendered: with an `icons` table of every icon its nodes name (`icon`): a Lucide line icon as its
     inner markup, drawn in the card's kind colour; a brand mark as a data URI on a white tile, never recoloured.
     Returns the path of a temporary copy next to the model, so relative paths still resolve. The copy's name is its
@@ -995,6 +995,10 @@ def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=
         m["skin"] = skin
     if grid is not None:
         m["grid"] = grid
+    if source_link:  # where the cited files are on the web (render --source-link): the details panel links each source there
+        if not isinstance(m.get("meta"), dict):
+            m["meta"] = {}
+        m["meta"]["sourceLink"] = source_link
     if "title" in m and m["title"] is None:  # no title, as validate() reads it: the root view's, or the file's name (audit 18)
         del m["title"]
     vs = [v for v in m.get("views") or [] if isinstance(v, dict)]
@@ -1059,6 +1063,8 @@ def written(orig, m):
         note(["meta"])
     # ENGINE_ONLY keys (files, hunks, areas, fileNotes, stats) are never written into the page to put back: they can hold a
     # diff's hunks and file paths, which round 19 kept out of a page that gets shared. The export leaves them out too
+    if d(m.get("meta")).get("sourceLink") != d(orig.get("meta")).get("sourceLink"):  # render --source-link
+        note(["meta", "sourceLink"])
     if "icons" in m:  # render's table from the manifest and packs; the model's own, which names addresses, is left out (own_media)
         note(["icons"], keep=False)
     for login, a in d(m.get("authors")).items():
@@ -1406,7 +1412,10 @@ def cmd_render(a):
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
     found = validating(read_json(a.model))  # beside the engine's run
-    model = page_model(a.model, a.out, skin=skin, grid=grid)
+    link = getattr(a, "source_link", None)
+    if link is not None and not re.fullmatch(r"https?://[^\s/\\?#][^\s]*", link):
+        sys.exit(f"render: --source-link {link!r} is not a web address (http:// or https://)")
+    model = page_model(a.model, a.out, skin=skin, grid=grid, source_link=link)
     try:
         said = render(a, model, brand_css=brand_css, skin=skin, found=found)
     finally:
@@ -2869,6 +2878,7 @@ def main():
     r.add_argument("--grid", type=at_least_1, help="snap layout coordinates to multiples of N pixels (e.g. 4)")
     r.add_argument("--brand", metavar="PROFILE.json", help="brand profile JSON from `brand init` to inject --um-* CSS overrides")
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
+    r.add_argument("--source-link", metavar="URL", help="where the repository's files are on the web, as https://forge/owner/repo/blob/<commit>/: each card's and line's source links there, at its lines (#L12-L20)")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
     r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
     r.set_defaults(f=cmd_render)
@@ -2953,6 +2963,21 @@ def main():
     dg.add_argument("model"); dg.add_argument("--view", help="view id (default: root/first view)")
     dg.add_argument("--format", choices=["json", "markdown"], default="json")
     dg.set_defaults(f=cmd_diagnose)
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    try:  # code evidence: evidence (check citations against the working tree) and cite, from umlimator_evidence.py beside this file
+        import umlimator_evidence
+    except ImportError:  # umlimator.py copied on its own: every other command still works, and these two say what they need
+        def missing(a):
+            sys.exit(f"{a.cmd}: needs umlimator_evidence.py next to umlimator.py (a full clone of the repository has it)")
+        for name in ("evidence", "cite"):
+            sp = sub.add_parser(name, help="needs umlimator_evidence.py next to umlimator.py")
+            sp.add_argument("rest", nargs=argparse.REMAINDER)
+            sp.set_defaults(f=missing, cmd=name)
+    else:
+        ev, ci = umlimator_evidence.add_parsers(sub)
+        ev.set_defaults(f=umlimator_evidence.run_evidence)
+        ci.set_defaults(f=umlimator_evidence.run_cite)
     mc = sub.add_parser("mcp", help="a Model Context Protocol server over stdio or Streamable HTTP/SSE: an AI assistant reads/edits the model and drives its page")
     mc.add_argument("model"); mc.add_argument("--port", type=port, default=7391, help="the page's port on 127.0.0.1 (default 7391; another if it is taken)")
     mc.add_argument("--transport", choices=["stdio", "http"], default="stdio", help="MCP transport (default stdio)")

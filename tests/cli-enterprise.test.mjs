@@ -372,7 +372,7 @@ with zipfile.ZipFile(${JSON.stringify(pptxOut)}) as z:
 });
 
 describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
-  it('keeps default stdio tools/list at exactly 26 core tools and exposes 30 enterprise tools when opted in', () => {
+  it('keeps default stdio tools/list at exactly 27 core tools and exposes 31 enterprise tools when opted in', () => {
     const srcModel = path.join(ROOT, 'tests/fixtures/enterprise-ea-landscape.json');
     const model = path.join(TMP, 'mcp-stdio-ea.json');
     fs.copyFileSync(srcModel, model);
@@ -384,7 +384,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
     const defaultOut = execFileSync(PY, [CLI, 'mcp', model], { cwd: ROOT, input: reqs, encoding: 'utf8' });
     const defaultList = defaultOut.trim().split('\n').map((l) => JSON.parse(l)).find((m) => m.id === 2);
     const defaultNames = defaultList.result.tools.map((t) => t.name);
-    assert.equal(defaultNames.length, 26, `default stdio must expose 26 core tools, got ${defaultNames.length}`);
+    assert.equal(defaultNames.length, 27, `default stdio must expose 27 core tools, got ${defaultNames.length}`);
     for (const ent of ['diagnose', 'blast_radius', 'split_view', 'export_diagram']) {
       assert.ok(!defaultNames.includes(ent), `default stdio must NOT expose ${ent}`);
     }
@@ -392,7 +392,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
     const entOut = execFileSync(PY, [CLI, 'mcp', model, '--enterprise-tools'], { cwd: ROOT, input: reqs, encoding: 'utf8' });
     const entList = entOut.trim().split('\n').map((l) => JSON.parse(l)).find((m) => m.id === 2);
     const entNames = entList.result.tools.map((t) => t.name);
-    assert.equal(entNames.length, 30, `enterprise stdio must expose 30 tools, got ${entNames.length}`);
+    assert.equal(entNames.length, 31, `enterprise stdio must expose 31 tools, got ${entNames.length}`);
     for (const ent of ['diagnose', 'blast_radius', 'split_view', 'export_diagram']) {
       assert.ok(entNames.includes(ent), `enterprise mode must expose ${ent}`);
     }
@@ -444,7 +444,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
         body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
       });
       const listJson = await listRes.json();
-      assert.equal(listJson.result.tools.length, 30);
+      assert.equal(listJson.result.tools.length, 31);
 
       for (const [id, name, args] of [
         [3, 'diagnose', { view: 'archimate-overview' }],

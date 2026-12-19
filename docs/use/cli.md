@@ -20,6 +20,7 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 ```
 
 - `render` writes [the standalone page](./standalone-page.md), then runs the layout check on it.
+- `render --source-link URL` writes the model's `meta.sourceLink` into the page, so each cited path in the details panel links to the repository's file at that address, with its lines ([Code evidence](./code-evidence.md)); only an http(s) address is taken.
 - `render --docs HREF` puts a Back to Docs link to HREF (a relative path or an http(s) address; protocol-relative `//host` URLs and control characters are refused) at the end of the page's header; the site's example pages link their type page or atlas page this way (`node tools/gallery.mjs --docs-of MODEL.json` prints the href).
 - `stills` skips a view whose inputs have not changed since its last export (`--all` exports every view), and exits 1,
   saying why, when a view can't be exported.
@@ -106,6 +107,16 @@ python3 umlimator.py sync schema.sql --model model.json --out model.json   # pin
 ```
 
 `sync` supports `--source-type {auto,terraform,helm,kustomize,openapi,asyncapi,graphql,proto,sql}`, `--diagram`, `--prune {synced,all,false}`, and `--stable | --no-stable`. [GitHub Action and diff](./github-action.md) has the details for PR automation.
+
+## Code evidence
+
+```bash
+python3 umlimator.py cite src/api/main.go:12-40 --anchor "func main"   # a citation to paste into a card's or a line's source
+python3 umlimator.py evidence docs/architecture/map.json --strict       # every citation against the working tree; exit 1 on one that no longer holds
+python3 umlimator.py evidence --models "docs/*.json" --markdown evidence.md   # every tracked map model git matches, and a section for a pull request
+```
+
+`evidence` names each citation that is missing, out of range or stale, and where the cited text went when it can find it. It reads nothing outside the repository root. [Code evidence](./code-evidence.md) has the citation's fields, each status and the JSON report.
 
 ## Traces
 

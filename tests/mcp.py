@@ -143,6 +143,22 @@ ok("audit 68 · a NaN, 1e400 or [Infinity] _meta protocolVersion gets -32022 wit
    and strict68(mcp.wire(bad68)) == mcp.failure(7, -32603, "Internal error: the reply holds NaN, Infinity or a number out of range")
    and strict68(mcp.wire([bad68, meta68[3]])) == [mcp.failure(7, -32603, "Internal error: the reply holds NaN, Infinity or a number out of range"), meta68[3]]
    and mcp.wire(meta68[3]) == json.dumps(meta68[3]).encode() + b"\n", (meta68,))
+# code evidence: check_evidence reads each citation of the model against the git checkout that holds it, and nothing outside it
+keep_ev = mcp.MODEL
+d_ev = Path(tempfile.mkdtemp())
+(d_ev / "repo" / "src").mkdir(parents=True)
+(d_ev / "repo" / "src" / "api.js").write_text("one\nexport function api() {}\n", encoding="utf-8")
+(d_ev / "secret.txt").write_text("outside\n", encoding="utf-8")
+subprocess.run(["git", "init", "-q"], cwd=d_ev / "repo", check=True, capture_output=True)
+(d_ev / "repo" / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": [{"path": "src/api.js", "lines": 2, "anchor": "function api"}, "src/gone.js", {"path": "../secret.txt", "anchor": "outside"}]}],
+                                                   "edges": [], "views": [{"id": "v", "nodeIds": ["a"]}]}), encoding="utf-8")
+mcp.MODEL = d_ev / "repo" / "map.json"
+ev_said = mcp.call("check_evidence", {})
+mcp.MODEL = keep_ev
+shutil.rmtree(d_ev, ignore_errors=True)
+ok("code evidence · check_evidence checks the model's citations against its checkout: one holds, one is missing, one outside is refused unread",
+   [c["status"] for c in ev_said["citations"]] == ["ok", "missing", "outside"] and (ev_said["checked"], ev_said["ok"], ev_said["failed"]) == (3, 1, 2)
+   and mcp.TOOL["check_evidence"]["annotations"]["readOnlyHint"], ev_said)
 # audit 83 finding 29: falsy non-object params and arguments ([], 0, false, "") must return -32602 Invalid params, not coerce to {}
 keep29 = mcp.MODEL
 d29 = Path(tempfile.mkdtemp())
@@ -821,7 +837,7 @@ HINTED = {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
 listed = rpc("tools/list")["result"]["tools"]
 hinted = {t["name"]: t.get("annotations") for t in listed}
 ok("annotations · every tool says all four hints, each a boolean, and no other",
-   len(listed) == 26 and all(isinstance(h, dict) and set(h) == HINTED and all(type(x) is bool for x in h.values()) for h in hinted.values()), hinted)
+   len(listed) == 27 and all(isinstance(h, dict) and set(h) == HINTED and all(type(x) is bool for x in h.values()) for h in hinted.values()), hinted)
 ok("annotations · a read (describe_view, preview) writes nothing; a page tool (show_view) changes the page, not the model; add_card adds, "
    "remove and apply can take away; none reaches past the model, its page and the files it is given",
    all(hinted[x]["readOnlyHint"] and not hinted[x]["destructiveHint"] for x in ("describe_view", "preview"))

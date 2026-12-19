@@ -44,6 +44,10 @@ TOOLS = [
     tool("broken_rules", "Each break of the model's own rules (its `rules`), view by view: {rule, view, message, targets}. [] when every rule holds."),
     tool("validate", "The model's own problems, found before anything is drawn (ids that name nothing or are used twice, unknown kinds): "
          "{level, path, message}. [] when there are none."),
+    tool("check_evidence", "Each card's and line's source citation (a path, path:12-20, or {path, lines, anchor, hash}) checked against the "
+         "working tree of the git checkout that holds the model, as umlimator.py evidence does: {checked, ok, failed, skipped, citations}, each "
+         "citation with its status (ok, missing, outside, invalid, out-of-range, stale, unreadable, skipped), a message, and the lines to cite "
+         "instead when the cited text moved. Nothing outside the checkout is read."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
          {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),
@@ -147,7 +151,7 @@ def hints(read_only, destructive, idempotent):
 
 READS, SHOWS, RESTARTS, ADDS, SETS, CHANGES = hints(True, False, True), hints(False, False, True), hints(False, False, False), \
     hints(False, False, False), hints(False, True, True), hints(False, True, False)
-HINTS = {**dict.fromkeys(["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "diff", "story_from_flow",
+HINTS = {**dict.fromkeys(["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "check_evidence", "diff", "story_from_flow",
                           "story_from_diff", "page_state", "preview"], READS),
          **dict.fromkeys(["show_view", "highlight", "clear"], SHOWS), **dict.fromkeys(["tour", "play_story"], RESTARTS),
          **dict.fromkeys(["add_card", "connect"], ADDS), **dict.fromkeys(["rename", "move_to_box", "set_field", "pin", "remove"], SETS),
@@ -1312,6 +1316,15 @@ def call(name, a):
         return node("rules", m)
     if name == "validate":
         return node("validate", m)
+    if name == "check_evidence":  # the model's citations against its checkout (umlimator_evidence.py): read-only, in the checkout only
+        if str(cli.HERE) not in sys.path:
+            sys.path.insert(0, str(cli.HERE))
+        import umlimator_evidence as ev
+        folder = MODEL.resolve().parent
+        found = ev.check_model(m, (ev.git_top(folder) or folder).resolve(), MODEL.name)
+        bad = [f for f in found if f["status"] in ev.FAILED]
+        return {"checked": len(found), "ok": sum(f["status"] == "ok" for f in found), "failed": len(bad),
+                "skipped": sum(f["status"] == "skipped" for f in found), "citations": found}
     if name == "diagnose":
         vid = view(m, a["view"])["id"] if a.get("view") is not None else None
         rep = node("diagnose", m, vid) if vid is not None else node("diagnose", m)

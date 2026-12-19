@@ -29,18 +29,21 @@ jobs:
 | `stable` | `true` | draw each changed model against its version on the base branch, so the cards the pull request left alone keep their places and the pictures show only what moved; `"false"` draws each model fresh, as before 0.46.0 |
 | `comment` | `true` | post one comment on the pull request with the summary, and update it on later pushes |
 | `github-token` | the job's token | the token that posts the comment (`pull-requests: write`) |
+| `evidence` | `report` | check every map model's source citations against the checkout, changed or not ([Code evidence](./code-evidence.md)): `report` annotates the pull request and lists each that no longer holds in the comment, `strict` also fails the job, `"false"` skips the check |
 | `artifact-name` | `umlimator-diff` | the name of the run's artifact of pages and stills, which the comment links to; an artifact name can be used once per workflow run, so give each job or matrix leg that runs the Action its own (for example `umlimator-diff-linux` and `umlimator-diff-macos`, built from the matrix values) |
 
 | Output | What it holds |
 |---|---|
 | `changed` | how many model files the pull request changes |
 | `summary` | the summary, as a Markdown file |
+| `evidence-failed` | how many source citations no longer hold (empty when the check is skipped) |
 
 - For each model file the pull request changes, the Action writes a page with each change marked, stills of the views
   that show one, and a summary in words with a mermaid sketch, which GitHub draws in the comment, so no picture needs
   hosting.
 - The comment is the bot's own and is updated on each push; the same text goes in the job summary.
 - A pull request from a fork gets a read-only token: there is no comment, and the job summary still has everything.
+- Each map model the pathspecs match has its cards' and lines' source citations checked against the pull request's checkout, since a change to the code can leave a map behind that the pull request never touched. A citation that no longer holds is an annotation on the pull request and a line under Code evidence in the comment, even when no model changed.
 
 ## diff() and the CLI
 

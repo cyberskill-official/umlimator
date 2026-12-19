@@ -59,6 +59,7 @@ const CODES = [
   { code: 'person-icon-on-browser', level: 'warning', re: /has a person's icon, but a .* card is drawn as a browser/, fix: 'Set kind "person" (or shape "person") to draw a person.' },
   { code: 'not-text', level: 'warning', re: / is not text: (drawn as|not drawn, and the panel shows it as) /, fix: 'Write the value as text (in quotes).' },
   { code: 'wrong-value-type', level: 'warning', re: /^an owner is a name: ignored$|^\S+ is text: drawn as written$|^source is a path or a list of paths|^meta\.root is a path/, fix: 'Write the value as text, as the message says.' },
+  { code: 'source-citation', level: 'warning', re: /^a citation needs a path|^citation (path|lines|anchor|hash) /, fix: 'Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it.' },
   { code: 'size-over-max', level: 'warning', re: /is over \d+ px: drawn as \d+$/, fix: 'Use a smaller number, or remove the field to size it by its content.' },
   { code: 'pin-off-grid', level: 'warning', re: /'s place .* is off the grid/, fix: 'Pin the card nearer the others, or remove its place to lay it out.' },
   { code: 'change-case', level: 'warning', re: /^change .* write it in lower case/, fix: 'Write the change mark in lower case.' },
@@ -88,7 +89,7 @@ const TYPE_RULE_FIX = 'Change the element so it keeps this diagram type\'s rule;
 const KEYS = {
   model: ['$schema', 'title', 'schemaVersion', 'root', 'nodes', 'edges', 'views', 'icons', 'iconPacks', 'authors', 'sourcesBase', 'rules', 'stories', 'lenses', 'motion', 'brand', 'grid', 'layoutEngine', 'budget', 'skin', 'collab', 'policy', 'density', 'meta'],
   node: ['id', 'label', 'kind', 'sublabel', 'sub', 'badge', 'badges', 'verbs', 'icon', 'shape', 'noSub', 'opensView', 'opensCount', 'owner', 'edited', 'change', 'emphasis', 'what', 'when', 'how', 'note', 'source', 'author', 'origin', 'zone', 'credits', 'examples', 'type', 'parent', 'props', 'members', 'w', 'h'],
-  edge: ['id', 'from', 'to', 'label', 'sublabel', 'kind', 'weight', 'step', 'latency', 'cost', 'style', 'change', 'edited', 'drift', 'fromSide', 'toSide', 'loop', 'flow', 'what', 'when', 'type', 'parent', 'props'],
+  edge: ['id', 'from', 'to', 'label', 'sublabel', 'kind', 'weight', 'step', 'latency', 'cost', 'style', 'change', 'edited', 'drift', 'fromSide', 'toSide', 'loop', 'flow', 'what', 'when', 'source', 'type', 'parent', 'props'],
   view: ['id', 'parent', 'title', 'caption', 'note', 'nodeIds', 'edges', 'nodes', 'nodeOverrides', 'layout', 'containers', 'render', 'mainSteps', 'stepIds', 'lanes', 'tour', 'browserOrder', 'node', 'intake', 'gap', 'rgap', 'keepPairs', 'repair', 'subAndChips', 'kindsFromLabels', 'arrange', 'aspect', 'zones', 'diagram', 'subject', 'direction', 'notation', 'present', 'fragments', 'timeline', 'diffMarks', 'grid', 'layoutEngine', 'budget', 'skin', 'density', 'props', 'description', 'cardSteps'],
   container: ['id', 'label', 'nodeIds', 'parent', 'badges', 'tone', 'change'],
 };

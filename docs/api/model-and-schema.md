@@ -103,6 +103,7 @@ interface MapNode {
   owner?: string;
   shape?: Shape;
   zone?: FlowZone;
+  source?: Source;
   [key: string]: unknown;
 }
 ```
@@ -119,6 +120,7 @@ interface MapNode {
 | `opensView`, `opensCount` | The view the card opens on drill-down, which may not be loaded yet, and the number on its ⤢ badge until it is. |
 | `owner` | Who owns the card (a team). Selectors pick by it, and a lens with `color: 'owner'` rings cards in their owner's tone. |
 | `shape` | The card's own [`Shape`](#shape), over the one its kind draws. |
+| `source` | Where in the repository the card comes from: a [`Source`](#citation). The details panel lists and links it; `umlimator.py evidence` checks it against the code. |
 | `zone` | Where the card sits in a view with `arrange: 'flow'`: a [`FlowZone`](#flowzone). A view's `nodeOverrides` may set it for that view. Map views read it, and typed views whose type reads the flow ([typed diagrams](./typed-diagrams.md)). |
 
 In schema version 2 a node may also be a typed [`Element`](./typed-diagrams.md#element).
@@ -161,6 +163,7 @@ interface MapEdge {
   latency?: number;
   cost?: number;
   flow?: FlowRole;
+  source?: Source;
   [key: string]: unknown;
 }
 ```
@@ -181,7 +184,22 @@ interface MapEdge {
 | `edited` | Draws a marker at the middle of the line. |
 | `flow` | The line's part in a view with `arrange: 'flow'`: a [`FlowRole`](#flowrole). Without it, the line's kind decides. A typed line takes it too, read where its type reads the flow ([typed diagrams](./typed-diagrams.md)), which then gives the default. Read on a map view: a `dep` line ranks nothing, and a `state` or `guard` line counts as `dep` unless its `flow` says otherwise; `main` lines hold the main flow's one row, across the view's boxes too. |
 
+| `source` | Where in the repository the code that makes the line is: a [`Source`](#citation), listed in the details panel under each card the line joins. |
+
 Other fields the map reads: `fromSide` and `toSide` (the card sides the line uses).
+
+## Citation
+
+```ts
+interface Citation { path: string; lines?: number | string; anchor?: string; hash?: string }
+type Source = string | Citation | (string | Citation)[];
+```
+
+A card's or a line's `source`: a path as text (`"src/a.js"`, `"src/a.js:12-20"`), a citation, or a list of them. `path` starts at the repository root (after the model's `sourcesBase`), uses `/` and never `..`; `lines` is a line or an inclusive range `"12-20"`; `anchor` is text the cited lines hold; `hash` is `sha256:` and the hex digits `umlimator.py cite` prints for the lines. `validate()` warns on a citation it cannot read (`source-citation`), and `umlimator.py evidence` fails one whose file, lines, anchor or hash no longer match the working tree. [Code evidence](../use/code-evidence.md) has the rules.
+
+```json
+"source": [{ "path": "services/api/main.go", "lines": "12-40", "anchor": "func main", "hash": "sha256:5f2c0d7a91e4b3c8" }, "services/api/routes.go"]
+```
 
 ## WireKind
 

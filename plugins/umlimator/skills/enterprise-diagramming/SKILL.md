@@ -155,11 +155,11 @@ Generated profiles automatically enforce WCAG 2.1 AA contrast (`>= 4.5:1` for te
 
 ## MCP Server (Stdio & Streamable HTTP/SSE)
 
-- **Default stdio (26 core tools, strictly backward-compatible)**:
+- **Default stdio (27 core tools, strictly backward-compatible)**:
   ```bash
   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json
   ```
-- **Stdio with enterprise tools enabled (30 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
+- **Stdio with enterprise tools enabled (31 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
   ```bash
   python3 "${CLAUDE_PLUGIN_ROOT}/skills/map-repo/scripts/cli.py" mcp model.json --enterprise-tools
   ```

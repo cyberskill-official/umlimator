@@ -94,6 +94,20 @@ export type DiagramTypeId =
 export type Shape = 'box' | 'person' | 'browser' | 'mobile' | 'cylinder' | 'pipe' | 'document' | 'hexagon' | 'robot' | 'terminal' | 'window' | 'folder' | 'node';
 /** A badge: its text, and optionally a palette name for its colour (green, amber, rose, accent, violet ... : --um-<tone>). */
 export type Badge = string | { text: string; tone?: string };
+/** A card's or a line's citation of the code it comes from (docs/use/code-evidence.md). */
+export interface Citation {
+  /** The file (or folder) from the repository root, after the model's `sourcesBase`: `/`-separated, no `..` segment. */
+  path: string;
+  /** The cited line, or an inclusive range "12-20". Absent: the whole file. */
+  lines?: number | string;
+  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone. */
+  anchor?: string;
+  /** "sha256:" and 8 to 64 hex digits of the cited lines (each with its line ending and trailing spaces and tabs dropped,
+   *  joined by "\n"), as `umlimator.py cite` prints it: `evidence` fails the citation when the lines changed. */
+  hash?: string;
+}
+/** A path as text ("src/a.js:12-20"), a Citation, or a list of them. */
+export type Source = string | Citation | (string | Citation)[];
 export interface MapNode {
   id: string; label?: string; kind?: string; sublabel?: string; badge?: string; badges?: Badge[]; edited?: boolean; icon?: string; verbs?: string[];
   /** The view this card opens. It may name a view the host has not loaded yet: the card still looks stacked, and
@@ -112,6 +126,10 @@ export interface MapNode {
    *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. validate() warns on any other value, and diff() reports a
    *  change of it. */
   zone?: FlowZone;
+  /** Where in the repository the card comes from (docs/use/code-evidence.md): a path ("src/a.js", "src/a.js:12-20") from
+   *  the model's `sourcesBase`, a Citation, or a list of them. The details panel lists and links each; `umlimator.py evidence`
+   *  checks each against a working tree; validate() warns on a citation it cannot read (`source-citation`). */
+  source?: Source;
   /** In schema version 2 (0.17.0) a node may also be a typed Element: type, parent, props, members. */
   [key: string]: unknown;
 }
@@ -453,6 +471,8 @@ export interface MapEdge {
   what?: string;
   /** When the line is used, in its tooltip. */
   when?: string;
+  /** Where in the repository the code that makes this line is, as a card's `source`: listed under each card it joins. */
+  source?: Source;
   /** Its place in the order things happen, drawn in a circle on the line before its label, as a numbered view draws its
    *  steps, in any view: 2, 2.1 for a step within step 2, or text of up to 3 characters such as "2a" (a pill for 2 or 3
    *  characters). The line's name and title say it as written ("Step 2a: …"); in order, 2 < 2a < 2b < 3. A numbered view
@@ -609,6 +629,10 @@ export type Change = { id: string; view: string; hint?: Hint } & (
 
 export interface RenderOptions {
   view?: string;                 // default: model.root, else the view with no parent
+  /** A web address the repository's files are under (`https://forge.example/owner/repo/blob/<commit>/`): each cited
+   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. Only an
+   *  http(s) address is taken; without one, a path links to the file beside the page, as before. */
+  sourceLink?: string;
   select?: Ref | null;
   controls?: boolean;            // up / zoom / fit / 1:1 / flow buttons (default true)
   /** 'zoom' (the default): the wheel zooms the map, and a trackpad pans it. 'ctrl': only Ctrl or ⌘ with the wheel (and a
