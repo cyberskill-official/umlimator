@@ -106,5 +106,17 @@
   { "name": "a model that names its cards elements", "codes": ["nodes-not-a-list", "unknown-property"],
     "model": { "elements": [{ "id": "a", "label": "A" }], "views": [{ "id": "v", "nodeIds": [] }] } },
   { "name": "a card named with name, a line ended with target and a view that lists elements", "codes": ["edge-unknown-end", "unknown-property", "unknown-property", "unknown-property"],
-    "model": { "nodes": [{ "id": "a", "name": "A" }, { "id": "b", "label": "B" }], "edges": [{ "from": "a", "target": "b" }], "views": [{ "id": "v", "elements": ["a", "b"] }] } }
+    "model": { "nodes": [{ "id": "a", "name": "A" }, { "id": "b", "label": "B" }], "edges": [{ "from": "a", "target": "b" }], "views": [{ "id": "v", "elements": ["a", "b"] }] } },
+  { "name": "a diagram type written on the model, not on its view", "codes": ["diagram-on-model"],
+    "model": { "schemaVersion": 2, "diagram": "uml.class", "nodes": [{ "id": "a", "type": "uml.Class", "label": "A" }], "edges": [], "views": [{ "id": "v", "nodeIds": ["a"] }] } },
+  { "name": "an operation whose label holds its brackets", "codes": ["operation-brackets"],
+    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "type": "uml.Class", "label": "A", "members": [{ "id": "a.open", "type": "uml.Operation", "label": "open()" }] }], "edges": [], "views": [{ "id": "v", "diagram": "uml.class", "nodeIds": ["a"] }] } },
+  { "name": "a view whose nodes list holds ids", "codes": ["missing-id"],
+    "model": { "nodes": [{ "id": "a", "label": "A" }], "views": [{ "id": "v", "nodes": ["a"] }] } },
+  { "name": "a line whose end is a slip of an id", "codes": ["edge-unknown-end"],
+    "model": { "nodes": [{ "id": "member", "label": "Member" }, { "id": "loan", "label": "Loan" }], "edges": [{ "id": "e", "from": "member", "to": "laon" }], "views": [{ "id": "v", "nodeIds": ["member", "loan"] }] } },
+  { "name": "a type written as a kind", "codes": ["unknown-kind"],
+    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "kind": "uml.Class", "label": "A" }], "edges": [], "views": [{ "id": "v", "diagram": "uml.class", "nodeIds": ["a"] }] } },
+  { "name": "a BPMN element of a type BPMN does not draw", "codes": ["unknown-type"],
+    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "type": "bpmn.Taks", "label": "A" }], "edges": [], "views": [{ "id": "v", "diagram": "bpmn", "nodeIds": ["a"] }] } }
 ]
