@@ -522,3 +522,35 @@ test('the canvas chunk the home page draws with binds every name its sources imp
   }
   assert.deepEqual(missing, []);
 });
+
+// A static floor under the design audit's score (DSAF, run on the built site: audit-pipeline.mjs --scope docs/.vitepress
+// and audit-runtime.mjs --live --extended-viewports --reflow-400 on the home page, /types/, /404.html and one docs page,
+// in both themes). The audit needs a browser, so it is not run here; these are the rules its findings came from, read
+// from the sheet itself, so a change that would lower the score fails without one.
+test('the site\'s sheet keeps to the design system: tokens for colour, type and space, one focus ring, motion only when it is wanted', () => {
+  const css = read('docs/.vitepress/theme/custom.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /!important/, 'no rule needs !important');
+  const bad = [];
+  for (const [, prop, value] of css.matchAll(/[;{\s]((?:min-|max-)?(?:font-size|font-family|line-height|padding|margin|gap|border-radius)(?:-[a-z-]+)?)\s*:\s*([^;}]+)/g)) {
+    const v = value.replace(/var\(--[a-z0-9-]+\)/g, 'T').trim();
+    // type is a token; space and radius are a token, 0, auto, or a sum of them (calc); a hairline (1px, 2px) is a hairline
+    if (/font/.test(prop) ? !/^(T|inherit|0)$/.test(v) : /\d(?:\.\d+)?(?:rem|em|pt)|(?<![\d.])(?:[3-9]|\d{2,})(?:\.\d+)?px/.test(v)) bad.push(`${prop}: ${value.trim()}`);
+  }
+  assert.deepEqual(bad, [], 'a length that is not a token of the 4 px scale or the type scale');
+  // text is never under the caption step, and a form field is at the body step (16 px: a phone does not zoom on focus)
+  assert.doesNotMatch(css, /font-size:\s*(?:0?\.\d+r?em|\d+(?:\.\d+)?px)/);
+  for (const m of css.matchAll(/([^{}]*\b(?:select|input|textarea)\b[^{}]*)\{([^}]*font-size[^}]*)\}/g)) assert.match(m[2], /font-size:\s*var\(--text-body-size\)/, m[1].trim());
+  // keyboard focus: one ring, from the system's token, and never removed
+  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)/);
+  assert.doesNotMatch(css, /outline:\s*(?:none|0)\b/);
+  // movement is drawn only for a reader who has not asked for less
+  let still = css;
+  for (let i; (i = still.indexOf('@media (prefers-reduced-motion: no-preference)')) >= 0;) { // cut each guarded block out, to its closing brace
+    let j = still.indexOf('{', i) + 1;
+    for (let depth = 1; depth && j < still.length; j++) depth += still[j] === '{' ? 1 : still[j] === '}' ? -1 : 0;
+    still = still.slice(0, i) + still.slice(j);
+  }
+  assert.ok(still.length < css.length, 'the sheet guards its movement');
+  assert.doesNotMatch(still, /\banimation(?:-name)?\s*:(?!\s*none)/, 'an animation outside the reduced-motion guard');
+  assert.doesNotMatch(css, /transition:\s*all\b/);
+});
