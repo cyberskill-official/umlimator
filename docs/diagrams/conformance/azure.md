@@ -16,7 +16,7 @@ Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Service
 |---|---|---|
 | Group | `azure.Group`, its kind in `props.groupType`: `subscription`, `resource-group`, `region`, `virtual-network`, `subnet`, `generic` | a box holding what it owns by `parent`, at any depth, titled "<label> [<kind>]" ("West Europe [Region]"); dashed for a region, solid otherwise; no group icon (decision 10). A group holding nothing shown is a closed card of that title |
 | Service | `azure.Service`, its icon in `props.icon`, the pinned pack's own id (`Front-Door-and-CDN-Profiles`) | a card 180 to 280 px wide and 56 px tall at least on the map's box outline: the icon, 32 px, on a 39 px tile (dark under a white icon), from the host's `icons` table at `azure/<id>`; beside it the label (13 px, two lines of 180 px, or one per line the author broke it into) and under it the full service name (11 px, muted), from the table's `name`, else the row's `names` entry in `icons/packs.json`, else the id with hyphens and underscores as spaces; a label equal to the name drawn once. With no icon in the table, a 24 px outlined square, the glyph |
-| Line | `azure.Connector` | solid, an open arrow at `to`, its label cut at 280 px. It may start or end at a group, drawn to the group's border |
+| Line | `azure.Connector` | solid, an open arrow at `to`, its label cut at 280 px only where there is no room for it whole or wrapped in rows. It may start or end at a group, drawn to the group's border |
 
 An icon is drawn only through `<image>` from a `data:image/` URL, with `preserveAspectRatio="xMidYMid meet"`, never cropped,
 filtered, masked, faded or transformed, in screen, print or PDF; any other entry (another address, markup) draws the glyph.

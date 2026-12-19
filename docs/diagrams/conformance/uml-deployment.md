@@ -20,7 +20,7 @@ loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/
 | 19.5 DeploymentSpecification | `uml.DeploymentSpecification` (an artifact, for `manifest-ends`) | the artifact's look with «deployment spec» |
 | 19.5 Deployment | by nesting (`parent`), or `uml.Deployment` from the artifact to its target | the artifact inside the target's box; or dashed, an open arrowhead, «deploy» |
 | 19.3 Manifestation | `uml.Manifestation`, from an artifact to a component | dashed, an open arrowhead, «manifest» |
-| 19.5 CommunicationPath | `uml.CommunicationPath` between two targets, its `label` | a plain solid line with its label, cut at 280 px |
+| 19.5 CommunicationPath | `uml.CommunicationPath` between two targets, its `label` | a plain solid line with its label, cut at 280 px only where there is no room for it whole or wrapped in rows |
 | 11.6 Component | `uml.Component`, what an artifact manifests | the component look |
 | 7.7 Dependency, 7.8 Comment | `uml.Dependency`, `uml.Comment`, `uml.CommentLink` | dashed with an open arrowhead; a note, a dashed line |
 

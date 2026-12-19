@@ -107,7 +107,7 @@ switch repaints and lays nothing out (§4.3).
 | Process | `dfd.Process`; `props.number` (`1`, `1.2`) | an ellipse sized to its text, its number above its name | a rounded rectangle, its number in a top band |
 | Data store | `dfd.DataStore`; `props.number` (`D1`) | two lines, the name between, the number before it | an open rectangle with an id box |
 | External entity | `dfd.ExternalEntity` | a rectangle | a rectangle with a 4 px shadow inside its box |
-| Data flow | `dfd.DataFlow` | a solid line with a filled arrow, its label cut at 280 px | the same |
+| Data flow | `dfd.DataFlow` | a solid line with a filled arrow, its label cut at 280 px only where there is no room for it whole or wrapped in rows | the same |
 | Level | a process's `opensView` names a `dfd` view whose `parent` is the view the process is on | | |
 | Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line | the same |
 | Any other node | no type, or a kind the view does not draw (`dfd.Entity`, `uml.Class`) | a plain box headed by its keyword, `«element»` (none, or a `dfd.` kind the view does not know) or the kind's own (`«class»`), keyed `Element` | the same |
