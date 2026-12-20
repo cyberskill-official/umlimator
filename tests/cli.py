@@ -1331,6 +1331,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # launcher runs a release from its cache; this checkout stands in for one (UMLIMATOR_REF, an empty UMLIMATOR_SHA)
     (t / "skill-cache").mkdir()
     (t / "skill-cache" / "local").symlink_to(ROOT, target_is_directory=True)
+    (t / "skill-work").mkdir()  # the launcher runs no cache in its working directory: a folder apart from the cache and from this checkout, which the cache links to
     skill_env = {**os.environ, "UMLIMATOR_CLI_CACHE": str(t / "skill-cache"), "UMLIMATOR_REF": "local", "UMLIMATOR_SHA": ""}
     TYPED = [ROOT / "examples" / f"{n}.json" for n in ("sales-classes", "order-objects", "bookshop-packages", "checkout-sequence", "checkout-communication",
                                                        "shopping-use-cases", "fulfil-activity", "order-states", "buy-book-overview",
@@ -1344,7 +1345,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not part(f"map-repo {path.stem}"):
             continue
         p = subprocess.run([sys.executable, str(ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"), "render", str(path),
-                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env, cwd=t)
+                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env, cwd=t / "skill-work")
         try:
             r = json.loads(p.stdout)
         except ValueError:
