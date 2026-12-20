@@ -98,6 +98,22 @@ test('with no installation to ask, the model check says so on stderr and still r
   assert.notEqual(cli.status, 0); assert.match(cli.stderr, /not installed locally/);
 }));
 
+test('a skill names no command and no source the CLI does not have: the flags it lists are flags of the commands it lists them for, and no release is fetched', () => {
+  const md = read(join(SKILL, 'SKILL.md'));
+  const said = md.match(/^CLI flags on (.+):\n((?:- `--.*\n)+)/m);
+  assert.ok(said, 'the skill lists the flags of its skins');
+  const commands = [...said[1].matchAll(/`([a-z-]+)`/g)].map(m => m[1]), flags = [...said[2].matchAll(/^- `(--[a-z-]+)/gm)].map(m => m[1]);
+  assert.ok(commands.length >= 1 && flags.length === 3, `${commands} ${flags}`);
+  for (const c of commands) {
+    const help = spawnSync(PY, [join(ROOT, 'umlimator.py'), c, '--help'], { encoding: 'utf8' });
+    assert.equal(help.status, 0, `the skill lists flags on \`${c}\`, which is no command: ${help.stderr.trim().split('\n').pop()}`);
+    for (const f of flags) assert.ok(help.stdout.includes(f), `\`${c}\` takes no ${f}`);
+  }
+  // the skills run a local installation and never download one: no line of either tells an agent to look in a fetched one
+  for (const s of ['map-repo', 'enterprise-diagramming']) assert.doesNotMatch(read(join(SKILLS, s, 'SKILL.md')), /fetched release/, s);
+  assert.match(read(join(SKILLS, 'map-repo', 'SKILL.md')), /`icon`: a name from `icons\/manifest\.json` of the umlimator installation `cli` runs\./);
+});
+
 test('the README, the first-diagram guide, the CLI guide and both skills say what render\'s exit status means, and how to list a pack\'s icon ids', () => {
   const page = f => read(join(ROOT, f));
   // no page written is exit 1; a model that is drawn exits 0 even with a rule's error; --strict exits 1 on any problem

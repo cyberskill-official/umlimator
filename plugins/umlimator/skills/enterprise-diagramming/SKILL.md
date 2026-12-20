@@ -107,7 +107,7 @@ Six built-in editorial skins work across all CLI and HTML outputs:
 - `terminal-cli` (monospace/terminal surface)
 - `blueprint-cad` (architectural drafting blue)
 
-CLI flags on `render` / `export` / `view`:
+CLI flags on `render`:
 - `--skin <name>`
 - `--grid <step>` (e.g., `--grid 4` or `--grid 8`)
 - `--brand <path/to/brand-profile.json>`
