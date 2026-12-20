@@ -183,27 +183,30 @@ def anchor_line(lines, anchor):
     return None
 
 
-SEARCH = [50_000_000]  # the lines one run may hash while looking for moved text; after it no citation is searched for
+SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
 
 
-def moved_to(lines, want, size):
+def moved_to(lines, want, size, budget):
     """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded, as a model is
     untrusted and may hold many citations: a file over 20000 lines or a run over 2000 is not searched, nor one that would
-    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all. Only the hint of
-    where the lines went is lost then: the citation is stale either way."""
+    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all (budget: what is left
+    of them, a list of one number, which the caller owns: one for a run of the command over every model it names, a new
+    one for each call of the MCP tool, whose process outlives any number of calls). Only the hint of where the lines went
+    is lost then: the citation is stale either way."""
     cost = (len(lines) - size + 1) * size
-    if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > SEARCH[0]:
+    if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > budget[0]:
         return None
-    SEARCH[0] -= max(cost, 0)
+    budget[0] -= max(cost, 0)
     for i in range(0, len(lines) - size + 1):
         if digest(lines[i:i + size]).startswith(want):
             return i + 1, i + size
     return None
 
 
-def check_one(root, base, c, flat=False):
+def check_one(root, base, c, flat=False, budget=None):
     """A citation checked: (status, message, suggest). suggest: the lines to cite now, when the cited text was found
-    elsewhere in the file. flat: as locate reads it."""
+    elsewhere in the file. flat: as locate reads it. budget: as moved_to spends it (a new one when none is given)."""
+    budget = [SEARCH] if budget is None else budget
     p = c["path"]
     if re.match(r"(?i)https?:", p):
         return "skipped", "a web address: not checked against the working tree", None
@@ -245,7 +248,7 @@ def check_one(root, base, c, flat=False):
             to = min(at + b - a, len(lines))
             suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
-        now = moved_to(lines, c["hash"], b - a + 1) if a else None
+        now = moved_to(lines, c["hash"], b - a + 1, budget) if a else None
         problems.append("the cited lines changed since they were hashed" + (f"; the same lines are now at {now[0]}-{now[1]}" if now else ""))
         if now:
             suggest = f"{now[0]}" if now[0] == now[1] else f"{now[0]}-{now[1]}"
@@ -309,11 +312,13 @@ def linked_below(path, root):
     return None
 
 
-def check_model(model, root, name="model", flat=False):
+def check_model(model, root, name="model", flat=False, budget=None):
     """Every citation of one model checked against root: a list of findings (dicts). flat: root is the home folder or
-    above it, and no file in it is looked at (locate)."""
+    above it, and no file in it is looked at (locate). budget: what is left of the lines a run may hash to
+    find moved text (moved_to); a new one when none is given."""
     base = model.get("sourcesBase") if isinstance(model.get("sourcesBase"), str) else ""
     base = base.strip("/")
+    budget = [SEARCH] if budget is None else budget
     out = []
     for where, owner, item in items_of(model):
         c = parse(item)
@@ -321,7 +326,7 @@ def check_model(model, root, name="model", flat=False):
             out.append({"model": name, "where": where, "of": owner, "source": item if isinstance(item, (str, int, float)) else None,
                         "status": "invalid", "message": "not a path or a citation object"})
             continue
-        status, message, suggest = check_one(root, base, c, flat)
+        status, message, suggest = check_one(root, base, c, flat, budget)
         f = {"model": name, "where": where, "of": owner, "source": c["text"], "status": status, "message": message}
         if suggest:
             f["suggest"] = {"lines": suggest}
@@ -413,7 +418,7 @@ def write_out(flag, path, text):
 
 
 def run_evidence(a):
-    results = []
+    results, budget = [], [SEARCH]
     names = list(a.models or [])
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
@@ -452,7 +457,7 @@ def run_evidence(a):
             if named:
                 sys.exit(f"evidence: {one_line(name)} {why}")
             continue  # a JSON file the pathspec matched that is no model
-        results += check_model(model, at, name, flat)
+        results += check_model(model, at, name, flat, budget)
     failed = [f for f in results if f["status"] in FAILED]
     count = {s: sum(1 for f in results if f["status"] == s) for s in ("ok", *FAILED, "skipped")}
     report = {"checked": len(results), "ok": count["ok"], "failed": len(failed), "skipped": count["skipped"],

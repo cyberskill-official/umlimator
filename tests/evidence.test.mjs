@@ -407,6 +407,27 @@ test('a citation object whose lines run backwards is invalid, as validate() says
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+test('a process that checks models many times goes on saying where moved lines went: the search budget is one check\'s, not the process\'s', () => {
+  const { top, dir } = repo();
+  try {
+    // 1000 cited lines of a 2000-line file, moved down by one: each search may hash a million lines, and 50 million is a run's budget
+    const body = Array.from({ length: 1999 }, (_, i) => `line ${i}`);
+    fs.writeFileSync(path.join(dir, 'src', 'long.txt'), body.join('\n') + '\n');
+    const c = JSON.parse(run(['cite', 'src/long.txt:1-1000'], { cwd: dir }).stdout);
+    fs.writeFileSync(path.join(dir, 'src', 'long.txt'), ['a new first line', ...body].join('\n') + '\n');
+    const code = `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator_evidence as e\nfrom pathlib import Path\nm = json.loads(sys.argv[2])\nprint(json.dumps([e.check_model(m, Path(sys.argv[1]))[0].get("suggest") for _ in range(70)]))`;
+    const r = spawnSync(PY, ['-c', code, dir, JSON.stringify(model([c]))], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const said = JSON.parse(r.stdout);
+    assert.equal(said.length, 70);
+    assert.ok(said.every(s => s && s.lines === '2-1001'), `the hint was lost from call ${said.findIndex(s => !s) + 1} on`);
+    // one run of the command still has one budget for all it checks: 70 such citations in one model, and the last go unsearched
+    const one = report(run(['evidence', write(dir, model(Array.from({ length: 70 }, () => c)))])).citations;
+    assert.ok(one.every(x => x.status === 'stale'));
+    assert.ok(one[0].suggest && !one[69].suggest, 'a run stops searching after its budget, and the citation is stale either way');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 // ---- the pull request comment's section ----
 test('the comment\'s section stays small whatever a model holds: each item is cut, the section is cut, and the count of the rest is said', () => {
   const { top, dir } = repo();
