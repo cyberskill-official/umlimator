@@ -78,7 +78,7 @@ export function render(container, model, options = {}) {
   // it in the tab order, so focus given to the element still lands on the map), the details panel under it, the legend and
   // the hint line over it. With none of them the map is drawn as it always was.
   const framed = ['nav', 'details', 'legend', 'hints'].some(k => options[k]);
-  root.innerHTML = `<div class="um-live" role="status" aria-live="polite"></div>${framed ? '<div class="um-frame"><div class="um-main"><div class="um-stage">' : ''}<div class="stage" tabindex="-1">
+  root.innerHTML = `<div class="um-live" role="status" aria-live="polite"></div>${framed ? '<div class="um-frame"><div class="um-main"><div class="um-stage">' : ''}<div class="stage" tabindex="-1">${options.controls === false ? '' : '<button type="button" class="um-skip">Skip to the zoom controls</button>'}
       <div class="mctl">${options.minimap ? '<div class="minimap" title="Overview — click or drag to move"></div>' : ''}${options.controls === false ? '' : `
         <div class="ctl">
           <button data-z="up" title="Up one level (Esc)" aria-label="Up one level">↑</button><span class="sep"></span>
@@ -88,6 +88,13 @@ export function render(container, model, options = {}) {
           + (options.details ? '<aside class="panel" aria-label="Node details" hidden></aside>' : '') + '</div>'
           + (options.nav ? '<button class="ibtn um-navbtn" title="Views (O)" aria-label="Toggle the views list" aria-expanded="false">☰</button><aside class="outline" aria-label="Views"></aside>' : '') + '</div>'}`;
   const stage = root.querySelector('.stage'), q = s => root.querySelector(s);
+  // past the nodes by key: every node, tab and line of a view is a Tab stop before the zoom strip, 60 of them on a view of 60
+  // nodes. The stage's first Tab stop is a button seen only while it holds the focus, which gives the focus to the strip's
+  // first button that can be pressed; Shift + Tab from the strip is the way back. Each picture is put in after it (drawIn),
+  // so it stays before the nodes; it is in no file drawn from the map (those are the picture's own markup) and not drawn
+  // with options.controls false, where there is no strip to go to
+  const skip = q('.um-skip'), drawIn = html => (skip ? skip.insertAdjacentHTML('afterend', html) : stage.insertAdjacentHTML('afterbegin', html));
+  if (skip) skip.addEventListener('click', e => { e.stopPropagation(); const b = q('.ctl button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); });
   const tell = q('.hint') && hinter(q('.hint'), hintHTML('', ctrlWheel)); // the hint line says what just happened, for a while
   const subs = {};
   // each listener on its own: an error in one is reported, and the map's own transition goes on (a host's bug never wedges it)
@@ -796,7 +803,7 @@ export function render(container, model, options = {}) {
     lastNearKey = '';
     if (!v || !(v.nodeIds || []).some(i => ctx.N[i])) { // a view with nothing in it, or a model with no views, gets a friendly card, not a blank canvas
       geo = { nodes: [], edges: [], groups: [], lanes: [], families: [], byId: idTable(), stats: {}, bounds: { x: 0, y: 0, w: 400, h: 300 } };
-      stage.insertAdjacentHTML('afterbegin', '<svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>');
+      drawIn('<svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>');
       const p = v && v.parent;
       stage.insertAdjacentHTML('beforeend', `<div class="empty-view"><div class="ico">◌</div><h2>Nothing here yet</h2><p>${v ? 'This view has no nodes yet.' : 'This map has no views yet.'}</p>${p ? `<button class="btn" data-v="${esc(p)}">← Back to ${esc(String(labelOr(ctx.V[p].title, p)).split(' · ')[0])}</button>` : ''}</div>`);
       lodActive = false;
@@ -806,10 +813,10 @@ export function render(container, model, options = {}) {
       if (largeView) {
         geo = (ctx.geoCache[vid] ||= { g: bigOf(vid) || ctx.buildGeo(vid), markup: '' }).g; // its positions as layout() gives them, drawn by LodRenderer
         const b = geo.bounds || { x: 0, y: 0, w: 400, h: 300 };
-        stage.insertAdjacentHTML('afterbegin', `<svg class="map-svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" xmlns="http://www.w3.org/2000/svg"></svg>`);
+        drawIn(`<svg class="map-svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" xmlns="http://www.w3.org/2000/svg"></svg>`);
       } else {
         const c = pic(vid);
-        stage.insertAdjacentHTML('afterbegin', c.markup); geo = c.g;
+        drawIn(c.markup); geo = c.g;
       }
       lodActive = !!(lod && lod.shouldEngage(geo));
       if (lodActive) lod.setGeo(geo);

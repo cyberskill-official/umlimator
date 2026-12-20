@@ -1339,7 +1339,8 @@ test('audit 92 [1]: edgeless and self-loop-only maps align columns via colW and 
     get childNodes() { return this.children; }
     appendChild(c) { if (c && typeof c !== 'string') { if (c.parentNode) c.remove(); c.parentNode = this; this.children.push(c); } return c; }
     insertBefore(c, ref) { if (!ref) return this.appendChild(c); const i = this.children.indexOf(ref); c.parentNode = this; this.children.splice(i < 0 ? 0 : i, 0, c); return c; }
-    insertAdjacentHTML(pos, h) { const kids = parseHTML(h); if (pos === 'afterbegin') { kids.forEach(c => { c.parentNode = this; }); this.children.unshift(...kids); } else if (pos === 'beforeend') kids.forEach(c => this.appendChild(c)); }
+    insertAdjacentHTML(pos, h) { const kids = parseHTML(h); if (pos === 'afterbegin') { kids.forEach(c => { c.parentNode = this; }); this.children.unshift(...kids); } else if (pos === 'beforeend') kids.forEach(c => this.appendChild(c));
+      else if (pos === 'afterend' && this.parentNode) { kids.forEach(c => { c.parentNode = this.parentNode; }); this.parentNode.children.splice(this.parentNode.children.indexOf(this) + 1, 0, ...kids); } } // afterend: a picture goes in after the stage's skip button
     remove() { if (!this.parentNode) return; this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; }
     removeChild(c) { if (c && c.parentNode === this) c.remove(); return c; }
     closest(sel) { for (let p = this; p; p = p.parentNode) if (p.matches && p.matches(sel)) return p; return null; }
