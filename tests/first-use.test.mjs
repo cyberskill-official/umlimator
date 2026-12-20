@@ -98,6 +98,26 @@ test('with no installation to ask, the model check says so on stderr and still r
   assert.notEqual(cli.status, 0); assert.match(cli.stderr, /not installed locally/);
 }));
 
+test('the model check says what it can of a model that holds the wrong kind of value, and never ends in a traceback', () => installed(({ py, work }) => {
+  const check = (name, text, args = []) => { writeFileSync(join(work, name), text); const r = py('verify_model.py', [name, ...args]); assert.doesNotMatch(r.stderr, /Traceback/, `${name}: ${r.stderr}`); return r; };
+  const base = { nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'] }] };
+  // containers that is no list: the model's other checks still run (validate(), with an installation, says what containers is)
+  for (const containers of [5, 'x', { id: 'a' }, true]) {
+    const r = check('containers.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a', 'gone'], containers }] }));
+    assert.equal(r.status, 1); assert.match(r.stdout, /\[error\] views\[0\]\.nodeIds\[1\]: unknown node id 'gone'/);
+  }
+  assert.equal(check('boxes.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a', 'box'], containers: [{ id: 'box', nodeIds: ['a'] }, 7] }] })).status, 0, 'a box in a list of containers is still known by its id');
+  // a root that is no view's id, whatever it is
+  for (const root of [['v'], { id: 'v' }, 7, 'w']) {
+    const r = check('root.json', JSON.stringify({ ...base, root }), ['--json']);
+    assert.equal(r.status, 1); assert.deepEqual(JSON.parse(r.stdout).findings.map(f => f.path), ['root']);
+  }
+  assert.equal(check('root.json', JSON.stringify({ ...base, root: 'v' })).status, 0);
+  // JSON nested deeper than the parser goes is said in one line
+  const deep = check('deep.json', '['.repeat(200000) + ']'.repeat(200000));
+  assert.equal(deep.status, 1); assert.equal(deep.stdout, ''); assert.equal(deep.stderr, 'verify_model: invalid JSON (it nests too deep to read)\n');
+}));
+
 test('a skill names no command and no source the CLI does not have: the flags it lists are flags of the commands it lists them for, and no release is fetched', () => {
   const md = read(join(SKILL, 'SKILL.md'));
   const said = md.match(/^CLI flags on (.+):\n((?:- `--.*\n)+)/m);

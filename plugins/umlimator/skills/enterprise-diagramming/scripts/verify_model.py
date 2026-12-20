@@ -118,7 +118,7 @@ def verify_offline(model, strict=False):
     for i, v in enumerate(views):
         if not isinstance(v, dict):
             continue
-        for j, c in enumerate(v.get("containers") or []):
+        for c in v.get("containers") if isinstance(v.get("containers"), list) else []:
             if isinstance(c, dict) and isinstance(c.get("id"), str) and c["id"]:
                 box_ids.add(c["id"])
         nids = v.get("nodeIds")
@@ -135,7 +135,7 @@ def verify_offline(model, strict=False):
                 "message": "view {!r} has {} nodes (budget {})".format(v.get("id"), len(nids), max_n),
             })
 
-    if model.get("root") is not None and model["root"] not in view_ids:
+    if model.get("root") is not None and not (isinstance(model["root"], str) and model["root"] in view_ids):
         findings.append({"level": "error", "path": "root", "message": "unknown root view {!r}".format(model["root"])})
 
     for i, e in enumerate(edges or []):
@@ -211,6 +211,9 @@ def main():
         model = json.loads(mp.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as e:
         print("verify_model: invalid JSON ({})".format(e), file=sys.stderr)
+        return 1
+    except RecursionError:  # JSON nested deeper than Python's parser goes
+        print("verify_model: invalid JSON (it nests too deep to read)", file=sys.stderr)
         return 1
 
     findings = verify_offline(model, strict=a.strict)
