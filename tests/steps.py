@@ -404,7 +404,7 @@ ok("action · a pull request that ships a repository of its own (HEAD, config, o
 s = fresh()
 (s / "head").write_text(A)
 ev_md = tmp / "evidence.md"
-ev_md.write_text("\n### Code evidence\n\n1 of 2 citations no longer hold against this commit:\n\n- `map.json` nodes[0].source[1] (a): `src/gone.js` - missing\n")
+ev_md.write_text("\n### Code evidence\n\n1 of 2 citations no longer holds against this commit:\n\n- `map.json` nodes[0].source[1] (a): `src/gone.js` - missing\n")
 d = Path(tempfile.mkdtemp(dir=tmp))
 (d / "summary.md").write_text(f"{MARK}\n### Map changes\n\nNo map model changed.\n")
 r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": "0", "DIFF": "success", "SUMMARY": str(d / "summary.md"), "EVIDENCE": str(ev_md),

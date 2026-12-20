@@ -370,20 +370,37 @@ def read_model(path, name):
     return m, None
 
 
-def md_code(s):
+MD_SECTION = 4000  # characters of the comment's section: a comment holds 65536, and the map diff's summary up to 60000
+
+
+def md_code(s, most=0, tail=False):
     """Text of a model as a code span of a pull request comment, where Markdown reads nothing: no link, no picture, no
-    @mention, no HTML. A backquote would end the span and a line end the list item, so neither is kept."""
-    return "`" + (one_line(s).replace("`", "'").strip() or "-") + "`"
+    @mention, no HTML. A backquote would end the span and a line end the list item, so neither is kept. most: the
+    characters kept, with ... where the rest was (tail: the end is kept, as a path is known by its end)."""
+    text = one_line(s).replace("`", "'").strip() or "-"
+    if most and len(text) > most:
+        text = "..." + text[-(most - 3):].lstrip() if tail else text[:most - 3].rstrip() + "..."
+    return "`" + text + "`"
 
 
 def markdown(results, failed, limit=30):
-    """The pull request comment's section: each citation that no longer holds, the first `limit` of them."""
-    out = ["", "### Code evidence", "", f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold against this commit:", ""]
+    """The pull request comment's section: each citation that no longer holds, the first `limit` of them, and fewer when
+    they would not fit. A model is untrusted and its text is long when it likes: each item is cut to about 300 characters
+    and the section to MD_SECTION, or the comment would pass what GitHub takes and the last push's would stay."""
+    out = ["", "### Code evidence", "",
+           f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold{'s' if len(failed) == 1 else ''} against this commit:", ""]
+    more = "- and {} more: the job's log lists every one"
+    used, shown = sum(len(x) + 1 for x in out), 0
     for f in failed[:limit]:
         hint = f" (cite lines {f['suggest']['lines']})" if f.get("suggest") else ""
-        out.append(f"- {md_code(f['model'])} {md_code(f['where'] + ' (' + str(f['of']) + ')')}: {md_code(f['source'])} - {f['status']}: {md_code(f['message'] + hint)}")
-    if len(failed) > limit:
-        out.append(f"- and {len(failed) - limit} more: the job's log lists every one")
+        item = (f"- {md_code(f['model'], 50, True)} {md_code(f['where'] + ' (' + str(f['of']) + ')', 60)}: {md_code(f['source'], 60, True)} - {f['status']}: "
+                + md_code(md_code(f['message'], 120 - len(hint))[1:-1] + hint))
+        if used + len(item) + 1 + len(more) + 8 > MD_SECTION:
+            break
+        out.append(item)
+        used, shown = used + len(item) + 1, shown + 1
+    if shown < len(failed):
+        out.append(more.format(len(failed) - shown))
     return "\n".join(out) + "\n"
 
 

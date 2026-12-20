@@ -378,3 +378,46 @@ test('evidence says in one line what it cannot read or write: JSON nested too de
     }
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
+
+// ---- the pull request comment's section ----
+test('the comment\'s section stays small whatever a model holds: each item is cut, the section is cut, and the count of the rest is said', () => {
+  const { top, dir } = repo();
+  try {
+    const md = path.join(top, 'evidence.md'), section = () => fs.readFileSync(md, 'utf8');
+    const items = t => t.split('\n').filter(l => l.startsWith('- `'));
+    // a comment holds 65536 characters and the map diff's summary up to 60000 of them: the section has about 4000
+    const long = 'x'.repeat(300);
+    const many = model(Array.from({ length: 40 }, (_, i) => ({ path: `src/${long}/${i}.js`, lines: '1-2', anchor: `anchor ${i} ${long}` })));
+    assert.equal(run(['evidence', write(dir, many), '--markdown', md]).status, 0);
+    assert.ok(section().length <= 4000, `the section is ${section().length} characters`);
+    assert.ok(items(section()).length >= 5, 'the first failures are listed');
+    assert.ok(items(section()).every(l => l.length <= 400), 'each item is cut: ' + Math.max(...items(section()).map(l => l.length)));
+    const rest = section().match(/^- and (\d+) more: the job's log lists every one$/m);
+    assert.ok(rest, section().slice(-300)); assert.equal(items(section()).length + Number(rest[1]), 40, 'every failure is listed or counted');
+    assert.match(items(section())[0], /`\.\.\.x+\/0\.js:1-2` - missing/, 'a path is cut at its start: its end names the file');
+    // one citation with an anchor longer than a comment
+    const huge = model([{ path: 'src/api.js', lines: 2, anchor: 'A'.repeat(70000) }]);
+    assert.equal(run(['evidence', write(dir, huge), '--markdown', md]).status, 0);
+    assert.ok(section().length < 600, `the section is ${section().length} characters`);
+    assert.equal(items(section()).length, 1); assert.match(items(section())[0], /stale: `the anchor 'A+\.\.\.`$/);
+    // a suggestion is kept when the message is cut
+    fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
+    const moved = model([{ path: 'src/api.js', lines: 2, anchor: 'export' + ' '.repeat(200) + 'function handle(req)' }]);
+    run(['evidence', write(dir, moved), '--markdown', md]);
+    assert.match(items(section())[0], /\.\.\. \(cite lines 3\)`$/);
+    // short failures are listed in full, up to 30 of them
+    const few = model(Array.from({ length: 12 }, (_, i) => `src/gone-${i}.js`));
+    run(['evidence', write(dir, few), '--markdown', md]);
+    assert.equal(items(section()).length, 12); assert.doesNotMatch(section(), /more: the job/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the comment\'s heading agrees with its count: one citation no longer holds, two no longer hold', () => {
+  const { top, dir } = repo();
+  try {
+    const md = path.join(top, 'evidence.md'), heading = m => { run(['evidence', write(dir, m), '--markdown', md]); return fs.readFileSync(md, 'utf8').split('\n')[3]; };
+    assert.equal(heading(model(['src/gone.js', 'src/api.js'])), '1 of 2 citations no longer holds against this commit:');
+    assert.equal(heading(model(['src/gone.js'])), '1 of 1 citation no longer holds against this commit:');
+    assert.equal(heading(model(['src/gone.js', 'src/gone-too.js', 'src/api.js'])), '2 of 3 citations no longer hold against this commit:');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
