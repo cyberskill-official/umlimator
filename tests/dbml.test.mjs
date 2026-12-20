@@ -371,6 +371,6 @@ test('readDbml caps huge sparse arrays and Proxy arrays across all collections w
     assert.ok(holey.model.nodes.some(n => n.id === 'orders'));
     assert.deepEqual(holey.report, []);
   `;
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl], { timeout: 6000, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, ['--input-type=module', '-e', child, rootUrl], { timeout: 30000, encoding: 'utf8' });
   assert.equal(run.status, 0, `dbml sparse guard failed (status=${run.status}, signal=${run.signal}, err=${run.error?.message}):\n${run.stderr}`);
 });

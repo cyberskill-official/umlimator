@@ -11,6 +11,7 @@ import { KIND, SIGIL, hasKey } from '../map/kinds.js';
    (two the same share identical definitions, so a host that inlines the same picture twice passes opts.idSalt, a text
    or number told apart per copy, which is hashed in too; with no salt the bytes are as before) */
 const SVG_ID = '\u0001'; // esc() turns this into U+FFFD in any text, so only the stand-ins hold it
+const ROW_GAP = '<tspan font-size="0"> </tspan>'; // a line label's rows are joined by this: see where it is used
 const svgIdOf = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return 'g' + (h >>> 0); };
 /* SVG markup. opts: { childCount(id) -> n, subject: id, title, under, over, idSalt } */
 function svgOf(geo, opts = {}) {
@@ -217,7 +218,7 @@ function svgDraw(geo, opts) {
     const tx0 = map ? n.x + (cpt ? 38 : 54) : n.x + n.w / 2, anchor = map ? 'start' : 'middle', lines = (t, dy) => `<tspan x="${tx0}">${esc(t[0])}</tspan> <tspan x="${tx0}" dy="${dy}">${esc(t[1])}</tspan>`;
     const label = two ? two.join(' ') : fit(n.label, lpx, lw, true), subShown = sub && !priv; // a script card hides its sub-line
     said.push((plain(n.label) ? part(label, n.label) : plain(n.id)) + (subTxt && !subShown ? ` (${subTxt})` : ''));
-    const parts = [`<title>${esc(n.label || n.id)}${subTxt ? ' · ' + esc(subTxt) : ''}${n.note ? '\n' + esc(n.note) : ''}${stacked ? '\nDouble-click to open' : ''}</title>`];
+    const parts = [`<title>${esc(n.label || n.id)}${subTxt ? ' · ' + esc(subTxt) : ''}${n.note ? '\n' + esc(n.note) : ''}${stacked ? '\nDouble-click or press Enter to open' : ''}</title>`];
     if (L) { // a shape: its outline twice behind it when stacked, then the mask, the body and its details
       const o = S.out(L);
       if (stacked) parts.push([8, 4].map(k => `<path d="${o}" transform="translate(${k} ${k})" class="n-stack" stroke="${c}"/>`).join(''));
@@ -313,8 +314,10 @@ return I && I.src ? `<rect x="${x - M * 3 / 28}" y="${y - M * 3 / 28}" width="${
     } else
     // a typed line's label: a line break starts a new line where the label placer sized the box for its lines (audit 22); a box
     // of one line draws its text on one line, as SVG draws a break; the sequence and timing types size theirs 13 px a line, the placer 12
+    // between two rows of a label: a space no wider than nothing, so the label's text reads "all books in stock" to a copy, a
+    // find in page and a screen reader, not "all booksin stock", and no row is moved off its centre (ROW_GAP)
     { const cx = L.x + L.w / 2, part = String(L.text ?? '').split(EDGE_BREAK), rows = L.h >= 16 + EDGE_LH * (part.length - 1) ? part : [part.join(' ')];
-      s += `<g class="e-lab" data-i="${i}"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5" class="e-lbg"/><text x="${cx}" y="${L.y + 12.5}" text-anchor="middle" class="e-label" data-t="el" data-o="${esc(e.from)}>${esc(e.to)}">${rows.length < 2 ? esc(L.text) : rows.map((r, k) => `<tspan x="${cx}"${k ? ` dy="${EDGE_LH}"` : ''}>${esc(r)}</tspan>`).join('')}</text></g>`; }
+      s += `<g class="e-lab" data-i="${i}"><rect x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="5" class="e-lbg"/><text x="${cx}" y="${L.y + 12.5}" text-anchor="middle" class="e-label" data-t="el" data-o="${esc(e.from)}>${esc(e.to)}">${rows.length < 2 ? esc(L.text) : rows.map((r, k) => `<tspan x="${cx}"${k ? ` dy="${EDGE_LH}"` : ''}>${esc(r)}</tspan>`).join(ROW_GAP)}</text></g>`; }
   });
   return s + '</g></svg>';
 }

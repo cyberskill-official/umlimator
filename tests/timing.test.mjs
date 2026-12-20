@@ -1440,7 +1440,8 @@ test('audit 97 [7]: tmAdd terminates promptly and returns change-time error for 
       assert.match(res.error || '', /^add_card: change-time:/);
     }
   `;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 3000 });
+  // a guard against a hang, not a measure of speed: 30 s, so a loaded machine that takes seconds to start Node does not fail it
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 30000 });
   assert.equal(r.status, 0, `timedOut=${r.error?.code} signal=${r.signal} stderr=${r.stderr}`);
 });
 

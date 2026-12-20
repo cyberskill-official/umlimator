@@ -1697,3 +1697,9 @@ test('a map view\'s density "compact" draws narrower cards with a 16 px name and
   const sv = svgOf(layout(l, 'overview')), name = sv.match(new RegExp(`class="n-label" data-o="${l.nodes[0].id}"[^>]*font-size:([\\d.]+)px[^>]*>(.*?)</text>`));
   assert.equal(name[1], '13.0'); assert.equal(name[2].replace(/<[^>]+>/g, ''), long); assert.doesNotMatch(svgOf(g1), /class="n-sub[^>]*>[^<]*\u2026/);
 });
+
+test('a node that opens a view says how in its tooltip, for a pointer and for the keyboard (Enter opens it too)', () => {
+  const m = { nodes: [{ id: 'a', label: 'Shop', kind: 'service', view: 'in' }, { id: 'b', label: 'Till', kind: 'service' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }, { id: 'in', nodeIds: ['b'] }] };
+  const titles = mapContext(m).buildView('v').markup.match(/<title>[^<]*<\/title>/g);
+  assert.deepEqual(titles.filter(t => /Shop|Till/.test(t)), ['<title>Shop · Service / API\nDouble-click or press Enter to open</title>', '<title>Till · Service / API</title>']);
+});
