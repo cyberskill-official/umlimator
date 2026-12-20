@@ -241,8 +241,9 @@ def check_one(root, base, c, flat=False):
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
         problems.append(f"the anchor {c['anchor']!r} is not in {span}"
                         + (f"; it is at line {at}" if at else "; it is nowhere in the file"))
-        if at and a:
-            suggest = f"{at}" if a == b else f"{at}-{at + b - a}"
+        if at and a:  # as many lines as were cited, from the anchor's line, and never past the file's last line
+            to = min(at + b - a, len(lines))
+            suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
         now = moved_to(lines, c["hash"], b - a + 1) if a else None
         problems.append("the cited lines changed since they were hashed" + (f"; the same lines are now at {now[0]}-{now[1]}" if now else ""))

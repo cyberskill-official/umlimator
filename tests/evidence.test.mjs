@@ -379,6 +379,21 @@ test('evidence says in one line what it cannot read or write: JSON nested too de
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+// ---- what evidence says of a citation ----
+test('the lines evidence suggests for a moved anchor end at the file\'s last line', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'src', 'ten.txt'), Array.from({ length: 10 }, (_, i) => `line ${i + 1}${i === 8 ? ' NINE' : i === 9 ? ' TEN' : ''}`).join('\n') + '\n');
+    const r = run(['evidence', write(dir, model([{ path: 'src/ten.txt', lines: '1-3', anchor: 'TEN' }, { path: 'src/ten.txt', lines: '1-3', anchor: 'NINE' }, { path: 'src/ten.txt', lines: '1-2', anchor: 'NINE' }, { path: 'src/ten.txt', lines: 4, anchor: 'TEN' }]))]);
+    const got = report(r).citations;
+    assert.deepEqual(got.map(c => c.suggest && c.suggest.lines), ['10', '9-10', '9-10', '10']);
+    assert.match(r.stderr, /\(cite lines 10 instead\)/); assert.doesNotMatch(r.stderr, /cite lines \d+-1[1-9]/, 'no suggestion names a line the file does not have');
+    // each suggestion, taken, holds
+    const taken = run(['evidence', write(dir, model(got.map(c => ({ path: 'src/ten.txt', lines: c.suggest.lines, anchor: /TEN/.test(c.message) ? 'TEN' : 'NINE' })))), '--strict']);
+    assert.equal(taken.status, 0, taken.stderr);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 // ---- the pull request comment's section ----
 test('the comment\'s section stays small whatever a model holds: each item is cut, the section is cut, and the count of the rest is said', () => {
   const { top, dir } = repo();
