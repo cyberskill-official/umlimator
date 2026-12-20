@@ -864,7 +864,7 @@
          ]
         },
         "constraint": {
-         "description": "sysml.ConstraintBlock (0.25.0): its expression, as text (range = energy / consumption), drawn in braces; on a parametric view inside each constraint property of it, cut to the box."
+         "description": "sysml.ConstraintBlock (0.25.0): its expression, as text (range = energy / consumption), drawn in braces; on a parametric view inside each constraint property of it, whole on one line of up to 300 px or on two (a longer one is cut on its second line)."
         },
         "unit": {
          "description": "sysml.ValueType (0.25.0): its unit, as text (Wh)."

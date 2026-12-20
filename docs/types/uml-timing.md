@@ -101,7 +101,7 @@ it as plain cards with a warning. The vocabulary is `docs/diagrams/model.md` §2
 
 | UML 2.5.1 | In the model | Drawn as |
 |---|---|---|
-| 17.11 timing diagram, Lifeline | `uml.Lifeline` the view lists in `nodeIds`, top to bottom; `props.represents`, `props.states` | a lane across the view: its name (`name : Type`, cut at 160 px) in a column on the left, a column of its state names, then the plot |
+| 17.11 timing diagram, Lifeline | `uml.Lifeline` the view lists in `nodeIds`, top to bottom; `props.represents`, `props.states` | a lane across the view: its name (`name : Type`, whole in 160 px, or in as much more as the state names beside it leave free; cut past that) in a column on the left, a column of its state names, then the plot |
 | state or condition timeline | `timeline.changes`, `[{ id, lifeline, at, state }]`, drawn by `at` | a step line, level at its state's row between changes, upright at each; nothing before the first change; the last state to the plot's end |
 | general value lifeline | `present.<lifeline>.as: "values"` | a 24 px band whose edges cross over 8 px at each change, the value centred, cut to its segment (no text under 16 px) |
 | time ruler | the view's `timeline.unit` | under the last lane: major ticks with labels, minor ticks a fifth of a step, the unit after the last label |
@@ -138,8 +138,7 @@ dropped 21 false findings on the stress view's `all`); the timing views are held
 
 - The example lays out clean: `check()` finds nothing, and the predicate holds (every step and row in its lane, every
   message's ends on its lanes' levels within 1 px, no label over a step, a row, a value or another label).
-- A lifeline's name is cut at 160 px: on the example, "payments : PaymentProv…" (its whole name is in its accessible
-  name and the PDF).
+- A lifeline's name has 160 px, or more where the state names on the rows beside it are short (up to 12 px before the widest of them), and is cut with an ellipsis past that, its whole name in its accessible name and the PDF. On the example every name is whole: "payments : PaymentProvider" was cut at 160 px with room free beside it.
 - `tests/timing-stress.json`'s `edge-cases` view holds the predicate; the 40-character value in a 5 ms segment takes the
   ruler to its cap and is cut (`timing-dense`, one change named). Its `dense` view, from 0 to 1,000,000 with changes 1
   apart, runs 4,800 px and names the three it cannot part. Its generated `all` view (12 lifelines, 400 changes, 100
@@ -156,7 +155,7 @@ was looked at, the SVG read, the PDF's text read back (`tests/cli.py` reads its 
 | What is drawn | SVG: `handle.toSVG()`, `umlimator.py stills` | PNG: `handle.toPNG()`, `umlimator.py stills` | PDF: `umlimator.py pdf` |
 |---|---|---|---|
 | Lanes, state rows, step lines, value bands, the ruler and its labels | Yes | Yes | Yes, in vectors |
-| A lifeline's name over 160 px; a value in a short segment | Cut with an ellipsis | Cut alike | Cut alike in the picture; whole in the tables |
+| A lifeline's name wider than its room (160 px or more); a value in a short segment | Cut with an ellipsis | Cut alike | Cut alike in the picture; whole in the tables |
 | Messages with their ends, constraints in their strips | Yes; a constraint label wider than its span overflows it, centred | Yes | Yes |
 | The legend (call, async, reply, duration and time constraint, states, values) | No: the legend is a piece of the page | No | Yes, under the picture |
 | Text | Text, in the page's font family; not embedded unless `fontCSS` is given | Pixels | Selectable text |

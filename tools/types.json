@@ -295,7 +295,7 @@
     "A class with two stereotypes over its name, one from another profile qualified by it (<<aggregateRoot>>, <<Audit::record>> on Order)",
     "A tag compartment per stereotype, headed <<name>>, each row `tag = value`, inherited tags included (retainDays, table, boundedContext)",
     "A required stereotype the tool supplies, with its tags (<<owned>> team = checkout, on Order and OrderLine)",
-    "Attributes that apply a stereotype, listed with it in front and their tags in braces, a long row cut with an ellipsis (<<column>> placedAt)",
+    "Attributes that apply a stereotype, listed with it in front and their tags in braces, on rows of their own under a long row (<<column>> placedAt)",
     "A profile application: dashed, an open arrowhead at the profile, <<apply>> (sales to BookshopConventions, sales to Audit)",
     "Profiles drawn as boxes titled <<profile>> (BookshopConventions, Audit)",
     "Metaclass references with <<metaclass>> and no compartment (Class, Property, Package)",
@@ -654,7 +654,7 @@
    "shows": [
     "The frame's header naming its block: `par [Block] CargoBike [...]`",
     "Value properties as plain boxes `name : Type` (payload : Mass, batteryCapacity : Energy)",
-    "Constraint properties as boxes with rounded corners, `name : ConstraintBlock`, the block's expression in braces under the name, cut to the box",
+    "Constraint properties as boxes with rounded corners, `name : ConstraintBlock`, the block's expression in braces under the name, whole on one line or two",
     "Two constraint properties typed by one constraint block (empty and laden : RangeEquation)",
     "Parameters as squares on a constraint property's border, `name : Type` beside each",
     "Binding connectors, plain lines with no ends, from value properties to parameters",
