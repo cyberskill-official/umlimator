@@ -18,7 +18,10 @@ test('every showcase model validates with no error, and each of its views lays o
   assert.ok(models.filter(f => f.startsWith('examples/types/')).length >= 28, 'a model for each type');
   for (const f of models) {
     const m = JSON.parse(readFileSync(new URL(f, root), 'utf8'));
-    assert.deepEqual(validate(m).filter(p => p.level === 'error' || !p.level), [], f);
+    const problems = validate(m);
+    assert.deepEqual(problems.filter(p => p.level === 'error' || !p.level), [], f);
+    // nor a type its view does not read: such a line is not drawn, and such an element is drawn as the view's default
+    assert.deepEqual(problems.filter(p => p.code === 'unknown-type').map(p => `${p.path}: ${p.message}`), [], f);
     assert.ok((m.views || []).length > 0, `${f}: no view`);
     assert.equal(m.motion, undefined, `${f}: a motion field would change how fast it plays (motion speed)`);
     for (const v of m.views) {

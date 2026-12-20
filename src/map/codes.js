@@ -267,9 +267,22 @@ function moreProblems(m, say, strict) {
   // a well-formed type that is a slip of one a registered diagram declares (uml.Clas, uml.Assoc, uml.Attribute: nearType). A
   // line or a member of it is not drawn and an element is drawn as its view's default; a type's own rule may say how, never why. A notation no
   // registered type has (a host's own, or a pack that is not loaded) is not judged
-  if (typed) { const names = TYPE_NAMES(), seen = new Set();
+  // And a type near none, in a registered view of its own notation (a gcp view's "gcp.Flow", meant as gcp.Path; a class
+  // view's "uml.Widget"): the line was not drawn, or the element drawn as the view's default, and nothing said. Judged so
+  // are only an element the view lists and a line between two it lists (or the view's own), of a notation the view's diagram
+  // declares types of ("gcp" in a gcp view, "flow" in a flowchart): a type of another notation there may be a pack's that
+  // is not loaded
+  if (typed) { const names = TYPE_NAMES(), seen = new Set(), WELL = /^[a-z0-9]+\.[A-Z][A-Za-z0-9]*$/, inView = new Set();
+    // one pass over the model finds the few it could be (none, in a model with no such type): only then are the views read
+    const odd = x => obj(x) && typeof x.type === 'string' && !names.has(x.type) && WELL.test(x.type), notation = t => t.slice(0, t.indexOf('.'));
+    const oddNodes = names.size ? arr(m.nodes).filter(odd) : [], oddLines = names.size ? arr(m.edges).filter(odd) : [];
+    if (names.size) arr(m.views).forEach(v => { if (!obj(v) || !Array.isArray(v.nodeIds)) return;
+      const vs = arr(v.edges).filter(odd); if (!(oddNodes.length || oddLines.length || vs.length)) return;
+      const T = diagramOf(v); if (!T) return;
+      const own = new Set([...arr(T.elements), ...arr(T.lines)].map(e => (obj(e) && typeof e.type === 'string' && e.type.includes('.') ? notation(e.type) : '')).filter(Boolean)), of = x => own.has(notation(x.type)), ids = new Set(v.nodeIds);
+      oddNodes.forEach(n => { if (of(n) && ids.has(n.id)) inView.add(n); }); oddLines.forEach(e => { if (of(e) && ids.has(e.from) && ids.has(e.to)) inView.add(e); }); vs.forEach(e => { if (of(e)) inView.add(e); }); });
     const one = (x, at) => { if (!obj(x) || seen.has(x)) return; seen.add(x);
-      if (typeof x.type === 'string' && /^[a-z0-9]+\.[A-Z][A-Za-z0-9]*$/.test(x.type) && nearType(x.type, `${at}.type`)) say(`${at}.type`, `type ${jsonText(x.type)} is not a type this release reads`);
+      if (typeof x.type === 'string' && WELL.test(x.type) && (nearType(x.type, `${at}.type`) || inView.has(x))) say(`${at}.type`, `type ${jsonText(x.type)} is not a type this release reads`);
       // an operation's row is its label, then its parameters in brackets (printMember): a label that holds brackets of its
       // own ("open()") is drawn "open()()", and nothing said so
       if (x.type === 'uml.Operation' && typeof x.label === 'string' && x.label.includes('(')) say(`${at}.label`, `label ${jsonText(x.label)} holds brackets: an operation's label is its name alone, so it is drawn with a second pair`);
