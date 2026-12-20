@@ -110,7 +110,7 @@ thing: they are the canvas's, not a diagram type.
 | 14.2 State (composite), Region | `uml.State` with substates (their `parent` the state, or a `uml.Region` member of it) | a box when the view shows a substate: a rectangle with 10 px corners, its name in a header; with two or more regions holding something shown, each a nested box, stretched across the state, a dashed divider between; closed (no substate shown), a simple state with UML's decomposition indicator |
 | 14.2 FinalState | `uml.FinalState` | a ring round a filled circle |
 | 14.2 Pseudostate | `uml.Pseudostate`, `props.kind`: `initial`, `choice`, `junction`, `fork`, `join`, `shallowHistory`, `deepHistory`, `terminate` | a filled circle; a diamond; a small filled circle; a bar (fork and join); a circle with H or H*; an X |
-| 14.2 Transition | `uml.Transition`; `props.trigger`, `props.guard`, `props.effect` (text) | a line with an open arrowhead, labelled `trigger [guard] / effect`, cut at 280 px only where there is no room for it whole or wrapped in rows; one to an open state ends on its border; one to a substate crosses each border on the way |
+| 14.2 Transition | `uml.Transition`; `props.trigger`, `props.guard`, `props.effect` (text) | a line with an open arrowhead, labelled `trigger [guard] / effect`, its `/ effect` on a row of its own where the label is wider than 280 px, and a row cut at 280 px only where there is no room for it whole or wrapped in rows; one to an open state ends on its border; one to a substate crosses each border on the way |
 | 14.2 Transition (internal) | `uml.InternalTransition`, a member row of the state | a row of the state's compartment, printed `trigger [guard] / effect` |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 

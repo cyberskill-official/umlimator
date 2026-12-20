@@ -356,6 +356,13 @@ function stLines(model, view, pic, edgeMap = null) {
     && ![[e.from, e.to], [e.to, e.from]].some(([b, x]) => b !== x && pic.open.has(b) && pic.under(x, b)));
 }
 const stLineLabel = e => (e.type === 'uml.Transition' ? [...stStereo(e).map(t => `«${t}»`), stPartsText(e)].filter(ST_HAS).join(' ') : stStereo(e).map(t => `«${t}»`).join(' '));
+// a transition's label as drawn: on one row to ST_CUT px; a longer one with an effect and something before it has its
+// "/ effect" on a row of its own, where it was cut on one ("... / count the att..."). A row longer than ST_CUT is cut
+// by the layout as before, and wrapped whole by the label placer where it finds the room; the line's name says it all
+const ST_CUT = 280;
+const stLineRows = e => { const t = stLineLabel(e); if (e.type !== 'uml.Transition' || textW(t, 10) <= ST_CUT) return t;
+  const tail = transitionText({ effect: ST_PROPS(e).effect }), head = tail && t.endsWith(tail) ? t.slice(0, t.length - tail.length).trimEnd() : '';
+  return head ? `${head}\n${tail}` : t; };
 // "Transition from Capturing payment to itself: capture failed [attempts < 3] / count the attempt"
 function stLineName(e, pic) {
   const nm = id => stWord(pic.at.get(id)), said = stLineLabel(e), word = e.type === 'uml.CommentLink' ? 'Comment link' : 'Transition';
@@ -424,9 +431,9 @@ function stGeo({ model, view, pos, memo }) {
     else look = { shape: 'classifier', label: stName(x), stereotypes: st, compartments: [], ariaOwn: stNodeName(x, pic, I, false) }; // named as describe() names it, not by the type it is drawn as (audit 28)
     const d = { id, type: x.type || 'uml.State', kind: 'file', ...look, aria: stNodeName(x, pic, I, false), col: P(id)[0], row: P(id)[1] };
     return { ...d, ...SHAPE[d.shape].size(d) }; });
-  const edges = lines.map(e => { const label = stLineLabel(e), T = e.type === 'uml.Transition';
+  const edges = lines.map(e => { const label = stLineRows(e), T = e.type === 'uml.Transition';
     return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: label || undefined, end: T ? { from: 'none', to: 'open' } : { from: 'none', to: 'none', dashed: true }, aria: stLineName(e, pic),
-      ...(T ? { cut: 280 } : {}), ...(bars.has(e.from) ? { fromSide: 'right' } : {}), ...(bars.has(e.to) ? { toSide: 'left' } : {}), // a bar's long sides, in the layout's own axes
+      ...(T ? { cut: ST_CUT } : {}), ...(bars.has(e.from) ? { fromSide: 'right' } : {}), ...(bars.has(e.to) ? { toSide: 'left' } : {}), // a bar's long sides, in the layout's own axes
       ...(ST_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }; });
   // the columns are not spread by the widest label as a class view's are (class.js typeGeo): with transitions cut at 280 px
   // that made 10-state-machine.json 6,700 px wide; a label with no room between two boxes is left to its tooltip and name.
@@ -1481,7 +1488,7 @@ const ST_MOTION = (() => {
             select: id,
             highlight: [id, ...(tr ? [tr.id] : [])],
             ...(tr ? { tour: [prev, id] } : {}),
-            caption: `${i + 1}. ${tr && tr.label ? `Transition ${tr.label} -> ` : ''}${lbl}.`,
+            caption: `${i + 1}. ${tr && tr.label ? `Transition ${brLines(tr.label).join(' ')} -> ` : ''}${lbl}.`,
             duration: 3200,
           };
         }),
