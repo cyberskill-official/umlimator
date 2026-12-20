@@ -261,13 +261,13 @@
  },
  "all": {
   "examples/sales-classes.json": {
-   "layout domain": "7fab802c55bba5e9",
+   "layout domain": "32c8bde45dc379e5",
    "describe domain": "6895f2f5bfbdd8d8",
    "layout payments-only": "7386f34307597e1f",
    "describe payments-only": "18a817b76e2956a0",
    "validate": "643d5437104296e2",
    "edit": "b44ba8a9f8e15e68",
-   "edited layout domain": "36261f2e82720a29",
+   "edited layout domain": "ef5ddbea1bb3a9fc",
    "edited validate": "643d5437104296e2"
   }
  },
@@ -281,7 +281,7 @@
   "umlimator.js examples/bookshop-c4.json c4-deployment": "e3ff94f56decc1ca",
   "umlimator.js examples/fulfil-activity.json fulfil": "94cc9081da404baa",
   "umlimator.js examples/fulfil-activity.json take-payment": "6b2d3089dfe3e43c",
-  "umlimator-all.js examples/sales-classes.json domain": "90a7b795949e7ac2",
+  "umlimator-all.js examples/sales-classes.json domain": "ce5b349540054a61",
   "umlimator-all.js examples/sales-classes.json payments-only": "04f4ab1b3f5499fe"
  }
 }

@@ -47,6 +47,10 @@ const FAR = Symbol('far');
 // line that climbs most moved first, the returns routed by their way), and the one with fewer crossings kept (layoutTyped): a
 // symbol, as TURNS
 const FAR_78 = Symbol('far 78');
+// ponytail: a typed view of more nodes than this keeps its ports' own gap where lines carry labels (layoutPass's labelPitch):
+// two views of 50 nodes drew 7 crossings more between them with the wider ports, none of up to 40 drew one more
+const LABEL_PITCH_CAP = 40;
+const HEAD_H = { triangle: 7, 'filled-triangle': 7, diamond: 6, 'filled-diamond': 6, open: 5, socket: 11 }; // half the height of an end's symbol
 // A layout with FAR in which a way FAR takes and FAR_78 does not changed something says so (farOwn: layoutPass marks each such
 // place, farOnly): one that does not would be the same layout with FAR_78, so layoutTyped does not lay that out. The field
 // is not enumerable: a copy of the geometry, its JSON and a comparison of two layouts never see it
@@ -1083,6 +1087,29 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   edges.filter(e => e.under > 0).forEach(e => pushSide(e.t, 'R', e, e.s)); // a loop under the boxes takes its port with the side's other lines
   if (LP) LP.ports(pushSide, sides);
   const portAt = (it, side, p) => { if (it.n === it.e.s && it.e.fs === side) it.e.p1 = p; else it.e.p2 = p; };
+  // A typed view's lines into one side stand as far apart as the labels they carry there take (labelPitch: 0 where neither of
+  // two neighbours carries one, and the side's own gap holds). An end's role is drawn 8 px before its line in the side's order
+  // (over a line that leaves sideways, left of one that leaves up or down) and its multiplicity 8 px after it (endLabels,
+  // src/typed/draw.js), each clear of the next line by 4 px or by that line's end symbol (headRoom); a label of two rows or more on
+  // its line, or one cut that TYPED.relabel wraps to two, takes half its height and 3 px either side of a line that leaves sideways
+  // (two rows are counted: a label that wraps to three stays cut between close neighbours). 16 px apart,
+  // three lines into one side piled their multiplicities by the first line or marched them along it, and a long label
+  // between two others stayed cut. Two lines to one node keep the room their far ends' labels take too, so they run level
+  const endRoom = (it, side, kind, far) => { const L = it.e.end && it.e.end.labels, mine = it.n === it.e.s && it.e.fs === side, at = L && L[mine !== !!far ? 'from' : 'to'], t = at && at[kind]; if (t == null || t === '') return 0;
+    const ls = brLines(t); return (side === 'L' || side === 'R') !== !!TB ? 14 + (ls.length - 1) * 12 : widest(ls, l => textW(l, 10)) + 6; };
+  const rowsRoom = (it, side) => { const e = it.e; if (!e.label || (side === 'L' || side === 'R') === !!TB) return 0;
+    const full = String((e.step != null ? e.step + ' \u00b7 ' : '') + e.label).split(EDGE_BREAK), rows = Math.max(full.length, widest(full, r => textW(r, 10)) > (e.cut || 150) ? 2 : 1);
+    return rows > 1 ? (18 + EDGE_LH * (rows - 1)) / 2 + 3 : 0; };
+  // the room a line's own end symbol takes of the gap to a neighbour's label: half its height and 1 px, 4 px at least (ENDS, src/typed/draw.js)
+  const headRoom = (it, side, far) => { const mine = it.n === it.e.s && it.e.fs === side, k = it.e.end && it.e.end[mine !== !!far ? 'from' : 'to']; return Math.max(4, (HEAD_H[k] || 0) + 1); };
+  const labelPitch = (a, b, side) => { if (!dg.typed || map) return 0; // a before b in the side's order
+    const ends = far => { const m = endRoom(a, side, 'mult', far), r = endRoom(b, side, 'role', far); return m && r ? m + r + 17 : m ? m + 8 + headRoom(b, side, far) : r ? r + 8 + headRoom(a, side, far) : 0; };
+    return Math.max(ends(false), a.other === b.other ? ends(true) : 0, rowsRoom(a, side), rowsRoom(b, side)); };
+  // the pitches of a side's ports in their order, each the gap or the labels' room where that is more, the more taken down
+  // together where the side (room: from its first port to its last) is too short for them; null where no label asks for more
+  const pitches = (items, side, gap, room) => { if (items.length < 2 || nodes.length > LABEL_PITCH_CAP) return null; const P = items.slice(1).map((b, i) => Math.max(gap, labelPitch(items[i], b, side)));
+    const more = P.reduce((n, v) => n + v - gap, 0); if (!(more > 0)) return null; const f = Math.min(1, Math.max(0, room - gap * P.length) / more);
+    return f > 0 ? P.map(v => gap + (v - gap) * f) : null; };
   Object.entries(sides).sort(([, a], [, b]) => !!a[0].n.box - !!b[0].n.box).forEach(([key, list]) => { // cards first: a box's port lines up with them
     const side = key.split('|').pop(), vertical = side === 'L' || side === 'R';
     const n = list[0].n;
@@ -1105,9 +1132,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       if (dg.typed && !dg[SPAN] && list.length > 1 && gap < PORT) { grew = true; const need = (list.length - 1) * PORT, f0 = a0 + 20, f1 = a0 + len - 20;
         lo = Math.max(Math.min(f0, lo), Math.min(lo, hi - need)); if (hi - lo < need) hi = Math.max(hi, Math.min(f1, lo + need)); gap = Math.min(PORT, (hi - lo) / (list.length - 1)); }
       const ws = list.map(want), order = list.map((_, i) => i).sort((a, b) => ws[a] - ws[b]);
-      const v = order.map(i => Math.min(hi, Math.max(lo, ws[i])));
-      for (let k = 1; k < v.length; k++) v[k] = Math.max(v[k], v[k - 1] + gap);
-      for (let k = v.length - 1; k >= 0; k--) v[k] = Math.min(v[k], k === v.length - 1 ? hi : v[k + 1] - gap);
+      const v = order.map(i => Math.min(hi, Math.max(lo, ws[i]))), P = pitches(order.map(i => list[i]), side, gap, hi - lo), step = k => (P ? P[k - 1] : gap); // step(k): from port k - 1 to port k
+      for (let k = 1; k < v.length; k++) v[k] = Math.max(v[k], v[k - 1] + step(k));
+      for (let k = v.length - 1; k >= 0; k--) v[k] = Math.min(v[k], k === v.length - 1 ? hi : v[k + 1] - step(k + 1));
       order.forEach((i, k) => portAt(list[i], side, vertical ? [side === 'R' ? n.x + n.w : n.x, v[k]] : [v[k], side === 'T' ? n.y : n.y + n.h]));
       return;
     }
@@ -1164,8 +1191,17 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       slide = Math.max(-len * 0.42 - (0 - mid0) * gap, Math.min(len * 0.42 - (list.length - 1 - mid0) * gap, want)); if (!(slide * want > 0)) slide = 0; }
     const underTaken = edges.filter(x => x.under && x.s === n && side === 'R').map(x => x.p1[1]);
     const stepD = gap;
+    // (labelled lines: each port its pitch past the one before. A line whose port lay level with its far node, where it can
+    // run straight, keeps that port where the rest allow: the ports move together by the middle one of those lines' moves,
+    // and with none the port that had the side's middle keeps it; then all together where one would leave the side's middle 84 %)
+    const P = pitches(list, side, gap, len * 0.84), at = P && P.reduce((a, v) => (a.push(a[a.length - 1] + v), a), [0]);
+    const atMid = P && (i => { const k = Math.min(at.length - 2, Math.max(0, Math.floor(i))); return at[k] + (at[k + 1] - at[k]) * (i - k); })(mid0);
+    let fitIn = 0; if (P) { const was = i => (i - mid0) * stepD, now = i => at[i] - atMid, c0 = vertical ? cy : mid;
+      const level = list.map((it, i) => { const o = it.other, c = c0 + was(i) + slide, lo = vertical ? o.y : o.x; return c >= lo && c <= lo + (vertical ? o.h : o.w) ? was(i) - now(i) : null; }).filter(d => d != null).sort((a, b) => a - b);
+      if (level.length) fitIn = level.length % 2 ? level[(level.length - 1) / 2] : (level[level.length / 2 - 1] + level[level.length / 2]) / 2;
+      fitIn += Math.max(0, -len * 0.42 - (now(0) + slide + fitIn)) + Math.min(0, len * 0.42 - (now(list.length - 1) + slide + fitIn)); }
     list.forEach((it, i) => {
-      let off = (i - mid0) * stepD + slide;
+      let off = P ? at[i] - atMid + slide + fitIn : (i - mid0) * stepD + slide;
       if (underTaken.length) {
         let vy = cy + off;
         for (const uy of underTaken) if (Math.abs(vy - uy) < 8) vy = uy - 12;
