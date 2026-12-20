@@ -14,6 +14,7 @@ import '../src/c4/c4.js';
 import { TYPED } from '../src/core/registry.js';
 import { textW, fit } from '../src/core/text.js';
 import { leaveIssues } from '../src/layout/audit.js';
+import { cpuMs } from './clock.mjs';
 
 // the gap between two rectangles: under 0 where they overlap
 const gap = (a, b) => Math.max(b.x - a.x - a.w, a.x - b.x - b.w, b.y - a.y - a.h, a.y - b.y - b.h);
@@ -177,6 +178,23 @@ test('relabel: a numbered line\'s label that shows its step alone, moved off the
   const f = { ...line('f', 'calls', [[100, 60], [100, 200]]), step: '5', from: 'a', to: 'b', s: a, t: b2 }; f.lbl = { ...pill('5', 100, 68), short: true };
   const h = TYPED.relabel(geo([a, b2], [f]));
   assert.equal(f.lbl.text, '5 \u00b7 calls'); assert.equal(f.lbl.short, false); assert.deepEqual(leaveIssues(h, 'v'), []);
+});
+
+// a square of k by k nodes, a line from each to the node right of it (its label cut, with room for all of it) and to the
+// node under it (its label over the arrowhead): relabel has every label to move. It tested each spot against every node,
+// stretch and label of the view, so four times the view took sixteen times as long
+const lattice = k => { const nodes = [], edges = [], full = 'Reads the price list and sends each new order on', at = (c, r) => [c * 520, r * 200];
+  for (let c = 0; c < k; c++) for (let r = 0; r < k; r++) { const [x, y] = at(c, r); nodes.push(node(`n${c}_${r}`, x, y, 140, 64));
+    if (c + 1 < k) { const e = line(`h${c}_${r}`, full, [[x + 140, y + 32], [x + 520, y + 32]]); e.lbl = pill(fit(full, 10, 150), x + 330, y + 32); edges.push(e); }
+    if (r + 1 < k) { const e = line(`v${c}_${r}`, 'checks', [[x + 70, y + 64], [x + 70, y + 200]]); e.lbl = pill('checks', x + 70, y + 190); edges.push(e); } }
+  return geo(nodes, edges, { x: -100, y: -100, w: k * 520 + 200, h: k * 200 + 200 }); };
+test('relabel looks at what is near a spot, not at the whole view: four times the lines take under eight times as long (timed)', () => {
+  const time = k => Math.min(...[0, 1, 2].map(() => { const g = lattice(k), t = cpuMs(); TYPED.relabel(g); return cpuMs() - t; }));
+  // and it moves what it moved before: every label whole on its line, clear of its ends, off every node
+  const g = TYPED.relabel(lattice(6)); assert.equal(g.edges.length, 60);
+  for (const e of g.edges) { assert.equal(e.lbl.text, e.label, e.id); sound(g, e); assert.ok(toLine(e.lbl, e) < 0, `${e.id}: on its line`); }
+  time(10); const small = time(20), large = time(40); // 760 lines, then 3120
+  assert.ok(large <= 8 * small + 10, `760 lines: ${small.toFixed(1)} ms, 3120 lines: ${large.toFixed(1)} ms`);
 });
 
 // laid out: packages one over the other, the lines between them shorter than their labels are wide
