@@ -29,7 +29,7 @@ features:
   - title: 8 Semantic Motion Archetypes
     details: Packet flow, sequence cascade, state transition, timeline sweep, loop circulation, data morph, hierarchy unfold, and topology pulse, with reduced-motion support.
   - title: Zero-Dependency ESM + Skins
-    details: Modular ES modules (maps from 318 KB gzip, every type 1.75 MB gzip), the &lt;umlimator-map&gt; custom element for any framework, Canvas level-of-detail rendering (a 5,000-node view in about half a second), and 6 built-in editorial skins.
+    details: Modular ES modules (maps from 339 kB gzip, every type 1.83 MB gzip), the &lt;umlimator-map&gt; custom element for any framework, Canvas level-of-detail rendering (a 5,000-node view in about half a second), and 6 built-in editorial skins.
   - title: Multi-View Atlases, Video & PR Diffs
     details: Interactive drill-down atlases, stories, OTLP replay overlays, 30 fps APNG/MP4/WebM/PPTX export, vector PDFs, and automated PR diff comments.
 ---
@@ -103,7 +103,7 @@ height: 500
 | [Diagrams](./types/index.md) | Interactive searchable catalog of all 187 registered diagram types (`181` pages across 12 domains), each page ending with a conformance note on what is drawn and what is left out |
 | [Motion &amp; Skins](./maps/motion-and-animation.md) | All 8 semantic motion archetypes, 13 runtime controls, 6 editorial skins, and 30 fps smooth video export |
 | Maps &amp; Atlases | [The model](./maps/model.md), [Views and layers](./maps/views-and-layers.md), [Stories, lenses &amp; live data](./maps/stories-lenses-live.md), and [Atlases](./atlas/index.md) |
-| Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
+| Use it | [Command line](./use/cli.md), [Embedding](./use/embedding.md), [Standalone page](./use/standalone-page.md), [MCP server](./use/mcp.md), [GitHub Action](./use/github-action.md), [Code evidence](./use/code-evidence.md), [Import &amp; export](./use/import-export.md), [Icon packs](./use/icon-packs.md), [Editing](./use/editing.md) |
 | Reference | [API overview](./api/index.md), [render()](./api/render.md), [Typed diagrams](./api/typed-diagrams.md), [Changelog](./changelog.md), [Releasing](./releasing.md) |
 | Compliance &amp; Governance | Control mappings (not certifications) to [SOC 2](./compliance/SOC2_TYPE_II.md), [ISO/IEC 27001:2022](./compliance/ISO_27001_2022.md) and [ISO/IEC 42001](./compliance/ISO_42001.md), [release support &amp; licensing](./compliance/LTS_POLICY.md) |
 

@@ -29,9 +29,9 @@ What is still a limit:
 ## Models and validation
 
 - **A typed view needs `"schemaVersion": 2` (or 3).** Without it, `diagram` is ignored and the view is drawn as a map; `validate()` warns about it (`diagram-needs-schema-version`). [A first diagram](./first-diagram.md) shows the model.
-- **An unknown field is reported only when it looks like a typo.** `validate()` warns about a misspelt field and suggests the name; `validate(model, { strict: true })`, or the CLI's `--strict`, reports every unknown field as an error. An element type that is a slip of one a diagram reads (`uml.Clas`, `uml.Assoc`, `uml.Attribute`) is a warning with the type it meant (`unknown-type`); a type name that is simply wrong, and near none, is not reported. Copy the shape from the type's example model.
+- **An unknown field is reported only when it looks like a typo.** `validate()` warns about a misspelt field and suggests the name; `validate(model, { strict: true })` reports every unknown field as an error. The CLI's `--strict` is not that option: it exits 1 on what the ordinary check prints, so a field no release reads and that is near no known name passes it with nothing said. An element type that is a slip of one a diagram reads (`uml.Clas`, `uml.Assoc`, `uml.Attribute`) is a warning with the type it meant (`unknown-type`); a type name that is simply wrong, and near none, is not reported. Copy the shape from the type's example model.
 - **A cloud card's icon id is checked only against a fetched pack.** The ids are in the vendor's files, which umlimator does not ship. With the pack fetched, `render` warns of an id it has no icon of and names the nearest; with none fetched the card draws a glyph and no id is checked ([Icons and icon packs](../use/icon-packs.md)).
-- **`render` exits 0 for a model it can draw, even with an error of a diagram type's rule.** It prints the error, its fix and a line that counts them; `--strict` exits 1 on any problem ([Command line](../use/cli.md#checks-diagnosis)).
+- **`render` exits 0 for a model it can draw, even with an error of a diagram type's rule.** It prints the error, its fix and a line that counts them; `--strict` exits 1 on any problem it prints ([Command line](../use/cli.md#checks-diagnosis)).
 - **`apply()` checks the ends of a line it adds, not of one it changes.** A new line to a missing id is refused (`edge-unknown-end`); a `set` that moves `from` or `to`, and a line added without an `id`, are not checked. Call `validate()` after such a change.
 
 ## Layout and pictures
@@ -47,6 +47,6 @@ What is still a limit:
 
 ## Bundle size
 
-The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.75 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
+The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.83 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
 
 See also [Browser support](./browser-support.md) and [Accessibility](./accessibility.md).

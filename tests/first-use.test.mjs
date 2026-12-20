@@ -104,7 +104,8 @@ test('the README, the first-diagram guide, the CLI guide and both skills say wha
     assert.match(text, /--strict/, name);
   }
   assert.match(first, /\*\*1, and no page is written\*\*/); assert.match(first, /\*\*0, and the page is written\*\*/); assert.match(first, /\*\*1, after the page is written\*\*, with `--strict`/);
-  assert.match(cli, /\| Any problem at all, with `--strict` \| written \| 1 \|/); assert.match(cli, /not written; the page already at `--out` is left as it was \| 1 \|/);
+  assert.match(cli, /\| Any problem this check prints, with `--strict` \| written \| 1 \|/); // not "any problem at all": --strict does not turn on validate()'s strict option
+  assert.match(cli, /`--strict` does not turn on `validate\(\)`'s `strict` option/); assert.match(cli, /not written; the page already at `--out` is left as it was \| 1 \|/);
   assert.match(cli, /\n  fix: Point the line at another card or box, or remove it\.\n/, 'the example shows the fix line render prints under a problem');
   assert.match(page('README.md'), /`render` exits 1 and writes no page when the model cannot be drawn/);
   assert.match(page('SKILL.md'), /`render` exits 1 when the model cannot be drawn; a model it draws exits 0 even with a broken rule, unless `--strict` is given/);

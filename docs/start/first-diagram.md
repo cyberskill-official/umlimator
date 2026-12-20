@@ -87,7 +87,7 @@ Save this as `index.html` beside `model.json` and `node_modules/`:
 
 Serve the folder over HTTP, for example with `python3 -m http.server`, and open `http://localhost:8000/`. Opened as a `file://` page, the browser blocks `fetch('model.json')`.
 
-`umlimator.js` draws maps (476 KB gzip). For diagram types, import from `umlimator-all.js` instead (1.75 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
+`umlimator.js` draws maps (507 kB gzip). For diagram types, import from `umlimator-all.js` instead (1.83 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
 
 ```js
 import { render } from '@cyberskill/umlimator';   // or '@cyberskill/umlimator/all'
@@ -117,14 +117,16 @@ The generated HTML page works offline from a single file.
 
 ### When the model has a slip
 
-`render` checks the model before it draws and says each problem on its own line, with the place in the model, and under it what to change:
+`render` checks the model before it draws and says each problem on its own line, with the place in the model, and under it what to change. This is what it prints, on stderr, for the class model above with the first class's `type` written `uml.Clas` and the line's written `uml.Assoc`:
 
 ```text
 render: warning at nodes[0].type (member): type "uml.Clas" is not a type this release reads
   fix: Did you mean "uml.Class"? Use an element, member or line type the diagram's page lists (docs/types/).
-render: warning at elements: unknown property "elements": ignored
-  fix: Remove "elements", or rename it to "nodes": no release reads it.
+render: warning at edges[0].type (takes, member, loan): type "uml.Assoc" is not a type this release reads
+  fix: Did you mean "uml.Association"? Use an element, member or line type the diagram's page lists (docs/types/).
 ```
+
+The page is written and the exit status is 0: both are warnings.
 
 Where the model says enough, the fix names what you most likely meant: a line whose `to` is a slip of an id (`laon` for `loan`) or a card's label says `Did you mean "loan"?`, a `diagram` written beside the model's `title` says the view to move it to, and a view whose `nodes` holds ids says to rename it `nodeIds`.
 
@@ -132,7 +134,7 @@ What the exit status says:
 
 - **1, and no page is written**, when the model cannot be drawn at all: a line to an element that is not there, an element with no `id`. The page already at `--out` is left as it was.
 - **0, and the page is written**, when the model can be drawn. That holds for a warning, and also for an error of a diagram type's own rule (a BPMN sequence flow that joins two things it cannot join, say): the element is drawn as the message says, and one last line counts the errors and names `--strict`.
-- **1, after the page is written**, with `--strict`, when there is any problem at all.
+- **1, after the page is written**, with `--strict`, when the check printed any problem.
 
 So in a script, or as an agent, add `--strict`, or read stderr even when the exit status is 0. `validate(model)` returns the same problems, each with `path`, `message`, `code` and `fix` ([validation codes](../api/apply-and-commands.md)).
 

@@ -24,7 +24,7 @@ const map = render(document.getElementById('map'), model, {
 |---|---|---|
 | `@cyberskill/umlimator` | `lib/umlimator.js` | Maps: the core 21-export API. A typed view (a diagram type) draws as plain cards, with a warning. |
 | `@cyberskill/umlimator/all` | `lib/umlimator-all.js` | All 187 registered diagram types (+ `strat.loop-venn-pyramid` alias) drawn in their own notation, plus layout engines, diagnosis, I/O, and sync APIs. See [Typed diagrams](./typed-diagrams.md). |
-| `@cyberskill/umlimator/core` | `lib/umlimator-core.min.js` | Zero-dependency ESM core (70 KB gzip) with no `render()` of its own: `layoutAsync()`, `loadSubsystem()`, and `loadDiagramPack()`. |
+| `@cyberskill/umlimator/core` | `lib/umlimator-core.min.js` | Zero-dependency ESM core (72 kB gzip) with no `render()` of its own: `layoutAsync()`, `loadSubsystem()`, and `loadDiagramPack()`. |
 | `@cyberskill/umlimator/layout` | `lib/umlimator-layout.min.js` | Layered orthogonal layout engine chunk. |
 | `@cyberskill/umlimator/map` | `lib/umlimator-map.min.js` | Map context and geometry chunk. |
 | `@cyberskill/umlimator/analysis` | `lib/umlimator-analysis.min.js` | `validate()`, `diff()`, `drift()`, `diagnose()`, `splitView()`, stories and lenses. |

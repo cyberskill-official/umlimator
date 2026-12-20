@@ -183,7 +183,6 @@ interface MapEdge {
 | `latency`, `cost` | Budgets, in ms and in any unit, that [`critical()`](./apply-and-commands.md#critical) sums along a path. Not drawn. |
 | `edited` | Draws a marker at the middle of the line. |
 | `flow` | The line's part in a view with `arrange: 'flow'`: a [`FlowRole`](#flowrole). Without it, the line's kind decides. A typed line takes it too, read where its type reads the flow ([typed diagrams](./typed-diagrams.md)), which then gives the default. Read on a map view: a `dep` line ranks nothing, and a `state` or `guard` line counts as `dep` unless its `flow` says otherwise; `main` lines hold the main flow's one row, across the view's boxes too. |
-
 | `source` | Where in the repository the code that makes the line is: a [`Source`](#citation), listed in the details panel under each card the line joins. |
 
 Other fields the map reads: `fromSide` and `toSide` (the card sides the line uses).

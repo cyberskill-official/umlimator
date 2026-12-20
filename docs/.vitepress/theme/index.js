@@ -2,7 +2,9 @@
 // docs/package.json; custom.css points VitePress's variables at them), <umlimator-map> for ```umlimator blocks,
 // custom interactive site components, and light/dark syncing on live diagram frames.
 import { h } from 'vue';
-import DefaultTheme from 'vitepress/theme';
+// the default theme without its own typeface: the site's two font variables point at the design system's faces
+// (custom.css), so the 14 files of the default face were served and never used
+import DefaultTheme from 'vitepress/theme-without-fonts';
 import '@cyberskill/design/tokens.css';
 import '@cyberskill/design/fonts.css';
 import '../../../lib/umlimator-theme.css';

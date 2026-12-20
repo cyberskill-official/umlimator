@@ -77,16 +77,16 @@ Every diagram type ships with domain-tuned **semantic motion**, **interactive ru
 
 ### Bundle sizes
 
-Measured from `lib/` of this release with `gzip -9`. A host ships the entry it imports plus the chunks that entry imports.
+Measured from `lib/` of this release by `node tools/size.mjs`: gzip at level 9, each file compressed on its own, 1 kB being 1000 bytes. A host ships the entry it imports plus the chunks that entry imports.
 
 | Import | What it gives you | gzip |
 |---|---|---|
-| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`). No `render()`: it cannot draw on its own | 70 KB |
-| `@cyberskill/umlimator/canvas` | `render()` for maps; it imports the core, layout, map and analysis chunks | 318 KB in all |
-| `@cyberskill/umlimator` | `render()`, `layout()`, `validate()` and the rest of the map API, in one file | 476 KB |
-| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.75 MB |
-| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 KB, plus `@cyberskill/umlimator` (476 KB); a schema version 2 model also loads `/all` | 479 KB or more |
-| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 KB |
+| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`). No `render()`: it cannot draw on its own | 72 kB |
+| `@cyberskill/umlimator/canvas` | `render()` for maps; it imports the core, layout, map and analysis chunks | 339 kB in all |
+| `@cyberskill/umlimator` | `render()`, `layout()`, `validate()` and the rest of the map API, in one file | 507 kB |
+| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.83 MB |
+| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 kB, plus `@cyberskill/umlimator` (507 kB); a schema version 2 model also loads `/all` | 510 kB or more |
+| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 kB |
 
 ### 0. Write a Model
 
@@ -114,7 +114,7 @@ A model is one JSON file: the elements in `nodes`, the lines in `edges`, and one
 }
 ```
 
-Draw it with `python3 umlimator.py render model.json --out page.html` and open `page.html`. A slip in the model is said with the field to change, for example `type "uml.Clas" is not a type this release reads` and under it `fix: Did you mean "uml.Class"?`. `render` exits 1 and writes no page when the model cannot be drawn (a line to an id that is not there); a model it can draw exits 0 even with a warning or a broken rule, so add `--strict` to exit 1 on any problem. Every [diagram type's page](https://umlimator.cyberskill.world/types/) has a small complete model of that type to start from, and [First Diagram](https://umlimator.cyberskill.world/start/first-diagram.html) walks through it.
+Draw it with `python3 umlimator.py render model.json --out page.html` and open `page.html`. A slip in the model is said with the field to change, for example `type "uml.Clas" is not a type this release reads` and under it `fix: Did you mean "uml.Class"?`. `render` exits 1 and writes no page when the model cannot be drawn (a line to an id that is not there); a model it can draw exits 0 even with a warning or a broken rule, so add `--strict` to exit 1 on any problem it prints. Every [diagram type's page](https://umlimator.cyberskill.world/types/) has a small complete model of that type to start from, and [First Diagram](https://umlimator.cyberskill.world/start/first-diagram.html) walks through it.
 
 ### 1. Embed & Animate in JavaScript / TypeScript
 
@@ -147,6 +147,8 @@ python3 umlimator.py pdf page.html --out architecture-review.pdf
 python3 umlimator.py record page.html --story pull-request --smooth --fps 30 --format mp4 --out demo.mp4
 python3 umlimator.py diagnose examples/umlimator-atlas.json --format markdown
 ```
+
+A card or a line of a map can cite the code it stands for: its `source` is a path, and with it the lines, a text they hold and their hash. `python3 umlimator.py cite FILE:12-40` prints such a citation, and `python3 umlimator.py evidence model.json --strict` checks every one against the working tree and exits 1 when one no longer holds: the file is gone, or the cited lines have moved or changed ([Code evidence](https://umlimator.cyberskill.world/use/code-evidence.html)).
 
 ### 3. GitHub Action: PR Architecture Diffs & CI Rule Gates
 
