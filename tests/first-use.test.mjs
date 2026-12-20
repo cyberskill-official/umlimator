@@ -4,7 +4,7 @@
 // pages that reader starts from say what render's exit status means, as tests/cli.py ("model warnings") holds the CLI to
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -28,9 +28,12 @@ function installed(run) {
     mkdirSync(dirname(skill), { recursive: true }); mkdirSync(work);
     cpSync(SKILL, skill, { recursive: true });
     writeFileSync(join(work, 'slip.json'), JSON.stringify(SLIP)); writeFileSync(join(work, 'clean.json'), JSON.stringify(CLEAN));
-    // no umlimator on PATH and none above the copy: only UMLIMATOR_HOME finds one
+    // no umlimator on PATH and none above the copy: only UMLIMATOR_HOME finds one. Node's own folder is where a global
+    // install puts `umlimator`, so PATH holds a folder with a link to this Node and nothing else, and the system's two
+    const bin = join(home, 'node-only');
+    mkdirSync(bin); symlinkSync(process.execPath, join(bin, 'node'));
     const py = (script, args, env = {}) => spawnSync(PY, ['-I', join(skill, 'scripts', script), ...args],
-      { cwd: work, encoding: 'utf8', timeout: 120000, env: { HOME: home, PATH: [dirname(process.execPath), '/usr/bin', '/bin'].join(':'), ...env } });
+      { cwd: work, encoding: 'utf8', timeout: 120000, env: { HOME: home, PATH: [bin, '/usr/bin', '/bin'].join(':'), ...env } });
     return run({ home, skill, work, py });
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
