@@ -302,6 +302,10 @@ test('evidence never takes the home folder for a root: a model in a folder of it
     assert.match(got[1].message, /^not checked: the model is kept in the home folder or above it, which is never read as a repository/);
     assert.match(inHome.stderr, /^evidence: .*map\.json is kept in the home folder or above it, which is never read as a repository: its citations are not checked \(give --root\)$/m);
     assert.equal(report(run(['evidence', write(home, model(['../outside.txt', 'todo.txt']))], { env })).citations[0].status, 'outside', 'a path that climbs out is still refused');
+    // the note is for a model: a tracked JSON file of the home folder that is none is passed over unsaid
+    put(path.join(home, 'settings.json'), '{"theme": "dark"}'); git(home, 'add', 'map.json', 'settings.json');
+    const all = run(['evidence', '--models', '*.json'], { cwd: home, env });
+    assert.equal(all.status, 0, all.stderr); assert.match(all.stderr, /^evidence: map\.json is kept in the home folder/m); assert.doesNotMatch(all.stderr, /settings\.json/);
     for (const r of [inNotes, inHome]) notRead({ stdout: JSON.stringify(report(r).citations.filter(c => c.source !== 'own.txt:1' && c.source !== 'todo.txt:1')), stderr: r.stderr.replace(/^evidence: \d+ citations.*$/m, '') }, 'a file of the home folder');
     // --root names the home folder when you mean it
     fs.writeFileSync(path.join(home, 'map.json'), JSON.stringify(model(['todo.txt:1', 'notes/own.txt'])));

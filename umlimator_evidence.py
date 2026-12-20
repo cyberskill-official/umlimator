@@ -450,13 +450,13 @@ def run_evidence(a):
                 sys.exit(f"evidence: {one_line(name)} {why}")
             print(f"evidence: {one_line(name)} {why}: not read", file=sys.stderr)
             continue
-        if flat:
-            print(f"evidence: {one_line(name)} is kept in the home folder or above it, which is never read as a repository: its citations are not checked (give --root)", file=sys.stderr)
         model, why = read_model(p, name)
         if model is None:
             if named:
                 sys.exit(f"evidence: {one_line(name)} {why}")
             continue  # a JSON file the pathspec matched that is no model
+        if flat:
+            print(f"evidence: {one_line(name)} is kept in the home folder or above it, which is never read as a repository: its citations are not checked (give --root)", file=sys.stderr)
         results += check_model(model, at, name, flat, budget)
     failed = [f for f in results if f["status"] in FAILED]
     count = {s: sum(1 for f in results if f["status"] == s) for s in ("ok", *FAILED, "skipped")}
