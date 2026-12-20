@@ -1,5 +1,5 @@
-// validate(): a type of a view's own notation that no diagram declares, and that is near no type, was said by nothing. A gcp
-// view's line of type "gcp.Flow" (the type is gcp.Path) was not drawn and the report was clean. It is unknown-type now, with
+// validate(): in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap), a type of that notation
+// that no diagram declares, and that is near no type, was said by nothing. A gcp view's line of type "gcp.Flow" (the type is gcp.Path) was not drawn and the report was clean. It is unknown-type now, with
 // no "Did you mean". A near slip is said as before, once; a host's notation, and an element no view of its notation shows,
 // are left alone.
 import { test } from 'node:test';
@@ -25,16 +25,22 @@ test('a line of the view\'s notation and of no type is not drawn, and is said', 
 test('an element of the view\'s notation and of no type is said; a near slip keeps its "Did you mean", once', () => {
   assert.deepEqual(said(cloud('gcp.Path', 'gcp.Quux')), [['warning', 'nodes[1].type', 'type "gcp.Quux" is not a type this release reads', FIX]]);
   assert.deepEqual(said(cloud('gcp.Pat')), [['warning', 'edges[0].type', 'type "gcp.Pat" is not a type this release reads', 'Did you mean "gcp.Path"? ' + FIX]]);
-  const cls = (nodes, edges = [], ids = nodes.map(n => n.id)) => ({ schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'uml.class', nodeIds: ids }] });
-  assert.deepEqual(said(cls([{ id: 'a', type: 'uml.Widget', label: 'A' }])), [['warning', 'nodes[0].type', 'type "uml.Widget" is not a type this release reads', FIX]]);
-  assert.deepEqual(said(cls([{ id: 'a', type: 'uml.Clas', label: 'A' }])).map(p => p[3]), ['Did you mean "uml.Class"? ' + FIX]);
   // a line is judged by its view when both its ends are in it
-  const A = { id: 'a', type: 'uml.Class', label: 'A' }, B = { id: 'b', type: 'uml.Class', label: 'B' }, far = { id: 'e', type: 'uml.Wiring', from: 'a', to: 'b' };
-  assert.deepEqual(said(cls([A, B], [far])).map(p => p[1]), ['edges[0].type']);
-  assert.deepEqual(said(cls([A, B], [far], ['a'])), [], 'one end is not in the view: the view does not draw the line, whatever its type');
+  const three = cloud('gcp.Path'); three.nodes.push(svc('cache')); three.edges.push({ id: 'e2', type: 'gcp.Wire', from: 'api', to: 'cache' });
+  assert.deepEqual(said(three), [], 'one end is not in the view: the view does not draw the line, whatever its type');
+  three.views[0].nodeIds.push('cache');
+  assert.deepEqual(said(three).map(p => p[1]), ['edges[1].type']);
+  // a view's own line too
+  const own = cloud('gcp.Path'); own.views[0].edges = [{ id: 'e9', type: 'gcp.Wire', from: 'db', to: 'api' }];
+  assert.deepEqual(said(own).map(p => p[1]), ['views[0].edges[0].type']);
 });
 
-test('what is not judged: another notation in the view, a host\'s own, an element no view of its notation lists, a model that is not typed', () => {
+test('what is not judged: a notation of several diagrams, another notation in the view, a host\'s own, an element no view of its notation lists, a model that is not typed', () => {
+  // a notation of several diagrams: a page may register only some, and one draws types another declares (a package view
+  // draws a uml.Profile, which the profile diagram declares), so a type no registered diagram declares may still be read
+  const cls = t => ({ schemaVersion: 2, nodes: [{ id: 'a', type: t, label: 'A' }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a'] }] });
+  assert.deepEqual(said(cls('uml.Widget')), []);
+  assert.deepEqual(said(cls('uml.Clas')).map(p => p[3]), ['Did you mean "uml.Class"? ' + FIX], 'a near slip is said there, as before');
   // a type of another notation in a gcp view may be a pack's that is not loaded
   assert.deepEqual(said(cloud('gcp.Path', 'aws.Quux')), []);
   assert.deepEqual(said(cloud('mine.Flow', 'mine.Box')), []);
@@ -56,10 +62,11 @@ test('a BPMN element of no BPMN type is said once, in the diagram\'s words', () 
   assert.match(ps[0].message, /which is no BPMN element umlimator draws/);
 });
 
-test('a flowchart\'s types are flow.*: the notation is the one the diagram declares, not its name', () => {
-  const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'flow.Process', label: 'Pack' }, { id: 'b', type: 'flow.Quux', label: 'Ship' }], edges: [{ id: 'e', type: 'flow.Flow', from: 'a', to: 'b' }],
-    views: [{ id: 'v', diagram: 'flowchart', nodeIds: ['a', 'b'] }] };
-  assert.deepEqual(said(m).map(p => p[1]), ['nodes[1].type']);
+test('the rule holds in a view of each notation that is one diagram', () => {
+  for (const d of ['gcp', 'aws', 'azure', 'er', 'dfd', 'mindmap']) {
+    const m = { schemaVersion: 2, nodes: [{ id: 'a', type: `${d}.Quux`, label: 'A' }], edges: [], views: [{ id: 'v', diagram: d, nodeIds: ['a'] }] };
+    assert.ok(said(m).some(p => p[1] === 'nodes[0].type' && p[2] === `type "${d}.Quux" is not a type this release reads`), d);
+  }
 });
 
 test('no model of the tests has a type its own view does not read (tests/showcase.test.mjs holds the examples to the same)', () => {

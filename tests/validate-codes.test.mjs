@@ -80,16 +80,11 @@ test('a type no registered diagram declares is a warning with the type it was mo
   // every type the class diagram declares, and the member types, are read: nothing is said of them
   assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Class', label: 'A', members: [{ id: 'a.x', type: 'uml.Property', label: 'x' }, { id: 'a.f', type: 'uml.Operation', label: 'f' }] },
     { id: 'i', type: 'uml.Interface', label: 'I' }], [{ id: 'e', type: 'uml.InterfaceRealization', from: 'a', to: 'i' }])), []);
-  // a type near none this release reads is not called a slip of one: no type is guessed for it. In a view of its own
-  // notation it is said all the same, as the view draws it as its default (tests/unknown-type-in-view.test.mjs); in no
-  // view it is not judged (a page may register only some of a notation's types)
-  const PLAIN = 'Use an element, member or line type the diagram\'s page lists (docs/types/).', inNoView = t => ({ schemaVersion: 2, nodes: [{ id: 'a', type: t, label: 'A' }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: [] }] });
-  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Widget', label: 'A' }])), [['warning', 'nodes[0].type', PLAIN]]);
-  assert.deepEqual(said(inNoView('uml.Widget')), []);
-  // nor is a type guessed for a whole word another type begins with, or for one more than one edit from every type read:
-  // either may be a real type of a diagram this page has not registered (uml.Object beside uml.ObjectNode, uml.Component beside uml.Comment)
-  for (const t of ['uml.Object', 'uml.Inter', 'uml.Classifier', 'uml.Commponentt']) { assert.deepEqual(said(typed([{ id: 'a', type: t, label: 'A' }])), [['warning', 'nodes[0].type', PLAIN]], t);
-    assert.deepEqual(said(inNoView(t)), [], t); }
+  // a type near none this release reads is not called a slip (a page may register only some of a notation's types)
+  assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Widget', label: 'A' }])), []);
+  // nor is a whole word another type begins with, or a type more than one edit from every type read: either may be a real
+  // type of a diagram this page has not registered (uml.Object beside uml.ObjectNode, uml.Component beside uml.Comment)
+  for (const t of ['uml.Object', 'uml.Inter', 'uml.Classifier', 'uml.Commponentt']) assert.deepEqual(said(typed([{ id: 'a', type: t, label: 'A' }])), [], t);
   assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Enum', label: 'A' }])).map(x => x[2]), ['Did you mean "uml.Enumeration"'], 'the one element type it stops short of');
   assert.deepEqual(said(typed([{ id: 'a', type: 'uml.Calss', label: 'A' }])).map(x => x[2]), ['Did you mean "uml.Class"'], 'two letters swapped are one edit');
   // a notation of the host's own, and a model that is not typed, are left alone
