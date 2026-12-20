@@ -47,6 +47,10 @@ const FAR = Symbol('far');
 // line that climbs most moved first, the returns routed by their way), and the one with fewer crossings kept (layoutTyped): a
 // symbol, as TURNS
 const FAR_78 = Symbol('far 78');
+// A layout with FAR in which a way FAR takes and FAR_78 does not changed something says so (farOwn: layoutPass marks each such
+// place, farOnly): one that does not would be the same layout with FAR_78, so layoutTyped does not lay that out. The field
+// is not enumerable: a copy of the geometry, its JSON and a comparison of two layouts never see it
+const farOwn = g => { if (!g.farOwn) Object.defineProperty(g, 'farOwn', { value: true }); };
 // a typed view laid out with each node at the top of its row, not centred on it (layoutPass's place): a symbol, as TURNS
 const ROW_TOP = Symbol('row top');
 // a typed view's labels placed only once routing was done, on a looser spot (layoutPass's last try): they ask for room as a lost one does
@@ -422,15 +426,16 @@ function pinCells(at, P, up, order = Object.keys(at)) {
 /* Geometry: node boxes, ports, orthogonal routes, label slots. A view with lines the router found no route for is laid
    out once more, with room where those lines need it (#40); a view whose lines all route keeps its geometry. */
 function layoutGraph(dg, map) {
-  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far;
-  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; g = g2; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
+  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far, farOnly = g.farOwn;
+  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; g = g2; farOnly ||= g.farOwn; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
   // a label with no room where it fits: the view laid out again with room for it, kept with fewer issues and labels cut short
   if (g.labelRoom) { const g2 = layoutPass(dg, map, g.labelRoom, true), cut = h => h.edges.reduce((n, e) => n + (e.label || e.step != null ? !e.lbl ? 2 : e.lbl.short || LOOSE.has(e) ? 1 : 0 : 0), 0) + (snaked(dg) ? leaveIssues(h, '').length : 0); // a label not drawn the worst; on a snake, one that leaves its line too
-    delete g.labelRoom; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far; if (routeAudit(g2, '').length + cut(g2) < routeAudit(g, '').length + cut(g)) g = g2; }
+    delete g.labelRoom; farOnly ||= g2.farOwn; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far; if (routeAudit(g2, '').length + cut(g2) < routeAudit(g, '').length + cut(g)) g = g2; }
   if (turns) g.turns = true; // layoutTyped judges those turns
   if (grew) g.grew = true; // and a side grown over a box's title
   if (kept) g.kept = true; // and a main line that kept its side
   if (farMv) g.far = true; // and a small typed view, which layoutTyped may lay out with FAR
+  if (farOnly) farOwn(g); // in any of the passes
   if (side) g.side = true; // a side swap kept (dg.sideSwap): layoutTyped judges it by check()
   if (ends) g.ends = true; // an end moved to another side (dg.endSides): layoutTyped judges it by check()
   if (rr) g.rr = true; // a typed view's request/reply swap kept: buildGeo (context.js) judges it by the finished picture
@@ -493,7 +498,7 @@ function layoutGraph(dg, map) {
 }
 const CARD_MAX = 1e5; // the largest w or h a card from a model is drawn at (px)
 function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: px } } (lx, ly: a label's, past the boxes'); last: lay out with it, find no more
-  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, grew = false, kept = false, farMoved = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
+  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, grew = false, kept = false, farMoved = false, farOnly = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
   const px = x => typeof x === 'number' && x > 0 ? Math.min(x, 2000) : 0; // a gap that is no positive number is the default (audit 9)
   // a card's w or h that is no finite positive number is the default: a string went into the markup as it was (audit cf1); one
   // over CARD_MAX is held there, as a pin far off the grid is (audit 77: w 1e306 made the layout score Infinity or NaN, so bestFlow kept no way)
@@ -1065,7 +1070,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       // (and of lines as steep to cards off its row, the one that climbs most for its run: a line to a card up and far along the row above, moved
       // over the card, came back down under the row and crossed the line to the near card it had passed, audit 79)
       const reach = e => Math.abs(oth(e).x + oth(e).w / 2 - (n.x + n.w / 2)), slope = e => (flat(n, oth(e)) ? 0 : Math.abs(far(e)) / Math.max(1, reach(e)));
-      const byFar = (a, b) => pinned(a) - pinned(b) || steep(a, b) || (dg[FAR_78] ? 0 : slope(b) - slope(a)) || reach(b) - reach(a);
+      const byFar = (a, b) => { const k = pinned(a) - pinned(b) || steep(a, b), sl = k || dg[FAR_78] ? 0 : slope(b) - slope(a); if (sl) farOnly = true; return k || sl || reach(b) - reach(a); };
       const moved = mine.sort(dg[FAR] ? byFar : (a, b) => pinned(a) - pinned(b) || steep(a, b)).filter(e => !facesLoop(n, far(e) < 0 ? 'T' : 'B')).slice(0, over);
       moved.forEach(e => {
         const o = oth(e), k = turn.get(o) || 0, all = mine.every(d => oth(d) === o), two = !!(level(o) || NEST && !o.box && Math.abs(far(e)) < 1) && (all || NEST && !dg[TURNS] && (TB || !!level(o)) && moved.filter(d => oth(d) === o).length > 1) && moved.length > 1; turn.set(o, k + 1); if (two && (TB || !level(o))) used = true; if (two && !all) turns = true;
@@ -1143,7 +1148,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       // (FAR: and where two lines out of this side go round the same way, the lines to cards level with this one keep the middle
       // of the side, those that go round above and below them, so the line to the card beside it runs straight and the returns'
       // runs out keep clear of its turn, audit 79)
-      if (dg[FAR] && !dg[FAR_78] && out.length && list.some(it => it.e.s === n && it.e.fs === side && twin(it.e)) && T.length + out.length + B.length === list.length) lvMid = T.length + (out.length - 1) / 2; }
+      if (dg[FAR] && !dg[FAR_78] && out.length && list.some(it => it.e.s === n && it.e.fs === side && twin(it.e)) && T.length + out.length + B.length === list.length) { lvMid = T.length + (out.length - 1) / 2; farOnly = true; } }
     const sp = vertical ? null : sideSpan(n, side);
     const len = vertical ? n.h : sp ? sp[1] - sp[0] : n.w, mid = sp ? (sp[0] + sp[1]) / 2 : n.x + n.w / 2;
     // mainPort (layout-flow note, section 6.2): a main-flow line takes the side's middle, the others spread round it in their
@@ -1462,7 +1467,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     // (FAR: a line out of the same side of the same card that goes round the same way and is not routed yet holds its run out
     // across the gap to the card beyond, so this one turns outside it: laid out down, a return to the second state turned between
     // the card and the return to the first, whose run out then crossed it, audit 79)
-    const nest = o => dg[FAR] && !dg[FAR_78] && way.has(e) && way.get(o) === way.get(e) && o.s === e.s && o.fs === e.fs;
+    const nest = o => { const y = dg[FAR] && !dg[FAR_78] && way.has(e) && way.get(o) === way.get(e) && o.s === e.s && o.fs === e.fs; if (y) farOnly = true; return y; };
     const segHitsClip = ([a, b]) => !clipBox || (Math.max(a[0], b[0]) >= clipBox.x && Math.min(a[0], b[0]) <= clipBox.x2 && Math.max(a[1], b[1]) >= clipBox.y && Math.min(a[1], b[1]) <= clipBox.y2);
     const avoid = [];
     if (!bare) {
@@ -1501,11 +1506,13 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     avoid.forEach(([a, b]) => { if (a[0] === b[0]) keep.add(a[0]); else keep.add(a[1]); }); // a route's own line is never merged away
     // (FAR: and the tracks a line's width either side of a line that goes round over or under: merged into a row's gap line 3 px
     // off, they left a second return no track outside the first, which it then crossed, audit 79)
-    if (dg[FAR] && !dg[FAR_78] && !bare) routed.forEach(r => { if (way.has(r)) segsOf(r.pts).forEach(([a, b]) => { const v = a[0] === b[0] ? a[0] : a[1]; keep.add(v - SEP); keep.add(v + SEP); }); });
+    let farKept = null; // those tracks, where nothing else keeps them: FAR's own where one is a line of the grid (farOnly, below)
+    if (dg[FAR] && !dg[FAR_78] && !bare) routed.forEach(r => { if (way.has(r)) segsOf(r.pts).forEach(([a, b]) => { const v = a[0] === b[0] ? a[0] : a[1]; for (const k of [v - SEP, v + SEP]) if (!keep.has(k)) { keep.add(k); (farKept ||= new Set()).add(k); } }); });
     const cxLo = clipBox ? W.x - 32 : -Infinity, cxHi = clipBox ? W.x2 + 32 : Infinity, cyLo = clipBox ? W.y - 32 : -Infinity, cyHi = clipBox ? W.y2 + 32 : Infinity;
     let X = mergeCo(staticX, dxs, keep, cxLo, cxHi), Y = mergeCo(staticY, dys, keep, cyLo, cyHi);
     if (families.length) { X = X.filter(v => keep.has(v) || !near8(fxSorted, v)); Y = Y.filter(v => keep.has(v) || !near8(fySorted, v)); } // once, not per line
     const XF = X, YF = Y; // the whole grid's lines, which the window's are among
+    if (farKept && !farOnly && (XF.some(v => farKept.has(v)) || YF.some(v => farKept.has(v)))) farOnly = true; // keeping a track that is no line of the grid changes nothing (mergeCo)
     const xfPre = clipBox && staticX.length > 100 && staticX[0] < cxLo ? 1 : 0, xfPost = clipBox && staticX.length > 100 && staticX[staticX.length - 1] > cxHi ? 1 : 0;
     const yfPre = clipBox && staticY.length > 100 && staticY[0] < cyLo ? 1 : 0, yfPost = clipBox && staticY.length > 100 && staticY[staticY.length - 1] > cyHi ? 1 : 0;
     if (W) {
@@ -1794,7 +1801,8 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   }
   // Fast O(1)-gridless orthogonal corridor check (0 crossings, 0 shares, 0 obstacles) before A* allocation
   function fastCorridorRoute(e, allowCross = false) {
-    if (NEST || (dg[FAR] && !dg[FAR_78]) || hasEnclose) return null;
+    if (NEST || hasEnclose) return null;
+    if (dg[FAR] && !dg[FAR_78]) { farOnly = true; return null; }
     const st = [e.p1[0] + OUT[e.fs][0] * STUB, e.p1[1] + OUT[e.fs][1] * STUB];
     const en = [e.p2[0] + OUT[e.ts][0] * STUB, e.p2[1] + OUT[e.ts][1] * STUB];
     const minX = Math.min(st[0], en[0]), maxX = Math.max(st[0], en[0]);
@@ -2160,6 +2168,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     // in the gap beside a card leaves them their way: laid out down, a transition's trigger by the last state shut in its two returns, audit 79)
     const held = dg[FAR] && !dg[FAR_78] && !relax ? free.filter(o => o !== e && !routed.includes(o) && twin(o)).map(o => { const [a, b] = runOut(o);
       return { x: Math.min(a[0], b[0]) - 3, y: Math.min(a[1], b[1]) - 3, w: Math.abs(b[0] - a[0]) + 6, h: Math.abs(b[1] - a[1]) + 6 }; }) : [];
+    if (held.length) farOnly = true;
     const cards = held.length ? [...cardsOf(relax), ...held] : cardsOf(relax), others = routed.filter(r => r !== e).map(r => runsOf(r.pts)), all = [...others, runsOf(e.pts)];
     const meets = (r, C) => r.x < C.x + C.w && C.x < r.x + r.w && r.y < C.y + C.h && C.y < r.y + r.h; // hit
     // runs meeting C: as boxes { x, y, w, h } of the other lines' and then e's (box), else as their least and most x and y of
@@ -2354,8 +2363,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   // over its line to the far one and the two crossed, audit 78)
   if (dg[FAR]) { const outOf = {}; free.forEach(e => (outOf[e.s.id + '|' + e.fs] ||= []).push(e));
     Object.entries(outOf).forEach(([k, list]) => { if (list.length < 2) return; const ax = /\|[LR]$/.test(k) ? 1 : 0;
-      const farFirst = e => { const d = ax && !dg[FAR_78] && way.has(e) ? (way.get(e) === 'B' ? 1 : -1) : e.p2[ax] - e.p1[ax]; return d > 0 ? e.p1[ax] : d < 0 ? -e.p1[ax] - 1e6 : 1e7; };
+      const owns = e => !!ax && !dg[FAR_78] && way.has(e), farFirst = (e, own = owns(e)) => { const d = own ? (way.get(e) === 'B' ? 1 : -1) : e.p2[ax] - e.p1[ax]; return d > 0 ? e.p1[ax] : d < 0 ? -e.p1[ax] - 1e6 : 1e7; };
       const slots = list.map(e => order.indexOf(e)).sort((a, b) => a - b), turns = [...list].sort((a, b) => farFirst(a) - farFirst(b));
+      if (!farOnly && list.some(owns) && [...list].sort((a, b) => farFirst(a, false) - farFirst(b, false)).some((e, i) => e !== turns[i])) farOnly = true; // FAR's own order where FAR_78's is another
       slots.forEach((at, i) => { order[at] = turns[i]; }); }); }
   // fan-in (issue 111): lines into a card that six or more lines come into go first, in that order, so they take the tracks by
   // the card and the rest go round them (r19's logger has seven; its lines crossed the ones routed before them).
@@ -3091,6 +3101,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   __ms.moves = moves;
   const outGeo = { ms: __ms, ...(BOXES && !NEST && !TITLES ? { [SHUT_BOXES]: true } : {}), ...(used ? { nested: true } : {}), ...(turns ? { turns: true } : {}), ...(grew ? { grew: true } : {}), ...(kept ? { kept: true } : {}), ...(farMoved ? { far: true } : {}), ...(labelRoom ? { labelRoom } : {}), ...(rrSwap ? { rr: true } : {}), ...(sideKept ? { side: true } : {}), ...(endsKept ? { ends: true } : {}), stats, nodes, edges, subAndChips: !!dg.subAndChips, groups, families, intake, tour: dg.tour || null, byId, map, hub: dg.hub || null, lanes: dg.lanes || [], blocks: dg.blocks || [], bounds: { x: minX, y: minY, w: most(xs) - minX + M, h: most(ys) - minY + M } };
   if (Number(dg['grid']) > 0) snapGeoToGrid(outGeo, Number(dg['grid']));
+  if (farOnly) farOwn(outGeo);
   return outGeo;
 }
 

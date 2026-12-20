@@ -39,8 +39,9 @@ function repaint(g, was, dg) {
 
 /* dg: layoutGraph's input, with `direction` ("right", the default, or "down"). memo: an object kept for the view between
    calls; while the geometry key is the same, the geometry it holds is repainted and returned, and nothing is laid out or
-   routed. memo.runs counts the layouts. dg.reroute false: lines that had to cross are not routed again in a new order (the
-   rip-up and reroute pass, layered.js), for a type whose edits must be quick (risks.md P1); a map never sets it. */
+   routed. memo.runs counts the layouts, memo.passes the ways one call laid out, memo.tops those at the rows' tops.
+   dg.reroute false: lines that had to cross are not routed again in a new order (the rip-up and reroute pass, layered.js),
+   for a type whose edits must be quick (risks.md P1); a map never sets it. */
 function layoutTyped(dg0, memo) {
   // an arranged view's lines by their part in the flow (memo.flow, set by the host, src/map/context.js: layout-flow.md section
   // 12 step 10): a main line takes the middle port of its sides, a dependency line is routed after the flow lines, as a map's
@@ -56,23 +57,24 @@ function layoutTyped(dg0, memo) {
   const said0 = new WeakMap();
   let sided = false; // a layout tried kept a side swap (dg.sideSwap): the view is laid out without them too, below
   let moved = false; // a layout tried moved a line's end to another side (dg.endSides)
+  let farOwn = false; // a layout tried with FAR took a way FAR_78 does not (its farOwn, layoutPass)
   // the tries below reach one way by several roads (FAR's try after the ports' one, the side swaps' retry through every try):
   // each way is laid out once per call and its layout reused, by the flags and fields that tell the ways apart (audit: nested
   // retries laid one view out 89 times). A layout is a pure function of its way, so the view drawn is the same
   // A call lays out at most LAY_BUDGET ways: past it the optional retries below are skipped and the best layout so far kept
   // (no shipped example or fixture comes near it; a dense view laid out down with every try firing took 89 and 14 s). A retry
   // that cannot win is skipped too: none beats a layout check() has nothing to say of
-  const tried0 = new Map(), nodeSets = new Map(); let passes = 0;
+  const tried0 = new Map(), nodeSets = new Map(); let passes = 0, tops = 0; // tops: the layouts among them with each node at its row's top, where the view is centred (memo.tops)
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
     return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
   // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.7: centred, a
   // view that leaves check() something to say is laid out both ways below, which a large view cannot afford)
   const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap), ...((dg.nodes || []).length > CENTRE_CAP ? { [ROW_TOP]: true } : {}) }, lay = u => { const wk = wayKey(u);
-    if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; return g; }
-    passes++; const [g, w] = held(() => { const g = dg.direction === 'down'
+    if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; }
+    passes++; if (u[ROW_TOP] && !t[ROW_TOP]) tops++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
-    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; return g; };
+    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; };
   // a layout that took audit 38's ways (nesting the lines between one pair, a box grown for them, a route that meets its end's
   // stub from the side) and that check() still has more than crossings to say of: the view is laid out as before them too, and
   // the one with fewer such issues kept (then fewer in all), so none is drawn worse than it was
@@ -121,11 +123,14 @@ function layoutTyped(dg0, memo) {
     // so following them never draws a view worse
     if (room() && g.edges.some(e => e[FOLLOWED])) {
       const a = told(g); if (a[0] || a[1]) { const u = { ...t, [PORTS_PLAIN]: true }, [h, ht] = best(u), b = told(h); if (a[0] > b[0] || a[1] > b[1]) { g = h; tried = ht; u0 = u; } } }
-    // main cards centred on their row (an arranged view's, memo.flow) are laid out top-aligned too, and that kept when check()
-    // has less to say of it: a centred event can push a line into a crossing (tests/bpmn-stress.json's edge cases)
-    if (F && room() && !clean(said(g)) && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
-    if (g.far && !dg.noFar && room()) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; let [h, ht] = best(u), b = told(h);
-      if (b[0] && room()) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
+    // main cards centred on the tallest main card of their row (an arranged view's, memo.flow, laid out with each node at its
+    // row's top, ROW_TOP: layoutPass's place) are laid out top-aligned too, and that kept when check() has less to say of it: a
+    // centred event can push a line into a crossing (tests/bpmn-stress.json's edge cases). A view centred on its rows reads no
+    // mainCard, so it is not laid out again for them: the layout would be the same one
+    if (F && t[ROW_TOP] && room() && !clean(said(g)) && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
+    // (where none of FAR's layouts took a way FAR_78 does not, farOwn, those of FAR_78 would be the same ones: not laid out)
+    if (g.far && !dg.noFar && room()) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; farOwn = false; let [h, ht] = best(u), b = told(h);
+      if (b[0] && room() && farOwn) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
       if (fewer(b, a, h, g)) { g = h; tried = ht; } } }
     return [g, tried]; };
   const run = t => {
@@ -158,11 +163,16 @@ function layoutTyped(dg0, memo) {
   // (with as much to say of each: the one with fewer lines the router found no way for, drawn by the last resort, whose hooks
   // check() says nothing of; then the one with fewer turns in its lines, which is what centring is for)
   const lost = h => (h.edges || []).filter(e => e.how === 'fallback').length, turnsOf = h => (h.edges || []).reduce((n, e) => n + Math.max(0, (e.pts || []).length - 2), 0);
-  if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const [h, ht] = whole({ ...t, [ROW_TOP]: true }), a = ranked(g), b = ranked(h);
-    if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; } }
+  // The second view costs as much as the first: a centred view with more than DENSE crossings is not laid out again (of the
+  // 108 views of the examples, fixtures and stress models that are laid out both ways, right or down, the row-top view won
+  // 22, none with more than 6 crossings; the five with more, of 12 to 141, kept theirs or drew more). The row-top view takes
+  // every try: judged as first laid out it lost views its FAR try then drew clean (audit 74's second class view)
+  if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const a = ranked(g);
+    if (a[1] <= DENSE) { const [h, ht] = whole({ ...t, [ROW_TOP]: true }), b = ranked(h);
+      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
-  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, rr: !!g.rr && !tried });
+  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried });
   return g;
 }
 
@@ -177,6 +187,8 @@ function layoutTyped(dg0, memo) {
 const LAY_BUDGET = 24;
 // ponytail: a view's nodes are centred on their rows only up to this many nodes; a larger one keeps each at its row's top
 const CENTRE_CAP = 40;
+// ponytail: a centred view with more crossings than this is not laid out at its rows' tops too (layoutTyped)
+const DENSE = 8;
 // a view with a row that holds nodes of other sizes across it (their heights; laid out down, their widths): centring moves one
 const mixedRows = dg => { const H = new Map(), k = dg.direction === 'down' ? 'w' : 'h', d = dg.direction === 'down' ? NW : dg.nodeH || 64, ns = dg.nodes || [];
   const rs = n => { const r = n.row ?? 0; return [Math.floor(r), Math.ceil(r)]; }, sz = n => (typeof n[k] === 'number' && n[k] > 0 ? n[k] : d);
