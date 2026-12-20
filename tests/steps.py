@@ -354,11 +354,14 @@ subprocess.run([real_git, "-C", str(ev_repo), "init", "-q"], check=True, capture
 subprocess.run([real_git, "-C", str(ev_repo), "add", "-A"], check=True, capture_output=True)
 
 
-def evidence_step(mode):
+def evidence_step(mode, repo=ev_repo, workspace=None, report=False):
     d = Path(tempfile.mkdtemp(dir=tmp))
-    env = {"STATE": str(fresh()), "MODELS": "*.json", "MODE": mode, "OUT": str(d / "ev"), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_OUTPUT": str(d / "gho"), "GITHUB_ACTIONS": "true"}
-    r = bash(EVIDENCE, env, ev_repo)
+    env = {"STATE": str(fresh()), "MODELS": "*.json", "MODE": mode, "OUT": str(d / "ev"), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_OUTPUT": str(d / "gho"), "GITHUB_ACTIONS": "true",
+           "GITHUB_WORKSPACE": str(workspace or repo)}
+    r = bash(EVIDENCE, env, repo)
     md = (d / "ev.md").read_text() if (d / "ev.md").is_file() else None
+    if report:
+        return r, json.loads((d / "ev.json").read_text()) if (d / "ev.json").is_file() else None
     return r, (d / "gho").read_text() if (d / "gho").is_file() else "", md
 
 
@@ -373,6 +376,31 @@ ok("action · evidence \"report\" checks every tracked map model the pathspecs m
    and "`src/gone.js` - missing" in md_rep and "package.json" not in r_rep[1], (r_rep, out_rep, md_rep))
 ok("action · evidence \"strict\" fails the step on a citation that no longer holds, with an error annotation; another value is refused",
    r_str[0] == 1 and "failed=1" in out_str and "::error file=map.json" in r_str[1] and r_bad[0] == 1 and "evidence is report, strict or false" in r_bad[1], (r_str, r_bad))
+# The root of every citation is the workspace, handed to the step in its environment. A pull request chooses the files of
+# the checkout, and git answers from files: a folder holding HEAD, config, objects and refs is a repository to git, whose
+# core.worktree names any folder of the runner as its top. Asked for the top from a model in that folder, git gave the
+# folder above the workspace, and the step said which lines of a file there hold which words
+ev_empty = tmp / "evidence-elsewhere"
+ev_empty.mkdir()
+r_else, rep_else = evidence_step("report", workspace=ev_empty, report=True)
+ok("action · the evidence step reads from $GITHUB_WORKSPACE and nowhere else: --root, from the environment, never written into the script",
+   '--root "$GITHUB_WORKSPACE"' in EVIDENCE and "${{" not in EVIDENCE and r_else[0] == 0 and rep_else is not None
+   and [c["status"] for c in rep_else["citations"]] == ["missing", "missing"], (r_else, rep_else))
+ev_top = tmp / "evidence-runner"
+ev_hostile = ev_top / "workspace"
+evil = ev_hostile / "vendor" / "evil"
+for f, text in ((ev_top / "leak.txt", "one\nthe runner's secret words\n"), (ev_hostile / "src" / "api.js", "one\ntwo\n"), (evil / "HEAD", "ref: refs/heads/main\n"),
+                (evil / "config", f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = {ev_top}\n"), (evil / "objects" / ".keep", ""), (evil / "refs" / ".keep", ""),
+                (evil / "map.json", json.dumps({"nodes": [{"id": "a", "source": [{"path": "leak.txt", "anchor": "secret words"}, {"path": "leak.txt", "lines": 9}, "src/api.js:2"]}],
+                                                "views": [{"id": "v", "nodeIds": ["a"]}]}))):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+subprocess.run([real_git, "-C", str(ev_hostile), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(ev_hostile), "add", "-A"], check=True, capture_output=True)
+r_evil, rep_evil = evidence_step("report", repo=ev_hostile, report=True)
+ok("action · a pull request that ships a repository of its own (HEAD, config, objects, refs: core.worktree names the runner's folder) learns nothing of a file outside the workspace",
+   r_evil[0] == 0 and rep_evil is not None and [(c["model"], c["status"]) for c in rep_evil["citations"]] == [("vendor/evil/map.json", "missing"), ("vendor/evil/map.json", "missing"), ("vendor/evil/map.json", "ok")]
+   and not re.search(r"is at line|lines hold|file is there|cites past the end|leak\.txt has", r_evil[1] + json.dumps(rep_evil["citations"][:2])), (r_evil, rep_evil))
 s = fresh()
 (s / "head").write_text(A)
 ev_md = tmp / "evidence.md"

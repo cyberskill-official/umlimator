@@ -43,7 +43,7 @@ jobs:
   hosting.
 - The comment is the bot's own and is updated on each push; the same text goes in the job summary.
 - A pull request from a fork gets a read-only token: there is no comment, and the job summary still has everything.
-- Each map model the pathspecs match has its cards' and lines' source citations checked against the pull request's checkout, since a change to the code can leave a map behind that the pull request never touched. A citation that no longer holds is an annotation on the pull request and a line under Code evidence in the comment, even when no model changed.
+- Each map model the pathspecs match has its cards' and lines' source citations checked against the pull request's checkout, since a change to the code can leave a map behind that the pull request never touched. The check reads inside the workspace only (`--root "$GITHUB_WORKSPACE"`), and never reads a model that is a symbolic link. A citation that no longer holds is an annotation on the pull request and a line under Code evidence in the comment, even when no model changed.
 
 ## diff() and the CLI
 
