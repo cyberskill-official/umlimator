@@ -394,6 +394,19 @@ test('the lines evidence suggests for a moved anchor end at the file\'s last lin
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+test('a citation object whose lines run backwards is invalid, as validate() says, and is not checked as its first line', () => {
+  const { top, dir } = repo();
+  try {
+    const m = model([{ path: 'src/api.js', lines: '4-2' }, { path: 'src/api.js', lines: '4-2', anchor: 'nowhere' }, { path: 'src/api.js', lines: '2-2' }]);
+    assert.deepEqual(validate(m).filter(p => p.code === 'source-citation').map(p => p.path), ['nodes[0].source[0].lines', 'nodes[0].source[1].lines']);
+    const r = run(['evidence', write(dir, m), '--strict']);
+    assert.equal(r.status, 1);
+    const got = report(r).citations;
+    assert.deepEqual(got.map(c => c.status), ['invalid', 'invalid', 'ok']);
+    assert.match(got[0].message, /^the citation's lines cannot be read \(validate\(\) says why\)$/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 // ---- the pull request comment's section ----
 test('the comment\'s section stays small whatever a model holds: each item is cut, the section is cut, and the count of the rest is said', () => {
   const { top, dir } = repo();

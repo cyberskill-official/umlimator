@@ -57,7 +57,7 @@ def parse(item):
          "hash": item["hash"] if isinstance(item.get("hash"), str) and HASH.match(item["hash"]) else None}
     c["text"] = text_of(c)
     c["bad"] = [k for k in ("lines", "anchor", "hash") if item.get(k) is not None and (
-        (k == "lines" and not m) or (k == "anchor" and not c["anchor"]) or (k == "hash" and not c["hash"]))]
+        (k == "lines" and (not m or bool(m[2] and int(m[2]) < a))) or (k == "anchor" and not c["anchor"]) or (k == "hash" and not c["hash"]))]
     return c
 
 
