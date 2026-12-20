@@ -11,7 +11,8 @@ import { mapContext } from '../src/map/context.js';
 import { SHAPE } from '../src/draw/shapes.js';
 import { STYLES } from '../src/canvas/styles.js';
 
-const page = id => JSON.parse(readFileSync(new URL(`../examples/types/${id}.json`, import.meta.url)));
+// copies of the two type pages' models
+const page = id => JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url)));
 const ACT = SHAPE['sysml2-p4-act'], ST = SHAPE['sysml2-p4-st'];
 const rows = s => [...s.matchAll(/<text[^>]*class="c-name"[^>]*>([^<]*)<\/text>/g)].map(m => m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
 const decision = label => { const n = { id: 'd', label, actKind: 'decision', aria: label, x: 0, y: 0 }; Object.assign(n, ACT.size(n)); return { n, rows: rows(ACT.draw(n)) }; };

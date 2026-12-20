@@ -1,0 +1,73 @@
+{
+ "schemaVersion": 2,
+ "title": "Singly-linked list & B-tree index",
+ "root": "data-struct",
+ "nodes": [
+  {
+   "id": "n1",
+   "type": "cs.ListNode",
+   "label": "head: 10"
+  },
+  {
+   "id": "n2",
+   "type": "cs.ListNode",
+   "label": "node: 24"
+  },
+  {
+   "id": "n3",
+   "type": "cs.ListNode",
+   "label": "tail: 42",
+   "props": {
+    "nextNull": true
+   }
+  },
+  {
+   "id": "bt1",
+   "type": "cs.BTreeNode",
+   "label": "root",
+   "props": {
+    "keys": [
+     10,
+     24,
+     42
+    ]
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "cs.Pointer",
+   "from": "n1",
+   "to": "n2",
+   "label": "next"
+  },
+  {
+   "id": "e2",
+   "type": "cs.Pointer",
+   "from": "n2",
+   "to": "n3",
+   "label": "next"
+  },
+  {
+   "id": "e3",
+   "type": "cs.Child",
+   "from": "bt1",
+   "to": "n2",
+   "label": "leaf"
+  }
+ ],
+ "views": [
+  {
+   "id": "data-struct",
+   "title": "Linked list and B-tree",
+   "diagram": "cs.data-struct",
+   "nodeIds": [
+    "n1",
+    "n2",
+    "n3",
+    "bt1"
+   ]
+  }
+ ]
+}

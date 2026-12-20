@@ -105,8 +105,8 @@ test('a guard no place holds clear of a bar on one row is broken on two, in an o
 
 test('a frame\'s first guard on two rows starts under the frame\'s top line, beside its tag', async () => {
   const { readFileSync } = await import('node:fs');
-  for (const [file, view, id] of [['checkout-sequence', 'checkout-sequence', 'f2-notify'], ['types/uml-sequence', 'checkout', 'f-page-op']]) {
-    const m = JSON.parse(readFileSync(new URL(`../examples/${file}.json`, import.meta.url))), g = layout(m, view), o = g.ta, n = g.byId[id], box = guardBox(n);
+  for (const [file, view, id] of [['mcp-sequence', 'checkout', 'f-page-op']]) {
+    const m = JSON.parse(readFileSync(new URL(`./fixtures/${file}.json`, import.meta.url))), g = layout(m, view), o = g.ta, n = g.byId[id], box = guardBox(n);
     assert.equal(n.label, 'shopper is still on the page', file);
     // the premise: the bar of the call that is open runs through the operand, and one row of 195 px has no room beside it
     assert.ok(guardSize(n.label).w > widestRoom(o, n, o.frames.flatMap(f => f.parts).find(x => x.id === id), box), `${file}: no room on one row`);

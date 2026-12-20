@@ -51,12 +51,12 @@ test('bpmnLabels: a place inside the item\'s pool is taken before a nearer one o
   assert.ok(b.x + b.w <= event.x && ![...borders, ...tasks].some(k => meets(b, k)), 'left of the event, clear of the tasks and the borders');
 });
 
-test('the newcomer\'s model and the examples: every outside name is inside its item\'s pool and meets nothing', () => {
+test('the newcomer\'s model and two fuller ones: every outside name is inside its item\'s pool and meets nothing', () => {
   const MIN = read('../tools/minimal/bpmn.json'), start = labelsOf(MIN, 'appointment').find(l => l.b.id === 'start');
   assert.ok(start.pool && within(start.b, start.pool), `"Request received" is inside the Clinic pool: ${JSON.stringify(start.b)}`);
   assert.ok(start.gap <= 20, `and beside its event: ${start.gap} px`);
   let n = 0;
-  for (const [f, m] of [['tools/minimal/bpmn.json', MIN], ['examples/types/bpmn.json', read('../examples/types/bpmn.json')], ['examples/bookshop-order-to-shipment.json', read('../examples/bookshop-order-to-shipment.json')]])
+  for (const [f, m] of [['tools/minimal/bpmn.json', MIN], ['tests/fixtures/bpmn-gallery.json', read('./fixtures/bpmn-gallery.json')], ['tests/fixtures/bookshop-order-to-shipment.json', read('./fixtures/bookshop-order-to-shipment.json')]])
     for (const v of m.views.filter(v => v.diagram === 'bpmn')) for (const l of labelsOf(m, v.id)) { n++;
       assert.ok(!l.b.clash, `${f} ${v.id}: ${l.b.id} has a clear place`);
       assert.ok(!l.pool || within(l.b, l.pool), `${f} ${v.id}: ${l.b.id}'s name is inside its pool`);

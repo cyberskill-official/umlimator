@@ -9,7 +9,8 @@ import '../src/packs/org.js';
 import { layout } from '../src/map/api.js';
 import { validate } from '../src/map/validate.js';
 
-const EX = JSON.parse(readFileSync(new URL('../examples/types/org-chart.json', import.meta.url)));
+// a copy of the type page's model
+const EX = JSON.parse(readFileSync(new URL('./fixtures/org-chart.json', import.meta.url)));
 const person = (id, label) => ({ id, type: 'org.Person', label });
 const chart = (edges, direction) => ({ schemaVersion: 2, title: 'Shop', nodes: [person('head', 'Head of shop'), person('buyer', 'Buyer'), person('clerk', 'Clerk'), person('packer', 'Packer')],
   edges: edges.map(([from, to, type = 'org.ReportsTo'], i) => ({ id: 'l' + i, type, from, to })),

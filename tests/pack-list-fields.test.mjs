@@ -16,8 +16,8 @@ import { layout } from '../src/map/api.js';
 import { validate } from '../src/map/validate.js';
 import { typedEditor } from '../src/canvas/edit.js';
 
-const page = id => JSON.parse(readFileSync(new URL(`../examples/types/${id}.json`, import.meta.url)));
-// each: the type page's model, the element or line type that holds the list, its key
+const page = id => JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url)));
+// each: a copy of the type page's model (tests/fixtures/), the element or line type that holds the list, its key
 const LISTS = [['chart-bullet', 'chart.Metric', 'ranges'], ['chart-bump', 'chart.Series', 'ranks'], ['cs-data-struct', 'cs.BTreeNode', 'keys'],
   ['ea-rbac-matrix', 'ea.Permission', 'actions'], ['sysml2-general', 'sysml2.PartDef', 'attributes']];
 
