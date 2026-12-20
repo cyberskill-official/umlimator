@@ -1,5 +1,6 @@
 import { TYPED } from '../core/registry.js';
 import { held, warn } from '../core/warn.js';
+import { kindOf } from '../map/kinds.js';
 import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, ROW_TOP, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
 import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
 
@@ -30,10 +31,13 @@ function transpose(g) {
 
 // the geometry kept, with the paint of the view given in place of the paint it was laid out with: each node's own fields, and
 // each line's, by its id (typed lines have ids); a field the view no longer gives goes. The geometric fields are the same in both
+// A node's k is the layout's own, the known kind its colours are kept under (layoutGraph), read again from the kind the view
+// gives now: a pack that writes a word of its own in k ('ops') had it put back here, and the second draw from one memo threw
 function repaint(g, was, dg) {
   const by = (list, key) => new Map((list || []).filter(x => x && x[key] != null).map(x => [x[key], x]));
-  [[g.nodes, was.nodes, dg.nodes], [g.edges, was.edges, dg.edges]].forEach(([out, a, b]) => { const A = by(a, 'id'), B = by(b, 'id');
-    out.forEach(x => { const old = A.get(x.id), now = B.get(x.id); if (!now) return; for (const k in old) if (!(k in now)) delete x[k]; Object.assign(x, now); }); });
+  [[g.nodes, was.nodes, dg.nodes], [g.edges, was.edges, dg.edges]].forEach(([out, a, b], i) => { const A = by(a, 'id'), B = by(b, 'id');
+    out.forEach(x => { const old = A.get(x.id), now = B.get(x.id); if (!now) return; for (const k in old) if (!(k in now)) delete x[k]; Object.assign(x, now);
+      if (!i) x.k = kindOf(now.kind); }); }); // never a map's kinds: a map does not reach this file
   return g;
 }
 
