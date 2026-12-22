@@ -42,7 +42,7 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
@@ -1998,6 +1998,35 @@ if part("audit 28"):
         ok("--views · a spec that is a view's id whole names that view, comma and all; else it is split at commas; the error quotes each id (audit 28)",
            b.returncode == 0 and picked == [["orders,payments"], ["orders"], ["orders", "payments"], ["orders", "payments"]]
            and "its views: 'orders,payments', 'orders', 'payments'" in bad.stderr, (b.stderr[-300:], picked, bad.stderr[-300:]))
+if part("stderr commands"):
+    # round 4: in a job's log a line that starts with :: is a workflow command, and ##[command] is one wherever it stands.
+    # A file name or a model's text reaches stderr from every command (the Action's diff step runs `diff --base` on a
+    # stranger's pull request): each leading :: is written apart and each ##[ as # #[
+    import io
+    def said_as(*writes):
+        to = io.StringIO(); w = u.Terminal(to)
+        for x in writes:
+            w.write(x)
+        return to.getvalue()
+    ok("stderr · a line's leading :: and every ##[ are written apart, whatever the writes are cut into, and other text is as it was",
+       said_as("::error file=a::x\n") == ": :error file=a::x\n" and said_as("a\n", "::warning::b\n", "  ::notice::c\n") == "a\n: :warning::b\n  : :notice::c\n"
+       and said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n") == "m.json: a\n: :stop-commands::t\nb # #[error]c ## #[d\n"
+       and said_as("render: warning at nodes[0] (a::b): x :: y\n") == "render: warning at nodes[0] (a::b): x :: y\n" and said_as("no line end", "::not a line start\n") == "no line end::not a line start\n"
+       and said_as("") == "" and said_as("a", "", "\n", "::b") == "a\n: :b",
+       (said_as("::error file=a::x\n"), said_as("a\n", "::warning::b\n", "  ::notice::c\n"), said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n")))
+    if os.name != "nt":  # (a file name holds no line end there)
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            names = ["a ##[warning]older form.json", "b\n::warning file=README.md,line=1::newer form.json"]
+            for n in names:
+                (t / n).write_text('{"x": "\\ud800"}')
+            (t / "m.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "edges": [], "views": [{"id": "v", "nodeIds": ["a"]}],
+                                                  "authors": {"x ##[warning]older form": {"avatar": "no"}, "y\n::warning file=README.md,line=1::newer form": {"avatar": "no"}}}))
+            runs = [subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(t / n), "--out", str(t / "p.html"), "--no-check"], capture_output=True, text=True) for n in names + ["m.json"]]
+        err = "".join(r.stderr for r in runs)
+        ok("render · a file name and a model's text start no workflow command on stderr, in either form",
+           [r.returncode for r in runs] == [1, 1, 0] and "older form" in err and "newer form" in err and "##[" not in err
+           and not any(line.lstrip().startswith("::") for line in err.splitlines()), ([r.returncode for r in runs], err[-900:]))
 if part("audit 27"):
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -3149,6 +3178,32 @@ if part("drawn pile"):
        and bad.returncode == 1 and (g2.get("counts") or {}).get("drawnOverlap") == 1 and "drawn on top of each other" in bad.stderr
        and u.kind_of(said, None, ["v"]) == "drawnOverlap" and u.kind_of('view v: 1 pair of cards is drawn on top of each other, as "A" and "B"', None, ["v"]) == "drawnOverlap",
        (made.stderr[-300:], good.returncode, g1.get("counts"), bad.returncode, g2.get("counts"), bad.stderr[-300:]))
+    # render's two ends after a written page (cards on top of each other, a check that did not complete) say the model's own
+    # problems first, as its other ends do: the engine's report is given each in turn (no model here draws a pile by itself)
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "m.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A", "source": "src/a.js:20-12"}, {"id": "b", "label": "B"}],
+                                              "edges": [{"id": "e", "from": "a", "to": "b"}], "views": [{"id": "v", "nodeIds": ["a", "b"]}]}))
+        code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import umlimator as u\n"
+                "real, add = u.run, json.loads(sys.argv[2])\n"
+                "def run(cmd, **k):\n"
+                "    r = real(cmd, **k); i = r.stdout.find('{')\n"
+                "    try: rep = json.loads(r.stdout[i:]) if i >= 0 else None\n"
+                "    except ValueError: rep = None\n"
+                "    if isinstance(rep, dict) and isinstance(rep.get('check'), dict):\n"
+                "        rep['check'].update(add); r.stdout = r.stdout[:i] + json.dumps(rep)\n"
+                "    return r\n"
+                "u.run = run; sys.argv = ['umlimator.py', 'render', sys.argv[3], '--out', sys.argv[4]]; u.main()")
+        ends = {}
+        for name, add in (("late", {"errors": ["the page did not report"]}),
+                          ("pile", {"overlaps": ['view v: 1 pair of cards is drawn on top of each other, as "A" and "B"']}), ("clean", {})):
+            r = subprocess.run([sys.executable, "-c", code, str(ROOT), json.dumps(add), str(t / "m.json"), str(t / f"{name}.html")], capture_output=True, text=True)
+            ends[name] = (r.returncode, (t / f"{name}.html").is_file(), r.stderr.count('render: warning at nodes[0].source (a): citation lines "20-12" end before they start'),
+                          r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "")
+    ok("render · a page that is written and fails for its check or its pile says the model's own problems first, once, and its reason last",
+       ends["late"][:3] == (1, True, 1) and ends["late"][3].endswith("late.html is written, but its check did not complete: the page did not report")
+       and ends["pile"][:3] == (1, True, 1) and "is written, but it draws cards on top of each other: view v: 1 pair" in ends["pile"][3]
+       and ends["clean"][:3] == (0, True, 1), ends)
 if part("bench views"):
     # bench.py times map views only (step 0 of the one-model plan): a version-2 model's typed views are left out with their benchViews,
     # a version-1 model's views are all timed whatever they say, and a benchViews entry naming no view stops the bench

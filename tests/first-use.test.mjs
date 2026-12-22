@@ -151,6 +151,14 @@ test('the README, the first-diagram guide, the CLI guide and both skills say wha
   assert.match(cli, /\n  fix: Point the line at another card or box, or remove it\.\n/, 'the example shows the fix line render prints under a problem');
   assert.match(page('README.md'), /`render` exits 1 and writes no page when the model cannot be drawn/);
   assert.match(page('SKILL.md'), /`render` exits 1 when the model cannot be drawn; a model it draws exits 0 even with a broken rule, unless `--strict` is given/);
+  // a written page exits 1 too, with or without --strict, when it draws a pile or its check did not complete: every text
+  // that says what exit 1 means says so, the CLI's own help included (round 4)
+  const also = /draws cards on top of each other,? or (its|whose) layout check did not complete/;
+  for (const f of ['README.md', 'SKILL.md', 'docs/use/cli.md', 'docs/start/first-diagram.md', 'docs/start/known-limits.md', 'plugins/umlimator/skills/enterprise-diagramming/SKILL.md'])
+    assert.match(page(f).replace(/\s+/g, ' '), f === 'docs/use/cli.md' ? /The page draws cards on top of each other, or its layout check did not complete/ : also, f);
+  const py = page('umlimator.py');
+  assert.match(py.slice(0, py.indexOf('\nimport ')).replace(/\s+/g, ' '), /it also exits 1, with the page written, when the page draws cards on top of each other or its layout check did not complete/);
+  assert.match(py, /a written page that draws cards on top of each other, or whose layout check did not complete, exits 1/);
   // the command that lists a fetched pack's ids is on the CLI guide, the icon packs guide, the cloud type pages and the skill
   for (const f of ['docs/use/cli.md', 'docs/use/icon-packs.md', 'docs/types/aws.md', 'docs/types/gcp.md', 'docs/types/azure.md', 'plugins/umlimator/skills/enterprise-diagramming/SKILL.md'])
     assert.match(page(f), /pack ids (aws|gcp|azure)/, f);

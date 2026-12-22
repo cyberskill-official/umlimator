@@ -9,8 +9,9 @@
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
   render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
-  stills'), each with its fix; --strict makes any of them exit 1. Without it render exits 1 only for a model it cannot
-  draw (no page is written), and 0 for one it draws, a diagram type's broken rule included
+  stills'), each with its fix; --strict makes any of them exit 1. Without it render exits 1 for a model it cannot draw
+  (no page is written), and 0 for one it draws, a diagram type's broken rule included; it also exits 1, with the page
+  written, when the page draws cards on top of each other or its layout check did not complete
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -51,12 +52,25 @@ class Terminal:
     """stderr with each control character written as \\xNN, and each bidi control as \\uNNNN: every line the CLI says
     there (an importer's or a reader's report, which quote the source; a file name; a child's own error) may hold a
     hostile file's text, and its escape sequences would clear the reader's screen, retitle the window, draw a disguised
-    link or set the clipboard (audit 26), and its bidi overrides would show the rest of the line reversed (audit 27)."""
+    link or set the clipboard (audit 26), and its bidi overrides would show the rest of the line reversed (audit 27).
+    In a job's log a line that starts with :: is a workflow command, and so is ##[command] wherever it stands: a file name
+    or a model's text with a line end in it would start one (an annotation on any file, or the end of every later one), so
+    a line's leading :: is written apart (: :) and each ##[ as # #[. The commands this CLI means (the evidence check's
+    annotations) are written to the stream's own bytes, past this."""
     def __init__(self, to):
         self.to = to
+        self.bol = True  # at the start of a line
 
     def write(self, s):
-        self.to.write(CONTROLS.sub(lambda c: f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", s))
+        text = CONTROLS.sub(lambda c: f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", s).replace("##[", "# #[")
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if (i or self.bol) and line.lstrip(" \t").startswith("::"):
+                at = line.index("::")
+                lines[i] = line[:at] + ": :" + line[at + 2:]
+        if s:
+            self.bol = s.endswith("\n")
+        self.to.write("\n".join(lines))
         return len(s)
 
     def flush(self):
@@ -1606,6 +1620,8 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
         print(r.stderr.strip(), file=sys.stderr)
     chk = rep.get("check", {})
     if chk.get("errors"):  # a check that timed out or never reported is not a clean check
+        if found:  # the model's own problems are said first, as before any other end of this command: the page is written
+            warn_model(found(), "render", False, drawn=False)
         sys.exit(f"{a.out} is written, but its check did not complete: " + "; ".join(chk["errors"]))
     if chk.get("skipped"):  # no Chrome: the engine drew no check, so none is claimed (audit 10)
         print(f"{a.out} is written, but its layout check was skipped: {chk['skipped']}", file=sys.stderr)
@@ -1619,6 +1635,7 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
         said["validate"] = found()
     show(json.dumps(said, indent=1))
     if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, ids) == "drawnOverlap"]:  # the page draws cards on top of each other
+        warn_model(said.get("validate"), "render", False, drawn=False)
         sys.exit(f"{a.out} is written, but it draws cards on top of each other: {piled[0]}")
     return said
 
@@ -3022,7 +3039,8 @@ def main():
     r.add_argument("--source-link", metavar="URL", help="where the repository's files are on the web, as https://forge/owner/repo/blob/<commit>/: each card's and line's source links there, at its lines (#L12-L20)")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
     r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way); "
-                   "without it a model that can be drawn exits 0, a diagram type's broken rule included, and one that cannot exits 1 with no page written")
+                   "without it a model that can be drawn exits 0, a diagram type's broken rule included, and one that cannot exits 1 with no page written; "
+                   "with or without it, a written page that draws cards on top of each other, or whose layout check did not complete, exits 1")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])

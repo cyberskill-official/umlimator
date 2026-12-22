@@ -87,7 +87,7 @@ Save this as `index.html` beside `model.json` and `node_modules/`:
 
 Serve the folder over HTTP, for example with `python3 -m http.server`, and open `http://localhost:8000/`. Opened as a `file://` page, the browser blocks `fetch('model.json')`.
 
-`umlimator.js` draws maps (507 kB gzip). For diagram types, import from `umlimator-all.js` instead (1.83 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
+`umlimator.js` draws maps (517 kB gzip). For diagram types, import from `umlimator-all.js` instead (1.85 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
 
 ```js
 import { render } from '@cyberskill/umlimator';   // or '@cyberskill/umlimator/all'
@@ -135,6 +135,7 @@ What the exit status says:
 - **1, and no page is written**, when the model cannot be drawn at all: a line to an element that is not there, an element with no `id`. The page already at `--out` is left as it was.
 - **0, and the page is written**, when the model can be drawn. That holds for a warning, and also for an error of a diagram type's own rule (a BPMN sequence flow that joins two things it cannot join, say): the element is drawn as the message says, and one last line counts the errors and names `--strict`.
 - **1, after the page is written**, with `--strict`, when the check printed any problem.
+- **1, after the page is written**, with or without `--strict`, when the page draws cards on top of each other or its layout check did not complete (it timed out, or the page never reported). The last line says which.
 
 So in a script, or as an agent, add `--strict`, or read stderr even when the exit status is 0. `validate(model)` returns the same problems, each with `path`, `message`, `code` and `fix` ([validation codes](../api/apply-and-commands.md)).
 

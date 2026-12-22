@@ -35,7 +35,7 @@ store) does the same since audit 19 (the type's `refs`: `drop empties`), without
 
 ## Left out
 
-`notes/stage-4.md` §18: use-case descriptions; several subjects per use case, a subject distinct from the use case's owner, and the subject as a typed classifier (a use case's `parent`, so at most one, and an untyped box); an actor drawn as a rectangle «actor»; a use case drawn as a classifier rectangle; an extend's condition in a note (it is on the line); association ends (multiplicity, navigability); n-ary associations; realizations of a use case. And for all four stage 4 types: XMI, copy and paste, per-type `diff()` writers (a reorder reads as changed), resizing by hand.
+`notes/stage-4.md` §18: use-case descriptions; several subjects per use case, a subject distinct from the use case's owner, and the subject as a typed classifier (a use case's `parent`, so at most one, and an untyped box); an actor drawn as a rectangle «actor»; a use case drawn as a classifier rectangle; an extend's condition in a note (it is on the line); association ends (multiplicity, navigability); n-ary associations; realizations of a use case. And for all four stage 4 types: a picture from XMI (UML diagram interchange: `readXmi` reads the model and lays it out), copy and paste, per-type `diff()` writers (a reorder reads as changed), resizing by hand.
 
 Layout limits, measured on `examples/shopping-use-cases.json` and `tests/usecase-stress.json`:
 
