@@ -45,9 +45,10 @@ TOOLS = [
     tool("validate", "The model's own problems, found before anything is drawn (ids that name nothing or are used twice, unknown kinds): "
          "{level, path, message}. [] when there are none."),
     tool("check_evidence", "Each card's and line's source citation (a path, path:12-20, or {path, lines, anchor, hash}) checked against the "
-         "working tree of the git checkout that holds the model, as umlimator.py evidence does: {checked, ok, failed, skipped, citations}, each "
+         "working tree of the checkout that holds the model (the nearest folder at or above it that holds .git, below the home folder; else "
+         "the model's folder), as umlimator.py evidence does: {checked, ok, failed, skipped, citations}, each "
          "citation with its status (ok, missing, outside, invalid, out-of-range, stale, unreadable, skipped), a message, and the lines to cite "
-         "instead when the cited text moved. Nothing outside the checkout is read."),
+         "instead when the cited text moved. Nothing outside the checkout is read; a model kept in the home folder or above it has no citation checked."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
          {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),
@@ -1320,8 +1321,11 @@ def call(name, a):
         if str(cli.HERE) not in sys.path:
             sys.path.insert(0, str(cli.HERE))
         import umlimator_evidence as ev
-        folder = MODEL.resolve().parent
-        found = ev.check_model(m, (ev.git_top(folder) or folder).resolve(), MODEL.name)
+        # the root is where diff and story_from_diff read from (readable_roots): the checkout found by its folders, never the
+        # home folder, and never what git says the top is, which files of the repository can set to any folder
+        roots = readable_roots()
+        flat = isinstance(roots[0], FlatRoot)
+        found = ev.check_model(m, Path(roots[0].path if flat else roots[-1]).resolve(), MODEL.name, flat=flat)
         bad = [f for f in found if f["status"] in ev.FAILED]
         return {"checked": len(found), "ok": sum(f["status"] == "ok" for f in found), "failed": len(bad),
                 "skipped": sum(f["status"] == "skipped" for f in found), "citations": found}

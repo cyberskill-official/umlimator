@@ -4,7 +4,7 @@
 // pages that reader starts from say what render's exit status means, as tests/cli.py ("model warnings") holds the CLI to
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -28,9 +28,12 @@ function installed(run) {
     mkdirSync(dirname(skill), { recursive: true }); mkdirSync(work);
     cpSync(SKILL, skill, { recursive: true });
     writeFileSync(join(work, 'slip.json'), JSON.stringify(SLIP)); writeFileSync(join(work, 'clean.json'), JSON.stringify(CLEAN));
-    // no umlimator on PATH and none above the copy: only UMLIMATOR_HOME finds one
+    // no umlimator on PATH and none above the copy: only UMLIMATOR_HOME finds one. Node's own folder is where a global
+    // install puts `umlimator`, so PATH holds a folder with a link to this Node and nothing else, and the system's two
+    const bin = join(home, 'node-only');
+    mkdirSync(bin); symlinkSync(process.execPath, join(bin, 'node'));
     const py = (script, args, env = {}) => spawnSync(PY, ['-I', join(skill, 'scripts', script), ...args],
-      { cwd: work, encoding: 'utf8', timeout: 120000, env: { HOME: home, PATH: [dirname(process.execPath), '/usr/bin', '/bin'].join(':'), ...env } });
+      { cwd: work, encoding: 'utf8', timeout: 120000, env: { HOME: home, PATH: [bin, '/usr/bin', '/bin'].join(':'), ...env } });
     return run({ home, skill, work, py });
   } finally { rmSync(home, { recursive: true, force: true }); }
 }
@@ -94,6 +97,45 @@ test('with no installation to ask, the model check says so on stderr and still r
   const cli = py('cli.py', ['--help']);
   assert.notEqual(cli.status, 0); assert.match(cli.stderr, /not installed locally/);
 }));
+
+test('the model check says what it can of a model that holds the wrong kind of value, and never ends in a traceback', () => installed(({ py, work }) => {
+  const check = (name, text, args = []) => { writeFileSync(join(work, name), text); const r = py('verify_model.py', [name, ...args]); assert.doesNotMatch(r.stderr, /Traceback/, `${name}: ${r.stderr}`); return r; };
+  const base = { nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'] }] };
+  // containers that is no list: the model's other checks still run (validate(), with an installation, says what containers is)
+  for (const containers of [5, 'x', { id: 'a' }, true]) {
+    const r = check('containers.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a', 'gone'], containers }] }));
+    assert.equal(r.status, 1); assert.match(r.stdout, /\[error\] views\[0\]\.nodeIds\[1\]: unknown node id 'gone'/);
+    assert.match(r.stdout, /\[warning\] views\[0\]\.containers: containers is a list: ignored/, 'said with an installation and without one');
+    const alone = JSON.parse(check('containers.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a'], containers }] }), ['--json']).stdout);
+    assert.equal(alone.findings.filter(f => f.path === 'views[0].containers').length, 1, 'said once');
+  }
+  assert.equal(check('boxes.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a', 'box'], containers: [{ id: 'box', nodeIds: ['a'] }, 7] }] })).status, 0, 'a box in a list of containers is still known by its id');
+  // a root that is no view's id, whatever it is
+  for (const root of [['v'], { id: 'v' }, 7, 'w']) {
+    const r = check('root.json', JSON.stringify({ ...base, root }), ['--json']);
+    assert.equal(r.status, 1); assert.deepEqual(JSON.parse(r.stdout).findings.map(f => f.path), ['root']);
+  }
+  assert.equal(check('root.json', JSON.stringify({ ...base, root: 'v' })).status, 0);
+  // JSON nested deeper than the parser goes is said in one line
+  const deep = check('deep.json', '['.repeat(200000) + ']'.repeat(200000));
+  assert.equal(deep.status, 1); assert.equal(deep.stdout, ''); assert.equal(deep.stderr, 'verify_model: invalid JSON (it nests too deep to read)\n');
+}));
+
+test('a skill names no command and no source the CLI does not have: the flags it lists are flags of the commands it lists them for, and no release is fetched', () => {
+  const md = read(join(SKILL, 'SKILL.md'));
+  const said = md.match(/^CLI flags on (.+):\n((?:- `--.*\n)+)/m);
+  assert.ok(said, 'the skill lists the flags of its skins');
+  const commands = [...said[1].matchAll(/`([a-z-]+)`/g)].map(m => m[1]), flags = [...said[2].matchAll(/^- `(--[a-z-]+)/gm)].map(m => m[1]);
+  assert.ok(commands.length >= 1 && flags.length === 3, `${commands} ${flags}`);
+  for (const c of commands) {
+    const help = spawnSync(PY, [join(ROOT, 'umlimator.py'), c, '--help'], { encoding: 'utf8' });
+    assert.equal(help.status, 0, `the skill lists flags on \`${c}\`, which is no command: ${help.stderr.trim().split('\n').pop()}`);
+    for (const f of flags) assert.ok(help.stdout.includes(f), `\`${c}\` takes no ${f}`);
+  }
+  // the skills run a local installation and never download one: no line of either tells an agent to look in a fetched one
+  for (const s of ['map-repo', 'enterprise-diagramming']) assert.doesNotMatch(read(join(SKILLS, s, 'SKILL.md')), /fetched release/, s);
+  assert.match(read(join(SKILLS, 'map-repo', 'SKILL.md')), /`icon`: a name from `icons\/manifest\.json` of the umlimator installation `cli` runs\./);
+});
 
 test('the README, the first-diagram guide, the CLI guide and both skills say what render\'s exit status means, and how to list a pack\'s icon ids', () => {
   const page = f => read(join(ROOT, f));

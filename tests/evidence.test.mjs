@@ -209,3 +209,318 @@ test('umlimator.py copied on its own still runs: evidence and cite say they need
     fs.rmSync(bare, { recursive: true, force: true });
   }
 });
+
+// ---- the root: found by looking at folders, never by asking git ----
+const git = (dir, ...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+const put = (file, text) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); return file; };
+const notRead = (r, what) => assert.ok(!/is at line|nowhere in the file|lines hold|the file is there|cites past the end/.test(r.stdout + r.stderr), `${what}: ${r.stdout}${r.stderr}`);
+
+test('evidence finds a model\'s repository by its folders, never by asking git: files a repository ships cannot move the root out of the checkout', () => {
+  const { top, dir } = repo();
+  try {
+    // a folder holding HEAD, config, objects and refs is a repository to git, and its core.worktree names any folder as the
+    // top: all four are files a pull request can add. Asked from there, git says the top is the folder above the checkout
+    const evil = path.join(dir, 'docs', 'evil');
+    put(path.join(evil, 'HEAD'), 'ref: refs/heads/main\n');
+    put(path.join(evil, 'config'), `[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = ${top}\n`);
+    put(path.join(evil, 'objects', '.keep'), ''); put(path.join(evil, 'refs', '.keep'), '');
+    const m = put(path.join(evil, 'map.json'), JSON.stringify(model([{ path: 'secret.txt', anchor: 'outside' }, { path: 'secret.txt', lines: 9 }, 'src/api.js:2'])));
+    git(dir, 'add', '-A');
+    for (const [how, args, opts] of [['named', ['evidence', m], {}], ['named from the embedded folder', ['evidence', 'map.json'], { cwd: evil }], ['matched by --models', ['evidence', '--models', 'docs/*.json'], { cwd: dir }]]) {
+      const r = run(args, opts);
+      assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual(report(r).citations.map(c => c.status), ['missing', 'missing', 'ok'], `${how}: the root is the checkout, where secret.txt is not and src/api.js is`);
+      notRead({ stdout: JSON.stringify(report(r).citations.slice(0, 2)), stderr: '' }, how);
+    }
+    // cite starts from the same root: it prints no hash of a file outside the checkout
+    const c = run(['cite', 'secret.txt'], { cwd: evil });
+    assert.equal(c.status, 1); assert.equal(c.stdout, ''); assert.match(c.stderr, /^cite: no file secret\.txt under /);
+    assert.equal(JSON.parse(run(['cite', 'src/api.js:2'], { cwd: evil }).stdout).path, 'src/api.js');
+
+    // a .git entry beside a model makes that folder the root: a smaller part of the checkout, never a folder outside it
+    const sub = path.join(dir, 'sub');
+    put(path.join(sub, '.git'), 'gitdir: ' + path.join(top, 'nowhere') + '\n'); put(path.join(sub, 'own.txt'), 'here\n');
+    const nested = run(['evidence', put(path.join(sub, 'map.json'), JSON.stringify(model(['own.txt:1', 'src/api.js:2', { path: '../../secret.txt', anchor: 'outside' }])))]);
+    assert.deepEqual(report(nested).citations.map(c => c.status), ['ok', 'missing', 'outside']);
+    // --root names the root for every model, whatever the model's folder holds
+    assert.deepEqual(report(run(['evidence', path.join(sub, 'map.json'), '--root', dir])).citations.map(c => c.status), ['missing', 'ok', 'outside']);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence never reads a model that is a symbolic link or lies under one: named, it is refused; matched by --models, it is said and passed over', (t) => {
+  const { top, dir } = repo();
+  try {
+    // a model outside the checkout, whose text a pull request must not be shown
+    const out = put(path.join(top, 'elsewhere', 'map.json'), JSON.stringify(model(['OUTSIDE-MODEL-TEXT.js', { path: 'src/api.js', lines: 2, anchor: 'OUTSIDE-ANCHOR' }])));
+    put(path.join(dir, 'docs', 'real.json'), JSON.stringify(model(['src/api.js:2', 'src/gone.js'])));
+    try { fs.symlinkSync(out, path.join(dir, 'docs', 'link.json')); fs.symlinkSync(path.join(top, 'elsewhere'), path.join(dir, 'linked'), 'dir'); fs.symlinkSync(path.join(top, 'nothing.json'), path.join(dir, 'docs', 'dangling.json')); }
+    catch { return t.skip('no symbolic links without rights on this system'); }
+    git(dir, 'add', '-A');
+    const silent = r => assert.ok(!/OUTSIDE-/.test(r.stdout + r.stderr), 'the linked model was read: ' + r.stdout + r.stderr);
+    for (const extra of [[], ['--root', dir], ['--strict']]) {
+      const named = run(['evidence', path.join(dir, 'docs', 'link.json'), ...extra]);
+      assert.equal(named.status, 1); assert.equal(named.stdout, ''); silent(named);
+      assert.match(named.stderr, /^evidence: .*link\.json is a symbolic link: name the file it points at\n$/);
+      const under = run(['evidence', path.join(dir, 'linked', 'map.json'), ...extra]);
+      assert.equal(under.status, 1); assert.equal(under.stdout, ''); silent(under);
+      assert.match(under.stderr, /^evidence: .*map\.json lies under a symbolic link \(.*linked\): name it by its real path/);
+    }
+    // --models: the links are said and passed over, the real model is checked, and only its failure decides --strict
+    for (const [extra, status] of [[[], 0], [['--root', dir], 0], [['--strict'], 1]]) {
+      const r = run(['evidence', '--models', '*.json', ...extra], { cwd: dir });
+      assert.equal(r.status, status, r.stderr); silent(r);
+      assert.deepEqual(report(r).citations.map(c => [c.model, c.status]), [['docs/real.json', 'ok'], ['docs/real.json', 'missing']]);
+      assert.match(r.stderr, /^evidence: docs\/link\.json is a symbolic link: not read \(a link is never followed to a model\)$/m);
+      assert.match(r.stderr, /^evidence: docs\/dangling\.json is a symbolic link: not read/m);
+      assert.ok(!/^::/m.test(r.stdout + r.stderr), 'no annotation outside GitHub Actions');
+    }
+    // a model named and matched is checked once, however its name is written
+    assert.equal(report(run(['evidence', './docs/real.json', '--models', '*.json'], { cwd: dir })).checked, 2);
+    // on GitHub Actions the pull request is told too, by a warning on the file (never an error: it may be no model at all)
+    for (const strict of [[], ['--strict']]) {
+      const gh = run(['evidence', '--models', '*.json', '--out', path.join(top, 'gh.json'), ...strict], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } });
+      silent(gh);
+      assert.match(gh.stdout, /^::warning file=docs\/link\.json,title=umlimator evidence::model \(file\): docs\/link\.json - skipped: a symbolic link: not read, so no citation of it is checked/m);
+      assert.match(gh.stdout, /^::warning file=docs\/dangling\.json,title=umlimator evidence::/m);
+      assert.equal((gh.stdout.match(/^::error /gm) || []).length, strict.length ? 1 : 0, 'the real model\'s one failure is the only error');
+    }
+    // a link of your own above the checkout is no part of it: the model is read by the path you name
+    fs.symlinkSync(dir, path.join(top, 'mine'), 'dir');
+    assert.equal(report(run(['evidence', path.join(top, 'mine', 'docs', 'real.json'), '--root', path.join(top, 'mine')])).checked, 2);
+    // with no --root, a path through a link to the folder that holds .git is refused: a repository can ship such a link
+    // too (vendor -> a checkout elsewhere on the machine), and its target would become the root
+    const through = run(['evidence', path.join(top, 'mine', 'docs', 'real.json')]);
+    assert.equal(through.status, 1); assert.equal(through.stdout, '');
+    assert.match(through.stderr, /^evidence: .*real\.json lies under a symbolic link \(.*mine\): name it by its real path, or give --root\n$/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence never takes the home folder for a root: a model in a folder of it reads that folder, and a model in the home folder itself has nothing checked', () => {
+  const top = tmp('um-evidence-home-'), home = path.join(top, 'home');
+  try {
+    // dotfiles kept in git: the home folder holds a .git, and git says it is the top of everything under it
+    put(path.join(home, '.ssh', 'id_test'), 'PRIVATE KEY MATERIAL\n'); put(path.join(home, '.netrc'), 'password hunter2\n'); put(path.join(home, 'todo.txt'), 'buy milk\n');
+    put(path.join(home, 'notes', 'own.txt'), 'mine\n');
+    spawnSync('git', ['init', '-q'], { cwd: home });
+    const env = { HOME: home, USERPROFILE: home };
+    const probes = [{ path: '.ssh/id_test', anchor: 'PRIVATE' }, { path: '.netrc', anchor: 'hunter2' }, { path: '.ssh/id_test', lines: 7 }];
+    const inNotes = run(['evidence', put(path.join(home, 'notes', 'map.json'), JSON.stringify(model(['own.txt:1', ...probes])))], { env });
+    assert.deepEqual(report(inNotes).citations.map(c => c.status), ['ok', 'missing', 'missing', 'missing'], 'the root is the model\'s folder: the home folder above it is no checkout of the model\'s');
+    const inHome = run(['evidence', put(path.join(home, 'map.json'), JSON.stringify(model(['todo.txt:1', 'notes/own.txt', ...probes]))), '--strict'], { env });
+    assert.equal(inHome.status, 0, inHome.stderr);
+    const got = report(inHome).citations;
+    assert.deepEqual(got.map(c => c.status), ['skipped', 'skipped', 'skipped', 'skipped', 'skipped']);
+    assert.match(got[1].message, /^not checked: the model is kept in the home folder or above it, which is never read as a repository/);
+    assert.match(inHome.stderr, /^evidence: .*map\.json is kept in the home folder or above it, which is never read as a repository: its citations are not checked \(give --root\)$/m);
+    assert.equal(report(run(['evidence', write(home, model(['../outside.txt', 'todo.txt']))], { env })).citations[0].status, 'outside', 'a path that climbs out is still refused');
+    // the note is for a model: a tracked JSON file of the home folder that is none is passed over unsaid
+    put(path.join(home, 'settings.json'), '{"theme": "dark"}'); git(home, 'add', 'map.json', 'settings.json');
+    const all = run(['evidence', '--models', '*.json'], { cwd: home, env });
+    assert.equal(all.status, 0, all.stderr); assert.match(all.stderr, /^evidence: map\.json is kept in the home folder/m); assert.doesNotMatch(all.stderr, /settings\.json/);
+    for (const r of [inNotes, inHome]) notRead({ stdout: JSON.stringify(report(r).citations.filter(c => c.source !== 'own.txt:1' && c.source !== 'todo.txt:1')), stderr: r.stderr.replace(/^evidence: \d+ citations.*$/m, '') }, 'a file of the home folder');
+    // --root names the home folder when you mean it
+    fs.writeFileSync(path.join(home, 'map.json'), JSON.stringify(model(['todo.txt:1', 'notes/own.txt'])));
+    assert.deepEqual(report(run(['evidence', path.join(home, 'map.json'), '--root', home, '--strict'], { env })).citations.map(c => c.status), ['ok', 'ok']);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+// ---- the files evidence reads and writes ----
+test('evidence --models passes over a tracked name that is no file in the working tree (a sparse checkout, a deleted file); a named model that is not there still ends the run', () => {
+  const { top, dir } = repo();
+  try {
+    put(path.join(dir, 'docs', 'kept.json'), JSON.stringify(model(['src/api.js:2', 'src/gone.js'])));
+    put(path.join(dir, 'docs', 'away.json'), JSON.stringify(model(['src/api.js:2'])));
+    put(path.join(dir, 'docs', 'folder.json', 'x.txt'), 'a folder named like a model\n');
+    git(dir, 'add', '-A');
+    fs.rmSync(path.join(dir, 'docs', 'away.json')); // tracked, and not in the working tree
+    for (const [extra, status] of [[[], 0], [['--strict'], 1]]) {
+      const r = run(['evidence', '--models', '*.json', ...extra], { cwd: dir });
+      assert.equal(r.status, status, r.stderr);
+      assert.deepEqual(report(r).citations.map(c => [c.model, c.status]), [['docs/kept.json', 'ok'], ['docs/kept.json', 'missing']]);
+      assert.doesNotMatch(r.stderr, /no model at|Traceback/);
+    }
+    const named = run(['evidence', path.join(dir, 'docs', 'away.json')]);
+    assert.equal(named.status, 1); assert.match(named.stderr, /^evidence: no model at .*away\.json\n$/);
+    // named and matched at once: it is a named model, and is checked once
+    const both = run(['evidence', 'docs/kept.json', '--models', '*.json'], { cwd: dir });
+    assert.equal(report(both).checked, 2);
+    assert.equal(run(['evidence', 'docs/away.json', '--models', '*.json'], { cwd: dir }).status, 1, 'a named model that is gone ends the run, matched or not');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence reads a model file as every other command does: with a BOM, in UTF-16, and one object with a nodes list and a views list', () => {
+  const { top, dir } = repo();
+  try {
+    const m = JSON.stringify(model(['src/api.js:2', 'src/gone.js']));
+    fs.writeFileSync(path.join(dir, 'bom.json'), Buffer.concat([Buffer.from([0xEF, 0xBB, 0xBF]), Buffer.from(m, 'utf8')]));
+    fs.writeFileSync(path.join(dir, 'utf16.json'), Buffer.concat([Buffer.from([0xFF, 0xFE]), Buffer.from(m, 'utf16le')]));
+    // an object with a nodes list and no views is no map model to diff --base, and is none here: a lock file, say
+    fs.writeFileSync(path.join(dir, 'lock.json'), JSON.stringify({ nodes: [{ id: 'x', source: 'src/gone.js' }] }));
+    fs.writeFileSync(path.join(dir, 'list.json'), '[1, 2]'); fs.writeFileSync(path.join(dir, 'broken.json'), '{"nodes": [');
+    git(dir, 'add', '-A');
+    for (const f of ['bom.json', 'utf16.json']) {
+      const named = run(['evidence', path.join(dir, f), '--strict']);
+      assert.equal(named.status, 1, `${f}: ${named.stderr}`);
+      assert.deepEqual(report(named).citations.map(c => c.status), ['ok', 'missing'], f);
+    }
+    const all = run(['evidence', '--models', '*.json', '--strict'], { cwd: dir });
+    assert.equal(all.status, 1, 'the stale citation of a model saved with a BOM fails --strict: ' + all.stderr);
+    assert.deepEqual(report(all).citations.map(c => [c.model, c.status]), [['bom.json', 'ok'], ['bom.json', 'missing'], ['utf16.json', 'ok'], ['utf16.json', 'missing']]);
+    for (const [f, why] of [['lock.json', /is not a map model \(an object with a nodes list and a views list\)/], ['list.json', /is not a map model/], ['broken.json', /is not a JSON model: /]]) {
+      const named = run(['evidence', path.join(dir, f)]);
+      assert.equal(named.status, 1, f); assert.equal(named.stdout, ''); assert.match(named.stderr, why); assert.doesNotMatch(named.stderr, /Traceback/);
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('evidence says in one line what it cannot read or write: JSON nested too deep, and an --out or --markdown file in a folder that is not there', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'deep.json'), '['.repeat(200000) + ']'.repeat(200000));
+    const ok = write(dir, model(['src/gone.js']));
+    git(dir, 'add', '-A');
+    const named = run(['evidence', path.join(dir, 'deep.json')]);
+    assert.equal(named.status, 1); assert.equal(named.stdout, '');
+    assert.match(named.stderr, /^evidence: .*deep\.json nests too deep to read\n$/);
+    const all = run(['evidence', '--models', '*.json'], { cwd: dir });
+    assert.equal(all.status, 0, all.stderr); assert.doesNotMatch(all.stderr, /Traceback/);
+    assert.equal(report(all).checked, 1, 'the file that is no model is passed over, and the model beside it is checked');
+    for (const flag of ['--out', '--markdown']) {
+      const r = run(['evidence', ok, flag, path.join(top, 'no-such-folder', 'report')]);
+      assert.equal(r.status, 1, flag);
+      assert.doesNotMatch(r.stderr, /Traceback/);
+      assert.match(r.stderr, new RegExp(`^evidence: cannot write ${flag} .*no-such-folder.*\\(No such file or directory\\)$`, 'm'));
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+// ---- what evidence says of a citation ----
+test('the lines evidence suggests for a moved anchor end at the file\'s last line', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'src', 'ten.txt'), Array.from({ length: 10 }, (_, i) => `line ${i + 1}${i === 8 ? ' NINE' : i === 9 ? ' TEN' : ''}`).join('\n') + '\n');
+    const r = run(['evidence', write(dir, model([{ path: 'src/ten.txt', lines: '1-3', anchor: 'TEN' }, { path: 'src/ten.txt', lines: '1-3', anchor: 'NINE' }, { path: 'src/ten.txt', lines: '1-2', anchor: 'NINE' }, { path: 'src/ten.txt', lines: 4, anchor: 'TEN' }]))]);
+    const got = report(r).citations;
+    assert.deepEqual(got.map(c => c.suggest && c.suggest.lines), ['10', '9-10', '9-10', '10']);
+    assert.match(r.stderr, /\(cite lines 10 instead\)/); assert.doesNotMatch(r.stderr, /cite lines \d+-1[1-9]/, 'no suggestion names a line the file does not have');
+    // each suggestion, taken, holds
+    const taken = run(['evidence', write(dir, model(got.map(c => ({ path: 'src/ten.txt', lines: c.suggest.lines, anchor: /TEN/.test(c.message) ? 'TEN' : 'NINE' })))), '--strict']);
+    assert.equal(taken.status, 0, taken.stderr);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a citation object whose lines run backwards is invalid, as validate() says, and is not checked as its first line', () => {
+  const { top, dir } = repo();
+  try {
+    const m = model([{ path: 'src/api.js', lines: '4-2' }, { path: 'src/api.js', lines: '4-2', anchor: 'nowhere' }, { path: 'src/api.js', lines: '2-2' }]);
+    assert.deepEqual(validate(m).filter(p => p.code === 'source-citation').map(p => p.path), ['nodes[0].source[0].lines', 'nodes[0].source[1].lines']);
+    const r = run(['evidence', write(dir, m), '--strict']);
+    assert.equal(r.status, 1);
+    const got = report(r).citations;
+    assert.deepEqual(got.map(c => c.status), ['invalid', 'invalid', 'ok']);
+    assert.match(got[0].message, /^the citation's lines cannot be read \(validate\(\) says why\)$/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a process that checks models many times goes on saying where moved lines went: the search budget is one check\'s, not the process\'s', () => {
+  const { top, dir } = repo();
+  try {
+    // 1000 cited lines of a 2000-line file, moved down by one: each search may hash a million lines, and 50 million is a run's budget
+    const body = Array.from({ length: 1999 }, (_, i) => `line ${i}`);
+    fs.writeFileSync(path.join(dir, 'src', 'long.txt'), body.join('\n') + '\n');
+    const c = JSON.parse(run(['cite', 'src/long.txt:1-1000'], { cwd: dir }).stdout);
+    fs.writeFileSync(path.join(dir, 'src', 'long.txt'), ['a new first line', ...body].join('\n') + '\n');
+    const code = `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator_evidence as e\nfrom pathlib import Path\nm = json.loads(sys.argv[2])\nprint(json.dumps([e.check_model(m, Path(sys.argv[1]))[0].get("suggest") for _ in range(70)]))`;
+    const r = spawnSync(PY, ['-c', code, dir, JSON.stringify(model([c]))], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    const said = JSON.parse(r.stdout);
+    assert.equal(said.length, 70);
+    assert.ok(said.every(s => s && s.lines === '2-1001'), `the hint was lost from call ${said.findIndex(s => !s) + 1} on`);
+    // one run of the command still has one budget for all it checks: 70 such citations in one model, and the last go unsearched
+    const one = report(run(['evidence', write(dir, model(Array.from({ length: 70 }, () => c)))])).citations;
+    assert.ok(one.every(x => x.status === 'stale'));
+    assert.ok(one[0].suggest && !one[69].suggest, 'a run stops searching after its budget, and the citation is stale either way');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+// ---- the pull request comment's section ----
+test('the comment\'s section stays small whatever a model holds: each item is cut, the section is cut, and the count of the rest is said', () => {
+  const { top, dir } = repo();
+  try {
+    const md = path.join(top, 'evidence.md'), section = () => fs.readFileSync(md, 'utf8');
+    const items = t => t.split('\n').filter(l => l.startsWith('- `'));
+    // a comment holds 65536 characters and the map diff's summary up to 60000 of them: the section has about 4000
+    const long = 'x'.repeat(300);
+    const many = model(Array.from({ length: 40 }, (_, i) => ({ path: `src/${long}/${i}.js`, lines: '1-2', anchor: `anchor ${i} ${long}` })));
+    assert.equal(run(['evidence', write(dir, many), '--markdown', md]).status, 0);
+    assert.ok(section().length <= 4000, `the section is ${section().length} characters`);
+    assert.ok(items(section()).length >= 5, 'the first failures are listed');
+    assert.ok(items(section()).every(l => l.length <= 400), 'each item is cut: ' + Math.max(...items(section()).map(l => l.length)));
+    const rest = section().match(/^- and (\d+) more: the job's log lists every one$/m);
+    assert.ok(rest, section().slice(-300)); assert.equal(items(section()).length + Number(rest[1]), 40, 'every failure is listed or counted');
+    assert.match(items(section())[0], /`\.\.\.x+\/0\.js:1-2` - missing/, 'a path is cut at its start: its end names the file');
+    // one citation with an anchor longer than a comment
+    const huge = model([{ path: 'src/api.js', lines: 2, anchor: 'A'.repeat(70000) }]);
+    assert.equal(run(['evidence', write(dir, huge), '--markdown', md]).status, 0);
+    assert.ok(section().length < 600, `the section is ${section().length} characters`);
+    assert.equal(items(section()).length, 1); assert.match(items(section())[0], /stale: `the anchor 'A+\.\.\.`$/);
+    // a suggestion is kept when the message is cut
+    fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
+    const moved = model([{ path: 'src/api.js', lines: 2, anchor: 'export' + ' '.repeat(200) + 'function handle(req)' }]);
+    run(['evidence', write(dir, moved), '--markdown', md]);
+    assert.match(items(section())[0], /\.\.\. \(cite lines 3\)`$/);
+    // short failures are listed in full, up to 30 of them
+    const few = model(Array.from({ length: 12 }, (_, i) => `src/gone-${i}.js`));
+    run(['evidence', write(dir, few), '--markdown', md]);
+    assert.equal(items(section()).length, 12); assert.doesNotMatch(section(), /more: the job/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the comment\'s heading agrees with its count: one citation no longer holds, two no longer hold', () => {
+  const { top, dir } = repo();
+  try {
+    const md = path.join(top, 'evidence.md'), heading = m => { run(['evidence', write(dir, m), '--markdown', md]); return fs.readFileSync(md, 'utf8').split('\n')[3]; };
+    assert.equal(heading(model(['src/gone.js', 'src/api.js'])), '1 of 2 citations no longer holds against this commit:');
+    assert.equal(heading(model(['src/gone.js'])), '1 of 1 citation no longer holds against this commit:');
+    assert.equal(heading(model(['src/gone.js', 'src/gone-too.js', 'src/api.js'])), '2 of 3 citations no longer hold against this commit:');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a folder a repository ships that git would take for a repository (HEAD, config, objects, refs) is none to any command: its config runs nothing and its core.worktree opens no other folder', (t) => {
+  if (process.platform === 'win32') return t.skip('the planted program is a shell script');
+  const top = tmp('um-evidence-bare-');
+  try {
+    // another checkout on the machine, and a folder inside a repository whose config names that checkout as its top and a
+    // program to run whenever git looks at the working tree
+    const victim = path.join(top, 'victim'), planted = path.join(top, 'outer', 'planted'), marker = path.join(top, 'RAN'), hook = path.join(top, 'hook.sh');
+    const g = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
+    fs.mkdirSync(victim, { recursive: true }); fs.mkdirSync(planted, { recursive: true });
+    g(victim, 'init', '-q'); fs.writeFileSync(path.join(victim, 'secret.txt'), 'VICTIM-TEXT\n');
+    const m = JSON.stringify(model(['secret.txt:1']));
+    fs.writeFileSync(path.join(victim, 'map.json'), m); g(victim, 'add', '-A');
+    g(path.join(top, 'outer'), 'init', '-q'); g(planted, 'init', '-q', '--bare');
+    fs.writeFileSync(hook, `#!/bin/sh\ntouch '${marker}'\n`, { mode: 0o755 });
+    g(planted, 'config', 'core.bare', 'false'); g(planted, 'config', 'core.worktree', victim); g(planted, 'config', 'core.fsmonitor', hook);
+    fs.copyFileSync(path.join(victim, '.git', 'index'), path.join(planted, 'index'));
+    fs.cpSync(path.join(victim, '.git', 'objects'), path.join(planted, 'objects'), { recursive: true });
+    fs.writeFileSync(path.join(planted, 'map.json'), m);
+    // the premise, or the test proves nothing: git alone takes the folder for a repository and runs the program
+    g(planted, 'status');
+    if (!fs.existsSync(marker) || g(planted, '-c', 'safe.bareRepository=explicit', 'rev-parse', '--show-toplevel').status === 0) return t.skip('this git does not run a planted program here, or does not know safe.bareRepository (before 2.38)');
+    fs.rmSync(marker);
+    const quiet = r => assert.ok(!/VICTIM-TEXT/.test(r.stdout + r.stderr), r.stdout + r.stderr);
+    const ev = run(['evidence', '--models', '*.json'], { cwd: planted });
+    assert.equal(ev.status, 1); assert.equal(ev.stdout, ''); quiet(ev);
+    assert.match(ev.stderr, /^evidence: git ls-files failed: .*bare repository/);
+    // named, the model is checked against its own folder: the other checkout's file is no file of it
+    const named = run(['evidence', 'map.json'], { cwd: planted });
+    assert.equal(named.status, 0, named.stderr); quiet(named);
+    assert.deepEqual(report(named).citations.map(c => c.status), ['missing']);
+    const lapse = run(['timelapse', 'map.json', '--out', path.join(top, 't.html')], { cwd: planted });
+    assert.notEqual(lapse.status, 0); assert.ok(!fs.existsSync(path.join(top, 't.html')));
+    const page = run(['render', 'map.json', '--out', path.join(top, 'p.html'), '--no-check'], { cwd: planted });
+    assert.equal(page.status, 0, page.stderr);
+    assert.ok(!fs.readFileSync(path.join(top, 'p.html'), 'utf8').includes('victim'), 'the page names the other checkout');
+    assert.ok(!fs.existsSync(marker), 'the planted program was run');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});

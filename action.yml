@@ -91,7 +91,8 @@ runs:
         case "$MODE" in report|strict) ;; *) echo "::error::evidence is report, strict or false, not $MODE"; exit 1 ;; esac
         STRICT=; [ "$MODE" = strict ] && STRICT=--strict
         status=0
-        python3 "$GITHUB_ACTION_PATH/umlimator.py" evidence --models $MODELS --out "$OUT.json" --markdown "$OUT.md" $STRICT || status=$?   # stdout: the annotations
+        # --root: every citation is read inside the workspace, whatever a model's own folder holds. stdout: the annotations
+        python3 "$GITHUB_ACTION_PATH/umlimator.py" evidence --models $MODELS --root "$GITHUB_WORKSPACE" --out "$OUT.json" --markdown "$OUT.md" $STRICT || status=$?
         [ -s "$OUT.json" ] && echo "failed=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["failed"])' "$OUT.json")" >> "$GITHUB_OUTPUT"
         exit $status
     - id: comment

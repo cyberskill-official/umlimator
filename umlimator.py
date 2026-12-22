@@ -567,6 +567,12 @@ def upstream_view(d):
 TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
 
 
+# every git this file starts: a folder that holds HEAD, config, objects and refs is a repository to git, with no .git to
+# show for it, and its core.worktree names any folder on the machine as its top. A repository can ship such a folder, so
+# git is told to take a bare repository only where one is named to it (git 2.38 on; an older git ignores the setting)
+GIT = ("git", "-c", "safe.bareRepository=explicit")
+
+
 def soft_git(run):
     """subprocess.run, but a git that is not installed is a run that printed nothing (status 127), as git outside any
     checkout prints nothing: render, diff and drift need no git, which docs/use/cli.md does not ask for (audit 60).
@@ -591,7 +597,8 @@ def soft_git(run):
         if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" and (k.get("text") or k.get("universal_newlines")) and not k.get("encoding"):
             k = {**k, "encoding": sys.getfilesystemencoding(), "errors": sys.getfilesystemencodeerrors()}
         try:
-            return run(cmd, *a, **k)
+            # the engine's own git calls come through here too: each is run as GIT runs it
+            return run([*GIT, *cmd[1:]] if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" else cmd, *a, **k)
         except FileNotFoundError:
             if not (isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git"):
                 raise
@@ -1750,7 +1757,7 @@ def diff_since(a):
     # a checkout path or a model name holding a non-ASCII letter was mojibake, so an edited model read as removed or not
     # changed (audit 74). A pathspec is written to git the same way; what git says (an error) is UTF-8 text
     def git(*x, env=None, put=None):
-        r = subprocess.run(["git", "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
+        r = subprocess.run([*GIT, "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
         return subprocess.CompletedProcess(r.args, r.returncode, os.fsdecode(r.stdout), r.stderr.decode("utf-8", "replace"))
     shown = lambda x: os.fsencode(x).decode("utf-8", "replace")  # a path as the summary writes it: UTF-8, as git stores it
     # --base is a ref, never an option: a value starting with '-' (--output=FILE) went to git diff as its own option and
@@ -1850,7 +1857,7 @@ def diff_since(a):
         was = moved.get(name, name)
         # bytes: a file need not be UTF-8. cat-file, as git show reads a rev:path it cannot find as a pathspec, so a new
         # model named a*.json was its version at --base, empty, and no JSON (audit 25)
-        old = subprocess.run(["git", "cat-file", "blob", f"{base}:{was}"], capture_output=True)
+        old = subprocess.run([*GIT, "cat-file", "blob", f"{base}:{was}"], capture_output=True)
         # the file's name in the summary: a code span of its own, and the one it moved from
         span = lambda x: "`" + flat(shown(x).replace("`", "'"), code=True) + "`"
         fname = span(name) + (f" (moved from {span(was)})" if was != name else "")
@@ -2195,7 +2202,7 @@ def cmd_timelapse(a):
     no_git("timelapse")
     here = Path(a.model).absolute()
     # the model named as a literal path, never a pattern: map[v].json is no glob that takes in mapv.json's history (audit 29)
-    git = lambda *x: subprocess.run(["git", "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
+    git = lambda *x: subprocess.run([*GIT, "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
     # -z: each path as it is, never C-quoted ("s\306\241.json", audit 29: a name with a non-ASCII letter, a quote, a
     # backslash or a tab had no version). Read as fields at NUL: "", "sha\tdate\tsubject", "\n" and its first path, its
     # other paths, then "" before the next commit's; no path is empty, so the field after an empty one is a commit's

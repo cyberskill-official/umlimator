@@ -11,6 +11,14 @@ the model can be brought up to date. `cite` prints the citation object for lines
 
 Paths are untrusted input: a citation is read only when it names a file inside the root, after any symbolic link is
 followed; an absolute path, a path with a .. segment or a backslash, and one under .git are refused, never read.
+
+The root is untrusted ground too. A model's repository is found by looking at folders, never by asking git: git answers
+from files a repository can ship (a folder holding HEAD, config, objects and refs is a repository to git, and its
+core.worktree names any folder on the machine as its top). The root is --root, else the nearest folder at or above the
+model that holds a .git entry, else the model's own folder; so it is the model's folder or a folder above it and nothing
+else. The home folder and the folders above it are never a root: a model kept there has no citation checked. A model
+that is a symbolic link, or whose path runs through a linked folder up to its root, is not read: its real place would
+decide what is read, and a repository chooses where its links point.
 """
 import hashlib
 import json
@@ -49,7 +57,7 @@ def parse(item):
          "hash": item["hash"] if isinstance(item.get("hash"), str) and HASH.match(item["hash"]) else None}
     c["text"] = text_of(c)
     c["bad"] = [k for k in ("lines", "anchor", "hash") if item.get(k) is not None and (
-        (k == "lines" and not m) or (k == "anchor" and not c["anchor"]) or (k == "hash" and not c["hash"]))]
+        (k == "lines" and (not m or bool(m[2] and int(m[2]) < a))) or (k == "anchor" and not c["anchor"]) or (k == "hash" and not c["hash"]))]
     return c
 
 
@@ -122,11 +130,18 @@ def unsafe(path):
     return None
 
 
-def locate(root, base, path):
-    """(the file inside root, None) or (None, (status, why)). root is resolved; base is the model's sourcesBase."""
+FLAT = ("not checked: the model is kept in the home folder or above it, which is never read as a repository (keep the "
+        "model in its repository, or name the repository: --root on the command line)")
+
+
+def locate(root, base, path, flat=False):
+    """(the file inside root, None) or (None, (status, why)). root is resolved; base is the model's sourcesBase. flat: root
+    is the home folder or above it, and nothing in it is looked at: every path that is not refused is skipped."""
     for part, what in ((base, "sourcesBase"), (path, "the path")):
         if part and (why := unsafe(part)):
             return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {part!r} is refused: {why}")
+    if flat:
+        return None, ("skipped", FLAT)
     full = root.joinpath(*(p for p in (base or "").split("/") if p), *path.rstrip("/").split("/"))
     try:
         real = full.resolve(strict=False)
@@ -168,27 +183,30 @@ def anchor_line(lines, anchor):
     return None
 
 
-SEARCH = [50_000_000]  # the lines one run may hash while looking for moved text; after it no citation is searched for
+SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
 
 
-def moved_to(lines, want, size):
+def moved_to(lines, want, size, budget):
     """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded, as a model is
     untrusted and may hold many citations: a file over 20000 lines or a run over 2000 is not searched, nor one that would
-    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all. Only the hint of
-    where the lines went is lost then: the citation is stale either way."""
+    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all (budget: what is left
+    of them, a list of one number, which the caller owns: one for a run of the command over every model it names, a new
+    one for each call of the MCP tool, whose process outlives any number of calls). Only the hint of where the lines went
+    is lost then: the citation is stale either way."""
     cost = (len(lines) - size + 1) * size
-    if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > SEARCH[0]:
+    if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > budget[0]:
         return None
-    SEARCH[0] -= max(cost, 0)
+    budget[0] -= max(cost, 0)
     for i in range(0, len(lines) - size + 1):
         if digest(lines[i:i + size]).startswith(want):
             return i + 1, i + size
     return None
 
 
-def check_one(root, base, c):
+def check_one(root, base, c, flat=False, budget=None):
     """A citation checked: (status, message, suggest). suggest: the lines to cite now, when the cited text was found
-    elsewhere in the file."""
+    elsewhere in the file. flat: as locate reads it. budget: as moved_to spends it (a new one when none is given)."""
+    budget = [SEARCH] if budget is None else budget
     p = c["path"]
     if re.match(r"(?i)https?:", p):
         return "skipped", "a web address: not checked against the working tree", None
@@ -198,7 +216,7 @@ def check_one(root, base, c):
         return "skipped", "an absolute path: not checked (write it from the repository root to have it checked)", None
     if c.get("bad"):
         return "invalid", "the citation's " + " and ".join(c["bad"]) + " cannot be read (validate() says why)", None
-    f, why = locate(root, base, p)
+    f, why = locate(root, base, p, flat)
     if why:
         return why[0], why[1], None
     if not f.exists():
@@ -226,10 +244,11 @@ def check_one(root, base, c):
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
         problems.append(f"the anchor {c['anchor']!r} is not in {span}"
                         + (f"; it is at line {at}" if at else "; it is nowhere in the file"))
-        if at and a:
-            suggest = f"{at}" if a == b else f"{at}-{at + b - a}"
+        if at and a:  # as many lines as were cited, from the anchor's line, and never past the file's last line
+            to = min(at + b - a, len(lines))
+            suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
-        now = moved_to(lines, c["hash"], b - a + 1) if a else None
+        now = moved_to(lines, c["hash"], b - a + 1, budget) if a else None
         problems.append("the cited lines changed since they were hashed" + (f"; the same lines are now at {now[0]}-{now[1]}" if now else ""))
         if now:
             suggest = f"{now[0]}" if now[0] == now[1] else f"{now[0]}-{now[1]}"
@@ -238,19 +257,68 @@ def check_one(root, base, c):
     return "ok", "the cited lines hold", None
 
 
-def git_top(folder):
+def same(a, b):
+    """Whether two paths are one folder on disk (a file system that folds case writes one folder two ways). A path that
+    is not there is the same as nothing."""
     try:
-        r = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=folder, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
+        return os.path.samefile(a, b)
+    except (OSError, ValueError):
+        return False
+
+
+def home_folder():
+    try:
+        return Path.home().resolve()
+    except (OSError, RuntimeError):
         return None
-    top = os.fsdecode(r.stdout.strip())
-    return Path(top) if r.returncode == 0 and top else None
 
 
-def check_model(model, root, name="model"):
-    """Every citation of one model checked against root: a list of findings (dicts)."""
+def root_of(path):
+    """Where the citations of the model at `path` start from when no --root says: (root, flat, None), or (None, False,
+    why the model is not read). Folders are looked at and git is never asked (the notes at the top say why).
+
+    The root is the nearest folder, the model's own or one above it, that holds a .git entry. The walk goes up the path as
+    it is written, and stops below the home folder: a .git there (dotfiles kept in git) is no checkout of the model's and
+    would open the whole home. With no .git on the way the root is the model's own folder. flat: that folder is the home
+    folder or one above it, and no citation is checked (locate). A symbolic link among the folders from the model's up to
+    the one that holds .git, that one included, refuses the model: the folders a link leads through are not the folders
+    the path names, and a repository chooses where its links point (a link to another checkout as well)."""
+    p = Path(os.path.abspath(path))
+    home, real = home_folder(), p.parent.resolve()
+    if home is not None and any(same(real, h) for h in (home, *home.parents)):
+        return real, True, None
+    link = None
+    for up in p.parents:
+        if home is not None and same(up, home):
+            break
+        if link is None and up.is_symlink():
+            link = up
+        if (up / ".git").exists():
+            if link is not None:
+                return None, False, f"lies under a symbolic link ({link}): name it by its real path, or give --root"
+            return up.resolve(), False, None
+    return real, False, None
+
+
+def linked_below(path, root):
+    """The first symbolic link among the folders the file at `path` is reached through below root, or None: there is none,
+    or the path does not pass through root at all (a model kept apart from the --root it is checked against)."""
+    link = None
+    for up in Path(os.path.abspath(path)).parents:
+        if same(up, root):
+            return link
+        if link is None and up.is_symlink():
+            link = up
+    return None
+
+
+def check_model(model, root, name="model", flat=False, budget=None):
+    """Every citation of one model checked against root: a list of findings (dicts). flat: root is the home folder or
+    above it, and no file in it is looked at (locate). budget: what is left of the lines a run may hash to
+    find moved text (moved_to); a new one when none is given."""
     base = model.get("sourcesBase") if isinstance(model.get("sourcesBase"), str) else ""
     base = base.strip("/")
+    budget = [SEARCH] if budget is None else budget
     out = []
     for where, owner, item in items_of(model):
         c = parse(item)
@@ -258,7 +326,7 @@ def check_model(model, root, name="model"):
             out.append({"model": name, "where": where, "of": owner, "source": item if isinstance(item, (str, int, float)) else None,
                         "status": "invalid", "message": "not a path or a citation object"})
             continue
-        status, message, suggest = check_one(root, base, c)
+        status, message, suggest = check_one(root, base, c, flat, budget)
         f = {"model": name, "where": where, "of": owner, "source": c["text"], "status": status, "message": message}
         if suggest:
             f["suggest"] = {"lines": suggest}
@@ -282,7 +350,8 @@ def annotate(f, strict):
 def tracked(specs):
     """The tracked files git matches to the pathspecs, from the working folder (as the diff Action's --models)."""
     try:
-        r = subprocess.run(["git", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120)
+        # a bare repository is taken only where one is named: a folder a repository ships cannot pass for one (umlimator.py's GIT)
+        r = subprocess.run(["git", "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
         sys.exit(f"evidence: --models needs git: {e}")
     if r.returncode:
@@ -290,59 +359,115 @@ def tracked(specs):
     return [os.fsdecode(x) for x in r.stdout.split(b"\0") if x]
 
 
-def is_map(model):
-    return isinstance(model, dict) and isinstance(model.get("nodes"), list)
+def read_model(path, name):
+    """A model file as every command of umlimator.py reads one: (the map model, None), or (None, why it is none, in
+    words that follow the file's name). UTF-8 with or without a BOM, UTF-16 and UTF-32 are read, a nest too deep for the
+    parser is said and not a traceback, and a map model is what `diff --base` takes for one: an object with a nodes list
+    and a views list (umlimator.py's model_of)."""
+    import umlimator as cli  # umlimator.py, beside this file: it loads this module, and the MCP server loads both
+    try:
+        data = Path(path).read_bytes()
+    except OSError as e:
+        return None, f"cannot be read ({e.strerror or e})"
+    m, err = cli.model_of(data, "evidence: " + one_line(name))
+    if err is not None:
+        return None, "nests too deep to read" if isinstance(err, RecursionError) else f"is not a JSON model: {one_line(err)}"
+    if m is None:
+        return None, "is not a map model (an object with a nodes list and a views list)"
+    return m, None
 
 
-def md_code(s):
+MD_SECTION = 4000  # characters of the comment's section: a comment holds 65536, and the map diff's summary up to 60000
+
+
+def md_code(s, most=0, tail=False):
     """Text of a model as a code span of a pull request comment, where Markdown reads nothing: no link, no picture, no
-    @mention, no HTML. A backquote would end the span and a line end the list item, so neither is kept."""
-    return "`" + (one_line(s).replace("`", "'").strip() or "-") + "`"
+    @mention, no HTML. A backquote would end the span and a line end the list item, so neither is kept. most: the
+    characters kept, with ... where the rest was (tail: the end is kept, as a path is known by its end)."""
+    text = one_line(s).replace("`", "'").strip() or "-"
+    if most and len(text) > most:
+        text = "..." + text[-(most - 3):].lstrip() if tail else text[:most - 3].rstrip() + "..."
+    return "`" + text + "`"
 
 
 def markdown(results, failed, limit=30):
-    """The pull request comment's section: each citation that no longer holds, the first `limit` of them."""
-    out = ["", "### Code evidence", "", f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold against this commit:", ""]
+    """The pull request comment's section: each citation that no longer holds, the first `limit` of them, and fewer when
+    they would not fit. A model is untrusted and its text is long when it likes: each item is cut to about 300 characters
+    and the section to MD_SECTION, or the comment would pass what GitHub takes and the last push's would stay."""
+    out = ["", "### Code evidence", "",
+           f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold{'s' if len(failed) == 1 else ''} against this commit:", ""]
+    more = "- and {} more: the job's log lists every one"
+    used, shown = sum(len(x) + 1 for x in out), 0
     for f in failed[:limit]:
         hint = f" (cite lines {f['suggest']['lines']})" if f.get("suggest") else ""
-        out.append(f"- {md_code(f['model'])} {md_code(f['where'] + ' (' + str(f['of']) + ')')}: {md_code(f['source'])} - {f['status']}: {md_code(f['message'] + hint)}")
-    if len(failed) > limit:
-        out.append(f"- and {len(failed) - limit} more: the job's log lists every one")
+        item = (f"- {md_code(f['model'], 50, True)} {md_code(f['where'] + ' (' + str(f['of']) + ')', 60)}: {md_code(f['source'], 60, True)} - {f['status']}: "
+                + md_code(md_code(f['message'], 120 - len(hint))[1:-1] + hint))
+        if used + len(item) + 1 + len(more) + 8 > MD_SECTION:
+            break
+        out.append(item)
+        used, shown = used + len(item) + 1, shown + 1
+    if shown < len(failed):
+        out.append(more.format(len(failed) - shown))
     return "\n".join(out) + "\n"
 
 
+def write_out(flag, path, text):
+    try:
+        Path(path).write_text(text, encoding="utf-8")
+    except OSError as e:
+        sys.exit(f"evidence: cannot write {flag} {one_line(path)} ({e.strerror or e})")
+
+
 def run_evidence(a):
-    results, roots = [], {}
+    results, budget, unread = [], [SEARCH], []
     names = list(a.models or [])
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
-    for name in names + picked:
-        p = Path(name)
-        if not p.is_file():
-            sys.exit(f"evidence: no model at {name}")
-        try:
-            model = json.loads(p.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as e:
-            if name in picked:
-                continue  # a JSON file the pathspec matched that is no model
-            sys.exit(f"evidence: {name} is not a JSON model: {e}")
-        if not is_map(model):
-            if name in picked:
-                continue
-            sys.exit(f"evidence: {name} is not a map model (an object with a nodes list)")
-        root = Path(a.root) if a.root else (git_top(p.resolve().parent) or p.resolve().parent)
-        if not root.is_dir():
+    root = None
+    if a.root:
+        if not Path(a.root).is_dir():
             sys.exit(f"evidence: --root {a.root} is not a folder")
-        root = root.resolve()
-        roots[name] = str(root)
-        results += check_model(model, root, name)
+        root = Path(a.root).resolve()
+    # a file named on the command line is a model, or the run ends saying why not; a file --models matched is one of many
+    # tracked files and is passed over when it is no model, when it is no file here (a sparse checkout, a deleted file, a
+    # link to nothing), and, said on stderr, when it is a symbolic link
+    same_file = {os.path.normpath(n) for n in names}  # ./docs/map.json named and docs/map.json matched are one file, checked once
+    for name, named in [(n, True) for n in names] + [(n, False) for n in picked if os.path.normpath(n) not in same_file]:
+        p = Path(name)
+        if p.is_symlink():
+            if named:
+                sys.exit(f"evidence: {one_line(name)} is a symbolic link: name the file it points at")
+            print(f"evidence: {one_line(name)} is a symbolic link: not read (a link is never followed to a model)", file=sys.stderr)
+            unread.append((name, "a symbolic link: not read, so no citation of it is checked (a link is never followed to a model)"))
+            continue
+        if not p.is_file():
+            if named:
+                sys.exit(f"evidence: no model at {name}")
+            continue
+        at, flat, why = (root, False, None) if root else root_of(p)
+        if root and (link := linked_below(p, root)):
+            why = f"lies under a symbolic link ({link}): name it by its real path"
+        if why:
+            if named:
+                sys.exit(f"evidence: {one_line(name)} {why}")
+            print(f"evidence: {one_line(name)} {why}: not read", file=sys.stderr)
+            unread.append((name, f"{why}: not read, so no citation of it is checked"))
+            continue
+        model, why = read_model(p, name)
+        if model is None:
+            if named:
+                sys.exit(f"evidence: {one_line(name)} {why}")
+            continue  # a JSON file the pathspec matched that is no model
+        if flat:
+            print(f"evidence: {one_line(name)} is kept in the home folder or above it, which is never read as a repository: its citations are not checked (give --root)", file=sys.stderr)
+        results += check_model(model, at, name, flat, budget)
     failed = [f for f in results if f["status"] in FAILED]
     count = {s: sum(1 for f in results if f["status"] == s) for s in ("ok", *FAILED, "skipped")}
     report = {"checked": len(results), "ok": count["ok"], "failed": len(failed), "skipped": count["skipped"],
               "counts": {k: v for k, v in count.items() if v}, "citations": results}
     if a.out:
-        Path(a.out).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        write_out("--out", a.out, json.dumps(report, indent=1) + "\n")
     else:
         print(json.dumps(report, indent=1))
     # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
@@ -354,18 +479,24 @@ def run_evidence(a):
             print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
             if gh:
                 print(annotate(f, a.strict), file=sys.stdout if a.out else sys.stderr)
+    # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
+    # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
+    # well: the file cannot be read to tell whether it is a model at all
+    for name, why in unread if gh else []:
+        print(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False),
+              file=sys.stdout if a.out else sys.stderr)
     if not results:
         print("evidence: no card or line cites a source", file=sys.stderr)
     else:
         print(f"evidence: {len(results)} citation{'s' if len(results) != 1 else ''}, {count['ok']} hold, {len(failed)} failed, {count['skipped']} not checked", file=sys.stderr)
     if a.markdown:
-        Path(a.markdown).write_text(markdown(results, failed) if failed else "", encoding="utf-8")
+        write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
     if failed and a.strict:
         sys.exit(1)
 
 
 def run_cite(a):
-    root = (Path(a.root) if a.root else (git_top(Path.cwd()) or Path.cwd())).resolve()
+    root = Path(a.root).resolve() if a.root else (root_of(Path.cwd() / "-")[0] or Path.cwd().resolve())
     out = []
     for spec in a.specs:
         m = SUFFIX.match(spec)
@@ -396,14 +527,14 @@ def run_cite(a):
 def add_parsers(sub):
     ev = sub.add_parser("evidence", help="check each card's and line's source citations against the working tree: the file, the lines, the anchor, the hash")
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
-    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); JSON files that are no map model are passed over")
-    ev.add_argument("--root", help="the repository root the paths start from (default: the git checkout around each model, else its folder)")
+    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); a file that is no map model, or is not in the working tree, is passed over")
+    ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
     ev.add_argument("--strict", action="store_true", help="exit 1 when a citation is missing, stale, out of range or refused")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")
     ev.add_argument("--markdown", metavar="FILE", help="write a Markdown section naming each failed citation (empty when all hold), for a pull request comment")
     ci = sub.add_parser("cite", help="print the citation object for a file's lines (path, lines, anchor, hash), to paste into a card's or a line's source")
     ci.add_argument("specs", nargs="+", metavar="PATH[:A[-B]]", help="a path from the repository root, with the line or lines to cite")
-    ci.add_argument("--root", help="the repository root (default: the git checkout around the working folder, else that folder)")
+    ci.add_argument("--root", help="the repository root (default: the nearest folder at or above the working folder that holds .git, else that folder)")
     ci.add_argument("--anchor", help="text the lines hold (a function's name): checked now, and by evidence later")
     ci.add_argument("--digits", type=int, choices=range(8, 65), default=16, metavar="8..64", help="hex digits of the hash to keep (default 16)")
     return ev, ci
