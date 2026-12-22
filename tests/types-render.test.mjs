@@ -79,6 +79,16 @@ test('no type draws a mark the page style hides: a detail mark (n-det) has a str
   assert.deepEqual(bad, []);
 });
 
+test('no shared primitive draws a detail mark the page style hides: each one\'s detail, with its options at rest and with a tail', async () => {
+  const { PRIMITIVES } = await import('../src/typed/draw.js');
+  const n = { x: 0, y: 0, w: 120, h: 64 }, bad = [];
+  assert.ok(Object.keys(PRIMITIVES).length >= 10, `${Object.keys(PRIMITIVES).length} primitives`);
+  for (const [name, make] of Object.entries(PRIMITIVES)) for (const opts of [{}, { tail: 12 }]) { const p = make(opts);
+    if (typeof p.det !== 'function') continue;
+    for (const stroke of [undefined, 'var(--um-cyan)']) { const h = hiddenMarks(`<svg>${p.det(n, stroke) || ''}</svg>`); if (h.length) bad.push(`${name}: ${h[0]}`); } }
+  assert.deepEqual([...new Set(bad)], []);
+});
+
 // A view drawn again from its memo. The canvas keeps one memo a view and draws from it on every change that leaves the
 // geometry as it was (a theme, a selection, an edit of a colour): the second draw must be the first, for every type. Two
 // faults this holds off, both found by drawing each example three times (audit 2026-12-20): four pack views threw on the
