@@ -16,6 +16,14 @@ import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, t
 const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'ownGap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
 const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin', 'rows'];
 const geometryKey = dg => JSON.stringify([VIEW_GEO.map(k => dg[k]), (dg.nodes || []).map(n => NODE_GEO.map(k => n[k])), (dg.edges || []).map(e => EDGE_GEO.map(k => e[k]))]);
+// (a line's end labels and end symbols are not in the key: they move a port only where two neighbouring ends make room for one
+// (layoutPass's labelPitch), and a layout notes each end it read and the room that took (endsRead). While each still takes
+// that room the layout would be made the same again, and the view is drawn from its memo; a multiplicity typed where it
+// moves a port lays the view out again. Without that, the canvas kept the ports of the layout made before the label)
+const endsHold = (memo, dg) => { const E = memo.ends; if (!E) return true; const by = new Map((dg.edges || []).map(e => [e.id, e]));
+  for (const [id, at, kind, wide, v] of E.reads.values()) { const d = (by.get(id) || {}).end || {}, L = d.labels;
+    if ((kind === 'head' ? E.head(d[at]) : E.room(L && L[at] && L[at][kind], wide)) !== v) return false; }
+  return true; };
 
 // direction "down": laid out left to right with every box turned, then turned back, x for y and the sides L for T, R for B
 const SIDE_T = { L: 'T', T: 'L', R: 'B', B: 'R' }, swapXY = p => [p[1], p[0]];
@@ -55,7 +63,7 @@ function layoutTyped(dg0, memo) {
     edges: (dg0.edges || []).map(e => { const k = e._id ?? e.id, m = F.main.has(k), d = F.dep.has(k), w = F.dir && F.dir.get(k);
       return m || d || w ? { ...e, ...(m && { mainLine: true }), ...(d && { dep: true }), ...(w && { dir: w }) } : e; }) } : dg0;
   const key = memo && geometryKey(dg);
-  if (memo && memo.key === key) { const g = repaint(memo.g, memo.dg, dg); memo.dg = dg; return g; }
+  if (memo && memo.key === key && endsHold(memo, dg)) { const g = repaint(memo.g, memo.dg, dg); memo.dg = dg; return g; }
   // each layout tried keeps its warnings back (held), and only the one kept says them, at the end: a try dropped for another
   // (FAR's above all, run on every small view with a crossing) named a line through a card the view drawn has not (audit 79)
   const said0 = new WeakMap();
@@ -68,7 +76,7 @@ function layoutTyped(dg0, memo) {
   // A call lays out at most LAY_BUDGET ways: past it the optional retries below are skipped and the best layout so far kept
   // (no shipped example or fixture comes near it; a dense view laid out down with every try firing took 89 and 14 s). A retry
   // that cannot win is skipped too: none beats a layout check() has nothing to say of
-  const tried0 = new Map(), nodeSets = new Map(); let passes = 0, tops = 0; // tops: the layouts among them with each node at its row's top, where the view is centred (memo.tops)
+  const tried0 = new Map(), nodeSets = new Map(), endReads = new Map(); let endsOf = null, passes = 0, tops = 0; // endReads: what the layouts tried read of the lines' ends (endsRead) // tops: the layouts among them with each node at its row's top, where the view is centred (memo.tops)
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
     return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${u.ownGap ? 1 : 0}|${nodeSets.get(u.nodes)}`; };
@@ -78,7 +86,7 @@ function layoutTyped(dg0, memo) {
     if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; }
     passes++; if (u[ROW_TOP] && !t[ROW_TOP]) tops++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
-    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; };
+    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.endsRead) { endsOf = g.endsRead; g.endsRead.forEach((v, k) => endReads.set(k, v)); } if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; };
   // a layout that took audit 38's ways (nesting the lines between one pair, a box grown for them, a route that meets its end's
   // stub from the side) and that check() still has more than crossings to say of: the view is laid out as before them too, and
   // the one with fewer such issues kept (then fewer in all), so none is drawn worse than it was
@@ -190,7 +198,7 @@ function layoutTyped(dg0, memo) {
       if (below(b, a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
-  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried });
+  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried, ends: endsOf && { reads: endReads, room: endsOf.room, head: endsOf.head } });
   return g;
 }
 

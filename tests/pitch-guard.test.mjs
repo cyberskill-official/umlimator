@@ -80,6 +80,25 @@ test('the second layout is made only where it can win: not for a view check() ha
   assert.ok(m2.passes < memo.passes, `bare ${m2.passes}, labelled ${memo.passes}`);
 });
 
+test('a view laid out from its memo is laid out again when an end label changes, and not when nothing does', () => {
+  const node = (id, col, row) => ({ id, col, row, w: 160, h: 120 });
+  const hub = mult => ({ nodes: [node('hub', 0, 1), node('p0', 1, 0), node('p1', 1, 1), node('p2', 1, 2)],
+    edges: [0, 1, 2].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, ...(mult ? { end: { from: 'none', to: 'none', labels: { from: { mult } } } } : {}) })) });
+  const ys = g => g.edges.map(e => e.pts[0][1]), memo = {};
+  const plain = ys(layoutTyped(hub(), memo)); assert.equal(memo.runs, 1);
+  assert.deepEqual(ys(layoutTyped(hub(), memo)), plain); assert.equal(memo.runs, 1);
+  // a multiplicity typed on each line: the ports as a view laid out afresh has them, 26 px apart
+  const again = ys(layoutTyped(hub('1'), memo)); assert.equal(memo.runs, 2);
+  assert.deepEqual(again, ys(layoutTyped(hub('1'))));
+  assert.deepEqual(again.slice(1).map((v, i) => v - again[i]), [26, 26]);
+  assert.deepEqual(ys(layoutTyped(hub('1'), memo)), again); assert.equal(memo.runs, 2);
+  // as far as the ends move ports, and no further: with 36 more nodes, 40 in all, the multiplicity lays the view out again; with
+  // 37, a view the ends move nothing in (layoutPass's LABEL_PITCH_CAP), it is drawn from the memo, as a view laid out afresh is
+  const big = (n, mult) => { const h = hub(mult); for (let k = 0; k < n; k++) h.nodes.push(node('x' + k, 2 + (k % 6), Math.floor(k / 6))); return h; };
+  for (const [n, runs] of [[36, 2], [37, 1]]) { const m = {}; layoutTyped(big(n), m);
+    assert.deepEqual(ys(layoutTyped(big(n, '1'), m)), ys(layoutTyped(big(n, '1'))), `${n + 4} nodes`); assert.equal(m.runs, runs, `${n + 4} nodes`); }
+});
+
 test('a map view reads no label pitch: its ports keep the side\'s own gap', () => {
   const g = layoutGraph(fixture('pitch-swap-view'), true);
   const top = g.edges.map(e => (e.from === 'n0' ? e.pts[0] : e.to === 'n0' ? e.pts.at(-1) : null)).filter(Boolean).map(p => p[0]).sort((a, b) => a - b);
