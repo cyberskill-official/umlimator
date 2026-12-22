@@ -135,6 +135,19 @@ test('the site takes the design system from docs/package.json only, at one exact
   assert.match(config, /attributeFilter: \['class', 'data-theme'\]/);
 });
 
+test('the notices name the design package at the version the site takes, and as many font files as its fonts.css names', t => {
+  const notice = read('THIRD_PARTY_NOTICES.md'), version = JSON.parse(read('docs/package.json')).dependencies['@cyberskill/design'];
+  const said = notice.match(/`@cyberskill\/design` (\d+\.\d+\.\d+), a dependency named in `docs\/package\.json`/);
+  assert.ok(said, 'the notices name the package and its version');
+  assert.equal(said[1], version);
+  // the sheet the package's exports give for '@cyberskill/design/fonts.css'
+  const pkg = new URL('docs/node_modules/@cyberskill/design/', root);
+  if (!existsSync(new URL('package.json', pkg))) return t.skip('docs dependencies are not installed');
+  const css = new URL(JSON.parse(readFileSync(new URL('package.json', pkg), 'utf8')).exports['./fonts.css'], pkg);
+  const files = new Set([...readFileSync(css, 'utf8').matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map(m => m[1]));
+  assert.equal(+notice.match(/the build copies the (\d+) font files `fonts\.css` names/)[1], files.size);
+});
+
 test('README and docs/index list all 187 registered diagram types (12 domains); examples/README keeps the 28-type showcase list (audit 17)', () => {
   for (const p of ['README.md', 'docs/index.md'])
     assert.match(read(p).replace(/\s+/g, ' '), /187 registered diagram types\W[^.]*information flow/, p);

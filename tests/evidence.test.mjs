@@ -524,3 +524,11 @@ test('a folder a repository ships that git would take for a repository (HEAD, co
     assert.ok(!fs.existsSync(marker), 'the planted program was run');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
+
+test('the comment has room for the map diff\'s summary, the evidence section and the links the Action adds: the two cuts together stay under what a comment holds', () => {
+  const root = path.dirname(CLI), most = +fs.readFileSync(path.join(root, 'umlimator.py'), 'utf8').match(/^def capped\(md, most=(\d+)\):$/m)[1];
+  const section = +fs.readFileSync(path.join(root, 'umlimator_evidence.py'), 'utf8').match(/^MD_SECTION = (\d+)\b/m)[1];
+  // GitHub refuses a body over 65536 characters, and the last push's comment would stay; 1000 is kept for the marker and the links
+  assert.ok(most + section + 1000 <= 65536, `${most} + ${section}`);
+});
+
