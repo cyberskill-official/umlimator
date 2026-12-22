@@ -7,9 +7,9 @@
 // the decision shares its side; the lines of a shared side stand apart beside the point, as the router spaces them (16 px,
 // more along a long side). Left to the router, the two
 // exits of a plain decision stood so on the front side, and a loop back left the corner beside the way in. Two loops back of
-// one lane that span part of the same stretch stay the router's, which sends them over and under by turns (the overview
-// half of "audit 78: two checks in a row" in tests/activity.test.mjs). An overview's exit back to another lane is the
-// router's too.
+// one lane that overlap, neither inside the other, stay the router's, which sends them over and under by turns (the overview
+// half of "audit 78: two checks in a row" in tests/activity.test.mjs); one inside the other keeps its side point, as one
+// alone does. An overview's exit back to another lane is the router's too.
 //
 // A secondary actor (use case: ucLast in src/uml/usecase.js), one whose associations all come from use cases, stands on the
 // far side of the subject in every use case view, not only in one arranged by flow. "zones": false on the view keeps it where
@@ -128,13 +128,23 @@ const row = (direction, ids, loops) => { const C = (id, from, to, guard) => ({ i
   return { schemaVersion: 2, nodes, edges: [C('s', 'start', ids[0]), ...ids.slice(1).map((id, i) => C(ids[i] + '-' + id, ids[i], id)), C('fin', ids.at(-1), 'end'), ...loops.map(([f, to]) => C('back-' + f, f, to, 'else'))],
     views: [{ id: 'v', diagram: 'uml.interaction-overview', direction, nodeIds: nodes.map(n => n.id) }] }; };
 
-test('two loops back that overlap are the router\'s: one over the lane and one under, no crossing', () => {
+test('two loops back that overlap, neither inside the other, are the router\'s: one over the lane and one under, no crossing', () => {
   const m = row('right', ['m1', 'a', 'm2', 'b', 'd1', 'c', 'd2'], [['d1', 'm1'], ['d2', 'm2']]), { N, E } = laid(m), one = E['back-d1'], two = E['back-d2'];
   assert.ok(N.m1.col < N.m2.col && N.m2.col < N.d1.col && N.d1.col < N.d2.col, 'the premise: the two loops share the stretch from the second merge to the first decision');
   assert.deepEqual([one.fs, two.fs].sort(), ['B', 'T'], `one leaves by each side: ${one.fs} and ${two.fs}`);
   assert.deepEqual([one.ts, two.ts], [one.fs, two.fs], 'each comes into its merge by the side it left by');
   assert.deepEqual([bends(one), bends(two)], [2, 2]);
   assert.deepEqual(check(m, 'v'), [], 'given the same side point each, the two crossed');
+});
+
+for (const direction of ['right', 'down']) test(`a loop back inside another keeps its side point, as one alone does: each two turns, the outer further out (${direction})`, () => {
+  const m = row(direction, ['m1', 'a', 'm2', 'b', 'd2', 'c', 'd1'], [['d1', 'm1'], ['d2', 'm2']]), { N, E } = laid(m), outer = E['back-d1'], inner = E['back-d2'], side = turned(direction, 'T'), k = direction === 'down' ? 0 : 1;
+  assert.ok(N.m1.col < N.m2.col && N.d2.col < N.d1.col, 'the premise: the second loop lies inside the first');
+  for (const [e, d, mg] of [[outer, N.d1, N.m1], [inner, N.d2, N.m2]]) { leaves(e, d, side); assert.ok(e.ts === side && at(e.pts.at(-1), points(mg)[side]), `${e.id} comes into its merge by the same point: ${e.ts}`); assert.equal(bends(e), 2, `${e.id}: out, back and in`); }
+  assert.ok(outer.pts[1][k] < inner.pts[1][k], `the outer loop runs outside the inner: ${outer.pts[1][k]} and ${inner.pts[1][k]}`);
+  // left to the router as two that overlap, each loop took four turns and pushed the flows of the lane off their straight runs
+  assert.deepEqual(m.edges.filter(e => !e.id.startsWith('back-')).map(e => bends(E[e.id])), m.edges.filter(e => !e.id.startsWith('back-')).map(() => 0), 'the lane\'s flows run straight');
+  assert.deepEqual(check(m, 'v'), []);
 });
 
 test('an interaction overview decision sends its two exits to other lanes from its side points', () => {
