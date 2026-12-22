@@ -51,6 +51,8 @@ A map can now cite the code it describes and be checked against it, `validate()`
 
 - **The skills' launcher runs no `umlimator.py` because of where it lies**: not one in the project it was copied into, not through a link or a relative `PATH` entry.
 - **The CLI, the MCP server and `verify_model.py` start no program because of where it lies.** Node.js, git, a browser and ffmpeg are looked for in the absolute entries of `PATH` only, and each is started with a `PATH` of those entries, so a file of the repository being mapped that is named `node` or `git` is never started through an entry of `.` or an empty one, by these tools or by a program they start.
+- **No command of the CLI starts a workflow command in a job's log.** A file name or a model's text that reaches stderr with a line end in it had its next line read as `::warning ...` by the runner, in `diff --base` as the Action runs it and in every other command. A line's leading `::` is now written `: :` and each `##[` as `# #[`; the evidence check's own annotations are as they were.
+- **`evidence` writes no report over a model it read**: `--out` or `--markdown` that names one ends the run and the model is as it was. `render` says the model's problems before it ends for cards drawn on top of each other or a layout check that did not complete.
 - **`verify_model.py`** works from its own folder in any agent, ends in no traceback on a model that holds the wrong kind of value, and reads UTF-16 and UTF-32 as the CLI does.
 
 **Docs**

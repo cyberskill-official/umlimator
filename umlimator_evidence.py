@@ -202,7 +202,7 @@ def anchor_line(lines, anchor):
 SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
 SEARCH_CHARS = 32 * 1024 * 1024  # the characters one search for moved text may hash: every window of a file of few, long lines is long
 WORK = 1 << 30  # the bytes one run reads from cited files plus the characters and the lines of cited text it checks; after it a citation fails unchecked
-KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: their bytes, and 64 more a line (a line is an object)
+KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: each line as it lies in memory (one character over U+FFFF makes a line four bytes a character) and its place in the list
 
 
 def sums_of(lines):
@@ -300,7 +300,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
                 return over
             lines = lines_of(f.read_bytes())
             chars = sum(map(len, lines)) + len(lines)  # a line costs one more than its characters: an empty line is work too
-            weight = size + 64 * len(lines)
+            weight = sum(map(sys.getsizeof, lines)) + 8 * len(lines)
             if seen.get("kept", 0) + weight <= KEEP:
                 files[str(f)], seen["kept"] = (lines, chars, sums), seen.get("kept", 0) + weight
     except OSError as e:
@@ -554,6 +554,9 @@ def run_evidence(a):
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
+    for flag, out in (("--out", a.out), ("--markdown", a.markdown)):  # the report is never written over a model it read
+        if out and any(holds(lambda n=n: Path(n).resolve() == Path(out).resolve() or os.path.exists(out) and os.path.samefile(n, out)) for n in [*names, *picked]):
+            sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
     root = None
     if a.root:
         if not holds(Path(a.root).is_dir):

@@ -225,7 +225,11 @@ print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "s
     fs.writeFileSync(path.join(dir, 'src', 'wide.txt'), Array.from({ length: 1000 }, (_, i) => String(i).padEnd(7000, 'y')).join('\n') + '\n');
     const wide = check(write(dir, model(Array.from({ length: 12 }, () => ({ path: 'src/wide.txt', lines: '1-500', hash: 'sha256:00000000' })))));
     assert.deepEqual([wide.status, wide.n, wide.suggest], [['stale'], 12, 0]);
-    assert.equal(wide.calls, 12, 'a search that would hash over 32 MiB is not made');
+    assert.equal(wide.calls, 12, 'a search that would hash more than the run has work for is not made');
+    // and one the run has work for, over what one search may hash: 961 runs of 40 lines, 38440 lines and 269 MB of text
+    const one = check(write(dir, model([{ path: 'src/wide.txt', lines: '1-40', hash: 'sha256:00000000' }])));
+    assert.deepEqual([one.status, one.n, one.suggest], [['stale'], 1, 0]);
+    assert.equal(one.calls, 1, 'a search that would hash over 32 MiB is not made');
     // a search that is made is work of the run: text that moved is found, and what was hashed for it is counted
     fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
     const moved = check(write(dir, model([{ path: 'src/api.js', lines: '2-4', hash: 'sha256:' + hashOf(API.split('\n').slice(1, 4)) }])));
@@ -735,7 +739,9 @@ test('an anchor may be 1000 characters, runs of white space counted as one: a lo
   try {
     const text = Array.from({ length: 250 }, (_, i) => 'w' + String(i).padStart(3, '0')).join(' '); // 1249 characters
     fs.writeFileSync(path.join(dir, 'src', 'words.txt'), text + '\n');
-    const at = n => text.slice(0, n), of = a => report(run(['evidence', write(dir, model([{ path: 'src/words.txt', lines: 1, anchor: a }]))])).citations[0];
+    // (pieces from the second character: one that ends in a space would count one less than its length)
+    const at = n => text.slice(1, n + 1), of = a => report(run(['evidence', write(dir, model([{ path: 'src/words.txt', lines: 1, anchor: a }]))])).citations[0];
+    assert.deepEqual([at(1000).length, at(1000).trim().length, at(1001).trim().length], [1000, 1000, 1001]);
     assert.equal(of(at(1000)).status, 'ok');
     assert.equal(of(at(1000).replace(/ /g, ' \t  ')).status, 'ok', 'white space is counted as it is compared: a run as one');
     assert.deepEqual([of(at(1001)).status, of(at(1001)).message], ['invalid', "the citation's anchor cannot be read (validate() says why)"]);
@@ -821,5 +827,65 @@ print(json.dumps({"status": sorted(set(x["status"] for x in r)), "suggest": sum(
     assert.equal(got.hashed, n, 'no run of lines is hashed for a search that is refused');
     assert.equal(got.spent, size + n * 100, 'and the run is charged the file once and each citation its own lines');
     assert.equal(got.wrong, 0, 'the count from the sums is the count made by walking every run');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the report is never written over a model the run read: --out and --markdown that name one end the run, and the model is as it was', () => {
+  const { top, dir } = repo();
+  try {
+    const f = write(dir, model('src/api.js')), before = fs.readFileSync(f, 'utf8');
+    fs.linkSync(f, path.join(dir, 'same.json')); // the file, not its spelling
+    for (const [flag, out] of [['--out', f], ['--markdown', f], ['--out', path.join(dir, '.', 'map.json')], ['--markdown', path.join(dir, 'same.json')]]) {
+      const r = run(['evidence', f, flag, out]);
+      assert.equal(r.status, 1, flag + ' ' + out + ': ' + r.stdout.slice(0, 200));
+      assert.equal(r.stderr.trim(), `evidence: ${flag} ${out} is its input: name another file`);
+      assert.equal(fs.readFileSync(f, 'utf8'), before, 'the model is as it was');
+    }
+    const git = spawnSync('git', ['add', '-A'], { cwd: dir });
+    if (git.status === 0) { // a model --models matched is an input too
+      const r = run(['evidence', '--models', '*.json', '--out', 'map.json'], { cwd: dir });
+      assert.equal(r.status, 1, r.stdout.slice(0, 200)); assert.match(r.stderr, /^evidence: --out map\.json is its input: name another file$/m);
+      assert.equal(fs.readFileSync(f, 'utf8'), before);
+    }
+    const r = run(['evidence', f, '--out', path.join(top, 'r.json'), '--markdown', path.join(top, 'r.md')]);
+    assert.equal(r.status, 0, r.stderr); assert.equal(JSON.parse(fs.readFileSync(path.join(top, 'r.json'), 'utf8')).ok, 1);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the page states the bounds the check has: each number in docs/use/code-evidence.md is the one in umlimator_evidence.py', () => {
+  const py = fs.readFileSync(path.join(ROOT, 'umlimator_evidence.py'), 'utf8'), page = fs.readFileSync(path.join(ROOT, 'docs', 'use', 'code-evidence.md'), 'utf8');
+  const num = name => { const m = py.match(new RegExp(`^${name} = ([^#\\n]+)`, 'm')); assert.ok(m, name); return Function(`return (${m[1].replace(/_/g, '').replace(/(\d+) << (\d+)/g, '($1 * 2 ** $2)')})`)(); };
+  assert.equal(num('MAX_ANCHOR'), 1000); assert.match(page, /At most 1000 characters/); assert.match(page, /an anchor over 1000 characters/);
+  assert.equal(num('SAID'), 400); assert.match(page, /kept to 400 characters/);
+  assert.equal(num('WORK'), 1024 * 2 ** 20); assert.match(page, /as one run does \(1024 MiB\)/);
+  assert.equal(num('SEARCH_CHARS'), 32 * 2 ** 20); assert.equal(num('SEARCH'), 50e6); assert.equal(num('MAX_BYTES'), 8 * 2 ** 20);
+  const moved = py.slice(py.indexOf('def moved_to('), py.indexOf('def spent('));
+  assert.match(moved, /size > 2000 or len\(lines\) > 20000 or cost > 2_000_000 or cost > budget\[0\]/, 'the bounds of one search, as the page lists them');
+  const row = page.split('\n').find(l => l.startsWith('| `stale` |'));
+  for (const said of ['a file of up to 20000 lines', 'a citation of up to 2000', '2 million lines', '32 MiB of text', '50 million lines for one run']) assert.ok(row.includes(said), said + ': ' + row);
+  assert.match(page, /is over 8 MiB|over 8 MiB/);
+});
+
+test('a file is kept between citations by what it takes in memory: lines of wide characters, four bytes a character, are weighed as such', () => {
+  const { top, dir } = repo();
+  try {
+    // 1000 lines of 100 characters: 100 KB on disk either way; in memory about 150 KB as ASCII, about 480 KB with one character over U+FFFF a line
+    fs.writeFileSync(path.join(dir, 'src', 'plain.txt'), Array.from({ length: 1000 }, (_, i) => String(i).padEnd(100, 'y')).join('\n') + '\n');
+    fs.writeFileSync(path.join(dir, 'src', 'wide.txt'), Array.from({ length: 1000 }, (_, i) => String(i).padEnd(96, 'y') + '\u{1F600}').join('\n') + '\n');
+    const code = `import sys, json
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+from pathlib import Path
+ev.KEEP, reads, real = 300000, [], ev.lines_of
+def counted(data):
+    reads.append(len(data))
+    return real(data)
+ev.lines_of = counted
+r = ev.check_model(json.load(open(sys.argv[2])), Path(sys.argv[3]).resolve(), "m")
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "reads": len(reads)}))`;
+    const check = file => { const f = write(dir, model(Array.from({ length: 3 }, (_, i) => ({ path: file, lines: i + 1, anchor: String(i) }))));
+      const r = spawnSync(PY, ['-c', code, ROOT, f, dir], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+    assert.deepEqual(check('src/plain.txt'), { status: ['ok'], reads: 1 }, 'a file under the bound is read once for three citations');
+    assert.deepEqual(check('src/wide.txt'), { status: ['ok'], reads: 3 }, 'the same bytes on disk take over the bound in memory: not kept, and read for each citation');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });

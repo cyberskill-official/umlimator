@@ -76,10 +76,10 @@ A pinned view keeps its positions whatever the code does next: pin only the view
 ## 4. Check the citations
 
 ```bash
-cli evidence docs/architecture/map.json --strict   # every citation against the working tree
+cli evidence docs/architecture/map.json --strict --root .   # every citation against the working tree, from the repository root, as `cite` ran
 ```
 
-It names each citation that no longer holds: `missing` (no such file), `out-of-range`, `stale` (the anchor is gone or the hashed lines changed; it says where they are now), `outside` or `invalid` (a path that leaves the repository or cannot be read). Fix each: cite the lines it suggests and run `cli cite` again for the new hash, or drop the card or line the code no longer has. Stop when it exits 0.
+It names each citation that no longer holds: `missing` (no such file), `out-of-range`, `stale` (the anchor is gone or the hashed lines changed; it says where they are now), `outside` (a path that leaves the repository), `unreadable` (a file that cannot be read) or `invalid` (a citation that cannot be read: `validate()` says why). Fix each: cite the lines it suggests and run `cli cite` again for the new hash, or drop the card or line the code no longer has. Stop when it exits 0.
 
 ## 5. Hand back
 
