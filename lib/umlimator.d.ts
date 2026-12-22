@@ -126,7 +126,7 @@ export interface MapNode {
    *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. A use case view reads an
    *  actor's without `arrange: 'flow'` too: there an actor whose associations all come from use cases (a secondary actor) is
    *  drawn last, after the subject, and first, flow or under on it keeps it with the other actors (last on any other actor
-   *  moves it only in an arranged view). validate() warns on any other value, and diff() reports a change of it. */
+   *  changes nothing in a view without it). validate() warns on any other value, and diff() reports a change of it. */
   zone?: FlowZone;
   /** Where in the repository the card comes from (docs/use/code-evidence.md): a path ("src/a.js", "src/a.js:12-20") from
    *  the model's `sourcesBase`, a Citation, or a list of them. The details panel lists and links each; `umlimator.py evidence`

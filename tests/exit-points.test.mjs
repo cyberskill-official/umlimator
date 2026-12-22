@@ -13,7 +13,8 @@
 //
 // A secondary actor (use case: ucLast in src/uml/usecase.js), one whose associations all come from use cases, stands on the
 // far side of the subject in every use case view, not only in one arranged by flow. "zones": false on the view keeps it where
-// it was, with the primary actors, and so does a zone of its own, or one in the view's nodeOverrides.
+// it was, with the primary actors, and so does a zone of its own, or one in the view's nodeOverrides. A zone of "last" on any
+// other actor changes nothing in a view without arrange "flow", and a specialized actor follows the zone its general is drawn by.
 //
 // A line between a port on a box's border and a part inside (layoutPass in src/layout/layered.js) meets the part on the side
 // that faces the port. By the centres alone it took the far side of a part left of the middle of its box, and came round
@@ -215,6 +216,21 @@ test('a zone of its own, or one in the view\'s nodeOverrides, beats the secondar
   last(laid(gate({ zones: false, nodeOverrides: { fares: { zone: 'last' } } })).N, 'zones false, zone "last" in nodeOverrides');
 });
 
+test('a zone of "last" on an actor with a line of its own to a use case moves nothing in a view without arrange "flow"', () => {
+  // two primary actors, one told "last": a view without arrange "flow" has no column after the flow, so the view is drawn as
+  // without the word (the actor stood in a column of its own between the other actor and the subject, and the use cases moved)
+  const till = (clerk = {}, view = {}) => ({ schemaVersion: 2, nodes: [{ id: 'shopper', type: 'uml.Actor', label: 'Shopper' }, { id: 'clerk', type: 'uml.Actor', label: 'Clerk', ...clerk }, { id: 'shop', type: 'uml.Subject', label: 'Shop' },
+    { id: 'buy', type: 'uml.UseCase', label: 'Buy', parent: 'shop' }, { id: 'pay', type: 'uml.UseCase', label: 'Pay', parent: 'shop' }],
+  edges: [{ id: 'a1', type: 'uml.Association', from: 'shopper', to: 'buy' }, { id: 'a2', type: 'uml.Association', from: 'clerk', to: 'pay' }, { id: 'i', type: 'uml.Include', from: 'buy', to: 'pay' }],
+  views: [{ id: 'v', diagram: 'uml.use-case', nodeIds: ['shopper', 'clerk', 'shop', 'buy', 'pay'], ...view }] });
+  const places = m => Object.fromEntries(Object.entries(laid(m).N).map(([id, n]) => [id, [n.x, n.y]]));
+  assert.deepEqual(places(till({ zone: 'last' })), places(till()), 'the actor\'s own zone');
+  assert.deepEqual(places(till({}, { nodeOverrides: { clerk: { zone: 'last' } } })), places(till()), 'a zone in nodeOverrides');
+  assert.deepEqual(check(till({ zone: 'last' }), 'v'), []);
+  // and Rider of the model above, with two associations of its own
+  const m = gate(); m.nodes.find(n => n.id === 'rider').zone = 'last'; assert.deepEqual(places(m), places(gate()));
+});
+
 // a specialized actor: no association of its own, a generalization to the actor that has them
 const shop = (direction, lines = []) => { const A = (id, label) => ({ id, type: 'uml.Actor', label }), U = (id, label) => ({ id, type: 'uml.UseCase', label, parent: 'shop' }), L = (id, t, from, to) => ({ id, type: 'uml.' + t, from, to });
   return { schemaVersion: 2, nodes: [A('shopper', 'Shopper'), A('bank', 'Bank'), A('card', 'Card bank'), A('member', 'Member'), { id: 'shop', type: 'uml.Subject', label: 'Shop' }, U('pay', 'Pay'), U('refund', 'Refund')],
@@ -241,6 +257,17 @@ test('a family of actors is last only where each member with an association is a
   // Bank a kind of Card bank and Card bank a kind of Bank: the walk ends, both after the subject
   const ring = laid(shop('right', [['g4', 'Generalization', 'bank', 'card']])), b2 = ring.g.families.find(f => f.id === 'shop');
   assert.ok(ring.N.card.x >= b2.x + b2.w && ring.N.bank.x >= b2.x + b2.w);
+});
+
+test('a specialized actor follows the zone its general was given, not only the one its general\'s lines give', () => {
+  for (const dir of ['right', 'down']) { const k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
+    // Bank is a secondary actor told to stay with the other actors: Card bank, a kind of it, stays there too
+    for (const how of ['own', 'nodeOverrides']) { const m = shop(dir); if (how === 'own') m.nodes.find(n => n.id === 'bank').zone = 'first'; else m.views[0].nodeOverrides = { bank: { zone: 'first' } };
+      const { g, N, E } = laid(m), box = g.families.find(f => f.id === 'shop');
+      assert.ok(N.bank[k] + N.bank[len] <= box[k], `${dir}, ${how}: the general is before the subject`);
+      assert.ok(N.card[k] + N.card[len] <= box[k], `${dir}, ${how}: its specialization is before it too, at ${N.card[k]}`);
+      assert.ok(!crosses(E.g, box), `${dir}, ${how}: the generalization does not lead through the subject`); }
+  }
 });
 
 test('a line from a border port meets the part inside on the side that faces the port', () => {
