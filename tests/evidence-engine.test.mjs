@@ -7,6 +7,9 @@ import '../src/map/typed.js';
 import '../src/typed/draw.js';
 import '../src/uml/class.js';
 import '../src/uml/sequence.js';
+import '../src/uml/component.js';
+import '../src/uml/package.js';
+import '../src/uml/state.js';
 import { validate, citeOf } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { mapContext } from '../src/map/context.js';
@@ -126,4 +129,51 @@ test('a citation object is told from the same citation written as text: its text
   assert.equal(asObject.structured, true, 'the details panel links a citation object\'s web address by its path (tests/pieces.html)');
   assert.equal(asText.structured, undefined, 'and an address written as text as it is written');
   assert.equal(citeOf({ path: 'src/a.js' }).structured, true);
+});
+
+test('a typed view\'s sources are of what its type draws: a line to a port between the cards, a package drawn as a frame, a title of two rows on one line, and no line the type leaves out', () => {
+  const last = m => describe(m, 'v').split('\n').at(-1);
+  // a component's port is no card: the line from it is drawn from the component, and named by it
+  const parts = { schemaVersion: 2, nodes: [{ id: 'api', type: 'uml.Component', label: 'Shop API', members: [{ id: 'api.orders', type: 'uml.Port', label: 'orders' }] }, { id: 'orders', type: 'uml.Interface', label: 'Orders' }],
+    edges: [{ id: 'gives', type: 'uml.InterfaceRealization', from: 'api.orders', to: 'orders', source: 'src/api.js:3' }], views: [{ id: 'v', diagram: 'uml.component', nodeIds: ['api', 'orders'] }] };
+  assert.equal(last(parts), 'Sources: Shop API to Orders at src/api.js:3.');
+  assert.deepEqual(pdfSources(parts, 'v'), ['Shop API → Orders src/api.js:3']);
+  // a package that holds a class is a frame, not a card; a title's line break is a space in a sentence
+  const framed = { schemaVersion: 2, nodes: [{ id: 'sales', type: 'uml.Package', label: 'Sales', source: 'src/sales/index.js' }, { id: 'order', type: 'uml.Class', label: 'Order\nline', parent: 'sales', source: 'src/sales/order.js:2' }, { id: 'stock', type: 'uml.Class', label: 'Stock' }],
+    edges: [{ id: 'has', type: 'uml.Association', from: 'order', to: 'stock', source: 'src/sales/order.js:9' }], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['sales', 'order', 'stock'] }] };
+  assert.equal(last(framed), 'Sources: Sales at src/sales/index.js; Order line at src/sales/order.js:2; Order line to Stock at src/sales/order.js:9.');
+  // (a text that is an id keeps its line break in the sentences above, so a reference still names what it names: a class
+  // drawn by its id is one line in the sources all the same)
+  const byId = { schemaVersion: 2, nodes: [{ id: 'order\nline', type: 'uml.Class', source: 'src/order.js' }, { id: 'b', type: 'uml.Class', label: 'B' }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['order\nline', 'b'] }] };
+  assert.equal(last(byId), 'Sources: order line at src/order.js.');
+  // a line between two of the view's cards that a class view does not draw (a transition) is no source of it
+  const foreign = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A' }, { id: 'b', type: 'uml.Class', label: 'B' }], edges: [{ id: 'e', type: 'uml.Transition', from: 'a', to: 'b', source: 'src/e.js' }], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a', 'b'] }] };
+  assert.doesNotMatch(describe(foreign, 'v'), /Sources:/);
+  assert.deepEqual(pdfSources(foreign, 'v'), []);
+});
+
+test('a cited element drawn with no name is named by its kind in the sources, as in the sentences above them, and never by its id', () => {
+  const m = { schemaVersion: 2, nodes: [{ id: 'start', type: 'uml.Pseudostate', props: { kind: 'initial' } }, { id: 'placed', type: 'uml.State', label: 'Placed' }, { id: 'paid-or-not', type: 'uml.Pseudostate', props: { kind: 'choice' }, source: 'src/pay.js:4' }, { id: 'paid', type: 'uml.State', label: 'Paid' }],
+    edges: [{ id: 't0', type: 'uml.Transition', from: 'start', to: 'placed' }, { id: 't1', type: 'uml.Transition', from: 'placed', to: 'paid-or-not', source: 'src/pay.js:2' }, { id: 't2', type: 'uml.Transition', from: 'paid-or-not', to: 'paid', props: { guard: 'paid' } }],
+    views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['start', 'placed', 'paid-or-not', 'paid'] }] };
+  const text = describe(m, 'v').split('\n');
+  assert.ok(text.includes('Choice.') && text.includes('Transition from Placed to Choice.'), text.join(' | '));
+  assert.equal(text.at(-1), 'Sources: Choice at src/pay.js:4; Placed to Choice at src/pay.js:2.');
+  assert.doesNotMatch(text.join('\n'), /paid-or-not/);
+  assert.deepEqual(pdfSources(m, 'v'), ['Choice src/pay.js:4', 'Placed → Choice src/pay.js:2'], 'the PDF\'s table names it the same');
+});
+
+test('describe() lays a typed view out for its sources only where the model or the view cites something', () => {
+  // the layout reads the view's direction, and nothing before it does as often: a getter counts
+  const reads = change => { let n = 0; const v = { id: 'v', diagram: 'uml.class', nodeIds: ['a', 'b'] }; Object.defineProperty(v, 'direction', { enumerable: true, get() { n++; return 'right'; } });
+    const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A' }, { id: 'b', type: 'uml.Class', label: 'B' }, { id: 'c', type: 'uml.Class', label: 'C' }, { id: 'd', type: 'uml.Class', label: 'D', source: 'src/d.js' }],
+      edges: [{ id: 'e', type: 'uml.Association', from: 'a', to: 'b' }, { id: 'far', type: 'uml.Association', from: 'c', to: 'd' }], views: [v] };
+    change(m); const text = describe(m, 'v'); return [n, /\nSources:/.test(text)]; };
+  const [bare, bareSaid] = reads(() => {}), [cited, citedSaid] = reads(m => { m.nodes[0].source = 'src/a.js'; });
+  assert.deepEqual([bareSaid, citedSaid], [false, true]);
+  assert.ok(bare < cited, `a view with no citation is not laid out again for its sources: ${bare} reads, ${cited} with one`);
+  // (a card the view does not hold cites above, and asks for nothing. A cited line of the model does, wherever it is: which
+  // lines a view draws is its type's to say)
+  const [line, lineSaid] = reads(m => { m.edges[1].source = 'src/far.js'; });
+  assert.deepEqual([line, lineSaid], [cited, false]);
 });

@@ -855,9 +855,13 @@ test('the report is never written over a model the run read: --out and --markdow
       assert.equal(fs.readFileSync(f, 'utf8'), before);
       // one git tracks that is not on the disk now (a sparse checkout, a file taken away) is its name: the report is not written in its place
       fs.writeFileSync(path.join(dir, 'away.json'), before); spawnSync('git', ['add', '-A'], { cwd: dir }); fs.rmSync(path.join(dir, 'away.json'));
-      for (const out of ['away.json', './away.json', path.join(dir, 'away.json')]) {
+      // by any name of the place: a link to it, a linked folder on the way, other letters' case
+      fs.symlinkSync('away.json', path.join(dir, 'dangling.out')); fs.symlinkSync('.', path.join(dir, 'dot'));
+      for (const out of ['away.json', './away.json', path.join(dir, 'away.json'), 'dangling.out', 'dot/away.json', 'dot/dot/away.json', 'AWAY.JSON']) {
         const a = run(['evidence', '--models', '*.json', '--out', out], { cwd: dir });
-        assert.equal(a.status, 1, a.stdout.slice(0, 200)); assert.match(a.stderr, /^evidence: --out .*away\.json is its input: name another file$/m);
+        assert.equal(a.status, 1, `${out}: ${a.stdout.slice(0, 200)}`); assert.match(a.stderr, /^evidence: --out \S+ is its input: name another file$/m);
+        const md = run(['evidence', '--models', '*.json', '--markdown', out], { cwd: dir });
+        assert.equal(md.status, 1, `--markdown ${out}`); assert.match(md.stderr, /^evidence: --markdown \S+ is its input: name another file$/m);
         assert.equal(fs.existsSync(path.join(dir, 'away.json')), false);
       }
     }
@@ -878,11 +882,11 @@ test('the page states the bounds the check has: each number in docs/use/code-evi
   const row = page.split('\n').find(l => l.startsWith('| `stale` |'));
   for (const said of ['a file of up to 20000 lines', 'a citation of up to 2000', '2 million lines', '32 MiB of text', '50 million lines for one run']) assert.ok(row.includes(said), said + ': ' + row);
   assert.match(page, /is over 8 MiB|over 8 MiB/);
-  assert.match(py, /^MAX_PATH, MAX_DEPTH = 4096, 256\b/m); assert.ok(page.split('\n').find(l => l.startsWith('| `invalid` |')).includes("leads (after `sourcesBase`, or through a symbolic link) to a place that long or that deep below the repository's top folder")); assert.ok(page.split('\n').find(l => l.startsWith('| `invalid` |')).includes('is over 4096 characters or 256 parts long'));
+  assert.match(py, /^MAX_PATH, MAX_DEPTH = 4096, 256\b/m); assert.ok(page.split('\n').find(l => l.startsWith('| `invalid` |')).includes("leads (after `sourcesBase`, or through a symbolic link) to a place that much longer or deeper than the repository's top folder")); assert.ok(page.split('\n').find(l => l.startsWith('| `invalid` |')).includes('is over 4096 characters or 256 parts long'));
   assert.match(py, /^MAX_LINKS = 40\b/m); assert.match(py, /^LINK_STEPS = 10_000\b/m);
   assert.match(page, /through more than 40 of them inside one another/); assert.match(page, /as one run walks \(10000 parts of their paths\)/);
-  assert.match(py, /^EACH_LINE, EACH_NOTE = 1000, 10\b/m); assert.match(page, /A run says a line for each of its first 1000 failures\. GitHub shows ten annotations of a kind for one step, so a run of up to ten failures writes one for each, and a run of more writes one that counts them and one for each of the first nine/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'docs', 'use', 'github-action.md'), 'utf8'), /ten of a run at most: of more failures, one that counts them and the first nine/);
+  assert.match(py, /^EACH_LINE, EACH_NOTE = 1000, 10\b/m); assert.match(page, /A run says a line for each of its first 1000 failures\. GitHub shows ten annotations of a kind for one step, so a run of up to ten failures writes one for each, and a run of more writes one that counts them and one for each of the first nine\. A model `--models` matched that is not read is a warning too\. Without `--strict` a failure is a warning as well, and the two share the ten: with failures, the models not read have three of them at most/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'docs', 'use', 'github-action.md'), 'utf8'), /ten of a run at most, a link's warning among them when `evidence` is `report`: of more failures, one that counts them and the first of them/);
 });
 
 test('a file is kept between citations by what it takes in memory: lines of wide characters, four bytes a character, are weighed as such', () => {
@@ -1064,6 +1068,48 @@ test('the page\'s sample is a model its own commands read, and the map-repo skil
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+test('models that are not read and citations that fail share the ten annotations GitHub shows of a kind: all ten under --strict, where a failure is an error', t => {
+  const { top, dir } = repo();
+  try {
+    fs.mkdirSync(path.join(dir, 'docs'));
+    const set = (links, fails) => { for (const f of fs.readdirSync(path.join(dir, 'docs'))) fs.rmSync(path.join(dir, 'docs', f));
+      fs.writeFileSync(path.join(dir, 'docs', 'm.json'), JSON.stringify(model(Array.from({ length: fails }, (_, i) => `src/none-${i}.js`))));
+      for (let i = 0; i < links; i++) fs.symlinkSync('m.json', path.join(dir, 'docs', `l${String(i).padStart(2, '0')}.json`));
+      spawnSync('git', ['add', '-A'], { cwd: dir }); };
+    const notes = (...extra) => { const r = run(['evidence', '--models', '*.json', '--out', path.join(top, 'r.json'), ...extra], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } });
+      return r.stdout.trim().split('\n').filter(Boolean).map(l => /^::(warning|error) title=umlimator evidence::(\d+) (citations|files)/.test(l) ? `${RegExp.$1} count ${RegExp.$2} ${RegExp.$3}` : /^::(warning|error) file=docs\/(l\d+|m)\.json/.test(l) ? `${RegExp.$1} ${RegExp.$2[0]}` : l); };
+    try { set(1, 12); } catch { return t.skip('no symbolic links here'); }
+    const tally = a => a.reduce((n, x) => (n[x] = (n[x] || 0) + 1, n), {});
+    // one model not read and twelve failures: the link's warning, the count, and eight failures make ten
+    assert.deepEqual(tally(notes()), { 'warning l': 1, 'warning count 12 citations': 1, 'warning m': 8 });
+    assert.match(run(['evidence', '--models', '*.json', '--out', path.join(top, 'r.json')], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } }).stdout, /::12 citations do not hold: the first 8 are annotations here, and the job's log lists every one$/m);
+    set(1, 9); assert.deepEqual(tally(notes()), { 'warning l': 1, 'warning m': 9 }, 'nine failures and the link are ten: no count');
+    set(1, 10); assert.deepEqual(tally(notes()), { 'warning l': 1, 'warning count 10 citations': 1, 'warning m': 8 }, 'ten failures do not fit beside the link');
+    // five not read: three of the ten are theirs (their count and two of them), seven the failures' (their count and six)
+    set(5, 12); assert.deepEqual(tally(notes()), { 'warning count 5 files': 1, 'warning l': 2, 'warning count 12 citations': 1, 'warning m': 6 });
+    // under --strict a failure is an error: each kind has its own ten
+    assert.deepEqual(tally(notes('--strict')), { 'warning l': 5, 'error count 12 citations': 1, 'error m': 9 });
+    // with no failure the models not read have the ten
+    set(12, 0); const none = run(['evidence', '--models', '*.json', '--out', path.join(top, 'r.json')], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } });
+    assert.deepEqual(tally(notes()), { 'warning count 12 files': 1, 'warning l': 9 });
+    assert.match(none.stdout, /^::warning title=umlimator evidence::12 files the models' pathspecs match are not read, so no citation of them is checked: the first 9 are annotations here, and the job's log names each$/m);
+    assert.equal(none.stderr.split('\n').filter(l => /is a symbolic link: not read/.test(l)).length, 12, 'and it does');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the bound on the place a path leads to is the bound on a path: 4096 characters are looked for, and the message keeps its reason after a long path', () => {
+  const { top, dir } = repo();
+  try {
+    const long = n => { const part = 'x'.repeat(250) + '/'; return part.repeat(16) + 'y'.repeat(n - 16 * 251); };
+    const r = report(run(['evidence', write(dir, model([long(4095), long(4096), long(4097)]))], { cwd: dir }));
+    assert.deepEqual(r.citations.map(c => c.status), ['missing', 'missing', 'invalid']);
+    // sourcesBase and a path of 256 parts lead 257 deep: refused, and what is said holds the reason
+    const deep = report(run(['evidence', write(dir, model([Array.from({ length: 256 }, () => 'd').join('/')], undefined, { sourcesBase: 'b' }))], { cwd: dir })).citations[0];
+    assert.equal(deep.status, 'invalid');
+    assert.equal(deep.message, `'${'d/'.repeat(28)}d...' leads to a place over 4096 characters or 256 parts deeper than the repository's top folder`);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 // what one in-process check of a model costs in looks at the file system: links read, paths resolved
 // (a link read inside a call of resolve is resolve's own: an older Python reads each part of a path it resolves)
 const COUNTED = `import sys, json, os, pathlib
@@ -1102,7 +1148,7 @@ test('a cited path through symbolic links follows each link once in a run, and a
     fs.mkdirSync(path.join(dir, far), { recursive: true }); fs.symlinkSync(far, path.join(dir, 'g'), 'dir');
     const farther = check(model(Array.from({ length: 200 }, (_, i) => `g/${i}`)));
     assert.deepEqual([farther.status, farther.n, farther.resolve], [['invalid'], 200, 0]);
-    assert.equal(farther.first, "'g/0' leads to a place over 4096 characters or 256 parts below the repository's top folder");
+    assert.equal(farther.first, "'g/0' leads to a place over 4096 characters or 256 parts deeper than the repository's top folder");
     fs.symlinkSync(Array.from({ length: 250 }, () => 'd').join('/'), path.join(dir, 'g250'), 'dir');
     assert.deepEqual(check(model(['g250/none.js'])).status, ['missing'], 'a place inside the bound is looked for');
     // links inside links: s leads through 60 links, each of which walks 300 parts back to where it started. Resolving s

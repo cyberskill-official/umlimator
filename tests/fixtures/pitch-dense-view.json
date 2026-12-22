@@ -1,0 +1,19 @@
+{
+  "nodes": [
+    {"id":"n0","col":0,"row":1,"w":200,"h":80},
+    {"id":"n1","col":1,"row":3,"w":200,"h":80},
+    {"id":"n2","col":0,"row":0,"w":160,"h":80},
+    {"id":"n3","col":2,"row":3,"w":160,"h":120}
+  ],
+  "edges": [
+    {"id":"e0","from":"n2","to":"n3","label":"checks the stock level","end":{"from":"open","to":"triangle","labels":{"from":{"mult":""},"to":{"mult":"1","role":"items"}}}},
+    {"id":"e1","from":"n2","to":"n3","label":"sends an order","end":{"from":"open","to":"triangle","labels":{"to":{"mult":"1","role":"part"}}}},
+    {"id":"e2","from":"n0","to":"n3","label":"x","end":{"from":"triangle","to":"triangle","labels":{"to":{"mult":"1","role":"items"}}}},
+    {"id":"e3","from":"n3","to":"n2","end":{"from":"diamond","to":"none","labels":{"from":{},"to":{"role":"items"}}}},
+    {"id":"e4","from":"n0","to":"n3","label":"x","end":{"from":"triangle","to":"open","labels":{"from":{},"to":{}}}},
+    {"id":"e5","from":"n0","to":"n1","label":"owns","end":{"from":"open","to":"triangle","labels":{"from":{},"to":{"mult":"0..*","role":"part"}}}},
+    {"id":"e6","from":"n0","to":"n2","end":{"from":"diamond","to":"socket","labels":{"from":{"mult":""},"to":{"mult":"0..*"}}}},
+    {"id":"e7","from":"n0","to":"n1"}
+  ],
+  "direction": "down"
+}

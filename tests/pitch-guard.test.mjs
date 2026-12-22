@@ -157,3 +157,12 @@ test('a map view reads no label pitch: its ports keep the side\'s own gap', () =
   const top = g.edges.map(e => (e.from === 'n0' ? e.pts[0] : e.to === 'n0' ? e.pts.at(-1) : null)).filter(Boolean).map(p => p[0]).sort((a, b) => a - b);
   assert.deepEqual(top.slice(1).map((v, i) => v - top[i]), [26, 26]);
 });
+
+test('a view of few lines that cross more often than the guard counts as dense is still laid out with the side\'s own gap, and that one kept', () => {
+  // Four cards and eight lines, each with labels at its ends: the moved ports drew nine crossings, more than DENSE (8),
+  // where a view is left as it is, since a second layout of a dense view seldom wins. A view of at most DENSE lines is
+  // small whatever it draws, and its second layout draws four
+  const g = quiet(() => layoutTyped(fixture('pitch-dense-view')));
+  assert.equal(g.edges.length, 8);
+  assert.equal(told(g).filter(s => /^: edges .* cross$/.test(s)).length, 4, told(g).join('\n'));
+});

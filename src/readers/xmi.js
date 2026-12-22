@@ -187,24 +187,30 @@ function readXmi(xml) {
     const idMap = new Map(), typeNames = new Map(), nodes = [], rawEdges = [];
     const laterTypes = []; // [holder, key, ref]: a parameter's or return type="" naming an element read after it (audit R4)
 
-    const OWNED = ['packagedElement', 'ownedMember', 'ownedUseCase'];
+    // the tags a holder's elements come under: a package's and a model's, a subject's use cases, and a class inside a
+    // class as UML names it (nestedClassifier), which another tool writes where writeXmi writes packagedElement
+    const OWNED = ['packagedElement', 'ownedMember', 'ownedUseCase', 'nestedClassifier'];
     const pointIds = new Map(); // an extension point's xmi:id -> the member id it is read with
     const kindOf = c => xmrXmiType(c) || (xmrLocal(c.tag) === 'ownedUseCase' ? 'uml:UseCase' : '');
     // whether a classifier holds a use case: its own, or one of a class inside it, however deep (a subject may hold a
-    // subject). Asked once of an element: a file may nest classes as deep as it is long
+    // subject). Worked out once for the whole file, each element after the ones inside it and with no call of itself:
+    // a file may nest classes as deep as it is long, which is deeper than the stack goes
     const held = new Map();
-    const holdsUseCase = el => {
-      if (held.has(el)) return held.get(el);
-      held.set(el, false);
-      const kids = el.children.filter(c => OWNED.includes(xmrLocal(c.tag)));
-      const yes = kids.some(c => kindOf(c) === 'uml:UseCase') || kids.some(c => kindOf(c) === 'uml:Class' && holdsUseCase(c));
-      held.set(el, yes);
-      return yes;
-    };
-    const visitPackaged = (el, parentId) => {
-      for (const ch of el.children) {
+    { const all = [], todo = [modelEl];
+      while (todo.length) { const e = todo.pop(); all.push(e); for (const c of e.children) todo.push(c); }
+      for (let i = all.length - 1; i >= 0; i--) { const kids = all[i].children.filter(c => OWNED.includes(xmrLocal(c.tag)));
+        held.set(all[i], kids.some(c => kindOf(c) === 'uml:UseCase') || kids.some(c => kindOf(c) === 'uml:Class' && held.get(c))); } }
+    const holdsUseCase = el => held.get(el) === true;
+    // what a holder holds is read after the holder, one level at a time from a list of the holders still open (packages
+    // and subjects nest as deep as a file is long: each level was a call of itself, and a deep file read nothing)
+    const visitPackaged = (top, topParent) => {
+      const open = [[top, topParent, 0]];
+      while (open.length) {
+        const at = open[open.length - 1], el = at[0], parentId = at[1];
+        if (at[2] >= el.children.length) { open.pop(); continue; }
+        const ch = el.children[at[2]++];
         const loc = xmrLocal(ch.tag);
-        if (loc !== 'packagedElement' && loc !== 'ownedMember' && loc !== 'ownedUseCase') continue;
+        if (!OWNED.includes(loc)) continue;
         const xt = xmrXmiType(ch) || (loc === 'ownedUseCase' ? 'uml:UseCase' : ''), rawId = xmrXmiId(ch) || ch.attrs.name;
         if (!rawId) continue;
 
@@ -331,7 +337,7 @@ function readXmi(xml) {
             ...(members.length ? { members } : {}),
           });
           // (the use cases of another kind of classifier stand beside it: only a uml.Subject is a use case's parent)
-          if (xt === 'uml:Package' || owns) visitPackaged(ch, xt === 'uml:Package' || uType === 'uml.Subject' ? id : parentId);
+          if (xt === 'uml:Package' || owns) open.push([ch, xt === 'uml:Package' || uType === 'uml.Subject' ? id : parentId, 0]);
           else {
             // what another classifier holds is not read (a class in a class, the actor or the comment of a subject that
             // holds no use case), and a line to one goes with it: the report says so, by the holder's name

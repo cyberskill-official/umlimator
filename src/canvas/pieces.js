@@ -176,8 +176,12 @@ function pieces(X, el, o) {
     // scheme's, javascript:, which safeUrl then refuses as before)
     const parts = s => s.split('/').map(encodeURIComponent).join('/'), file = s => parts(s).replace(/^[^/]+/, x => x.replaceAll('%3A', ':'));
     // a citation object's path that is a web address is the address: its lines are no part of it (c.text is path:lines)
+    // (under a sourceLink a path that climbs, a ".." part in it or in sourcesBase, is shown and not linked: a browser takes
+    // the part out of the address with the part before it, so the link opened a place outside the address the host gave,
+    // another repository of that host; `evidence` calls such a path outside)
+    const climbs = s => s.split('/').includes('..');
     const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? (c.structured ? p : c.text)
-      : link && local(p) ? link + parts(base + p) + query + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
+      : link && local(p) ? climbs(base + p) ? '' : link + parts(base + p) + query + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
       : p.startsWith('~') || sb ? ''
       : p.startsWith('/') ? 'file://' + file(p)
       : root.startsWith('/') ? 'file://' + file(root + '/' + base + p)

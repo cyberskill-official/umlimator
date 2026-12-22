@@ -266,12 +266,19 @@ function ucZoneOf(x, model, view) {
 // A view without arrange "flow" has no column after the flow to put an actor in: there "last" is the secondary actor's
 // place and no other actor's, so a zone of "last" on an actor with a line to a use case moves nothing (it stood in a
 // column of its own between the actors and the subject), and any other word keeps a secondary actor with the others.
-// Under "zones": false it holds a secondary actor in its place by that actor's own lines only: on a specialized actor,
-// which has its family's zone and no line, it is nothing written, or the actor alone would leave the actors' column
+// Under "zones": false the word alone holds a secondary actor after the subject: an actor with a line of its own is
+// last when it is secondary and told so. A specialized actor has no line and stands with its family there too: last when
+// each member that has a line is held last (so it follows a general told "last", whatever is written on itself but
+// another word), and in the actors' column with the others otherwise, where "last" on it alone would take it out
 const ucLast = (model, view, x) => { if (!UC_OBJ(view)) return false; const said = ucSaid(view, x), byLines = () => ucZoneOf(x, model, view) === 'last';
-  if (said === 'last' && view.arrange !== 'flow') { if (!byLines()) return false; if (view.zones !== false) return true;
-    const [out, inn] = UC_ACTOR_ENDS.get(view).ends.get(x.id) || [0, 0]; return !!inn && !out; }
-  return said ? said === 'last' : view.zones !== false && byLines(); };
+  if (view.arrange === 'flow') return said ? said === 'last' : view.zones !== false && byLines();
+  if ((said && said !== 'last') || !byLines()) return false;
+  if (view.zones !== false) return true;
+  const by = UC_ACTOR_ENDS.get(view), told = id => { const n = by.at.get(id); return UC_OBJ(n) && ucSaid(view, n) === 'last'; };
+  const secondary = id => { const [out, inn] = by.ends.get(id) || [0, 0]; return !!inn && !out; };
+  if (by.ends.has(x.id)) return said === 'last' && secondary(x.id);
+  const seen = new Set([x.id]), lined = []; for (const q = [x.id]; q.length;) for (const id of by.kin.get(q.shift()) || []) { if (seen.has(id)) continue; seen.add(id); if (by.ends.has(id)) lined.push(id); q.push(id); }
+  return lined.length > 0 && lined.every(id => secondary(id) && told(id)); };
 // actors first: each actor the view shows outside a box goes to a column before the rest, in the order of the rows of the
 // use cases it is associated with, a specialization after its general; a pinned actor keeps its row. The rest keep the host's
 // places, so a pin, read in the host's ranking, is where it was drawn and moves no other node. pos is the host's ranking, kept
@@ -896,9 +903,14 @@ function ucRemove(model, view, ids, fromModel) {
 
 const UC_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
 const ucRankFlip = (e, model, view) => {
+  const find = id => ucNodeFind(model, id) || (UC_OBJ(view) ? UC_ARR(view.nodes).find(n => UC_OBJ(n) && n.id === id) : null);
+  // a generalization is turned, its general ranked before: but for one from an actor drawn before the subject to a
+  // general drawn after it (a secondary actor that a primary one is a kind of). Turned, it ranked the general before
+  // the use cases it is drawn after, in a column of its own between the actors and the subject
+  if (e.type === 'uml.Generalization' && model && UC_OBJ(view) && view.arrange !== 'flow') { const t = find(e.to), f = find(e.from);
+    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t) && !ucLast(model, view, f)) return false; }
   if (e.type === 'uml.Generalization' || e.type === 'uml.Extend') return true;
   if (e.type !== 'uml.Association' || !model) return false;
-  const find = id => ucNodeFind(model, id) || (UC_OBJ(view) ? UC_ARR(view.nodes).find(n => UC_OBJ(n) && n.id === id) : null);
   const t = find(e.to), f = find(e.from);
   return !!(t && t.type === 'uml.Actor' && (!f || f.type !== 'uml.Actor') && !ucLast(model, view, t));
 };

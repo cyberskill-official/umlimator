@@ -95,7 +95,12 @@ function layoutTyped(dg0, memo) {
   // lost to the nested one by two crossings, and without the swap it had one fewer than that)
   // (each judged with its boxes as the type draws them, dg.drawn: a state's regions stretched across it, audit 44)
   const seen = h => (typeof dg.drawn === 'function' && (h.families || []).length ? { ...h, families: dg.drawn(h.nodes, h.families) || h.families } : h);
-  const said = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')]; return [is.filter(s => !/ cross$/.test(s)).length, is.length]; };
+  // what check() says of a layout, each sentence as its kind (teller, src/layout/audit.js) and none read by its words: a
+  // sentence holds its cards' names, so a count by a word counted a card named "Pay through" as a line through a card and a
+  // line to "Red cross" with a label on it as a crossing, and a title, which is paint, chose the picture
+  const tell = (h, ...audits) => { const r = []; audits.forEach(f => f === routeAudit ? f(h, '', null, r) : f(h, '', r)); return r; };
+  const kinds = (h, ...audits) => tell(h, ...audits).map(a => a.kind);
+  const said = h0 => { const ks = kinds(seen(h0), routeAudit, throughIssues); return [ks.filter(k => k !== 'cross').length, ks.length]; };
   const less = (b, a) => b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]);
   // [layout, laid out without the swap too]: buildGeo need not try that one again
   // a layout whose lines to one card took its top and bottom by turns though the card has other lines (layoutPass, audit 39) is
@@ -114,7 +119,7 @@ function layoutTyped(dg0, memo) {
       if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) ? p : n; g = w[0]; tried = w[2]; } }
     return [g, tried]; };
   // check()'s problems of a layout: [crossings, the rest]
-  const told = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], k = is.filter(s => / cross$/.test(s)).length; return [k, is.length - k]; };
+  const told = h0 => { const ks = kinds(seen(h0), overlapIssues, routeAudit, throughIssues, leaveIssues), k = ks.filter(x => x === 'cross').length; return [k, ks.length - k]; };
   // a small layout (g.far: up to 30 cards) with crossings is laid out with FAR too (layoutPass: lines round a card go over or
   // under by turns, ports slide towards their far ends, audit 78), and that kept when check() finds fewer crossings and no more
   // other problems; on a view whose type runs the box pass (SHUT_BOXES: the class view's packages), no more lines through a box
@@ -161,14 +166,14 @@ function layoutTyped(dg0, memo) {
   // finds fewer crossings, or as many and fewer other problems (audit 81): judged at routing, a move can trade a crossing for a
   // line along a box's border, or spare the second try (FAR) that drew the view better. Two lines on one track count first, as the
   // layout score's hard faults: laid out down, example 10 traded a crossing and two labels on lines for one such (src/layout/score.js)
-  const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
-    return [n(/ share a line$/), n(/ cross$/), is.length]; };
+  const ranked = h0 => { const ks = kinds(seen(h0), overlapIssues, routeAudit, throughIssues, leaveIssues), n = w => ks.filter(k => k === w).length;
+    return [n('share'), n('cross'), ks.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
   // what moving a port can draw worse: [lines on one line, crossings and lines through a card, pairs of lines side by side
   // closer than two lines can be told apart (beside, which check() does not see), labels left with no room and not drawn,
   // labels on lines]
-  const drawn = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
-    return [n(/ share a line$/), n(/ cross$|through/), besideRuns(h).length, leaveIssues(h, '').filter(s => / not drawn$/.test(s)).length, n(/ lies on /)]; };
+  const drawn = h0 => { const h = seen(h0), ks = kinds(h, routeAudit, throughIssues), n = (...w) => ks.filter(k => w.includes(k)).length;
+    return [n('share'), n('cross', 'through'), besideRuns(h).length, kinds(h, leaveIssues).filter(k => k === 'none').length, n('on')]; };
   const fewerDrawn = (b, a) => { const i = b.findIndex((v, k) => v !== a[k]); return i >= 0 && b[i] < a[i]; };
   const whole = t => { moved = false; let [g, tried] = run(t);
     if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
@@ -220,9 +225,12 @@ function layoutTyped(dg0, memo) {
   // holds only where it draws no worse: a view that draws two lines on one line, a crossing or a line through a card is laid
   // out with those ends left to the router too, every try above taken again, and that kept where check() finds fewer lines on
   // one line, then fewer crossings, then less in all (a decision and a terminator a lane apart, one flow back and two in,
-  // laid out down: the flow back, held to the decision's side point, crossed a flow in)
-  if ((t.edges || []).some(e => e.softFrom || e.softTo) && room()) { const a = ranked(g), d = drawn(g);
-    if (d[0] || d[1]) { const [h, ht] = full({ ...t, sidesOff: true, edges: t.edges.map(e => { if (!e.softFrom && !e.softTo) return e; const { fromSide, toSide, ...o } = e; return { ...o, ...(e.softFrom ? {} : fromSide && { fromSide }), ...(e.softTo ? {} : toSide && { toSide }) }; }) });
+  // laid out down: the flow back, held to the decision's side point, crossed a flow in). A fault anywhere in the view asks
+  // for the second layout, not only one of a line with such a side: a held side moves the lines beside it too (600 random
+  // flowcharts: asking only for a fault of such a line spared 58 of 262 second layouts and drew two views worse, one with a
+  // crossing where there was none). What asks is read from check()'s kinds alone: lines side by side are not counted here
+  if ((t.edges || []).some(e => e.softFrom || e.softTo) && room()) {
+    if (kinds(seen(g), routeAudit, throughIssues).some(k => k === 'share' || k === 'cross' || k === 'through')) { const a = ranked(g); const [h, ht] = full({ ...t, sidesOff: true, edges: t.edges.map(e => { if (!e.softFrom && !e.softTo) return e; const { fromSide, toSide, ...o } = e; return { ...o, ...(e.softFrom ? {} : fromSide && { fromSide }), ...(e.softTo ? {} : toSide && { toSide }) }; }) });
       if (below(ranked(h), a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78

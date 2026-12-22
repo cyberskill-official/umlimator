@@ -255,8 +255,9 @@ def inside_root(root, here, path):
     one folder goes by where a file system folds case or keeps short names, which must not hide a .git. Resolving looks
     at each part of the place by its whole path, so a place is bounded as a cited path is: a link may lead to a folder as
     deep as the file system goes, and each short citation through it would pay for that depth, squared."""
-    if len(here.parts) > len(root.parts) + MAX_DEPTH or len(str(here)) > len(str(root)) + MAX_PATH:
-        return None, ("invalid", f"{path!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts below the repository's top folder")
+    if len(here.parts) > len(root.parts) + MAX_DEPTH or len(str(here)) > len(str(root)) + 1 + MAX_PATH:
+        shown = path if len(path) <= 60 else path[:57] + "..."  # (a finding keeps 400 characters: the reason is not cut off by the path)
+        return None, ("invalid", f"{shown!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts deeper than the repository's top folder")
     try:
         real = here.resolve(strict=False)
     except (OSError, RuntimeError) as e:
@@ -694,9 +695,14 @@ def run_evidence(a):
     one = lambda x, y: holds(lambda: Path(x).resolve() == Path(y).resolve() or os.path.exists(y) and os.path.samefile(x, y))  # the file, not its spelling
     # the report is never written over a model it read. A matched file is tested by its name and by the file itself, and
     # never resolved: a pathspec may match many, as deep as a path goes, and a file that is there is the report only when
-    # the report is there (a matched file that is not there is the report when their names are one)
+    # the report is there. A matched file that is not there (a sparse checkout, a file taken away) is the report when
+    # their names are one: the report's name is resolved, once, so a link to the place, a linked folder on the way and
+    # another spelling of the working folder name it too, and letters are compared without their case, as a file system
+    # that folds case would (on one that does not, a name that differs by case only is refused: name another)
+    here, fold = holds(lambda: os.path.realpath(os.getcwd())) or os.getcwd(), lambda p: os.path.normpath(p).casefold()
     for flag, out in (("--out", a.out), ("--markdown", a.markdown)):
-        if out and (any(one(n, out) for n in names) or any(os.path.abspath(n) == os.path.abspath(out) for n in picked)
+        real = out and (holds(lambda: os.path.realpath(out)) or os.path.abspath(out))
+        if out and (any(one(n, out) for n in names) or any(fold(os.path.join(here, n)) == fold(real) or os.path.abspath(n) == os.path.abspath(out) for n in picked)
                     or holds(lambda: os.path.exists(out)) and any(holds(lambda n=n: os.path.samefile(n, out)) for n in picked)):
             sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
     if a.out and a.markdown and one(a.out, a.markdown):  # nor the section over the report
@@ -768,14 +774,22 @@ def run_evidence(a):
     gh, notes = os.environ.get("GITHUB_ACTIONS") == "true", sys.stdout if a.out else sys.stderr
     # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
     # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
-    # well: the file cannot be read to tell whether it is a model at all. Before the failures: GitHub shows the first ten
-    # annotations of a kind a step writes, and a model that is not read is none of the failures after it
-    for name, why in unread if gh else []:
+    # well: the file cannot be read to tell whether it is a model at all. GitHub shows the first ten annotations of a
+    # kind a step writes. Under --strict a failure is an error, and these warnings have their ten to themselves; else
+    # both are warnings and share the ten: with citations that fail, the models not read take three of them at most. Of
+    # more than there is room for, the first says how many there are (the log names each, above)
+    room = EACH_NOTE if a.strict or not failed else 3
+    named = len(unread) if len(unread) <= room else room - 1
+    if gh and named < len(unread):
+        command(f"::warning title=umlimator evidence::{len(unread)} files the models' pathspecs match are not read, so no citation of them is checked: the first {named} are annotations here, and the job's log names each", notes)
+    for name, why in unread[:named] if gh else []:
         command(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False), notes)
     # a model is untrusted and may hold a citation every two bytes: the first EACH_LINE failures are a line each, and the
-    # report lists all. Of annotations a step shows ten of a kind: up to EACH_NOTE failures are one each, and of more the
-    # first says how many there are and the first EACH_NOTE - 1 follow it, so the count is among those shown
-    each = len(failed) if len(failed) <= EACH_NOTE else EACH_NOTE - 1
+    # report lists all. Of annotations a step shows ten of a kind: the failures have what the models not read left of the
+    # ten (all of it under --strict). Up to that many failures are one each, and of more the first says how many there
+    # are and the rest follow it, so the count is among those shown
+    left = EACH_NOTE if a.strict else EACH_NOTE - min(len(unread), room)
+    each = len(failed) if len(failed) <= left else left - 1
     if gh and each < len(failed):
         command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::{len(failed)} citations do not hold: the first {each} are annotations here, and the job's log lists {in_log(len(failed))}", notes)
     for k, f in enumerate(failed):
@@ -785,7 +799,7 @@ def run_evidence(a):
         if gh and k < each:
             command(annotate(f, a.strict), notes)
     if len(failed) > EACH_LINE:
-        print(f"evidence: and {len(failed) - EACH_LINE} more that do not hold: the report lists every one", file=sys.stderr)
+        print(f"evidence: and {len(failed) - EACH_LINE} more that {'does' if len(failed) - EACH_LINE == 1 else 'do'} not hold: the report lists every one", file=sys.stderr)
     if not results:
         print("evidence: no card or line cites a source", file=sys.stderr)
     else:

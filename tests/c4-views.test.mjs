@@ -1905,3 +1905,13 @@ test('audit 99 [8] sibling: depOwners and deployment owner check scale linearly 
   assert.equal(DEP.edits.owner(q.model, q.model.views[0], 'dn0', 'freeDn'), null);
   assert.deepEqual(DEP.edits.owner(q.model, q.model.views[0], 'dn0', 'dn1'), { error: 'A relationship never joins an element and its own owner' });
 });
+
+test('the deployment view\'s line from the worker to the queue is drawn straight: a short step beside a line is not traded for a notch in that line', () => {
+  // The side's own gap drew a 10 px step 2 px beside another line no more (one pair of lines side by side fewer), at the
+  // price of four turns in this line. Where the own gap wins by lines side by side alone, and each is short, it may not
+  // cost turns (BESIDE_SHORT, src/typed/layout.js)
+  const g = layout(C4, PV), e = g.edges.find(x => x.id === 'c4-worker-1-queue-1');
+  assert.equal(e.pts.length, 2, JSON.stringify(e.pts));
+  assert.equal(g.edges.reduce((n, x) => n + x.pts.length - 2, 0), 6, 'the turns of the whole view');
+  assert.equal(check(C4, PV).length, 1, 'and check() says of it what it said');
+});

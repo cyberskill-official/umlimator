@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { copyOf, isGone, nameTable, unreadable, jsonText, labelOr, usedIds } from '../core/model.js';
-import { diagramOf, idTable } from '../core/registry.js';
+import { diagramOf, idTable, kindWord, untypedKind } from '../core/registry.js';
 import { edgeRefIds } from './api.js';
 import { mapContext } from './context.js';
 import { KIND, kindOf } from './kinds.js';
@@ -197,6 +197,10 @@ function sourcesLine(cards, lines) {
 // a typed view's sources: of the cards and lines its type draws, picked as the PDF's Sources table picks them (page/print.js
 // tablesOf: a card its type draws as a box, a frame or a band, read with the view's nodeOverrides; a line of the model or
 // the view's own, one drawn to an end's owner between the owners). The view is laid out only when it may hold a citation
+// A cited line anywhere in the model is one it may hold: which lines a view draws is its type's to say (a line to what a
+// card holds is drawn to the card, and a parametric view finds a block's constraints by their names), so no rule here
+// tells a far line from a near one. One that read the ids the nodes name of one another left four of the examples' 300
+// typed views without their sources
 function typedSources(model, viewId) {
   const has = x => !!x && typeof x === 'object' && x.source != null, v0 = arrOf(model.views).find(x => x && x.id === viewId) || {}, listed = new Set(arrOf(v0.nodeIds));
   const ov = v0.nodeOverrides && typeof v0.nodeOverrides === 'object' ? Object.values(v0.nodeOverrides) : [];
@@ -209,7 +213,10 @@ function typedSources(model, viewId) {
   arrOf(v.edges).forEach(e => { if (e && typeof e === 'object' && e._id != null) M.set(e._id, e); });
   g.edges.forEach(d => edgeRefIds(d).forEach(id => { const e = M.get(id); if (e && !have.has(id)) { have.add(id); es.push({ ...e, from: d.from, to: d.to }); } }));
   const text = x => (typeof x === 'string' && x ? x.replace(LINE_BREAK, ' ') : ''), shown = id => text((at[id] || {}).label) || text((framed.get(id) || {}).label);
-  const name = id => (ctx.N[id] && text(ctx.nodeIn(id, viewId).label)) || shown(id) || id;
+  // (a card drawn with no name is named by its kind, "Choice", as the sentences above and the PDF's table name it: its id
+  // is in none of them, and a reader could not tell which element is cited)
+  const T = diagramOf(v) || {}, word = id => { const t = ctx.nodeIn(id, viewId).type; return T.word?.(ctx.D, id, v) ?? (t ? kindWord(t) : untypedKind(T) ?? ''); };
+  const name = id => (ctx.N[id] && text(ctx.nodeIn(id, viewId).label)) || shown(id) || (ctx.N[id] && at[id] && text(word(id))) || id;
   return sourcesLine(ids.map(id => [name(id), ctx.nodeIn(id, viewId)]), es.map(e => [`${name(e.from)} to ${name(e.to)}`, e]));
 }
 

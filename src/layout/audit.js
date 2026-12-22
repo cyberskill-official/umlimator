@@ -5,7 +5,11 @@ import { hit } from './layered.js';
 // turns those into Refs; the page's check reads only the messages
 // a card or box by its label, else its id; a typed node with no text (a choice, a fork, a final node) by its id too
 const nm = x => x.type ? x.label || x.id : x.label ?? x.id, name = e => `${nm(e.s)}→${nm(e.t)}`;
-const teller = (issues, refs) => (message, ...about) => { issues.push(message); if (refs) refs.push(about); };
+// say.of(kind): the same, and what the sentence is of (a crossing, a shared line, a label on a line, a line through a card,
+// a label not drawn) is kept on refs' entry as its `kind`. A caller that counts reads that and never the words: a sentence
+// holds its cards' names, and a card named "Pay through" or "Red cross" was counted as a fault
+const teller = (issues, refs) => { const as = kind => (message, ...about) => { issues.push(message); if (refs) { if (kind) about.kind = kind; refs.push(about); } };
+  return Object.assign(as(), { of: as }); };
 // a label's box L across one of box f's borders
 const onBorder = (L, f) => { const xin = L.x + L.w > f.x && L.x < f.x + f.w, yin = L.y + L.h > f.y && L.y < f.y + f.h;
   return (xin && [f.y, f.y + f.h].some(u => L.y < u && L.y + L.h > u)) || (yin && [f.x, f.x + f.w].some(u => L.x < u && L.x + L.w > u)); };
@@ -49,8 +53,8 @@ function routeAudit(geo, where, only, refs) { // only: a set of edges; counts ju
     if (geo.edges[i].fixed && geo.edges[j].fixed) return; // one comb: its branches share the trunk by design
     let found = null;
     for (const s1 of segs[i]) { for (const s2 of segs[j]) { found = crossing(s1, s2); if (found) break; } if (found) break; }
-    if (found === 'cross') say(`${where}: edges ${name(geo.edges[i])} and ${name(geo.edges[j])} cross`, geo.edges[i], geo.edges[j]);
-    if (found === 'share') say(`${where}: edges ${name(geo.edges[i])} and ${name(geo.edges[j])} share a line`, geo.edges[i], geo.edges[j]);
+    if (found === 'cross') say.of('cross')(`${where}: edges ${name(geo.edges[i])} and ${name(geo.edges[j])} cross`, geo.edges[i], geo.edges[j]);
+    if (found === 'share') say.of('share')(`${where}: edges ${name(geo.edges[i])} and ${name(geo.edges[j])} share a line`, geo.edges[i], geo.edges[j]);
   };
   // with `only` (its lines' indexes O, in order), just the pairs with an end in it, each once and in the order the full walk
   // meets them: O(|only| x lines) a call, not every pair (audit 70: the repair passes ask once a line, so a 1,000-step chain was cubic)
@@ -60,7 +64,7 @@ function routeAudit(geo, where, only, refs) { // only: a set of edges; counts ju
   else { const ks = new Set(); for (const i of O) for (let j = 0; j < E; j++) if (j !== i) ks.add(i < j ? i * E + j : j * E + i);
     [...ks].sort((a, b) => a - b).forEach(k => pair(Math.floor(k / E), k % E)); }
   geo.edges.forEach((e, i) => { if (!e.lbl) return; const L = { x: e.lbl.x + 1, y: e.lbl.y + 1, w: e.lbl.w - 2, h: e.lbl.h - 2 };
-    const on = j => { if (j !== i && segs[j].some(([a, b]) => segIn(a, b, L))) say(`${where}: label "${e.lbl.text || e.lbl.step}" lies on edge ${name(geo.edges[j])}`, e, geo.edges[j]); };
+    const on = j => { if (j !== i && segs[j].some(([a, b]) => segIn(a, b, L))) say.of('on')(`${where}: label "${e.lbl.text || e.lbl.step}" lies on edge ${name(geo.edges[j])}`, e, geo.edges[j]); };
     if (!O || inO.has(i)) for (let j = 0; j < E; j++) on(j); else O.forEach(on); });
   const segHit = (r, i) => segs[i].some(([a, b]) => segIn(a, b, r));
   if (geo.map) {
@@ -86,7 +90,7 @@ function routeAudit(geo, where, only, refs) { // only: a set of edges; counts ju
   }
   // author name tags hang under their card: no route may run through one
   (geo.nodes || []).forEach(n => { if (!n.tag) return; const r = { x: n.tag.x + 1, y: n.tag.y + 1, w: n.tag.w - 2, h: n.tag.h - 2 };
-    for (const j of edgeIdxs) { const o = geo.edges[j]; if (segHit(r, j)) say(`${where}: name tag "${n.tag.text}" lies on edge ${name(o)}`, n, o); } });
+    for (const j of edgeIdxs) { const o = geo.edges[j]; if (segHit(r, j)) say.of('on')(`${where}: name tag "${n.tag.text}" lies on edge ${name(o)}`, n, o); } });
   // lanes: every part sits inside its own lane, lanes never overlap, no route crosses a lane header
   const lanes = geo.lanes || [];
   if (!O) lanes.forEach((l, i) => {
@@ -203,7 +207,7 @@ function throughIssues(geo, where, refs) {
           const sx0 = a[0] < b[0] ? a[0] : b[0], sx1 = a[0] < b[0] ? b[0] : a[0];
           const sy0 = a[1] < b[1] ? a[1] : b[1], sy1 = a[1] < b[1] ? b[1] : a[1];
           if (sx1 > n.x + 1 && sx0 < n.x + n.w - 1 && sy1 > n.y + 1 && sy0 < n.y + n.h - 1) {
-            say(`${where}: edge ${name(e)} passes through card "${nm(n)}"`, e, n);
+            say.of('through')(`${where}: edge ${name(e)} passes through card "${nm(n)}"`, e, n);
             break;
           }
         }
@@ -262,11 +266,11 @@ function leaveIssues(geo, where, refs) {
   // a labelled line, on a map or a typed view, whose label found no spot at all: not drawn, so said (audit 6). A numbered
   // view's comb line with no label has its step on its card; a timing view's message's `label` is its text and times, which
   // it edits (its drawn label, in lbl, is always placed)
-  if (!geo.tr) geo.edges.forEach(e => { if (!e.lbl && (e.label || e.step != null && !e.fixed)) say(`${where}: ${e.label ? `label "${e.label}"` : `step ${e.step}`} has no room on edge ${name(e)}: not drawn`, e); });
+  if (!geo.tr) geo.edges.forEach(e => { if (!e.lbl && (e.label || e.step != null && !e.fixed)) say.of('none')(`${where}: ${e.label ? `label "${e.label}"` : `step ${e.step}`} has no room on edge ${name(e)}: not drawn`, e); });
   // a numbered line's label with no room on it: only its step shows, its words in the line's title and the details only; on a
   // map or a typed view (a C4 dynamic view's step, its lbl.step null there: audit 23)
   // a line the view shows that its type leaves out of the picture (geo.notDrawn: BPMN's, audit 27)
-  (geo.notDrawn || []).forEach(x => say(`${where}: ${x.what}: not drawn`, x));
+  (geo.notDrawn || []).forEach(x => say.of('none')(`${where}: ${x.what}: not drawn`, x));
   if (!geo.tr) geo.edges.forEach(e => { if (e.label && e.lbl && e.lbl.short) say(`${where}: label "${e.label}" has no room on edge ${name(e)}: only its step ${e.lbl.step ?? e.step} shows`, e); });
   if (geo.map) geo.edges.forEach(e => { const L = e.lbl; if (!L || (!e.label && L.step == null) || !e.pts) return; // a label, or a step's mark, must leave some of its own line visible
     const c = [L.x + L.w / 2, L.y + L.h / 2], P = e.pts; let s = 0, at = null, half = 0, tot = 0;

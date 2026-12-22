@@ -179,6 +179,11 @@ try {
         ['https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/src/a.js#L12-L20', 'https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/docs/what%3F.md'],
         ['https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/src/a.js?plain=1#L12-L20', 'https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/docs/what%3F.md?plain=1'],
         ['https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/src/a.js#L12-L20', 'https://forge.example/o/r/blob/0a1b2c/pkg/x%20y/docs/what%3F.md']]), withQuery);
+    // a path that climbs: under a sourceLink the browser would take ".." out of the address with the part before it
+    [h, sr, q] = make({ details: true, sourceLink: 'https://forge.example/o/r/blob/0a1b2c/' }, { ...M, nodes: [{ id: 'a', label: 'A', source: ['../../../../other/repo/blob/main/x.js', 'src/../a.js', 'src/a..b.js'] }, { id: 'b', label: 'B' }], edges: [] }); h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click();
+    const climb = rows(sr).map(r => r.slice(1)); h.destroy();
+    check('code evidence: under a sourceLink a cited path with a ".." part is shown and not linked (the address it would open is outside the one the host gave); two dots in a name are a name',
+      JSON.stringify(climb) === JSON.stringify([['../../../../other/repo/blob/main/x.js', '-'], ['src/../a.js', '-'], ['src/a..b.js', 'https://forge.example/o/r/blob/0a1b2c/src/a..b.js']]), climb);
     // with no sourceLink the link is to the file itself: a # or a ? in its path is the file's name there too, as under a sourceLink
     const files = meta => { const [h, sr, q] = make({ details: true }, { ...M, ...(meta ? { meta } : {}), nodes: [{ id: 'a', label: 'A', source: ['src/a#b.js', 'src/what?.md:2', { path: 'src/c#/a b.cs', lines: 3 }, 'src/100%.js', 'src/a.js'] }, { id: 'b', label: 'B' }], edges: [] });
       h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click(); const r = rows(sr).map(r => r[2]); h.destroy(); return r; };
