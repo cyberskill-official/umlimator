@@ -922,11 +922,11 @@ def run_record(cli, a):
 
     if fmt == "pptx":
         res = export_pptx(cli, a, page, data)
-        print(json.dumps(res, indent=1))
+        print(cli.as_json(res, indent=1))
         return res
     if fmt == "og":
         res = export_og(cli, a, page, data)
-        print(json.dumps(res, indent=1))
+        print(cli.as_json(res, indent=1))
         return res
 
     if not a.story:
@@ -953,5 +953,5 @@ def run_record(cli, a):
             sys.exit(_no_encoder(fmt, "no ffmpeg on PATH"))
 
     res = record_video(cli, a, page, story, fmt)
-    print(json.dumps(res, indent=1))
+    print(cli.as_json(res, indent=1))
     return res

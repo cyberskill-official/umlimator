@@ -24,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from array import array
@@ -37,6 +38,8 @@ CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 NEWLINE = re.compile(r"\r\n|\n|\r")
 MAX_BYTES = 8 * 1024 * 1024  # a larger file is not read: its citation is said to be unchecked
 MAX_PATH, MAX_DEPTH = 4096, 256  # the characters and the parts (folders and the file) of a cited path, and of a model's sourcesBase: past either it is refused unread
+MAX_LINKS = 40  # the symbolic links inside one another that a cited path is followed through
+LINK_STEPS = 10_000  # the parts of the targets of symbolic links one run walks: past it a citation through a new link fails unchecked
 EACH_LINE, EACH_NOTE = 1000, 50  # the failures one run says a line each for, and those it writes an annotation each for: the rest are counted
 MAX_ANCHOR = 1000  # an anchor's most characters, runs of white space counted as one: a longer one is not looked for (validate() says so)
 SAID = 400  # what a finding keeps of a text the model chose (an id, a path, a message): a report is no place for megabytes of one id
@@ -149,19 +152,108 @@ FLAT = ("not checked: the model is kept in the home folder or above it, which is
         "model in its repository, or name the repository: --root on the command line)")
 
 
-def locate(root, base, path, flat=False):
+class Lost(Exception):
+    """A cited path that cannot be placed: a status, and why, with {} where the path is said."""
+
+
+def follow(here, parts, seen, depth=0):
+    """(here / parts with every symbolic link on the way followed: a path with no link in it; how deep the links met
+    lie inside one another). here has no link.
+
+    A checkout is untrusted and chooses where its links point. A link's target may name more links, each as long as a
+    path is, and resolving a path walks every part of every one: one short citation through such a nest took a second, and
+    each citation paid again. So each link is followed once in a run (seen["links"]: where the link at a path leads, and how deep), the
+    parts of the targets walked are counted for the run (LINK_STEPS), and links inside one another are followed MAX_LINKS
+    deep. A part that is not there ends the looking: nothing below it is a link, and the rest is joined as written."""
+    links, gone, high = seen.setdefault("links", {}), False, 0
+    deep = Lost("invalid", f"{{}} cannot be resolved: it runs through more than {MAX_LINKS} symbolic links inside one another")
+    for part in parts:
+        if part in ("", "."):
+            continue
+        if part == "..":  # (in a link's target only: a cited path holds none. here has no link, so its parent is its parent)
+            here = here.parent
+            continue
+        nxt = here / part
+        if gone:
+            here = nxt
+            continue
+        key = str(nxt)
+        if key in links:
+            if links[key] is None:  # the link being followed leads back to itself
+                raise Lost("invalid", "{} cannot be resolved: it runs through a loop of symbolic links")
+            here, height = links[key]
+            if depth + height > MAX_LINKS:  # (the same answer whichever citation met the link first)
+                raise deep
+            high = max(high, height)
+            continue
+        try:
+            target = os.readlink(nxt)
+        except (FileNotFoundError, NotADirectoryError):
+            gone, here = True, nxt
+            continue
+        except (OSError, ValueError):  # no link: a file or a folder, or a name the system cannot look at (no file, later)
+            here = nxt
+            continue
+        if depth >= MAX_LINKS:
+            raise deep
+        if target.startswith("\\\\?\\") and not target.startswith("\\\\?\\UNC\\"):  # (Windows writes a whole target so)
+            target = target[4:]
+        to = Path(target)
+        seen["link steps"] = seen.get("link steps", 0) + len(to.parts) + 1
+        if seen["link steps"] > LINK_STEPS:
+            raise Lost("unreadable", f"not checked: {{}} runs through a symbolic link, and this run has followed as much of the targets of links as one run follows ({LINK_STEPS} parts)")
+        if to.anchor and not to.is_absolute():  # a target with a drive or a root and not both: not followed
+            raise Lost("outside", "{} leads out of the repository (through a symbolic link)")
+        links[key] = None
+        try:
+            here, below = follow(Path(to.anchor) if to.anchor else here, to.parts[1:] if to.anchor else to.parts, seen, depth + 1)
+        except Lost:
+            del links[key]
+            raise
+        links[key] = here, below + 1
+        high = max(high, below + 1)
+    return here, high
+
+
+def locate(root, base, path, flat=False, seen=None):
     """(the file inside root, None) or (None, (status, why)). root is resolved; base is the model's sourcesBase. flat: root
-    is the home folder or above it, and nothing in it is looked at: every path that is not refused is skipped."""
+    is the home folder or above it, and nothing in it is looked at: every path that is not refused is skipped. seen: what
+    a run keeps between citations (check_one): where each path and each link was found to lead."""
     for part, what in ((base, "sourcesBase"), (path, "the path")):
         if part and (why := unsafe(part)):
             shown = part if len(part) <= 60 else part[:57] + "..."
             return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {shown!r} is refused: {why}")
     if flat:
         return None, ("skipped", FLAT)
-    full = root.joinpath(*(p for p in (base or "").split("/") if p), *path.rstrip("/").split("/"))
+    seen = {} if seen is None else seen
+    # where the base leads, where each path under it leads, and what this said of each: a model may cite one path often
+    led, said = seen.setdefault("led", {}), seen.setdefault("placed", {})
+
+    def lead(start, text, key):
+        if key not in led:
+            try:
+                led[key] = follow(start, text.rstrip("/").split("/"), seen)[0], None
+            except Lost as e:
+                led[key] = None, e.args
+        return led[key]
+
+    at = str(root)  # (one run checks models of several repositories)
+    key = at, base or "", path
+    if key not in said:
+        here, lost = lead(root, base, (at, "", base)) if base else (root, None)
+        if not lost:
+            here, lost = lead(here, path, key)
+        said[key] = (None, (lost[0], lost[1].format(repr(path)))) if lost else inside_root(root, here, path)
+    return said[key]
+
+
+def inside_root(root, here, path):
+    """locate's answer for the place a cited path leads to, every link followed (follow): the place itself when it is
+    inside root and not under .git. The place holds no link, so resolving it follows none: it is resolved for the names
+    one folder goes by where a file system folds case or keeps short names, which must not hide a .git."""
     try:
-        real = full.resolve(strict=False)
-    except (OSError, RuntimeError) as e:  # a link loop
+        real = here.resolve(strict=False)
+    except (OSError, RuntimeError) as e:
         return None, ("invalid", f"{path!r} cannot be resolved: {e}")
     try:
         inside = real.relative_to(root).parts
@@ -286,7 +378,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         return "skipped", "an absolute path: not checked (write it from the repository root to have it checked)", None
     if c.get("bad"):
         return "invalid", "the citation's " + " and ".join(c["bad"]) + " cannot be read (validate() says why)", None
-    f, why = locate(root, base, p, flat)
+    f, why = locate(root, base, p, flat, seen)
     if why:
         return why[0], why[1], None
     try:  # a name the file system cannot hold (a part over 255 bytes) raises before Python 3.14: it is no file
@@ -361,6 +453,21 @@ def same(a, b):
         return False
 
 
+def looked(p):
+    """Whether the folder at p is a symbolic link, or None when the system cannot look at it (its path is longer than a
+    path is here: the model below it was opened by a shorter one, from the working folder). pathlib's own test raises for
+    such a path before Python 3.14 and says "no link" after it."""
+    try:
+        return stat.S_ISLNK(os.lstat(p).st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except (OSError, ValueError):
+        return None
+
+
+UNSEEN = "lies under a folder the system cannot look at (its whole path is longer than a path is here)"
+
+
 def home_folder():
     try:
         return Path.home().resolve()
@@ -386,9 +493,11 @@ def root_of(path):
     for up in p.parents:
         if home is not None and same(up, home):
             break
-        if link is None and up.is_symlink():
+        if link is None and (is_link := looked(up)) is not False:
+            if is_link is None:
+                return None, False, UNSEEN
             link = up
-        if (up / ".git").exists():
+        if holds((up / ".git").exists):
             if link is not None:
                 return None, False, f"lies under a symbolic link ({link}): name it by its real path, or give --root"
             return up.resolve(), False, None
@@ -396,14 +505,15 @@ def root_of(path):
 
 
 def linked_below(path, root):
-    """The first symbolic link among the folders the file at `path` is reached through below root, or None: there is none,
-    or the path does not pass through root at all (a model kept apart from the --root it is checked against)."""
-    link = None
+    """Why the file at `path` is not read for the folders it is reached through below root (the first of them that is a
+    symbolic link, or that cannot be looked at), or None: there is none, or the path does not pass through root at all (a
+    model kept apart from the --root it is checked against)."""
+    why = None
     for up in Path(os.path.abspath(path)).parents:
         if same(up, root):
-            return link
-        if link is None and up.is_symlink():
-            link = up
+            return why
+        if why is None and (is_link := looked(up)) is not False:
+            why = UNSEEN if is_link is None else f"lies under a symbolic link ({up}): name it by its real path"
     return None
 
 
@@ -576,8 +686,10 @@ def run_evidence(a):
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
     one = lambda x, y: holds(lambda: Path(x).resolve() == Path(y).resolve() or os.path.exists(y) and os.path.samefile(x, y))  # the file, not its spelling
-    for flag, out in (("--out", a.out), ("--markdown", a.markdown)):  # the report is never written over a model it read
-        if out and any(one(n, out) for n in [*names, *picked]):
+    # the report is never written over a model it read. A matched file is tested by the file itself and never resolved: a
+    # pathspec may match many, as deep as a path goes, and a file that is there is the report only when the report is there
+    for flag, out in (("--out", a.out), ("--markdown", a.markdown)):
+        if out and (any(one(n, out) for n in names) or holds(lambda: os.path.exists(out)) and any(holds(lambda n=n: os.path.samefile(n, out)) for n in picked)):
             sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
     if a.out and a.markdown and one(a.out, a.markdown):  # nor the section over the report
         sys.exit(f"evidence: --out and --markdown name one file ({one_line(a.out)}): name two")
@@ -595,6 +707,16 @@ def run_evidence(a):
             continue
         once.add(os.path.abspath(name))
         p = Path(name)
+        # the folders above a model are looked at one by one, each by its whole path, before the model is read: a file
+        # deeper or longer than a path is would cost the square of its depth, and a pathspec may match many
+        if len(os.path.abspath(name)) > MAX_PATH or len(Path(os.path.abspath(name)).parts) > MAX_DEPTH:
+            cut = name if len(name) <= 120 else name[:58] + "..." + name[-59:]
+            why = f"has a path over {MAX_PATH} characters or {MAX_DEPTH} parts"
+            if named:
+                sys.exit(f"evidence: {one_line(cut)} {why}")
+            print(f"evidence: {one_line(cut)} {why}: not read", file=sys.stderr)
+            unread.append((name, f"{why}: not read, so no citation of it is checked"))
+            continue
         if holds(p.is_symlink):
             if named:
                 sys.exit(f"evidence: {one_line(name)} is a symbolic link: name the file it points at")
@@ -606,8 +728,8 @@ def run_evidence(a):
                 sys.exit(f"evidence: no model at {one_line(name)}")
             continue
         at, flat, why = (root, False, None) if root else root_of(p)
-        if root and (link := linked_below(p, root)):
-            why = f"lies under a symbolic link ({link}): name it by its real path"
+        if root and (below := linked_below(p, root)):
+            why = below
         if why:
             if named:
                 sys.exit(f"evidence: {one_line(name)} {why}")

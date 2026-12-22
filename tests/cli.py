@@ -42,7 +42,7 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "stdout reports": 3, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "stdout reports": 4, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
@@ -2044,18 +2044,34 @@ if part("stdout reports"):
         (t / "a.json").write_text(json.dumps(m))
         m["nodes"].append({"id": "c", "label": "new " + bad}); m["views"][0]["nodeIds"].append("c")
         (t / "b.json").write_text(json.dumps(m))
-        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
-        runs = {"render": cli("render", "a.json", "--out", "p.html", "--no-check"), "diff": cli("diff", "a.json", "b.json", "--out", "d.html"),
-                "diagnose": cli("diagnose", "a.json"), "diagnose md": cli("diagnose", "a.json", "--format", "markdown")}
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        runs = {"render": run_at("render", "a.json", "--out", "p.html", "--no-check"), "diff": run_at("diff", "a.json", "b.json", "--out", "d.html"),
+                "diagnose": run_at("diagnose", "a.json"), "diagnose md": run_at("diagnose", "a.json", "--format", "markdown")}
         back = {k: json.dumps(json.loads(r.stdout[r.stdout.find("{"):] or "{}")) if k != "diagnose md" and r.stdout.strip() else "" for k, r in runs.items()}
+        # sync prints its own report (the ids of the model's views), and a diagnosis in Markdown is a label's own text:
+        # a mark of direction in a right-to-left label is kept, where stderr writes it as an escape
+        (t / "api.json").write_text(json.dumps({"openapi": "3.0.0", "info": {"title": "t", "version": "1"}, "paths": {"/orders": {"get": {"operationId": "list", "responses": {"200": {"description": "ok"}}}}}}))
+        (t / "s.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "edges": [], "views": [{"id": bad, "nodeIds": ["a"]}]}))
+        sync = run_at("sync", "api.json", "--model", "s.json", "--out", "synced.json")
+        rtl = "\u05d0\u05d1 \u200fAPI\u200f"
+        m["nodes"][0]["label"], m["nodes"][1]["label"] = rtl, "::error::B"
+        (t / "rtl.json").write_text(json.dumps(m[0] if isinstance(m, list) else {**m, "nodes": m["nodes"][:3], "views": [{"id": "v", "nodeIds": [bad, "b", "d"]}]}), encoding="utf-8")
+        said = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "diagnose", "rtl.json", "--format", "markdown"], capture_output=True, cwd=t).stdout.decode("utf-8")
         (t / "p.json").write_text('{"name": "t"}')  # a profile that is there: the page was renamed over it
-        brand = cli("render", "a.json", "--brand", "p.json", "--out", "p.json", "--no-check")
+        brand = run_at("render", "a.json", "--brand", "p.json", "--out", "p.json", "--no-check")
         kept = (t / "p.json").read_text() == '{"name": "t"}'
     ok("render, diff and diagnose · a model's text starts no workflow command in a report on stdout, and the report read back holds the text as it was",
        all(r.returncode == 0 and r.stdout.strip() and "##[" not in r.stdout for r in runs.values())
        and "#\\u0023[error]not a command" in runs["render"].stdout and json.dumps(bad)[1:-1] in back["render"] and json.dumps(bad)[1:-1] in back["diff"]
        and "x # #[error]not a command" in runs["diagnose md"].stdout and json.dumps(bad)[1:-1] in back["diagnose"],
        {k: (r.returncode, r.stdout[:300], r.stderr[-200:]) for k, r in runs.items()})
+    ok("sync · the report on stdout starts no workflow command, and reads back as the view ids were",
+       sync.returncode == 0 and "##[" not in sync.stdout and bad in json.loads(sync.stdout).get("views", []), (sync.returncode, sync.stdout[:300], sync.stderr[-300:]))
+    ok("diagnose --format markdown · a label's marks of direction are kept as they are, and nothing in it starts a workflow command",
+       rtl in said and "\\u200f" not in said and "##[" not in said and not any(l.strip().startswith("::") for l in re.split(r"[\r\n]", said)) and "# #[error]" in said,
+       said[:600])
+    ok("no_commands · a line's leading :: is written apart whatever white space or line end comes before it, and other text is as it was",
+       u.no_commands("::a\n  ::b\r::c\r\n\u2003::d\nx ::e\n##[f]##[g]") == ": :a\n  : :b\r: :c\r\n\u2003: :d\nx ::e\n# #[f]# #[g]" and u.no_commands("plain \u200f text") == "plain \u200f text")
     ok("render · --out that names the --brand profile is refused as an input, and the profile is not written over",
        brand.returncode == 1 and brand.stderr.strip() == "render: --out p.json is its input: name another file" and kept, (brand.returncode, brand.stderr[-300:]))
 if part("audit 27"):

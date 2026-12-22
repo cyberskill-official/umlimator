@@ -56,6 +56,14 @@ def as_json(x, **how):
     return json.dumps(x, **how).replace("##[", "#\\u0023[")
 
 
+def no_commands(text):
+    """Text for stdout that holds a model's labels (a diagnosis in Markdown, made for a file or a comment), with the two
+    rewrites a job's log needs and nothing else changed: each ##[ is written # #[, and a line's leading :: is written : :
+    (a line as the runner reads one, which ends at a line feed or a carriage return, trimmed of white space first). What
+    stderr writes as an escape (a mark of direction in a right-to-left label) is the label's own here."""
+    return re.sub(r"(^|[\r\n])(\s*)::", r"\1\2: :", text.replace("##[", "# #["))
+
+
 def same_file(x, y):
     """Whether two names are one file: by what they resolve to, or by the file itself (another case, a hard link). A name
     that cannot be resolved (a loop of links raises before Python 3.13) or that the file system cannot hold is no file."""
@@ -1965,6 +1973,15 @@ def diff_since(a):
         # Only a file that could be a model is said (audit 44: a shared tsconfig.json linked in was a map that cannot be read):
         # one that was a model at --base, or a link whose target, inside the checkout, is one (reading it leaks nothing), or
         # whose target outside holds "nodes" and "views" (only searched for them, audit 45)
+        try:  # a file the system cannot look at (its whole path is longer than a path is here) is said, as one it cannot read is
+            os.lstat(top / name)
+        except (FileNotFoundError, NotADirectoryError):
+            pass
+        except (OSError, ValueError) as e:
+            why = f"it cannot be looked at ({getattr(e, 'strerror', None) or e})"
+            done.append({"file": shown(name), "error": why})
+            md += [f"**{fname}**: cannot be read: {why}", ""]
+            continue
         if ((top / name).is_symlink() or (top / name).is_file()) and not inside(top / name):  # a dangling link too
             if not linked_model(top / name, old):
                 continue
@@ -3034,9 +3051,7 @@ def cmd_diagnose(a):
         sys.exit(f"diagnose: no view {a.view!r} in {a.model}; its views: {', '.join(views) or 'none'}")
     rep = js("diagnose", m, a.view) if getattr(a, "view", None) is not None else js("diagnose", m)
     if getattr(a, "format", "json") == "markdown":
-        to = io.StringIO()  # a model's text in it starts no workflow command in a job's log: written as stderr is
-        Terminal(to).write(rep.get("markdown", "") + "\n")
-        sys.stdout.write(to.getvalue())
+        print(no_commands(rep.get("markdown", "")))
     else:
         print(as_json(rep, indent=1))
 
