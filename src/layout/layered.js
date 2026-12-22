@@ -50,6 +50,7 @@ const FAR_78 = Symbol('far 78');
 // ponytail: a typed view of more nodes than this keeps its ports' own gap where lines carry labels (layoutPass's labelPitch):
 // two views of 50 nodes drew 7 crossings more between them with the wider ports, none of up to 40 drew one more
 const LABEL_PITCH_CAP = 40;
+const LABEL_TRACK = 48; // of the labelled lines at one side of a node, each beside the widest counts its label up to this in the gap to the next rank (layoutPass's gapAfter)
 const HEAD_H = { triangle: 7, 'filled-triangle': 7, diamond: 6, 'filled-diamond': 6, open: 5, socket: 11 }; // half the height of an end's symbol
 // A layout with FAR in which a way FAR takes and FAR_78 does not changed something says so (farOwn: layoutPass marks each such
 // place, farOnly): one that does not would be the same layout with FAR_78, so layoutTyped does not lay that out. The field
@@ -533,13 +534,19 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   // a labelled line between neighbouring columns gets a gap wide enough for its label and 27 px of line on each side (a
   // numbered line with no label: for its step mark). A typed view's too, so lines between one pair keep their own labels (risks.md F2)
   const fDefs = dg.containers || [];
-  const gapAfter = {}, colOf = Object.create(null), boxOfMap = Object.create(null);
+  const gapAfter = {}, colOf = Object.create(null), boxOfMap = Object.create(null); let gapWide = null;
   fDefs.forEach(f => (f.nodeIds || []).forEach(id => { boxOfMap[id] = f.id; }));
   const boxOf = id => boxOfMap[id];
   if ((map || dg.typed) && !dg.abs) { nodes.forEach(n => colOf[n.id] = n.col);
     // labelled lines that leave (or reach) one card side by side run 16 px apart, too close for their pills to stack,
-    // so the pills sit next to each other: the gap fits them all, with 6 px between pills
-    const sum = {};
+    // so the pills sit next to each other: the gap fits them all, with 6 px between pills (sumAll; a map's gap, as ever). In a
+    // typed view that holds for the lines whose far ends share a row (sum, by the far end's row): they run side by side all
+    // the way. A line to another row has its own stretch into its far node for its label, so of all the lines at the side the
+    // widest label counts in full and each other up to LABEL_TRACK, never more than side by side. Counted side by side wherever
+    // they led, four lines with labels of 300 px opened a gap of 1250 px between two ranks, and a box across the gap kept a
+    // band that wide with nothing in it
+    const sum = {}, sumAll = {};
+    gapWide = {};
     // a line to a container ends on its box's border, beside the box's nearest column of cards; precompute spans + lane flags
     const inLaneSet = new Set(), kids0 = new Map(), fById = new Map();
     fDefs.forEach(f => { fById.set(f.id, f); kids0.has(f.parent) || kids0.set(f.parent, []); kids0.get(f.parent).push(f);
@@ -567,7 +574,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     (dg.edges || []).forEach(e => { const p = colOf[e.from] ?? near(e.from, colOf[e.to]), q = colOf[e.to] ?? near(e.to, colOf[e.from]); if (p == null || q == null || (!e.label && e.step == null) || Math.abs(p - q) !== 1) return;
       const c = Math.min(p, q), w = !map ? (dg.turned ? 18 : labelW(e)) : (e.label ? pillW(e.label, e.sublabel) : 0) + (e.step != null ? stepW(e.step) + (e.label ? 4 : 6) : 0), box = boxOf(e.from) !== boxOf(e.to) || !(e.from in colOf) || !(e.to in colOf) ? 48 + ([e.from, e.to].some(inLane) ? 12 : 0) : 0;
       gapAfter[c] = Math.max(gapAfter[c] || 0, w + 54 + box);
-      [e.from, e.to].forEach(id => { const k = c + '|' + id, t = sum[k] ||= { w: -6, box: 0 }; t.w += w + 6; t.box = Math.max(t.box, box); gapAfter[c] = Math.max(gapAfter[c], t.w + 54 + t.box); }); }); }
+      [e.from, e.to].forEach(id => { const far = byId[id === e.from ? e.to : e.from], k = c + '|' + id, t = sum[k + '|' + (far ? far.row : '')] ||= { w: -6, box: 0 }, all = sumAll[k] ||= { w: -6, box: 0, cap: 0, top: 0 };
+        t.w += w + 6; t.box = Math.max(t.box, box); all.w += w + 6; all.box = Math.max(all.box, box); all.cap += Math.min(w + 6, LABEL_TRACK); all.top = Math.max(all.top, w);
+        const wide = all.w + 54 + all.box; gapWide[c] = Math.max(gapWide[c] || 0, wide); gapAfter[c] = Math.max(gapAfter[c], dg.typed ? Math.max(t.w + 54 + t.box, Math.min(all.w, all.top + all.cap - Math.min(all.top + 6, LABEL_TRACK)) + 54 + all.box) : wide); }); }); }
   const extraX = { ...(room || {}).x }, extraY = { ...(room || {}).y }; // more room after a column (row): for lines with no route, and where a box would touch another box (below)
   // lines from a card to itself, drawn as loops (risks.md F1): the room they take, their ports and routes (selfLoops, and TYPED.loops in src/typed/layout.js)
   const loops = Object.create(null), LP = dg.abs ? null : dg.typed ? TYPED.loops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : (dg.edges || []).some(e => e.from === e.to) ? selfLoops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : null; // a map's loops: only where it has one, so a map with none lays out as before
@@ -3114,11 +3123,20 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     const rowBot = new Map(); if (!map) nodes.forEach(n => rowBot.set(n.row, Math.max(rowBot.get(n.row) ?? -Infinity, n.y + n.h)));
     const gaps = [...cs.filter(c => colX[c + 1] != null).map(c => ['x', c, colX[c] + (colW[c] || NW), colX[c + 1]]),
       ...Array.from({ length: r1 - r0 }, (_, k) => ['y', r0 + k, map ? rowY(r0 + k) + NH : Math.max(rowY(r0 + k), rowBot.get(r0 + k) ?? -Infinity), rowY(r0 + k + 1)])];
+    const beside = {};
+    const wider = (c, w) => { const G = gaps.find(g => g[0] === 'x' && g[1] === c), short = G && gapWide ? (gapWide[c] || 0) - (G[3] - G[2]) : 0; return short > 1 ? Math.min(w, short) : w; };
     tight.forEach(e => { const { w, hgt: h } = sizeOf(e, fullOf(e)), L = !LOOSE.has(e) && e.lbl, c = L && { x: L.x + L.w / 2, y: L.y + L.h / 2 }, gs = map || lost(e) ? gaps : gaps.filter(g => g[0] === 'x');
-      let best = c && ['x', 'y'].map(k => gs.find(([gk, g, p, q]) => gk === k && c[k] >= p && c[k] <= q)).find(Boolean);
+      let best = c && ['x', 'y'].map(k => gs.find(([gk, g, p, q]) => gk === k && c[k] >= p && c[k] <= q)).find(Boolean), at = c && c.y;
       if (!best) segsOf(e.pts).forEach(([a, b]) => { const k = a[1] === b[1] ? 'x' : 'y', i = k === 'x' ? 0 : 1, lo = Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]);
-        gs.forEach(([gk, g, p, q]) => { const run = Math.min(hi, q) - Math.max(lo, p); if (gk === k && run > 0 && (!best || (k === 'x') > (best[0] === 'x') || ((k === 'x') === (best[0] === 'x') && run > best[2]))) best = [k, g, run]; }); });
-      if (best) need[best[0]][best[1]] = (need[best[0]][best[1]] || 0) + (best[0] === 'x' ? w : h + 14); });
+        gs.forEach(([gk, g, p, q]) => { const run = Math.min(hi, q) - Math.max(lo, p); if (gk === k && run > 0 && (!best || (k === 'x') > (best[0] === 'x') || ((k === 'x') === (best[0] === 'x') && run > best[2]))) { best = [k, g, run]; at = a[1]; } }); });
+      if (best && best[0] === 'x' && dg.typed && !dg.turned) (beside[best[1]] ||= []).push([at, w, h]);
+      else if (best) need[best[0]][best[1]] = (need[best[0]][best[1]] || 0) + (best[0] === 'x' ? w : h + 14); });
+    // a gap between two ranks of a typed view laid out sideways takes the widest of its labels that found no room, not all of
+    // them side by side (as gapAfter: each has its own stretch). Labels of lines that run closer together than a label is high
+    // (beside: by the line's height in the gap) cannot stack, so those add up, and a gap that gapAfter opened for less than its
+    // labels side by side (gapWide) goes back to that first, the gap it had before LABEL_TRACK. Where the labels stack in the
+    // gap (down, and between rows) they add up as ever
+    Object.keys(beside).forEach(k => { let top = 0, sum = 0, last = null; beside[k].sort((a, b) => a[0] - b[0]).forEach(([y, w, h]) => { sum = last != null && y - last < h + 6 ? sum + w : w; last = y; top = Math.max(top, sum); }); need.x[k] = wider(+k, top); });
     if (Object.keys(need.x).length + Object.keys(need.y).length) labelRoom = { ...room, lx: need.x, ly: need.y };
   }
   const groups = (dg.groups || []).map(g => {

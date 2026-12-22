@@ -68,7 +68,7 @@ const PINNED = {
   'dfd-stress': {
     'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-level-2': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-level-2-gs': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-level-3': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-pay-level': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [0, 0, 0], down: [0, 0, 0] } },
   'information-flow-minimal': { 'v': { right: [0, 0, 0], down: [0, 0, 0] } },
-  'information-flow-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [141, 0, 0], down: [119, 12, 0] } },
+  'information-flow-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [139, 0, 0], down: [119, 12, 0] } }, // right 139 since the gap between two ranks takes the labels of lines to different rows one beside the widest, not all side by side (141 before, the view 286 px wider)
   'c4-minimal': { 'v': { right: [0, 0, 0], down: [0, 0, 0] } },
   'c4-stress': {
     'ec-landscape': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-context': { right: [0, 0, 0], down: [0, 0, 0] }, 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-component': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-dynamic': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-deployment': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [138, 0, 0], down: [135, 1, 0] } },
