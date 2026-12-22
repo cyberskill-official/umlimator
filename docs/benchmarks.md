@@ -47,14 +47,14 @@ How to read this snapshot:
 
 <!-- snapshot:start -->
 
-Snapshot of 2026-12-16: umlimator 2026.12.8, measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
+Snapshot of 2026-12-16: umlimator 2026.12.9, measured on Darwin 27.2.0 arm64 (10 cores, 32 GB), Node v24.20.0, Chrome 159.0.8154.59. The full tables, with every raw count, are in [bench/competitive/results/snapshot.md](https://github.com/cyberskill-official/umlimator/blob/main/bench/competitive/results/snapshot.md).
 
 ### Tools and versions
 
 | Tool | Version | Configuration |
 |---|---|---|
-| umlimator | 2026.12.8 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
-| umlimator-screen | 2026.12.8 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction; the view sets density "compact" and aspect "screen" (both opt-in) |
+| umlimator | 2026.12.9 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction |
+| umlimator-screen | 2026.12.9 | map model (no schemaVersion), every node kind "backend", containers for groups (nested by parent); CLI render --no-check; page set to 1:1 zoom before extraction; the view sets density "compact" and aspect "screen" (both opt-in) |
 | archify | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality showcase, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | archify-standard | 3.3.5 (git 3383334) | architecture IR, layout.mode "auto" (no positions), every component type "backend", every boundary kind "region", quality standard, default theme/preset/legend; CLI `render` (no browser gate); update check disabled; offline |
 | mermaid | 12.4.1 | mermaid 12.4.1 via @mermaid-js/mermaid-cli 12.2.0, puppeteer 25.19.0 driving the system Chrome; flowchart, no config at all (in this version the default layout is ELK, bundled), default theme, fonts embedded (mmdc default), maxEdges 500 and maxTextSize 50000 left at default |

@@ -2,7 +2,7 @@
 
 > **A control mapping, not a certification.** The maintainers wrote this page. It is not an auditor's report, and it does not say that umlimator, its maintainers or any deployment holds a SOC 2 report or an ISO/IEC certificate. It maps umlimator's technical controls to the standard's criteria and controls so that an organisation running umlimator can use it as input to its own assessment.
 
-This directory documents the technical controls, audit evidence, and support policy enabling **Umlimator (`v2026.12.8` / Enterprise Hub)** to operate in regulated conglomerate, financial, defense, and healthcare environments.
+This directory documents the technical controls, audit evidence, and support policy enabling **Umlimator (`v2026.12.9` / Enterprise Hub)** to operate in regulated conglomerate, financial, defense, and healthcare environments.
 
 ## Compliance Artifacts
 

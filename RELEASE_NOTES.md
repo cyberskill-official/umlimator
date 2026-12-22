@@ -5,6 +5,59 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 ---
 
 
+
+## v2026.12.9 (2026-12-22, dist-tag `latest`) - Code Evidence, Fixes Said With Each Problem, and Tighter Layouts
+
+A map can now cite the code it describes and be checked against it, `validate()` and `render` say what a slip most likely meant, and layouts are narrower. Pictures change in this release: a row is centred under the rows it connects to, the gap between two ranks follows the labels that cross it, the ends of lines that carry labels stand as far apart as the labels take, a decision's exits leave by its points, and a use case view puts a secondary actor past its subject. A pin a model holds is honoured as before, except on the thirteen types listed below that place their own elements.
+
+**Code evidence**
+
+- **A card or a line cites its source.** `source` takes a path, `path:12-40`, or a citation object `{ "path", "lines", "anchor", "hash" }`. `umlimator.py cite src/api.js:12-40 --anchor "function handle"` prints one, and `umlimator.py evidence map.json` checks each against the working tree and names each that no longer holds: `missing`, `out-of-range`, `stale` (with the lines to cite now), `outside`, `invalid` or `unreadable`. `--strict` exits 1 on any of them. The MCP server has `check_evidence`, the details panel links each citation under `sourceLink` (`render --source-link`), and `describe()` and the PDF tables list them. See [Code evidence](https://umlimator.cyberskill.world/use/code-evidence.html).
+- **The GitHub Action checks citations on every pull request.** The new `evidence` input is `report` by default: each tracked map model the `models` pathspecs match is checked, changed or not, a citation that no longer holds is an annotation and a line under Code evidence in the comment, and the job passes. `strict` fails the job, and `false` turns the check off. When the check itself ends before it has written its section, the comment says so and links the run.
+- **The check treats a model as untrusted.** Paths with `..`, absolute paths, `.git` in any case, a link out of the checkout and a model that is itself a link are refused unread. The root is found by folders, never by asking git, and is never the home folder. Every git the Python tools start refuses a bare repository that a checkout ships. Text a model holds cannot start a workflow command, a link or a mention in the log or the comment, and the work of one run is bounded.
+
+**Validation**
+
+- **A slip says what it most likely meant.** A line end or a `nodeIds` entry that names nothing says the id (`Did you mean "loan"?`), a misspelt type or field says the one it is near, and `render` counts a drawn model's errors and names `--strict`. The skill's `verify_model.py` prints each problem's fix.
+- **New warnings.** `unknown-type` for a type that is a slip of one a diagram reads, and for a type near none in a view of a notation that is one diagram; `pins-ignored` for pins on a view whose type places its own elements; `operation-brackets` for an operation whose label holds its own brackets; and a citation whose lines end before they start, whose path holds a line break, whose anchor is empty or that holds a field other than `path`, `lines`, `anchor` and `hash` (`"line": 12` cites the whole file).
+- **`render` warns of an icon id the fetched pack lacks**, and `pack ids` lists the ids a pack has.
+
+**Layout**
+
+- **A row is centred** under the rows it connects to, in views of up to 40 cards.
+- **The gap between two ranks follows the labels that cross it**, so a view with short labels is narrower, and the ends of lines that carry labels stand as far apart as the labels take. Where moving the ends apart would draw a crossing, two lines on one line or a label on a line, the view keeps the gap it had, and two level lines whose labels fit between them stay straight.
+- **A line's label keeps off its arrowhead and is whole where there is room**; the type pages say when one is cut.
+- **A decision's exits leave by its points** in a flowchart and an interaction overview, where no other line of the decision shares the side, and a border port's line meets its part on the facing side.
+- **A use case view puts a secondary actor past its subject**, and a specialized actor beside its general. An association keeps the direction it is drawn in, in every use case view: `edits.connect` no longer turns one drawn from a use case to an actor round in a view without `arrange: "flow"`.
+- **A drop on the canvas** lands in the column and the row whose cards it is level with.
+
+**Types and packs**
+
+- **Thirteen types that place their own elements read no pins**: `strat.radar`, `strat.polar`, `strat.venn`, `strat.causal-loop`, `strat.loop-venn-pyramid`, `strat.pyramid`, `strat.funnel`, `chart.chord`, `sci.axonometric`, `sci.math-plot`, `cs.ast`, `math.markov` and `tech.packet`. A drag on one is put back and a pin a model holds is not read: the pin drew the element somewhere else than where it was dropped. `chart.sankey` keeps its pins. A `mindmap` and a `sysml2.grid` view read no pins before this release either, and `validate()` now says so for them too.
+- **A pack's filled marks are painted in the page**, where the page style hid 66 of them.
+- **UML.** An operation's row and its text form are one text, with no second pair of brackets after a label that ends with its own list. A long transition label takes rows of its own, sequence guards and "ref" names keep off bars and stems, timing labels read clean, a port's name sits by its own port, and a component's icon is clear of its ports.
+- **SysML.** Equations are drawn whole, a decision's question is drawn whole, and an item flow's triangle on a straight connector is drawn beside its label.
+- **BPMN.** Lane and pool borders stay whole where flows cross them and stop at a node that stands on one, and an event's name stays inside its pool.
+- **Cloud.** A card with no icon pack shows a glyph of the service's kind, a group's title is whole in its box and on its closed card, and the legend shows the glyphs drawn.
+- **Others.** ER crow's feet 16 px apart no longer overlap, a genogram person's affected quarters are seen, an org chart's assistant card holds the name beside its tag, and a mind map topic's rows read with a space between them.
+
+**Canvas and page**
+
+- **A skip button** is the first Tab stop where the zoom controls are shown: "Skip to the zoom controls".
+- **The open tooltip names Enter**, and a line label's pill border reaches 3:1 contrast.
+- **A view drawn again from its memo is the view drawn first**, for every type.
+
+**Tools**
+
+- **The skills' launcher runs no `umlimator.py` because of where it lies**: not one in the project it was copied into, not through a link or a relative `PATH` entry.
+- **The CLI, the MCP server and `verify_model.py` start no program because of where it lies.** Node.js, git, a browser and ffmpeg are looked for in the absolute entries of `PATH` only, and each is started with a `PATH` of those entries, so a file of the repository being mapped that is named `node` or `git` is never started through an entry of `.` or an empty one, by these tools or by a program they start.
+- **`verify_model.py`** works from its own folder in any agent, ends in no traceback on a model that holds the wrong kind of value, and reads UTF-16 and UTF-32 as the CLI does.
+
+**Docs**
+
+- The docs site is in the CyberSkill Design System (`@cyberskill/design`), with keyboard focus shown on every control, 44 px targets on a phone and its icons kept in forced colours.
+- Each star type's page has a small complete model, and the type pages say what a first model had to guess.
+
 ## v2026.12.8 (2026-12-19, dist-tag `latest`)
 
 - Merge pull request #31 from cyberskill-official/chore/audit-fix-loop
