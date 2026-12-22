@@ -143,6 +143,7 @@ a foreign key references (a `%% references:` comment carries it), and its relati
 Layout limits, measured on `examples/bookshop-schema.json` and `tests/er-stress.json`:
 
 - Laid out right by default, with port repair and rerouting off (`repair: false`, `reroute: false`, §11).
+- An ER view is outside the rule that the ends of lines that carry labels stand as far apart as the labels take: each side keeps its own gap between its ports (`ownGap` in `src/er/er.js`), because IDEF1X writes a letter by an end where crow's foot draws a symbol, and ports moved apart for the letters would give the two notations two geometries, where a switch of `notation` is a repaint (§4.3).
 - The example lays out clean right and down in both notations: `check()` finds nothing.
 - `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view and its IDEF1X copy are clean both ways, one
   geometry (laid out down, "places" found no spot and was left off with nothing said before audit 6: drawn now). Its
