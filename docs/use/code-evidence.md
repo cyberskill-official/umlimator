@@ -81,7 +81,7 @@ The check reads the working tree as it is, uncommitted changes included, so in C
 
 The details panel's Behind the scenes tab lists the card's citations as `path:12-40`, then those of each line to or from it, each after an arrow and the card at the line's other end, with the anchor in the link's title. Each is a link:
 
-- under the host's `sourceLink` option to `render()`, or the model's `meta.sourceLink`, which `render --source-link` writes: a web address the repository's files are under, such as `https://forge.example/owner/repo/blob/<commit>/`. A cited path links to that address and its lines, `#L12-L40`. Pin the address to a commit so the lines stay the ones cited. Only an `http:` or `https:` address is taken;
+- under the host's `sourceLink` option to `render()`, or the model's `meta.sourceLink`, which `render --source-link` writes: a web address the repository's files are under, such as `https://forge.example/owner/repo/blob/<commit>/`. A cited path links to that address and its lines, `#L12-L40`. Pin the address to a commit so the lines stay the ones cited. A query in the address (`?plain=1`) follows the cited path and comes before the lines, and a fragment in it is left out. A citation object whose path is a web address links to that address. Only an `http:` or `https:` address is taken;
 - else to the file in the checkout the page sits in, as before.
 
 ```bash
@@ -89,7 +89,7 @@ python3 umlimator.py render docs/architecture/map.json --out docs/architecture/m
   --source-link "https://forge.example/owner/repo/blob/$(git rev-parse HEAD)/"
 ```
 
-`describe()` ends a view's sentences with its sources ("Sources: API at services/api/main.go:12-40; API to Database at services/api/store.go:27."), and the [PDF](./cli.md#pdf) adds a Sources table to each view that cites any. The [MCP server](./mcp.md)'s `check_evidence` tool runs the check for an assistant.
+`describe()` ends a view's sentences with its sources ("Sources: API at services/api/main.go:12-40; API to Database at services/api/store.go:27."), in a typed view for the cards and lines its type draws, and the [PDF](./cli.md#pdf) adds a Sources table to each view that cites any. The [MCP server](./mcp.md)'s `check_evidence` tool runs the check for an assistant.
 
 ## Keep a map true in CI
 
