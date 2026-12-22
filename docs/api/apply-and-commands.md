@@ -577,6 +577,8 @@ function normalizeObserved(observed: unknown): { from: string; to: string; count
 function exportSqlDdl(model: MapModel, dialect?: 'postgres' | 'mysql' | 'sqlserver' | 'oracle' | 'snowflake' | 'bigquery'): string;
 ```
 
+`readXmi` takes an association's direction from the order of its two `ownedEnd` elements: the first is the line's `from`, the second its `to`, as `writeXmi` writes them, so a model written and read back keeps its lines' directions. A UML association has no direction of its own, and a use case view reads one: an actor whose associations all come from use cases is a secondary actor, drawn after the subject. A file from another tool that lists each use case's end first therefore imports every actor as a secondary one. `"zones": false` on the view, or `zone: "first"` on an actor, keeps the actors together before the subject ([Use case diagram](../types/uml-use-case.md)).
+
 ## See also
 
 - [Model and schema](./model-and-schema.md): the fields commands change.
