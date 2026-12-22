@@ -1,0 +1,79 @@
+// uml.state-machine: a transition's "trigger [guard] / effect" too long for one row has its effect on a row of its own. It
+// was cut at 280 px on one row: the type's own example (tests/fixtures/order-states.json is its copy) drew "capture failed [attempts < 3] / count the att...".
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import '../src/map/typed.js';
+import '../src/uml/state.js';
+import { layout } from '../src/map/api.js';
+import { mapContext } from '../src/map/context.js';
+import { textW } from '../src/core/text.js';
+import { diagramOf } from '../src/core/registry.js';
+
+const read = f => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url)));
+const over = (a, b) => a.x < b.x + b.w - .5 && b.x < a.x + a.w - .5 && a.y < b.y + b.h - .5 && b.y < a.y + a.h - .5;
+const T = (id, from, to, props) => ({ id, type: 'uml.Transition', from, to, props });
+const tiny = props => ({ schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.State', label: 'Waiting' }, { id: 'b', type: 'uml.State', label: 'Sending' }], edges: [T('t', 'a', 'b', props)],
+  views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['a', 'b'] }] });
+const label = props => layout(tiny(props), 'v').edges[0].lbl;
+
+test('the order life cycle\'s self-transition is drawn whole, its effect on a row of its own', () => {
+  for (const f of ['tests/fixtures/order-states.json']) { const m = read(f), g = layout(m, 'order-life'), e = g.edges.find(x => x.id === 't-capture-retry');
+    // the premise: on one row it is wider than the 280 px a transition's row is cut at
+    assert.ok(textW('capture failed [attempts < 3] / count the attempt', 10) > 280, 'too wide for one row');
+    assert.equal(e.lbl.text, 'capture failed [attempts < 3]\n/ count the attempt', f);
+    assert.equal(e.lbl.h, 30, 'a box of two rows');
+    assert.match(e.aria, /capture failed \[attempts < 3\] \/ count the attempt/, 'its name reads on, on one line');
+    // beside its own loop, on no other label and on no state
+    for (const o of g.edges) if (o !== e && o.lbl) assert.ok(!over(e.lbl, o.lbl), `${f}: on the label of ${o.id}`);
+    for (const n of g.nodes.filter(n => n.shape === 'state' && !n.composite)) assert.ok(!over(e.lbl, n), `${f}: on ${n.id}`);
+    const s = mapContext(m).buildView('order-life').markup;
+    // between the rows, the space a reader of the text gets (svg.js's ROW_GAP), so the two read as words apart
+    assert.match(s, /<tspan[^>]*>capture failed \[attempts &lt; 3\]<\/tspan><tspan font-size="0"> <\/tspan><tspan[^>]*dy="12">\/ count the attempt<\/tspan>/, `${f}: both rows drawn`);
+    assert.doesNotMatch(s, /count the att\u2026/, `${f}: not cut`);
+    // and no label of the view is cut
+    assert.deepEqual(g.edges.filter(x => x.lbl && /\u2026/.test(x.lbl.text)).map(x => x.id), [], f);
+    // F2 opens the label as drawn, and the two rows read back as the same parts: nothing changes
+    const D = diagramOf(m.views.find(v => v.id === 'order-life'));
+    assert.deepEqual(D.edits.rename(m, m.views.find(v => v.id === 'order-life'), 't-capture-retry', e.label), []); }
+});
+
+test('a transition that fits one row stays on one; a long one breaks before its effect, and nowhere in a part it could keep whole', () => {
+  assert.equal(label({ trigger: 'sent', guard: 'ok', effect: 'log it' }).text, 'sent [ok] / log it');
+  assert.equal(label({ trigger: 'capture failed', guard: 'attempts < 3', effect: 'count the attempt' }).text, 'capture failed [attempts < 3]\n/ count the attempt');
+  const long = 'the courier has not confirmed the pickup window in time';
+  // an effect that holds " / " itself: the row of the effect starts at its own "/", and every word is drawn
+  const rows = label({ trigger: long, effect: 'mail the shopper / call the depot' }).text.split('\n'), at = rows.findIndex(r => r.startsWith('/ '));
+  assert.ok(at > 0, JSON.stringify(rows));
+  assert.equal(rows.slice(0, at).join(' '), long);
+  assert.equal(rows.slice(at).join(' '), '/ mail the shopper / call the depot');
+  // nothing before the effect, or no effect, and each part fits a row: the type adds no break before an effect, and every word is drawn
+  for (const [p, full] of [[{ effect: long }, '/ ' + long], [{ trigger: long }, long], [{ trigger: long, guard: 'nobody answered' }, long + ' [nobody answered]']]) {
+    const t = label(p).text;
+    assert.equal(t.split('\n').join(' '), full);
+    assert.ok(!t.split('\n').slice(1).some(r => r.startsWith('/ ')), JSON.stringify(t)); }
+});
+
+test('a label too long for two rows has its guard on a row too, and a part too long for a row is broken between words: no row is cut', () => {
+  const m = read('tests/state-stress.json'), v = m.views.find(x => (x.edges || []).some(e => e.id === 'ec-t10')) || m.views.find(x => x.id === 'edge-cases');
+  const g = layout(m, v.id), e = g.edges.find(x => x.id === 'ec-t10');
+  // the premise: the trigger alone is wider than a row, so the effect on its own row left the first row cut
+  assert.ok(textW('capture failed after the provider timed out three times', 10) > 280);
+  assert.equal(e.lbl.text, 'capture failed after the\nprovider timed out three times\n[attempts < 3 and the card is still valid]\n/ count the attempt and schedule a retry');
+  for (const r of e.lbl.text.split('\n')) assert.ok(textW(r, 10) <= 280, `"${r}" fits a row`);
+  assert.deepEqual(g.edges.filter(x => x.lbl && /\u2026/.test(x.lbl.text)).map(x => x.id), [], 'no label of the view is cut');
+  for (const o of g.edges) if (o !== e && o.lbl) assert.ok(!over(e.lbl, o.lbl), `on the label of ${o.id}`);
+  for (const n of g.nodes.filter(n => n.shape === 'state' && !n.composite)) assert.ok(!over(e.lbl, n), `on ${n.id}`);
+  assert.deepEqual(diagramOf(v).edits.rename(m, v, 'ec-t10', e.label), [], 'F2 reads the four rows back as the same parts');
+  // a word changed in one row changes that part alone: the row break in the trigger is the space it took the place of
+  const set = t => diagramOf(v).edits.rename(m, v, 'ec-t10', t).map(c => [c.path, c.value]);
+  assert.deepEqual(set(e.label.replace('schedule a retry', 'page the desk')), [['props.effect', 'count the attempt and page the desk']]);
+  assert.deepEqual(set(e.label.replace('three times', 'twice')), [['props.trigger', 'capture failed after the provider timed out twice']]);
+  // rows joined by hand to one line read the same; a text with other breaks than the rows drawn is read as typed
+  assert.deepEqual(set(e.label.split('\n').join(' ')), []);
+  // one part wider than a row is broken between its words, and every word is drawn
+  const long = 'the courier has not confirmed the pickup window in time and the depot has closed for the public holiday', t = label({ trigger: long, effect: 'mail the shopper' }).text.split('\n');
+  assert.ok(t.length >= 3 && t[t.length - 1] === '/ mail the shopper', JSON.stringify(t));
+  assert.equal(t.slice(0, -1).join(' '), long);
+  for (const r of t) assert.ok(textW(r, 10) <= 280 && !/\u2026/.test(r), `"${r}" fits a row`);
+});

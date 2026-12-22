@@ -9,7 +9,7 @@ import { TA } from '../layout/timeaxis.js';
      24 px wide down its stem (n.stem: layoutTimeAxis's stem), cut at the stem's gaps, so a click on the stem lands on the
      lifeline and one on a message, its arrowhead or a loop lands on the message (S3);
    - frame: a combined fragment's pentagon tag (n.label, the operator) and a transparent outline to hit;
-   - operand: its guard, "[label]", at (n.gx, n.gy);
+   - operand: its guard, "[label]", at (n.gx, n.gy), or "[guard]" where the type gives the label broken in rows (n.guard);
    - use: an interaction use's "ref" tag and its name, centred (or about n.nx), over a transparent box to hit.
    Outlines, dividers and a use's box are not the nodes': frame() draws them, in the type's `under` layer, before the bars.
    A tag's text sits on the tag. A guard and a use's name are drawn with a halo in the stage's colour (FR_HALO), not on a
@@ -61,7 +61,7 @@ SHAPE.frame = {
   draw: n => frameNode(n, 'frame', `Combined fragment ${n.label ?? ''}`, `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="f-hit" fill="none" stroke="transparent" stroke-width="8"/>${frameTag(n.x, n.y, String(n.label ?? ''), n.w)}`),
 };
 SHAPE.operand = {
-  draw(n) { const t = n.label == null || n.label === '' ? '' : `[${n.label}]`, s = guardSize(n.label), w = Math.min(s.w, n.x + n.w - n.gx - 2);
+  draw(n) { const lab = n.guard ?? n.label, t = lab == null || lab === '' ? '' : `[${lab}]`, s = guardSize(lab), w = Math.min(s.w, n.x + n.w - n.gx - 2); // guard: the label on the rows the type broke it in (sequence.js sqGuards)
     const gw = r2(Math.max(w, 24)), gh = Math.max(FR.guardH, s.h); // the guard's box: to hit, and its accent (no rule over it: UML draws none)
     return frameNode(n, 'operand', `Operand ${n.label ?? ''}`, `<rect x="${r2(n.gx)}" y="${r2(n.gy)}" width="${gw}" height="${gh}" class="f-guard" fill="transparent"/>`
       + accentRing(`M${r2(n.gx)} ${r2(n.gy)}h${gw}v${gh}h${-gw}Z`, FR_LINE)

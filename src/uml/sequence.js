@@ -1,6 +1,6 @@
 import { registerDiagramType, diagramOf, idTable, passCtx, withValidatePass, countOf } from '../core/registry.js';
 import { apply } from '../core/apply.js';
-import { esc, textW, widest } from '../core/text.js';
+import { esc, textW, widest, wrap2 } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { TA, layoutTimeAxis } from '../layout/timeaxis.js';
 import { brLines } from '../typed/draw.js';
@@ -186,11 +186,40 @@ function sqClear(x, w, lo, hi, obst, near = x) {
 const sqUnder = (o, y, h, stems = true) => [...o.bars.filter(b => b.y < y + h && b.y + b.h > y).map(b => [b.x - 2, b.x + b.w + 2, true]),
   ...(stems ? o.stems.filter(s => s.y1 < y + h && s.y2 > y).map(s => [s.x - 2, s.x + 2, false]) : [])];
 
+// where an operand's guard goes in a laid-out view (null: no guard), and how many execution bars it lies over there
+function sqGuardAt(o, p, label) { const gs = guardSize(label), gw = Math.min(gs.w, p.x + p.w - p.gx - 2);
+  return gw > 0 ? r2(sqClear(p.gx, gw, p.gx, p.x + p.w - 2, sqUnder(o, p.gy, Math.max(FR.guardH, gs.h)))) : null; }
+function sqGuardBars(o, p, label) { const x = sqGuardAt(o, p, label); if (x == null) return 0;
+  const gs = guardSize(label), gw = Math.min(gs.w, p.x + p.w - p.gx - 2);
+  return sqUnder(o, p.gy, Math.max(FR.guardH, gs.h), false).filter(q => x < q[1] && x + gw > q[0]).length; }
+/* The layout, and the guards drawn on two rows (rows: operand id -> the guard's text, broken). A guard written on one line
+   that no place in its operand holds clear of the execution bars is broken in two where its halves are nearest in width,
+   and the view laid out again with that operand's header a row taller. It stays on two rows where it then lies over fewer
+   bars (none, where a gap holds half of it), and goes back to one row where it does not. A guard of one word, or one the
+   author broke, is left as written. One more layout, or two, in a view that has such a guard; none in any other. */
+function sqGuards(X, inp) {
+  const label = new Map(); X.frags.forEach(f => SQ_ARR(f.members).forEach(m => { if (SQ_OBJ(m) && typeof m.id === 'string' && !label.has(m.id)) label.set(m.id, m.label); }));
+  // the layout centres a frame's first guard on its tag, so one taller than the tag (two rows) would start over the frame's
+  // top line: it starts where a guard of one row does, 1.5 px under the line, in the header the layout made as tall as it
+  const top = (FR.tagH - FR.guardH) / 2, down = o => ({ ...o, frames: o.frames.map(fr => ({ ...fr, parts: fr.parts.map(p => (p.gy < p.y + top ? { ...p, gy: r2(p.y + top) } : p)) })) });
+  const lay = rows => down(layoutTimeAxis(rows.size ? { ...inp, groups: inp.groups.map(g => ({ ...g, parts: g.parts.map(p => (rows.has(p.id) ? { ...p, guard: guardSize(rows.get(p.id)) } : p)) })) } : inp));
+  const bars = (o, rows) => new Map(o.frames.flatMap(fr => fr.parts).map(p => { const t = rows.get(p.id) ?? label.get(p.id); return [p.id, SQ_HAS(t) ? sqGuardBars(o, p, t) : 0]; }));
+  const none = new Map(); let o = lay(none);
+  const one = bars(o, none), rows = new Map();
+  for (const [id, n] of one) { const t = label.get(id), two = n > 0 && typeof t === 'string' && brLines(t).length === 1 ? wrap2(t, FR.guard, Infinity) : null; if (two) rows.set(id, two.join('\n')); }
+  if (!rows.size) return { o, rows };
+  o = lay(rows);
+  const two = bars(o, rows), worse = [...rows.keys()].filter(id => !(two.get(id) < one.get(id)));
+  if (worse.length) { worse.forEach(id => rows.delete(id)); o = lay(rows); }
+  return { o, rows };
+}
+
 /* run(model, view): svgOf's geometry. Nodes: the heads (shape lifeline, with the stem's hit strip), the frames, operands and
    uses (frame.js's shapes); edges: the messages, with their ends and labels; ta: layoutTimeAxis's output, for draw(); slots
    and problems from it; order (S13): heads left to right, then fragments, operands and occurrences in time order */
 function sqRun(model, view, _o = null, ctx = null) {
-  const X = sqIndex(model, view, ctx), inp = sqInput(model, view, X, ctx), o = layoutTimeAxis(inp), heads = sqHeads(model, view, ctx), H = new Map(heads.map(n => [n.id, n]));
+  const X = sqIndex(model, view, ctx), inp = sqInput(model, view, X, ctx), heads = sqHeads(model, view, ctx), H = new Map(heads.map(n => [n.id, n]));
+  const { o, rows: guardRows } = sqGuards(X, inp);
   // numbered among the messages drawn, as describe() and the PDF's Lines table number them (audit 41)
   // on the diff page over the live ones only, as the model after the change counts them; a removed one is said without a place (audit 51,
   // as the communication view since audit 48)
@@ -207,10 +236,11 @@ function sqRun(model, view, _o = null, ctx = null) {
     ...o.frames.flatMap(fr => { const f = X.F.get(fr.id), op = sqOperator(f), ms = SQ_ARR(f.members).filter(SQ_OBJ);
       const mById = new Map(); ms.forEach(x => { if (!mById.has(x.id)) mById.set(x.id, x); });
       return [{ id: fr.id, shape: 'frame', type: 'uml.CombinedFragment', label: op, k: 'file', holder: true, x: fr.x, y: fr.y, w: fr.w, h: fr.h, aria: `Combined fragment ${op}, ${ms.length} ${ms.length === 1 ? 'operand' : 'operands'}` },
-        ...fr.parts.map(p => { const m = mById.get(p.id) || {}, k = directCount.get(p.id) || 0, gs = guardSize(m.label), gw = Math.min(gs.w, p.x + p.w - p.gx - 2);
-          // its guard clear of the bars and stems under it, where the operand has the room (frame.js draws it there)
-          if (gw > 0) p = { ...p, gx: r2(sqClear(p.gx, gw, p.gx, p.x + p.w - 2, sqUnder(o, p.gy, Math.max(FR.guardH, gs.h)))) };
-          return { ...p, shape: 'operand', type: 'uml.InteractionOperand', label: m.label, k: 'file', holder: true, aria: `Operand ${SQ_HAS(m.label) ? m.label + ' ' : ''}of ${op}, ${k} ${k === 1 ? 'occurrence' : 'occurrences'}` }; })]; }),
+        ...fr.parts.map(p => { const m = mById.get(p.id) || {}, k = directCount.get(p.id) || 0, guard = guardRows.get(p.id);
+          // its guard clear of the bars and stems under it, where the operand has the room (frame.js draws it there); on two
+          // rows (guard) where no place held it whole clear of a bar
+          const at = sqGuardAt(o, p, guard ?? m.label); if (at != null) p = { ...p, gx: at };
+          return { ...p, ...(guard != null ? { guard } : {}), shape: 'operand', type: 'uml.InteractionOperand', label: m.label, k: 'file', holder: true, aria: `Operand ${SQ_HAS(m.label) ? m.label + ' ' : ''}of ${op}, ${k} ${k === 1 ? 'occurrence' : 'occurrences'}` }; })]; }),
     ...o.spans.map(s => { const u = U.get(s.id), cs = SQ_ARR(sqProps(u.el).covers).filter(id => H.has(id)), cset = cs.length ? new Set(cs) : null, ids = cset ? allIds.filter(id => cset.has(id)) : allIds;
       // its name clear of the bars that run through its box (the stems pass behind it), where a gap between them holds it
       const side = tagSize('ref').w + TA.gx, nw = Math.min(frWide(sqName(u.el), FR.name), s.w - 2 * side) + 6, nx = sqClear(s.x + s.w / 2 - nw / 2, nw, s.x + side, s.x + s.w - TA.gx, sqUnder(o, s.y, s.h, false));

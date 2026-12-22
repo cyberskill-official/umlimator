@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { typeIds, exampleOf, renderView, notation } from '../tools/type-report.mjs';
 import { overlapIssues } from '../src/layout/audit.js';
 import { esc } from '../src/core/text.js';
+import { STYLES } from '../src/canvas/styles.js';
 
 const GENERIC = {
   'chart.marimekko': 'its tiles are rectangles sized by share, with no other mark',
@@ -38,5 +39,39 @@ test('every registered diagram type draws its example: no error, every listed no
     if (!GENERIC[id] && !marks) bad.push(`${id}: draws plain rectangles only (no shape a plain map lacks): draw its notation, or list it in GENERIC with why`);
   }
   for (const id of Object.keys(GENERIC)) if (!ids.includes(id)) bad.push(`GENERIC names ${id}, which is not a registered type`);
+  assert.deepEqual(bad, []);
+});
+
+// A mark the page does not show. The page's style gives every detail mark (class n-det) fill: none (src/canvas/styles.js), so
+// one drawn with a fill and no stroke is seen in an export without the style and not in the page: a wireframe's primary
+// button, a gauge's bar, a final state's disc were drawn so. So was one whose only stroke is a halo in the panel's or the
+// stage's colour round a coloured fill. A detail mark has a stroke of its own or of a group round it;
+// a filled mark does not carry n-det; a shape's own outline as its accent (n-own, shapes.js accentRing) is unpainted at
+// rest on purpose. hiddenMarks(svg): the leaves that break this, as "<tag class fill>"
+function hiddenMarks(svg) {
+  const at = (t, k) => { const m = new RegExp(`(?:^|\\s)${k}="([^"]*)"`).exec(t); return m ? m[1] : null; }, none = v => v == null || v === 'none' || v === 'transparent';
+  const ground = v => /^var\(--um-(panel|stage-bg)\)$/.test(v || ''), halo = (stroke, fill) => ground(stroke) && !none(fill) && !ground(fill);
+  const out = [], up = [];
+  for (const [, close, tag, a, self] of svg.matchAll(/<(\/?)([a-zA-Z]+)\b([^>]*?)(\/?)>/g)) {
+    if (close) { up.pop(); continue; }
+    const over = up[up.length - 1] || {}, stroke = at(a, 'stroke') ?? over.stroke, so = at(a, 'stroke-opacity') ?? over.so, cls = (at(a, 'class') || '').split(/\s+/);
+    if (['path', 'circle', 'rect', 'ellipse', 'polygon', 'polyline', 'line', 'text'].includes(tag) && cls.includes('n-det') && !cls.includes('n-own')
+      && !/fill\s*:/.test(at(a, 'style') || '') && (none(stroke) || so === '0' || halo(stroke, at(a, 'fill')))) out.push(`<${tag} class="${cls.join(' ')}" fill="${at(a, 'fill')}">`);
+    if (!self) up.push({ stroke, so });
+  }
+  return out;
+}
+
+test('no type draws a mark the page style hides: a detail mark (n-det) has a stroke, a filled mark is not a detail mark', async () => {
+  // the premise: the page hollows every detail mark, and the rule below sees such a mark and no other
+  assert.match(STYLES, /svg \.n-det \{ fill: none;/);
+  assert.deepEqual(hiddenMarks('<svg><g><circle r="2" class="n-det n-accent" fill="red" stroke="none"/><rect class="n-det" fill="red"/>'
+    + '<circle class="n-det" fill="red" stroke="var(--um-panel)"/></g></svg>'), ['<circle class="n-det n-accent" fill="red">', '<rect class="n-det" fill="red">', '<circle class="n-det" fill="red">']);
+  assert.deepEqual(hiddenMarks('<svg><circle class="n-accent" fill="red"/><path class="n-det" fill="none" stroke="red"/><g stroke="red"><path class="n-det"/></g><circle class="n-det" fill="var(--um-stage-bg)" stroke="red"/>'
+    + '<path class="n-det n-accent n-own" fill="transparent" stroke="red" stroke-opacity="0"/></svg>'), []);
+  const bad = [];
+  for (const id of typeIds()) { const ex = exampleOf(id); if (!ex) continue;
+    for (const view of ex.views) { const h = hiddenMarks((await renderView(ex.model, view)).svg);
+      if (h.length) bad.push(`${id} ${view.id}: ${h.length} hidden, the first ${h[0]}`); } }
   assert.deepEqual(bad, []);
 });

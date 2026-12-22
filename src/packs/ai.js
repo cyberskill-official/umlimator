@@ -299,8 +299,8 @@ SHAPE['ai-budget'] = {
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-mask"/>`,
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-body" fill="${fill}" stroke="${col}" stroke-width="1.6"/>`,
       horiz
-        ? `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="${r2(Math.max(4, w - 4))}" height="5" rx="2.5" fill="${col}" class="n-det n-accent"/>`
-        : `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="5" height="${r2(Math.max(4, h - 4))}" rx="2.5" fill="${col}" class="n-det n-accent"/>`,
+        ? `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="${r2(Math.max(4, w - 4))}" height="5" rx="2.5" fill="${col}" class="n-accent"/>`
+        : `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="5" height="${r2(Math.max(4, h - 4))}" rx="2.5" fill="${col}" class="n-accent"/>`,
     ];
     if (w >= 46 && h >= 34) {
       const tx = r2(x + (horiz ? w / 2 : 14));
@@ -334,7 +334,7 @@ SHAPE['ai-eval'] = {
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-mask"/>`,
       `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-body" fill="${fill}" stroke="${col}" stroke-width="${n.isBest ? 1.8 : 1.2}"/>`,
       `<rect x="${r2(x + 12)}" y="${r2(barY)}" width="${r2(barW)}" height="5" rx="2.5" fill="var(--um-border)" opacity="0.5"/>`,
-      `<rect x="${r2(x + 12)}" y="${r2(barY)}" width="${r2(fillW)}" height="5" rx="2.5" fill="${col}" class="n-det n-accent" data-full-w="${r2(fillW)}"/>`,
+      `<rect x="${r2(x + 12)}" y="${r2(barY)}" width="${r2(fillW)}" height="5" rx="2.5" fill="${col}" class="n-accent" data-full-w="${r2(fillW)}"/>`,
     ];
     // Confidence interval whisker
     if (n.ciLowRatio != null && n.ciHighRatio != null) {

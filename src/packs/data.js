@@ -1,7 +1,7 @@
 import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { ENDS, brLines, PRIMITIVES, drawPackGlyph, minOf, maxOf, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
@@ -1945,7 +1945,7 @@ SHAPE['dt-p4-chen'] = {
         const inner = DT_P4_CHEN_DIAM.out({ x: x + 5, y: y + 4, w: w - 10, h: h - 8 }, 0);
         parts.push(`<path d="${inner}" fill="none" stroke="${tok}" stroke-width="1.2" class="n-accent"/>`);
       } else {
-        parts.push(`<circle cx="${cx}" cy="${r2(y + 9)}" r="2.2" fill="${tok}" class="n-accent"/>`);
+        parts.push(accentRing(out, tok)); // its accent: its own outline, not painted at rest (it was a 2.2 px dot in the top corner, which Chen's notation has no mark for)
       }
       P.ls.forEach((l, i) => parts.push(`<text x="${cx}" y="${r2(cy + (P.ls.length > 1 ? (i - 0.5) * 13 + 4 : 4))}" text-anchor="middle" class="c-name" fill="var(--um-text)"${i ? '' : ` data-o="${esc(n.id)}"`} style="font:600 10.5px var(--um-sans, sans-serif)">${esc(l)}</text>`));
     } else if (P.isOval) {
@@ -1959,7 +1959,7 @@ SHAPE['dt-p4-chen'] = {
         const uw = Math.min(w - 28, Math.max(24, textW(P.ls[0], 11)));
         parts.push(`<path d="M${r2(cx - uw / 2)} ${r2(cy + 7)}H${r2(cx + uw / 2)}" stroke="${tok}" stroke-width="1.6" class="n-accent"/>`);
       } else {
-        parts.push(`<circle cx="${r2(x + 12)}" cy="${cy}" r="2" fill="${tok}" class="n-accent"/>`);
+        parts.push(accentRing(`M${r2(cx - rx)} ${cy}a${rx} ${ry} 0 1 0 ${r2(2 * rx)} 0a${rx} ${ry} 0 1 0 ${r2(-2 * rx)} 0Z`, tok)); // a plain attribute's accent: its outline, unpainted (it was a dot at its left end)
       }
       parts.push(`<text x="${cx}" y="${r2(cy + 4)}" text-anchor="middle" class="c-name" fill="var(--um-text)"${kind === 'key-oval' ? ' text-decoration="underline"' : ''} data-o="${esc(n.id)}" style="font:${kind === 'key-oval' ? 700 : 500} 11px var(--um-sans, sans-serif)">${esc(P.ls[0])}</text>`);
     } else {

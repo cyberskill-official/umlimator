@@ -163,21 +163,29 @@ SHAPE['bpmn-group'] = {
 };
 
 /* ---- labels outside (§9.2): each item's name on up to two lines of 120 px, under its shape; where that box meets a line
-   (4 px round it), a node or a label placed before, it steps outwards 4 px at a time, under, over, right and left in turn.
+   (4 px round it), a node or a label placed before, it steps outwards 4 px at a time: at each step under, over, right and
+   left of the shape, centred on it, then under and over with its left or its right edge on the shape's (a name wider than
+   its event, beside a lane's header, is clear there long before it is clear centred). A place inside the item's own pool
+   is taken before any outside it (bands: the pools' and lanes' boxes; an item's pool is the largest that holds its middle):
+   a name over the pool's border read as the pool's caption.
    items: [{ id, x, y, w, h, label }]; lines: each line's points as drawn; also: other boxes to keep clear of (every node
    the view draws). The items' own boxes are kept clear of too. Where nothing is clear within 200 px, the label goes 4 px
    under its shape with clash: true, for describe() and the tests ---- */
-function bpmnLabels(items, lines, also) {
+const BP_SPOTS = [['B', 0], ['T', 0], ['R', 0], ['L', 0], ['B', -1], ['B', 1], ['T', -1], ['T', 1]]; // a side, and the edge shared: none (centred), left, right
+function bpmnLabels(items, lines, also, bands) {
   const keep = [...(lines || []).flatMap(p => (p || []).slice(1).map((q, k) => ({ x: Math.min(p[k][0], q[0]) - 4, y: Math.min(p[k][1], q[1]) - 4, w: Math.abs(q[0] - p[k][0]) + 8, h: Math.abs(q[1] - p[k][1]) + 8 }))),
     ...items.map(n => ({ x: n.x - 2, y: n.y - 2, w: n.w + 4, h: n.h + 4 })), ...(also || [])], out = [];
+  const pools = (Array.isArray(bands) ? bands : []).filter(b => b && b.w > 0 && b.h > 0);
   items.forEach(n => { const ls = flowWrap(n.label, BP.lab, BP.lmax, 2); if (!ls.length) return;
     const w = r2(widest(ls, l => textW(l, BP.lab)) + 4), h = ls.length * BP.llh + 2, cx = n.x + n.w / 2, cy = n.y + n.h / 2;
-    const at = (s, o) => ({ id: n.id, lines: ls, w, h, x: r2(s === 'R' ? n.x + n.w + o : s === 'L' ? n.x - o - w : cx - w / 2), y: r2(s === 'B' ? n.y + n.h + o : s === 'T' ? n.y - o - h : cy - h / 2) });
+    const at = (s, o, edge = 0) => ({ id: n.id, lines: ls, w, h, x: r2(s === 'R' ? n.x + n.w + o : s === 'L' ? n.x - o - w : edge < 0 ? n.x : edge > 0 ? n.x + n.w - w : cx - w / 2), y: r2(s === 'B' ? n.y + n.h + o : s === 'T' ? n.y - o - h : cy - h / 2) });
+    const home = pools.filter(b => cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h).sort((p, q) => q.w * q.h - p.w * p.h)[0];
+    const inHome = c => c.x >= home.x && c.y >= home.y && c.x + c.w <= home.x + home.w && c.y + c.h <= home.y + home.h;
     // only the boxes within the search's reach are tried: one pass over keep per item, so a view's cost grows with its
     // items times its boxes (ponytail: a grid of buckets if a view passes a thousand items)
     const near = [...keep, ...out].filter(k => bpMeets(k, { x: n.x - 200 - w, y: n.y - 200 - h, w: n.w + 400 + 2 * w, h: n.h + 400 + 2 * h }));
     let b = null;
-    for (let o = 4; !b && o <= 200; o += 4) for (const s of ['B', 'T', 'R', 'L']) { const c = at(s, o); if (!b && !near.some(k => bpMeets(c, k))) b = c; }
+    for (const inside of home ? [true, false] : [false]) for (let o = 4; !b && o <= 200; o += 4) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
     out.push(b || { ...at('B', 4), clash: true }); });
   return out;
 }

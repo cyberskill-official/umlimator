@@ -474,7 +474,7 @@ const STRAT_SHAPES = {
           const ap = S_ACTOR.out({ x: cx - 10, y: cy - 10, w: 20, h: 20 }, 0);
           return `<g class="node strat-marker strat-wardley-need" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
             + `<path d="${ap}" class="n-mask"/><path d="${ap}" class="n-body" fill="color-mix(in srgb, ${tone} 20%, var(--um-panel))" stroke="${tone}" stroke-width="1.6"/>`
-            + `<circle cx="${cx}" cy="${r2(cy - 3)}" r="3.2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+            + `<circle cx="${cx}" cy="${r2(cy - 3)}" r="3.2" class="n-accent" fill="${tone}" stroke="none"/>`
             + `<text x="${r2(cx + 15)}" y="${r2(cy + 4)}" class="n-label" fill="var(--um-text)" style="font:700 11.5px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 22))}</text></g>`;
         }
         const pipelineRing = n.pipeline ? `<circle cx="${cx}" cy="${cy}" r="${r2(r + 3.5)}" fill="none" stroke="${tone}" stroke-width="1.2" opacity="0.7"/>` : '';
@@ -483,7 +483,7 @@ const STRAT_SHAPES = {
         return `<g class="node strat-marker strat-wardley-comp" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + pipelineRing
           + `<circle cx="${cx}" cy="${cy}" r="${r}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r}" class="n-body" fill="var(--um-stage-bg)" stroke="${tone}" stroke-width="2"/>`
-          + `<circle cx="${cx}" cy="${cy}" r="2.5" class="n-det n-accent" fill="${tone}" stroke="none"/>${inertia}`
+          + `<circle cx="${cx}" cy="${cy}" r="2.5" class="n-accent" fill="${tone}" stroke="none"/>${inertia}`
           + `<text x="${lblX}" y="${r2(cy + 4)}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - (lblX - n.x)))}</text></g>`;
       }
 
@@ -495,7 +495,7 @@ const STRAT_SHAPES = {
         const leader = `<line x1="${r2(cx + r)}" y1="${cy}" x2="${r2(cx + r + 6)}" y2="${cy}" stroke="${tone}" stroke-width="1.1"/>`;
         return `<g class="node strat-marker strat-quad-pt" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + shapeEl
-          + `<circle cx="${cx}" cy="${cy}" r="${r2(Math.max(2, r * 0.36))}" class="n-det n-accent" fill="${tone}" stroke="none"/>${leader}`
+          + `<circle cx="${cx}" cy="${cy}" r="${r2(Math.max(2, r * 0.36))}" class="n-accent" fill="${tone}" stroke="none"/>${leader}`
           + `<text x="${r2(cx + r + 8)}" y="${r2(cy + 3.5)}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - (cx - n.x + r + 8)))}</text></g>`;
       }
 
@@ -505,7 +505,7 @@ const STRAT_SHAPES = {
         const anchor = n.anchor || 'middle';
         return `<g class="node strat-marker strat-radar-axis" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${px}" cy="${py}" r="3.8" class="n-mask"/><circle cx="${px}" cy="${py}" r="3.8" class="n-body" fill="var(--um-stage-bg)" stroke="var(--um-border-2)" stroke-width="1.5"/>`
-          + `<circle cx="${px}" cy="${py}" r="1.6" class="n-det n-accent" fill="var(--um-accent)" stroke="none"/>`
+          + `<circle cx="${px}" cy="${py}" r="1.6" class="n-accent" fill="var(--um-accent)" stroke="none"/>`
           + `<text x="${tx}" y="${ty}" text-anchor="${anchor}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11, 120))}</text></g>`;
       }
 
@@ -514,7 +514,7 @@ const STRAT_SHAPES = {
         const anchor = n.anchor || 'start';
         return `<g class="node strat-marker strat-polar-pt" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${cx}" cy="${cy}" r="${r}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r}" class="n-body" fill="color-mix(in srgb, ${tone} 26%, var(--um-panel))" stroke="${tone}" stroke-width="2"/>`
-          + `<circle cx="${cx}" cy="${cy}" r="${r2(Math.max(2.2, r * 0.38))}" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="${r2(Math.max(2.2, r * 0.38))}" class="n-accent" fill="${tone}" stroke="none"/>`
           + `<text x="${lx}" y="${ly}" text-anchor="${anchor}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 11, 120))}</text></g>`;
       }
 
@@ -522,7 +522,7 @@ const STRAT_SHAPES = {
         const vcx = r2(n.x + n.w / 2), vcy = r2(n.y + n.h / 2);
         return `<g class="node strat-marker strat-venn-lbl" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${vcx}" cy="${r2(vcy - 10)}" r="3.5" class="n-mask"/><circle cx="${vcx}" cy="${r2(vcy - 10)}" r="3.5" class="n-body" fill="${tone}" stroke="var(--um-panel)" stroke-width="1"/>`
-          + `<circle cx="${vcx}" cy="${r2(vcy - 10)}" r="1.5" class="n-det n-accent" fill="var(--um-panel)" stroke="none"/>`
+          + `<circle cx="${vcx}" cy="${r2(vcy - 10)}" r="1.5" class="n-accent" fill="var(--um-panel)" stroke="none"/>`
           + `<text x="${vcx}" y="${r2(vcy + 5)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:700 12px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 4))}</text></g>`;
       }
 
@@ -530,7 +530,7 @@ const STRAT_SHAPES = {
       const vcy = r2(n.y + n.h / 2);
       return `<g class="node strat-marker strat-loop-var" data-id="${esc(n.id)}" data-shape="strat-marker" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<circle cx="${r2(n.x + 10)}" cy="${vcy}" r="5" class="n-mask"/><circle cx="${r2(n.x + 10)}" cy="${vcy}" r="5" class="n-body" fill="color-mix(in srgb, ${tone} 22%, var(--um-panel))" stroke="${tone}" stroke-width="1.8"/>`
-        + `<circle cx="${r2(n.x + 10)}" cy="${vcy}" r="2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<circle cx="${r2(n.x + 10)}" cy="${vcy}" r="2" class="n-accent" fill="${tone}" stroke="none"/>`
         + `<text x="${r2(n.x + 20)}" y="${r2(vcy + 4)}" class="n-label" fill="var(--um-text)" style="font:700 11.5px var(--um-sans, sans-serif);paint-order:stroke;stroke:var(--um-stage-bg);stroke-width:3px" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 22))}</text></g>`;
     },
   },
@@ -582,7 +582,7 @@ const STRAT_SHAPES = {
       const cx = r2(n.x + r + 8), cy = r2(n.y + n.h / 2);
       return `<g class="node strat-dot" data-id="${esc(n.id)}" data-shape="strat-dot" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<circle cx="${cx}" cy="${cy}" r="${r}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r}" class="n-body" fill="color-mix(in srgb, ${tone} 26%, var(--um-panel))" stroke="${tone}" stroke-width="1.8"/>`
-        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.45)}" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<circle cx="${cx}" cy="${cy}" r="${r2(r * 0.45)}" class="n-accent" fill="${tone}" stroke="none"/>`
         + `<text x="${r2(cx + r + 7)}" y="${r2(cy + 4)}" class="n-label" fill="var(--um-text)" style="font:600 11px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - 2 * r - 20))}</text></g>`;
     },
   },
@@ -623,7 +623,7 @@ const STRAT_SHAPES = {
           + `<text x="${cx}" y="${r2(n.y + (n.sub ? 21 : n.h / 2 + 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 11.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 20))}</text></g>`;
       }
       const painBadge = n.pain ? drawPackGlyph('alert', n.x + n.w - 20, n.y + 4, 14, { color: 'var(--um-rose)', className: 'n-det n-accent' }) : '';
-      const oppPip = n.opportunity ? `<circle cx="${r2(n.x + n.w - 11)}" cy="${r2(n.y + 11)}" r="4" class="n-det n-accent" fill="var(--um-green)" stroke="var(--um-panel)" stroke-width="1"/>` : '';
+      const oppPip = n.opportunity ? `<circle cx="${r2(n.x + n.w - 11)}" cy="${r2(n.y + 11)}" r="4" class="n-accent" fill="var(--um-green)" stroke="var(--um-panel)" stroke-width="1"/>` : '';
       const accent = `<path d="M${r2(n.x + 8)} ${r2(n.y + 2)}H${r2(n.x + n.w - 8)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.2"/>`;
       const sub = n.sub ? `<text x="${cx}" y="${r2(n.y + 40)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 10px var(--um-sans, sans-serif)">${esc(fit(n.sub, 10, n.w - 18))}</text>` : '';
       return `<g class="node strat-card" data-id="${esc(n.id)}" data-shape="strat-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
@@ -2207,7 +2207,7 @@ const STRAT_P4_SHAPES = {
       const cx = r2(n.x + n.w / 2);
       const badge = n.delta
         ? `<rect x="${r2(n.x + n.w - 48)}" y="${r2(n.y + 5)}" width="42" height="14" rx="7" class="n-det n-accent" fill="color-mix(in srgb, ${tone} 20%, var(--um-panel))" stroke="${tone}" stroke-width="1"/><text x="${r2(n.x + n.w - 27)}" y="${r2(n.y + 15)}" text-anchor="middle" fill="${tone}" style="font:700 8.5px var(--um-mono, monospace)">${esc(fit(n.delta, 8.5, 38))}</text>`
-        : `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+        : `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-accent" fill="${tone}" stroke="none"/>`;
       const labelY = n.delta ? n.y + 34 : n.y + (n.metric ? 23 : n.h / 2 + 4);
       const metric = n.metric
         ? `<text x="${cx}" y="${r2(n.delta ? n.y + 53 : n.y + 42)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:600 10px var(--um-mono, monospace)">${esc(fit(n.metric, 10, n.w - 18))}</text>`
@@ -2236,7 +2236,7 @@ const STRAT_P4_SHAPES = {
       const gaugeW = Math.min(n.w - 32, 90), segW = (gaugeW - 8) / 5;
       const gx = cx - gaugeW / 2, gy = n.y + n.h - 14;
       const bars = Array.from({ length: 5 }, (_, k) =>
-        `<rect x="${r2(gx + k * (segW + 2))}" y="${r2(gy)}" width="${r2(segW)}" height="5" rx="2"${k === level - 1 ? ' class="n-det n-accent"' : ''} fill="${k < level ? tone : 'var(--um-border)'}"/>`
+        `<rect x="${r2(gx + k * (segW + 2))}" y="${r2(gy)}" width="${r2(segW)}" height="5" rx="2"${k === level - 1 ? ' class="n-accent"' : ''} fill="${k < level ? tone : 'var(--um-border)'}"/>`
       ).join('');
       const sub = n.sub
         ? `<text x="${cx}" y="${r2(n.y + 38)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.sub, 9.5, n.w - 20))}</text>`
@@ -2280,7 +2280,7 @@ const STRAT_P4_SHAPES = {
       const cx = r2(n.x + n.w / 2);
       const accent = n.pillKind === 'doc'
         ? STRAT_P4_FOLDED.det(n, tone, bg)
-        : `<circle cx="${r2(n.x + 13)}" cy="${r2(n.y + n.h / 2)}" r="3.6" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+        : `<circle cx="${r2(n.x + (n.pillKind === 'milestone' ? 12 : 10))}" cy="${r2(n.y + n.h / 2)}" r="3" class="n-accent" fill="${tone}" stroke="none"/>`; // clear of a label as wide as the node holds (it starts 17 px in); a milestone's sits in its diamond's corner
       const sub = n.sub
         ? `<text x="${cx}" y="${r2(n.y + 35)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.sub, 9.5, n.w - 26))}</text>`
         : '';

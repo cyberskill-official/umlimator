@@ -21,7 +21,7 @@ pageClass: gallery-page
 <ol class="ex-shows">
 <li>The frame's header naming its block: <code>par [Block] CargoBike [...]</code></li>
 <li>Value properties as plain boxes <code>name : Type</code> (payload : Mass, batteryCapacity : Energy)</li>
-<li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, cut to the box</li>
+<li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, whole on one line or two</li>
 <li>Two constraint properties typed by one constraint block (empty and laden : RangeEquation)</li>
 <li>Parameters as squares on a constraint property's border, <code>name : Type</code> beside each</li>
 <li>Binding connectors, plain lines with no ends, from value properties to parameters</li>

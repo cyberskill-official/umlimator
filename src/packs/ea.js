@@ -1357,7 +1357,7 @@ registerDiagramType('ea.rbac-matrix', {
   props: {
     'ea.Subject': [{ key: 'scope', label: 'Scope', kind: 'text' }],
     'ea.Resource': [{ key: 'classification', label: 'Classification', kind: 'text' }],
-    'ea.Permission': [{ key: 'effect', label: 'Effect', kind: 'enum', options: ['allow', 'deny'] }, { key: 'actions', label: 'Actions', kind: 'text' }],
+    'ea.Permission': [{ key: 'effect', label: 'Effect', kind: 'enum', options: ['allow', 'deny'] }, { key: 'actions', label: 'Actions', kind: 'list' }],
   },
   layout: eaRbacGeo,
   draw(g) {

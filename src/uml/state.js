@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { aKind, everyOwn, passCtx, registerDiagramType, countOf } from '../core/registry.js';
-import { esc, fit, textW, widest } from '../core/text.js';
+import { esc, fit, textW, widest, wrap2, wrapLines } from '../core/text.js';
 import { SHAPE, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { layoutTyped } from '../typed/layout.js';
 import { brLines } from '../typed/draw.js';
@@ -356,6 +356,24 @@ function stLines(model, view, pic, edgeMap = null) {
     && ![[e.from, e.to], [e.to, e.from]].some(([b, x]) => b !== x && pic.open.has(b) && pic.under(x, b)));
 }
 const stLineLabel = e => (e.type === 'uml.Transition' ? [...stStereo(e).map(t => `«${t}»`), stPartsText(e)].filter(ST_HAS).join(' ') : stStereo(e).map(t => `«${t}»`).join(' '));
+// a transition's label as drawn: on one row to ST_CUT px. A longer one has its "/ effect" on a row of its own, where it was
+// cut on one ("... / count the att..."); what is before the effect, where that is still too long, has its "[guard]" on a
+// row too; and a row still too long is broken between words, on two rows of about one width where two hold it. So no row
+// is cut, unless one word is wider than ST_CUT. The line's name says it all on one line
+const ST_CUT = 280;
+const stLabelRows = e => { const t = stLineLabel(e), wide = r => textW(r, 10) > ST_CUT; if (e.type !== 'uml.Transition' || !wide(t)) return [[t, true]];
+  const p = ST_PROPS(e), off = (r, tail) => (tail && r.endsWith(tail) && r.length > tail.length ? [r.slice(0, r.length - tail.length).trimEnd(), tail] : [r]);
+  let rows = off(t, transitionText({ effect: p.effect }));
+  if (wide(rows[0])) rows = [...off(rows[0], transitionText({ guard: p.guard })), ...rows.slice(1)];
+  // each row with whether a space was where it starts (wrapLines says so: none between two ideographs, none inside a word)
+  const words = r => { const two = wrap2(r, 10, ST_CUT); return two && !two.some(wide) && two.join(' ') === r ? two.map(x => [x, true]) : wrapLines(r, 10, ST_CUT).map(([x, gap], k) => [x, gap || !k]); };
+  return rows.flatMap(r => (wide(r) ? words(r) : [[r, true]])); };
+const stLineRows = e => stLabelRows(e).map(r => r[0]).join('\n');
+// the text F2 gives back, its rows joined as the label was written: a row's break is the space (or nothing) it took the
+// place of, so a word changed in one row changes that part alone and no break is read into a trigger. A label the author
+// broke, or a text with other breaks than the rows drawn, is read as typed
+const stUnrow = (e, typed) => { const rows = stLabelRows(e), parts = String(typed).split('\n');
+  return rows.length < 2 || parts.length !== rows.length || /\n/.test(stLineLabel(e)) ? typed : parts.reduce((a, x, k) => a.trimEnd() + (rows[k][1] ? ' ' : '') + x.trimStart()); };
 // "Transition from Capturing payment to itself: capture failed [attempts < 3] / count the attempt"
 function stLineName(e, pic) {
   const nm = id => stWord(pic.at.get(id)), said = stLineLabel(e), word = e.type === 'uml.CommentLink' ? 'Comment link' : 'Transition';
@@ -424,9 +442,9 @@ function stGeo({ model, view, pos, memo }) {
     else look = { shape: 'classifier', label: stName(x), stereotypes: st, compartments: [], ariaOwn: stNodeName(x, pic, I, false) }; // named as describe() names it, not by the type it is drawn as (audit 28)
     const d = { id, type: x.type || 'uml.State', kind: 'file', ...look, aria: stNodeName(x, pic, I, false), col: P(id)[0], row: P(id)[1] };
     return { ...d, ...SHAPE[d.shape].size(d) }; });
-  const edges = lines.map(e => { const label = stLineLabel(e), T = e.type === 'uml.Transition';
+  const edges = lines.map(e => { const label = stLineRows(e), T = e.type === 'uml.Transition';
     return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: label || undefined, end: T ? { from: 'none', to: 'open' } : { from: 'none', to: 'none', dashed: true }, aria: stLineName(e, pic),
-      ...(T ? { cut: 280 } : {}), ...(bars.has(e.from) ? { fromSide: 'right' } : {}), ...(bars.has(e.to) ? { toSide: 'left' } : {}), // a bar's long sides, in the layout's own axes
+      ...(T ? { cut: ST_CUT } : {}), ...(bars.has(e.from) ? { fromSide: 'right' } : {}), ...(bars.has(e.to) ? { toSide: 'left' } : {}), // a bar's long sides, in the layout's own axes
       ...(ST_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }; });
   // the columns are not spread by the widest label as a class view's are (class.js typeGeo): with transitions cut at 280 px
   // that made 10-state-machine.json 6,700 px wide; a label with no room between two boxes is left to its tooltip and name.
@@ -838,7 +856,8 @@ function stRename(model, view, id, text) {
   if (!target) return null;
   if (printTransition(ST_PROPS(target)) == null) return { error: `${id}'s text does not read back: edit its trigger, guard and effect in the properties panel` };
   // the text F2 opens is the drawn label, its «stereotypes» first: they are not parts
-  const pre = stStereo(target).map(t => `«${t}»`).join(' '), t = String(text ?? '').trimStart();
+  // a long label is drawn on rows (stLabelRows), and a row may end inside a part: the rows are joined as the label was written
+  const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' '), t = (target === e ? stUnrow(e, typed) : typed).trimStart();
   const raw = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
   const r = target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect');
   if (r.error) return r;
@@ -1481,7 +1500,7 @@ const ST_MOTION = (() => {
             select: id,
             highlight: [id, ...(tr ? [tr.id] : [])],
             ...(tr ? { tour: [prev, id] } : {}),
-            caption: `${i + 1}. ${tr && tr.label ? `Transition ${tr.label} -> ` : ''}${lbl}.`,
+            caption: `${i + 1}. ${tr && tr.label ? `Transition ${brLines(tr.label).join(' ')} -> ` : ''}${lbl}.`,
             duration: 3200,
           };
         }),

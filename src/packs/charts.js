@@ -218,19 +218,19 @@ SHAPE['chart-rect'] = {
     let accentEl = '';
     if (n.sankeyRail) {
       accentEl = n.sankeyRail === 'horiz'
-        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`
-        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`
+        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`;
     } else if (n.barDir === 'up') {
       accentEl = `<path d="M${r2(x + 2)} ${r2(y + 1.5)}H${r2(x + w - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.barDir === 'right') {
       accentEl = `<path d="M${r2(x + w - 1.5)} ${r2(y + 2)}V${r2(y + h - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.tileDepth != null) {
-      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(5, h * 0.22))}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none" opacity="0.7"/>`;
+      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(5, h * 0.22))}" rx="1.5" class="n-accent" fill="${col}" stroke="none" opacity="0.7"/>`;
     } else if (n.wfKind) {
       const capY = n.wfKind === 'decrease' ? y + h - 1.5 : y + 1.5;
       accentEl = `<path d="M${r2(x + 1.5)} ${r2(capY)}H${r2(x + w - 1.5)}" class="n-det n-accent" stroke="${col}" stroke-width="2.4"/>`;
     } else if (n.unitCard) {
-      accentEl = `<rect x="${r2(x + 2)}" y="${r2(y + 4)}" width="4" height="${r2(Math.max(4, h - 8))}" rx="2" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+      accentEl = `<rect x="${r2(x + 2)}" y="${r2(y + 4)}" width="4" height="${r2(Math.max(4, h - 8))}" rx="2" class="n-accent" fill="${col}" stroke="none"/>`;
     } else {
       accentEl = `<path d="M${r2(x + 4)} ${r2(y + 2)}H${r2(x + w - 4)}" class="n-det n-accent" stroke="${col}" stroke-width="1.6"/>`;
     }
@@ -257,11 +257,11 @@ SHAPE['chart-dot'] = {
     let accent = '';
     if (n.bubble) {
       const innerR = Math.max(3.5, Math.min(6, r * 0.45));
-      accent = `<path d="${chScatterPath(mk, cx, cy, innerR)}" class="n-det n-accent" fill="${col}" stroke="var(--um-stage-bg)" stroke-width="1"/>`;
+      accent = `<path d="${chScatterPath(mk, cx, cy, innerR)}" class="n-accent" fill="${col}" stroke="var(--um-stage-bg)" stroke-width="1"/>`;
     } else if (n.innerCut) {
       accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(2, r * 0.44))}" class="n-det n-accent" fill="var(--um-stage-bg)" stroke="${col}" stroke-width="1.6"/>`;
     } else {
-      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.8, r * 0.36))}" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.8, r * 0.36))}" class="n-accent" fill="${col}" stroke="none"/>`;
     }
     return `<g class="node chart-dot" data-id="${esc(n.id)}" data-shape="chart-dot" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + `<path d="${outer}" class="n-mask"/>`
@@ -1501,7 +1501,7 @@ const CH_P4_SHAPES = {
       const bodyPath = chRrect(x, y, w, h, 6);
       const badgeCx = r2(x + 15), badgeCy = r2(y + h / 2);
       const arcIcon = TYPED_SHAPES.arcSlice(badgeCx, badgeCy, 3.8, 7.5, -Math.PI * 0.5, Math.PI * 0.9);
-      const accentEl = `<path d="${arcIcon}" class="n-det n-accent" fill="${col}" fill-rule="evenodd" stroke="none"/>`;
+      const accentEl = `<path d="${arcIcon}" class="n-accent" fill="${col}" fill-rule="evenodd" stroke="none"/>`;
       const hasSub = Boolean(n.subLabel) && h >= 28;
       const titleY = hasSub ? y + h / 2 - 2 : y + h / 2 + 4;
       const lbl = fit(labelOr(n.display, elName(n)), 10.5, Math.max(24, w - 34));
@@ -1689,10 +1689,10 @@ const CH_P4_SHAPES = {
       const bodyPath = chRrect(x, y, w, h, 12);
       const badge = n.badgeText != null ? String(n.badgeText) : '';
       const accentEl = n.polarity === 'up'
-        ? `<path d="M${r2(dotX)} ${r2(cy - 3)}L${r2(dotX + 3)} ${r2(cy + 2)}H${r2(dotX - 3)}Z" class="n-det n-accent" fill="${col}" stroke="none"/>`
+        ? `<path d="M${r2(dotX)} ${r2(cy - 3)}L${r2(dotX + 3)} ${r2(cy + 2)}H${r2(dotX - 3)}Z" class="n-accent" fill="${col}" stroke="none"/>`
         : n.polarity === 'down'
-          ? `<path d="M${r2(dotX)} ${r2(cy + 3)}L${r2(dotX + 3)} ${r2(cy - 2)}H${r2(dotX - 3)}Z" class="n-det n-accent" fill="${col}" stroke="none"/>`
-          : `<circle cx="${dotX}" cy="${cy}" r="2.6" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+          ? `<path d="M${r2(dotX)} ${r2(cy + 3)}L${r2(dotX + 3)} ${r2(cy - 2)}H${r2(dotX - 3)}Z" class="n-accent" fill="${col}" stroke="none"/>`
+          : `<circle cx="${dotX}" cy="${cy}" r="2.6" class="n-accent" fill="${col}" stroke="none"/>`;
       return `<g class="node chart-p4-slope-pt" data-id="${esc(n.id)}" data-shape="chart-p4-slope-pt" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
         + `<path d="${bodyPath}" class="n-mask"/>`
         + `<path d="${bodyPath}" class="n-body" fill="color-mix(in srgb, ${col} 16%, var(--um-panel))" stroke="${col}" stroke-width="1.5"/>`
@@ -2594,7 +2594,7 @@ registerDiagramType('chart.bullet', {
       { key: 'actual', label: 'Actual', kind: 'number' },
       { key: 'target', label: 'Target', kind: 'number' },
       { key: 'prev', label: 'Prior Baseline', kind: 'number' },
-      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'text' },
+      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'list' },
     ],
   },
   layout: CH_P4_bulletGeo,
@@ -2909,7 +2909,7 @@ registerDiagramType('chart.bump', {
   elements: [{ type: 'chart.Series', label: 'Ranked Series' }, { type: 'chart.Point', label: 'Rank Point' }],
   lines: [],
   props: {
-    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'text' }],
+    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'list' }],
   },
   layout: CH_P4_bumpGeo,
   draw(g) {

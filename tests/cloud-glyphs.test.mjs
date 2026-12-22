@@ -48,9 +48,10 @@ test('an icon from the host\'s table: the card is drawn as before, the icon on i
 test('a view with no pack: one glyph for each service card, none an empty square', () => {
   const svc = (id, icon, label) => ({ id, type: 'gcp.Product', label, props: { icon } });
   const m = { schemaVersion: 2, title: 'Shop', nodes: [svc('api', 'Cloud-Run', 'Shop API'), svc('db', 'Cloud-SQL', 'Orders'), svc('files', 'Cloud-Storage', 'Invoices')],
-    edges: [{ id: 'e1', type: 'gcp.Flow', from: 'api', to: 'db' }, { id: 'e2', type: 'gcp.Flow', from: 'api', to: 'files' }],
+    edges: [{ id: 'e1', type: 'gcp.Path', from: 'api', to: 'db' }, { id: 'e2', type: 'gcp.Path', from: 'api', to: 'files' }],
     views: [{ id: 'v', diagram: 'gcp', title: 'Shop', nodeIds: ['api', 'db', 'files'] }] };
-  const s = svgOf(layout(m, 'v'), { title: 't' });
+  const g = layout(m, 'v'), s = svgOf(g, { title: 't' });
+  assert.equal(g.edges.length, 2, 'both paths are drawn (their type is gcp.Path: a line of a type the view does not read is not drawn)');
   assert.deepEqual([...s.matchAll(/class="cl-glyph"[^>]*data-kind="([^"]*)"/g)].map(x => x[1]).sort(), ['compute', 'database', 'storage']);
   assert.ok(!/<rect[^>]*class="cl-glyph"/.test(s));
 });

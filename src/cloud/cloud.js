@@ -1,5 +1,5 @@
 import { everyOwn, registerDiagramType, countOf } from '../core/registry.js';
-import { esc, fit, textW, widest, wrap2 } from '../core/text.js';
+import { esc, fit, textW, widest, wrap2, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { brLines } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
@@ -125,14 +125,21 @@ SHAPE['cloud-card'] = {
 // a group (§5.3): open, stage 2's box titled "<label> [<kind>]", dashed by kind; closed (holding nothing shown), a card of that title.
 // A title the author broke: a line each, 16 px apart, the card taller and the box's header room grown for them (titleLh, audit 23)
 const clDash = d => (d ? ' stroke-dasharray="6 4"' : '');
+// a closed group's title, "name [Kind]" at 12 px: a line wider than the card's most is on two rows of about one width where
+// two hold it, and on as many rows as it takes where they do not (it was cut to the card, then to two rows)
+const clTitle = t => brLines(t).flatMap(l => { const max = CLD.maxW - 24; if (textW(l, 12) <= max) return [l];
+  const two = wrap2(l, 12, max, true); return two && two.every(r => textW(r, 12) <= max) && two.join(' ') === l ? two : wrapLines(l, 12, max).map(r => r[0]); });
 SHAPE['cloud-group'] = {
-  size: n => { const ls = brLines(n.title); return { w: Math.ceil(Math.min(CLD.maxW, Math.max(120, widest(ls, l => textW(l, 12) + 24)))), h: 44 + (ls.length - 1) * 16 }; },
+  size: n => { const ls = clTitle(n.title); return { w: Math.ceil(Math.min(CLD.maxW, Math.max(120, widest(ls, l => textW(l, 12) + 24)))), h: 44 + (ls.length - 1) * 16 }; },
   out: SHAPE.box.out, face: SHAPE.box.face, inset: SHAPE.box.inset,
   draw: n => { const o = SHAPE.box.out(n);
     return clNodeG(n, 'cloud-group', `<path d="${o}" class="n-mask"/><path d="${o}" class="n-body" fill="var(--um-stage-bg)" stroke="var(--um-muted)"${clDash(n.dashed)}/>`
-      + `<g class="c-head">${brLines(n.title).map((l, i, a) => clText(n.x + n.w / 2, n.y + n.h / 2 + 4 + (i - (a.length - 1) / 2) * 16, fit(l, 12, n.w - 24), 12, 600, 'var(--um-text)', 'c-name', ` data-o="${esc(n.id)}"`, 'middle')).join('')}</g><path d="M${r2(n.x + 12)} ${r2(n.y + 4)}H${r2(n.x + n.w - 12)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.5"/>`); },
-  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="6" fill="none" stroke="var(--um-muted)"${clDash(f.dashed)}/>`
-    + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 24))}</text>`).join(''),
+      + `<g class="c-head">${clTitle(n.title).map((l, i, a) => clText(n.x + n.w / 2, n.y + n.h / 2 + 4 + (i - (a.length - 1) / 2) * 16, fit(l, 12, n.w - 24), 12, 600, 'var(--um-text)', 'c-name', ` data-o="${esc(n.id)}"`, 'middle')).join('')}</g><path d="M${r2(n.x + 12)} ${r2(n.y + 4)}H${r2(n.x + n.w - 12)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.5"/>`); },
+  // an open group's title, at 12 px. The layout makes a box as wide as its title measured at 11 px, so a box no wider than
+  // that cut the title ("Database security group [Security gro..."): such a title is drawn at the 11 px it was given room for
+  frame: f => { const ls = brLines(f.title ?? f.label ?? f.id), px = ls.every(l => textW(l, 12) <= f.w - 24) ? 12 : 11;
+    return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="6" fill="none" stroke="var(--um-muted)"${clDash(f.dashed)}/>`
+      + ls.map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="var(--um-text)" style="font:600 ${px}px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, px, f.w - 24))}</text>`).join(''); },
   titleLh: 16,
 };
 // a user (gcp.User): the map's person, no icon, its name under the head
@@ -245,7 +252,10 @@ function clLegend(F, nodes, boxes, edges, legal) {
   const icons = [...new Map(nodes.filter(n => n.img).map(n => [n.iconId, n])).values()];
   const kinds = [...new Map([...boxes, ...nodes.filter(n => n.shape === 'cloud-group')].map(b => [b.gkind, b])).values()];
   return [...icons.map(n => clItem(n.name, `icon ${n.iconId}`, `<rect x="5" y="-1" width="18" height="18" rx="4" class="n-logo${n.img.dark ? ' dark' : ''}"/><image class="cl-icon" href="${esc(n.img.src)}" x="6" y="0" width="16" height="16" preserveAspectRatio="xMidYMid meet"/>`)),
-    ...(nodes.some(n => n.shape === 'cloud-card' && !n.img) ? [clItem('Icon not available', 'the pack is not fetched, or has no such icon', '<rect x="8" y="2" width="12" height="12" rx="2" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>')] : []),
+    // a card with no icon draws the glyph of its service's kind: the legend shows each glyph the view draws, and says the kind
+    // (it showed one empty square, a mark no card draws)
+    ...[...new Set(nodes.filter(n => n.shape === 'cloud-card' && !n.img).map(clKind))].map(k => clItem('Icon not available', `the glyph of its kind (${k}): the pack is not fetched, or has no such icon`,
+      `<g fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${k}" transform="translate(6 0) scale(0.6667)"><path d="${CL_GLYPH[k]}"/></g>`)),
     ...kinds.map(b => clItem(F.kinds[b.gkind] || 'Group', 'a group, its kind in brackets', `<rect x="3" y="2" width="22" height="12" rx="3" fill="none" stroke="var(--um-muted)" stroke-width="1.4"${b.dashed ? ' stroke-dasharray="3 2"' : ''}/>`)),
     ...(nodes.some(n => n.shape === 'cloud-user') ? [clItem('User', 'a person who uses the system', '<circle cx="14" cy="5" r="3.5" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/><path d="M7 15C7 10 21 10 21 15" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>')] : []),
     ...(edges.length ? [clItem(F.line[1], 'a request or a flow of data, to the arrow', '<g stroke="var(--um-muted)" stroke-width="1.4" fill="none"><path d="M2 8H25"/><path d="M17 4L26 8L17 12"/></g>')] : []),

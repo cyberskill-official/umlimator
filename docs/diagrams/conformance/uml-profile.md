@@ -70,8 +70,7 @@ Layout limits, measured on `examples/bookshop-profile.json` and `tests/profile-s
   metaclasses, 20 applying elements, packages two deep) is clean both ways. Its generated `all` view (3 profiles, 40
   stereotypes, 50 metaclass references and classes, 60 lines) crosses 17 times laid out right and 31 times down (30 till audit 60); no line
   runs through a node.
-- A member row with long tags is cut with an ellipsis at the classifier's width (`«column» - placedAt: Instant [0..1]
-  {name = placed_a…` on the example); its whole text is in the node's accessible name, `describe()` and the PDF's rows.
+- A member row with tags, wider than a class box holds, has its tags on rows of their own under it, as many to a row as fit: on the example, `«column» - placedAt: Instant [0..1]` and under it `{name = placed_at, indexed = true}` (it was one row, cut at `{name = placed_a…`). A row still wider than the box is cut with an ellipsis; its whole text is in the node's accessible name, `describe()` and the PDF's rows.
 
 ## Writers: what each shows of a profile diagram
 
@@ -81,7 +80,7 @@ PNG was looked at, the SVG read, the PDF's text read back (`tests/cli.py` reads 
 | What is drawn | SVG: `handle.toSVG()`, `umlimator.py stills` | PNG: `handle.toPNG()`, `umlimator.py stills` | PDF: `umlimator.py pdf` |
 |---|---|---|---|
 | Profile and package boxes, «stereotype» and «metaclass» classifiers, tag definitions | Yes | Yes | Yes, in vectors |
-| Tag compartments | Yes; a long member row cut with an ellipsis | Yes, cut alike | Yes, cut alike in the picture; whole in the tables |
+| Tag compartments | Yes; a long member row's tags on rows of their own | Yes, alike | Yes, alike in the picture; whole in the tables |
 | Extensions (filled triangle, `{required}`), «apply», generalizations | Yes | Yes | Yes |
 | The legend of line kinds | No: the legend is a piece of the page | No | Yes, under the picture; its two longest explanations (the extension's "... the metaclass it points to" and the profile application's "... the package may use the profile's stereotypes") cut at the legend's width |
 | Text | Text, in the page's font family; not embedded unless `fontCSS` is given | Pixels | Selectable text |
