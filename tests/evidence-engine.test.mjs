@@ -8,6 +8,9 @@ import '../src/typed/draw.js';
 import '../src/uml/class.js';
 import '../src/uml/sequence.js';
 import { validate } from '../src/map/validate.js';
+import { describe } from '../src/map/insight.js';
+import { mapContext } from '../src/map/context.js';
+import { tablesOf } from '../src/page/print.js';
 
 // one model with a source at one of the five places evidence reads (umlimator_evidence.py items_of), map or typed
 const PLACES = { node: 'nodes[0]', edge: 'edges[0]', vnode: 'views[0].nodes[0]', vedge: 'views[0].edges[0]', ov: 'views[0].nodeOverrides.a' };
@@ -71,4 +74,48 @@ test('an anchor of more than 1000 characters is said and not checked: counted as
   assert.deepEqual(of('\u{1F5FA}'.repeat(1000)), [], '1000 characters of two units each are 1000');
   assert.deepEqual(of('\u{1F5FA}'.repeat(1001)), LONG);
   assert.deepEqual(of(''), [['warning', 'source-citation', 'nodes[0].source.anchor', 'citation anchor is empty: ignored (leave it out, or write text the cited lines hold)']], 'the empty anchor keeps its own message');
+});
+
+// what the PDF's Sources table lists for a view, as text: its rows are what describe() names
+const pdfSources = (m, id) => { const ctx = mapContext(m); return tablesOf(ctx, ctx.V[id], ctx.buildGeo(id)).find(t => t.cls === 'sources').rows.map(r => r.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()); };
+const classModel = () => ({ schemaVersion: 2, nodes: [{ id: 'order', type: 'uml.Class', label: 'Order', source: 'src/order.js:3-9' }, { id: 'line', type: 'uml.Class', label: 'Line', source: [{ path: 'src/line.js', lines: 4 }] },
+  { id: 'stock', type: 'uml.Class', label: 'Stock' }, { id: 'away', type: 'uml.Class', label: 'Away', source: 'src/away.js' }],
+  edges: [{ id: 'has', type: 'uml.Association', from: 'order', to: 'line', source: 'src/order.js:12' }, { id: 'far', type: 'uml.Association', from: 'order', to: 'away', source: 'src/far.js' }],
+  views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['order', 'line', 'stock', 'basket'], nodes: [{ id: 'basket', type: 'uml.Class', label: 'Basket', source: 'src/basket.js' }], nodeOverrides: { stock: { source: 'src/stock.js:7' } },
+    edges: ['has', { id: 'uses', type: 'uml.Dependency', from: 'basket', to: 'order', source: { path: 'src/basket.js', lines: '20-24' } }] }] });
+
+test('describe() ends a class view\'s sentences with its sources: the cards and lines it draws, the model\'s and its own, an override\'s source for the card\'s', () => {
+  const m = classModel(), text = describe(m, 'v').split('\n');
+  assert.equal(text[0], 'v: a class diagram of 4 elements and 2 lines.', 'the type\'s own words come first');
+  assert.equal(text.at(-1), 'Sources: Order at src/order.js:3-9; Line at src/line.js:4; Stock at src/stock.js:7; Basket at src/basket.js; Order to Line at src/order.js:12; Basket to Order at src/basket.js:20-24.');
+  assert.equal(text.filter(l => l.startsWith('Sources:')).length, 1);
+  assert.doesNotMatch(text.at(-1), /away|far/, 'a card the view does not hold and a line it does not draw are not its sources');
+  assert.deepEqual(pdfSources(m, 'v'), ['Order src/order.js:3-9', 'Line src/line.js:4', 'Stock src/stock.js:7', 'Basket src/basket.js', 'Order → Line src/order.js:12', 'Basket → Order src/basket.js:20-24'], 'the PDF\'s table lists the same');
+  // the same cards and line as a map: the same sentence
+  const plain = { nodes: m.nodes.slice(0, 2).map(({ type, ...n }) => n), edges: [{ from: 'order', to: 'line', source: 'src/order.js:12' }], views: [{ id: 'v', nodeIds: ['order', 'line'] }] };
+  const typed = { ...m, nodes: m.nodes.slice(0, 2), edges: m.edges.slice(0, 1), views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['order', 'line'] }] };
+  assert.equal(describe(typed, 'v').split('\n').at(-1), describe(plain, 'v').split('\n').at(-1));
+  assert.equal(describe(plain, 'v').split('\n').at(-1), 'Sources: Order at src/order.js:3-9; Line at src/line.js:4; Order to Line at src/order.js:12.');
+});
+
+test('a typed view with no citation says nothing of sources, and one that was removed in a diff is not a source', () => {
+  const bare = classModel(); bare.nodes.forEach(n => delete n.source); bare.edges.forEach(e => delete e.source); bare.views[0].nodes.forEach(n => delete n.source); delete bare.views[0].nodeOverrides; delete bare.views[0].edges[1].source;
+  assert.doesNotMatch(describe(bare, 'v'), /Sources:/);
+  const junk = classModel(); junk.nodes[0].source = 7; junk.nodes[1].source = [null, { lines: 3 }, '']; junk.edges[0].source = {}; junk.views[0].nodes[0].source = []; junk.views[0].nodeOverrides.stock.source = false; junk.views[0].edges[1].source = [[]];
+  assert.doesNotMatch(describe(junk, 'v'), /Sources:/, 'a source that names no path is no citation');
+  const diffed = classModel(); diffed.nodes[1].change = 'removed'; diffed.views[0].edges[1].change = 'removed';
+  const last = describe(diffed, 'v').split('\n').at(-1);
+  assert.equal(last, 'Sources: Order at src/order.js:3-9; Stock at src/stock.js:7; Basket at src/basket.js.', 'the removed class, its association and the removed dependency are left out, as in the sentences above');
+});
+
+test('describe() ends a sequence view\'s steps with its sources: a lifeline\'s, and each message\'s, which are the view\'s own lines', () => {
+  const life = id => ({ id, type: 'uml.Lifeline', label: id, props: { represents: id } });
+  const m = { schemaVersion: 2, nodes: [life('desk'), life('store')], edges: [], views: [{ id: 'find', diagram: 'uml.sequence', title: 'Find a book', nodeIds: ['desk', 'store'], nodeOverrides: { store: { source: 'src/store.js' } }, edges: [
+    { id: 'm1', type: 'uml.Message', from: 'desk', to: 'store', label: 'find(title)', props: { sort: 'call' }, source: 'src/desk.js:4' },
+    { id: 'm2', type: 'uml.Message', from: 'store', to: 'store', label: 'look up', props: { sort: 'call' }, source: { path: 'src/store.js', lines: 12 } },
+    { id: 'm3', type: 'uml.Message', from: 'store', to: 'desk', label: 'books', props: { sort: 'reply', replyTo: 'm1' }, source: [{ path: 'src/store.js', lines: '7-9' }, 'src/store.js:30'] }] }] };
+  const text = describe(m, 'find').split('\n');
+  assert.match(text[0], /^Find a book: a sequence diagram of 2 lifelines, 3 messages/);
+  assert.equal(text.at(-1), 'Sources: store at src/store.js; desk to store at src/desk.js:4; store to store at src/store.js:12; store to desk at src/store.js:7-9, src/store.js:30.');
+  assert.equal(pdfSources(m, 'find').length, 4, 'the PDF\'s table has a row for each');
 });
