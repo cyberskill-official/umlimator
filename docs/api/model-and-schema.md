@@ -194,7 +194,7 @@ interface Citation { path: string; lines?: number | string; anchor?: string; has
 type Source = string | Citation | (string | Citation)[];
 ```
 
-A card's or a line's `source`: a path as text (`"src/a.js"`, `"src/a.js:12-20"`), a citation, or a list of them. `path` starts at the repository root (after the model's `sourcesBase`), uses `/` and never `..`; `lines` is a line or an inclusive range `"12-20"`; `anchor` is text the cited lines hold; `hash` is `sha256:` and the hex digits `umlimator.py cite` prints for the lines. `validate()` warns on a citation it cannot read (`source-citation`), and `umlimator.py evidence` fails one whose file, lines, anchor or hash no longer match the working tree. [Code evidence](../use/code-evidence.md) has the rules.
+A card's or a line's `source`: a path as text (`"src/a.js"`, `"src/a.js:12-20"`), a citation, or a list of them. `path` starts at the repository root (after the model's `sourcesBase`), uses `/` and never `..`; `lines` is a line or an inclusive range `"12-20"`; `anchor` is text the cited lines hold, of at most 1000 characters (each run of white space counts as one space, and white space at the ends is not counted: a longer anchor is not checked, and `evidence` calls the citation invalid); `hash` is `sha256:` and the hex digits `umlimator.py cite` prints for the lines. `validate()` warns on a citation it cannot read (`source-citation`), and `umlimator.py evidence` fails one whose file, lines, anchor or hash no longer match the working tree. [Code evidence](../use/code-evidence.md) has the rules.
 
 ```json
 "source": [{ "path": "services/api/main.go", "lines": "12-40", "anchor": "func main", "hash": "sha256:5f2c0d7a91e4b3c8" }, "services/api/routes.go"]

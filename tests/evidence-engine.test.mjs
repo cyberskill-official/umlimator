@@ -53,3 +53,22 @@ test('a sequence diagram\'s messages are the view\'s own lines: a citation on on
     ['source-citation', 'views[0].edges[1].source[1].line', 'citation field "line" is not read: a citation holds path, lines, anchor and hash (did you mean "lines"?)'],
     ['source-citation', 'views[0].nodeOverrides.store.source.path', 'citation path "../store.js" is not inside the repository (write it from the repository root, with / and no ..): never read']]);
 });
+
+test('an anchor of more than 1000 characters is said and not checked: counted as evidence counts it, runs of white space as one space and the ends trimmed', () => {
+  const of = anchor => validate({ nodes: [{ id: 'a', label: 'A', source: { path: 'src/a.js', lines: 3, anchor } }], edges: [], views: [{ id: 'v', nodeIds: ['a'] }] })
+    .filter(p => /anchor/.test(p.message)).map(p => [p.level, p.code, p.path, p.message]);
+  const LONG = [['warning', 'source-citation', 'nodes[0].source.anchor', 'citation anchor is longer than 1000 characters: not checked (cite a shorter piece of the cited lines)']];
+  assert.deepEqual(of('x'.repeat(1000)), [], 'exactly 1000 is read');
+  assert.deepEqual(of('x'.repeat(1001)), LONG, '1001 is not');
+  assert.deepEqual(of(' \n\t' + 'x'.repeat(1000) + '  \r\n'), [], 'white space at the ends is not counted');
+  assert.deepEqual(of('x'.repeat(500) + ' \n\t '.repeat(300) + 'x'.repeat(499)), [], 'a run of white space counts as one space: 500 + 1 + 499');
+  assert.deepEqual(of('x'.repeat(500) + ' '.repeat(300) + 'x'.repeat(500)), LONG, '500 + 1 + 500 is 1001');
+  assert.deepEqual(of('x'.repeat(334) + ' x'.repeat(333)), [], '334 + 2 * 333 is 1000, single spaces kept');
+  // Python's str.split() takes U+001C to U+001F and U+0085 as white space and the byte order mark as a character; \s does neither
+  assert.deepEqual(of('x'.repeat(500) + '\u001c\u0085\u001f' + 'x'.repeat(499)), [], 'the separators Python splits on are white space here too');
+  assert.deepEqual(of('x'.repeat(998) + '\ufeff\ufeff\ufeff'), LONG, 'a byte order mark is a character, not white space');
+  // a character outside the basic plane is one character to Python and two UTF-16 units here
+  assert.deepEqual(of('\u{1F5FA}'.repeat(1000)), [], '1000 characters of two units each are 1000');
+  assert.deepEqual(of('\u{1F5FA}'.repeat(1001)), LONG);
+  assert.deepEqual(of(''), [['warning', 'source-citation', 'nodes[0].source.anchor', 'citation anchor is empty: ignored (leave it out, or write text the cited lines hold)']], 'the empty anchor keeps its own message');
+});

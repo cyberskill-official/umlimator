@@ -100,7 +100,8 @@ export interface Citation {
   path: string;
   /** The cited line, or an inclusive range "12-20". Absent: the whole file. */
   lines?: number | string;
-  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone. */
+  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone.
+   *  At most 1000 characters, each run of white space counted as one space and the ends trimmed: a longer one is not checked. */
   anchor?: string;
   /** "sha256:" and 8 to 64 hex digits of the cited lines (each with its line ending and trailing spaces and tabs dropped,
    *  joined by "\n"), as `umlimator.py cite` prints it: `evidence` fails the citation when the lines changed. */
