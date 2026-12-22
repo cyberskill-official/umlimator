@@ -121,6 +121,12 @@ export function render(container, model, options = {}) {
   // with options.controls false, where there is no strip to go to
   const skip = q('.um-skip'), drawIn = html => (skip ? skip.insertAdjacentHTML('afterend', html) : stage.insertAdjacentHTML('afterbegin', html));
   if (skip) skip.addEventListener('click', e => { e.stopPropagation(); const b = q('.ctl button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); });
+  // seen, it keeps off the pieces over the map's top left corner, which would hide it or be hidden by it: it sits beside the
+  // views list's button, and else in the corner the cards keep off at fit (right of a typed view's panel, or under one docked
+  // across the top; under the standalone page's view pill)
+  if (skip) skip.addEventListener('focus', () => { const S = stage.getBoundingClientRect(), nb = q('.um-navbtn'), B = nb && nb.getBoundingClientRect(), I = [].concat(P.inset ? P.inset() : fitIn())[0];
+    const [l, t] = B && B.width ? [B.right - S.left + 8, B.top - S.top + (B.height - 28) / 2] : [I.l - 6, I.t - 6];
+    skip.style.left = Math.round(l) + 'px'; skip.style.top = Math.round(t) + 'px'; skip.style.maxWidth = Math.max(0, Math.floor(S.width - l - 10)) + 'px'; });
   const tell = q('.hint') && hinter(q('.hint'), hintHTML('', ctrlWheel)); // the hint line says what just happened, for a while
   const subs = {};
   // each listener on its own: an error in one is reported, and the map's own transition goes on (a host's bug never wedges it)
