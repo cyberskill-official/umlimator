@@ -22,6 +22,6 @@ test('the legend shows each glyph the cards draw, once, and says its kind', () =
   items.forEach((l, i) => { const card = cards[[0, 2, 3][i]];
     assert.equal(/<path d="([^"]+)"/.exec(l)[1], pathOf(card), 'the entry draws the path the card draws');
     assert.doesNotMatch(l, /<rect /, 'no empty square'); });
-  assert.match(items[0], /a database, drawn as its kind: the pack is not fetched, or has no such icon/);
-  assert.match(items[1], /compute, drawn as its kind/);
+  assert.match(items[0], /the glyph of its kind \(database\): the pack is not fetched, or has no such icon/);
+  assert.match(items[1], /the glyph of its kind \(compute\)/);
 });
