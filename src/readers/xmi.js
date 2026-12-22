@@ -189,6 +189,18 @@ function readXmi(xml) {
 
     const OWNED = ['packagedElement', 'ownedMember', 'ownedUseCase'];
     const pointIds = new Map(); // an extension point's xmi:id -> the member id it is read with
+    const kindOf = c => xmrXmiType(c) || (xmrLocal(c.tag) === 'ownedUseCase' ? 'uml:UseCase' : '');
+    // whether a classifier holds a use case: its own, or one of a class inside it, however deep (a subject may hold a
+    // subject). Asked once of an element: a file may nest classes as deep as it is long
+    const held = new Map();
+    const holdsUseCase = el => {
+      if (held.has(el)) return held.get(el);
+      held.set(el, false);
+      const kids = el.children.filter(c => OWNED.includes(xmrLocal(c.tag)));
+      const yes = kids.some(c => kindOf(c) === 'uml:UseCase') || kids.some(c => kindOf(c) === 'uml:Class' && holdsUseCase(c));
+      held.set(el, yes);
+      return yes;
+    };
     const visitPackaged = (el, parentId) => {
       for (const ch of el.children) {
         const loc = xmrLocal(ch.tag);
@@ -225,7 +237,7 @@ function readXmi(xml) {
           // a classifier that holds use cases is their subject: a class is read as uml.Subject, which is how writeXmi
           // writes one (its use cases inside it), and its use cases are read with it as their parent. They were not
           // read at all, and every line that ends at one went with them, with nothing in the report
-          const owns = xt !== 'uml:Package' && ch.children.some(c => OWNED.includes(xmrLocal(c.tag)) && (xmrXmiType(c) || (xmrLocal(c.tag) === 'ownedUseCase' ? 'uml:UseCase' : '')) === 'uml:UseCase');
+          const owns = xt !== 'uml:Package' && holdsUseCase(ch);
           if (owns && uType === 'uml.Class') uType = 'uml.Subject';
           const members = [];
           for (const sub of ch.children) {
@@ -320,6 +332,12 @@ function readXmi(xml) {
           });
           // (the use cases of another kind of classifier stand beside it: only a uml.Subject is a use case's parent)
           if (xt === 'uml:Package' || owns) visitPackaged(ch, xt === 'uml:Package' || uType === 'uml.Subject' ? id : parentId);
+          else {
+            // what another classifier holds is not read (a class in a class, the actor or the comment of a subject that
+            // holds no use case), and a line to one goes with it: the report says so, by the holder's name
+            const left = ch.children.filter(c => OWNED.includes(xmrLocal(c.tag)) && (xmrXmiId(c) || c.attrs.name)).length;
+            if (left) report.push({ line: '', status: 'skipped', message: `${ch.attrs.name || id} holds ${left} element${left === 1 ? '' : 's'} that ${left === 1 ? 'is' : 'are'} not read, with the lines to ${left === 1 ? 'it' : 'them'}: only a package and a class that holds a use case are read with what they hold` });
+          }
         } else if (xt === 'uml:Association') {
           const ends = ch.children.filter(c => xmrLocal(c.tag) === 'ownedEnd' && c.attrs.type);
           if (ends.length >= 2) {

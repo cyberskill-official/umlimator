@@ -8,7 +8,7 @@ Versions are `YYYY.M.INT`:
 
 - `YYYY`: four-digit release year (`2026`).
 - `M`: release month without a leading zero (`1`-`12`, because npm rejects leading zeros).
-- `INT`: positive integer (`1`, `2`, `3`, ...) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` -> `2026.12.9` -> `2027.1.4`).
+- `INT`: positive integer (`1`, `2`, `3`, ...) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` -> `2026.12.2` -> `2027.1.3`).
 
 Use `tools/bump-version.mjs` to update versions everywhere and verify parity:
 

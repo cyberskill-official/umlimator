@@ -60,7 +60,7 @@ const LOANS = () => ({ schemaVersion: 2, title: 'Loans', root: 'v',
     { id: 'sign-in', type: 'uml.UseCase', label: 'Sign in', parent: 'library' }, { id: 'fine', type: 'uml.UseCase', label: 'Pay a fine', parent: 'library' }],
   edges: [{ id: 'a1', type: 'uml.Association', from: 'member', to: 'borrow' }, { id: 'a2', type: 'uml.Association', from: 'fine', to: 'clerk' },
     { id: 'g1', type: 'uml.Generalization', from: 'student', to: 'member' }, { id: 'i1', type: 'uml.Include', from: 'borrow', to: 'sign-in' }, { id: 'i2', type: 'uml.Include', from: 'fine', to: 'sign-in', label: 'first & "always"' },
-    { id: 'x1', type: 'uml.Extend', from: 'fine', to: 'borrow', props: { extensionPoints: ['borrow.overdue'], condition: 'the book is late & "lost"' } }],
+    { id: 'x1', type: 'uml.Extend', from: 'fine', to: 'borrow', label: 'when late', props: { extensionPoints: ['borrow.overdue'], condition: 'the book is late & "lost"' } }],
   views: [{ id: 'v', diagram: 'uml.use-case', nodeIds: ['member', 'clerk', 'student', 'library', 'borrow', 'sign-in', 'fine'] }] });
 const shape = m => ({ nodes: m.nodes.map(n => [n.id, n.type, n.label, n.parent || '', (n.members || []).map(x => [x.id, x.type, x.label])]).sort(),
   edges: m.edges.map(e => [e.id, e.type, e.from, e.to, e.label || '', e.props || null]).sort() });
@@ -79,7 +79,7 @@ test('a use case model with a subject is written to XMI and read back: the subje
   assert.match(xml, /<extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="borrow\.overdue" name="overdue" \/>/);
   assert.match(xml, /<include xmi:type="uml:Include" xmi:id="i1" addition="sign-in" \/>/);
   assert.match(xml, /<include xmi:type="uml:Include" xmi:id="i2" name="first &amp; &quot;always&quot;" addition="sign-in" \/>/, 'a line\'s label is its name');
-  assert.match(xml, /<extend xmi:type="uml:Extend" xmi:id="x1" extendedCase="borrow" extensionLocation="borrow\.overdue">\s*<condition xmi:type="uml:Constraint" xmi:id="x1-cond">\s*<specification xmi:type="uml:LiteralString" xmi:id="x1-spec" value="the book is late &amp; &quot;lost&quot;" \/>/);
+  assert.match(xml, /<extend xmi:type="uml:Extend" xmi:id="x1" name="when late" extendedCase="borrow" extensionLocation="borrow\.overdue">\s*<condition xmi:type="uml:Constraint" xmi:id="x1-cond">\s*<specification xmi:type="uml:LiteralString" xmi:id="x1-spec" value="the book is late &amp; &quot;lost&quot;" \/>/);
   assert.equal((xml.match(/uml:Association/g) || []).length, 2, 'the two associations, and no include or extend written as one');
 });
 
@@ -97,24 +97,49 @@ test('readXmi reads a subject as another tool writes one: ownedUseCase children 
    </ownedUseCase>
    <ownedUseCase xmi:id="borrow" name="Borrow a book"><extensionPoint xmi:id="p1" name="overdue"/><include xmi:id="i1" addition="sign"/></ownedUseCase>
    <ownedMember xmi:type="uml:UseCase" xmi:id="sign" name="Sign in"/>
+   <ownedUseCase xmi:id="renew" name="Renew">
+    <extend xmi:id="x3" name="if due" extendedCase="borrow"><condition xmi:id="c3"><specification xmi:id="s3" body="it is due"/></condition></extend>
+    <extend xmi:id="x4" extendedCase="sign" extensionLocation="gone"/>
+   </ownedUseCase>
   </packagedElement>
+  <packagedElement xmi:type="uml:Class" xmi:id="kiosk" name="Kiosk"><ownedUseCase xmi:id="scan" name="Scan"/></packagedElement>
   <packagedElement xmi:type="uml:Component" xmi:id="desk" name="Desk"><packagedElement xmi:type="uml:UseCase" xmi:id="ask" name="Ask"/></packagedElement>
-  <packagedElement xmi:type="uml:Class" xmi:id="book" name="Book"><packagedElement xmi:type="uml:Class" xmi:id="page" name="Page"/><include xmi:id="i9" addition="borrow"/></packagedElement>
+  <packagedElement xmi:type="uml:Class" xmi:id="book" name="Book"><packagedElement xmi:type="uml:Class" xmi:id="page" name="Page"/><include xmi:id="i9" addition="borrow"/><extend xmi:id="x9" extendedCase="borrow"/><extensionPoint xmi:id="p9" name="odd"/></packagedElement>
   <packagedElement xmi:type="uml:Association" xmi:id="a1"><ownedEnd xmi:id="a1a" type="member"/><ownedEnd xmi:id="a1b" type="borrow"/></packagedElement>
  </uml:Model>
 </xmi:XMI>`;
   const { model: m, report } = readXmi(file);
-  assert.deepEqual(report, []);
+  assert.deepEqual(report, [{ line: '', status: 'skipped', message: 'Book holds 1 element that is not read, with the lines to it: only a package and a class that holds a use case are read with what they hold' }]);
   assert.deepEqual(m.nodes.map(n => `${n.id}:${n.type}${n.parent ? '<' + n.parent : ''}`),
-    ['member:uml.Actor', 'lib:uml.Subject', 'fine:uml.UseCase<lib', 'borrow:uml.UseCase<lib', 'sign:uml.UseCase<lib', 'desk:uml.Component', 'ask:uml.UseCase', 'book:uml.Class'],
+    ['member:uml.Actor', 'lib:uml.Subject', 'fine:uml.UseCase<lib', 'borrow:uml.UseCase<lib', 'sign:uml.UseCase<lib', 'renew:uml.UseCase<lib', 'kiosk:uml.Subject', 'scan:uml.UseCase<kiosk', 'desk:uml.Component', 'ask:uml.UseCase', 'book:uml.Class'],
     'a class that holds use cases is their subject; a use case in another kind of classifier stands beside it; a class in a class is not read, as before');
   assert.deepEqual(m.nodes.find(n => n.id === 'lib').members.map(x => x.label), ['name'], 'the subject keeps its own members');
   assert.deepEqual(m.nodes.find(n => n.id === 'borrow').members, [{ id: 'borrow.overdue', type: 'uml.ExtensionPoint', label: 'overdue' }]);
+  assert.equal(m.nodes.find(n => n.id === 'book').members, undefined, 'an extension point a class holds is no member of it');
   assert.deepEqual(m.edges.map(e => [e.id, e.type, e.from, e.to, e.props || null]), [
     ['x1', 'uml.Extend', 'fine', 'borrow', { extensionPoints: ['borrow.overdue'], condition: 'the book is late' }], // the point by its member's id, though it is read after the extend; one that names nothing is left out
     ['i1', 'uml.Include', 'borrow', 'sign', null],
-    ['a1', 'uml.Association', 'member', 'borrow', null]], 'an extend to a use case that is not there, and an include a class holds, are not lines');
+    ['x3', 'uml.Extend', 'renew', 'borrow', { condition: 'it is due' }], // a condition as a body attribute
+    ['x4', 'uml.Extend', 'renew', 'sign', null], // its one point names nothing: no props are left
+    ['a1', 'uml.Association', 'member', 'borrow', null]], 'an extend to a use case that is not there, and an include or an extend a class holds, are not lines');
+  assert.equal(m.edges.find(e => e.id === 'x3').label, 'if due');
   assert.equal(m.views[0].diagram, 'uml.use-case');
+});
+
+test('a subject inside a subject is read back with its use cases and the lines to them, and what a subject with no use case holds is said in the report', () => {
+  const m = { nodes: [
+    { id: 'outer', type: 'uml.Subject', label: 'Outer' }, { id: 'inner', type: 'uml.Subject', label: 'Inner', parent: 'outer' },
+    { id: 'run', type: 'uml.UseCase', label: 'Run', parent: 'inner' }, { id: 'who', type: 'uml.Actor', label: 'Who' },
+    { id: 'lone', type: 'uml.Subject', label: 'Lone' }, { id: 'in', type: 'uml.Actor', label: 'In', parent: 'lone' }, { id: 'also', type: 'uml.Actor', label: 'Also', parent: 'lone' }],
+    edges: [{ id: 'a', type: 'uml.Association', from: 'who', to: 'run' }, { id: 'b', type: 'uml.Association', from: 'in', to: 'run' }], views: [] };
+  const { model: back, report } = readXmi(writeXmi(m));
+  assert.deepEqual(back.nodes.map(n => `${n.id}:${n.type}${n.parent ? '<' + n.parent : ''}`), ['outer:uml.Subject', 'inner:uml.Subject<outer', 'run:uml.UseCase<inner', 'who:uml.Actor', 'lone:uml.Class']);
+  assert.deepEqual(back.edges.map(e => `${e.id}:${e.from}>${e.to}`), ['a:who>run']);
+  assert.deepEqual(report, [{ line: '', status: 'skipped', message: 'Lone holds 2 elements that are not read, with the lines to them: only a package and a class that holds a use case are read with what they hold' }]);
+  // classes inside one another as deep as a file goes are each asked once whether they hold a use case
+  const deep = n => `<?xml version="1.0"?><xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20131001"><uml:Model xmi:id="m" name="M">${Array.from({ length: n }, (_, i) => `<packagedElement xmi:type="uml:Class" xmi:id="c${i}" name="C${i}">`).join('')}<packagedElement xmi:type="uml:UseCase" xmi:id="u" name="U"/>${'</packagedElement>'.repeat(n)}</uml:Model></xmi:XMI>`;
+  const nest = readXmi(deep(300));
+  assert.deepEqual([nest.model.nodes.length, nest.model.nodes[300].parent, nest.model.nodes[299].type, nest.report], [301, 'c299', 'uml.Subject', []]);
 });
 
 test('writeXmi writes an include or an extend that does not join two use cases as it always did, and readXmi reads no include or extend outside a use case', () => {
@@ -124,6 +149,11 @@ test('writeXmi writes an include or an extend that does not join two use cases a
   assert.equal(readXmi(xml).model.edges.find(e => e.id === 'odd').type, 'uml.Association');
   // an extend with no point and no condition is one element with no content, and is read back with no props
   const bare = LOANS(); delete bare.edges.find(e => e.id === 'x1').props;
-  assert.match(writeXmi(bare), /<extend xmi:type="uml:Extend" xmi:id="x1" extendedCase="borrow" \/>/);
+  assert.match(writeXmi(bare), /<extend xmi:type="uml:Extend" xmi:id="x1" name="when late" extendedCase="borrow" \/>/);
+  // an extend names the extension points the file holds, and nothing else: one that is not there, a use case, a number
+  const loose = LOANS(); loose.edges.find(e => e.id === 'x1').props.extensionPoints = ['borrow.gone', 'borrow.overdue', 'sign-in', 7];
+  assert.match(writeXmi(loose), /xmi:id="x1" name="when late" extendedCase="borrow" extensionLocation="borrow\.overdue">/);
+  const none = LOANS(); none.edges.find(e => e.id === 'x1').props = { extensionPoints: ['borrow.gone', 'sign-in'] };
+  assert.match(writeXmi(none), /xmi:id="x1" name="when late" extendedCase="borrow" \/>/);
   assert.equal(readXmi(writeXmi(bare)).model.edges.find(e => e.id === 'x1').props, undefined);
 });

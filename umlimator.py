@@ -57,10 +57,13 @@ def as_json(x, **how):
 
 
 def no_commands(text):
-    """Text for stdout that holds a model's labels (a diagnosis in Markdown, made for a file or a comment), with the two
-    rewrites a job's log needs and nothing else changed: each ##[ is written # #[, and a line's leading :: is written : :
-    (a line as the runner reads one, which ends at a line feed or a carriage return, trimmed of white space first). What
-    stderr writes as an escape (a mark of direction in a right-to-left label) is the label's own here."""
+    """Text for stdout that holds a model's labels (a diagnosis in Markdown, made for a file or a comment): as stderr is
+    written, but for the three marks of direction a right-to-left label needs beside Latin words (U+200E, U+200F, U+061C),
+    which are the label's own here. Every other control is written as an escape, as on stderr: an escape sequence would
+    reach the terminal, and an override, an embedding or an isolate of direction can show a line as another one. Each ##[
+    is written # #[, and a line's leading :: is written : : (a line ends at a line feed here, a carriage return being
+    escaped, and is trimmed of white space first, as the runner trims it)."""
+    text = CONTROLS.sub(lambda c: c[0] if c[0] in "\u200e\u200f\u061c" else f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", text)
     return re.sub(r"(^|[\r\n])(\s*)::", r"\1\2: :", text.replace("##[", "# #["))
 
 

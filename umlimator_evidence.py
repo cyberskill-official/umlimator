@@ -40,7 +40,7 @@ MAX_BYTES = 8 * 1024 * 1024  # a larger file is not read: its citation is said t
 MAX_PATH, MAX_DEPTH = 4096, 256  # the characters and the parts (folders and the file) of a cited path, and of a model's sourcesBase: past either it is refused unread
 MAX_LINKS = 40  # the symbolic links inside one another that a cited path is followed through
 LINK_STEPS = 10_000  # the parts of the targets of symbolic links one run walks: past it a citation through a new link fails unchecked
-EACH_LINE, EACH_NOTE = 1000, 50  # the failures one run says a line each for, and those it writes an annotation each for: the rest are counted
+EACH_LINE, EACH_NOTE = 1000, 10  # the failures one run says a line each for, and the annotations it writes for them (GitHub shows ten of a kind for one step): the rest are counted
 MAX_ANCHOR = 1000  # an anchor's most characters, runs of white space counted as one: a longer one is not looked for (validate() says so)
 SAID = 400  # what a finding keeps of a text the model chose (an id, a path, a message): a report is no place for megabytes of one id
 FAILED = ("missing", "outside", "invalid", "out-of-range", "stale", "unreadable")
@@ -164,18 +164,20 @@ def follow(here, parts, seen, depth=0):
     path is, and resolving a path walks every part of every one: one short citation through such a nest took a second, and
     each citation paid again. So each link is followed once in a run (seen["links"]: where the link at a path leads, and how deep), the
     parts of the targets walked are counted for the run (LINK_STEPS), and links inside one another are followed MAX_LINKS
-    deep. A part that is not there ends the looking: nothing below it is a link, and the rest is joined as written."""
-    links, gone, high = seen.setdefault("links", {}), False, 0
+    deep. Below a part that is not there nothing is a link, and the parts are joined as written; gone counts how far
+    below it the walk is, so that a target which climbs back out of it (none/../more) is looked at again from there, link
+    by link, and no link is left in the place returned for another to follow uncounted."""
+    links, gone, high = seen.setdefault("links", {}), 0, 0
     deep = Lost("invalid", f"{{}} cannot be resolved: it runs through more than {MAX_LINKS} symbolic links inside one another")
     for part in parts:
         if part in ("", "."):
             continue
         if part == "..":  # (in a link's target only: a cited path holds none. here has no link, so its parent is its parent)
-            here = here.parent
+            here, gone = here.parent, max(gone - 1, 0)
             continue
         nxt = here / part
         if gone:
-            here = nxt
+            here, gone = nxt, gone + 1
             continue
         key = str(nxt)
         if key in links:
@@ -189,7 +191,7 @@ def follow(here, parts, seen, depth=0):
         try:
             target = os.readlink(nxt)
         except (FileNotFoundError, NotADirectoryError):
-            gone, here = True, nxt
+            gone, here = 1, nxt
             continue
         except (OSError, ValueError):  # no link: a file or a folder, or a name the system cannot look at (no file, later)
             here = nxt
@@ -250,7 +252,11 @@ def locate(root, base, path, flat=False, seen=None):
 def inside_root(root, here, path):
     """locate's answer for the place a cited path leads to, every link followed (follow): the place itself when it is
     inside root and not under .git. The place holds no link, so resolving it follows none: it is resolved for the names
-    one folder goes by where a file system folds case or keeps short names, which must not hide a .git."""
+    one folder goes by where a file system folds case or keeps short names, which must not hide a .git. Resolving looks
+    at each part of the place by its whole path, so a place is bounded as a cited path is: a link may lead to a folder as
+    deep as the file system goes, and each short citation through it would pay for that depth, squared."""
+    if len(here.parts) > len(root.parts) + MAX_DEPTH or len(str(here)) > len(str(root)) + MAX_PATH:
+        return None, ("invalid", f"{path!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts below the repository's top folder")
     try:
         real = here.resolve(strict=False)
     except (OSError, RuntimeError) as e:
@@ -686,10 +692,12 @@ def run_evidence(a):
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
     one = lambda x, y: holds(lambda: Path(x).resolve() == Path(y).resolve() or os.path.exists(y) and os.path.samefile(x, y))  # the file, not its spelling
-    # the report is never written over a model it read. A matched file is tested by the file itself and never resolved: a
-    # pathspec may match many, as deep as a path goes, and a file that is there is the report only when the report is there
+    # the report is never written over a model it read. A matched file is tested by its name and by the file itself, and
+    # never resolved: a pathspec may match many, as deep as a path goes, and a file that is there is the report only when
+    # the report is there (a matched file that is not there is the report when their names are one)
     for flag, out in (("--out", a.out), ("--markdown", a.markdown)):
-        if out and (any(one(n, out) for n in names) or holds(lambda: os.path.exists(out)) and any(holds(lambda n=n: os.path.samefile(n, out)) for n in picked)):
+        if out and (any(one(n, out) for n in names) or any(os.path.abspath(n) == os.path.abspath(out) for n in picked)
+                    or holds(lambda: os.path.exists(out)) and any(holds(lambda n=n: os.path.samefile(n, out)) for n in picked)):
             sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
     if a.out and a.markdown and one(a.out, a.markdown):  # nor the section over the report
         sys.exit(f"evidence: --out and --markdown name one file ({one_line(a.out)}): name two")
@@ -755,28 +763,29 @@ def run_evidence(a):
         print(json.dumps(report, indent=1).replace("##[", "#\\u0023["))
     if a.markdown:  # before the annotations: what is said next never keeps the comment's section from being written
         write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
-    # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
+    # on GitHub Actions a failure is an annotation on the pull request: on stdout when the report went to --out, so the
     # report on stdout stays JSON; else on stderr with the rest of what is said
-    gh = os.environ.get("GITHUB_ACTIONS") == "true"
-    # a model is untrusted and may hold a citation every two bytes: the first EACH_LINE failures are a line each and the first
-    # EACH_NOTE an annotation each (a pull request shows fewer), and the rest are counted in one of each. The report lists all
+    gh, notes = os.environ.get("GITHUB_ACTIONS") == "true", sys.stdout if a.out else sys.stderr
+    # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
+    # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
+    # well: the file cannot be read to tell whether it is a model at all. Before the failures: GitHub shows the first ten
+    # annotations of a kind a step writes, and a model that is not read is none of the failures after it
+    for name, why in unread if gh else []:
+        command(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False), notes)
+    # a model is untrusted and may hold a citation every two bytes: the first EACH_LINE failures are a line each, and the
+    # report lists all. Of annotations a step shows ten of a kind: up to EACH_NOTE failures are one each, and of more the
+    # first says how many there are and the first EACH_NOTE - 1 follow it, so the count is among those shown
+    each = len(failed) if len(failed) <= EACH_NOTE else EACH_NOTE - 1
+    if gh and each < len(failed):
+        command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::{len(failed)} citations do not hold: the first {each} are annotations here, and the job's log lists {in_log(len(failed))}", notes)
     for k, f in enumerate(failed):
         if k < EACH_LINE:
             hint = f" (cite lines {f['suggest']['lines']} instead)" if f.get("suggest") else ""
             print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
-        if gh and k < EACH_NOTE:
-            command(annotate(f, a.strict), sys.stdout if a.out else sys.stderr)
+        if gh and k < each:
+            command(annotate(f, a.strict), notes)
     if len(failed) > EACH_LINE:
         print(f"evidence: and {len(failed) - EACH_LINE} more that do not hold: the report lists every one", file=sys.stderr)
-    if gh and len(failed) > EACH_NOTE:
-        command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::and {len(failed) - EACH_NOTE} more citations that do not hold: the job's log lists {in_log(len(failed))}",
-                sys.stdout if a.out else sys.stderr)
-    # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
-    # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
-    # well: the file cannot be read to tell whether it is a model at all
-    for name, why in unread if gh else []:
-        command(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False),
-                sys.stdout if a.out else sys.stderr)
     if not results:
         print("evidence: no card or line cites a source", file=sys.stderr)
     else:
@@ -818,7 +827,8 @@ def run_cite(a):
             c["anchor"] = a.anchor
         c["hash"] = digest(cited)[:7 + a.digits]
         out.append(c)
-    print(json.dumps(out[0] if len(out) == 1 else out, indent=1))
+    # (a file's name may hold the runner's older command form, read wherever it stands in a line: as the report writes it)
+    print(json.dumps(out[0] if len(out) == 1 else out, indent=1).replace("##[", "#\\u0023["))
 
 
 def add_parsers(sub):
@@ -826,7 +836,7 @@ def add_parsers(sub):
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
     ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); a file that is no map model, or is not in the working tree, is passed over")
     ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
-    ev.add_argument("--strict", action="store_true", help="exit 1 when a citation is missing, stale, out of range or refused")
+    ev.add_argument("--strict", action="store_true", help="exit 1 when a citation does not hold: missing, stale, out of range, refused or unreadable")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")
     ev.add_argument("--markdown", metavar="FILE", help="write a Markdown section for a pull request comment: the first 30 failed citations, fewer when they are long, and a count of the rest (empty when all hold)")
     ci = sub.add_parser("cite", help="print the citation object for a file's lines (path, lines, anchor, hash), to paste into a card's or a line's source")

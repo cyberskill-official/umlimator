@@ -252,8 +252,10 @@ function ucZoneOf(x, model, view) {
   const own = id => { const [out, inn] = by.ends.get(id) || [0, 0]; return out || inn ? (inn && !out ? 'last' : 'first') : null; };
   if (own(x.id) || !by.kin.has(x.id)) return own(x.id) || 'first';
   // its family by generalization, each member once (a cycle of generalizations ends): the zones of those with an association
-  // (a member told its zone: last where ucLast draws it last, first for any other word, which keeps it with the other actors)
-  const drawn = id => { const n = by.at.get(id), said = UC_OBJ(n) ? ucSaid(view, n) : null; return said ? (said === 'last' && (view.arrange === 'flow' || own(id) === 'last') ? 'last' : 'first') : own(id); };
+  // (a member told its zone: last in a view with arrange "flow", first for any other word, which keeps it with the other
+  // actors. In a plain view "last" is no word of its own, as ucLast reads it: the member is taken by its lines, and one
+  // with none, a specialized actor itself, says nothing and the walk goes on through it)
+  const drawn = id => { const n = by.at.get(id), said = UC_OBJ(n) ? ucSaid(view, n) : null; return said && !(said === 'last' && view.arrange !== 'flow') ? (said === 'last' ? 'last' : 'first') : own(id); };
   const seen = new Set([x.id]), zones = []; for (const q = [x.id]; q.length;) for (const id of by.kin.get(q.shift()) || []) { if (seen.has(id)) continue; seen.add(id); const z = drawn(id); if (z) zones.push(z); q.push(id); }
   return zones.length && zones.every(z => z === 'last') ? 'last' : 'first';
 }
@@ -263,9 +265,13 @@ function ucZoneOf(x, model, view) {
 // "flow" till the secondary actor of a plain view was seen beside the primary ones, its association led back round the subject.
 // A view without arrange "flow" has no column after the flow to put an actor in: there "last" is the secondary actor's
 // place and no other actor's, so a zone of "last" on an actor with a line to a use case moves nothing (it stood in a
-// column of its own between the actors and the subject), and any other word keeps a secondary actor with the others
+// column of its own between the actors and the subject), and any other word keeps a secondary actor with the others.
+// Under "zones": false it holds a secondary actor in its place by that actor's own lines only: on a specialized actor,
+// which has its family's zone and no line, it is nothing written, or the actor alone would leave the actors' column
 const ucLast = (model, view, x) => { if (!UC_OBJ(view)) return false; const said = ucSaid(view, x), byLines = () => ucZoneOf(x, model, view) === 'last';
-  return said ? said === 'last' && (view.arrange === 'flow' || byLines()) : view.zones !== false && byLines(); };
+  if (said === 'last' && view.arrange !== 'flow') { if (!byLines()) return false; if (view.zones !== false) return true;
+    const [out, inn] = UC_ACTOR_ENDS.get(view).ends.get(x.id) || [0, 0]; return !!inn && !out; }
+  return said ? said === 'last' : view.zones !== false && byLines(); };
 // actors first: each actor the view shows outside a box goes to a column before the rest, in the order of the rows of the
 // use cases it is associated with, a specialization after its general; a pinned actor keeps its row. The rest keep the host's
 // places, so a pin, read in the host's ranking, is where it was drawn and moves no other node. pos is the host's ranking, kept

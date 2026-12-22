@@ -203,6 +203,12 @@ test('a decision\'s side point is a wish: with other lines between the exit\'s t
   assert.deepEqual(check(small, 'v').map(p => p.message), []);
   const over = pair('uml.interaction-overview', 'uml.DecisionNode', 'uml.InitialNode', 'uml.ControlFlow', [['n0', 'n1', 'ok'], ['n1', 'n0', 'ok']], { n0: [0, 3], n1: [2, 0] });
   assert.deepEqual(check(over, 'v').map(p => p.message), []);
+  // the side a flow back comes into a second decision by is a wish too: held to it, the flow back crossed the decision's flow on
+  const N3 = (id, type, label) => ({ id, type, label }), F = (id, from, to, guard) => ({ id, type: 'uml.ControlFlow', from, to, ...(guard ? { props: { guard } } : {}) });
+  const loop = { schemaVersion: 2, nodes: [N3('d', 'uml.DecisionNode', 'D'), N3('m', 'uml.DecisionNode', 'M'), N3('n2', 'uml.InteractionUse', 'Step 2')],
+    edges: [F('back', 'd', 'm', 'again'), F('e1', 'm', 'n2', 'g1'), F('e2', 'd', 'n2')],
+    views: [{ id: 'v', diagram: 'uml.interaction-overview', direction: 'right', nodeIds: ['d', 'm', 'n2'], layout: { d: [3, 2], m: [0, 2], n2: [2, 0] } }] };
+  assert.deepEqual(check(loop, 'v').map(p => p.message), []);
 });
 
 test('a side given as a wish is dropped only where it draws a fault, the view is laid out once for it, and a side given as a rule holds', () => {
@@ -306,6 +312,28 @@ test('a specialized actor follows the zone its general was given, not only the o
       assert.ok(N.bank[k] + N.bank[len] <= box[k], `${dir}, ${how}: the general is before the subject`);
       assert.ok(N.card[k] + N.card[len] <= box[k], `${dir}, ${how}: its specialization is before it too, at ${N.card[k]}`);
       assert.ok(!crosses(E.g, box), `${dir}, ${how}: the generalization does not lead through the subject`); }
+  }
+});
+
+test('zone "last" on a specialized actor of a plain use case view is nothing written: its family stands where it stood, with zones on and off', () => {
+  const place = g => g.nodes.map(n => [n.id, Math.round(n.x), Math.round(n.y)]);
+  for (const dir of ['right', 'down']) {
+    // Bank is secondary, Card bank a kind of it, Chip bank a kind of Card bank: neither of the two has a line of its own
+    const family = () => shop(dir, [['g5', 'Generalization', 'chip', 'card']]);
+    const withChip = m => { m.nodes.push({ id: 'chip', type: 'uml.Actor', label: 'Chip bank' }); m.views[0].nodeIds.push('chip'); return m; };
+    const plain = place(layout(withChip(family()), 'v'));
+    for (const id of ['card', 'chip']) for (const how of ['own', 'nodeOverrides']) {
+      const m = withChip(family()); if (how === 'own') m.nodes.find(n => n.id === id).zone = 'last'; else m.views[0].nodeOverrides = { [id]: { zone: 'last' } };
+      assert.deepEqual(place(layout(m, 'v')), plain, `${dir}: "last" on ${id} (${how}) moves no actor`);
+    }
+    // with "zones": false every actor is in the actors' column: "last" on the specialized one does not take it out alone
+    const off = () => { const m = shop(dir); m.views[0].zones = false; return m; };
+    const told = off(); told.nodes.find(n => n.id === 'card').zone = 'last';
+    assert.deepEqual(place(layout(told, 'v')), place(layout(off(), 'v')), `${dir}, zones off: "last" on the specialized actor is nothing written`);
+    // and on the secondary actor itself it still holds its place after the subject, as before
+    const held = off(); held.nodes.find(n => n.id === 'bank').zone = 'last';
+    const { g, N } = laid(held), box = g.families.find(f => f.id === 'shop'), k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
+    assert.ok(N.bank[k] >= box[k] + box[len], `${dir}, zones off: a secondary actor told "last" is after the subject`);
   }
 });
 

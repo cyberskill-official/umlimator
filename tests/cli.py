@@ -2070,8 +2070,10 @@ if part("stdout reports"):
     ok("diagnose --format markdown · a label's marks of direction are kept as they are, and nothing in it starts a workflow command",
        rtl in said and "\\u200f" not in said and "##[" not in said and not any(l.strip().startswith("::") for l in re.split(r"[\r\n]", said)) and "# #[error]" in said,
        said[:600])
-    ok("no_commands · a line's leading :: is written apart whatever white space or line end comes before it, and other text is as it was",
-       u.no_commands("::a\n  ::b\r::c\r\n\u2003::d\nx ::e\n##[f]##[g]") == ": :a\n  : :b\r: :c\r\n\u2003: :d\nx ::e\n# #[f]# #[g]" and u.no_commands("plain \u200f text") == "plain \u200f text")
+    ok("no_commands · a line's leading :: is written apart whatever white space comes before it, a mark of direction is kept, and every other control is an escape",
+       u.no_commands("::a\n  ::b\n\u2003::d\nx ::e\n##[f]##[g]") == ": :a\n  : :b\n\u2003: :d\nx ::e\n# #[f]# #[g]" and u.no_commands("plain \u200f\u200e\u061c text") == "plain \u200f\u200e\u061c text"
+       # a carriage return, an escape sequence, and an override or an isolate of direction are written as escapes, as on stderr
+       and u.no_commands("a\r::b \x1b[2J \u202e \u2066 \u2028::c \x9b") == "a\\x0d::b \\x1b[2J \\u202e \\u2066 \\u2028::c \\x9b")
     ok("render · --out that names the --brand profile is refused as an input, and the profile is not written over",
        brand.returncode == 1 and brand.stderr.strip() == "render: --out p.json is its input: name another file" and kept, (brand.returncode, brand.stderr[-300:]))
 if part("audit 27"):
@@ -3123,14 +3125,14 @@ if part("audit 77"):
         (g / "a.json").write_text(m.read_text().replace('"Moped share, an example"', '"Moped share, edited"', 1))
         page = t / "map.html"
         made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(m), "--out", str(page), "--no-check"], capture_output=True, text=True)
-        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=g, capture_output=True, text=True)
-        res = {"stills --out docs/../x/stills": cli("stills", str(page), "--out", "docs/../x/stills", "--views", "system"),
-               "stills --out docs/../stills": cli("stills", str(page), "--out", "docs/../stills", "--views", "system"),
-               "stills --out absolute through docs/..": cli("stills", str(page), "--out", str(g / "docs" / ".." / "y"), "--views", "system"),
-               "diff --stills docs/../x": cli("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "docs/../x"),
-               "drift --stills docs/../x": cli("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "docs/../x"),
-               "diff --base --out docs/../maps": cli("diff", "--base", "HEAD", "--out", "docs/../maps")}
-        fine = cli("stills", str(page), "--out", "real/../real/x/../stills", "--views", "system")  # '..' after real folders: written where the system puts it
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=g, capture_output=True, text=True)
+        res = {"stills --out docs/../x/stills": run_at("stills", str(page), "--out", "docs/../x/stills", "--views", "system"),
+               "stills --out docs/../stills": run_at("stills", str(page), "--out", "docs/../stills", "--views", "system"),
+               "stills --out absolute through docs/..": run_at("stills", str(page), "--out", str(g / "docs" / ".." / "y"), "--views", "system"),
+               "diff --stills docs/../x": run_at("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "docs/../x"),
+               "drift --stills docs/../x": run_at("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "docs/../x"),
+               "diff --base --out docs/../maps": run_at("diff", "--base", "HEAD", "--out", "docs/../maps")}
+        fine = run_at("stills", str(page), "--out", "real/../real/x/../stills", "--views", "system")  # '..' after real folders: written where the system puts it
         ok("stills, diff and drift · an output folder reached through '..' after a symbolic link a checkout holds (docs/../x) is refused in one line, nothing written beside the link's target; '..' after real folders is followed (audit 77)",
            made.returncode == 0 and all(r.returncode == 1 and "docs is a symbolic link" in r.stderr and "Traceback" not in r.stderr for r in res.values())
            and sorted(x.name for x in (t / "far").iterdir()) == ["deep"] and list(far.iterdir()) == [] and not (t / "d.html").exists() and not (t / "dr.html").exists()
@@ -3326,15 +3328,15 @@ if part("audit 78 fix78-py"):
         here = t / "plain"; here.mkdir()
         m = ROOT / "tests/fixtures/integration.json"; page = t / "map.html"
         made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(m), "--out", str(page), "--no-check"], capture_output=True, text=True)
-        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=here, capture_output=True, text=True)
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=here, capture_output=True, text=True)
         tree = lambda: sorted(str(x.relative_to(t)) for d in (far, far2) for x in d.rglob("*"))
         before = tree()
-        res = {o: cli("stills", str(page), "--out", o, "--views", "system") for o in ("../L", "../L/sub/..", "../L/../L", "../L/sub/deeper/../..", str(t / "L" / "sub" / ".."))}
-        res |= {"nested ../L/L2/x/..": cli("stills", str(page), "--out", "../L/L2/x/..", "--views", "system"),
-                "diff --stills ../L/sub/..": cli("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "../L/sub/.."),
-                "drift --stills ../L/sub/..": cli("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "../L/sub/..")}
+        res = {o: run_at("stills", str(page), "--out", o, "--views", "system") for o in ("../L", "../L/sub/..", "../L/../L", "../L/sub/deeper/../..", str(t / "L" / "sub" / ".."))}
+        res |= {"nested ../L/L2/x/..": run_at("stills", str(page), "--out", "../L/L2/x/..", "--views", "system"),
+                "diff --stills ../L/sub/..": run_at("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "../L/sub/.."),
+                "drift --stills ../L/sub/..": run_at("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "../L/sub/..")}
         after = tree()
-        fine = {o: cli("stills", str(page), "--out", o, "--views", "system") for o in ("../L/sub/stills", "../L/L2/x/stills", "../L/sub/../sub/again")}
+        fine = {o: run_at("stills", str(page), "--out", o, "--views", "system") for o in ("../L/sub/stills", "../L/L2/x/stills", "../L/sub/../sub/again")}
         ok("stills, diff and drift · an output folder that ends at a symbolic link through '..' (L/sub/.., L/../L, nested links) is refused in one line as --out L is, nothing written in its target; a folder below the link is still written (audit 78)",
            made.returncode == 0 and all(r.returncode == 1 and "is a symbolic link" in r.stderr and "Traceback" not in r.stderr for r in res.values())
            and f"{far / 'L2'} is a symbolic link" in res["nested ../L/L2/x/.."].stderr and before == after and not (t / "d.html").exists() and not (t / "dr.html").exists()

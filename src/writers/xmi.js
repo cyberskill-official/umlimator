@@ -115,6 +115,9 @@ function writeXmi(model, viewId) {
 
   const gensByFrom = new Map(), realsByFrom = new Map(), usesByFrom = new Map(), extraEdges = [];
   const useCase = id => (nodeById.get(id) || {}).type === 'uml.UseCase';
+  // the extension points that are written: an extend's extensionLocation names these and nothing else, so the file holds
+  // no reference to an element it does not hold, nor one to an element of another kind
+  const points = new Set(nodes.flatMap(n => arr(n.members)).filter(mem => mem && typeof mem === 'object' && mem.type === 'uml.ExtensionPoint' && XMW_STR(mem.id)).map(mem => mem.id));
   for (const e of edges) {
     if (e.type === 'uml.Generalization') {
       if (!gensByFrom.has(e.from)) gensByFrom.set(e.from, []);
@@ -260,7 +263,7 @@ function writeXmi(model, viewId) {
       const inc = u.type === 'uml.Include', ux = XMW_STR(u.id) ? DEF(u.id) : POS(`use-${useK++}`);
       const up = u.props && typeof u.props === 'object' ? u.props : {};
       // an extend names the extension points it is taken at, and holds its condition
-      const at = inc ? '' : arr(up.extensionPoints).filter(x => XMW_STR(x)).map(XID).join(' ');
+      const at = inc ? '' : arr(up.extensionPoints).filter(x => XMW_STR(x) && points.has(x)).map(XID).join(' ');
       const cond = inc ? '' : XMW_STR(up.condition);
       const head = `${pad}  <${inc ? 'include' : 'extend'} xmi:type="uml:${inc ? 'Include' : 'Extend'}" xmi:id="${ux}"${XMW_STR(u.label) ? ` name="${XMW_ESC(u.label)}"` : ''} ${inc ? 'addition' : 'extendedCase'}="${XID(u.to)}"${at ? ` extensionLocation="${at}"` : ''}`;
       if (!cond) inner.push(`${head} />`);
