@@ -164,9 +164,11 @@ function layoutTyped(dg0, memo) {
   const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
     return [n(/ share a line$/), n(/ cross$/), is.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
-  // what moving a port can draw worse: [lines on one line, crossings and lines through a card, labels on lines]
+  // what moving a port can draw worse: [lines on one line, crossings and lines through a card, pairs of lines side by side
+  // closer than two lines can be told apart (beside, which check() does not see), labels on lines]
   const drawn = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
-    return [n(/ share a line$/), n(/ cross$|through/), n(/ lies on /)]; };
+    return [n(/ share a line$/), n(/ cross$|through/), besideRuns(h).length, n(/ lies on /)]; };
+  const fewerDrawn = (b, a) => { const i = b.findIndex((v, k) => v !== a[k]); return i >= 0 && b[i] < a[i]; };
   const whole = t => { moved = false; let [g, tried] = run(t);
     if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
     return [g, tried]; };
@@ -193,9 +195,23 @@ function layoutTyped(dg0, memo) {
   // column and one role: the line round the middle node crossed the labelled one). With as many, the moved ports stay: check()
   // does not see what they are for, a label cut short or a multiplicity piled on the next. The second view costs as much as
   // the first, so it is made only where it can win, and not for a view with more than DENSE crossings (as the row-top one)
+  // unless it has no more than DENSE lines, which costs little: six nodes and seven lines drew 9 crossings for the own gap's 7
+  // (two lines side by side under BESIDE px apart count as well: a port moved towards its neighbour's line drew a composition and
+  // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart)
+  // The own-gap view has its row placement to choose too, and the one the moved ports kept need not be its better one (five
+  // nodes and six lines: centred, both drew one crossing; at its rows' tops the moved ports drew one and the own gap none). So
+  // where the own-gap view laid out as g was still draws one of those, it is laid out the other way as well, the two judged
+  // as the row-top view is above, and the winner then against g
+  const rowsBoth = !dg.abs && !t[ROW_TOP] && mixedRows(dg);
+  const topWins = (h, c) => { const b = ranked(h), a = ranked(c); return boxed(h) <= boxed(c) && faced(h) <= faced(c) && (below(b, a) || (!below(a, b) && (lost(h) < lost(c) || (lost(h) === lost(c) && turnsOf(h) < turnsOf(c))))); };
   if (g.pitched && room()) { const a = drawn(g);
-    if ((a[0] || a[1] || a[2]) && a[1] <= DENSE) { const [h, ht] = whole({ ...way, ownGap: true }), b = drawn(h);
-      if (below(b, a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
+    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= DENSE)) { let [h, ht] = whole({ ...way, ownGap: true });
+      if (rowsBoth && room() && drawn(h).some(Boolean)) { const [h2, ht2] = whole({ ...t, ownGap: true, [ROW_TOP]: !way[ROW_TOP] }), [top, mid] = way[ROW_TOP] ? [h, h2] : [h2, h];
+        if (topWins(top, mid) !== (top === h)) { h = h2; ht = ht2; } }
+      // (where the own gap wins by lines side by side alone, and those of g are each no longer than BESIDE_SHORT, it may not
+      // cost turns: the shipped C4 deployment view traded a 10 px step 2 px beside a line for a notch of four turns in that line)
+      const b = drawn(h), step = b[0] === a[0] && b[1] === a[1] && b[2] < a[2] && Math.max(...besideRuns(seen(g))) <= BESIDE_SHORT;
+      if (fewerDrawn(b, a) && !(step && turnsOf(h) > turnsOf(g)) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
   if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried, ends: endsOf && { reads: endReads, room: endsOf.room, head: endsOf.head } });
@@ -211,6 +227,16 @@ function layoutTyped(dg0, memo) {
    stair, two stretches the same way round one shorter than a stub, is folded the same way where it is the last turns before
    an end (audit 26: the shipped container view's Order worker to Database, 10 px across and 7 px up into the card) */
 const LAY_BUDGET = 24;
+// two lines side by side closer than this, for more than BESIDE_RUN px, read as one thick line (check() counts lines on one line,
+// under 1 px apart, and says nothing of these); BESIDE_SHORT: a stretch no longer than the gap between two ports, a step's
+const BESIDE = 4, BESIDE_RUN = 8, BESIDE_SHORT = 16;
+// the pairs of lines of a layout with such a stretch, each by its longest; the branches of one comb (fixed) run together by design
+const besideRuns = h => { const E = h.edges || [], segs = E.map(e => (e.pts || []).slice(1).map((q, k) => [e.pts[k], q])), runs = [];
+  const run = ([a, b], [c, d]) => Math.max(0, ...[0, 1].map(k => { const d0 = Math.abs(a[k] - c[k]), o = 1 - k;
+    return a[k] === b[k] && c[k] === d[k] && d0 >= 1 && d0 < BESIDE ? Math.min(Math.max(a[o], b[o]), Math.max(c[o], d[o])) - Math.max(Math.min(a[o], b[o]), Math.min(c[o], d[o])) : 0; }));
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { if (E[i].fixed && E[j].fixed) continue;
+    const r = Math.max(0, ...segs[i].flatMap(s => segs[j].map(u => run(s, u)))); if (r > BESIDE_RUN) runs.push(r); }
+  return runs; };
 // ponytail: a view's nodes are centred on their rows only up to this many nodes; a larger one keeps each at its row's top
 const CENTRE_CAP = 40;
 // ponytail: a centred view with more crossings than this is not laid out at its rows' tops too (layoutTyped)
