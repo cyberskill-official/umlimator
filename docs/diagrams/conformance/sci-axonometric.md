@@ -16,7 +16,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"sci.axonometric"` i
 
 Rules (`src/packs/sci.js`): `axo-layer` (elevation / tier must be a finite number).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. A block is placed by its `ix`, `iy` and `iz`. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

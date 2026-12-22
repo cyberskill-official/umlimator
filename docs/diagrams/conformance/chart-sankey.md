@@ -13,7 +13,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.sankey"` is a
 
 Rules (`src/packs/charts.js`): `sankey-value` (Sankey flow values must be positive finite numbers).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `view.layout` pins. A stage's column is its `column`, or one after the stage that flows into it; a pin orders the bars of a column, by the pin's column and then its row. So a bar dragged up or down takes that place among the bars of its column, and a bar dragged toward another column stays in its own and goes to that end of it.
 
 ## Left out
 

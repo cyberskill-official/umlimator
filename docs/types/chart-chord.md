@@ -54,7 +54,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.chord"` is a 
 
 Rules (`src/packs/charts.js`): `chord-value` (chord flow values must be finite positive numbers).
 
-**Layout & flow:** Deterministic radial perimeter allocation and interior Bezier chord routing honoring `direction`, `grid` snapping, and `view.layout` pins.
+**Layout & flow:** Deterministic radial perimeter allocation and interior Bezier chord routing honoring `direction` and `grid` snapping. An entity's arc is placed in the order of the view's `nodeIds`, its card beside its arc. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

@@ -56,7 +56,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"math.markov"` is a 
 
 Rules (`src/packs/sci.js`): `markov-prob` (transition probability must be in `[0, 1]`); `markov-row-sum` (outgoing transition probabilities from a state should sum to `1.0`).
 
-**Layout & flow:** Deterministic ring layout with bowed bidirectional transition arcs, self-loops, stationary distribution strip, interactive `trace` simulation, and `direction`/`grid`/`view.layout` pin support.
+**Layout & flow:** Deterministic ring layout with bowed bidirectional transition arcs, self-loops, stationary distribution strip, interactive `trace` simulation, and `direction` and `grid` support. A state is placed on the ring in its order. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

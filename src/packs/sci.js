@@ -654,7 +654,7 @@ const SCI_AXONOMETRIC = registerDiagramType('sci.axonometric', {
     'sci.Layer': [{ key: 'tier', label: 'Tier / Z', kind: 'number' }, { key: 'ix', label: 'Iso X', kind: 'number' }, { key: 'iy', label: 'Iso Y', kind: 'number' }],
     'sci.Block': [{ key: 'tier', label: 'Tier / Z', kind: 'number' }, { key: 'ix', label: 'Iso X', kind: 'number' }, { key: 'iy', label: 'Iso Y', kind: 'number' }],
   },
-  layout: { run: axoLayout, rank: false },
+  layout: { run: axoLayout, rank: false, pins: false }, // pins: false: a block's place is its ix, iy and iz; a pin was read as ix and iy, which no drop on the projected picture names (a drag is put back)
   draw: axoDraw,
   validate: axoValidate,
   rules: AXO_RULES,
@@ -2000,7 +2000,7 @@ registerDiagramType('math.markov', {
     'math.MarkovState': [{ key: 'stationary', label: 'Stationary π', kind: 'number' }, { key: 'initial', label: 'Initial', kind: 'boolean' }, { key: 'absorbing', label: 'Absorbing', kind: 'boolean' }],
     'math.Transition': [{ key: 'prob', label: 'Probability', kind: 'number' }],
   },
-  layout: { run: SCI_P4_markovLayout, rank: false },
+  layout: { run: SCI_P4_markovLayout, rank: false, pins: false }, // pins: false: the states are on a ring in their order, and a pin was a cell of another grid than the one a drop names (a drag is put back)
   draw(g) {
     const mm = g && g.markovMeta;
     if (!mm || !mm.barPanel || !mm.stats.length) return { under: '', over: '' };
@@ -2481,7 +2481,7 @@ registerDiagramType('sci.math-plot', {
     'sci.PlotPoint': [{ key: 'x', label: 'X', kind: 'number' }, { key: 'y', label: 'Y', kind: 'number' }, { key: 'kind', label: 'Kind', kind: 'text' }],
     'sci.VectorField': [{ key: 'field', label: 'Field (rotation/saddle/sink)', kind: 'text' }],
   },
-  layout: { run: SCI_P4_mathPlotLayout, rank: false },
+  layout: { run: SCI_P4_mathPlotLayout, rank: false, pins: false }, // pins: false: a point is drawn at its x and y; a pin drew it off its values (a drag is put back)
   draw(g) {
     const mp = g && g.mathPlot;
     if (!mp) return { under: '', over: '' };

@@ -55,7 +55,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"cs.ast"` is an abst
 
 Rules (`src/packs/cs.js`): `ast-cycle` (abstract syntax tree must be acyclic).
 
-**Layout & flow:** Deterministic Reingold-Tilford tree geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic Reingold-Tilford tree geometry honoring `direction` and `grid` snapping. A node is placed by its depth and its order among its parent's children. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

@@ -2434,7 +2434,7 @@ registerDiagramType('chart.chord', {
     'chart.Entity': [{ key: 'value', label: 'Fallback Weight', kind: 'number' }],
     'chart.Chord': [{ key: 'value', label: 'Flow Value', kind: 'number' }],
   },
-  layout: CH_P4_chordGeo,
+  layout: Object.assign(CH_P4_chordGeo, { pins: false }), // pins: false: an entity's arc is in the view's nodeIds order and its card beside its arc; a pin, read against the host's ranking, reordered the arcs and moved the cards off them (a drag is put back)
   draw(g) {
     if (!g.chord) return { under: '', over: '' };
     const { cx, cy, rOut, arcs, ribbons } = g.chord;

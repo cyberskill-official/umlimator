@@ -383,7 +383,9 @@ test('all 12 M9a diagram types register complete descriptors, motion SPI, and 3-
       const mPin = { ...m, views: [{ ...m.views[0], layout: { [leaf.id]: [(target.col || 0) + 2, (target.row || 0) + 2] } }] };
       const gp = layout(mPin, 'v');
       const movedNode = gp.byId[leaf.id];
-      assert.ok(movedNode.x !== target.x || movedNode.y !== target.y, `${id} view.layout pin did not move node`);
+      // cs.ast reads no pin (layout.pins false, tests/pack-pins.test.mjs): the node is where its depth and order put it
+      if (diagramOf({ diagram: id }).layout.pins === false) assert.deepEqual([movedNode.x, movedNode.y], [target.x, target.y], `${id} reads no pin`);
+      else assert.ok(movedNode.x !== target.x || movedNode.y !== target.y, `${id} view.layout pin did not move node`);
     }
   }
 });

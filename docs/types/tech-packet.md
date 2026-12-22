@@ -55,7 +55,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"tech.packet"` is a 
 
 Rules (`src/packs/tech.js`): `packet-bits` (each protocol field must specify a positive integer bit width); `packet-overlap` (explicit bit offsets must not overlap another field).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. A field is placed by its bit offset and its width. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 
