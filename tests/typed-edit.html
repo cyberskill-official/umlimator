@@ -556,6 +556,22 @@ try {
       check(`a drop into empty space level with a column's cards is pinned to that column, on a view whose box carries ports (laid out ${direction})`, ports.length === 2 && ports.every(n => n.col === 0 && n.row === 0)
         && ed.length === n1 + 1 && same(last().commands, [{ op: 'set', view: 'v', path: ['layout', 't'], value: [1, 1] }]), [ed.length - n1, ed.length > n1 && last().commands, g.nodes.map(n => [n.id, n.col, n.row, n.x, n.y, n.w, n.h])]);
       h.destroy(); } }
+  // the row of a drop on no card is read from the cards that have a row of their own too: a port says row 0 wherever its owner is, and a point of
+  // column 0 level with a port of a box in row 1 was told it is on a card of row 0
+  { const C = (id, label, more = {}) => ({ id, type: 'uml.Component', label, ...more });
+    const LOW = { schemaVersion: 2, nodes: [C('a', 'Intake'), C('b', 'Ledger'), C('hub', 'Hub', { members: [{ id: 'hub.in', type: 'uml.Port', label: 'in' }, { id: 'hub.out', type: 'uml.Port', label: 'out' }] }),
+        C('k', 'Kernel', { parent: 'hub' }), C('l', 'Loader', { parent: 'hub' }), C('t', 'Mover')],
+      edges: [{ id: 'e1', type: 'uml.Dependency', from: 'a', to: 'b' }, { id: 'e3', type: 'uml.Connector', from: 'k', to: 'l', props: { kind: 'assembly' } }],
+      views: [{ id: 'v', diagram: 'uml.component', nodeIds: ['a', 'b', 'hub', 'k', 'l', 't'], layout: { a: [0, 0], b: [1, 0], k: [1, 1], l: [2, 1], t: [3, 0] } }] };
+    const g = layout(LOW, 'v'), ports = g.nodes.filter(n => n.owner === 'hub'), A = g.nodes.find(n => n.id === 'a'), K = g.nodes.find(n => n.id === 'k');
+    // the premise: a port level with row 1's cards, below every card of column 0
+    const port = ports.find(n => n.y + n.h / 2 > K.y && n.y + n.h / 2 < K.y + K.h && n.y > A.y + A.h);
+    h = mount({ editable: true }, LOW);
+    const a = centre('.node[data-id="a"] .n-body'), pt = port && centre(`.node[data-id="${port.id}"]`); n1 = ed.length;
+    if (pt) dragTo('t', [a[0], pt[1]]);
+    check('a drop into empty space level with a port of a box in another row is pinned to the row of the cards there, not to the row the port says', !!port && ports.every(n => n.col === 0 && n.row === 0)
+      && ed.length === n1 + 1 && same(last().commands, [{ op: 'set', view: 'v', path: ['layout', 't'], value: [0, 1] }]), [ed.length - n1, ed.length > n1 && last().commands, g.nodes.map(n => [n.id, n.col, n.row, n.x, n.y, n.w, n.h])]);
+    h.destroy(); }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>
