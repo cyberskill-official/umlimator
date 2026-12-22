@@ -101,6 +101,34 @@ test('"zones": false on the view keeps the secondary actor with the primary acto
   assert.ok(N.fares.x + N.fares.w < Math.min(...cases(N).map(n => n.x)), `the actor is before the use cases: at ${N.fares.x}`);
 });
 
+// a specialized actor: no association of its own, a generalization to the actor that has them
+const shop = (direction, lines = []) => { const A = (id, label) => ({ id, type: 'uml.Actor', label }), U = (id, label) => ({ id, type: 'uml.UseCase', label, parent: 'shop' }), L = (id, t, from, to) => ({ id, type: 'uml.' + t, from, to });
+  return { schemaVersion: 2, nodes: [A('shopper', 'Shopper'), A('bank', 'Bank'), A('card', 'Card bank'), A('member', 'Member'), { id: 'shop', type: 'uml.Subject', label: 'Shop' }, U('pay', 'Pay'), U('refund', 'Refund')],
+    edges: [L('a1', 'Association', 'shopper', 'pay'), L('a2', 'Association', 'shopper', 'refund'), L('a3', 'Association', 'pay', 'bank'), L('a4', 'Association', 'refund', 'bank'), L('g', 'Generalization', 'card', 'bank'), L('g2', 'Generalization', 'member', 'shopper'), ...lines.map(l => L(...l))],
+    views: [{ id: 'v', diagram: 'uml.use-case', direction, nodeIds: ['shopper', 'bank', 'card', 'member', 'shop', 'pay', 'refund'] }] }; };
+const crosses = (e, b) => e.pts.some((p, i) => i && Math.min(p[0], e.pts[i - 1][0]) < b.x + b.w && Math.max(p[0], e.pts[i - 1][0]) > b.x && Math.min(p[1], e.pts[i - 1][1]) < b.y + b.h && Math.max(p[1], e.pts[i - 1][1]) > b.y);
+
+test('a specialized actor with no association of its own stands with its general: a secondary actor\'s after the subject, a primary actor\'s before it', () => {
+  for (const dir of ['right', 'down']) { const m = shop(dir), { g, N, E } = laid(m), box = g.families.find(f => f.id === 'shop'), k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
+    // the premise: Card bank and Member have no association, and Bank is a secondary actor
+    assert.ok(!m.edges.some(e => e.type === 'uml.Association' && ['card', 'member'].some(id => e.from === id || e.to === id)));
+    assert.ok(N.bank[k] >= box[k] + box[len], `${dir}: the secondary actor is after the subject`);
+    assert.ok(N.card[k] >= box[k] + box[len], `${dir}: its specialization is after the subject too, at ${N.card[k]}`);
+    assert.ok(N.member[k] + N.member[len] <= box[k] && N.shopper[k] + N.shopper[len] <= box[k], `${dir}: the primary actor and its specialization are before it`);
+    for (const id of ['g', 'g2']) { assert.ok(!crosses(E[id], box), `${dir}: ${id} does not lead through the subject`); assert.equal(bends(E[id]), 0, `${dir}: ${id} is one straight line`); }
+    assert.deepEqual(check(m, 'v'), [], dir); }
+});
+
+test('a family of actors is last only where each member with an association is a secondary actor, and a cycle of generalizations ends', () => {
+  // Card bank is also a kind of Shopper, a primary actor: the family is mixed, and it stays with the primary actors
+  const mixed = laid(shop('right', [['g3', 'Generalization', 'card', 'shopper']])), box = mixed.g.families.find(f => f.id === 'shop');
+  assert.ok(mixed.N.card.x + mixed.N.card.w <= box.x, `a mixed family's actor is before the subject: at ${mixed.N.card.x}`);
+  assert.ok(mixed.N.bank.x >= box.x + box.w, 'the secondary actor itself is still after it');
+  // Bank a kind of Card bank and Card bank a kind of Bank: the walk ends, both after the subject
+  const ring = laid(shop('right', [['g4', 'Generalization', 'bank', 'card']])), b2 = ring.g.families.find(f => f.id === 'shop');
+  assert.ok(ring.N.card.x >= b2.x + b2.w && ring.N.bank.x >= b2.x + b2.w);
+});
+
 test('a line from a border port meets the part inside on the side that faces the port', () => {
   const part = (id, label, valueType, multiplicity) => ({ id, type: 'uml.Property', label, props: { valueType, multiplicity, aggregation: 'composite' } });
   const m = { schemaVersion: 2, nodes: [{ id: 'gate', type: 'uml.Class', label: 'Gate', members: [{ id: 'gate.tap', type: 'uml.Port', label: 'tap' }, { id: 'gate.out', type: 'uml.Port', label: 'out' },
