@@ -165,9 +165,10 @@ function layoutTyped(dg0, memo) {
     return [n(/ share a line$/), n(/ cross$/), is.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
   // what moving a port can draw worse: [lines on one line, crossings and lines through a card, pairs of lines side by side
-  // closer than two lines can be told apart (beside, which check() does not see), labels on lines]
+  // closer than two lines can be told apart (beside, which check() does not see), labels left with no room and not drawn,
+  // labels on lines]
   const drawn = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
-    return [n(/ share a line$/), n(/ cross$|through/), besideRuns(h).length, n(/ lies on /)]; };
+    return [n(/ share a line$/), n(/ cross$|through/), besideRuns(h).length, leaveIssues(h, '').filter(s => / not drawn$/.test(s)).length, n(/ lies on /)]; };
   const fewerDrawn = (b, a) => { const i = b.findIndex((v, k) => v !== a[k]); return i >= 0 && b[i] < a[i]; };
   const whole = t => { moved = false; let [g, tried] = run(t);
     if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
@@ -197,7 +198,8 @@ function layoutTyped(dg0, memo) {
   // the first, so it is made only where it can win, and not for a view with more than DENSE crossings (as the row-top one)
   // unless it has no more than DENSE lines, which costs little: six nodes and seven lines drew 9 crossings for the own gap's 7
   // (two lines side by side under BESIDE px apart count as well: a port moved towards its neighbour's line drew a composition and
-  // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart)
+  // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart; and so does a label not drawn: three nodes
+  // in one column and five lines, laid out down, were 214 px narrower with the ports moved and had no room for one label)
   // The own-gap view has its row placement to choose too, and the one the moved ports kept need not be its better one (five
   // nodes and six lines: centred, both drew one crossing; at its rows' tops the moved ports drew one and the own gap none). So
   // where the own-gap view laid out as g was still draws one of those, it is laid out the other way as well, the two judged

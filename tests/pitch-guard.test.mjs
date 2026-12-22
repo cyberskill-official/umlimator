@@ -4,7 +4,7 @@
 // route or a swap that drew a crossing, or laid a label on a line. A moved port lies on a 1/64 px grid now, and layoutTyped lays
 // a view whose ports moved out with the side's own gap too, and keeps that one where check() has less to say of it. The own-gap
 // view is laid out at both row placements where the first still draws a fault, and two lines side by side under 4 px apart
-// count as a fault there, which check() does not name.
+// count as a fault there, which check() does not name, and so does a label left with no room.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -107,6 +107,14 @@ test('four classes and five relationships, laid out right: no two lines run side
   const m = fixture('pitch-beside-class'), g = quiet(() => layout(m, 'v'));
   assert.deepEqual(beside(g), []);
   assert.deepEqual(check(m, 'v').map(p => p.message), []);
+});
+
+test('three nodes in one column and five lines, laid out down: every label is drawn, as with the side\'s own gap', () => {
+  // the view with its ports moved was 214 px narrower, and "checks the stock level" had no room on its line: not drawn. No
+  // line crossed and no label lay on a line, so the guard saw nothing to set against the own gap, which draws every label
+  const g = quiet(() => layoutTyped(fixture('pitch-room-view')));
+  assert.deepEqual(told(g), []);
+  assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.id), []);
 });
 
 test('the second layout is made only where it can win: not for a view check() has nothing to say of, nor for one no label moved a port in', () => {
