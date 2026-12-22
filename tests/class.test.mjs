@@ -62,6 +62,27 @@ test('the micro-syntax: each fixture line parses to its props and prints back as
   assert.equal(printMember({ type: 'uml.EnumerationLiteral', label: 'PAID' }), 'PAID');
 });
 
+// an operation whose label ends with its own list: the box drew it as written ("open()") while its text form, which the
+// editor and the PDF's member table read, wrote a second list ("open()()", "place(at: Date)(code: String)")
+test('an operation\'s row, its text form and the PDF\'s member table are one text: a label that ends with its own list is written as it is, and props.parameters is not', async () => {
+  const op = (i, label, props) => ({ id: 'a.' + i, type: 'uml.Operation', label, ...(props ? { props } : {}) });
+  const CASES = [[op(0, 'open()'), 'open()'], [op(1, 'probe()', { returnType: 'Boolean' }), 'probe(): Boolean'],
+    [op(2, 'place(at: Date): Order', { parameters: [{ name: 'code', valueType: 'String' }], returnType: 'Order' }), 'place(at: Date): Order'],
+    [op(3, 'lock(code: Text)', { visibility: 'public', parameters: [{ name: 'key', valueType: 'Key' }] }), '+ lock(code: Text)'],
+    // a bare name gets the list its parameters give; a bracket that is no list of its own gets that list after it
+    [op(4, 'close'), 'close()'], [op(5, 'renew', { parameters: [{ direction: 'out', name: 'days', valueType: 'Integer' }], returnType: 'Loan' }), 'renew(out days: Integer): Loan'], [op(6, 'retry('), 'retry(()']];
+  const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A', members: CASES.map(c => c[0]) }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a'] }] };
+  const ctx = mapContext(m), geo = ctx.buildGeo('v'), svg = String((await import('../src/draw/svg.js')).svgOf(geo)), drawn = [...svg.matchAll(/<text[^>]*class="c-row"[^>]*>([^<]*)<\/text>/g)].map(x => x[1]);
+  const table = tablesOf(ctx, ctx.V.v, geo)[0].rows.join('');
+  for (const [mem, text] of CASES) { assert.equal(printMember(mem), text, mem.label); assert.ok(drawn.includes(text), `"${text}" among the rows drawn ${JSON.stringify(drawn)}`); assert.ok(table.includes(text.replace(/&/g, '&amp;')), `"${text}" in the member table`); }
+  assert.ok(!svg.includes('()()') && !table.includes('()()') && !table.includes(')(code'), 'no second list in the picture or the table');
+  // read back, the text gives the name alone and the list as parameters, and prints as it was
+  const back = parseMember(printMember(CASES[2][0]));
+  assert.deepEqual([back.label, back.props.parameters, back.props.returnType], ['place', [{ name: 'at', valueType: 'Date' }], 'Order']); assert.equal(printMember(back), 'place(at: Date): Order');
+  // a parameter's direction "in", UML's default: written in the text form, left out of the row (audit 64)
+  const inn = op(7, 'pay', { parameters: [{ direction: 'in', name: 'q', valueType: 'Int' }] }); assert.equal(printMember(inn), 'pay(in q: Int)');
+});
+
 test('the micro-syntax: print(parse(x)) is stable, spacing written loosely or tightly', () => {
   for (const x of ['+total:Money[1]=0', '  -   id :  UUID ', '+place( at:Date ,in qty : Int ) : Order', '#{ static }/n:Int[ 1 .. * ]', '+ go()', 'x = a b']) {
     const once = printMember(parseMember(x)), twice = printMember(parseMember(once));

@@ -1,5 +1,5 @@
 import { isGone, jsonText, labelOr, elName, labelProblem, propTextProblems, usedIds } from '../core/model.js';
-import { aKind, aWord, diagramOf, drawnKind, kindWord, registerDiagramType, countOf } from '../core/registry.js';
+import { TYPED, aKind, aWord, diagramOf, drawnKind, kindWord, registerDiagramType, countOf } from '../core/registry.js';
 import { brLines, esc, fit, textW, widest, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import '../typed/draw.js'; // SHAPE.classifier, which the note's outline and ports take
@@ -110,12 +110,15 @@ function parseMember(text, kind) {
 // own path as propTextProblems says a member's type (audit 41), here and by SysML's block rows
 const paramTextProblems = (m, at) => (UML_OBJ(m) && m.type === 'uml.Operation' && UML_OBJ(m.props) ? UML_ARR(m.props.parameters) : [])
   .flatMap((a, k) => (UML_OBJ(a) ? ['direction', 'name', 'valueType'].map(key => labelProblem(a, `${at}.props.parameters[${k}]`, key)).filter(Boolean) : []));
-/* a member back in its text form: the inverse of parseMember */
+/* a member back in its text form: the inverse of parseMember. An operation whose label ends with its own parameter list is
+   written as its row draws it, the label as it is and no list after it ("open()", never "open()()"): read back, that text
+   gives the name alone and the list as parameters */
 function printMember(m) {
   const p = UML_OBJ(m && m.props) ? m.props : {}, label = String((m && m.label) ?? ''), st = UML_ARR(p.stereotypes).filter(UML_HAS).map(t => `«${t}» `).join('');
   if (m && m.type === 'uml.EnumerationLiteral') return st + label;
   const head = st + (Object.hasOwn(MEMBER_SIGN, p.visibility) ? MEMBER_SIGN[p.visibility] + ' ' : '') + (p.isStatic ? '{static} ' : '') + (p.isAbstract ? '{abstract} ' : '');
-  if (m && m.type === 'uml.Operation') return head + label + '(' + UML_ARR(p.parameters).filter(UML_OBJ).map(a => (UML_HAS(a.direction) ? a.direction + ' ' : '') + (a.name ?? '') + (UML_HAS(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + (UML_HAS(p.returnType) ? ': ' + p.returnType : '');
+  // an operation's name, list and return type: the text its row draws (TYPED.opSign, src/typed/draw.js), every direction written
+  if (m && m.type === 'uml.Operation') return head + TYPED.opSign(m, a => (UML_HAS(a.direction) ? a.direction + ' ' : ''));
   return head + (p.isDerived ? '/' : '') + label + (UML_HAS(p.valueType) ? ': ' + p.valueType : '') + (UML_HAS(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (UML_HAS(p.default) ? ' = ' + p.default : '');
 }
 

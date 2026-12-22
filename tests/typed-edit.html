@@ -521,6 +521,24 @@ try {
   const timed = opts => { const hh = mount(opts, BIG), m2 = structuredClone(BIG); m2.nodes[0].label = 'First'; const t0 = performance.now(); hh.update(m2); const t = performance.now() - t0; hh.destroy(); return t; };
   const ro = timed({}), rw = timed({ editable: true });
   check(`2000 nodes with 2000 warnings: an editable update() (${rw.toFixed(0)} ms) within 4 times a read-only one (${ro.toFixed(0)} ms) and 100 ms`, rw < ro * 4 + 100, [ro, rw]);
+
+  // ---- a drop's row, on a view whose rows differ in height
+  // a drop into empty space is in the row whose cards it is level with, though the rows differ in height: a class of nine
+  // attributes and a long name (tall, and wide for a view laid out down) before three of none. The row was read from a pitch between the tops of two cards (here the tall class and the
+  // one under it, 237 px for rows 104 px apart below them), and the card was pinned a row up
+  // (the class type is loaded here, not at the top: a view above is of "uml.class" as a type this page does not draw)
+  { await import('../src/uml/class.js');
+    const K = (id, label, k = 0) => ({ id, type: 'uml.Class', label, ...(k ? { members: Array.from({ length: k }, (_, i) => ({ id: `${id}.${i}`, type: 'uml.Property', label: 'field' + i, props: { valueType: 'Text' } })) } : {}) });
+    for (const direction of ['right', 'down']) {
+      const TALL = { schemaVersion: 2, nodes: [K('p', 'LedgerOfEveryEntryPostedInThePeriod', 9), K('q', 'Entry'), K('r', 'Account'), K('s', 'Period'), K('t', 'Mover')], edges: [],
+        views: [{ id: 'v', diagram: 'uml.class', direction, nodeIds: ['p', 'q', 'r', 's', 't'], layout: { p: [0, 0], q: [0, 1], r: [0, 2], s: [0, 3], t: [1, 0] } }] };
+      const g = layout(TALL, 'v'), across = direction === 'down' ? 0 : 1, size = n => (across ? n.h : n.w), pins = [];
+      h = mount({ editable: true }, TALL);
+      for (const id of ['q', 'r', 's']) { const at = centre(`.node[data-id="${id}"] .n-body`), t = centre('.node[data-id="t"] .n-body'); n1 = ed.length;
+        dragTo('t', across ? [t[0], at[1]] : [at[0], t[1]]); pins.push(ed.length === n1 + 1 ? last().commands : null); }
+      check(`a drop into empty space level with a row's cards is pinned to that row, under a taller row (laid out ${direction})`, size(g.byId.p) > 2 * size(g.byId.q)
+        && same(pins, [1, 2, 3].map(row => [{ op: 'set', view: 'v', path: ['layout', 't'], value: [1, row] }])), [pins, ['p', 'q', 'r', 's', 't'].map(id => [g.byId[id].x, g.byId[id].y, g.byId[id].w, g.byId[id].h])]);
+      h.destroy(); } }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>

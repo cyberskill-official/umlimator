@@ -130,13 +130,18 @@ test('a diagram type written on the model is a warning that says the view to mov
   assert.deepEqual(validate({ diagram: { mine: 1 }, nodes: [{ id: 'a', label: 'A' }], views: [{ id: 'v', nodeIds: ['a'] }] }), []);
 });
 
-// "open()" as an operation's label drew "open()()": the row is the label, then the parameters in brackets
-test('an operation whose label holds brackets is a warning that says the name to write', () => {
+// "open()" as an operation's label drew "open()()": the row is the label, then the parameters in brackets. A label that ends
+// with its own list is now drawn as written (src/typed/draw.js opSign), and the message says that, not a second pair
+test('an operation whose label holds brackets is a warning that says the name to write, and what is drawn', () => {
   const m = labels => ({ schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A', members: labels.map((label, i) => ({ id: `a.${i}`, type: i === 2 ? 'uml.Property' : 'uml.Operation', label })) }],
     views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a'] }] });
   const said = validate(m(['open()', 'close', 'limit(1)', 'renew(days: Integer)']));
   assert.deepEqual(said.map(p => [p.code, p.level, p.path, p.ids]), [['operation-brackets', 'warning', 'nodes[0].members[0].label', ['a', 'a.0']], ['operation-brackets', 'warning', 'nodes[0].members[3].label', ['a', 'a.3']]]);
-  assert.equal(said[0].message, 'label "open()" holds brackets: an operation\'s label is its name alone, so it is drawn with a second pair');
+  assert.equal(said[0].message, 'label "open()" holds brackets: an operation\'s label is its name alone; this one ends with a list of its own, so it is drawn as written and props.parameters is not drawn');
+  assert.match(said[1].message, /^label "renew\(days: Integer\)" holds brackets: .*; this one ends with a list of its own, so it is drawn as written and props\.parameters is not drawn$/);
+  // a bracket that is no list of its own still gets the list after it: "retry(" is drawn "retry(()"
+  const odd = validate(m(['retry(']));
+  assert.deepEqual(odd.map(p => [p.code, p.message]), [['operation-brackets', 'label "retry(" holds brackets: an operation\'s label is its name alone, so it is drawn with a second pair']]);
   assert.match(said[0].fix, /^Write the name alone in label \("open"\) and each parameter in props\.parameters/); assert.match(said[1].fix, /label \("renew"\)/);
   // it must not fire: a name alone, a property (its label is drawn as written), a map card
   assert.deepEqual(validate(m(['open', 'close', 'limit(1)'])), []);

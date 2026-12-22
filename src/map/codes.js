@@ -1,5 +1,5 @@
 import { isTypedModel, jsonText } from '../core/model.js';
-import { diagramOf } from '../core/registry.js';
+import { TYPED, diagramOf } from '../core/registry.js';
 import { SHAPE_NAMES } from '../draw/shapes.js';
 import { ALIAS, KIND, MAPK } from './kinds.js';
 
@@ -283,9 +283,9 @@ function moreProblems(m, say, strict) {
       ns.forEach(n => { if (ids.has(n.id)) inView.add(n); }); ls.forEach(e => { if (ids.has(e.from) && ids.has(e.to)) inView.add(e); }); vs.forEach(e => inView.add(e)); });
     const one = (x, at) => { if (!obj(x) || seen.has(x)) return; seen.add(x);
       if (typeof x.type === 'string' && WELL.test(x.type) && (nearType(x.type, `${at}.type`) || inView.has(x))) say(`${at}.type`, `type ${jsonText(x.type)} is not a type this release reads`);
-      // an operation's row is its label, then its parameters in brackets (printMember): a label that holds brackets of its
-      // own ("open()") is drawn "open()()", and nothing said so
-      if (x.type === 'uml.Operation' && typeof x.label === 'string' && x.label.includes('(')) say(`${at}.label`, `label ${jsonText(x.label)} holds brackets: an operation's label is its name alone, so it is drawn with a second pair`);
+      // an operation's row is its label, then its parameters in brackets: a label that ends with a list of its own ("open()") is
+      // drawn as written and its props.parameters are not (TYPED.opOwn, src/typed/draw.js opSign); any other bracket ("f(x") gets the list after it
+      if (x.type === 'uml.Operation' && typeof x.label === 'string' && x.label.includes('(')) say(`${at}.label`, `label ${jsonText(x.label)} holds brackets: an operation's label is its name alone${TYPED.opOwn && TYPED.opOwn(x.label) ? '; this one ends with a list of its own, so it is drawn as written and props.parameters is not drawn' : ', so it is drawn with a second pair'}`);
       arr(x.members).forEach((y, k) => one(y, `${at}.members[${k}]`)); };
     if (names.size) { arr(m.nodes).forEach((n, i) => one(n, `nodes[${i}]`)); arr(m.edges).forEach((e, i) => one(e, `edges[${i}]`));
       arr(m.views).forEach((v, i) => { if (!obj(v)) return; arr(v.edges).forEach((e, j) => one(e, `views[${i}].edges[${j}]`)); arr(v.fragments).forEach((f, j) => one(f, `views[${i}].fragments[${j}]`));

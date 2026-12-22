@@ -787,6 +787,9 @@ function dtDbGeo({ model, view, pos, memo }) {
   });
   const g = layoutTyped({ nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: view.direction === 'down' ? 'down' : 'right', gap: 56, rgap: 56, labelGaps: true, repair: false, reroute: false }, memo);
   // Row-level port routing: attach FK/PK edges directly to column row Y coordinates
+  // g may be the view's memo's own geometry, drawn from again: the ports are counted anew each time, never added to
+  // the last draw's (a table grew a second circle at each port on every draw after the first)
+  g.nodes.forEach(n => { delete n.rowPorts; });
   g.edges.forEach((e, idx) => {
     const s = g.byId[e.from], t = g.byId[e.to];
     if (!s || !t) return;

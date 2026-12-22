@@ -397,6 +397,25 @@ try {
     const h13 = render(el11, many, { on: { click() {} } }), keys13 = [...el11.querySelector('.umlimator').shadowRoot.querySelectorAll('.chip-key')].map(k => k.getAttribute('aria-label'));
     check('a chip that stands for the verbs with no room ("+3") is named by them', keys13.length > 1 && keys13.length < 12 && /^\+\d+ \(more: .*extract\)$/.test(keys13.at(-1)) && keys13[0] === 'search', keys13);
     h13.destroy();
+    // past the cards by key: a view of 60 cards is 60 tab stops before the zoom strip, so the map's first tab stop goes to the strip
+    {
+      const h14 = render(el11, KEYS), sr14 = el11.querySelector('.umlimator').shadowRoot, skip = sr14.querySelector('.um-skip');
+      const tabs = () => [...sr14.querySelectorAll('button, [tabindex="0"]')].filter(x => !x.disabled), look = () => skip ? [getComputedStyle(skip).opacity, getComputedStyle(skip).pointerEvents].join() : '';
+      check("the map's first tab stop is a button before every card, named by what it does", !!skip && tabs()[0] === skip && tabs()[1] === sr14.querySelector('.node[data-id="a"]') && skip.textContent === 'Skip to the zoom controls' && !skip.hasAttribute('aria-label'),
+        tabs().slice(0, 3).map(x => x.dataset.id || x.className || x.textContent));
+      const away = look(); if (skip) skip.focus(); const held = look();
+      check('...not seen and under no pointer until the focus is on it', away === '0,none' && held === '1,auto' && sr14.activeElement === skip, [away, held]);
+      if (skip) skip.click();
+      check('...pressed, it gives the focus to the first zoom button that can be pressed, and selects nothing', sr14.activeElement === sr14.querySelector('.ctl button:not(:disabled)') && sr14.activeElement.dataset.z === 'out' && h14.selection == null && look() === '0,none',
+        [sr14.activeElement && sr14.activeElement.outerHTML.slice(0, 80), h14.selection]);
+      h14.setView('w'); await until(() => h14.view === 'w');
+      check('...a new picture goes in after it, so it stays the first', !!skip && tabs()[0] === skip && skip.nextElementSibling === sr14.querySelector('svg.map-svg') && sr14.querySelectorAll('svg.map-svg').length === 1, tabs().slice(0, 2).map(x => x.dataset.id || x.className));
+      check('...and it is in no file drawn from the map', !/um-skip|Skip to/.test(h14.toSVG()));
+      h14.destroy();
+      const h15 = render(el11, KEYS, { controls: false }), sr15 = el11.querySelector('.umlimator').shadowRoot;
+      check('controls: false, with no zoom strip to go to, draws none', !sr15.querySelector('.um-skip') && !sr15.querySelector('button') && sr15.querySelectorAll('.node').length === 2, sr15.querySelectorAll('button').length);
+      h15.destroy();
+    }
   }
   // at fit, no card sits under the zoom controls or, when it is on, the minimap (#50)
   {

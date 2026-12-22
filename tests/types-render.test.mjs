@@ -8,6 +8,9 @@ import { typeIds, exampleOf, renderView, notation } from '../tools/type-report.m
 import { overlapIssues } from '../src/layout/audit.js';
 import { esc } from '../src/core/text.js';
 import { STYLES } from '../src/canvas/styles.js';
+import { readdirSync } from 'node:fs';
+import '../src/map/typed.js';
+import { mapContext } from '../src/map/context.js';
 
 const GENERIC = {
   'chart.marimekko': 'its tiles are rectangles sized by share, with no other mark',
@@ -74,4 +77,26 @@ test('no type draws a mark the page style hides: a detail mark (n-det) has a str
     for (const view of ex.views) { const h = hiddenMarks((await renderView(ex.model, view)).svg);
       if (h.length) bad.push(`${id} ${view.id}: ${h.length} hidden, the first ${h[0]}`); } }
   assert.deepEqual(bad, []);
+});
+
+// A view drawn again from its memo. The canvas keeps one memo a view and draws from it on every change that leaves the
+// geometry as it was (a theme, a selection, an edit of a colour): the second draw must be the first, for every type. Two
+// faults this holds off, both found by drawing each example three times (audit 2026-12-20): four pack views threw on the
+// second draw (the memo's repaint put a pack's own word back in a node's k, a kind no colour is kept for), and a data
+// schema's tables grew one more circle at each port on every draw (the finisher added to the memo's own nodes).
+// From src/, with every type's module loaded as lib/umlimator-all.js holds them: mapContext takes the memos
+test('every type\'s example draws the same markup a second and a third time from one memo, and throws on none', async () => {
+  for (const d of ['uml', 'sysml', 'bpmn', 'c4', 'cloud', 'dfd', 'er', 'flowchart', 'mindmap', 'packs'])
+    for (const f of readdirSync(new URL(`../src/${d}/`, import.meta.url))) if (f.endsWith('.js')) await import(`../src/${d}/${f}`);
+  let n = 0; const bad = [], kinds = [];
+  for (const id of typeIds()) { const ex = exampleOf(id); if (!ex) continue;
+    for (const view of ex.views) { const memos = {}, out = [], ks = [];
+      for (let k = 0; k < 3; k++) { try { const c = mapContext(ex.model, { memos }); out.push(c.buildView(view.id).markup); ks.push(JSON.stringify(c.buildGeo(view.id).nodes.map(x => x.k))); } catch (e) { out.push('throws: ' + e.message); } }
+      n++;
+      if (out[1] !== out[0] || out[2] !== out[0]) bad.push(`${id} ${view.id}: ${out.map(s => (s.startsWith('throws') ? s : s.length + ' chars')).join(', ')}`);
+      // a node keeps the kind the layout gave it, whatever word a pack wrote in k
+      if (new Set(ks).size > 1) kinds.push(`${id} ${view.id}`); } }
+  assert.ok(n >= 187, `${n} views drawn`);
+  assert.deepEqual(bad, []);
+  assert.deepEqual(kinds, [], 'a node\'s kind changed between draws from one memo');
 });
