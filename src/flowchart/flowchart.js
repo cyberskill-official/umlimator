@@ -175,8 +175,16 @@ function fcGeo({ model, view, pos, memo }) {
   const I = fcIndex(model, view), down = view.direction == null || view.direction === 'down', at = id => (FC_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [0, 0]);
   const nodes = I.ids.map(id => { const x = I.N.get(id), [shape] = fcLook(x), d = { id, label: fcName(x), type: x.type, kind: 'file', shape, aria: fcNodeName(I, x), col: at(id)[0], row: at(id)[1] };
     return { ...d, ...SHAPE[shape].size(d) }; });
+  // a decision's exits leave its points: of its exits to another lane, the one that goes furthest to either side takes the point
+  // on that side (fromSide, in the frame of a view laid out right: a lane is a row), and the exit ahead keeps the point in
+  // front. Left to the router, two exits stood 16 px apart on the front side, each on a slanted edge beside the point
+  const exitSide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
+  nodes.filter(n => n.shape === 'diamond').forEach(d => { const far = { top: null, bottom: null };
+    I.lines.forEach(e => { const t = byNode.get(e.to); if (e.type !== 'flow.Flow' || e.from !== d.id || !t || t === d || t.row === d.row) return;
+      const k = t.row < d.row ? 'top' : 'bottom', by = Math.abs(t.row - d.row), on = t.col > d.col ? t.col - d.col : Infinity; if (!far[k] || by > far[k][1] || (by === far[k][1] && on < far[k][2])) far[k] = [e.id, by, on]; });
+    Object.entries(far).forEach(([k, v]) => { if (v) exitSide.set(v[0], k); }); });
   const edges = I.lines.map(e => { const note = e.type === 'uml.CommentLink', label = note ? '' : FC_TXT(e.label);
-    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, ...(label ? { label, cut: 280 } : {}), end: note ? { from: 'none', to: 'none', dashed: true } : e.type === 'flow.Flow' ? { from: 'none', to: 'arrow' } : { from: 'none', to: 'none' },
+    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, ...(exitSide.has(e.id) ? { fromSide: exitSide.get(e.id) } : {}), ...(label ? { label, cut: 280 } : {}), end: note ? { from: 'none', to: 'none', dashed: true } : e.type === 'flow.Flow' ? { from: 'none', to: 'arrow' } : { from: 'none', to: 'none' },
       aria: fcLineName(I, e), ...(FC_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }; });
   const g = layoutTyped({ nodes, edges, direction: down ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, sideSwap: true }, memo); // sideSwap: layered.js, audit 78
   const types = new Set([...I.lines.map(e => (fcOther(e) ? FC_OTHER : e.type)), ...I.ids.map(id => { const t = I.N.get(id).type; return Object.hasOwn(FC_LOOK, t) ? t : 'flow.Process'; })]); // a node of no type or another kind: the process rectangle it is drawn as (audit 43)
