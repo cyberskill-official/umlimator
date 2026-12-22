@@ -149,6 +149,25 @@ test('an operation whose label holds brackets is a warning that says the name to
 });
 
 // a line to "copi" beside the card "copy", or to a card's label, said only that the id was unknown
+test('pins on a view of a type that reads none are a warning, said once for the view; a type that says it in its own rule says it alone', () => {
+  const N = (id, type) => ({ id, type, label: id }), pins = (diagram, type, layout) => validate({ schemaVersion: 2, nodes: [N('a', type), N('b', type), N('c', type), N('d', type), N('e', type), N('f', type), N('g', type)], edges: [],
+    views: [{ id: 'v', diagram, nodeIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], ...(layout ? { layout } : {}) }] }).filter(p => p.path === 'views[0].layout');
+  // a radar, a chord and a mind map place their own elements (layout.pins false): the view is drawn as without the pins
+  for (const [diagram, type] of [['strat.radar', 'strat.Axis'], ['chart.chord', 'chart.Entity'], ['mindmap', 'mindmap.Topic']]) {
+    const [p, ...more] = pins(diagram, type, { a: [2, 1], b: [0, 3] });
+    assert.deepEqual([p.code, p.level, p.message, more.length], ['pins-ignored', 'warning', `view "v" pins a, b: a ${diagram} view places its own elements, so its pins change nothing`, 0], diagram);
+    assert.match(p.fix, /^Remove layout from this view/);
+    assert.deepEqual(pins(diagram, type), [], `${diagram}: no pins, nothing said`);
+    assert.deepEqual(pins(diagram, type, {}), [], `${diagram}: an empty layout, nothing said`);
+  }
+  // many pins: the first five and how many more
+  assert.match(pins('strat.radar', 'strat.Axis', { a: [0, 0], b: [0, 0], c: [0, 0], d: [0, 0], e: [0, 0], f: [0, 0], g: [0, 0] })[0].message, /pins a, b, c, d, e and 2 more: /);
+  // a sequence says it in its own view rule, once
+  assert.deepEqual(pins('uml.sequence', 'uml.Lifeline', { a: [2, 1] }).map(p => p.code), ['view']);
+  // a type that reads pins says nothing
+  assert.deepEqual(pins('uml.class', 'uml.Class', { a: [2, 1] }), []);
+});
+
 test('an id that names nothing is said with the id it most likely meant', () => {
   const m = (nodes, edges, ids) => ({ nodes, edges, views: [{ id: 'v', nodeIds: ids || nodes.map(n => n.id) }] });
   const two = [{ id: 'member', label: 'Member' }, { id: 'loan', label: 'Loan' }];

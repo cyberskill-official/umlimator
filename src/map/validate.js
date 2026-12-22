@@ -344,6 +344,10 @@ function problemsOf(model, options = {}, got = {}) {
   VIEWS.forEach(([v, i]) => { const lim = arr(v.nodeIds).length + 64; // a pin far off the grid, any view's: held there (context.js onGrid, layered.js)
     Object.entries(v.layout || {}).forEach(([id, p]) => { if (!Array.isArray(p) || typeof p[0] !== 'number' || typeof p[1] !== 'number') warn(`views[${i}].layout.${id}`, `"${id}"'s place ${jsonText(p)} is not two numbers: ignored`);
       else if (p.some(x => !(Math.abs(x) <= lim))) warn(`views[${i}].layout.${id}`, `"${id}"'s place ${jsonText(p)} is off the grid: held at ${lim} columns or rows out`); });
+    // a type that places its own elements reads no pin (layout.pins false: context.js gives its run none): the view is drawn as
+    // without them, and nothing else says so. A sequence and a timing diagram say it in their own view rule
+    const TP = typedView(v) && diagramOf(v), pinned = v.layout && typeof v.layout === 'object' && !Array.isArray(v.layout) ? Object.keys(v.layout) : [];
+    if (TP && TP.layout && TP.layout.pins === false && !(TP.rules && TP.rules.view) && pinned.length) warn(`views[${i}].layout`, `view ${jsonText(v.id)} pins ${pinned.slice(0, 5).join(', ')}${pinned.length > 5 ? ` and ${pinned.length - 5} more` : ''}: a ${v.diagram} view places its own elements, so its pins change nothing`);
     ['gap', 'rgap'].forEach(k => { if (v[k] != null && !(typeof v[k] === 'number' && v[k] > 0 && v[k] <= 2000)) warn(`views[${i}].${k}`, v[k] > 2000 && typeof v[k] === 'number' ? `${k} ${v[k]} is over 2000 px: drawn as 2000` : `${k} ${jsonText(v[k])} is not a number above 0: ignored`); });
     const at = `views[${i}]`;
     if (v.parent != null && !vids.has(v.parent) && !ids.has(v.parent)) err(at + '.parent', `parent "${v.parent}" is not a view`);

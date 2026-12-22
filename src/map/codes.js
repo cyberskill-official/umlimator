@@ -66,6 +66,7 @@ const CODES = [
   { code: 'source-citation', level: 'warning', re: /^a citation needs a path|^citation (path|lines|anchor|hash) /, fix: 'Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it.' },
   { code: 'size-over-max', level: 'warning', re: /is over \d+ px: drawn as \d+$/, fix: 'Use a smaller number, or remove the field to size it by its content.' },
   { code: 'pin-off-grid', level: 'warning', re: /'s place .* is off the grid/, fix: 'Pin the card nearer the others, or remove its place to lay it out.' },
+  { code: 'pins-ignored', level: 'warning', re: /so its pins change nothing$/, fix: 'Remove layout from this view: the type places its own elements.' },
   { code: 'change-case', level: 'warning', re: /^change .* write it in lower case/, fix: 'Write the change mark in lower case.' },
   { code: 'main-flow', level: 'warning', re: /main-flow line|main flow is one path|^step .* starts at .* the steps break into chains/, fix: 'Mark one path of lines flow "main", with no loop and one line in and out of each card, or number the steps as one chain.' },
   { code: 'arrange-ignored', level: 'warning', re: /arrange "flow" changes nothing$/, fix: 'Remove arrange from this view.' },

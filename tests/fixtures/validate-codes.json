@@ -118,5 +118,7 @@
   { "name": "a type written as a kind", "codes": ["unknown-kind"],
     "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "kind": "uml.Class", "label": "A" }], "edges": [], "views": [{ "id": "v", "diagram": "uml.class", "nodeIds": ["a"] }] } },
   { "name": "a BPMN element of a type BPMN does not draw", "codes": ["unknown-type"],
-    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "type": "bpmn.Taks", "label": "A" }], "edges": [], "views": [{ "id": "v", "diagram": "bpmn", "nodeIds": ["a"] }] } }
+    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "type": "bpmn.Taks", "label": "A" }], "edges": [], "views": [{ "id": "v", "diagram": "bpmn", "nodeIds": ["a"] }] } },
+  { "name": "pins on a view of a type that places its own elements", "codes": ["pins-ignored"],
+    "model": { "schemaVersion": 2, "nodes": [{ "id": "a", "type": "strat.Axis", "label": "Speed", "props": { "value": 3 } }, { "id": "b", "type": "strat.Axis", "label": "Cost", "props": { "value": 2 } }, { "id": "c", "type": "strat.Axis", "label": "Reach", "props": { "value": 4 } }], "edges": [], "views": [{ "id": "v", "diagram": "strat.radar", "nodeIds": ["a", "b", "c"], "layout": { "a": [2, 1] } }] } }
 ]

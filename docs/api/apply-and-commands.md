@@ -251,6 +251,7 @@ one sentence what to change. A diagram type's own rule has its `rule` id as `cod
 | `source-citation` | warning | Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it. |
 | `size-over-max` | warning | Use a smaller number, or remove the field to size it by its content. |
 | `pin-off-grid` | warning | Pin the card nearer the others, or remove its place to lay it out. |
+| `pins-ignored` | warning | Remove layout from this view: the type places its own elements. |
 | `change-case` | warning | Write the change mark in lower case. |
 | `main-flow` | warning | Mark one path of lines flow "main", with no loop and one line in and out of each card, or number the steps as one chain. |
 | `arrange-ignored` | warning | Remove arrange from this view. |
