@@ -118,7 +118,8 @@ test('evidence refuses .git in any folder, in any case and through a link, and n
     assert.equal(report(run(['evidence', write(dir, model(['.gitignore', 'src/.gitkeep']))])).citations.filter(x => x.status === 'invalid').length, 0, 'a name that only starts with .git is a file like any other');
 
     // a model is untrusted: an id, a path and an anchor with line ends, a workflow command, a link, a mention and HTML
-    const hostile = { nodes: [{ id: 'a\n::error::owned', label: 'A', source: ['gone.js\r\n::stop-commands::x', { path: 'src/api.js', lines: 2, anchor: '[x](https://example.org/y) @someone <b> ![p](https://example.org/p.png) `' }] }], edges: [], views: [{ id: 'v', nodeIds: [] }] };
+    // each holds a backquote ahead of its link and its mention: kept, it would end the code span the comment writes it in
+    const hostile = { nodes: [{ id: 'a` @x [l](https://example.org/l) `b\n::error::owned', label: 'A', source: ['g` @t [t](https://example.org/t) `.js\r\n::stop-commands::x', { path: 'src/api.js', lines: 2, anchor: 'n` [x](https://example.org/y) @someone <b> ![p](https://example.org/p.png) `' }] }], edges: [], views: [{ id: 'v', nodeIds: [] }] };
     const md = path.join(top, 'evidence.md');
     const e = run(['evidence', write(dir, hostile), '--out', path.join(top, 'evidence.json'), '--markdown', md], { env: { GITHUB_ACTIONS: 'true' } });
     assert.equal(e.status, 0, e.stderr);
@@ -130,6 +131,59 @@ test('evidence refuses .git in any folder, in any case and through a link, and n
     assert.equal(items2.length, 2, 'one list item per failed citation, none broken in two');
     assert.equal(lines(fs.readFileSync(md, 'utf8')).length, 4, 'the heading, the count and the two items');
     for (const l of items2) assert.ok(!/[\[\]@<!]|https?:/.test(l.replace(/`[^`]*`/g, '')), 'everything a model wrote is inside a code span: ' + l);
+    for (const l of items2) assert.equal(l.split('`').length % 2, 1, 'every code span is closed: ' + l);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('an annotation names its file whatever the file is called, and is written as UTF-8 whatever the locale: a comma, a colon or a line end in a name ends no property and no line', (t) => {
+  const { top, dir } = repo();
+  try {
+    const m = { nodes: [{ id: '\u5361\u7247', label: 'A', source: ['gone.js'] }], edges: [], views: [{ id: 'v', nodeIds: [] }] };
+    const name = 'a,b:c%d\re\nf.json';
+    try { fs.writeFileSync(path.join(dir, name), JSON.stringify(m)); } catch { return t.skip('this file system takes no such name'); }
+    const md = path.join(top, 'evidence.md');
+    // PYTHONIOENCODING: stdout as a runner with a Latin-1 locale has it, where the card's id is no character at all
+    const r = run(['evidence', name, '--out', path.join(top, 'evidence.json'), '--markdown', md], { cwd: dir, env: { GITHUB_ACTIONS: 'true', PYTHONIOENCODING: 'latin-1' } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.stdout.split(/\r\n|\n|\r/).filter(Boolean), ['::warning file=a%2Cb%3Ac%25d%0De%0Af.json,title=umlimator evidence::nodes[0].source[0] (\u5361\u7247): gone.js - missing: no file gone.js in the repository']);
+    assert.match(fs.readFileSync(md, 'utf8'), /\u5361\u7247/, 'the comment\'s section is written, and before anything is said on stdout');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a citation no file system can hold is a missing file, not a traceback, and a source that is no text is said as JSON writes it', () => {
+  const { top, dir } = repo();
+  try {
+    const r = run(['evidence', write(dir, model(['src/' + 'x'.repeat(300) + '/a.js:1', 'x'.repeat(5000), null, { lines: 3 }])), '--strict']);
+    assert.equal(r.status, 1, r.stderr);
+    assert.doesNotMatch(r.stderr, /Traceback|\bNone\b/);
+    assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...')]), [['missing', 'no file src/x.../a.js in the repository'], ['missing', 'no file x... in the repository'],
+      ['invalid', 'not a path or a citation object'], ['invalid', 'a citation object needs a path']]);
+    assert.match(r.stderr, /^evidence: .*nodes\[0\]\.source\[2\] \(api\): null - invalid: not a path or a citation object$/m);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a run reads a cited file once however many citations name it, and a run that has read as much as one run reads fails the rest unchecked', () => {
+  const { top, dir } = repo();
+  try {
+    const f = write(dir, model(Array.from({ length: 40 }, () => ({ path: 'src/api.js', lines: '2-4', anchor: 'function handle' }))));
+    const code = `import sys, json
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+from pathlib import Path
+ev.WORK, reads, real = int(sys.argv[4]), [], ev.lines_of
+def counted(data):
+    reads.append(len(data))
+    return real(data)
+ev.lines_of = counted
+r = ev.check_model(json.load(open(sys.argv[2])), Path(sys.argv[3]).resolve(), "m")
+print(json.dumps({"status": [x["status"] for x in r], "reads": len(reads), "last": r[-1]["message"]}))`;
+    const check = work => { const r = spawnSync(PY, ['-c', code, ROOT, f, dir, String(work)], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+    const all = check(1 << 30);
+    assert.deepEqual([...new Set(all.status)], ['ok']); assert.equal(all.reads, 1, 'the file is read and split once');
+    const few = check(400);
+    assert.equal(few.status[0], 'ok'); assert.deepEqual([...new Set(few.status)], ['ok', 'unreadable'], 'a failure, so --strict does not pass what was not checked');
+    assert.ok(few.status.indexOf('unreadable') === few.status.lastIndexOf('ok') + 1, 'once the run has read its fill, no later citation is checked');
+    assert.match(few.last, /^not checked: this run has read as much cited text as one run reads/);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -147,9 +201,11 @@ test('a stale citation in a long file is reported without an unbounded search fo
 });
 
 test('the Python and JavaScript readers of a source item agree on path and lines', () => {
-  const items = ['src/a.js', 'src/a.js:12', 'src/a.js:12-20', 'src/a.js:20-12', 'C:/x', 'a:b:3', { path: 'b.py', lines: 7 }, { path: 'b.py', lines: '3-9', anchor: 'x', hash: 'sha256:0123abcd' }, { path: 'b.py', lines: 'x' }];
-  const js = items.map(s => { const c = citeOf(s); return [c.path, c.start, c.end, c.text]; });
-  const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator_evidence as e\nprint(json.dumps([[c["path"], c["start"], c["end"], c["text"]] for c in map(e.parse, json.loads(sys.argv[1]))]))`, JSON.stringify(items)], { encoding: 'utf8' });
+  // a text with a line break in it is one path as written to both (two files in one text, or a line end after the lines)
+  const items = ['src/a.js', 'src/a.js:12', 'src/a.js:12-20', 'src/a.js:20-12', 'C:/x', 'a:b:3', { path: 'b.py', lines: 7 }, { path: 'b.py', lines: '3-9', anchor: 'x', hash: 'sha256:0123abcd' }, { path: 'b.py', lines: 'x' },
+    'src/a.js\nsrc/b.js', 'src/a.js\r\nsrc/b.js:4', 'src/a.js:3\n', 'a\u2028b', { path: 'b.py', lines: '7\n' }, { path: 'b.py', lines: 7, hash: 'sha256:0123abcd\n' }];
+  const js = items.map(s => { const c = citeOf(s); return [c.path, c.start, c.end, c.text, c.hash ?? null]; });
+  const r = spawnSync(PY, ['-c', `import sys, json; sys.path.insert(0, ${JSON.stringify(ROOT)})\nimport umlimator_evidence as e\nprint(json.dumps([[c["path"], c["start"], c["end"], c["text"], c["hash"]] for c in map(e.parse, json.loads(sys.argv[1]))]))`, JSON.stringify(items)], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), js);
   assert.deepEqual(citesOf({ source: [42, null, '', { lines: 3 }, 'x.js'] }).map(c => c.text), ['x.js'], 'what names no path is no citation');
@@ -168,6 +224,24 @@ test('validate() says what is wrong with a citation; describe() and the PDF tabl
   assert.equal(src.rows.length, 2);
   assert.match(src.rows[0], /<b>API<\/b>.*<p>src\/api\.js:2-4<\/p><p>src\/api\.js:6<\/p>/);
   assert.match(src.rows[1], /API → DB.*<p>src\/db\.js:9<\/p>/);
+  // what the schema refuses in a citation object, validate() says: a key that is none of the four, and an empty anchor
+  const odd = model([{ path: 'src/a.js', line: 12 }, { path: 'src/a.js', anchor: '' }, { path: 'src/a.js', lines: 3, Line: 4, note: 'x' }]);
+  assert.deepEqual(validate(odd).filter(p => /source/.test(p.path)).map(p => [p.path, p.code, p.message]), [
+    ['nodes[0].source[0].line', 'source-citation', 'citation field "line" is not read: a citation holds path, lines, anchor and hash (did you mean "lines"?)'],
+    ['nodes[0].source[1].anchor', 'source-citation', 'citation anchor is empty: ignored (leave it out, or write text the cited lines hold)'],
+    ['nodes[0].source[2].Line', 'source-citation', 'citation field "Line" is not read: a citation holds path, lines, anchor and hash'],
+    ['nodes[0].source[2].note', 'source-citation', 'citation field "note" is not read: a citation holds path, lines, anchor and hash']]);
+  // a short key is no near miss of a field, and a citation of many unread keys is said eight times
+  assert.deepEqual(validate(model([{ path: 'src/a.js', '': 1, li: 2 }])).filter(p => /source/.test(p.path)).map(p => p.message), [
+    'citation field "" is not read: a citation holds path, lines, anchor and hash', 'citation field "li" is not read: a citation holds path, lines, anchor and hash']);
+  assert.equal(validate(model([{ path: 'src/a.js', ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['k' + i, i])) }])).filter(p => /source/.test(p.path)).length, 8);
+  // two files written in one text, a line each: said by validate(), and one row of the tables, which threw on it
+  const two = model('src/a.js\nsrc/b.js', [{ path: 'src/a.js\r\nb.js', lines: 2 }]);
+  assert.deepEqual(validate(two).filter(p => /source/.test(p.path)).map(p => [p.path, p.code, p.message]), [['nodes[0].source', 'source-citation', 'citation path "src/a.js\\nsrc/b.js" holds a line break: a path is one line, and each file an item of the list'],
+    ['edges[0].source[0].path', 'source-citation', 'citation path "src/a.js\\r\\nb.js" holds a line break: a path is one line, and each file an item of the list']]);
+  const c2 = mapContext(two), t2 = tablesOf(c2, c2.V.v, c2.buildGeo('v')).find(t => t.cls === 'sources');
+  assert.equal(t2.rows.length, 2);
+  assert.equal(citesOf(c2.nodeIn('api', 'v')).length, 1);
 });
 
 test('render --source-link puts the web address of the files in the page (meta.sourceLink), recorded so Export gives the model back as written; no other scheme is taken', () => {
@@ -276,6 +350,7 @@ test('evidence never reads a model that is a symbolic link or lies under one: na
     }
     // a model named and matched is checked once, however its name is written
     assert.equal(report(run(['evidence', './docs/real.json', '--models', '*.json'], { cwd: dir })).checked, 2);
+    assert.equal(report(run(['evidence', path.join(dir, 'docs', 'real.json'), 'docs/real.json', '--models', '*.json'], { cwd: dir })).checked, 2, 'its whole path, and named twice');
     // on GitHub Actions the pull request is told too, by a warning on the file (never an error: it may be no model at all)
     for (const strict of [[], ['--strict']]) {
       const gh = run(['evidence', '--models', '*.json', '--out', path.join(top, 'gh.json'), ...strict], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } });
@@ -419,6 +494,19 @@ test('a citation object whose lines run backwards is invalid, as validate() says
     const got = report(r).citations;
     assert.deepEqual(got.map(c => c.status), ['invalid', 'invalid', 'ok']);
     assert.match(got[0].message, /^the citation's lines cannot be read \(validate\(\) says why\)$/);
+    // the text form is read the same: src/api.js:4-2 is no range to either reader, and validate() says so at the item
+    const text = model(['src/api.js:4-2', 'src/api.js:2-4', 'src/api.js:2-2'], ['src/api.js:6-1']);
+    assert.deepEqual(validate(text).filter(p => p.code === 'source-citation').map(p => [p.path, p.message]), [['nodes[0].source[0]', 'citation lines "4-2" end before they start: line 4 is cited'],
+      ['edges[0].source[0]', 'citation lines "6-1" end before they start: line 6 is cited']]);
+    const t = run(['evidence', write(dir, text), '--strict']);
+    assert.equal(t.status, 1);
+    assert.deepEqual(report(t).citations.map(c => [c.source, c.status]), [['src/api.js:4-2', 'invalid'], ['src/api.js:2-4', 'ok'], ['src/api.js:2-2', 'ok'], ['src/api.js:6-1', 'invalid']]);
+    // lines as a serializer of floats writes a whole number: the number, to validate() and to evidence alike
+    const f = path.join(dir, 'float.json');
+    fs.writeFileSync(f, JSON.stringify(model([{ path: 'src/api.js', lines: 2, anchor: 'function handle' }])).replace('"lines":2', '"lines":2.0'));
+    assert.match(fs.readFileSync(f, 'utf8'), /"lines":2\.0/);
+    assert.deepEqual(validate(JSON.parse(fs.readFileSync(f, 'utf8'))).filter(p => p.code === 'source-citation'), []);
+    assert.deepEqual(report(run(['evidence', f, '--strict'])).citations.map(c => [c.source, c.status]), [['src/api.js:2', 'ok']]);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -516,8 +604,13 @@ test('a folder a repository ships that git would take for a repository (HEAD, co
     const named = run(['evidence', 'map.json'], { cwd: planted });
     assert.equal(named.status, 0, named.stderr); quiet(named);
     assert.deepEqual(report(named).citations.map(c => c.status), ['missing']);
+    // each of the two says git's own refusal: without the setting git reads the folder, and ends for another reason or for none
     const lapse = run(['timelapse', 'map.json', '--out', path.join(top, 't.html')], { cwd: planted });
-    assert.notEqual(lapse.status, 0); assert.ok(!fs.existsSync(path.join(top, 't.html')));
+    assert.notEqual(lapse.status, 0); assert.ok(!fs.existsSync(path.join(top, 't.html'))); quiet(lapse);
+    assert.match(lapse.stderr, /bare repository/);
+    const diff = run(['diff', '--base', 'HEAD', '--models', '*.json', '--out', path.join(top, 'd')], { cwd: planted });
+    assert.notEqual(diff.status, 0); quiet(diff);
+    assert.match(diff.stderr, /bare repository/);
     const page = run(['render', 'map.json', '--out', path.join(top, 'p.html'), '--no-check'], { cwd: planted });
     assert.equal(page.status, 0, page.stderr);
     assert.ok(!fs.readFileSync(path.join(top, 'p.html'), 'utf8').includes('victim'), 'the page names the other checkout');

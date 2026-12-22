@@ -170,7 +170,7 @@ function pieces(X, el, o) {
     const sl = String(o.sourceLink ?? (D.meta && D.meta.sourceLink) ?? ''), link = /^https?:\/\/[^\s]/.test(sl) ? sl.replace(/\/?$/, '/') : '';
     const local = p => !/^https?:/.test(p) && !p.startsWith('~') && !p.startsWith('/') && !/^[a-z]:/i.test(p);
     const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? c.text
-      : link && local(p) ? link + encodeURI(base + p) + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
+      : link && local(p) ? link + (base + p).split('/').map(encodeURIComponent).join('/') + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
       : p.startsWith('~') || sb ? ''
       : p.startsWith('/') ? 'file://' + encodeURI(p)
       : root.startsWith('/') ? 'file://' + encodeURI(root + '/' + base + p)

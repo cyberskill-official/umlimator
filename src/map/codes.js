@@ -63,7 +63,7 @@ const CODES = [
   { code: 'person-icon-on-browser', level: 'warning', re: /has a person's icon, but a .* card is drawn as a browser/, fix: 'Set kind "person" (or shape "person") to draw a person.' },
   { code: 'not-text', level: 'warning', re: / is not text: (drawn as|not drawn, and the panel shows it as) /, fix: 'Write the value as text (in quotes).' },
   { code: 'wrong-value-type', level: 'warning', re: /^an owner is a name: ignored$|^\S+ is text: drawn as written$|^source is a path or a list of paths|^meta\.root is a path/, fix: 'Write the value as text, as the message says.' },
-  { code: 'source-citation', level: 'warning', re: /^a citation needs a path|^citation (path|lines|anchor|hash) /, fix: 'Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it.' },
+  { code: 'source-citation', level: 'warning', re: /^a citation needs a path|^citation (path|lines|anchor|hash|field) /, fix: 'Write the citation as { "path": "src/a.js", "lines": "12-20", "anchor": "text in those lines", "hash": "sha256:..." }: a path from the repository root, and what `umlimator.py cite` prints for it.' },
   { code: 'size-over-max', level: 'warning', re: /is over \d+ px: drawn as \d+$/, fix: 'Use a smaller number, or remove the field to size it by its content.' },
   { code: 'pin-off-grid', level: 'warning', re: /'s place .* is off the grid/, fix: 'Pin the card nearer the others, or remove its place to lay it out.' },
   { code: 'pins-ignored', level: 'warning', re: /so its pins change nothing$/, fix: 'Remove layout from this view: the type places its own elements.' },
@@ -268,7 +268,7 @@ function moreProblems(m, say, strict) {
   // a well-formed type that is a slip of one a registered diagram declares (uml.Clas, uml.Assoc, uml.Attribute: nearType). A
   // line or a member of it is not drawn and an element is drawn as its view's default; a type's own rule may say how, never why. A notation no
   // registered type has (a host's own, or a pack that is not loaded) is not judged
-  // And a type near none, in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap: the diagram's name is
+  // And a type near none, in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap, flowchart: the diagram's name is
   // the notation's): a gcp view's "gcp.Flow", meant as gcp.Path, was not drawn, and nothing said. Judged so are only an
   // element the view lists and a line between two it lists (or the view's own), of that notation. A notation of several
   // diagrams (uml, sysml, c4) is not judged: a page may register only some of them, and a diagram draws types another

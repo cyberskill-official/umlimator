@@ -67,15 +67,15 @@ Each citation gets a status:
 | `out-of-range` | The cited lines run past the end of the file. |
 | `stale` | The anchor is not in the cited lines, or the lines changed since they were hashed. The message says where the anchor or the same lines are now, and the report's `suggest.lines` gives the lines to cite instead. |
 | `outside` | The path leaves the repository: absolute, a `..` segment, or a symbolic link that leads out. It is never read. |
-| `invalid` | The path holds a backslash or a control character, is under `.git`, or is a folder cited with lines; or the citation's fields cannot be read (`validate()` says why). |
-| `unreadable` | The file is there and cannot be read. |
+| `invalid` | The path holds a backslash or a control character, is under `.git`, or is a folder cited with lines; or the citation's fields cannot be read (`validate()` says why), as when its lines end before they start (`src/api.js:20-12`). |
+| `unreadable` | The file is there and cannot be read; or the run has already read and checked as much cited text as one run does (1024 MiB), and the citation fails unchecked. |
 | `skipped` | A web address, a `~/` path, an absolute text path, a file over 8 MiB, or any citation of a model kept in the home folder: shown, not checked. |
 
 Every status but `ok` and `skipped` is a failure. Without `--strict` they are reported and the exit status is 0. The JSON report is `{"checked", "ok", "failed", "skipped", "counts", "citations"}`, each citation with its `model`, `where` (`nodes[2].source[1]`), `of` (the card's or line's id), `source`, `status` and `message`. `--out FILE` writes it to a file instead, `--markdown FILE` writes a section naming each failure for a pull request comment, and on GitHub Actions each failure is also an annotation (an error with `--strict`, else a warning). `--root` names the repository root for every model. Without it, each model's root is the nearest folder at or above the model that holds `.git`, else the model's own folder. The folders are looked at and git is not asked, since git answers from files a repository can ship. The home folder is never taken for a root: a model kept in it, or above it, has no citation checked unless `--root` names one. A model that is a symbolic link is not read, nor one whose path runs through a linked folder at or below the folder that holds `.git` (below `--root`, when it is given). With `--models`, a tracked file that is no map model, or is not in the working tree, is passed over; a file named on the command line that is no model ends the run.
 
 The check reads the working tree as it is, uncommitted changes included, so in CI it checks the commit under test. Paths are untrusted input: a citation is read only when it names a regular file inside the root after any symbolic link is followed. The repository is untrusted too: git is asked only for the file names `--models` matches, and is told never to take a folder inside the repository for a repository of its own.
 
-`validate()` checks a citation's shape without reading any file: a citation with no path, lines that are not a line or a range, an anchor that is not text, a hash that is not `sha256:` and hex digits, and a path that leaves the repository are each a `source-citation` warning.
+`validate()` checks a citation's shape without reading any file. Each of these is a `source-citation` warning: a citation with no path; a path that leaves the repository or holds a line break; lines that are not a line or a range, or that end before they start; an anchor that is empty or not text; a hash that is not `sha256:` and hex digits; and a field other than `path`, `lines`, `anchor` and `hash` (`"line": 12` is not read, so the whole file is cited).
 
 ## Read them on the map
 

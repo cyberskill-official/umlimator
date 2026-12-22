@@ -8,7 +8,7 @@ import { typeIds, exampleOf, renderView, notation } from '../tools/type-report.m
 import { overlapIssues } from '../src/layout/audit.js';
 import { esc } from '../src/core/text.js';
 import { STYLES } from '../src/canvas/styles.js';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import '../src/map/typed.js';
 import { mapContext } from '../src/map/context.js';
 
@@ -98,15 +98,23 @@ test('no shared primitive draws a detail mark the page style hides: each one\'s 
 test('every type\'s example draws the same markup a second and a third time from one memo, and throws on none', async () => {
   for (const d of ['uml', 'sysml', 'bpmn', 'c4', 'cloud', 'dfd', 'er', 'flowchart', 'mindmap', 'packs'])
     for (const f of readdirSync(new URL(`../src/${d}/`, import.meta.url))) if (f.endsWith('.js')) await import(`../src/${d}/${f}`);
-  let n = 0; const bad = [], kinds = [];
+  let n = 0, shipped = 0; const bad = [], kinds = [];
+  const thrice = (model, view, name) => { const memos = {}, out = [], ks = [];
+    for (let k = 0; k < 3; k++) { try { const c = mapContext(model, { memos }); out.push(c.buildView(view.id).markup); ks.push(JSON.stringify(c.buildGeo(view.id).nodes.map(x => x.k))); } catch (e) { out.push('throws: ' + e.message); } }
+    if (out[1] !== out[0] || out[2] !== out[0]) bad.push(`${name} ${view.id}: ${out.map(s => (s.startsWith('throws') ? s : s.length + ' chars')).join(', ')}`);
+    // a node keeps the kind the layout gave it, whatever word a pack wrote in k
+    if (new Set(ks).size > 1) kinds.push(`${name} ${view.id}`); };
   for (const id of typeIds()) { const ex = exampleOf(id); if (!ex) continue;
-    for (const view of ex.views) { const memos = {}, out = [], ks = [];
-      for (let k = 0; k < 3; k++) { try { const c = mapContext(ex.model, { memos }); out.push(c.buildView(view.id).markup); ks.push(JSON.stringify(c.buildGeo(view.id).nodes.map(x => x.k))); } catch (e) { out.push('throws: ' + e.message); } }
-      n++;
-      if (out[1] !== out[0] || out[2] !== out[0]) bad.push(`${id} ${view.id}: ${out.map(s => (s.startsWith('throws') ? s : s.length + ' chars')).join(', ')}`);
-      // a node keeps the kind the layout gave it, whatever word a pack wrote in k
-      if (new Set(ks).size > 1) kinds.push(`${id} ${view.id}`); } }
+    for (const view of ex.views) { thrice(ex.model, view, id); n++; } }
   assert.ok(n >= 187, `${n} views drawn`);
+  // and every view the examples ship, whatever its type: the map views of the showcase models, and the views of another
+  // type that a type's example file holds beside its own
+  for (const dir of ['../examples/', '../examples/types/'])
+    for (const f of readdirSync(new URL(dir, import.meta.url)).filter(f => f.endsWith('.json') && !f.startsWith('.')).sort()) {
+      const m = JSON.parse(readFileSync(new URL(dir + f, import.meta.url), 'utf8'));
+      if (!m || !Array.isArray(m.views) || !Array.isArray(m.nodes)) continue;
+      for (const view of m.views) if (view && typeof view.id === 'string') { thrice(m, view, dir.slice(3) + f); shipped++; } }
+  assert.ok(shipped > 300, `${shipped} shipped views drawn`);
   assert.deepEqual(bad, []);
   assert.deepEqual(kinds, [], 'a node\'s kind changed between draws from one memo');
 });

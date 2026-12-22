@@ -1,4 +1,4 @@
-// validate(): in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap), a type of that notation
+// validate(): in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap, flowchart), a type of that notation
 // that no diagram declares, and that is near no type, was said by nothing. A gcp view's line of type "gcp.Flow" (the type is gcp.Path) was not drawn and the report was clean. It is unknown-type now, with
 // no "Did you mean". A near slip is said as before, once; a host's notation, and an element no view of its notation shows,
 // are left alone.
@@ -63,7 +63,7 @@ test('a BPMN element of no BPMN type is said once, in the diagram\'s words', () 
 });
 
 test('the rule holds in a view of each notation that is one diagram', () => {
-  for (const d of ['gcp', 'aws', 'azure', 'er', 'dfd', 'mindmap']) {
+  for (const d of ['gcp', 'aws', 'azure', 'er', 'dfd', 'mindmap', 'flowchart']) {
     const m = { schemaVersion: 2, nodes: [{ id: 'a', type: `${d}.Quux`, label: 'A' }], edges: [], views: [{ id: 'v', diagram: d, nodeIds: ['a'] }] };
     assert.ok(said(m).some(p => p[1] === 'nodes[0].type' && p[2] === `type "${d}.Quux" is not a type this release reads`), d);
   }

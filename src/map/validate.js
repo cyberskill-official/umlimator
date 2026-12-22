@@ -775,7 +775,7 @@ export function rules(model) {
    nothing; citesOf a card's or a line's list; citeText a citation as a reader sees it, path:12-20 */
 const CITE_LINES = /^([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?$/, CITE_HASH = /^sha256:[0-9a-f]{8,64}$/;
 function citeOf(s) {
-  if (typeof s === 'string') { if (!s) return null; const m = /^(.*?)(?::([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?)?$/.exec(s);
+  if (typeof s === 'string') { if (!s) return null; const m = /^(.*?)(?::([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?)?$/s.exec(s); // s: a line break in the text is part of the path as written, never no match
     const a = m[2] ? +m[2] : null; return { path: m[1] || s, start: a, end: a && m[3] && +m[3] >= a ? +m[3] : a, text: s }; }
   if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.path !== 'string' || !s.path) return null;
   const m = CITE_LINES.exec(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : ''), a = m ? +m[1] : null;
@@ -787,15 +787,22 @@ function citeOf(s) {
 const citeText = c => c.path + (c.start ? ':' + c.start + (c.end > c.start ? '-' + c.end : '') : '');
 const citesOf = x => (!x || typeof x !== 'object' ? [] : Array.isArray(x.source) ? x.source : x.source != null ? [x.source] : []).map(citeOf).filter(Boolean);
 // what is wrong with one source item, as [field, message] pairs (an item that is neither text nor an object is said by the caller)
+const CITE_KEYS = ['path', 'lines', 'anchor', 'hash'];
 function citeProblems(s) {
   if (!s || typeof s !== 'object' || Array.isArray(s)) return [];
   const out = [];
   if (typeof s.path !== 'string' || !s.path) out.push(['path', 'a citation needs a path: left out']);
   else if (/^\/|^[a-z]:|\\|(^|\/)\.\.(\/|$)/i.test(s.path)) out.push(['path', `citation path ${jsonText(s.path)} is not inside the repository (write it from the repository root, with / and no ..): never read`]);
+  else if (/[\r\n\u2028\u2029]/.test(s.path)) out.push(['path', `citation path ${jsonText(s.path)} holds a line break: a path is one line, and each file an item of the list`]);
   if (s.lines != null && !CITE_LINES.test(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : '')) out.push(['lines', `citation lines ${jsonText(s.lines)} is not a line or a range (12, "12-20"): the whole file is cited`]);
   else if (s.lines != null) { const m = CITE_LINES.exec(String(s.lines)); if (m[2] && +m[2] < +m[1]) out.push(['lines', `citation lines ${jsonText(s.lines)} end before they start: line ${m[1]} is cited`]); }
   if (s.anchor != null && typeof s.anchor !== 'string') out.push(['anchor', 'citation anchor is text: ignored']);
+  else if (s.anchor === '') out.push(['anchor', 'citation anchor is empty: ignored (leave it out, or write text the cited lines hold)']);
   if (s.hash != null && !(typeof s.hash === 'string' && CITE_HASH.test(s.hash))) out.push(['hash', `citation hash ${jsonText(s.hash)} is not sha256: and 8 to 64 lower-case hex digits: ignored`]);
+  // a key that is none of the four is read by nothing (the schema refuses it): "line" for lines cites the whole file
+  // the first eight are said: a citation of a thousand keys is one mistake, not a thousand
+  for (const k of Object.keys(s).filter(k => !CITE_KEYS.includes(k)).slice(0, 8)) { const low = k.toLowerCase(), near = low.length > 2 && CITE_KEYS.find(n => s[n] == null && (n.startsWith(low) || low.startsWith(n)));
+    out.push([k, `citation field ${jsonText(k)} is not read: a citation holds path, lines, anchor and hash${near ? ` (did you mean ${jsonText(near)}?)` : ''}`]); }
   return out;
 }
 const SOURCE_TYPE = 'source is a path or a list of paths (text, or a citation { path, lines, anchor, hash }): what is neither is ignored';
@@ -804,7 +811,12 @@ function sourceProblems(x, at, warn) {
   if (!x || typeof x !== 'object' || x.source == null) return;
   const item = s => typeof s === 'string' || (!!s && typeof s === 'object' && !Array.isArray(s));
   if (!(item(x.source) || Array.isArray(x.source) && x.source.every(item))) warn(at + '.source', SOURCE_TYPE);
-  (Array.isArray(x.source) ? x.source : [x.source]).forEach((s, i) => citeProblems(s).forEach(([k, msg]) => warn(`${at}.source${Array.isArray(x.source) ? `[${i}]` : ''}.${k}`, msg)));
+  (Array.isArray(x.source) ? x.source : [x.source]).forEach((s, i) => { const here = `${at}.source${Array.isArray(x.source) ? `[${i}]` : ''}`;
+    citeProblems(s).forEach(([k, msg]) => warn(`${here}.${k}`, msg));
+    // two files written in one text, a line each, are one path no file has: evidence calls it invalid
+    if (typeof s === 'string' && /[\r\n\u2028\u2029]/.test(s)) warn(here, `citation path ${jsonText(s)} holds a line break: a path is one line, and each file an item of the list`);
+    // the text form's range, as the object form's: src/a.js:20-12 is read as line 20, and evidence calls it invalid
+    const m = typeof s === 'string' && !/^https?:/i.test(s) ? /:([1-9]\d{0,8})-([1-9]\d{0,8})$/.exec(s) : null; if (m && +m[2] < +m[1]) warn(here, `citation lines ${jsonText(m[1] + '-' + m[2])} end before they start: line ${m[1]} is cited`); });
 }
 
 export { WIRE_KINDS, boxesNamed, picks, andList, arrOf, endsIn, handBoxes, liveIn, runSteps, citeOf, citesOf, citeText };

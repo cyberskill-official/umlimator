@@ -414,6 +414,34 @@ b = bodies(s)
 ok("action · a citation that no longer holds is commented even when no map model changed: the code moved under the map",
    r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "src/gone.js" in b[0], (r, b))
 
+
+# a check that ended before it wrote its section is said in the comment a changed map gets; one that failed under strict
+# wrote its section, and says it
+def checked_comment(evidence):
+    s, d = fresh(), Path(tempfile.mkdtemp(dir=tmp))
+    (s / "head").write_text(A)
+    (d / "summary.md").write_text(f"{MARK}\n### Map changes\n\n1 map model changed.\n")
+    r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": "1", "DIFF": "success", "CHECKED": "failure", "SUMMARY": str(d / "summary.md"),
+                       "EVIDENCE": str(evidence), "PICTURES": "", "PR": "7", "HEAD": A, "FORK": "false", "RUN": "https://github.com/o/r/actions/runs/9",
+                       "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "f" * 40, "GITHUB_STEP_SUMMARY": str(d / "job.md"), "GH_FAIL": "", "STUB_DELAY": "0"}, d)
+    return r, bodies(s)
+
+
+r, b = checked_comment(tmp / "no-section.md")
+ok("action · an evidence check that ended before it wrote its section is said in the comment, with its run: no section never reads as every citation holding",
+   r[0] == 0 and len(b) == 1 and f"The code evidence check failed for {A[:7]}: [its run](https://github.com/o/r/actions/runs/9) says why." in b[0], (r, b))
+r, b = checked_comment(ev_md)
+ok("action · a strict check that failed on a citation wrote its section: the comment shows it, and does not call the check itself failed",
+   r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "evidence check failed" not in b[0], (r, b))
+long_repo = tmp / "evidence-long"
+long_repo.mkdir()
+(long_repo / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": ["src/" + "x" * 300 + "/a.js:1"]}], "views": [{"id": "v", "nodeIds": ["a"]}]}))
+subprocess.run([real_git, "-C", str(long_repo), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(long_repo), "add", "-A"], check=True, capture_output=True)
+r_long, out_long, md_long = evidence_step("report", repo=long_repo)
+ok("action · a citation with a name no file system holds is one missing citation in the report and the comment: the step does not end in a traceback",
+   r_long[0] == 0 and "failed=1" in out_long and md_long and "### Code evidence" in md_long and "Traceback" not in r_long[1], (r_long, out_long))
+
 # ---------- map-repo's cli.py: local-only resolution (zero git fetch / network download) ----------
 src = tmp / "src"
 src.mkdir()

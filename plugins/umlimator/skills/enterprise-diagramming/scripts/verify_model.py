@@ -14,6 +14,7 @@ line on stderr says so.
 import argparse
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -177,7 +178,9 @@ def local_lib():
 
 def verify_with_node(model, lib):
     """validate()'s problems and the first view's diagnosis score, or None with the reason it did not run."""
-    node_bin = shutil.which("node")
+    # the absolute entries of PATH only: a node in the working folder (an entry of . or an empty one) is a file of the
+    # repository being checked, not an installation
+    node_bin = shutil.which("node", path=os.pathsep.join(e for e in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(e)))
     if not lib:
         return None, "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
     if not node_bin:
@@ -211,7 +214,7 @@ def main():
         print("verify_model: no file at {}".format(a.model), file=sys.stderr)
         return 1
     try:
-        model = json.loads(mp.read_text(encoding="utf-8-sig"))
+        model = json.loads(mp.read_bytes())  # bytes: UTF-8 with or without a BOM, UTF-16 and UTF-32, as the CLI reads a model
     except (OSError, ValueError) as e:
         print("verify_model: invalid JSON ({})".format(e), file=sys.stderr)
         return 1

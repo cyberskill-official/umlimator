@@ -151,6 +151,11 @@ try {
     check('code evidence: the details panel lists a card\'s citations as path:lines and its lines\' under "→ card", linked under the host\'s sourceLink at their lines',
       JSON.stringify(linked) === JSON.stringify([['', 'src/a.js:3-5', 'https://forge.example/o/r/blob/0a1b2c/src/a.js#L3-L5'], ['', 'src/b.js:2', 'https://forge.example/o/r/blob/0a1b2c/src/b.js#L2'],
         ['', 'https://example.org/x.js', 'https://example.org/x.js'], ['→ B', 'src/a.js:9', 'https://forge.example/o/r/blob/0a1b2c/src/a.js#L9']]) && /export function a/.test(title) && !bad.length, [linked, title, bad]);
+    // a path's own # or ? is part of a file's name, never the start of the address's fragment or query
+    [h, sr, q] = make({ details: true, sourceLink: 'https://forge.example/o/r/blob/0a1b2c/' }, { ...M, nodes: [{ id: 'a', label: 'A', source: ['src/c#/a b.cs:3', 'src/what?.md'] }, { id: 'b', label: 'B' }], edges: [] }); h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click();
+    const odd = rows(sr).map(r => r[2]); h.destroy();
+    check('code evidence: a cited path that holds # or ? is linked as that file, each part of the path encoded, and keeps its line anchor',
+      JSON.stringify(odd) === '["https://forge.example/o/r/blob/0a1b2c/src/c%23/a%20b.cs#L3","https://forge.example/o/r/blob/0a1b2c/src/what%3F.md"]', odd);
     [h, sr, q] = make({ details: true, sourceLink: 'javascript:window.hit=1' }, { ...M, meta: { sourceLink: 'https://forge.example/m/' } }); h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click();
     const plain = rows(sr).map(r => r[2]); h.destroy();
     check('code evidence: a sourceLink that is no web address links nothing there: the cited path is linked as a relative file',

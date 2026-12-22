@@ -103,6 +103,7 @@ runs:
         COMMENT: ${{ inputs.comment }}
         CHANGED: ${{ steps.diff.outputs.changed }}
         DIFF: ${{ steps.diff.outcome }}
+        CHECKED: ${{ steps.evidence.outcome }}
         SUMMARY: ${{ runner.temp }}/umlimator-diff/summary.md
         EVIDENCE: ${{ runner.temp }}/umlimator-evidence.md
         PICTURES: ${{ steps.pictures.outputs.artifact-url }}
@@ -115,6 +116,8 @@ runs:
         mkdir -p "${SUMMARY%/*}"; [ -f "$SUMMARY" ] || printf '<!-- umlimator-diff -->\n### Map changes\n' > "$SUMMARY"
         if [ "$DIFF" != success ]; then printf '\nThe map diff failed for %s: [its run](%s) says why.\n' "${HEAD:0:7}" "$RUN" >> "$SUMMARY"; fi
         if [ -s "$EVIDENCE" ]; then cat "$EVIDENCE" >> "$SUMMARY"; fi   # the citations that no longer hold, written by the evidence step
+        # a check that ended before it wrote its section says so: a comment with no section reads as every citation holding
+        if [ "$CHECKED" = failure ] && [ ! -e "$EVIDENCE" ]; then printf '\nThe code evidence check failed for %s: [its run](%s) says why.\n' "${HEAD:0:7}" "$RUN" >> "$SUMMARY"; fi
         if [ -n "$PICTURES" ]; then printf '\nPictures of each changed view, and pages to click through: [%s](%s)\n' "$ARTIFACT" "$PICTURES" >> "$SUMMARY"; fi
         printf '\n<sub>For commit %s.</sub>\n<!-- umlimator-diff-sha: %s -->\n' "${HEAD:0:7}" "$HEAD" >> "$SUMMARY"   # which push it describes
         cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"

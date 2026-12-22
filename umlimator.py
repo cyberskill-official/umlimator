@@ -328,7 +328,7 @@ def bake(chrome_bake, page):
     """upstream's page_layouts (`chrome_bake`, which loads the page in headless Chrome with #check=1&optimize=1 and also
     audits every view, about a second before any work), as the page's own search in Node: the same code on the same model.
     No Node, or a split lib missing, or a Node run that fails: upstream's Chrome bake, as before."""
-    node, lib = shutil.which("node"), HERE / "lib"
+    node, lib = node_bin(), HERE / "lib"
     chunks = [lib / f"umlimator-{c}.min.js" for c in ("core", "layout", "map", "analysis", "canvas", "page")]
     if node and all(c.is_file() for c in chunks):
         data = DATA.search(Path(page).read_text(encoding="utf-8"))
@@ -565,6 +565,12 @@ def upstream_view(d):
 
 # git rev-parse --show-toplevel's answer by folder, for one command (soft_git); the engine's run starts with the CLI's
 TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
+
+
+def node_bin():
+    """Node.js, looked for in the absolute entries of PATH only: a node in the working folder (a PATH entry of . or an
+    empty one) is a file of the repository being read, not an installation (as the skills' launcher looks for this CLI)."""
+    return shutil.which("node", path=os.pathsep.join(e for e in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(e)))
 
 
 # every git this file starts: a folder that holds HEAD, config, objects and refs is a repository to git, with no .git to
@@ -1285,7 +1291,7 @@ def node_error(err, status=1):
 def js(fn, *args, module=LIB):
     """One of the module's functions run in Node (for diff, drift, trace, the MCP server's read tools, and import's
     Mermaid class reader, an internal source), so the CLI and the module share one implementation."""
-    node = shutil.which("node") or sys.exit(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
+    node = node_bin() or sys.exit(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
     code = (f"import * as u from {json.dumps(module.as_uri())}; let s = ''; process.stdin.setEncoding('utf8'); for await (const c of process.stdin) s += c;"
             f"process.stdout.write(JSON.stringify(u[{json.dumps(fn)}](...JSON.parse(s))));")
     r = run([node, "--input-type=module", "-e", code], input=json.dumps(args))
@@ -1298,7 +1304,7 @@ def validating(m):
     """validate() of the model `m`, started now in Node beside whatever the command does next; the call it returns waits for
     it: each problem the model has as {level, path, message, ids}, ids naming what its path passes through (a view's, a
     card's, a line's ends), or None when there is no Node to ask."""
-    node, box = shutil.which("node"), []
+    node, box = node_bin(), []
     if not node:
         return lambda: None
     code = (f"import {{ validate }} from {json.dumps(LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8');"
@@ -1446,7 +1452,7 @@ MODDLE = "bpmn-moddle@10.3.1"  # the version the adapter is tested with (notes/m
 def bpmn(fn, a, *args):
     """readBpmnXml or writeBpmnXml (src/readers/bpmn-xml.js) run in Node with a bpmn-moddle the user installed, found in
     --moddle, else UMLIMATOR_BPMN_MODDLE, else the working folder (notes/milestone-4b.md §12.4)."""
-    node = shutil.which("node") or sys.exit(f"{a.cmd}: BPMN is read and written by the module's adapter in Node.js 18 or later: install Node")
+    node = node_bin() or sys.exit(f"{a.cmd}: BPMN is read and written by the module's adapter in Node.js 18 or later: install Node")
     adapter = HERE / "src" / "readers" / "bpmn-xml.js"
     if not adapter.is_file():
         sys.exit(f"{a.cmd}: BPMN's adapter is src/readers/bpmn-xml.js, which this copy of umlimator does not have: use a full clone of the repository")
@@ -2745,7 +2751,7 @@ def cmd_import(a):
     elif fmt in imp.BIDIR_FORMATS:
         bidir_fn = {"drawio": "readDrawio", "excalidraw": "readExcalidraw", "plantuml-uml": "readPlantUml",
                     "archimate": "readArchimateXml", "xmi": "readXmi"}[fmt]
-        if not shutil.which("node"):
+        if not node_bin():
             sys.exit(f"import: {a.file} is {fmt}, which the module's reader reads in Node.js 18 or later; install Node to import it")
         r = js(bidir_fn, text)
         m, unread = r["model"], [(x.get("line") or None, f"{x.get('status', 'warning')}: {x['message']}") for x in r.get("report") or []]
@@ -2759,7 +2765,7 @@ def cmd_import(a):
         if fmt in imp.NODE_FORMATS and size > imp.LIMIT:  # hostile input (milestone-2.md §8): before Node or @dbml/core parses it
             sys.exit(f"import: {a.file} is {size} bytes, over the limit of {imp.LIMIT} (1 MiB) for {what}: nothing read, nothing written")
         reader = HERE / "src" / "readers" / name
-        if not shutil.which("node"):
+        if not node_bin():
             sys.exit(f"import: {a.file} is {what}, which the module's reader reads in Node.js 18 or later; install Node to import it"
                      + (", or import it without --typed, as a map, which needs only Python" if kind == "flowchart" else
                         ". Structurizr DSL, C4-PlantUML, compose, Kubernetes and Mermaid's flowcharts and C4 diagrams need only Python"))
@@ -2775,7 +2781,7 @@ def cmd_import(a):
                     "try { db = P.parse(s, 'dbmlv2') } catch (e) { process.stdout.write(JSON.stringify({ diags: (Array.isArray(e && e.diags) ? e.diags : [e])"
                     ".map(d => [d && d.location && d.location.start ? d.location.start.line : null, String(d && d.message || d)]) })); process.exit(0) }"
                     "process.stdout.write(JSON.stringify(readDbml(db)));")
-            p = run([shutil.which("node"), "--input-type=module", "-e", code], input=text)
+            p = run([node_bin(), "--input-type=module", "-e", code], input=text)
             if p.returncode:
                 sys.exit(node_error(p.stderr, p.returncode))
             r = json.loads(p.stdout)

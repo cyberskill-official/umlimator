@@ -28,9 +28,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-LINES = re.compile(r"^([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?$")
-SUFFIX = re.compile(r"^(.*?)(?::([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?)?$", re.S)
-HASH = re.compile(r"^sha256:[0-9a-f]{8,64}$")
+LINES = re.compile(r"^([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?\Z")  # \Z: the end, as JavaScript's $ is (Python's $ is also before a last line end)
+SUFFIX = re.compile(r"^(.*?)(?::([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?)?\Z", re.S)
+HASH = re.compile(r"^sha256:[0-9a-f]{8,64}\Z")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 NEWLINE = re.compile(r"\r\n|\n|\r")
 MAX_BYTES = 8 * 1024 * 1024  # a larger file is not read: its citation is said to be unchecked
@@ -44,11 +44,15 @@ def parse(item):
             return None
         m = SUFFIX.match(item)
         a = int(m[2]) if m[2] else None
-        b = int(m[3]) if m[3] and a and int(m[3]) >= a else a
-        return {"path": m[1] or item, "start": a, "end": b, "anchor": None, "hash": None, "text": item, "structured": False}
+        back = bool(m[3] and a and int(m[3]) < a)  # src/a.js:20-12: no range, and never checked as its first line alone
+        b = int(m[3]) if m[3] and a and not back else a
+        return {"path": m[1] or item, "start": a, "end": b, "anchor": None, "hash": None, "text": item, "structured": False,
+                "bad": ["lines"] if back else []}
     if not isinstance(item, dict) or not isinstance(item.get("path"), str) or not item["path"]:
         return None
     raw = item.get("lines")
+    if isinstance(raw, float) and raw.is_integer():
+        raw = int(raw)  # 12.0, as a serializer of floats writes 12: the number validate() reads
     m = LINES.match(str(raw)) if isinstance(raw, (int, str)) and not isinstance(raw, bool) else None
     a = int(m[1]) if m else None
     b = int(m[2]) if m and m[2] and int(m[2]) >= a else a
@@ -184,6 +188,8 @@ def anchor_line(lines, anchor):
 
 
 SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
+WORK = 1 << 30  # the bytes one run reads from cited files plus the characters of cited text it checks; after it a citation fails unchecked
+KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: their bytes, and 64 more a line (a line is an object)
 
 
 def moved_to(lines, want, size, budget):
@@ -203,10 +209,24 @@ def moved_to(lines, want, size, budget):
     return None
 
 
-def check_one(root, base, c, flat=False, budget=None):
+def spent(seen, cost):
+    """Whether a run has no work left for `cost` more (WORK); else the cost is taken from what is left."""
+    left = seen.setdefault("work", WORK)
+    if cost > left:
+        return True
+    seen["work"] = left - cost
+    return False
+
+
+def check_one(root, base, c, flat=False, budget=None, seen=None):
     """A citation checked: (status, message, suggest). suggest: the lines to cite now, when the cited text was found
-    elsewhere in the file. flat: as locate reads it. budget: as moved_to spends it (a new one when none is given)."""
+    elsewhere in the file. flat: as locate reads it. budget: as moved_to spends it (a new one when none is given).
+    seen: what one run keeps between citations, as a model is untrusted and may hold many: the lines of the files read
+    (up to KEEP bytes of them) and the work left (WORK); a new one when none is given."""
     budget = [SEARCH] if budget is None else budget
+    seen = {} if seen is None else seen
+    # said as a failure, never passed over: text piled into a model must not take the citations after it out of --strict
+    over = "unreadable", f"not checked: this run has read as much cited text as one run reads ({WORK >> 20} MiB); check fewer models in one run", None
     p = c["path"]
     if re.match(r"(?i)https?:", p):
         return "skipped", "a web address: not checked against the working tree", None
@@ -219,31 +239,53 @@ def check_one(root, base, c, flat=False, budget=None):
     f, why = locate(root, base, p, flat)
     if why:
         return why[0], why[1], None
-    if not f.exists():
+    try:  # a name the file system cannot hold (a part over 255 bytes) raises before Python 3.14: it is no file
+        there, folder, regular = f.exists(), f.is_dir(), f.is_file()
+    except (OSError, ValueError):
+        there = folder = regular = False
+    if not there:
         return "missing", f"no file {p} in the repository", None
     wants_text = c["start"] or c["anchor"] or c["hash"]
-    if f.is_dir():
+    if folder:
         return ("invalid", f"{p} is a folder: lines, an anchor or a hash need a file", None) if wants_text else ("ok", "the folder is there", None)
-    if not f.is_file():
+    if not regular:
         return "invalid", f"{p} is not a regular file", None
     if not wants_text:
         return "ok", "the file is there", None
+    files = seen.setdefault("files", {})
     try:
-        if f.stat().st_size > MAX_BYTES:
+        size = f.stat().st_size
+        if size > MAX_BYTES:
             return "skipped", f"{p} is over {MAX_BYTES // (1024 * 1024)} MiB: its lines are not checked", None
-        lines = lines_of(f.read_bytes())
+        if str(f) in files:
+            lines, chars = files[str(f)]
+        else:
+            if spent(seen, size):
+                return over
+            lines = lines_of(f.read_bytes())
+            chars = sum(map(len, lines))
+            weight = size + 64 * len(lines)
+            if seen.get("kept", 0) + weight <= KEEP:
+                files[str(f)], seen["kept"] = (lines, chars), seen.get("kept", 0) + weight
     except OSError as e:
         return "unreadable", f"{p} cannot be read: {e.strerror or e}", None
     a, b = c["start"], c["end"]
     if a and b > len(lines):
         return "out-of-range", f"{text_of(c)} cites past the end: {p} has {len(lines)} line{'s' if len(lines) != 1 else ''}", None
+    if not (c["anchor"] or c["hash"]):
+        return "ok", "the cited lines hold", None  # the lines are there, and nothing of their text was asked
+    if a and spent(seen, b - a + 1):  # the slice is work too: a model may cite a long file's every line many times
+        return over
     cited = lines[a - 1:b] if a else lines
+    if spent(seen, chars if not a else sum(map(len, cited))):
+        return over
     problems, suggest = [], None
     if c["anchor"] and squash(c["anchor"]) not in squash("\n".join(cited)):
-        at = anchor_line(lines, c["anchor"])
+        looked = not spent(seen, chars)  # with no work left the file is not searched, and nothing is said of where the anchor is
+        at = anchor_line(lines, c["anchor"]) if looked else None
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
         problems.append(f"the anchor {c['anchor']!r} is not in {span}"
-                        + (f"; it is at line {at}" if at else "; it is nowhere in the file"))
+                        + (f"; it is at line {at}" if at else "; it is nowhere in the file" if looked else ""))
         if at and a:  # as many lines as were cited, from the anchor's line, and never past the file's last line
             to = min(at + b - a, len(lines))
             suggest = f"{at}" if to == at else f"{at}-{to}"
@@ -312,21 +354,23 @@ def linked_below(path, root):
     return None
 
 
-def check_model(model, root, name="model", flat=False, budget=None):
+def check_model(model, root, name="model", flat=False, budget=None, seen=None):
     """Every citation of one model checked against root: a list of findings (dicts). flat: root is the home folder or
     above it, and no file in it is looked at (locate). budget: what is left of the lines a run may hash to
-    find moved text (moved_to); a new one when none is given."""
+    find moved text (moved_to); seen: the files a run has read and the work it has left (check_one). A new one of each
+    when none is given."""
     base = model.get("sourcesBase") if isinstance(model.get("sourcesBase"), str) else ""
     base = base.strip("/")
     budget = [SEARCH] if budget is None else budget
+    seen = {} if seen is None else seen
     out = []
     for where, owner, item in items_of(model):
         c = parse(item)
         if c is None:
             out.append({"model": name, "where": where, "of": owner, "source": item if isinstance(item, (str, int, float)) else None,
-                        "status": "invalid", "message": "not a path or a citation object"})
+                        "status": "invalid", "message": "a citation object needs a path" if isinstance(item, dict) else "not a path or a citation object"})
             continue
-        status, message, suggest = check_one(root, base, c, flat, budget)
+        status, message, suggest = check_one(root, base, c, flat, budget, seen)
         f = {"model": name, "where": where, "of": owner, "source": c["text"], "status": status, "message": message}
         if suggest:
             f["suggest"] = {"lines": suggest}
@@ -340,10 +384,16 @@ def one_line(s):
     return CONTROL.sub(" ", str(s))
 
 
+def said_source(f):
+    """A finding's source as it is said: the text as written, and what is no text as JSON writes it (null, 3)."""
+    return f["source"] if isinstance(f["source"], str) else json.dumps(f["source"])
+
+
 def annotate(f, strict):
     """A GitHub Actions annotation for a finding, so a pull request shows it."""
-    msg = f"{f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-    model = str(f["model"]).replace("%", "%25").replace(",", "%2C").replace(":", "%3A").replace("\n", "%0A")
+    msg = f"{f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    # a property's value ends at a comma or a colon, and the line at either line end (the runner splits on \r too)
+    model = str(f["model"]).replace("%", "%25").replace(",", "%2C").replace(":", "%3A").replace("\r", "%0D").replace("\n", "%0A")
     return f"::{'error' if strict else 'warning'} file={model},title=umlimator evidence::{msg}"
 
 
@@ -400,7 +450,7 @@ def markdown(results, failed, limit=30):
     used, shown = sum(len(x) + 1 for x in out), 0
     for f in failed[:limit]:
         hint = f" (cite lines {f['suggest']['lines']})" if f.get("suggest") else ""
-        item = (f"- {md_code(f['model'], 50, True)} {md_code(f['where'] + ' (' + str(f['of']) + ')', 60)}: {md_code(f['source'], 60, True)} - {f['status']}: "
+        item = (f"- {md_code(f['model'], 50, True)} {md_code(f['where'] + ' (' + str(f['of']) + ')', 60)}: {md_code(said_source(f), 60, True)} - {f['status']}: "
                 + md_code(md_code(f['message'], 120 - len(hint))[1:-1] + hint))
         if used + len(item) + 1 + len(more) + 8 > MD_SECTION:
             break
@@ -411,15 +461,27 @@ def markdown(results, failed, limit=30):
     return "\n".join(out) + "\n"
 
 
+def command(line, stream):
+    """A workflow command on a stream, as UTF-8 whatever the locale's encoding is (the runner reads UTF-8), and with what
+    UTF-8 cannot hold (half of a pair, from a file name that is no text) escaped: a card's id never ends the run."""
+    raw = getattr(stream, "buffer", None)
+    if raw is None:
+        print(line.encode("utf-8", "backslashreplace").decode("utf-8"), file=stream)
+        return
+    stream.flush()
+    raw.write(line.encode("utf-8", "backslashreplace") + b"\n")
+    raw.flush()
+
+
 def write_out(flag, path, text):
     try:
-        Path(path).write_text(text, encoding="utf-8")
+        Path(path).write_bytes(text.encode("utf-8", "backslashreplace"))
     except OSError as e:
         sys.exit(f"evidence: cannot write {flag} {one_line(path)} ({e.strerror or e})")
 
 
 def run_evidence(a):
-    results, budget, unread = [], [SEARCH], []
+    results, budget, unread, seen = [], [SEARCH], [], {}
     names = list(a.models or [])
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
@@ -432,8 +494,11 @@ def run_evidence(a):
     # a file named on the command line is a model, or the run ends saying why not; a file --models matched is one of many
     # tracked files and is passed over when it is no model, when it is no file here (a sparse checkout, a deleted file, a
     # link to nothing), and, said on stderr, when it is a symbolic link
-    same_file = {os.path.normpath(n) for n in names}  # ./docs/map.json named and docs/map.json matched are one file, checked once
-    for name, named in [(n, True) for n in names] + [(n, False) for n in picked if os.path.normpath(n) not in same_file]:
+    once = set()  # ./docs/map.json or its whole path named, and docs/map.json matched, are one file, checked once
+    for name, named in [(n, True) for n in names] + [(n, False) for n in picked]:
+        if os.path.abspath(name) in once:
+            continue
+        once.add(os.path.abspath(name))
         p = Path(name)
         if p.is_symlink():
             if named:
@@ -461,7 +526,7 @@ def run_evidence(a):
             continue  # a JSON file the pathspec matched that is no model
         if flat:
             print(f"evidence: {one_line(name)} is kept in the home folder or above it, which is never read as a repository: its citations are not checked (give --root)", file=sys.stderr)
-        results += check_model(model, at, name, flat, budget)
+        results += check_model(model, at, name, flat, budget, seen)
     failed = [f for f in results if f["status"] in FAILED]
     count = {s: sum(1 for f in results if f["status"] == s) for s in ("ok", *FAILED, "skipped")}
     report = {"checked": len(results), "ok": count["ok"], "failed": len(failed), "skipped": count["skipped"],
@@ -470,27 +535,27 @@ def run_evidence(a):
         write_out("--out", a.out, json.dumps(report, indent=1) + "\n")
     else:
         print(json.dumps(report, indent=1))
+    if a.markdown:  # before the annotations: what is said next never keeps the comment's section from being written
+        write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
     # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
     # report on stdout stays JSON; else on stderr with the rest of what is said
     gh = os.environ.get("GITHUB_ACTIONS") == "true"
     for f in results:
         if f["status"] in FAILED:
             hint = f" (cite lines {f['suggest']['lines']} instead)" if f.get("suggest") else ""
-            print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {f['source']} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
+            print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
             if gh:
-                print(annotate(f, a.strict), file=sys.stdout if a.out else sys.stderr)
+                command(annotate(f, a.strict), sys.stdout if a.out else sys.stderr)
     # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
     # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
     # well: the file cannot be read to tell whether it is a model at all
     for name, why in unread if gh else []:
-        print(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False),
-              file=sys.stdout if a.out else sys.stderr)
+        command(annotate({"model": name, "where": "model", "of": "file", "source": name, "status": "skipped", "message": why}, False),
+                sys.stdout if a.out else sys.stderr)
     if not results:
         print("evidence: no card or line cites a source", file=sys.stderr)
     else:
         print(f"evidence: {len(results)} citation{'s' if len(results) != 1 else ''}, {count['ok']} hold, {len(failed)} failed, {count['skipped']} not checked", file=sys.stderr)
-    if a.markdown:
-        write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
     if failed and a.strict:
         sys.exit(1)
 
