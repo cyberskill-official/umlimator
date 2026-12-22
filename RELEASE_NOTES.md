@@ -25,9 +25,9 @@ A map can now cite the code it describes and be checked against it, `validate()`
 **Layout**
 
 - **A row is centred** under the rows it connects to, in views of up to 40 cards.
-- **The gap between two ranks follows the labels that cross it**, so a view with short labels is narrower, and the ends of lines that carry labels stand as far apart as the labels take. An ER view keeps the gap it had between the ends. Where moving the ends apart would draw a crossing, two lines on one line or a label on a line, the view keeps the gap it had, and two level lines whose labels fit between them stay straight.
+- **The gap between two ranks follows the labels that cross it**, so a view with short labels is narrower, and the ends of lines that carry labels stand as far apart as the labels take. An ER view keeps the gap it had between the ends. Where moving the ends apart would draw a crossing, two lines on one line, two lines closer than 4 px side by side, a label with no room or a label on a line, the view keeps the gap it had, and two level lines whose labels fit between them stay straight.
 - **A line's label keeps off its arrowhead and is whole where there is room**; the type pages say when one is cut.
-- **A decision's exits leave by its points** in a flowchart and an interaction overview, where no other line of the decision shares the side, and a border port's line meets its part on the facing side.
+- **A decision's exits leave by its points** in a flowchart and an interaction overview, where no other line of the decision shares the side and the exit so held draws no crossing (then the router places it), and a border port's line meets its part on the facing side.
 - **A use case view puts a secondary actor past its subject**, and a specialized actor beside its general. An association read from XMI takes its direction from the order of its two ends, so a file that lists each use case's end first imports every actor as a secondary actor: `"zones": false` on the view, or `"zone": "first"` on an actor, keeps the actors together. An association keeps the direction it is drawn in, in every use case view: `edits.connect` no longer turns one drawn from a use case to an actor round in a view without `arrange: "flow"`.
 - **A drop on the canvas** lands in the column and the row whose cards it is level with.
 
