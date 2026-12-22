@@ -515,13 +515,18 @@ def md_code(s, most=0, tail=False):
     return "`" + text + "`"
 
 
+def in_log(failed):
+    """What a run's lines on stderr hold of its failures, for a message that sends its reader to them."""
+    return "every one" if failed <= EACH_LINE else f"the first {EACH_LINE}"
+
+
 def markdown(results, failed, limit=30):
     """The pull request comment's section: each citation that no longer holds, the first `limit` of them, and fewer when
     they would not fit. A model is untrusted and its text is long when it likes: each item is cut to about 300 characters
     and the section to MD_SECTION, or the comment would pass what GitHub takes and the last push's would stay."""
     out = ["", "### Code evidence", "",
            f"{len(failed)} of {len(results)} citation{'s' if len(results) != 1 else ''} no longer hold{'s' if len(failed) == 1 else ''} against this commit:", ""]
-    more = "- and {} more: the job's log lists every one"
+    more = "- and {} more: the job's log lists " + in_log(len(failed))
     used, shown = sum(len(x) + 1 for x in out), 0
     for f in failed[:limit]:
         hint = f" (cite lines {f['suggest']['lines']})" if f.get("suggest") else ""
@@ -642,7 +647,7 @@ def run_evidence(a):
     if len(failed) > EACH_LINE:
         print(f"evidence: and {len(failed) - EACH_LINE} more that do not hold: the report lists every one", file=sys.stderr)
     if gh and len(failed) > EACH_NOTE:
-        command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::and {len(failed) - EACH_NOTE} more citations that do not hold: the job's log lists them",
+        command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::and {len(failed) - EACH_NOTE} more citations that do not hold: the job's log lists {in_log(len(failed))}",
                 sys.stdout if a.out else sys.stderr)
     # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
     # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
@@ -701,7 +706,7 @@ def add_parsers(sub):
     ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
     ev.add_argument("--strict", action="store_true", help="exit 1 when a citation is missing, stale, out of range or refused")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")
-    ev.add_argument("--markdown", metavar="FILE", help="write a Markdown section naming each failed citation (empty when all hold), for a pull request comment")
+    ev.add_argument("--markdown", metavar="FILE", help="write a Markdown section for a pull request comment: the first 30 failed citations, fewer when they are long, and a count of the rest (empty when all hold)")
     ci = sub.add_parser("cite", help="print the citation object for a file's lines (path, lines, anchor, hash), to paste into a card's or a line's source")
     ci.add_argument("specs", nargs="+", metavar="PATH[:A[-B]]", help="a path from the repository root, with the line or lines to cite")
     ci.add_argument("--root", help="the repository root (default: the nearest folder at or above the working folder that holds .git, else that folder)")

@@ -995,13 +995,21 @@ test('a model of very many citations that do not hold gets a line each for the f
     assert.equal(lines.filter(l => / - missing: /.test(l)).length, 1000);
     assert.deepEqual(lines.slice(-2), ['evidence: and 100 more that do not hold: the report lists every one', 'evidence: 1100 citations, 0 hold, 1100 failed, 0 not checked']);
     assert.equal(notes.filter(l => /^::error file=.*map\.json,title=umlimator evidence::nodes\[0\]\.source\[\d+\]/.test(l)).length, 50);
-    assert.equal(notes[notes.length - 1], "::error title=umlimator evidence::and 1050 more citations that do not hold: the job's log lists them");
+    assert.equal(notes[notes.length - 1], "::error title=umlimator evidence::and 1050 more citations that do not hold: the job's log lists the first 1000");
+    // the comment's section sends its reader to the log for what the log holds: the first 1000 here, every one of fewer
+    const md = path.join(top, 'r.md');
+    run(['evidence', f, '--out', out, '--markdown', md]);
+    assert.match(fs.readFileSync(md, 'utf8'), /^- and \d+ more: the job's log lists the first 1000$/m);
     assert.equal(notes.length, 51);
     const all = JSON.parse(fs.readFileSync(out, 'utf8'));
     assert.deepEqual([all.checked, all.failed, all.citations.length], [1100, 1100, 1100]);
     // at the bounds nothing more is said, and without --strict the annotations are warnings
     const few = run(['evidence', write(dir, model(Array.from({ length: 50 }, (_, i) => `src/none-${i}.js`))), '--out', out], { env: { GITHUB_ACTIONS: 'true' } });
     assert.equal(few.status, 0); assert.equal(few.stdout.trim().split('\n').length, 50); assert.doesNotMatch(few.stdout + few.stderr, / more /);
+    const some = run(['evidence', write(dir, model(Array.from({ length: 60 }, (_, i) => `src/none-${i}.js`))), '--out', out, '--markdown', md], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(some.stdout.trim().split('\n').pop(), "::warning title=umlimator evidence::and 10 more citations that do not hold: the job's log lists every one");
+    assert.match(fs.readFileSync(md, 'utf8'), /^- and \d+ more: the job's log lists every one$/m);
+    assert.equal(some.stderr.split('\n').filter(l => / - missing: /.test(l)).length, 60, 'and it does');
     assert.match(few.stdout, /^::warning file=/);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
@@ -1014,6 +1022,9 @@ test('the page\'s sample is a model its own commands read, and the map-repo skil
     assert.deepEqual(validate(sample).filter(f => f.level === 'error'), []);
     const r = run(['evidence', write(dir, sample)]);
     assert.equal(r.status, 0, r.stderr); assert.deepEqual(report(r).counts, { missing: 3 }, 'read as a model: its three citations are looked for');
+    const quoted = page.match(/`describe\(\)` ends a view's sentences with its sources \("(Sources: [^"]+)"\)/)[1];
+    assert.ok(describe(sample, 'main').endsWith('\n' + quoted), 'the sentence the page quotes is the one describe() ends the sample with: ' + describe(sample, 'main').split('\n').pop());
+    assert.match(page, /names the first 30 failures, fewer when they are long, and counts the rest/); assert.match(fs.readFileSync(path.join(ROOT, 'umlimator_evidence.py'), 'utf8'), /^def markdown\(results, failed, limit=30\):$/m);
     // the skill: cite from the repository's top folder, evidence with no --root (each finds the folder that holds .git), and
     // --root . for both only where there is no .git. From a folder below the top, --root . took the citations for missing
     const skill = fs.readFileSync(path.join(ROOT, 'plugins', 'umlimator', 'skills', 'map-repo', 'SKILL.md'), 'utf8');

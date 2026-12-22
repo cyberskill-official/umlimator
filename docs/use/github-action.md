@@ -29,7 +29,7 @@ jobs:
 | `stable` | `true` | draw each changed model against its version on the base branch, so the cards the pull request left alone keep their places and the pictures show only what moved; `"false"` draws each model fresh, as before 0.46.0 |
 | `comment` | `true` | post one comment on the pull request with the summary, and update it on later pushes |
 | `github-token` | the job's token | the token that posts the comment (`pull-requests: write`) |
-| `evidence` | `report` | check every map model's source citations against the checkout, changed or not ([Code evidence](./code-evidence.md)): `report` annotates the pull request and lists each that no longer holds in the comment, `strict` also fails the job, `"false"` skips the check |
+| `evidence` | `report` | check every map model's source citations against the checkout, changed or not ([Code evidence](./code-evidence.md)): `report` annotates the pull request and lists those that no longer hold in the comment, `strict` also fails the job, `"false"` skips the check |
 | `artifact-name` | `umlimator-diff` | the name of the run's artifact of pages and stills, which the comment links to; an artifact name can be used once per workflow run, so give each job or matrix leg that runs the Action its own (for example `umlimator-diff-linux` and `umlimator-diff-macos`, built from the matrix values) |
 
 | Output | What it holds |
@@ -43,7 +43,7 @@ jobs:
   hosting.
 - The comment is the bot's own and is updated on each push; the same text goes in the job summary.
 - A pull request from a fork gets a read-only token: there is no comment, and the job summary still has everything.
-- Each map model the pathspecs match has its cards' and lines' source citations checked against the pull request's checkout, since a change to the code can leave a map behind that the pull request never touched. The check reads inside the workspace only (`--root "$GITHUB_WORKSPACE"`), and never reads a model that is a symbolic link: a link the pathspecs match is a warning on the pull request, so a change that turns a model into a link is seen. A citation that no longer holds is an annotation on the pull request (the first 50 of a run, and one more that counts the rest) and a line under Code evidence in the comment, even when no model changed. When the check itself ends before it has written that section, the comment says the check failed and links its run, as it does for a failed diff.
+- Each map model the pathspecs match has its cards' and lines' source citations checked against the pull request's checkout, since a change to the code can leave a map behind that the pull request never touched. The check reads inside the workspace only (`--root "$GITHUB_WORKSPACE"`), and never reads a model that is a symbolic link: a link the pathspecs match is a warning on the pull request, so a change that turns a model into a link is seen. A citation that no longer holds is an annotation on the pull request (the first 50 of a run, and one more that counts the rest) and a line under Code evidence in the comment (the first 30, fewer when they are long, and a count of the rest), even when no model changed. The job's log names the first 1000 of a run. When the check itself ends before it has written that section, the comment says the check failed and links its run, as it does for a failed diff.
 
 ## diff() and the CLI
 

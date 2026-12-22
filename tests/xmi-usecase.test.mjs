@@ -65,7 +65,7 @@ const LOANS = () => ({ schemaVersion: 2, title: 'Loans', root: 'v',
 const shape = m => ({ nodes: m.nodes.map(n => [n.id, n.type, n.label, n.parent || '', (n.members || []).map(x => [x.id, x.type, x.label])]).sort(),
   edges: m.edges.map(e => [e.id, e.type, e.from, e.to, e.label || '', e.props || null]).sort() });
 
-test('a use case model with a subject is written to XMI and read back whole: the subject and its use cases, each line with its type and direction, an extend with its points and condition', () => {
+test('a use case model with a subject is written to XMI and read back: the subject and its use cases, each line with its type, direction and label, an extend with its points and condition', () => {
   const m = LOANS(), xml = writeXmi(m), r = readXmi(xml), back = r.model;
   assert.deepEqual(validate(m), [], 'the model is one the use case diagram takes');
   assert.deepEqual(r.report, []);

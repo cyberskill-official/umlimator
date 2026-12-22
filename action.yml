@@ -19,8 +19,9 @@
 # the run for the pull request's latest commit writes it; and when the diff fails, it says so.
 # A pull request from a fork gets a read-only token: no comment, and the summary is in the job summary instead.
 # Code evidence: every map model the pathspecs match (changed or not: a change to the code can leave a map behind) has its
-# cards' and lines' source citations checked against the pull request's checkout (umlimator.py evidence). Each one that no
-# longer holds is an annotation on the pull request and a line in the comment; with evidence "strict" the job fails.
+# cards' and lines' source citations checked against the pull request's checkout (umlimator.py evidence). One that no
+# longer holds is an annotation on the pull request and a line in the comment (the first 50 and the first 30 of a run,
+# each with a count of the rest; the job's log names the first 1000); with evidence "strict" the job fails.
 name: umlimator diff
 description: Pictures what a pull request changes in umlimator map models, and posts it on the pull request.
 branding:
@@ -40,7 +41,7 @@ inputs:
     description: The token that posts the comment (pull-requests write)
     default: ${{ github.token }}
   evidence:
-    description: Check each map model's source citations against the checkout (umlimator.py evidence). "report" (the default) annotates and comments each one that no longer holds, "strict" also fails the job, "false" skips the check
+    description: Check each map model's source citations against the checkout (umlimator.py evidence). "report" (the default) annotates and comments those that no longer hold (the first 50 and the first 30, with a count of the rest), "strict" also fails the job, "false" skips the check
     default: report
   artifact-name:
     description: The name of the run's artifact of pages and stills (default umlimator-diff). An artifact name is used once per workflow run, so give each use its own when the Action runs in several jobs or matrix legs

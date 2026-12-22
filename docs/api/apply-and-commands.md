@@ -581,7 +581,7 @@ function exportSqlDdl(model: MapModel, dialect?: 'postgres' | 'mysql' | 'sqlserv
 
 `writeXmi` writes a use case model as UML owns its parts: the subject as a class with its use cases inside it, an extension point inside its use case, and an include or an extend inside the including or the extending use case, an extend with the extension points it names and its condition. `readXmi` reads them back: a class that holds use cases is their subject (`uml.Subject`), in a file from another tool too (`ownedUseCase`). So a use case model's actors, subjects, use cases and extension points and its associations, includes, extends and generalizations are read back as they were written: each with its type, its owner and its direction, and an association, an include and an extend with its label. An extension point is read with the id `<use case id>.<name>`, and an extend names it by that id. An include or an extend that does not join two use cases is written as an association.
 
-Some of a use case model is not read back as it was. A subject that holds no use case is written as a class and read back as one. A comment is written as a class and its link as an association, as for every UML type. A generalization's label is not written. Views are not written: `readXmi` makes one view of all it read.
+Some of a use case model is not read back as it was. A subject that holds no use case is written as a class and read back as one. A comment is written as a class and its link as an association, as for every UML type. A generalization's label and an element's stereotypes (`props.stereotypes`) are not written. Views are not written: `readXmi` makes one view of all it read.
 
 ## See also
 
