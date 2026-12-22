@@ -294,7 +294,7 @@ function readXmi(xml) {
               const tgt = sub.attrs.supplier || sub.attrs.contract;
               if (tgt) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.InterfaceRealization', from: rawId, to: tgt });
             } else if (sloc === 'include' && uType === 'uml.UseCase') {  // the including use case owns it, and names the included one
-              if (sub.attrs.addition) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Include', from: rawId, to: sub.attrs.addition });
+              if (sub.attrs.addition) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Include', from: rawId, to: sub.attrs.addition, label: sub.attrs.name });
             } else if (sloc === 'extend' && uType === 'uml.UseCase') {  // the extending use case owns it, and names the extended one
               // its extension points (an attribute of ids, or a child for each) and its condition's text
               const at = (sub.attrs.extensionLocation || '').split(/\s+/).filter(Boolean), ep = {};
@@ -303,7 +303,7 @@ function readXmi(xml) {
               const spec = (sub.children.find(c => xmrLocal(c.tag) === 'condition') || { children: [] }).children.find(c => xmrLocal(c.tag) === 'specification');
               const said = spec && (spec.attrs.value ?? spec.attrs.body ?? (spec.children.find(c => xmrLocal(c.tag) === 'body') || {}).text);
               if (typeof said === 'string' && said.trim()) ep.condition = said.trim();
-              if (sub.attrs.extendedCase) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Extend', from: rawId, to: sub.attrs.extendedCase, ...(Object.keys(ep).length ? { props: ep } : {}) });
+              if (sub.attrs.extendedCase) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Extend', from: rawId, to: sub.attrs.extendedCase, label: sub.attrs.name, ...(Object.keys(ep).length ? { props: ep } : {}) });
             } else if (sloc === 'extensionPoint' && uType === 'uml.UseCase') {
               const rawMid = xmrXmiId(sub), mid = uniq(`${id}.${sub.attrs.name || rawMid || 'point'}`);
               if (rawMid) pointIds.set(rawMid, mid);

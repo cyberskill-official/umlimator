@@ -262,7 +262,7 @@ function writeXmi(model, viewId) {
       // an extend names the extension points it is taken at, and holds its condition
       const at = inc ? '' : arr(up.extensionPoints).filter(x => XMW_STR(x)).map(XID).join(' ');
       const cond = inc ? '' : XMW_STR(up.condition);
-      const head = `${pad}  <${inc ? 'include' : 'extend'} xmi:type="uml:${inc ? 'Include' : 'Extend'}" xmi:id="${ux}" ${inc ? 'addition' : 'extendedCase'}="${XID(u.to)}"${at ? ` extensionLocation="${at}"` : ''}`;
+      const head = `${pad}  <${inc ? 'include' : 'extend'} xmi:type="uml:${inc ? 'Include' : 'Extend'}" xmi:id="${ux}"${XMW_STR(u.label) ? ` name="${XMW_ESC(u.label)}"` : ''} ${inc ? 'addition' : 'extendedCase'}="${XID(u.to)}"${at ? ` extensionLocation="${at}"` : ''}`;
       if (!cond) inner.push(`${head} />`);
       else inner.push(`${head}>\n${pad}    <condition xmi:type="uml:Constraint" xmi:id="${FRESH(`${ux}-cond`)}">\n${pad}      <specification xmi:type="uml:LiteralString" xmi:id="${FRESH(`${ux}-spec`)}" value="${XMW_ESC(cond)}" />\n${pad}    </condition>\n${pad}  </extend>`);
     }

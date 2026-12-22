@@ -59,11 +59,11 @@ const LOANS = () => ({ schemaVersion: 2, title: 'Loans', root: 'v',
     { id: 'borrow', type: 'uml.UseCase', label: 'Borrow a book', parent: 'library', members: [{ id: 'borrow.overdue', type: 'uml.ExtensionPoint', label: 'overdue' }] },
     { id: 'sign-in', type: 'uml.UseCase', label: 'Sign in', parent: 'library' }, { id: 'fine', type: 'uml.UseCase', label: 'Pay a fine', parent: 'library' }],
   edges: [{ id: 'a1', type: 'uml.Association', from: 'member', to: 'borrow' }, { id: 'a2', type: 'uml.Association', from: 'fine', to: 'clerk' },
-    { id: 'g1', type: 'uml.Generalization', from: 'student', to: 'member' }, { id: 'i1', type: 'uml.Include', from: 'borrow', to: 'sign-in' },
+    { id: 'g1', type: 'uml.Generalization', from: 'student', to: 'member' }, { id: 'i1', type: 'uml.Include', from: 'borrow', to: 'sign-in' }, { id: 'i2', type: 'uml.Include', from: 'fine', to: 'sign-in', label: 'first & "always"' },
     { id: 'x1', type: 'uml.Extend', from: 'fine', to: 'borrow', props: { extensionPoints: ['borrow.overdue'], condition: 'the book is late & "lost"' } }],
   views: [{ id: 'v', diagram: 'uml.use-case', nodeIds: ['member', 'clerk', 'student', 'library', 'borrow', 'sign-in', 'fine'] }] });
 const shape = m => ({ nodes: m.nodes.map(n => [n.id, n.type, n.label, n.parent || '', (n.members || []).map(x => [x.id, x.type, x.label])]).sort(),
-  edges: m.edges.map(e => [e.id, e.type, e.from, e.to, e.props || null]).sort() });
+  edges: m.edges.map(e => [e.id, e.type, e.from, e.to, e.label || '', e.props || null]).sort() });
 
 test('a use case model with a subject is written to XMI and read back whole: the subject and its use cases, each line with its type and direction, an extend with its points and condition', () => {
   const m = LOANS(), xml = writeXmi(m), r = readXmi(xml), back = r.model;
@@ -78,6 +78,7 @@ test('a use case model with a subject is written to XMI and read back whole: the
   assert.match(xml, /<packagedElement xmi:type="uml:Class" xmi:id="library" name="Library">\s*<packagedElement xmi:type="uml:UseCase" xmi:id="borrow"/);
   assert.match(xml, /<extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="borrow\.overdue" name="overdue" \/>/);
   assert.match(xml, /<include xmi:type="uml:Include" xmi:id="i1" addition="sign-in" \/>/);
+  assert.match(xml, /<include xmi:type="uml:Include" xmi:id="i2" name="first &amp; &quot;always&quot;" addition="sign-in" \/>/, 'a line\'s label is its name');
   assert.match(xml, /<extend xmi:type="uml:Extend" xmi:id="x1" extendedCase="borrow" extensionLocation="borrow\.overdue">\s*<condition xmi:type="uml:Constraint" xmi:id="x1-cond">\s*<specification xmi:type="uml:LiteralString" xmi:id="x1-spec" value="the book is late &amp; &quot;lost&quot;" \/>/);
   assert.equal((xml.match(/uml:Association/g) || []).length, 2, 'the two associations, and no include or extend written as one');
 });
