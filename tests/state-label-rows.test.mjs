@@ -46,9 +46,27 @@ test('a transition that fits one row stays on one; a long one breaks before its 
   assert.ok(at > 0, JSON.stringify(rows));
   assert.equal(rows.slice(0, at).join(' '), long);
   assert.equal(rows.slice(at).join(' '), '/ mail the shopper / call the depot');
-  // nothing before the effect, or no effect: the type adds no break of its own, and the label is whole where the view has the room
+  // nothing before the effect, or no effect, and each part fits a row: the type adds no break before an effect, and every word is drawn
   for (const [p, full] of [[{ effect: long }, '/ ' + long], [{ trigger: long }, long], [{ trigger: long, guard: 'nobody answered' }, long + ' [nobody answered]']]) {
     const t = label(p).text;
     assert.equal(t.split('\n').join(' '), full);
     assert.ok(!t.split('\n').slice(1).some(r => r.startsWith('/ ')), JSON.stringify(t)); }
+});
+
+test('a label too long for two rows has its guard on a row too, and a part too long for a row is broken between words: no row is cut', () => {
+  const m = read('tests/state-stress.json'), v = m.views.find(x => (x.edges || []).some(e => e.id === 'ec-t10')) || m.views.find(x => x.id === 'edge-cases');
+  const g = layout(m, v.id), e = g.edges.find(x => x.id === 'ec-t10');
+  // the premise: the trigger alone is wider than a row, so the effect on its own row left the first row cut
+  assert.ok(textW('capture failed after the provider timed out three times', 10) > 280);
+  assert.equal(e.lbl.text, 'capture failed after the\nprovider timed out three times\n[attempts < 3 and the card is still valid]\n/ count the attempt and schedule a retry');
+  for (const r of e.lbl.text.split('\n')) assert.ok(textW(r, 10) <= 280, `"${r}" fits a row`);
+  assert.deepEqual(g.edges.filter(x => x.lbl && /\u2026/.test(x.lbl.text)).map(x => x.id), [], 'no label of the view is cut');
+  for (const o of g.edges) if (o !== e && o.lbl) assert.ok(!over(e.lbl, o.lbl), `on the label of ${o.id}`);
+  for (const n of g.nodes.filter(n => n.shape === 'state' && !n.composite)) assert.ok(!over(e.lbl, n), `on ${n.id}`);
+  assert.deepEqual(diagramOf(v).edits.rename(m, v, 'ec-t10', e.label), [], 'F2 reads the four rows back as the same parts');
+  // one part wider than a row is broken between its words, and every word is drawn
+  const long = 'the courier has not confirmed the pickup window in time and the depot has closed for the public holiday', t = label({ trigger: long, effect: 'mail the shopper' }).text.split('\n');
+  assert.ok(t.length >= 3 && t[t.length - 1] === '/ mail the shopper', JSON.stringify(t));
+  assert.equal(t.slice(0, -1).join(' '), long);
+  for (const r of t) assert.ok(textW(r, 10) <= 280 && !/\u2026/.test(r), `"${r}" fits a row`);
 });
