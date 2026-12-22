@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { validate, describe } from '../lib/umlimator.js';
 import { citeOf, citesOf } from '../src/map/validate.js';
@@ -32,6 +33,8 @@ const model = (source, edgeSource, extra = {}) => ({ ...extra, nodes: [{ id: 'ap
   edges: [{ id: 'q', from: 'api', to: 'db', ...(edgeSource ? { source: edgeSource } : {}) }], views: [{ id: 'v', nodeIds: ['api', 'db'] }] });
 const write = (dir, m) => { const f = path.join(dir, 'map.json'); fs.writeFileSync(f, JSON.stringify(m)); return f; };
 const report = r => JSON.parse(r.stdout);
+// a citation's hash, as cite writes it: each line without its trailing spaces and tabs, joined by line ends
+const hashOf = lines => crypto.createHash('sha256').update(lines.map(l => l.replace(/[ \t]+$/, '')).join('\n')).digest('hex');
 
 test('cite prints a citation (path, lines, anchor, hash) that evidence then finds holding, card and line alike', () => {
   const { top, dir } = repo();
@@ -156,7 +159,8 @@ test('a citation no file system can hold is a missing file, not a traceback, and
     const r = run(['evidence', write(dir, model(['src/' + 'x'.repeat(300) + '/a.js:1', 'x'.repeat(5000), null, { lines: 3 }])), '--strict']);
     assert.equal(r.status, 1, r.stderr);
     assert.doesNotMatch(r.stderr, /Traceback|\bNone\b/);
-    assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...')]), [['missing', 'no file src/x.../a.js in the repository'], ['missing', 'no file x... in the repository'],
+    assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...').replace(/\d+ more/, 'N more')]), [['missing', 'no file src/x.../a.js in the repository'], ['missing', 'no file x...... (N more characters)'], // (a text of the model's a finding keeps is cut at 400 characters)
+     
       ['invalid', 'not a path or a citation object'], ['invalid', 'a citation object needs a path']]);
     assert.match(r.stderr, /^evidence: .*nodes\[0\]\.source\[2\] \(api\): null - invalid: not a path or a citation object$/m);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
@@ -196,16 +200,62 @@ print(json.dumps({"status": [x["status"] for x in r], "reads": len(reads), "last
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
-test('a stale citation in a long file is reported without an unbounded search for where its lines went', () => {
+test('a stale citation is reported without an unbounded search for where its lines went: in a long file, and in one of a few very long lines', () => {
   const { top, dir } = repo();
   try {
+    // the search hashes a window a place the lines may have moved to: counted here, as a search without its bounds gives
+    // the same answers, only late (40 citations of 1500 lines in 19000: 700000 windows of 1500 lines)
+    const code = `import sys, json
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+from pathlib import Path
+real, calls = ev.digest, [0, 0]
+def counted(lines):
+    calls[0] += 1; calls[1] += sum(map(len, lines))
+    return real(lines)
+ev.digest = counted
+r = ev.check_model(json.load(open(sys.argv[2])), Path(sys.argv[3]).resolve(), "m")
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "suggest": sum(1 for x in r if x.get("suggest")), "calls": calls[0], "chars": calls[1]}))`;
+    const check = f => { const r = spawnSync(PY, ['-c', code, ROOT, f, dir], { encoding: 'utf8', timeout: 120000 }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
     fs.writeFileSync(path.join(dir, 'src', 'long.txt'), Array.from({ length: 19000 }, (_, i) => `line ${i}`).join('\n') + '\n');
-    const cite = { path: 'src/long.txt', lines: '1-1500', hash: 'sha256:00000000' };
-    const r = run(['evidence', write(dir, model(Array.from({ length: 40 }, () => cite)))]);
-    assert.equal(r.status, 0, r.stderr);
-    const rep = report(r);
-    assert.equal(rep.failed, 40);
-    assert.ok(rep.citations.every(c => c.status === 'stale' && !c.suggest));
+    const long = check(write(dir, model(Array.from({ length: 40 }, () => ({ path: 'src/long.txt', lines: '1-1500', hash: 'sha256:00000000' })))));
+    assert.deepEqual([long.status, long.n, long.suggest], [['stale'], 40, 0]);
+    assert.equal(long.calls, 40, 'the cited lines are hashed once a citation, and no window is');
+    // few lines, each long: under every bound that counts lines (500 windows of 500 lines), and 1.7 GB of text to hash
+    fs.writeFileSync(path.join(dir, 'src', 'wide.txt'), Array.from({ length: 1000 }, (_, i) => String(i).padEnd(7000, 'y')).join('\n') + '\n');
+    const wide = check(write(dir, model(Array.from({ length: 12 }, () => ({ path: 'src/wide.txt', lines: '1-500', hash: 'sha256:00000000' })))));
+    assert.deepEqual([wide.status, wide.n, wide.suggest], [['stale'], 12, 0]);
+    assert.equal(wide.calls, 12, 'a search that would hash over 32 MiB is not made');
+    // a search that is made is work of the run: text that moved is found, and what was hashed for it is counted
+    fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
+    const moved = check(write(dir, model([{ path: 'src/api.js', lines: '2-4', hash: 'sha256:' + hashOf(API.split('\n').slice(1, 4)) }])));
+    assert.deepEqual([moved.status, moved.suggest], [['stale'], 1]);
+    assert.ok(moved.calls > 1 && moved.calls <= 6, 'one window a place the lines may stand: ' + moved.calls);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the search for moved lines is work of the run: once a run has little left, no search is made, and each citation is still said stale', () => {
+  const { top, dir } = repo();
+  try {
+    // 200 lines of 20000 characters, 2 cited: 199 windows of 40000 characters, 8 MB a search, under the bound of one search
+    fs.writeFileSync(path.join(dir, 'src', 'wide.txt'), Array.from({ length: 200 }, (_, i) => String(i).padEnd(20000, 'y')).join('\n') + '\n');
+    const code = `import sys, json
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+from pathlib import Path
+ev.WORK, real, calls = int(sys.argv[4]), ev.digest, [0]
+def counted(lines):
+    calls[0] += 1
+    return real(lines)
+ev.digest = counted
+r = ev.check_model(json.load(open(sys.argv[2])), Path(sys.argv[3]).resolve(), "m")
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "calls": calls[0]}))`;
+    const f = write(dir, model(Array.from({ length: 30 }, () => ({ path: 'src/wide.txt', lines: '1-2', hash: 'sha256:00000000' }))));
+    const check = work => { const r = spawnSync(PY, ['-c', code, ROOT, f, dir, String(work)], { encoding: 'utf8', timeout: 120000 }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+    // with work to spare every citation is searched for: its own lines hashed, and 199 windows
+    assert.deepEqual(check(1 << 30), { status: ['stale'], calls: 30 * 200 });
+    // 40 MiB of work: the file's 4 MB, then 8 MB a search, so four searches and no more
+    assert.deepEqual(check(40 << 20), { status: ['stale'], calls: 30 + 4 * 199 });
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -560,7 +610,10 @@ test('the comment\'s section stays small whatever a model holds: each item is cu
     const huge = model([{ path: 'src/api.js', lines: 2, anchor: 'A'.repeat(70000) }]);
     assert.equal(run(['evidence', write(dir, huge), '--markdown', md]).status, 0);
     assert.ok(section().length < 600, `the section is ${section().length} characters`);
-    assert.equal(items(section()).length, 1); assert.match(items(section())[0], /stale: `the anchor 'A+\.\.\.`$/);
+    assert.equal(items(section()).length, 1); assert.match(items(section())[0], /invalid: `the citation's anchor cannot be read \(validate\(\) says why\)`$/, 'an anchor over 1000 characters is not looked for');
+    // and one as long as an anchor may be: looked for, and its message cut
+    run(['evidence', write(dir, model([{ path: 'src/api.js', lines: 2, anchor: 'A'.repeat(1000) }])), '--markdown', md]);
+    assert.ok(section().length < 600); assert.match(items(section())[0], /stale: `the anchor 'A+\.\.\.`$/);
     // a suggestion is kept when the message is cut
     fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
     const moved = model([{ path: 'src/api.js', lines: 2, anchor: 'export' + ' '.repeat(200) + 'function handle(req)' }]);
@@ -634,3 +687,94 @@ test('the comment has room for the map diff\'s summary, the evidence section and
   assert.ok(most + section + 1000 <= 65536, `${most} + ${section}`);
 });
 
+
+test('text of a model starts no workflow command in the runner\'s older form either: ##[ is nowhere in what the check prints', () => {
+  const { top, dir } = repo();
+  try {
+    // the runner reads ##[command]text wherever it stands in a line: an id, a source, an anchor and a file name hold one
+    const cmd = '##[error file=README.md,line=1,title=Alert]do this';
+    const name = path.join(dir, 'a ##[stop-commands]t.json');
+    const m = { nodes: [{ id: 'x ' + cmd, label: 'X', source: ['gone.js', 'gone ' + cmd + '.js', { path: 'src/api.js', lines: 2, anchor: cmd }, 3] }, { id: 'y', label: 'Y' }],
+      edges: [{ id: 'l ' + cmd, from: 'x ' + cmd, to: 'y', source: 'also-gone.js' }], views: [{ id: 'v', nodeIds: ['x ' + cmd, 'y'] }] };
+    fs.writeFileSync(name, JSON.stringify(m));
+    for (const args of [[], ['--out', path.join(top, 'r.json'), '--markdown', path.join(top, 'r.md')], ['--strict']]) for (const actions of ['true', '']) {
+      const r = run(['evidence', name, ...args], { cwd: dir, env: { GITHUB_ACTIONS: actions } });
+      assert.equal(r.status, args.includes('--strict') ? 1 : 0, r.stderr);
+      assert.ok(!(r.stdout + r.stderr).includes('##['), `${args.join(' ')} ${actions}: ` + (r.stdout + r.stderr).split('\n').find(l => l.includes('##[')));
+      assert.match(r.stderr, /5 citations, 0 hold, 5 failed/);
+      // and what a reader of the report gets back is the model's own text
+      const rep = args.includes('--out') ? JSON.parse(fs.readFileSync(path.join(top, 'r.json'), 'utf8')) : JSON.parse(r.stdout);
+      assert.equal(rep.citations[0].of, 'x ' + cmd); assert.equal(rep.citations[1].source, 'gone ' + cmd + '.js');
+      if (actions) assert.match(args.includes('--out') ? r.stdout : r.stderr, /^::(warning|error) file=.*,title=umlimator evidence::nodes\[0\]\.source\[0\] \(x # #\[error /m, 'the annotation is still written');
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a finding keeps 400 characters of a text the model chose, so a small model writes no report thousands of times its size', () => {
+  const { top, dir } = repo();
+  try {
+    const id = 'n'.repeat(50000), f = write(dir, { nodes: [{ id, label: 'N', source: Array.from({ length: 400 }, () => 'gone.js') }], edges: [], views: [{ id: 'v', nodeIds: [id] }] });
+    const r = run(['evidence', f]);
+    assert.equal(r.status, 0, r.stderr.slice(-300));
+    const rep = report(r);
+    assert.equal(rep.failed, 400);
+    assert.equal(rep.citations[0].of, 'n'.repeat(400) + '... (49600 more characters)');
+    assert.ok(r.stdout.length + r.stderr.length < 20 * fs.statSync(f).size, `a ${fs.statSync(f).size} byte model wrote ${r.stdout.length + r.stderr.length}`);
+    // a path and a key of nodeOverrides are the model's text too
+    const long = 'p'.repeat(3000), g = write(dir, { nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'], nodeOverrides: { [long]: { source: long + '.js:3' } } }] });
+    const c = report(run(['evidence', g])).citations[0];
+    assert.ok([c.where, c.of, c.source, c.message].every(t => t.length < 460 && /\(\d+ more characters\)$/.test(t)), JSON.stringify(c).slice(0, 300));
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('an anchor may be 1000 characters, runs of white space counted as one: a longer one is not looked for, and cite writes none', () => {
+  const { top, dir } = repo();
+  try {
+    const text = Array.from({ length: 250 }, (_, i) => 'w' + String(i).padStart(3, '0')).join(' '); // 1249 characters
+    fs.writeFileSync(path.join(dir, 'src', 'words.txt'), text + '\n');
+    const at = n => text.slice(0, n), of = a => report(run(['evidence', write(dir, model([{ path: 'src/words.txt', lines: 1, anchor: a }]))])).citations[0];
+    assert.equal(of(at(1000)).status, 'ok');
+    assert.equal(of(at(1000).replace(/ /g, ' \t  ')).status, 'ok', 'white space is counted as it is compared: a run as one');
+    assert.deepEqual([of(at(1001)).status, of(at(1001)).message], ['invalid', "the citation's anchor cannot be read (validate() says why)"]);
+    const ok = run(['cite', 'src/words.txt:1', '--anchor', at(1000)], { cwd: dir }), no = run(['cite', 'src/words.txt:1', '--anchor', at(1001)], { cwd: dir });
+    assert.equal(ok.status, 0, ok.stderr); assert.equal(JSON.parse(ok.stdout).anchor, at(1000));
+    assert.equal(no.status, 1); assert.equal(no.stderr.trim(), 'cite: the anchor is over 1000 characters: cite a shorter piece of the lines'); assert.equal(no.stdout, '');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('an anchor that runs over a line end is found again where its lines went', () => {
+  const { top, dir } = repo();
+  try {
+    fs.writeFileSync(path.join(dir, 'src', 'two.js'), 'const a = 1;\nexport function handle(\n  req) {\n  return a;\n}\n');
+    const r = run(['cite', 'src/two.js:2-3', '--anchor', 'handle( req)'], { cwd: dir });
+    assert.equal(r.status, 0, r.stderr);
+    const { hash, ...c } = JSON.parse(r.stdout); // the anchor alone: the hash would find the lines by itself
+    assert.equal(report(run(['evidence', write(dir, model([c]))])).citations[0].status, 'ok');
+    fs.writeFileSync(path.join(dir, 'src', 'two.js'), '// one\n\n// two\nconst a = 1;\nexport function handle(\n  req) {\n  return a;\n}\n');
+    const now = report(run(['evidence', write(dir, model([c]))])).citations[0];
+    assert.deepEqual([now.status, now.message, now.suggest], ['stale', "the anchor 'handle( req)' is not in lines 2-3; it is at line 5", { lines: '5-6' }]);
+    // one that is nowhere is still said so, and an anchor on one line is found as before, an empty line before it or not
+    const gone = report(run(['evidence', write(dir, model([{ ...c, anchor: 'handle( res)' }]))])).citations[0];
+    assert.match(gone.message, /it is nowhere in the file$/);
+    assert.match(report(run(['evidence', write(dir, model([{ path: 'src/two.js', lines: 1, anchor: 'return a' }]))])).citations[0].message, /it is at line 7$/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('cite and evidence end in one line, never a traceback, on a file that cannot be read and a name no file system holds', () => {
+  const { top, dir } = repo();
+  try {
+    const long = 'x'.repeat(300), one = (r, re) => { assert.equal(r.status, 1, r.stderr); assert.match(r.stderr, re); assert.ok(!/Traceback/.test(r.stderr) && r.stderr.trim().split('\n').length === 1, r.stderr); };
+    one(run(['cite', long + '.js'], { cwd: dir }), /^cite: no file x+\.js under /);
+    one(run(['cite', 'src/api.js', '--root', path.join(dir, long)], { cwd: dir }), /^cite: --root .* is not a folder$/m);
+    one(run(['evidence', path.join(dir, long + '.json')]), /^evidence: no model at /);
+    one(run(['evidence', write(dir, model('src/api.js')), '--root', path.join(dir, long)]), /^evidence: --root .* is not a folder$/m);
+    fs.writeFileSync(path.join(dir, 'src', 'one.txt'), 'a single line\n');
+    one(run(['cite', 'src/one.txt:2'], { cwd: dir }), /^cite: src\/one\.txt:2 is not inside src\/one\.txt, which has 1 line$/m);
+    one(run(['cite', 'src/api.js:9'], { cwd: dir }), /which has 6 lines$/m);
+    if (process.platform !== 'win32' && process.getuid && process.getuid() !== 0) { // (the administrator reads every file)
+      fs.writeFileSync(path.join(dir, 'src', 'locked.txt'), 'kept\n'); fs.chmodSync(path.join(dir, 'src', 'locked.txt'), 0);
+      one(run(['cite', 'src/locked.txt'], { cwd: dir }), /^cite: src\/locked\.txt cannot be read: Permission denied$/m);
+      fs.chmodSync(path.join(dir, 'src', 'locked.txt'), 0o644);
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});

@@ -133,7 +133,7 @@ runs:
         # that two runs posted at once is never left stale.
         ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- umlimator-diff -->"))) | .id') \
           || { echo "::warning::no comment: the pull request's comments could not be read, and a second comment is never posted"; exit 0; }
-        if [ "$CHANGED" = 0 ] && [ -z "$ids" ] && [ ! -s "$EVIDENCE" ]; then exit 0; fi   # no map changed, no citation failed, and nothing said before
+        if [ "$CHANGED" = 0 ] && [ -z "$ids" ] && [ ! -s "$EVIDENCE" ] && [ "$CHECKED" != failure ]; then exit 0; fi   # no map changed, no citation failed, the check ran, and nothing said before
         write() {
           said=$(gh api "$@" -F body=@"$SUMMARY" 2>&1 > /dev/null) && return
           if [ "$FORK" = true ]; then echo "::notice::no comment: a pull request from a fork gets a read-only token, so the summary is in this job's summary"

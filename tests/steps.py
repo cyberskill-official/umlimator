@@ -417,11 +417,12 @@ ok("action · a citation that no longer holds is commented even when no map mode
 
 # a check that ended before it wrote its section is said in the comment a changed map gets; one that failed under strict
 # wrote its section, and says it
-def checked_comment(evidence):
+def checked_comment(evidence, changed="1", checked="failure"):
     s, d = fresh(), Path(tempfile.mkdtemp(dir=tmp))
     (s / "head").write_text(A)
-    (d / "summary.md").write_text(f"{MARK}\n### Map changes\n\n1 map model changed.\n")
-    r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": "1", "DIFF": "success", "CHECKED": "failure", "SUMMARY": str(d / "summary.md"),
+    if changed != "0":  # (with no map changed the diff step wrote no summary: the comment step starts one)
+        (d / "summary.md").write_text(f"{MARK}\n### Map changes\n\n1 map model changed.\n")
+    r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": changed, "DIFF": "success", "CHECKED": checked, "SUMMARY": str(d / "summary.md"),
                        "EVIDENCE": str(evidence), "PICTURES": "", "PR": "7", "HEAD": A, "FORK": "false", "RUN": "https://github.com/o/r/actions/runs/9",
                        "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "f" * 40, "GITHUB_STEP_SUMMARY": str(d / "job.md"), "GH_FAIL": "", "STUB_DELAY": "0"}, d)
     return r, bodies(s)
@@ -430,6 +431,13 @@ def checked_comment(evidence):
 r, b = checked_comment(tmp / "no-section.md")
 ok("action · an evidence check that ended before it wrote its section is said in the comment, with its run: no section never reads as every citation holding",
    r[0] == 0 and len(b) == 1 and f"The code evidence check failed for {A[:7]}: [its run](https://github.com/o/r/actions/runs/9) says why." in b[0], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0")
+ok("action · an evidence check that ended before it wrote its section is said in a comment when no map changed and nothing was said before as well",
+   r[0] == 0 and len(b) == 1 and b[0].startswith(MARK) and f"The code evidence check failed for {A[:7]}: [its run](https://github.com/o/r/actions/runs/9) says why." in b[0], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0", checked="success")
+ok("action · no map changed, the evidence check ran and found nothing, and nothing was said before: no comment", r[0] == 0 and b == [], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0", checked="skipped")
+ok("action · no map changed and the evidence check was not asked for: no comment", r[0] == 0 and b == [], (r, b))
 r, b = checked_comment(ev_md)
 ok("action · a strict check that failed on a citation wrote its section: the comment shows it, and does not call the check itself failed",
    r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "evidence check failed" not in b[0], (r, b))

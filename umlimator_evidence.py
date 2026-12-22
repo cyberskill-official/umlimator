@@ -34,6 +34,8 @@ HASH = re.compile(r"^sha256:[0-9a-f]{8,64}\Z")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 NEWLINE = re.compile(r"\r\n|\n|\r")
 MAX_BYTES = 8 * 1024 * 1024  # a larger file is not read: its citation is said to be unchecked
+MAX_ANCHOR = 1000  # an anchor's most characters, runs of white space counted as one: a longer one is not looked for (validate() says so)
+SAID = 400  # what a finding keeps of a text the model chose (an id, a path, a message): a report is no place for megabytes of one id
 FAILED = ("missing", "outside", "invalid", "out-of-range", "stale", "unreadable")
 
 
@@ -57,7 +59,7 @@ def parse(item):
     a = int(m[1]) if m else None
     b = int(m[2]) if m and m[2] and int(m[2]) >= a else a
     c = {"path": item["path"], "start": a, "end": b, "structured": True,
-         "anchor": item["anchor"] if isinstance(item.get("anchor"), str) and item["anchor"] else None,
+         "anchor": item["anchor"] if isinstance(item.get("anchor"), str) and item["anchor"] and len(squash(item["anchor"])) <= MAX_ANCHOR else None,
          "hash": item["hash"] if isinstance(item.get("hash"), str) and HASH.match(item["hash"]) else None}
     c["text"] = text_of(c)
     c["bad"] = [k for k in ("lines", "anchor", "hash") if item.get(k) is not None and (
@@ -179,28 +181,46 @@ def squash(s):
 
 
 def anchor_line(lines, anchor):
-    """The first line (1-based) whose text holds the anchor, spaces aside, or None."""
+    """The line (1-based) the anchor's first place in the file starts on, spaces and line ends aside, or None. The whole
+    text is searched, as the check of the cited lines reads them joined: an anchor may run over a line end."""
     a = squash(anchor)
-    for i, s in enumerate(lines):
-        if a and a in squash(s):
+    if not a:
+        return None
+    words = [squash(s) for s in lines]
+    at = " ".join(w for w in words if w).find(a)
+    if at < 0:
+        return None
+    for i, w in enumerate(words):  # the line that holds the character the anchor starts at
+        if w and at < len(w):
             return i + 1
+        at -= len(w) + 1 if w else 0
     return None
 
 
 SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
+SEARCH_CHARS = 32 * 1024 * 1024  # the characters one search for moved text may hash: every window of a file of few, long lines is long
 WORK = 1 << 30  # the bytes one run reads from cited files plus the characters and the lines of cited text it checks; after it a citation fails unchecked
 KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: their bytes, and 64 more a line (a line is an object)
 
 
-def moved_to(lines, want, size, budget):
+def moved_to(lines, want, size, budget, seen=None):
     """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded, as a model is
     untrusted and may hold many citations: a file over 20000 lines or a run over 2000 is not searched, nor one that would
-    hash over 2 million lines, and a run of the check stops searching after 50 million lines in all (budget: what is left
-    of them, a list of one number, which the caller owns: one for a run of the command over every model it names, a new
-    one for each call of the MCP tool, whose process outlives any number of calls). Only the hint of where the lines went
-    is lost then: the citation is stale either way."""
-    cost = (len(lines) - size + 1) * size
+    hash over 2 million lines or over 32 MiB of characters (a file of a few very long lines: each window holds megabytes),
+    and a run of the check stops searching after 50 million lines in all (budget: what is left of them, a list of one
+    number, which the caller owns: one for a run of the command over every model it names, a new one for each call of the
+    MCP tool, whose process outlives any number of calls). The characters a search hashes are work of the run as any other
+    (seen: check_one's; spent). Only the hint of where the lines went is lost then: the citation is stale either way."""
+    windows = len(lines) - size + 1
+    cost = windows * size
     if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > budget[0]:
+        return None
+    chars, held = 0, sum(len(s) + 1 for s in lines[:size])  # held: the characters of the window that starts at line i
+    for i in range(windows):
+        chars += held
+        if i + size < len(lines):
+            held += len(lines[i + size]) - len(lines[i])
+    if chars > SEARCH_CHARS or spent({} if seen is None else seen, chars):
         return None
     budget[0] -= max(cost, 0)
     for i in range(0, len(lines) - size + 1):
@@ -290,7 +310,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
             to = min(at + b - a, len(lines))
             suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
-        now = moved_to(lines, c["hash"], b - a + 1, budget) if a else None
+        now = moved_to(lines, c["hash"], b - a + 1, budget, seen) if a else None
         problems.append("the cited lines changed since they were hashed" + (f"; the same lines are now at {now[0]}-{now[1]}" if now else ""))
         if now:
             suggest = f"{now[0]}" if now[0] == now[1] else f"{now[0]}-{now[1]}"
@@ -354,6 +374,11 @@ def linked_below(path, root):
     return None
 
 
+def said(x):
+    """A text the model chose, as a finding keeps it: whole up to SAID characters, else its start and how much more there was."""
+    return x if not isinstance(x, str) or len(x) <= SAID else f"{x[:SAID]}... ({len(x) - SAID} more characters)"
+
+
 def check_model(model, root, name="model", flat=False, budget=None, seen=None):
     """Every citation of one model checked against root: a list of findings (dicts). flat: root is the home folder or
     above it, and no file in it is looked at (locate). budget: what is left of the lines a run may hash to
@@ -367,11 +392,11 @@ def check_model(model, root, name="model", flat=False, budget=None, seen=None):
     for where, owner, item in items_of(model):
         c = parse(item)
         if c is None:
-            out.append({"model": name, "where": where, "of": owner, "source": item if isinstance(item, (str, int, float)) else None,
+            out.append({"model": name, "where": said(where), "of": said(owner), "source": said(item) if isinstance(item, (str, int, float)) else None,
                         "status": "invalid", "message": "a citation object needs a path" if isinstance(item, dict) else "not a path or a citation object"})
             continue
         status, message, suggest = check_one(root, base, c, flat, budget, seen)
-        f = {"model": name, "where": where, "of": owner, "source": c["text"], "status": status, "message": message}
+        f = {"model": name, "where": said(where), "of": said(owner), "source": said(c["text"]), "status": status, "message": said(message)}
         if suggest:
             f["suggest"] = {"lines": suggest}
         out.append(f)
@@ -380,8 +405,9 @@ def check_model(model, root, name="model", flat=False, budget=None, seen=None):
 
 def one_line(s):
     """Text of a model or a file name said on one line: a control character (a line end too) is a space, so nothing a model
-    holds starts a line of its own in a job's log, where a line that starts with :: is a workflow command."""
-    return CONTROL.sub(" ", str(s))
+    holds starts a line of its own in a job's log, where a line that starts with :: is a workflow command. The runner's
+    older form, ##[command]text, is read wherever it stands in a line: its opening is written apart (# #[)."""
+    return CONTROL.sub(" ", str(s)).replace("##[", "# #[")
 
 
 def said_source(f):
@@ -391,9 +417,10 @@ def said_source(f):
 
 def annotate(f, strict):
     """A GitHub Actions annotation for a finding, so a pull request shows it."""
-    msg = f"{f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    msg = f"{f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}".replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A").replace("##[", "# #[")
     # a property's value ends at a comma or a colon, and the line at either line end (the runner splits on \r too)
-    model = str(f["model"]).replace("%", "%25").replace(",", "%2C").replace(":", "%3A").replace("\r", "%0D").replace("\n", "%0A")
+    # (the runner's older ##[ has no escape in a property: a file named with one is written apart, and its annotation names no file)
+    model = str(f["model"]).replace("%", "%25").replace(",", "%2C").replace(":", "%3A").replace("\r", "%0D").replace("\n", "%0A").replace("##[", "# #[")
     return f"::{'error' if strict else 'warning'} file={model},title=umlimator evidence::{msg}"
 
 
@@ -495,6 +522,15 @@ def write_out(flag, path, text):
         sys.exit(f"evidence: cannot write {flag} {one_line(path)} ({e.strerror or e})")
 
 
+def holds(test):
+    """is_file, is_dir or is_symlink asked of a name the file system cannot hold (a part over 255 bytes), which raises
+    before Python 3.14: such a name is no file, folder or link."""
+    try:
+        return test()
+    except (OSError, ValueError):
+        return False
+
+
 def run_evidence(a):
     results, budget, unread, seen = [], [SEARCH], [], {}
     names = list(a.models or [])
@@ -503,8 +539,8 @@ def run_evidence(a):
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
     root = None
     if a.root:
-        if not Path(a.root).is_dir():
-            sys.exit(f"evidence: --root {a.root} is not a folder")
+        if not holds(Path(a.root).is_dir):
+            sys.exit(f"evidence: --root {one_line(a.root)} is not a folder")
         root = Path(a.root).resolve()
     # a file named on the command line is a model, or the run ends saying why not; a file --models matched is one of many
     # tracked files and is passed over when it is no model, when it is no file here (a sparse checkout, a deleted file, a
@@ -515,15 +551,15 @@ def run_evidence(a):
             continue
         once.add(os.path.abspath(name))
         p = Path(name)
-        if p.is_symlink():
+        if holds(p.is_symlink):
             if named:
                 sys.exit(f"evidence: {one_line(name)} is a symbolic link: name the file it points at")
             print(f"evidence: {one_line(name)} is a symbolic link: not read (a link is never followed to a model)", file=sys.stderr)
             unread.append((name, "a symbolic link: not read, so no citation of it is checked (a link is never followed to a model)"))
             continue
-        if not p.is_file():
+        if not holds(p.is_file):
             if named:
-                sys.exit(f"evidence: no model at {name}")
+                sys.exit(f"evidence: no model at {one_line(name)}")
             continue
         at, flat, why = (root, False, None) if root else root_of(p)
         if root and (link := linked_below(p, root)):
@@ -549,7 +585,8 @@ def run_evidence(a):
     if a.out:
         write_out("--out", a.out, json.dumps(report, indent=1) + "\n")
     else:
-        print(json.dumps(report, indent=1))
+        # (the runner's older command form is read wherever it stands in a line: a # of it is written as JSON's escape)
+        print(json.dumps(report, indent=1).replace("##[", "#\\u0023["))
     if a.markdown:  # before the annotations: what is said next never keeps the comment's section from being written
         write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
     # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
@@ -576,7 +613,11 @@ def run_evidence(a):
 
 
 def run_cite(a):
+    if a.root and not holds(Path(a.root).is_dir):
+        sys.exit(f"cite: --root {one_line(a.root)} is not a folder")
     root = Path(a.root).resolve() if a.root else (root_of(Path.cwd() / "-")[0] or Path.cwd().resolve())
+    if a.anchor and len(squash(a.anchor)) > MAX_ANCHOR:
+        sys.exit(f"cite: the anchor is over {MAX_ANCHOR} characters: cite a shorter piece of the lines")
     out = []
     for spec in a.specs:
         m = SUFFIX.match(spec)
@@ -584,13 +625,16 @@ def run_cite(a):
         f, why = locate(root, "", path)
         if why:
             sys.exit(f"cite: {why[1]}")
-        if not f.is_file():
+        if not holds(f.is_file):
             sys.exit(f"cite: no file {path} under {root}")
-        lines = lines_of(f.read_bytes())
+        try:
+            lines = lines_of(f.read_bytes())
+        except OSError as e:
+            sys.exit(f"cite: {path} cannot be read: {e.strerror or e}")
         a1 = int(s) if s else None
         b1 = int(e) if e else a1
         if a1 and (b1 < a1 or b1 > len(lines)):
-            sys.exit(f"cite: {spec} is not inside {path}, which has {len(lines)} lines")
+            sys.exit(f"cite: {spec} is not inside {path}, which has {len(lines)} line{'s' if len(lines) != 1 else ''}")
         cited = lines[a1 - 1:b1] if a1 else lines
         c = {"path": path.rstrip("/")}
         if a1:

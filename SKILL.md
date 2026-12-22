@@ -23,7 +23,7 @@ python3 umlimator.py render model.json --out diagram.html
 python3 umlimator.py check diagram.html
 ```
 
-`verify_model.py` and `render` print each problem with a `fix:` line under it that says what to change. `render` exits 1 when the model cannot be drawn; a model it draws exits 0 even with a broken rule, unless `--strict` is given.
+`verify_model.py` and `render` print each problem with a `fix:` line under it that says what to change. `render` exits 1 when the model cannot be drawn; a model it draws exits 0 even with a broken rule, unless `--strict` is given, or the written page draws cards on top of each other or its layout check did not complete (exit 1, and the last line says which).
 
 ## Multi-Agent Integration
 

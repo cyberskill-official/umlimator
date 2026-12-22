@@ -78,6 +78,7 @@ What `render`'s exit status says of the model:
 | The model cannot be drawn: a line to an id that names nothing, an element with no `id`, a view's `nodes` holding ids | not written; the page already at `--out` is left as it was | 1 |
 | A warning, or an error of a diagram type's own rule (the element is drawn as the message says) | written | 0, and with an error one last line counts the problems and names `--strict` |
 | Any problem this check prints, with `--strict` | written | 1 |
+| The page draws cards on top of each other, or its layout check did not complete (it timed out, or the page never reported) | written | 1, and the last line says which |
 | Nothing found | written | 0 |
 
 `check`, `stills` and `pdf` read a page that is already drawn, so the model's problems leave their exit status as it is; `--strict` exits 1 on any, after the pictures are written. Use `--strict` in CI and when an agent writes the model. A problem here is one this check prints: `--strict` does not turn on `validate()`'s `strict` option, so a field no release reads, and that is near no known name, is not reported and leaves the exit status at 0.
