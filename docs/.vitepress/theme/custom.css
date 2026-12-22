@@ -160,12 +160,10 @@
   .VPButton.medium { min-height: var(--control-touch); line-height: calc(var(--control-touch) - 2px); }
 }
 
-/* the theme switch is a switch: on (dark) is gold, as the system's switch is */
-.VPSwitch { border-color: var(--input); }
-.VPSwitch:hover { border-color: var(--foreground); transition: border-color var(--motion-state); }
+/* the theme switch is a switch: on (dark) is gold, as the system's switch is. Its edge and its icon are coloured by the
+   switch's own scoped rules (VPSwitch.vue), which a rule here would not outweigh */
 .dark .VPSwitchAppearance { background-color: var(--accent); border-color: var(--accent-text); }
 .dark .VPSwitchAppearance .check { background-color: var(--accent-foreground); }
-.dark .VPSwitchAppearance .icon { color: var(--accent); }
 
 /* home hero: the display size on the heading itself, the tagline at the reading size */
 .VPHero .heading {
@@ -270,7 +268,6 @@ umlimator-map {
 .ex-wide .ex-still { margin: 0; height: 220px; }
 .ex-still img { width: 100%; height: 100%; object-fit: cover; object-position: left top; }
 .dark .ex-still img { filter: invert(.88) hue-rotate(180deg); } /* the stills are drawn light */
-.ex-apps th { white-space: nowrap; font-weight: 500; }
 .ex-lead { color: var(--foreground); }
 .ex-frame { margin: var(--space-4) 0 0; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); }
 .ex-frame iframe { display: block; width: 100%; height: max(480px, 72vh); border: 0; }
@@ -504,7 +501,6 @@ umlimator-map {
   .ex-card.ex-wide { display: flex; }
   .ex-wide .ex-still { margin: 0 0 var(--space-3); height: 160px; }
   .ex-jump b { min-width: 0; width: 100%; }
-  .ex-apps th { white-space: normal; }
   .um-home-sections { padding: 0 var(--space-4) var(--space-12); gap: var(--space-12); }
   .um-stage-body { height: 390px; min-height: 340px; }
   .um-filter-row { grid-template-columns: minmax(0, 1fr); }

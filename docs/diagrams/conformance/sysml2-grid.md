@@ -16,7 +16,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"sysml2.grid"` is a 
 
 Rules (`src/packs/sysml2.js`): `grid-rel-type` (matrix relationship should use `sysml2.Satisfy`, `sysml2.Verify`, or `sysml2.Allocate`).
 
-**Layout & flow:** Deterministic row-by-column traceability matrix honoring `direction` (transposing when `'down'`), `grid` snapping, and `view.layout` ordering pins.
+**Layout & flow:** Deterministic row-by-column traceability matrix honoring `direction` (transposing when `'down'`) and `grid` snapping. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

@@ -660,5 +660,7 @@ test('the site\'s sheet keeps to the design system: tokens for colour, type and 
   const sw = read('docs/.vitepress/theme/VPSwitch.vue').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(read('docs/.vitepress/config.mts'), /find: \/\^\\\.\\\/VPSwitch\\\.vue\$\/, replacement: fileURLToPath\(new URL\('\.\/theme\/VPSwitch\.vue'/);
   assert.doesNotMatch(sw.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
-  assert.doesNotMatch(css.match(/\.VPSwitch \{[^}]*\}/)[0], /transition/);
+  // the sheet has no rule of its own for the switch's edge or icon: the switch's scoped rules outweigh one, so it would say what the page does not show
+  assert.doesNotMatch(css, /\.VPSwitch(:hover)? \{|\.VPSwitchAppearance \.icon \{/);
+  assert.match(sw, /\.VPSwitch:hover \{\s*border-color: var\(--vp-c-brand-1\);\s*transition: border-color var\(--motion-state\);/);
 });
