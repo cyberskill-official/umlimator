@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {"id":"c0","type":"uml.Class","label":"Order","props":{"attributes":["+ f0: Integer","+ f1: Integer","+ f2: Integer","+ f3: Integer"]}},
+    {"id":"c1","type":"uml.Class","label":"Line"},
+    {"id":"c2","type":"uml.Class","label":"Item","props":{"attributes":["+ f0: Integer"]}}
+  ],
+  "edges": [
+    {"id":"e0","type":"uml.Association","from":"c2","to":"c1","props":{"ends":{"from":{},"to":{"multiplicity":"1"}}}},
+    {"id":"e1","type":"uml.Association","from":"c1","to":"c2","props":{"ends":{"from":{"multiplicity":"1"},"to":{"multiplicity":"0..1"}}}},
+    {"id":"e2","type":"uml.Association","from":"c2","to":"c0","props":{"ends":{"from":{},"to":{}}}},
+    {"id":"e3","type":"uml.Association","from":"c2","to":"c1","props":{"ends":{"from":{"multiplicity":"0..*","role":"lines","aggregation":"shared"},"to":{"multiplicity":"1"}}}},
+    {"id":"e4","type":"uml.Dependency","from":"c0","to":"c1"}
+  ],
+  "views": [
+    {"id":"v","diagram":"uml.class","nodeIds":["c0","c1","c2"],"direction":"down"}
+  ]
+}
