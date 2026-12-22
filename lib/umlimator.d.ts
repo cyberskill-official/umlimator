@@ -634,7 +634,8 @@ export type Change = { id: string; view: string; hint?: Hint } & (
 export interface RenderOptions {
   view?: string;                 // default: model.root, else the view with no parent
   /** A web address the repository's files are under (`https://forge.example/owner/repo/blob/<commit>/`): each cited
-   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. Only an
+   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. A query
+   *  in the address (`?plain=1`) follows the cited path and comes before the lines; a fragment in it is left out. Only an
    *  http(s) address is taken; without one, a path links to the file beside the page, as before. */
   sourceLink?: string;
   select?: Ref | null;

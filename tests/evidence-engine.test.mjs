@@ -7,7 +7,7 @@ import '../src/map/typed.js';
 import '../src/typed/draw.js';
 import '../src/uml/class.js';
 import '../src/uml/sequence.js';
-import { validate } from '../src/map/validate.js';
+import { validate, citeOf } from '../src/map/validate.js';
 import { describe } from '../src/map/insight.js';
 import { mapContext } from '../src/map/context.js';
 import { tablesOf } from '../src/page/print.js';
@@ -118,4 +118,12 @@ test('describe() ends a sequence view\'s steps with its sources: a lifeline\'s, 
   assert.match(text[0], /^Find a book: a sequence diagram of 2 lifelines, 3 messages/);
   assert.equal(text.at(-1), 'Sources: store at src/store.js; desk to store at src/desk.js:4; store to store at src/store.js:12; store to desk at src/store.js:7-9, src/store.js:30.');
   assert.equal(pdfSources(m, 'find').length, 4, 'the PDF\'s table has a row for each');
+});
+
+test('a citation object is told from the same citation written as text: its text is made of its path and lines, and no address', () => {
+  const asText = citeOf('https://files.example/a.js:3'), asObject = citeOf({ path: 'https://files.example/a.js', lines: 3 });
+  assert.deepEqual([asText.path, asText.start, asText.text], [asObject.path, asObject.start, asObject.text], 'the two read alike');
+  assert.equal(asObject.structured, true, 'the details panel links a citation object\'s web address by its path (tests/pieces.html)');
+  assert.equal(asText.structured, undefined, 'and an address written as text as it is written');
+  assert.equal(citeOf({ path: 'src/a.js' }).structured, true);
 });

@@ -783,7 +783,7 @@ function citeOf(s) {
     const a = m[2] ? +m[2] : null; return { path: m[1] || s, start: a, end: a && m[3] && +m[3] >= a ? +m[3] : a, text: s }; }
   if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.path !== 'string' || !s.path) return null;
   const m = CITE_LINES.exec(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : ''), a = m ? +m[1] : null;
-  const c = { path: s.path, start: a, end: a && m[2] && +m[2] >= a ? +m[2] : a };
+  const c = { path: s.path, start: a, end: a && m[2] && +m[2] >= a ? +m[2] : a, structured: true }; // structured: a citation object, whose text is made here
   if (typeof s.anchor === 'string' && s.anchor) c.anchor = s.anchor;
   if (typeof s.hash === 'string' && CITE_HASH.test(s.hash)) c.hash = s.hash;
   c.text = citeText(c); return c;
