@@ -31,7 +31,7 @@ test('an open group\'s title is whole in a box the layout made no wider than its
   assert.doesNotMatch(mapContext(model).buildView('v').markup, /class="family-title"[^>]*>[^<]*\u2026/);
 });
 
-test('a closed group\'s title wider than its card is on two rows, each whole', () => {
+test('a closed group\'s title wider than its card is on two rows, or as many as it takes, each whole', () => {
   const g = layout(model, 'v'), n = g.byId.spare, s = SHAPE['cloud-group'].draw(n);
   assert.equal(n.title, 'Disaster recovery and long term archive [Account]');
   assert.ok(textW(n.title, 12) + 24 > 280, 'the premise: one row is wider than a card may be');
@@ -40,6 +40,14 @@ test('a closed group\'s title wider than its card is on two rows, each whole', (
   assert.equal(rows.join(' '), n.title);
   assert.ok(n.w <= 280 && n.h === 60, `${n.w} x ${n.h}: a row taller`);
   for (const r of rows) assert.ok(textW(r, 12) <= n.w - 24, `"${r}" is inside the card`);
+  // a title two rows do not hold is on as many as it takes, each whole and inside the card
+  const long = 'Disaster recovery, long term archive and the quarterly restore rehearsal for every region [Account]';
+  assert.ok(textW(long, 12) > 2 * (280 - 24), 'the premise: wider than two rows of a card');
+  const big = { id: 'x', title: long, x: 0, y: 0, ...SHAPE['cloud-group'].size({ title: long }) };
+  const many = [...SHAPE['cloud-group'].draw(big).matchAll(/<text[^>]*class="c-name"[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+  assert.ok(many.length > 2 && big.h === 44 + (many.length - 1) * 16, `${many.length} rows on a card ${big.h} px tall`);
+  assert.equal(many.join(' '), long, 'no word lost, none cut');
+  for (const r of many) assert.ok(textW(r, 12) <= big.w - 24, `"${r}" is inside the card`);
   // a short title is one row on a card of the usual height
   const one = SHAPE['cloud-group'].size({ title: 'Archive [Account]' });
   assert.equal(one.h, 44);
