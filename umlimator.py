@@ -49,6 +49,22 @@ PAGE = HERE / "engine" / "assets" / "template.html"  # the page around it; visua
 CONTROLS = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 
 
+def as_json(x, **how):
+    """A report as JSON for stdout. In a job's log the runner reads ##[command] wherever it stands in a line, and a report
+    holds a model's ids and labels: one # of each ##[ is written as JSON's own escape, so no line of the report starts a
+    command and what reads the report back gets the text as it was."""
+    return json.dumps(x, **how).replace("##[", "#\\u0023[")
+
+
+def same_file(x, y):
+    """Whether two names are one file: by what they resolve to, or by the file itself (another case, a hard link). A name
+    that cannot be resolved (a loop of links raises before Python 3.13) or that the file system cannot hold is no file."""
+    try:
+        return Path(x).resolve() == Path(y).resolve() or os.path.exists(x) and os.path.exists(y) and os.path.samefile(x, y)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+
 class Terminal:
     """stderr with each control character written as \\xNN, and each bidi control as \\uNNNN: every line the CLI says
     there (an importer's or a reader's report, which quote the source; a file name; a child's own error) may hold a
@@ -1647,7 +1663,7 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
     if found:
         said["validate"] = found()
-    show(json.dumps(said, indent=1))
+    show(as_json(said, indent=1))
     if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, ids) == "drawnOverlap"]:  # the page draws cards on top of each other
         warn_model(said.get("validate"), "render", False, drawn=False)
         sys.exit(f"{a.out} is written, but it draws cards on top of each other: {piled[0]}")
@@ -1766,7 +1782,7 @@ def cmd_diff(a):
     if a.stills:
         stills_folder(a.stills, "--stills")  # before any work: the page and the summary are not left half done (audit 22)
     r = diff_page(before, after, a.files[1], a.out, a.stills, stable=a.stable, story=a.story, before_near=a.files[0])
-    print(json.dumps({k: v for k, v in r.items() if k != "model"}, indent=1))
+    print(as_json({k: v for k, v in r.items() if k != "model"}, indent=1))
     if r.get("stillsFailed"):
         print(f"diff: {no_pictures(r['stillsFailed'])}", file=sys.stderr)
 
@@ -2034,7 +2050,7 @@ def diff_since(a):
     if not done:
         md += ["No map model changed."]
     write(out / "summary.md", capped("\n".join(md)) + "\n")
-    print(json.dumps(done, indent=1))
+    print(as_json(done, indent=1))
 
 
 def capped(md, most=60000):
@@ -2229,7 +2245,7 @@ def cmd_drift(a):
     r["model"]["title"] = f"{title_of(m, a.model)}: drawn vs. seen"
     rep = render_model(r["model"], a.model, a.out)
     pngs, failed = shots(a.out, a.stills, r["views"])
-    print(json.dumps({"out": rep["out"], "counts": r["counts"], "views": r["views"], "stills": pngs, **({"stillsFailed": failed} if failed else {})}, indent=1))
+    print(as_json({"out": rep["out"], "counts": r["counts"], "views": r["views"], "stills": pngs, **({"stillsFailed": failed} if failed else {})}, indent=1))
     if failed:
         print(f"drift: {no_pictures(failed)}", file=sys.stderr)
 
@@ -2272,7 +2288,7 @@ def cmd_trace(a):
     if not v["edges"]:
         sys.exit(f"trace: no call in {a.trace} runs between two cards of {a.model} (--match names a service's card)")
     write(a.out, json.dumps(out, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({"out": a.out, "view": a.view, "steps": len(v["edges"]), "cards": len(v["nodeIds"]), "caption": v.get("caption"),
+    print(as_json({"out": a.out, "view": a.view, "steps": len(v["edges"]), "cards": len(v["nodeIds"]), "caption": v.get("caption"),
                       **({"diagram": a.diagram, "report": report} if a.diagram else {})}, indent=1))
 
 
@@ -2324,7 +2340,7 @@ def cmd_timelapse(a):
             "/*__VERSIONS__*/": script_json(data), "/*__UMLIMATOR_LIB__*/": LIB.read_text(encoding="utf-8")}
     page = re.sub("|".join(map(re.escape, fill)), lambda x: fill.pop(x[0], x[0]), page)
     write(a.out, page)
-    print(json.dumps({"out": a.out, "versions": [v["label"] for v in versions]}, indent=1))
+    print(as_json({"out": a.out, "versions": [v["label"] for v in versions]}, indent=1))
 
 
 def above_0(s):
@@ -2441,7 +2457,7 @@ def cmd_check(a):
     of = [kind_of(o, rules, ids) for o in ov]
     counts = counts_of(ov, rules, ids)
     shown = [o for o, k in zip(ov, of) if k not in asked]
-    print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
+    print(as_json({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
                       "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
     warn_model(said, "check", False, drawn=not a.strict)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
@@ -2666,7 +2682,7 @@ def cmd_stills(a):
     if failed:
         sys.exit(f"stills: {len(failed)} view(s) failed ({len(done)} exported, {len(skipped)} unchanged): "
                  + "; ".join(f"{v}: {why}" for v, why in failed.items()))
-    print(json.dumps(done, indent=1))  # a list, as before: the model's problems are said on stderr
+    print(as_json(done, indent=1))  # a list, as before: the model's problems are said on stderr
     print(f"{len(done)} still(s) exported, {len(skipped)} unchanged and skipped (--all exports every view)", file=sys.stderr)
     warn_model(found(), "stills", a.strict)
 
@@ -2689,7 +2705,7 @@ def cmd_pdf(a):
         if pages < 2:  # the cover and a view; a page from before 0.13.0 has no #pdf and prints as one screen
             sys.exit(f"pdf: no view printed ({pages} page(s)): the views have no cards, or the page is older than umlimator 0.13.0"
                      f" (render it again){f'; {a.out} is as it was' if out.exists() else ''}")
-    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
+    print(as_json({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
     warn_model(said, "pdf", a.strict)
 
 
@@ -2895,7 +2911,7 @@ def cmd_import(a):
         print(f"{a.file}: a lone surrogate code point (U+D800 to U+DFFF), which no UTF-8 file holds: written as U+FFFD", file=sys.stderr)
     write(a.out, fixed)
     inline = sum(isinstance(e, dict) for v in m["views"] for e in v.get("edges") or [])  # a sequence view's messages
-    print(json.dumps({"out": a.out, "format": fmt, "cards": len(m["nodes"]), "lines": len(m["edges"]) + inline,
+    print(as_json({"out": a.out, "format": fmt, "cards": len(m["nodes"]), "lines": len(m["edges"]) + inline,
                       "views": [v["id"] for v in m["views"]], "arranged": flowed, "unread": len(unread),
                       "notImported": [{"where": w, "message": msg} for w, msg in unread]}, indent=1))
 
@@ -2948,7 +2964,7 @@ def cmd_export(a):
         if not r["xml"]:
             sys.exit(f"export: nothing written to {a.out}")
         write(a.out, r["xml"])
-        print(json.dumps({"out": a.out, "format": "bpmn", "view": view, "notWritten": len(r["report"])}, indent=1))
+        print(as_json({"out": a.out, "format": "bpmn", "view": view, "notWritten": len(r["report"])}, indent=1))
         return
 
     all_views = [v for v in m.get("views") or [] if isinstance(v, dict) and isinstance(v.get("id"), str)]
@@ -2965,21 +2981,21 @@ def cmd_export(a):
             said = "; ".join(x.strip()[2:].strip() for x in str(out_text).splitlines() if x.strip().startswith("%%"))
             sys.exit(f"export: nothing to write to {a.out} as Mermaid" + (f" ({said})" if said else "") + (f"; {a.out} is as it was" if Path(a.out).exists() else ""))
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": "mermaid", "writer": fn, "view": vid}, indent=1))
+        print(as_json({"out": a.out, "format": "mermaid", "writer": fn, "view": vid}, indent=1))
         return
 
     if fmt in BIDIR_WRITERS:
         fn = BIDIR_WRITERS[fmt]
         out_text = js(fn, m, a.view) if a.view is not None else js(fn, m)
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": fmt, "view": a.view}, indent=1))
+        print(as_json({"out": a.out, "format": fmt, "view": a.view}, indent=1))
         return
 
     if fmt == "sql":
         dialect = getattr(a, "dialect", "postgres") or "postgres"
         out_text = js("exportSqlDdl", m, dialect)
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": "sql", "dialect": dialect}, indent=1))
+        print(as_json({"out": a.out, "format": "sql", "dialect": dialect}, indent=1))
         return
 
     sys.exit(f"export: unsupported format {fmt!r}")
@@ -2997,7 +3013,7 @@ def cmd_brand(a):
     except OSError as e:
         sys.exit(f"brand init: cannot read {a.source} ({getattr(e, 'strerror', None) or e})")
     write(a.out, json.dumps(profile, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({"out": a.out, "name": profile.get("name"), "skin": profile.get("skin"), "wcag": profile.get("wcag")}, indent=1))
+    print(as_json({"out": a.out, "name": profile.get("name"), "skin": profile.get("skin"), "wcag": profile.get("wcag")}, indent=1))
 
 
 def cmd_sync(a):
@@ -3018,9 +3034,11 @@ def cmd_diagnose(a):
         sys.exit(f"diagnose: no view {a.view!r} in {a.model}; its views: {', '.join(views) or 'none'}")
     rep = js("diagnose", m, a.view) if getattr(a, "view", None) is not None else js("diagnose", m)
     if getattr(a, "format", "json") == "markdown":
-        print(rep.get("markdown", ""))
+        to = io.StringIO()  # a model's text in it starts no workflow command in a job's log: written as stderr is
+        Terminal(to).write(rep.get("markdown", "") + "\n")
+        sys.stdout.write(to.getvalue())
     else:
-        print(json.dumps(rep, indent=1))
+        print(as_json(rep, indent=1))
 
 
 def cmd_mcp(a):
@@ -3167,9 +3185,8 @@ def main():
     # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14); so may sync's (`sync infra --model m.json
     # --out m.json` updates the model in place, as documented): it reads the model whole, then write() renames a finished temp
     # file over it, so the model is never half-written. Never the sync SOURCE.
-    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
-    if getattr(a, "out", None) and any(x and (Path(x).resolve() == Path(a.out).resolve()
-            or os.path.exists(x) and os.path.exists(a.out) and os.path.samefile(x, a.out)) for x in ins):  # the file, not its spelling: case, hard links
+    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source", "brand") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
+    if getattr(a, "out", None) and any(isinstance(x, str) and x and same_file(x, a.out) for x in ins):  # the file, not its spelling: case, hard links
         sys.exit(f"{a.cmd}: --out {a.out} is its input: name another file")  # else replacing() renames the output over it
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # as Ctrl-C: temp files go, and the children run() started
     try:

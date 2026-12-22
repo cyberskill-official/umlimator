@@ -42,7 +42,7 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "stdout reports": 3, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
@@ -2032,6 +2032,32 @@ if part("stderr commands"):
         ok("render · a file name and a model's text start no workflow command on stderr, in either form",
            [r.returncode for r in runs] == [1, 1, 0] and "older form" in err and "newer form" in err and "##[" not in err
            and not any(line.lstrip().startswith("::") for line in err.splitlines()), ([r.returncode for r in runs], err[-900:]))
+if part("stdout reports"):
+    # round 5: the runner reads ##[command] wherever it stands in a line of a job's log, and the reports on stdout hold a
+    # model's ids and labels, a string a line: one # of each ##[ is JSON's own escape, and what is read back is the model's text
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        bad = "##[error]not a command"
+        # (a cycle and a bridge, so the diagnosis names the card)
+        m = {"nodes": [{"id": bad, "label": "x " + bad, "source": "a.js:9-1"}, {"id": "b", "label": "B"}, {"id": "d", "label": "D"}],
+             "edges": [{"id": "e", "from": bad, "to": "b"}, {"id": "e2", "from": "b", "to": bad}, {"id": "e3", "from": "d", "to": bad}], "views": [{"id": "v", "nodeIds": [bad, "b", "d"]}]}
+        (t / "a.json").write_text(json.dumps(m))
+        m["nodes"].append({"id": "c", "label": "new " + bad}); m["views"][0]["nodeIds"].append("c")
+        (t / "b.json").write_text(json.dumps(m))
+        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        runs = {"render": cli("render", "a.json", "--out", "p.html", "--no-check"), "diff": cli("diff", "a.json", "b.json", "--out", "d.html"),
+                "diagnose": cli("diagnose", "a.json"), "diagnose md": cli("diagnose", "a.json", "--format", "markdown")}
+        back = {k: json.dumps(json.loads(r.stdout[r.stdout.find("{"):] or "{}")) if k != "diagnose md" and r.stdout.strip() else "" for k, r in runs.items()}
+        (t / "p.json").write_text('{"name": "t"}')  # a profile that is there: the page was renamed over it
+        brand = cli("render", "a.json", "--brand", "p.json", "--out", "p.json", "--no-check")
+        kept = (t / "p.json").read_text() == '{"name": "t"}'
+    ok("render, diff and diagnose · a model's text starts no workflow command in a report on stdout, and the report read back holds the text as it was",
+       all(r.returncode == 0 and r.stdout.strip() and "##[" not in r.stdout for r in runs.values())
+       and "#\\u0023[error]not a command" in runs["render"].stdout and json.dumps(bad)[1:-1] in back["render"] and json.dumps(bad)[1:-1] in back["diff"]
+       and "x # #[error]not a command" in runs["diagnose md"].stdout and json.dumps(bad)[1:-1] in back["diagnose"],
+       {k: (r.returncode, r.stdout[:300], r.stderr[-200:]) for k, r in runs.items()})
+    ok("render · --out that names the --brand profile is refused as an input, and the profile is not written over",
+       brand.returncode == 1 and brand.stderr.strip() == "render: --out p.json is its input: name another file" and kept, (brand.returncode, brand.stderr[-300:]))
 if part("audit 27"):
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)

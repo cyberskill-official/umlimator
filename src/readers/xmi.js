@@ -187,11 +187,13 @@ function readXmi(xml) {
     const idMap = new Map(), typeNames = new Map(), nodes = [], rawEdges = [];
     const laterTypes = []; // [holder, key, ref]: a parameter's or return type="" naming an element read after it (audit R4)
 
+    const OWNED = ['packagedElement', 'ownedMember', 'ownedUseCase'];
+    const pointIds = new Map(); // an extension point's xmi:id -> the member id it is read with
     const visitPackaged = (el, parentId) => {
       for (const ch of el.children) {
         const loc = xmrLocal(ch.tag);
-        if (loc !== 'packagedElement' && loc !== 'ownedMember') continue;
-        const xt = xmrXmiType(ch), rawId = xmrXmiId(ch) || ch.attrs.name;
+        if (loc !== 'packagedElement' && loc !== 'ownedMember' && loc !== 'ownedUseCase') continue;
+        const xt = xmrXmiType(ch) || (loc === 'ownedUseCase' ? 'uml:UseCase' : ''), rawId = xmrXmiId(ch) || ch.attrs.name;
         if (!rawId) continue;
 
         if (UML_NODE_TYPES[xt]) {
@@ -220,6 +222,11 @@ function readXmi(xml) {
           } else if (sysmlBlocks.has(rawId)) {
             uType = 'sysml.Block';
           }
+          // a classifier that holds use cases is their subject: a class is read as uml.Subject, which is how writeXmi
+          // writes one (its use cases inside it), and its use cases are read with it as their parent. They were not
+          // read at all, and every line that ends at one went with them, with nothing in the report
+          const owns = xt !== 'uml:Package' && ch.children.some(c => OWNED.includes(xmrLocal(c.tag)) && (xmrXmiType(c) || (xmrLocal(c.tag) === 'ownedUseCase' ? 'uml:UseCase' : '')) === 'uml:UseCase');
+          if (owns && uType === 'uml.Class') uType = 'uml.Subject';
           const members = [];
           for (const sub of ch.children) {
             const sloc = xmrLocal(sub.tag), sxt = xmrXmiType(sub);
@@ -286,6 +293,21 @@ function readXmi(xml) {
             } else if (sloc === 'interfaceRealization') {
               const tgt = sub.attrs.supplier || sub.attrs.contract;
               if (tgt) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.InterfaceRealization', from: rawId, to: tgt });
+            } else if (sloc === 'include' && uType === 'uml.UseCase') {  // the including use case owns it, and names the included one
+              if (sub.attrs.addition) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Include', from: rawId, to: sub.attrs.addition });
+            } else if (sloc === 'extend' && uType === 'uml.UseCase') {  // the extending use case owns it, and names the extended one
+              // its extension points (an attribute of ids, or a child for each) and its condition's text
+              const at = (sub.attrs.extensionLocation || '').split(/\s+/).filter(Boolean), ep = {};
+              for (const c of sub.children) if (xmrLocal(c.tag) === 'extensionLocation' && (c.attrs.href || c.attrs['xmi:idref'])) at.push(xmrTypeRef(c));
+              if (at.length) ep.extensionPoints = at;
+              const spec = (sub.children.find(c => xmrLocal(c.tag) === 'condition') || { children: [] }).children.find(c => xmrLocal(c.tag) === 'specification');
+              const said = spec && (spec.attrs.value ?? spec.attrs.body ?? (spec.children.find(c => xmrLocal(c.tag) === 'body') || {}).text);
+              if (typeof said === 'string' && said.trim()) ep.condition = said.trim();
+              if (sub.attrs.extendedCase) rawEdges.push({ rawId: xmrXmiId(sub), type: 'uml.Extend', from: rawId, to: sub.attrs.extendedCase, ...(Object.keys(ep).length ? { props: ep } : {}) });
+            } else if (sloc === 'extensionPoint' && uType === 'uml.UseCase') {
+              const rawMid = xmrXmiId(sub), mid = uniq(`${id}.${sub.attrs.name || rawMid || 'point'}`);
+              if (rawMid) pointIds.set(rawMid, mid);
+              members.push({ id: mid, type: 'uml.ExtensionPoint', label: sub.attrs.name || mid });
             }
           }
           nodes.push({
@@ -296,7 +318,8 @@ function readXmi(xml) {
             ...(Object.keys(props).length ? { props } : {}),
             ...(members.length ? { members } : {}),
           });
-          if (xt === 'uml:Package') visitPackaged(ch, id);
+          // (the use cases of another kind of classifier stand beside it: only a uml.Subject is a use case's parent)
+          if (xt === 'uml:Package' || owns) visitPackaged(ch, xt === 'uml:Package' || uType === 'uml.Subject' ? id : parentId);
         } else if (xt === 'uml:Association') {
           const ends = ch.children.filter(c => xmrLocal(c.tag) === 'ownedEnd' && c.attrs.type);
           if (ends.length >= 2) {
@@ -347,6 +370,11 @@ function readXmi(xml) {
     for (const re of rawEdges) {
       const from = idMap.get(re.from), to = idMap.get(re.to);
       if (!from || !to) continue;
+      if (re.type === 'uml.Extend' && re.props && re.props.extensionPoints) {  // the points by the ids their members were read with
+        const pts = re.props.extensionPoints.map(x => pointIds.get(x)).filter(Boolean);
+        if (pts.length) re.props.extensionPoints = pts; else delete re.props.extensionPoints;
+        if (!Object.keys(re.props).length) delete re.props;
+      }
       edges.push({ id: uniq(re.rawId || `${from}-${to}`), type: re.type, from, to, ...(re.label ? { label: re.label } : {}), ...(re.props ? { props: re.props } : {}) });
     }
 

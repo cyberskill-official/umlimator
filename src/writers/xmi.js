@@ -113,7 +113,8 @@ function writeXmi(model, viewId) {
     'sysml.FlowProperty',
   ]);
 
-  const gensByFrom = new Map(), realsByFrom = new Map(), extraEdges = [];
+  const gensByFrom = new Map(), realsByFrom = new Map(), usesByFrom = new Map(), extraEdges = [];
+  const useCase = id => (nodeById.get(id) || {}).type === 'uml.UseCase';
   for (const e of edges) {
     if (e.type === 'uml.Generalization') {
       if (!gensByFrom.has(e.from)) gensByFrom.set(e.from, []);
@@ -121,6 +122,11 @@ function writeXmi(model, viewId) {
     } else if (e.type === 'uml.InterfaceRealization') {
       if (!realsByFrom.has(e.from)) realsByFrom.set(e.from, []);
       realsByFrom.get(e.from).push(e);
+    } else if ((e.type === 'uml.Include' || e.type === 'uml.Extend') && useCase(e.from) && useCase(e.to)) {
+      // an include and an extend are the including and the extending use case's own, as UML owns them: written as an
+      // association they were read back as one between two use cases, which the use case diagram's rule refuses
+      if (!usesByFrom.has(e.from)) usesByFrom.set(e.from, []);
+      usesByFrom.get(e.from).push(e);
     } else {
       extraEdges.push(e);
     }
@@ -170,7 +176,7 @@ function writeXmi(model, viewId) {
   };
   // an ownedParameter: self-closed, or holding its <type> child
   const param = (pad, head, ty) => (ty.child ? `${pad}<ownedParameter ${head}${ty.attr}>\n${pad}  ${ty.child}\n${pad}</ownedParameter>` : `${pad}<ownedParameter ${head}${ty.attr} />`);
-  let genK = 0, realK = 0;
+  let genK = 0, realK = 0, useK = 0;
   const stereotypes = [];
   const emitNode = (n, pad) => {
     const xt = XMI_TYPES[n.type] || 'uml:Class';
@@ -198,6 +204,8 @@ function writeXmi(model, viewId) {
       const mx = XMW_STR(mem.id) ? DEF(mem.id) : POS(`${XMW_STR(n.id)}.m${mi}`);
       if (mem.type === 'uml.EnumerationLiteral') {
         inner.push(`${pad}  <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}" />`);
+      } else if (mem.type === 'uml.ExtensionPoint') {
+        inner.push(`${pad}  <extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}" />`);
       } else if (mem.type === 'uml.Operation') {
         const ps = arr(mp.parameters).filter(a => a && typeof a === 'object').map((a, pi) => param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-p${pi}`)}" name="${XMW_ESC(a.name || `p${pi}`)}"${a.direction ? ` direction="${XMW_ESC(a.direction)}"` : ''}`, typeOf(a.valueType)));
         if (mp.returnType) ps.push(param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-ret`)}" direction="return"`, typeOf(mp.returnType)));
@@ -247,6 +255,16 @@ function writeXmi(model, viewId) {
     }
     for (const r of realsByFrom.get(n.id) || []) {
       inner.push(`${pad}  <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="${XMW_STR(r.id) ? DEF(r.id) : POS(`real-${realK++}`)}" supplier="${XID(r.to)}" contract="${XID(r.to)}" />`);
+    }
+    for (const u of usesByFrom.get(n.id) || []) {
+      const inc = u.type === 'uml.Include', ux = XMW_STR(u.id) ? DEF(u.id) : POS(`use-${useK++}`);
+      const up = u.props && typeof u.props === 'object' ? u.props : {};
+      // an extend names the extension points it is taken at, and holds its condition
+      const at = inc ? '' : arr(up.extensionPoints).filter(x => XMW_STR(x)).map(XID).join(' ');
+      const cond = inc ? '' : XMW_STR(up.condition);
+      const head = `${pad}  <${inc ? 'include' : 'extend'} xmi:type="uml:${inc ? 'Include' : 'Extend'}" xmi:id="${ux}" ${inc ? 'addition' : 'extendedCase'}="${XID(u.to)}"${at ? ` extensionLocation="${at}"` : ''}`;
+      if (!cond) inner.push(`${head} />`);
+      else inner.push(`${head}>\n${pad}    <condition xmi:type="uml:Constraint" xmi:id="${FRESH(`${ux}-cond`)}">\n${pad}      <specification xmi:type="uml:LiteralString" xmi:id="${FRESH(`${ux}-spec`)}" value="${XMW_ESC(cond)}" />\n${pad}    </condition>\n${pad}  </extend>`);
     }
     for (const c of childrenOf.get(n.id) || []) {
       inner.push(emitNode(c, pad + '  '));

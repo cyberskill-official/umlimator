@@ -579,6 +579,8 @@ function exportSqlDdl(model: MapModel, dialect?: 'postgres' | 'mysql' | 'sqlserv
 
 `readXmi` takes an association's direction from the order of its two `ownedEnd` elements: the first is the line's `from`, the second its `to`, as `writeXmi` writes them, so a model written and read back keeps its lines' directions. A UML association has no direction of its own, and a use case view reads one: an actor whose associations all come from use cases is a secondary actor, drawn after the subject. A file from another tool that lists each use case's end first therefore imports every actor as a secondary one. `"zones": false` on the view, or `zone: "first"` on an actor, keeps the actors together before the subject ([Use case diagram](../types/uml-use-case.md)).
 
+`writeXmi` writes a use case model as UML owns its parts: the subject as a class with its use cases inside it, an extension point inside its use case, and an include or an extend inside the including or the extending use case, an extend with the extension points it names and its condition. `readXmi` reads them back: a class that holds use cases is their subject (`uml.Subject`), in a file from another tool too (`ownedUseCase`), so a use case model with a subject is read back with every element and line it was written with. An extension point is read with the id `<use case id>.<name>`, and an extend names it by that id. An include or an extend that does not join two use cases is written as an association.
+
 ## See also
 
 - [Model and schema](./model-and-schema.md): the fields commands change.

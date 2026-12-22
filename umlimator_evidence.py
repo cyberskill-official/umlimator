@@ -36,6 +36,8 @@ HASH = re.compile(r"^sha256:[0-9a-f]{8,64}\Z")
 CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 NEWLINE = re.compile(r"\r\n|\n|\r")
 MAX_BYTES = 8 * 1024 * 1024  # a larger file is not read: its citation is said to be unchecked
+MAX_PATH, MAX_DEPTH = 4096, 256  # the characters and the parts (folders and the file) of a cited path, and of a model's sourcesBase: past either it is refused unread
+EACH_LINE, EACH_NOTE = 1000, 50  # the failures one run says a line each for, and those it writes an annotation each for: the rest are counted
 MAX_ANCHOR = 1000  # an anchor's most characters, runs of white space counted as one: a longer one is not looked for (validate() says so)
 SAID = 400  # what a finding keeps of a text the model chose (an id, a path, a message): a report is no place for megabytes of one id
 FAILED = ("missing", "outside", "invalid", "out-of-range", "stale", "unreadable")
@@ -121,7 +123,12 @@ def items_of(model):
 
 def unsafe(path):
     """Why a repository-relative path is refused before anything is read, or None: absolute, a drive, a backslash, a
-    control character, an empty, . or .. segment, or under a .git folder."""
+    control character, an empty, . or .. segment, under a .git folder, or longer or deeper than a path is (resolving one
+    takes time that grows with the square of its folders, and a model may hold many)."""
+    if len(path) > MAX_PATH:
+        return f"it is over {MAX_PATH} characters"
+    if path.rstrip("/").count("/") >= MAX_DEPTH:
+        return f"it has over {MAX_DEPTH} parts"
     if CONTROL.search(path):
         return "it holds a control character"
     if "\\" in path:
@@ -147,7 +154,8 @@ def locate(root, base, path, flat=False):
     is the home folder or above it, and nothing in it is looked at: every path that is not refused is skipped."""
     for part, what in ((base, "sourcesBase"), (path, "the path")):
         if part and (why := unsafe(part)):
-            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {part!r} is refused: {why}")
+            shown = part if len(part) <= 60 else part[:57] + "..."
+            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {shown!r} is refused: {why}")
     if flat:
         return None, ("skipped", FLAT)
     full = root.joinpath(*(p for p in (base or "").split("/") if p), *path.rstrip("/").split("/"))
@@ -155,9 +163,11 @@ def locate(root, base, path, flat=False):
         real = full.resolve(strict=False)
     except (OSError, RuntimeError) as e:  # a link loop
         return None, ("invalid", f"{path!r} cannot be resolved: {e}")
-    if real != root and root not in real.parents:
+    try:
+        inside = real.relative_to(root).parts
+    except ValueError:
         return None, ("outside", f"{path!r} leads out of the repository (through a symbolic link)")
-    if any(s.lower() == ".git" for s in real.relative_to(root).parts):
+    if any(s.lower() == ".git" for s in inside):
         return None, ("invalid", f"{path!r} leads into .git (through a symbolic link)")
     return real, None
 
@@ -183,8 +193,9 @@ def squash(s):
 
 
 def anchor_line(lines, anchor):
-    """The line (1-based) the anchor's first place in the file starts on, spaces and line ends aside, or None. The whole
-    text is searched, as the check of the cited lines reads them joined: an anchor may run over a line end."""
+    """The lines (1-based) the anchor's first place in the file starts and ends on, spaces and line ends aside, or None.
+    The whole text is searched, as the check of the cited lines reads them joined: an anchor may run over a line end, and
+    then it ends on a later line than it starts on."""
     a = squash(anchor)
     if not a:
         return None
@@ -192,10 +203,14 @@ def anchor_line(lines, anchor):
     at = " ".join(w for w in words if w).find(a)
     if at < 0:
         return None
-    for i, w in enumerate(words):  # the line that holds the character the anchor starts at
-        if w and at < len(w):
-            return i + 1
+    first, last = None, at + len(a) - 1
+    for i, w in enumerate(words):  # the lines that hold the characters the anchor starts and ends at
+        if w and first is None and at < len(w):
+            first = i + 1
+        if w and last < len(w):
+            return first, i + 1
         at -= len(w) + 1 if w else 0
+        last -= len(w) + 1 if w else 0
     return None
 
 
@@ -321,10 +336,11 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         at = anchor_line(lines, c["anchor"]) if looked else None
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
         shown = c["anchor"] if len(c["anchor"]) <= 60 else c["anchor"][:57] + "..."  # where it is now is said after it, and is not to be cut off
+        at, end = at or (None, None)
         problems.append(f"the anchor {shown!r} is not in {span}"
-                        + (f"; it is at line {at}" if at else "; it is nowhere in the file" if looked else ""))
-        if at and a:  # as many lines as were cited, from the anchor's line, and never past the file's last line
-            to = min(at + b - a, len(lines))
+                        + (f"; it is at line {at}" if at and end == at else f"; it is at lines {at}-{end}" if at else "; it is nowhere in the file" if looked else ""))
+        if at and a:  # as many lines as were cited, from the anchor's first line, and as many more as the anchor runs over: the lines suggested hold it
+            to = min(max(at + b - a, end), len(lines))
             suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
         now = moved_to(lines, c["hash"], b - a + 1, budget, seen, sums) if a else None
@@ -541,10 +557,10 @@ def write_out(flag, path, text):
 
 def holds(test):
     """is_file, is_dir or is_symlink asked of a name the file system cannot hold (a part over 255 bytes), which raises
-    before Python 3.14: such a name is no file, folder or link."""
+    before Python 3.14: such a name is no file, folder or link. So is a name that cannot be resolved (a loop of links)."""
     try:
         return test()
-    except (OSError, ValueError):
+    except (OSError, ValueError, RuntimeError):  # (a loop of links, resolved, is a RuntimeError before Python 3.13)
         return False
 
 
@@ -554,9 +570,12 @@ def run_evidence(a):
     picked = tracked(a.git) if a.git is not None else []
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
+    one = lambda x, y: holds(lambda: Path(x).resolve() == Path(y).resolve() or os.path.exists(y) and os.path.samefile(x, y))  # the file, not its spelling
     for flag, out in (("--out", a.out), ("--markdown", a.markdown)):  # the report is never written over a model it read
-        if out and any(holds(lambda n=n: Path(n).resolve() == Path(out).resolve() or os.path.exists(out) and os.path.samefile(n, out)) for n in [*names, *picked]):
+        if out and any(one(n, out) for n in [*names, *picked]):
             sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
+    if a.out and a.markdown and one(a.out, a.markdown):  # nor the section over the report
+        sys.exit(f"evidence: --out and --markdown name one file ({one_line(a.out)}): name two")
     root = None
     if a.root:
         if not holds(Path(a.root).is_dir):
@@ -612,12 +631,19 @@ def run_evidence(a):
     # on GitHub Actions each failure is an annotation on the pull request: on stdout when the report went to --out, so the
     # report on stdout stays JSON; else on stderr with the rest of what is said
     gh = os.environ.get("GITHUB_ACTIONS") == "true"
-    for f in results:
-        if f["status"] in FAILED:
+    # a model is untrusted and may hold a citation every two bytes: the first EACH_LINE failures are a line each and the first
+    # EACH_NOTE an annotation each (a pull request shows fewer), and the rest are counted in one of each. The report lists all
+    for k, f in enumerate(failed):
+        if k < EACH_LINE:
             hint = f" (cite lines {f['suggest']['lines']} instead)" if f.get("suggest") else ""
             print("evidence: " + one_line(f"{f['model']}: {f['where']} ({f['of']}): {said_source(f)} - {f['status']}: {f['message']}{hint}"), file=sys.stderr)
-            if gh:
-                command(annotate(f, a.strict), sys.stdout if a.out else sys.stderr)
+        if gh and k < EACH_NOTE:
+            command(annotate(f, a.strict), sys.stdout if a.out else sys.stderr)
+    if len(failed) > EACH_LINE:
+        print(f"evidence: and {len(failed) - EACH_LINE} more that do not hold: the report lists every one", file=sys.stderr)
+    if gh and len(failed) > EACH_NOTE:
+        command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::and {len(failed) - EACH_NOTE} more citations that do not hold: the job's log lists them",
+                sys.stdout if a.out else sys.stderr)
     # a file --models matched and a link kept from being read is said on the pull request too: a change that turns a model
     # into a link takes its citations out of the check, and the job's log alone would say so. A warning, under --strict as
     # well: the file cannot be read to tell whether it is a model at all

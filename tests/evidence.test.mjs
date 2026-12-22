@@ -156,7 +156,7 @@ test('an annotation names its file whatever the file is called, and is written a
 test('a citation no file system can hold is a missing file, not a traceback, and a source that is no text is said as JSON writes it', () => {
   const { top, dir } = repo();
   try {
-    const r = run(['evidence', write(dir, model(['src/' + 'x'.repeat(300) + '/a.js:1', 'x'.repeat(5000), null, { lines: 3 }])), '--strict']);
+    const r = run(['evidence', write(dir, model(['src/' + 'x'.repeat(300) + '/a.js:1', 'x'.repeat(4000), null, { lines: 3 }])), '--strict']);
     assert.equal(r.status, 1, r.stderr);
     assert.doesNotMatch(r.stderr, /Traceback|\bNone\b/);
     assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...').replace(/\d+ more/, 'N more')]), [['missing', 'no file src/x.../a.js in the repository'], ['missing', 'no file x...... (N more characters)'], // (a text of the model's a finding keeps is cut at 400 characters)
@@ -761,7 +761,7 @@ test('an anchor that runs over a line end is found again where its lines went', 
     assert.equal(report(run(['evidence', write(dir, model([c]))])).citations[0].status, 'ok');
     fs.writeFileSync(path.join(dir, 'src', 'two.js'), '// one\n\n// two\nconst a = 1;\nexport function handle(\n  req) {\n  return a;\n}\n');
     const now = report(run(['evidence', write(dir, model([c]))])).citations[0];
-    assert.deepEqual([now.status, now.message, now.suggest], ['stale', "the anchor 'handle( req)' is not in lines 2-3; it is at line 5", { lines: '5-6' }]);
+    assert.deepEqual([now.status, now.message, now.suggest], ['stale', "the anchor 'handle( req)' is not in lines 2-3; it is at lines 5-6", { lines: '5-6' }]);
     // one that is nowhere is still said so, and an anchor on one line is found as before, an empty line before it or not
     const gone = report(run(['evidence', write(dir, model([{ ...c, anchor: 'handle( res)' }]))])).citations[0];
     assert.match(gone.message, /it is nowhere in the file$/);
@@ -864,6 +864,9 @@ test('the page states the bounds the check has: each number in docs/use/code-evi
   const row = page.split('\n').find(l => l.startsWith('| `stale` |'));
   for (const said of ['a file of up to 20000 lines', 'a citation of up to 2000', '2 million lines', '32 MiB of text', '50 million lines for one run']) assert.ok(row.includes(said), said + ': ' + row);
   assert.match(page, /is over 8 MiB|over 8 MiB/);
+  assert.match(py, /^MAX_PATH, MAX_DEPTH = 4096, 256\b/m); assert.ok(page.split('\n').find(l => l.startsWith('| `invalid` |')).includes('is over 4096 characters or 256 parts long'));
+  assert.match(py, /^EACH_LINE, EACH_NOTE = 1000, 50\b/m); assert.match(page, /a line for each of its first 1000 failures and writes an annotation for each of its first 50/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'docs', 'use', 'github-action.md'), 'utf8'), /the first 50 of a run, and one more that counts the rest/);
 });
 
 test('a file is kept between citations by what it takes in memory: lines of wide characters, four bytes a character, are weighed as such', () => {
@@ -887,5 +890,147 @@ print(json.dumps({"status": sorted(set(x["status"] for x in r)), "reads": len(re
       const r = spawnSync(PY, ['-c', code, ROOT, f, dir], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
     assert.deepEqual(check('src/plain.txt'), { status: ['ok'], reads: 1 }, 'a file under the bound is read once for three citations');
     assert.deepEqual(check('src/wide.txt'), { status: ['ok'], reads: 3 }, 'the same bytes on disk take over the bound in memory: not kept, and read for each citation');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the lines suggested for an anchor hold it: one that now runs over more lines than were cited is given every line it runs over', () => {
+  const { top, dir } = repo();
+  try {
+    const f = path.join(dir, 'src', 'routes.js'), anchor = 'router.get("/orders", listOrders)';
+    fs.writeFileSync(f, '// routes\nrouter.get("/orders", listOrders);\nrouter.get("/items", listItems);\n');
+    const c = { path: 'src/routes.js', lines: 2, anchor };
+    assert.equal(report(run(['evidence', write(dir, model([c]))])).citations[0].status, 'ok');
+    // a formatter wraps the call: the anchor starts on the cited line still, and ends on the next
+    fs.writeFileSync(f, '// routes\nrouter.get("/orders",\n  listOrders);\nrouter.get("/items", listItems);\n');
+    const now = report(run(['evidence', write(dir, model([c]))])).citations[0];
+    assert.deepEqual([now.status, now.message, now.suggest], ['stale', `the anchor '${anchor}' is not in line 2; it is at lines 2-3`, { lines: '2-3' }]);
+    const again = run(['cite', `src/routes.js:${now.suggest.lines}`, '--anchor', anchor], { cwd: dir });
+    assert.equal(again.status, 0, 'cite takes the lines suggested: ' + again.stderr);
+    assert.equal(report(run(['evidence', write(dir, model([JSON.parse(again.stdout)])), '--strict'])).failed, 0);
+    // moved as well, and over three lines under a citation of two; and never past the file's last line
+    fs.writeFileSync(f, '// routes\n\n// more\nrouter.get("/orders",\n  listOrders,\n  audit);\n');
+    const long = 'router.get("/orders", listOrders, audit)';
+    const far = report(run(['evidence', write(dir, model([{ ...c, lines: '2-3', anchor: long }]))])).citations[0];
+    assert.deepEqual([far.message, far.suggest], [`the anchor '${long}' is not in lines 2-3; it is at lines 4-6`, { lines: '4-6' }]);
+    assert.equal(run(['cite', 'src/routes.js:4-6', '--anchor', long], { cwd: dir }).status, 0);
+    const last = report(run(['evidence', write(dir, model([{ ...c, lines: '4-6', anchor: 'listOrders, audit)' }]))])).citations[0];
+    assert.deepEqual([last.status, last.suggest], ['ok', undefined], 'an anchor the cited lines hold over a line end holds');
+    const end = report(run(['evidence', write(dir, model([{ ...c, lines: '1-4', anchor: 'audit);' }]))])).citations[0];
+    assert.deepEqual([end.message, end.suggest], ["the anchor 'audit);' is not in lines 1-4; it is at line 6", { lines: '6' }], 'never past the file\'s last line');
+    // an anchor on one line keeps as many lines as were cited
+    fs.writeFileSync(f, '// a\n// b\nrouter.get("/orders", listOrders);\n// c\n// d\n');
+    const whole = report(run(['evidence', write(dir, model([{ ...c, lines: '1-2' }]))])).citations[0];
+    assert.deepEqual([whole.message, whole.suggest], [`the anchor '${anchor}' is not in lines 1-2; it is at line 3`, { lines: '3-4' }]);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a cited path or a sourcesBase longer or deeper than a path is refused before anything is resolved, however many citations name it', () => {
+  const { top, dir } = repo();
+  try {
+    const code = `import sys, json, pathlib
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+root, calls, real = pathlib.Path(sys.argv[3]).resolve(), [0], pathlib.Path.resolve
+def counted(self, *a, **k):
+    calls[0] += 1
+    return real(self, *a, **k)
+pathlib.Path.resolve = counted
+r = ev.check_model(json.load(open(sys.argv[2])), root, "m")
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "resolved": calls[0], "first": r[0]["message"], "long": max(len(x["message"]) for x in r)}))`;
+    const check = m => { const r = spawnSync(PY, ['-c', code, ROOT, write(dir, m), dir], { encoding: 'utf8', timeout: 120000 }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
+    const deep = n => Array.from({ length: n }, () => 'a').join('/');
+    // a base of 5000 folders under 50 short citations: each was resolved in time that grew with the square of the folders
+    const base = check(model(Array.from({ length: 50 }, () => 'x'), null, { sourcesBase: deep(5000) }));
+    assert.deepEqual([base.status, base.n, base.resolved], [['invalid'], 50, 0]);
+    assert.equal(base.first, `sourcesBase '${deep(5000).slice(0, 57)}...' is refused: it is over 4096 characters`);
+    assert.ok(base.long < 200, 'the path is cut in the message: ' + base.long);
+    const d = check(model([deep(257)]));
+    assert.deepEqual([d.status, d.resolved, d.first], [['invalid'], 0, `the path '${deep(257).slice(0, 57)}...' is refused: it has over 256 parts`]);
+    assert.deepEqual(check(model(['x'], null, { sourcesBase: deep(257) })).status, ['invalid']);
+    assert.deepEqual([check(model([deep(256)])).status, check(model([deep(256)])).resolved], [['missing'], 1], '256 parts are a path');
+    const wide = check(model(['b'.repeat(4097)]));
+    assert.deepEqual([wide.status, wide.resolved], [['invalid'], 0]); assert.match(wide.first, /is refused: it is over 4096 characters$/);
+    assert.deepEqual(check(model(['src/api.js:2'])), { status: ['ok'], n: 1, resolved: 1, first: 'the cited lines hold', long: 20 });
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a loop of links among the files --models matches ends no run: each is said and not read, with --out and --markdown as without', t => {
+  const { top, dir } = repo();
+  try {
+    try { fs.symlinkSync('b.json', path.join(dir, 'a.json')); fs.symlinkSync('a.json', path.join(dir, 'b.json')); } catch { return t.skip('no symbolic links here'); }
+    write(dir, model('src/api.js:2'));
+    if (spawnSync('git', ['add', '-A'], { cwd: dir }).status !== 0) return t.skip('no git');
+    for (const more of [[], ['--out', path.join(top, 'r.json'), '--markdown', path.join(top, 'r.md')]]) {
+      const r = run(['evidence', '--models', '*.json', ...more], { cwd: dir });
+      assert.equal(r.status, 0, r.stderr);
+      assert.doesNotMatch(r.stderr, /Traceback|RuntimeError/);
+      assert.match(r.stderr, /^evidence: a\.json is a symbolic link: not read/m); assert.match(r.stderr, /^evidence: b\.json is a symbolic link: not read/m);
+      assert.match(r.stderr, /^evidence: 1 citation, 1 hold, 0 failed, 0 not checked$/m);
+    }
+    // and named as a command's input, a loop is one line (the CLI's own guard of --out resolves each input too)
+    const one = run(['render', 'a.json', '--out', path.join(top, 'p.html'), '--no-check'], { cwd: dir });
+    assert.equal(one.status, 1); assert.doesNotMatch(one.stderr, /Traceback|RuntimeError/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('--out and --markdown that name one file end the run, and nothing is written', () => {
+  const { top, dir } = repo();
+  try {
+    const f = write(dir, model('src/api.js:99')), out = path.join(top, 'r.json');
+    for (const md of [out, path.join(top, '.', 'r.json')]) {
+      const r = run(['evidence', f, '--out', out, '--markdown', md]);
+      assert.equal(r.status, 1); assert.equal(r.stderr.trim(), `evidence: --out and --markdown name one file (${out}): name two`);
+      assert.equal(fs.existsSync(out), false);
+    }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a model of very many citations that do not hold gets a line each for the first 1000 and an annotation each for the first 50, the rest counted; the report lists every one', () => {
+  const { top, dir } = repo();
+  try {
+    const f = write(dir, model(Array.from({ length: 1100 }, (_, i) => `src/none-${i}.js`))), out = path.join(top, 'r.json');
+    const r = run(['evidence', f, '--strict', '--out', out], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(r.status, 1);
+    const lines = r.stderr.trim().split('\n'), notes = r.stdout.trim().split('\n');
+    assert.equal(lines.filter(l => / - missing: /.test(l)).length, 1000);
+    assert.deepEqual(lines.slice(-2), ['evidence: and 100 more that do not hold: the report lists every one', 'evidence: 1100 citations, 0 hold, 1100 failed, 0 not checked']);
+    assert.equal(notes.filter(l => /^::error file=.*map\.json,title=umlimator evidence::nodes\[0\]\.source\[\d+\]/.test(l)).length, 50);
+    assert.equal(notes[notes.length - 1], "::error title=umlimator evidence::and 1050 more citations that do not hold: the job's log lists them");
+    assert.equal(notes.length, 51);
+    const all = JSON.parse(fs.readFileSync(out, 'utf8'));
+    assert.deepEqual([all.checked, all.failed, all.citations.length], [1100, 1100, 1100]);
+    // at the bounds nothing more is said, and without --strict the annotations are warnings
+    const few = run(['evidence', write(dir, model(Array.from({ length: 50 }, (_, i) => `src/none-${i}.js`))), '--out', out], { env: { GITHUB_ACTIONS: 'true' } });
+    assert.equal(few.status, 0); assert.equal(few.stdout.trim().split('\n').length, 50); assert.doesNotMatch(few.stdout + few.stderr, / more /);
+    assert.match(few.stdout, /^::warning file=/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('the page\'s sample is a model its own commands read, and the map-repo skill\'s commands agree on the root wherever the agent stands', () => {
+  const { top, dir } = repo();
+  try {
+    const page = fs.readFileSync(path.join(ROOT, 'docs', 'use', 'code-evidence.md'), 'utf8');
+    const sample = JSON.parse(page.match(/```json\n(\{\n  "nodes"[^]*?)\n```/)[1]);
+    assert.deepEqual(validate(sample).filter(f => f.level === 'error'), []);
+    const r = run(['evidence', write(dir, sample)]);
+    assert.equal(r.status, 0, r.stderr); assert.deepEqual(report(r).counts, { missing: 3 }, 'read as a model: its three citations are looked for');
+    // the skill: cite from the repository's top folder, evidence with no --root (each finds the folder that holds .git), and
+    // --root . for both only where there is no .git. From a folder below the top, --root . took the citations for missing
+    const skill = fs.readFileSync(path.join(ROOT, 'plugins', 'umlimator', 'skills', 'map-repo', 'SKILL.md'), 'utf8');
+    assert.match(skill, /^cli evidence docs\/architecture\/map\.json --strict {3}# every citation against the working tree$/m);
+    assert.doesNotMatch(skill.split('\n').filter(l => /^cli |`cli (cite|evidence) /.test(l) && /--root/.test(l)).join('\n'), /./, 'no command of the skill is given a root of its own');
+    assert.match(skill, /In a codebase with no `\.git` .* run both from the codebase's top folder and give both `--root \.`\./);
+    fs.mkdirSync(path.join(dir, 'services', 'api', 'docs'), { recursive: true }); fs.writeFileSync(path.join(dir, 'services', 'api', 'main.js'), API);
+    const below = path.join(dir, 'services', 'api'), c = run(['cite', 'services/api/main.js:2-4', '--anchor', 'function handle'], { cwd: below });
+    assert.equal(c.status, 0, c.stderr);
+    fs.writeFileSync(path.join(below, 'docs', 'map.json'), JSON.stringify(model([JSON.parse(c.stdout)])));
+    assert.equal(run(['evidence', 'docs/map.json', '--strict'], { cwd: below }).status, 0, 'cite and evidence find one root from below the top');
+    assert.equal(run(['evidence', 'docs/map.json', '--strict', '--root', '.'], { cwd: below }).status, 1, 'and a root of the working folder is another');
+    // with no .git, the same root for both
+    fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true });
+    const c2 = run(['cite', 'services/api/main.js:2-4', '--root', '.'], { cwd: dir });
+    assert.equal(c2.status, 0, c2.stderr); fs.writeFileSync(path.join(below, 'docs', 'map.json'), JSON.stringify(model([JSON.parse(c2.stdout)])));
+    assert.equal(run(['evidence', 'services/api/docs/map.json', '--strict', '--root', '.'], { cwd: dir }).status, 0);
+    assert.equal(run(['evidence', 'services/api/docs/map.json', '--strict'], { cwd: dir }).status, 1, 'without it the model\'s own folder is the root');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });

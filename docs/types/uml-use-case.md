@@ -93,7 +93,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/uml-use-case.md -->
 
-Release 0.21.0 (stage 4, `docs/diagrams/notes/stage-4.md`). Support is claimed by level (decision D3): **render** and **edit** on the subset below. No diagram interchange: Mermaid has no use case notation, and there is no UML diagram interchange (`docs/diagrams/proposal.md` §8.1). `readXmi` (`docs/api/apply-and-commands.md`) reads a model's actors, use cases and associations from XMI, with no picture, and makes a use case view of them: the 11.5 row below says how an imported association's direction is read.
+Release 0.21.0 (stage 4, `docs/diagrams/notes/stage-4.md`). Support is claimed by level (decision D3): **render** and **edit** on the subset below. No diagram interchange: Mermaid has no use case notation, and there is no UML diagram interchange (`docs/diagrams/proposal.md` §8.1). `readXmi` (`docs/api/apply-and-commands.md`) reads a model's actors, its subject and use cases, their extension points, and its associations, includes, extends and generalizations from XMI, with no picture, and makes a use case view of them (`writeXmi` writes the same): the 11.5 row below says how an imported association's direction is read.
 
 A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"uml.use-case"` is a use case diagram. It is
 drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host
