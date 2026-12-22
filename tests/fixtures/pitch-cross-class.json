@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {"id":"c0","type":"uml.Class","label":"Order"},
+    {"id":"c1","type":"uml.Class","label":"Line"},
+    {"id":"c2","type":"uml.Class","label":"Item","props":{"attributes":["+ f0: Integer","+ f1: Integer","+ f2: Integer"]}},
+    {"id":"c3","type":"uml.Class","label":"Buyer"},
+    {"id":"c4","type":"uml.Class","label":"Stock","props":{"attributes":["+ f0: Integer","+ f1: Integer","+ f2: Integer","+ f3: Integer"]}}
+  ],
+  "edges": [
+    {"id":"e0","type":"uml.Association","from":"c1","to":"c2","props":{"ends":{"from":{},"to":{"multiplicity":"0..1","aggregation":"composite"}}},"label":"places"},
+    {"id":"e1","type":"uml.Generalization","from":"c2","to":"c0"},
+    {"id":"e2","type":"uml.Association","from":"c1","to":"c3","props":{"ends":{"from":{"role":"items"},"to":{"role":"lines"}}},"label":"holds"},
+    {"id":"e3","type":"uml.Association","from":"c4","to":"c3","props":{"ends":{"from":{"role":"buyer"},"to":{"multiplicity":"0..1"}}},"label":"priced by"},
+    {"id":"e4","type":"uml.Dependency","from":"c2","to":"c3"},
+    {"id":"e5","type":"uml.Association","from":"c3","to":"c1","props":{"ends":{"from":{"multiplicity":"0..*"},"to":{"role":"buyer"}}}},
+    {"id":"e6","type":"uml.Generalization","from":"c1","to":"c0"}
+  ],
+  "views": [
+    {"id":"v","diagram":"uml.class","nodeIds":["c0","c1","c2","c3","c4"]}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "nodes": [
+    {"id":"n1","col":1,"row":2,"w":160,"h":80},
+    {"id":"n3","col":1,"row":0,"w":160,"h":80},
+    {"id":"n5","col":1,"row":3,"w":160,"h":80}
+  ],
+  "edges": [
+    {"id":"e3","from":"n1","to":"n5","step":3},
+    {"id":"e4","from":"n5","to":"n1","label":"checks the stock level","end":{"from":"none","to":"none","labels":{"to":{"role":"part"}}}},
+    {"id":"e5","from":"n3","to":"n5"}
+  ]
+}

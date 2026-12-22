@@ -57,6 +57,9 @@ const HEAD_H = { triangle: 7, 'filled-triangle': 7, diamond: 6, 'filled-diamond'
 // place, farOnly): one that does not would be the same layout with FAR_78, so layoutTyped does not lay that out. The field
 // is not enumerable: a copy of the geometry, its JSON and a comparison of two layouts never see it
 const farOwn = g => { if (!g.farOwn) Object.defineProperty(g, 'farOwn', { value: true }); };
+// A layout in which a label moved ports apart says so the same way (pitched: layoutPass's labelPitch): layoutTyped lays such a
+// view out with each side's own gap too, where it draws something that one may not
+const pitchedSo = g => { if (!g.pitched) Object.defineProperty(g, 'pitched', { value: true }); };
 // a typed view laid out with each node at the top of its row, not centred on it (layoutPass's place): a symbol, as TURNS
 const ROW_TOP = Symbol('row top');
 // a typed view's labels placed only once routing was done, on a looser spot (layoutPass's last try): they ask for room as a lost one does
@@ -432,13 +435,14 @@ function pinCells(at, P, up, order = Object.keys(at)) {
 /* Geometry: node boxes, ports, orthogonal routes, label slots. A view with lines the router found no route for is laid
    out once more, with room where those lines need it (#40); a view whose lines all route keeps its geometry. */
 function layoutGraph(dg, map) {
-  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far, farOnly = g.farOwn;
-  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; g = g2; farOnly ||= g.farOwn; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
+  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, pitched = g.pitched, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far, farOnly = g.farOwn;
+  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; g = g2; farOnly ||= g.farOwn; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; pitched ||= g.pitched; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
   // a label with no room where it fits: the view laid out again with room for it, kept with fewer issues and labels cut short
   if (g.labelRoom) { const g2 = layoutPass(dg, map, g.labelRoom, true), cut = h => h.edges.reduce((n, e) => n + (e.label || e.step != null ? !e.lbl ? 2 : e.lbl.short || LOOSE.has(e) ? 1 : 0 : 0), 0) + (snaked(dg) ? leaveIssues(h, '').length : 0); // a label not drawn the worst; on a snake, one that leaves its line too
-    delete g.labelRoom; farOnly ||= g2.farOwn; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far; if (routeAudit(g2, '').length + cut(g2) < routeAudit(g, '').length + cut(g)) g = g2; }
+    delete g.labelRoom; farOnly ||= g2.farOwn; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; pitched ||= g2.pitched; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far; if (routeAudit(g2, '').length + cut(g2) < routeAudit(g, '').length + cut(g)) g = g2; }
   if (turns) g.turns = true; // layoutTyped judges those turns
   if (grew) g.grew = true; // and a side grown over a box's title
+  if (pitched) pitchedSo(g); // and ports moved apart for their labels, in any of the passes
   if (kept) g.kept = true; // and a main line that kept its side
   if (farMv) g.far = true; // and a small typed view, which layoutTyped may lay out with FAR
   if (farOnly) farOwn(g); // in any of the passes
@@ -504,7 +508,7 @@ function layoutGraph(dg, map) {
 }
 const CARD_MAX = 1e5; // the largest w or h a card from a model is drawn at (px)
 function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: px } } (lx, ly: a label's, past the boxes'); last: lay out with it, find no more
-  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, grew = false, kept = false, farMoved = false, farOnly = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
+  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, pitched = false, grew = false, kept = false, farMoved = false, farOnly = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
   const px = x => typeof x === 'number' && x > 0 ? Math.min(x, 2000) : 0; // a gap that is no positive number is the default (audit 9)
   // a card's w or h that is no finite positive number is the default: a string went into the markup as it was (audit cf1); one
   // over CARD_MAX is held there, as a pin far off the grid is (audit 77: w 1e306 made the layout score Infinity or NaN, so bestFlow kept no way)
@@ -1123,12 +1127,15 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     return Math.max(ends(false), a.other === b.other ? ends(true) : 0, rowsRoom(a, side), rowsRoom(b, side)); };
   // the pitches of a side's ports in their order, each the gap or the labels' room where that is more, the more taken down
   // together where the side (room: from its first port to its last) is too short for them; null where no label asks for more
+  // (dg.ownGap: the view laid out with each side's own gap, no port moved for a label. layoutTyped lays a view whose ports moved
+  // out that way too, and keeps the one that draws fewer crossings, lines on one line and labels on lines; a field, as dg.endSides)
   // (a port moved for a label lies on a 1/64 px grid, onGrid: summed from scaled pitches, two ports that are one coordinate on
   // paper, each where its side's middle 84 % starts, came out 7.68 and 7.679999999999993, two tracks to the router, which
   // compares coordinates as they are and laid one line on the other. A port that kept its place has the side's own coordinate)
   const onGrid = v => Math.round(v * 64) / 64;
-  const pitches = (items, side, gap, room) => { if (items.length < 2 || nodes.length > LABEL_PITCH_CAP) return null; const P = items.slice(1).map((b, i) => Math.max(gap, labelPitch(items[i], b, side)));
+  const pitches = (items, side, gap, room) => { if (items.length < 2 || nodes.length > LABEL_PITCH_CAP || dg.ownGap) return null; const P = items.slice(1).map((b, i) => Math.max(gap, labelPitch(items[i], b, side)));
     const more = P.reduce((n, v) => n + v - gap, 0); if (!(more > 0)) return null; const f = Math.min(1, Math.max(0, room - gap * P.length) / more);
+    if (f > 0) pitched = true;
     return f > 0 ? P.map(v => gap + (v - gap) * f) : null; };
   Object.entries(sides).sort(([, a], [, b]) => !!a[0].n.box - !!b[0].n.box).forEach(([key, list]) => { // cards first: a box's port lines up with them
     const side = key.split('|').pop(), vertical = side === 'L' || side === 'R';
@@ -3168,6 +3175,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   const outGeo = { ms: __ms, ...(BOXES && !NEST && !TITLES ? { [SHUT_BOXES]: true } : {}), ...(used ? { nested: true } : {}), ...(turns ? { turns: true } : {}), ...(grew ? { grew: true } : {}), ...(kept ? { kept: true } : {}), ...(farMoved ? { far: true } : {}), ...(labelRoom ? { labelRoom } : {}), ...(rrSwap ? { rr: true } : {}), ...(sideKept ? { side: true } : {}), ...(endsKept ? { ends: true } : {}), stats, nodes, edges, subAndChips: !!dg.subAndChips, groups, families, intake, tour: dg.tour || null, byId, map, hub: dg.hub || null, lanes: dg.lanes || [], blocks: dg.blocks || [], bounds: { x: minX, y: minY, w: most(xs) - minX + M, h: most(ys) - minY + M } };
   if (Number(dg['grid']) > 0) snapGeoToGrid(outGeo, Number(dg['grid']));
   if (farOnly) farOwn(outGeo);
+  if (pitched) pitchedSo(outGeo);
   return outGeo;
 }
 

@@ -13,7 +13,7 @@ import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, t
 
 // what moves a typed view's geometry: every field of the view layoutGraph reads but VIEW_PAINT (a test holds the two lists to
 // layered.js), and these of a node and a line. Anything else (a colour, a `props` field) only repaints
-const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
+const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'ownGap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
 const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin', 'rows'];
 const geometryKey = dg => JSON.stringify([VIEW_GEO.map(k => dg[k]), (dg.nodes || []).map(n => NODE_GEO.map(k => n[k])), (dg.edges || []).map(e => EDGE_GEO.map(k => e[k]))]);
 
@@ -71,7 +71,7 @@ function layoutTyped(dg0, memo) {
   const tried0 = new Map(), nodeSets = new Map(); let passes = 0, tops = 0; // tops: the layouts among them with each node at its row's top, where the view is centred (memo.tops)
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
-    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
+    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${u.ownGap ? 1 : 0}|${nodeSets.get(u.nodes)}`; };
   // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.7: centred, a
   // view that leaves check() something to say is laid out both ways below, which a large view cannot afford)
   const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap), ...((dg.nodes || []).length > CENTRE_CAP ? { [ROW_TOP]: true } : {}) }, lay = u => { const wk = wayKey(u);
@@ -156,6 +156,9 @@ function layoutTyped(dg0, memo) {
   const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
     return [n(/ share a line$/), n(/ cross$/), is.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
+  // what moving a port can draw worse: [lines on one line, crossings and lines through a card, labels on lines]
+  const drawn = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
+    return [n(/ share a line$/), n(/ cross$|through/), n(/ lies on /)]; };
   const whole = t => { moved = false; let [g, tried] = run(t);
     if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
     return [g, tried]; };
@@ -171,9 +174,20 @@ function layoutTyped(dg0, memo) {
   // 108 views of the examples, fixtures and stress models that are laid out both ways, right or down, the row-top view won
   // 22, none with more than 6 crossings; the five with more, of 12 to 141, kept theirs or drew more). The row-top view takes
   // every try: judged as first laid out it lost views its FAR try then drew clean (audit 74's second class view)
+  let way = t; // the way g was laid out: t, or t at its rows' tops
   if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const a = ranked(g);
-    if (a[1] <= DENSE) { const [h, ht] = whole({ ...t, [ROW_TOP]: true }), b = ranked(h);
-      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; } } }
+    if (a[1] <= DENSE) { const u = { ...t, [ROW_TOP]: true }, [h, ht] = whole(u), b = ranked(h);
+      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; way = u; } } }
+  // a view in which a label moved ports apart (g.pitched, layoutPass's labelPitch) and that draws two lines on one line, a
+  // crossing, a line through a card or a label on a line is laid out with each side's own gap too (ownGap, as up to
+  // 2026.12.8), every try above taken again, and that kept where it draws fewer of those, in that order: the later passes see a
+  // moved port elsewhere, and in some small views they took a worse route for it or swapped two ports (three nodes in one
+  // column and one role: the line round the middle node crossed the labelled one). With as many, the moved ports stay: check()
+  // does not see what they are for, a label cut short or a multiplicity piled on the next. The second view costs as much as
+  // the first, so it is made only where it can win, and not for a view with more than DENSE crossings (as the row-top one)
+  if (g.pitched && room()) { const a = drawn(g);
+    if ((a[0] || a[1] || a[2]) && a[1] <= DENSE) { const [h, ht] = whole({ ...way, ownGap: true }), b = drawn(h);
+      if (below(b, a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
   if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried });
