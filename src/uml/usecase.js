@@ -231,9 +231,10 @@ const ucLegend = edges => Object.keys(UC_SAYS).filter(t => edges.some(e => e.typ
   .concat(edges.some(e => !Object.hasOwn(UC_LINE_WORD, e.type)) ? [lineItem()] : []); // a kind it does not draw as its own: "Line", its arrow (audit 27)
 
 /* ---- the view laid out (§8.1) ---- */
-/* Layout by business flow (docs/diagrams/notes/layout-flow.md section 7.2, section 12 step 10), read only in a view with
-   arrange "flow": a primary actor first (as ucActorsFirst holds every actor), a secondary actor (one whose associations all
-   come from use cases, none from it) last; nothing under. Each by the view's lines, read once a view */
+/* Layout by business flow (docs/diagrams/notes/layout-flow.md section 7.2, section 12 step 10): a primary actor first (as
+   ucActorsFirst holds every actor), a secondary actor (one whose associations all come from use cases, none from it) last;
+   nothing under. Each by the view's lines, read once a view. A view with arrange "flow" reads it as its zones; every other
+   use case view reads it for the one thing ucLast says, that a secondary actor stands on the far side of the subject */
 const UC_ACTOR_ENDS = new WeakMap();
 function ucZoneOf(x, model, view) {
   if (!UC_OBJ(x) || !UC_OBJ(view) || x.type !== 'uml.Actor') return null;
@@ -242,8 +243,11 @@ function ucZoneOf(x, model, view) {
   const [out, inn] = by.ends.get(x.id) || [0, 0];
   return inn && !out ? 'last' : 'first';
 }
-// an actor an arranged view puts last (its zone, else its view's nodeOverrides' or its own zone field), which ucActorsFirst leaves where the host put it
-const ucLast = (model, view, x) => { if (!UC_OBJ(view) || view.arrange !== 'flow') return false; const o = UC_OBJ(view.nodeOverrides) && Object.hasOwn(view.nodeOverrides, x.id) && UC_OBJ(view.nodeOverrides[x.id]) ? view.nodeOverrides[x.id] : {};
+// an actor a view puts last (its view's nodeOverrides' or its own zone field, else its zone, which "zones": false on the view
+// turns off), which ucActorsFirst leaves where the host put it and whose associations ucRankFlip does not turn round: it
+// ranks after the use cases it serves, on the far side of the subject. Read in every use case view: only in one with arrange
+// "flow" till the secondary actor of a plain view was seen beside the primary ones, its association led back round the subject
+const ucLast = (model, view, x) => { if (!UC_OBJ(view)) return false; const o = UC_OBJ(view.nodeOverrides) && Object.hasOwn(view.nodeOverrides, x.id) && UC_OBJ(view.nodeOverrides[x.id]) ? view.nodeOverrides[x.id] : {};
   const z = ['first', 'flow', 'last', 'under'].includes(o.zone) ? o.zone : ['first', 'flow', 'last', 'under'].includes(x.zone) ? x.zone : view.zones === false ? null : ucZoneOf(x, model, view); return z === 'last'; };
 // actors first: each actor the view shows outside a box goes to a column before the rest, in the order of the rows of the
 // use cases it is associated with, a specialization after its general; a pinned actor keeps its row. The rest keep the host's

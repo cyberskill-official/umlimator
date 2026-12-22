@@ -5,6 +5,10 @@
 // each answer is held to its fingerprint as main gave it before the move (tests/core-diet.json, recorded with
 // `node tests/core-diet.test.mjs --record DIR`, DIR holding that commit's two built files). tests/core-diet.html holds the
 // markup render() draws to the same fingerprints.
+// Recorded again since, each time for a change of the typed layout looked at in the picture: last the class example's domain view
+// under umlimator-all.js (its layout, its edited layout and its markup), when the ends of lines that carry labels came to stand as
+// far apart as the labels take (layoutPass's labelPitch, src/layout/layered.js): under Order the composition's and the aggregation's
+// 1 now each lie right of their own diamond, where one lay left of the first and one right of the dashed line beside them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
