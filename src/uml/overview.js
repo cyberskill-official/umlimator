@@ -256,15 +256,21 @@ function ovGeo({ model, view, pos, memo }) {
       const rd = b ? [...new Set([...OV_ARR(sd.view.nodeIds), ...sd.drawnMsgs.map(o => o.id), ...OV_ARR(sd.run.nodes).map(n => n && n.id)].filter(x => typeof x === 'string'))] : [];
       return { ...d, ...(b ? { w: Math.ceil(Math.max(b.w + 2 * OV_SD.pad, tw)), h: Math.ceil(ovTagOf(d.label) + b.h), sd: { bounds: b, markup: ovInner(sd.run, sd.view, model, I) }, ...(rd.length ? { reads: rd, readsIn: sd.view.id } : {}) } : useSize(d.label)) }; }
     return { ...d, ...SHAPE[shape].size(d) }; });
-  // a decision's or merge's exits leave its points (as a flowchart's, src/flowchart/flowchart.js): of its exits ahead to
-  // another lane the one that goes furthest to either side takes the point on that side, and the exit ahead in its own lane
-  // keeps the point in front. An exit back along its own lane takes a side point that is free and, into a merge, the merge's
-  // point on the same side, so that the loop has no hook at either end; where another loop back of the lane spans part of the
-  // same stretch the two are the router's, which sends them over and under by turns. An exit back to another lane is the
-  // router's too: the way in comes from there. Left to the router, an exit back left the corner beside the way in
+  // a decision's or merge's exits are given their sides (as a flowchart's, src/flowchart/flowchart.js): of its exits ahead to
+  // another lane the one that goes furthest to either side takes that side, and the exit ahead in its own lane keeps the
+  // front; each leaves by the point where no other line of the node shares its side, and the router spaces the lines of a
+  // shared side apart (16 px, more along a long side, less on a short one), beside the point. An exit back along its lane takes a
+  // side point that is free and, into a merge, the merge's point on the same side, so that the loop has no hook at either
+  // end. Where another loop back of the lane overlaps it, neither inside the other, the two are the router's, which sends
+  // them over and under by turns: given the same side point each, they crossed. A loop inside another is no such pair: each
+  // keeps its side point and the outer is drawn outside the inner (left to the router as two that overlap, each took four
+  // turns and the lane's flows were pushed off their straight runs). An exit back to another lane is the router's too: the
+  // way in comes from there. Left to the router, an exit back left the corner beside the way in
   const exitSide = new Map(), entrySide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
   const loops = I.lines.map(e => [e, byNode.get(e.from), byNode.get(e.to)]).filter(([e, s, t]) => e.type === 'uml.ControlFlow' && s && t && s !== t && s.row === t.row && t.col < s.col);
-  const alone = e => { const [, s, t] = loops.find(l => l[0] === e); return !loops.some(([o, os, ot]) => o !== e && os.row === s.row && ot.col < s.col && t.col < os.col); };
+  // alone: no other loop back of its lane overlaps it, but for one that lies wholly inside it or that it lies wholly inside
+  const alone = e => { const [, s, t] = loops.find(l => l[0] === e); return !loops.some(([o, os, ot]) => o !== e && os.row === s.row && ot.col < s.col && t.col < os.col
+    && !((ot.col < t.col && s.col < os.col) || (t.col < ot.col && os.col < s.col))); };
   nodes.filter(n => n.shape === 'diamond').forEach(d => { const far = { top: null, bottom: null }; let back = null;
     I.lines.forEach(e => { const t = byNode.get(e.to); if (e.type !== 'uml.ControlFlow' || e.from !== d.id || !t || t === d) return;
       if (t.row === d.row) { if (t.col < d.col && !back && alone(e)) back = [e.id, t]; return; }

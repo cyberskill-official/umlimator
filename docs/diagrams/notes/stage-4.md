@@ -500,9 +500,9 @@ Where `src/uml/usecase.js` departs from §8.1 to §8.4 and §4.1:
   drawing, so it moves the pinned node alone (and what the host pushes off its slot); a pinned actor keeps its row. When
   the host puts a node (a comment, say) in column 0, the actors are drawn in column -1 and say column 0, the canvas
   pinning no column under 0; a drop then reads the two as one column, and an actor's pin can push that node down a row.
-  An association from an actor to a box counts only its ends that have a slot. `edits.connect` adds an association drawn from a
-  use case to an actor from the actor, so the model says it the same way (in a view with `arrange: "flow"` it keeps the
-  drawn direction, which makes a secondary actor: audit 66). `08-use-case.json` then lays out clean right and
+  An association from an actor to a box counts only its ends that have a slot. `edits.connect` keeps the direction an association is drawn in, in every use case view: one drawn from a use case to an
+  actor makes a secondary actor, drawn after the subject (audit 66 kept it in a view with `arrange: "flow"` only, and added
+  it from the actor in any other, from when a plain view did not read the direction). `08-use-case.json` then lays out clean right and
   down, in Node and in Chrome.
 - **An extend's label is cut at 280 px** (S7's `cut`), as the state, activity and overview lines are: `«extend» (payment)
   [the shopper has a voucher code]` is about 260 px. Other use case lines keep 150 px.
