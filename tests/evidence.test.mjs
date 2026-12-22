@@ -613,7 +613,10 @@ test('the comment\'s section stays small whatever a model holds: each item is cu
     assert.equal(items(section()).length, 1); assert.match(items(section())[0], /invalid: `the citation's anchor cannot be read \(validate\(\) says why\)`$/, 'an anchor over 1000 characters is not looked for');
     // and one as long as an anchor may be: looked for, and its message cut
     run(['evidence', write(dir, model([{ path: 'src/api.js', lines: 2, anchor: 'A'.repeat(1000) }])), '--markdown', md]);
-    assert.ok(section().length < 600); assert.match(items(section())[0], /stale: `the anchor 'A+\.\.\.`$/);
+    assert.ok(section().length < 600); assert.match(items(section())[0], /stale: `the anchor 'A{57}\.\.\.' is not in line 2; it is nowhere in the file`$/, 'a long anchor is cut in the message, and what follows it is whole');
+    const far = report(run(['evidence', write(dir, model([{ path: 'src/api.js', lines: 1, anchor: 'export  function  handle(req)  {' + ' '.repeat(600) }]))])).citations[0];
+    assert.match(far.message, /^the anchor 'export  function  handle\(req\)  \{ +\.\.\.' is not in line 1; it is at line 2$/, 'where the anchor is now is not cut off a long message');
+    assert.deepEqual(far.suggest, { lines: '2' });
     // a suggestion is kept when the message is cut
     fs.writeFileSync(path.join(dir, 'src', 'api.js'), '// first\n' + API);
     const moved = model([{ path: 'src/api.js', lines: 2, anchor: 'export' + ' '.repeat(200) + 'function handle(req)' }]);
@@ -776,5 +779,47 @@ test('cite and evidence end in one line, never a traceback, on a file that canno
       one(run(['cite', 'src/locked.txt'], { cwd: dir }), /^cite: src\/locked\.txt cannot be read: Permission denied$/m);
       fs.chmodSync(path.join(dir, 'src', 'locked.txt'), 0o644);
     }
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a search for moved lines that is refused reads no line: the count of what it would hash comes from sums made once for a file', () => {
+  const { top, dir } = repo();
+  try {
+    // 20000 lines, the first 100 empty and the rest 400 characters: a citation of the first 100 is charged 100 (a line each), and its
+    // search (19901 runs of 100 lines, 800 MB) is refused. A count made by walking the runs each time is work no bound
+    // holds: a model has as many such citations as it likes
+    fs.writeFileSync(path.join(dir, 'src', 'tall.txt'), '\n'.repeat(100) + ('z'.repeat(400) + '\n').repeat(19900));
+    const code = `import sys, json, random
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+from pathlib import Path
+real, made, hashed = ev.sums_of, [0], [0]
+def counted(lines):
+    made[0] += 1
+    return real(lines)
+ev.sums_of = counted
+digest = ev.digest
+def one(lines):
+    hashed[0] += 1
+    return digest(lines)
+ev.digest = one
+seen = {}
+r = ev.check_model(json.load(open(sys.argv[2])), Path(sys.argv[3]).resolve(), "m", seen=seen)
+random.seed(3)
+wrong = 0
+for _ in range(300):
+    n = random.randint(1, 30); lines = ["x" * random.choice([0, 0, 1, 3, 50]) for _ in range(n)]; q = real(lines)
+    for size in range(1, n + 1):
+        wrong += ev.window_chars(n, size, q) != sum(sum(len(s) + 1 for s in lines[i:i + size]) for i in range(n - size + 1))
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "suggest": sum(1 for x in r if x.get("suggest")), "made": made[0], "hashed": hashed[0],
+                  "spent": ev.WORK - seen["work"], "wrong": wrong}))`;
+    const n = 500, f = write(dir, model(Array.from({ length: n }, () => ({ path: 'src/tall.txt', lines: '1-100', hash: 'sha256:00000000' }))));
+    const r = spawnSync(PY, ['-c', code, ROOT, f, dir], { encoding: 'utf8', timeout: 120000 }); assert.equal(r.status, 0, r.stderr);
+    const got = JSON.parse(r.stdout), size = fs.statSync(path.join(dir, 'src', 'tall.txt')).size;
+    assert.deepEqual([got.status, got.suggest], [['stale'], 0]);
+    assert.equal(got.made, 1, 'the sums are made once for the file, not once a citation');
+    assert.equal(got.hashed, n, 'no run of lines is hashed for a search that is refused');
+    assert.equal(got.spent, size + n * 100, 'and the run is charged the file once and each citation its own lines');
+    assert.equal(got.wrong, 0, 'the count from the sums is the count made by walking every run');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });

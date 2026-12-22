@@ -26,6 +26,8 @@ import os
 import re
 import subprocess
 import sys
+from array import array
+from itertools import accumulate
 from pathlib import Path
 
 LINES = re.compile(r"^([1-9]\d{0,8})(?:-([1-9]\d{0,8}))?\Z")  # \Z: the end, as JavaScript's $ is (Python's $ is also before a last line end)
@@ -203,23 +205,36 @@ WORK = 1 << 30  # the bytes one run reads from cited files plus the characters a
 KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: their bytes, and 64 more a line (a line is an object)
 
 
-def moved_to(lines, want, size, budget, seen=None):
+def sums_of(lines):
+    """What window_chars reads, made once for a file: q[k] is the sum of the first k of the running totals of the lines'
+    costs (a line costs one more than its characters, as an empty line is hashed too). At most 20002 numbers."""
+    return array("q", accumulate(accumulate((len(s) + 1 for s in lines), initial=0), initial=0))
+
+
+def window_chars(n, size, q):
+    """The characters of every run of `size` lines among n, added up: what a search of them all hashes. From sums_of, in
+    no time that grows with the file: a search that is refused must cost nothing a model can multiply."""
+    return (q[n + 1] - q[size]) - q[n - size + 1]
+
+
+def moved_to(lines, want, size, budget, seen=None, sums=None):
     """Where a run of `size` lines hashing to `want` (a prefix) is now: (start, end), or None. Bounded, as a model is
     untrusted and may hold many citations: a file over 20000 lines or a run over 2000 is not searched, nor one that would
     hash over 2 million lines or over 32 MiB of characters (a file of a few very long lines: each window holds megabytes),
     and a run of the check stops searching after 50 million lines in all (budget: what is left of them, a list of one
     number, which the caller owns: one for a run of the command over every model it names, a new one for each call of the
     MCP tool, whose process outlives any number of calls). The characters a search hashes are work of the run as any other
-    (seen: check_one's; spent). Only the hint of where the lines went is lost then: the citation is stale either way."""
+    (seen: check_one's; spent). sums: a list of one, the file's sums_of once they are made, kept by the caller with the
+    file's lines, so a search that is refused reads two numbers and no line. Only the hint of where the lines went is lost
+    then: the citation is stale either way."""
     windows = len(lines) - size + 1
     cost = windows * size
     if size < 1 or size > 2000 or len(lines) > 20000 or cost > 2_000_000 or cost > budget[0]:
         return None
-    chars, held = 0, sum(len(s) + 1 for s in lines[:size])  # held: the characters of the window that starts at line i
-    for i in range(windows):
-        chars += held
-        if i + size < len(lines):
-            held += len(lines[i + size]) - len(lines[i])
+    sums = [None] if sums is None else sums
+    if sums[0] is None:
+        sums[0] = sums_of(lines)
+    chars = window_chars(len(lines), size, sums[0])
     if chars > SEARCH_CHARS or spent({} if seen is None else seen, chars):
         return None
     budget[0] -= max(cost, 0)
@@ -277,8 +292,9 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         size = f.stat().st_size
         if size > MAX_BYTES:
             return "skipped", f"{p} is over {MAX_BYTES // (1024 * 1024)} MiB: its lines are not checked", None
+        sums = [None]  # moved_to's, made when a search first asks and kept with the lines
         if str(f) in files:
-            lines, chars = files[str(f)]
+            lines, chars, sums = files[str(f)]
         else:
             if spent(seen, size):
                 return over
@@ -286,7 +302,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
             chars = sum(map(len, lines)) + len(lines)  # a line costs one more than its characters: an empty line is work too
             weight = size + 64 * len(lines)
             if seen.get("kept", 0) + weight <= KEEP:
-                files[str(f)], seen["kept"] = (lines, chars), seen.get("kept", 0) + weight
+                files[str(f)], seen["kept"] = (lines, chars, sums), seen.get("kept", 0) + weight
     except OSError as e:
         return "unreadable", f"{p} cannot be read: {e.strerror or e}", None
     a, b = c["start"], c["end"]
@@ -304,13 +320,14 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         looked = not spent(seen, chars)  # with no work left the file is not searched, and nothing is said of where the anchor is
         at = anchor_line(lines, c["anchor"]) if looked else None
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
-        problems.append(f"the anchor {c['anchor']!r} is not in {span}"
+        shown = c["anchor"] if len(c["anchor"]) <= 60 else c["anchor"][:57] + "..."  # where it is now is said after it, and is not to be cut off
+        problems.append(f"the anchor {shown!r} is not in {span}"
                         + (f"; it is at line {at}" if at else "; it is nowhere in the file" if looked else ""))
         if at and a:  # as many lines as were cited, from the anchor's line, and never past the file's last line
             to = min(at + b - a, len(lines))
             suggest = f"{at}" if to == at else f"{at}-{to}"
     if c["hash"] and not digest(cited).startswith(c["hash"]):
-        now = moved_to(lines, c["hash"], b - a + 1, budget, seen) if a else None
+        now = moved_to(lines, c["hash"], b - a + 1, budget, seen, sums) if a else None
         problems.append("the cited lines changed since they were hashed" + (f"; the same lines are now at {now[0]}-{now[1]}" if now else ""))
         if now:
             suggest = f"{now[0]}" if now[0] == now[1] else f"{now[0]}-{now[1]}"
