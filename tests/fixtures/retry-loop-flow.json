@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {"id":"in","type":"flow.Terminator","label":"Start"},
+    {"id":"a","type":"flow.Process","label":"Ask for the code"},
+    {"id":"b","type":"flow.Decision","label":"Code right?"},
+    {"id":"out","type":"flow.Terminator","label":"End"}
+  ],
+  "edges": [
+    {"id":"s","type":"flow.Flow","from":"in","to":"a"},
+    {"id":"f","type":"flow.Flow","from":"a","to":"b"},
+    {"id":"y","type":"flow.Flow","from":"b","to":"out","label":"yes"},
+    {"id":"r","type":"flow.Flow","from":"b","to":"a","label":"no"}
+  ],
+  "views": [
+    {"id":"v","diagram":"flowchart","nodeIds":["in","a","b","out"],"direction":"down"}
+  ]
+}

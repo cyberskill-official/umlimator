@@ -420,6 +420,11 @@ TYPED.fan = (free, { simplify, through, STUB, SEP, families = [], heads = [], ne
     const bh = list.map(e => e.label || e.step != null ? labelW(e) : 0), gaps = bh.map((h, i) => i ? Math.max(SEP, (bh[i - 1] + h) / 2 + 6) : 0);
     const mid = list.reduce((a, e) => a + lr(e)[0][1] + lr(e)[1][1], 0) / (2 * list.length), lanes = [];
     gaps.reduce((y, g, i) => (lanes[i] = y + g), mid - gaps.reduce((a, g) => a + g, 0) / 2);
+    // (lines that run level, each pair of neighbours no more than 2 px closer than their labels ask: they stay straight, each on
+    // its ports' line. A retry loop's line back labelled "no", 24 px wide, asked 18 px of the 16 between the two lines' ports,
+    // and each line was drawn with two 1 px steps)
+    const level = list.every(e => lr(e)[0][1] === lr(e)[1][1]), own = list.map(e => lr(e)[0][1]);
+    if (level && gaps.every((g, i) => !i || g <= own[i] - own[i - 1] + 2)) own.forEach((y, i) => { lanes[i] = y; });
     // each line's turn on each side: the k-th line turning towards its lane from the outside turns k SEP px past the stub
     // (nest: a state machine's) lines of the pair the side could not hold leave the same side past the fanned ones and go round
     // the far card: each takes a turn nearer that side than the fanned lines on its way (audit 39: laid out down, six to nine
