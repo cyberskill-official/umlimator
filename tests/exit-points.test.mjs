@@ -29,6 +29,11 @@ import '../src/uml/overview.js';
 import '../src/uml/usecase.js';
 import '../src/uml/composite.js';
 import { layout, check } from '../src/map/api.js';
+import { readFileSync } from 'node:fs';
+import { layoutTyped } from '../src/typed/layout.js';
+import { routeAudit } from '../src/layout/audit.js';
+
+const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 
 const laid = m => { const g = layout(m, 'v'); return { g, N: Object.fromEntries(g.nodes.map(n => [n.id, n])), E: Object.fromEntries(g.edges.map(e => [e.id, e])) }; };
 // the four points of a diamond: the middle of each side of its box
@@ -181,6 +186,40 @@ edges: [{ id: 'a1', type: 'uml.Association', from: 'rider', to: 'enter' }, { id:
   { id: 'i1', type: 'uml.Include', from: 'enter', to: 'price' }, { id: 'i2', type: 'uml.Include', from: 'leave', to: 'price' }, ...lines],
 views: [{ id: 'v', diagram: 'uml.use-case', nodeIds: ['rider', 'fares', 'gate', 'enter', 'leave', 'price'], ...view }] });
 const cases = N => [N.enter, N.leave, N.price];
+
+test('a decision\'s side point is a wish: with other lines between the exit\'s two nodes that it would cross, the exit is the router\'s', () => {
+  // a step and the decision after it a lane apart, laid out down, two flows on and one back: held to the decision's side point
+  // the flow back ran straight into the step's bottom across both flows on; left to the router it leaves the decision's top
+  // beside the two that come in
+  const m = fixture('exit-twin-flow'), { E } = laid(m);
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  assert.equal(E.back.fs, 'T', 'the flow back leaves by the side the two flows come in by');
+  // the smallest views found that drew it (no models of a process: two nodes, pinned): a flowchart's terminator and decision
+  // with two flows on and one back, and an overview's decision and initial node with a flow each way
+  const pair = (diagram, a, b, line, edges, layout) => ({ schemaVersion: 2, nodes: [{ id: 'n0', type: a, label: 'Order' }, { id: 'n1', type: b, label: 'Line' }],
+    edges: edges.map(([from, to, text], k) => ({ id: 'e' + k, type: line, from, to, ...(diagram === 'flowchart' ? { label: text } : { props: { guard: text } }) })),
+    views: [{ id: 'v', diagram, direction: 'down', nodeIds: ['n0', 'n1'], layout }] });
+  const small = pair('flowchart', 'flow.Terminator', 'flow.Decision', 'flow.Flow', [['n0', 'n1', 'yes'], ['n1', 'n0', 'the order is checked against the stock level'], ['n0', 'n1', 'no']], { n0: [0, 1], n1: [2, 2] });
+  assert.deepEqual(check(small, 'v').map(p => p.message), []);
+  const over = pair('uml.interaction-overview', 'uml.DecisionNode', 'uml.InitialNode', 'uml.ControlFlow', [['n0', 'n1', 'ok'], ['n1', 'n0', 'ok']], { n0: [0, 3], n1: [2, 0] });
+  assert.deepEqual(check(over, 'v').map(p => p.message), []);
+});
+
+test('a side given as a wish is dropped only where it draws a fault, the view is laid out once for it, and a side given as a rule holds', () => {
+  // the view the flowchart above hands layoutTyped
+  const view = soft => ({ nodes: [{ id: 'n0', col: 0, row: 1, w: 116, h: 40 }, { id: 'n1', col: 2, row: 2, w: 65, h: 32, shape: 'diamond' }],
+    edges: [{ id: 'e0', from: 'n0', to: 'n1', label: 'yes', cut: 280 }, { id: 'e1', from: 'n1', to: 'n0', fromSide: 'top', ...(soft ? { softFrom: true } : {}), label: 'the order is checked against the stock level', cut: 280 }, { id: 'e2', from: 'n0', to: 'n1', label: 'no', cut: 280 }],
+    direction: 'down', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, sideSwap: true });
+  const crossings = g => routeAudit(g, '').filter(t => / cross$/.test(t)).length, memo = {};
+  const g = layoutTyped(view(true), memo);
+  assert.equal(crossings(g), 0);
+  assert.equal(memo.runs, 1); layoutTyped(view(true), memo); assert.equal(memo.runs, 1, 'drawn from its memo the second time');
+  const hard = layoutTyped(view(false));
+  assert.equal(hard.edges.find(e => e.id === 'e1').fs, 'L', 'top, in the frame of a view laid out right');
+  assert.ok(crossings(hard) > 0, 'the side point crosses a flow in');
+  // the wish kept where it draws no fault: the two-exit decision of the first test leaves by its side points still
+  const two = flow(), a = laid(two); leaves(a.E.yes, a.N.ok, 'L'); leaves(a.E.no, a.N.ok, 'R');
+});
 
 test('a secondary actor stands on the far side of the subject', () => {
   const m = gate(), { N, E } = laid(m);
