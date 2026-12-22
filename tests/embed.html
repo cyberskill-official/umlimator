@@ -894,6 +894,24 @@ try {
       h2.destroy?.(); el2.remove(); }
     h.destroy(); el.remove();
   }
+  // the skip control, seen, is clear of what else sits in the map's top left corner. A typed view's editing panel lay over the whole of it (the focus on a control nobody could see), and
+  // it lay over the views list's button. It sits beside that button, and else in the corner the cards keep off at fit: right of the panel, or under one docked across the top
+  {
+    const all = await import('../lib/umlimator-all.js'), el = document.createElement('div'), got = []; document.body.appendChild(el);
+    const box = x => x.getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, within = (a, b) => a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+    const CLS = { schemaVersion: 2, nodes: ['Order', 'Line', 'Book'].map((label, i) => ({ id: 'c' + i, type: 'uml.Class', label })), edges: [{ id: 'e', type: 'uml.Association', from: 'c0', to: 'c1' }], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['c0', 'c1', 'c2'] }] };
+    const MAP = { root: 'v', nodes: [{ id: 'a', label: 'Orders' }, { id: 'b', label: 'Store' }], edges: [{ id: 'e', from: 'a', to: 'b' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
+    for (const [name, w, model, opts, pieces] of [['editing panel', 900, CLS, { editable: true }, ['.um-editor']], ['views list button', 900, MAP, { nav: true }, ['.um-navbtn']],
+      ['panel and button', 900, CLS, { editable: true, nav: true }, ['.um-editor', '.um-navbtn']], ['panel docked across the top', 380, CLS, { editable: true }, ['.um-editor']]]) {
+      el.style.cssText = `width:${w}px;height:520px`;
+      const h = all.render(el, model, { view: 'v', ...opts }), sr = el.querySelector('.umlimator').shadowRoot, skip = sr.querySelector('.um-skip'); await new Promise(r => setTimeout(r, 80));
+      const ps = pieces.map(p => sr.querySelector(p)); if (skip) skip.focus();
+      const S = skip && box(skip), clear = !!skip && sr.activeElement === skip && S.width > 100 && S.height > 20 && within(S, box(sr.querySelector('.stage'))) && ps.every(x => x && box(x).width > 0 && !hit(S, box(x)));
+      got.push([name, clear, S && [S.left, S.top, S.right, S.bottom].map(Math.round), ps.map(x => x && [box(x).left, box(x).top, box(x).right, box(x).bottom].map(Math.round))]);
+      h.destroy(); }
+    check("the skip control, seen, lies over no piece of the map's top left corner and under none: a typed view's editing panel, the views list's button", got.length === 4 && got.every(g => g[1]), got);
+    el.remove();
+  }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>

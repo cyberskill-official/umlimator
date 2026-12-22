@@ -539,6 +539,23 @@ try {
       check(`a drop into empty space level with a row's cards is pinned to that row, under a taller row (laid out ${direction})`, size(g.byId.p) > 2 * size(g.byId.q)
         && same(pins, [1, 2, 3].map(row => [{ op: 'set', view: 'v', path: ['layout', 't'], value: [1, row] }])), [pins, ['p', 'q', 'r', 's', 't'].map(id => [g.byId[id].x, g.byId[id].y, g.byId[id].w, g.byId[id].h])]);
       h.destroy(); } }
+  // the column of a drop is read from the cards that have a column of their own: a component that holds others carries its ports on its edge, and each port says column 0, row 0
+  // wherever it sits. With the ported box to the right of columns 0 and 1, the mean of "column 0" lay past column 1's middle line (244 px for cards whose middles are at 48 and 192), a
+  // card dropped on that line was told it is before the first column, and stayed where it was
+  { await import('../src/uml/component.js');
+    const C = (id, label, more = {}) => ({ id, type: 'uml.Component', label, ...more });
+    for (const direction of ['right', 'down']) {
+      const PORTED = { schemaVersion: 2, nodes: [C('a', 'Intake'), C('b', 'Ledger'), C('hub', 'Hub', { members: [{ id: 'hub.in', type: 'uml.Port', label: 'in' }, { id: 'hub.out', type: 'uml.Port', label: 'out' }] }),
+          C('k', 'Kernel', { parent: 'hub' }), C('l', 'Loader', { parent: 'hub' }), C('t', 'Mover')],
+        edges: [{ id: 'e1', type: 'uml.Dependency', from: 'a', to: 'b' }, { id: 'e2', type: 'uml.Dependency', from: 'b', to: 'k' }, { id: 'e3', type: 'uml.Connector', from: 'k', to: 'l', props: { kind: 'assembly' } }],
+        views: [{ id: 'v', diagram: 'uml.component', direction, nodeIds: ['a', 'b', 'hub', 'k', 'l', 't'], layout: { a: [0, 0], b: [1, 0], k: [2, 0], l: [3, 0], t: [0, 1] } }] };
+      const g = layout(PORTED, 'v'), down = direction === 'down', ports = g.nodes.filter(n => n.owner === 'hub');
+      h = mount({ editable: true }, PORTED);
+      const at = centre('.node[data-id="b"] .n-body'), t = centre('.node[data-id="t"] .n-body'); n1 = ed.length;
+      dragTo('t', down ? [t[0], at[1]] : [at[0], t[1]]);
+      check(`a drop into empty space level with a column's cards is pinned to that column, on a view whose box carries ports (laid out ${direction})`, ports.length === 2 && ports.every(n => n.col === 0 && n.row === 0)
+        && ed.length === n1 + 1 && same(last().commands, [{ op: 'set', view: 'v', path: ['layout', 't'], value: [1, 1] }]), [ed.length - n1, ed.length > n1 && last().commands, g.nodes.map(n => [n.id, n.col, n.row, n.x, n.y, n.w, n.h])]);
+      h.destroy(); } }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>
