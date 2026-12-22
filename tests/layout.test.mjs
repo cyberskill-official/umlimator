@@ -1428,6 +1428,31 @@ test("a drop into empty space is in the row whose cards it is level with: each r
   assert.equal(at(50, [card(0, 200, 64), card(1, 0, 64)]), null, 'strips out of order'); assert.equal(at(NaN), null); assert.equal(at(50, [card(0, NaN, 64)]), null);
 });
 
+// The column of a drop was the one whose middle line (the mean of its cards' middles) the point is nearest to, read from
+// every node of the view: a port, which sits on the edge of its box and says column 0 wherever that is, pulled column 0's
+// middle line towards it (on a component view with a ported box to the right, a card dropped on column 1's middle line
+// was told it is before the first column, and stayed in column 0), and half way between two middle lines can lie inside the
+// wider column's strip. The canvas leaves the ports out and reads a column from its strip, as it reads a row
+test("a drop into empty space is in the column whose cards it is level with: a column is read from the strip of its own cards, where the columns stand apart", async () => {
+  const { dropRow } = await import('../src/canvas/render.js');
+  const lo = n => n.x, hi = n => n.x + n.w, card = (col, x, w) => ({ col, row: 0, x, w });
+  const at = (x, cs, apart = true) => dropRow(cs, x, lo, hi, 260, 'col', apart);
+  // a wide column before a narrow one: half way between their middle lines (355) is inside the wide one's strip
+  const cards = [card(0, 0, 400), card(0, 150, 100), card(1, 460, 100), card(2, 620, 100)];
+  assert.deepEqual([200, 380, 400, 429, 431, 510, 589, 591, 670].map(x => at(x, cards)), [0, 0, 0, 0, 1, 1, 1, 2, 2], "in a column's strip: that column; between two strips: the nearer");
+  assert.deepEqual([-1, -100, -200, -5000, 721, 780, 860, 1100].map(x => at(x, cards)), [0, 0, 0, 0, 2, 2, 3, 4], 'past the first and the last: a mean pitch apart (235 px here), never before column 0');
+  assert.equal(at(100, cards.map(n => ({ ...n, row: n.col + 5 }))), 0, 'read from the column, whatever the row');
+  // one column alone takes the caller's pitch, and columns of no card between two strips are spread evenly
+  assert.deepEqual([50, 310, 570].map(x => at(x, [card(1, 0, 100)])), [1, 2, 3], 'one column: the pitch it is given');
+  assert.deepEqual([50, 120, 150, 260, 290, 330].map(x => at(x, [card(0, 0, 100), card(2, 300, 100)])), [0, 0, 1, 1, 2, 2], 'a column of no card between two strips');
+  // a type that places its own nodes: columns that reach into each other are not read as strips, and the caller keeps its rule
+  const lapped = [card(0, 0, 300), card(1, 200, 300), card(2, 600, 100)];
+  assert.equal(at(250, lapped), null, 'a strip that reaches into the next: no reading');
+  assert.equal(at(250, lapped, false), 0, 'the rows are read by their order alone, as before');
+  assert.equal(at(300, [card(0, 0, 300), card(1, 300, 100)]), 0, 'strips that touch stand apart');
+  assert.equal(at(50, [card(0, 200, 64), card(1, 0, 64)]), null, 'strips out of order'); assert.equal(at(50, []), null); assert.equal(at(50, [card(0.5, 0, 64)]), null, 'no whole column');
+});
+
 test('audit 92 [2]: negative fractional pinned columns interpolate between Math.floor(col) and Math.ceil(col)', async () => {
   const { layout: layoutAll, validate: validateAll } = await import('../lib/umlimator-all.js');
 

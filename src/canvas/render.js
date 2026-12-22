@@ -57,12 +57,15 @@ async function pngOf(file) {
    of the 7362 empty spots level with a row's cards on the 527 shipped views of columns. A point between two strips is in
    the nearer; between two rows with rows of no card between them, and past the first and the last, rows are a pitch
    apart (the mean of the view's; pitch0 on a view of one row). cards: those with a whole row; lo, hi: a card's start and
-   end across the rows. null where the rows cannot be read (none, or strips out of order): the caller's rule then */
-function dropRow(cards, y, lo, hi, pitch0 = 108) {
+   end across the rows. null where the rows cannot be read (none, or strips out of order): the caller's rule then.
+   A column is read the same way (key 'col'; lo, hi: a card's start and end across the columns), where no column's strip
+   reaches into the next one's (apart): a column is as wide as its widest card, so the half way between two columns' middle
+   lines can lie inside the wider one's strip */
+function dropRow(cards, y, lo, hi, pitch0 = 108, key = 'row', apart = false) {
   const by = new Map();
-  for (const n of cards) { if (!Number.isInteger(n.row)) continue; const a = lo(n), b = hi(n), s = by.get(n.row); if (s) { s[0] = Math.min(s[0], a); s[1] = Math.max(s[1], b); } else by.set(n.row, [a, b]); }
+  for (const n of cards) { const r = n[key]; if (!Number.isInteger(r)) continue; const a = lo(n), b = hi(n), s = by.get(r); if (s) { s[0] = Math.min(s[0], a); s[1] = Math.max(s[1], b); } else by.set(r, [a, b]); }
   const rows = [...by.keys()].sort((a, b) => a - b), mid = r => (by.get(r)[0] + by.get(r)[1]) / 2;
-  if (!rows.length || !Number.isFinite(y) || rows.some((r, i) => !Number.isFinite(mid(r)) || (i && mid(r) <= mid(rows[i - 1])))) return null;
+  if (!rows.length || !Number.isFinite(y) || rows.some((r, i) => !Number.isFinite(mid(r)) || (i && (mid(r) <= mid(rows[i - 1]) || (apart && by.get(r)[0] < by.get(rows[i - 1])[1]))))) return null;
   const first = rows[0], last = rows[rows.length - 1], pitch = rows.length > 1 ? (mid(last) - mid(first)) / (last - first) : pitch0;
   if (y < by.get(first)[0]) return Math.max(0, first - Math.round((mid(first) - y) / pitch));
   if (y > by.get(last)[1]) return last + Math.round((y - mid(last)) / pitch);
@@ -1300,17 +1303,21 @@ export function render(container, model, options = {}) {
     const T = geo.down, X = n => T ? n.y + n.h / 2 : n.x + n.w / 2, Y = n => T ? n.x : n.y; // a typed view laid out down: its columns run down
     if (T) [x, y] = [y, x];
     const main = geo.nodes.filter(n => !n.aside), pool = main.length ? main : geo.nodes; // the row of cards with no line keeps off the columns
-    const cols = [...new Set(pool.map(n => n.col))].sort((a, b) => a - b);
-    const mid = c => { const ns = pool.filter(n => n.col === c); return ns.reduce((a, n) => a + X(n), 0) / ns.length; };
+    // the cards with a column and a row of their own: not a box that holds others, nor a port or a boundary event, which sits
+    // on its owner and says column 0, row 0 wherever that is (it pulled column 0's middle line towards it)
+    const ids = new Set([...geo.nodes, ...(geo.families || [])].map(o => o.id)), own = pool.filter(n => !n.holder && !(n.owner != null && ids.has(n.owner))), cards = own.length ? own : pool;
+    const cols = [...new Set(cards.map(n => n.col))].sort((a, b) => a - b);
+    const mid = c => { const ns = cards.filter(n => n.col === c); return ns.reduce((a, n) => a + X(n), 0) / ns.length; };
     const first = cols[0], last = cols[cols.length - 1], step = cols.length > 1 ? (mid(last) - mid(first)) / (last - first) : 260;
     let col = first, best = Infinity; cols.forEach(c => { const d = Math.abs(mid(c) - x); if (d < best) { best = d; col = c; } });
     if (x > mid(last) + step / 2) col = last + Math.round((x - mid(last)) / step);
     else if (x < mid(first) - step / 2) col = Math.max(0, first - Math.round((mid(first) - x) / step));
+    // the column whose strip the point lies in or is nearest to (dropRow), where the columns stand apart; a type that places its
+    // own nodes, whose columns reach into each other, keeps the nearest middle line above
+    col = dropRow(own, x, n => (T ? n.y : n.x), n => (T ? n.y + n.h : n.x + n.w), 260, 'col', true) ?? col;
     const a = pool[0], b = pool.find(n => n.row !== a.row) || geo.nodes.find(n => !n.holder && n.row !== a.row), dp = b ? (Y(b) - Y(a)) / (b.row - a.row) : 0, pitch = dp > 0 ? dp : 108;
     const on = pool.find(n => n.col === col && y >= Y(n) && y <= Y(n) + (T ? n.w : n.h)); // on a card of the column: its row, half rows too
-    // else the row whose strip the point lies in or is nearest to (dropRow), read from the cards that have a row of their own:
-    // not a box that holds others, nor a port or a boundary event, which sits on its owner
-    const ids = new Set([...geo.nodes, ...(geo.families || [])].map(o => o.id)), own = pool.filter(n => !n.holder && !(n.owner != null && ids.has(n.owner)));
+    // else the row whose strip the point lies in or is nearest to (dropRow)
     h.col = col; h.row = on ? on.row : dropRow(own, y, Y, n => Y(n) + (T ? n.w : n.h), pitch) ?? Math.max(0, Math.round((y - (Y(a) - a.row * pitch) - 32) / pitch));
     return h;
   }
