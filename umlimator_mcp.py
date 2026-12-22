@@ -453,7 +453,7 @@ def typed_drawn(m):
     """Per-typed-view layout inventory: drawn members, node ids, family box ids and drawn edges."""
     vs = views(m)
     typed_vids = [i for i, v in vs.items() if isinstance(i, str) and is_typed(m, v)]
-    if not typed_vids or not cli.shutil.which("node"):
+    if not typed_vids or not cli.node_bin():
         return {}
     at = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
     if typed_cache[0] == at:
@@ -687,7 +687,7 @@ def element_counts(m):
     (audit 38: list_views gave len(nodeIds), which leaves out regions, parts and lanes). A map view, a view whose layout
     throws, or a copy without src/ or Node: none, and list_views counts its nodeIds."""
     typed = [i for i, v in views(m).items() if is_typed(m, v) and isinstance(i, str)]
-    pieces, node_bin = cli.HERE / "src" / "canvas" / "pieces.js", cli.shutil.which("node")
+    pieces, node_bin = cli.HERE / "src" / "canvas" / "pieces.js", cli.node_bin()
     if not typed or not pieces.is_file() or not node_bin:
         return {}
     at = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
@@ -717,7 +717,7 @@ def every(m, key):
 
 def node(fn, *args):
     """One of the module's functions, run in Node as the CLI's js() runs it, its error the tool's; stopped as run() stops it."""
-    if not cli.shutil.which("node"):
+    if not cli.node_bin():
         raise Fail(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
     return script(f"return u[{json.dumps(fn)}](...a);", *args)
 
@@ -1125,7 +1125,7 @@ def steps_of(edits):
 def change(steps):
     """The steps, run on the model by the page's own editor in Node (umlimator_edit.mjs): the commands, the model after
     them as text written as the file is, and what the change adds. A step the page would refuse is the tool's error."""
-    nodejs = cli.shutil.which("node")
+    nodejs = cli.node_bin()
     if not nodejs:
         raise Fail("the edit tools need Node.js 18 or later: they run the page's own editor")
     text, form = model_file()
@@ -1613,7 +1613,7 @@ def rides(m, cards, at):
 def script(body, *args):
     """body, JavaScript run in Node with the module as u and the arguments as a, its return value the answer: a few of the
     module's functions in one Node run. An error is the tool's, as node()'s."""
-    nodejs = cli.shutil.which("node")
+    nodejs = cli.node_bin()
     if not nodejs:
         raise Fail("this tool needs Node.js 18 or later: it runs the module's own functions")
     code = (f"import * as u from {json.dumps(cli.LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8'); for await (const c of process.stdin) s += c;"

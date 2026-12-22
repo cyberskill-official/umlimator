@@ -15,7 +15,6 @@ import argparse
 import importlib.util
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -179,8 +178,11 @@ def local_lib():
 def verify_with_node(model, lib):
     """validate()'s problems and the first view's diagnosis score, or None with the reason it did not run."""
     # the absolute entries of PATH only: a node in the working folder (an entry of . or an empty one) is a file of the
-    # repository being checked, not an installation
-    node_bin = shutil.which("node", path=os.pathsep.join(e for e in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(e)))
+    # repository being checked, not an installation. Each entry is looked in here, not by shutil.which: on Windows that
+    # looks in the working folder first, whatever path it is given
+    names = ["node" + e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if e] if sys.platform == "win32" else ["node"]
+    node_bin = next((f for entry in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(entry)
+                     for f in (os.path.join(entry, n) for n in names) if os.path.isfile(f) and os.access(f, os.X_OK)), None)
     if not lib:
         return None, "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
     if not node_bin:

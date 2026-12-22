@@ -537,4 +537,16 @@ describe('Enterprise Skill Pack Self-Check (`verify_model.py` & frontmatter)', (
     }
     assert.notEqual(exitCode, 0);
   });
+
+  it('looks for Node.js in the absolute entries of PATH only: a file named node in the working folder is not started', { skip: process.platform === 'win32' }, () => {
+    const script = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py');
+    const work = fs.mkdtempSync(path.join(TMP, 'planted-')), marker = path.join(work, 'ran');
+    fs.writeFileSync(path.join(work, 'node'), `#!/bin/sh\necho ran > "${marker}"\nexit 0\n`, { mode: 0o755 });
+    // the working folder first, as a PATH entry of . and as an empty one; then the PATH this test runs with
+    const PATH = ['.', '', process.env.PATH].join(path.delimiter);
+    const out = execFileSync(PY, [script, path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/examples/ea-landscape.json'), '--strict'],
+      { cwd: work, encoding: 'utf8', env: { ...process.env, UMLIMATOR_HOME: ROOT, PATH } });
+    assert.match(out, /^PASS .*score=\d+\)/, 'the module\'s own check ran in the Node.js of an absolute entry: ' + out);
+    assert.ok(!fs.existsSync(marker), 'the file named node in the working folder was started');
+  });
 });

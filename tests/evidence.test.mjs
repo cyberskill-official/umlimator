@@ -184,6 +184,15 @@ print(json.dumps({"status": [x["status"] for x in r], "reads": len(reads), "last
     assert.equal(few.status[0], 'ok'); assert.deepEqual([...new Set(few.status)], ['ok', 'unreadable'], 'a failure, so --strict does not pass what was not checked');
     assert.ok(few.status.indexOf('unreadable') === few.status.lastIndexOf('ok') + 1, 'once the run has read its fill, no later citation is checked');
     assert.match(few.last, /^not checked: this run has read as much cited text as one run reads/);
+    // a line is work whatever it holds: a file of empty lines, cited whole with an anchor or by a range with a hash, spends
+    // the run's fill too (counted by characters alone it cost nothing, however many lines were joined and hashed)
+    fs.writeFileSync(path.join(dir, 'src', 'empty.txt'), '\n'.repeat(5000));
+    for (const cite of [{ path: 'src/empty.txt', anchor: 'nothing here' }, { path: 'src/empty.txt', lines: '1-5000', hash: 'sha256:00000000' }]) {
+      fs.writeFileSync(f, JSON.stringify(model(Array.from({ length: 40 }, () => cite))));
+      const blank = check(60000);
+      assert.equal(blank.status[0], 'stale'); assert.deepEqual([...new Set(blank.status)], ['stale', 'unreadable'], JSON.stringify(cite));
+      assert.ok(blank.status.indexOf('unreadable') < 12, 'a citation of 5000 empty lines costs about 5000, twice with the search for its anchor: ' + blank.status.indexOf('unreadable'));
+    }
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 

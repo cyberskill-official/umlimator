@@ -2778,6 +2778,31 @@ if part("audit 60 no git"):
         r = go("timelapse", "m.json", "--out", "tl.html")
         ok("timelapse · with no git installed: one line, no traceback (audit 60)",
            r.returncode == 1 and r.stderr.strip() == "timelapse needs git, and none is installed", r.stderr[-600:])
+        # a program is looked for in the absolute entries of PATH only, by this CLI and by what it starts: a file of the
+        # repository named node, git, ffmpeg or as a browser, reached by a relative entry (., an empty one), is never started
+        if os.name == "posix":
+            for name in ("node", "git", "ffmpeg", "chromium", "chromium-browser", "google-chrome"):
+                (t / name).write_text(f'#!/bin/sh\necho ran >> "{t}/ran-{name}"\nexit 0\n', encoding="utf-8")
+                (t / name).chmod(0o755)
+            env = {**os.environ, "PATH": os.pathsep.join([".", "", str(bare), ""])}
+            ran = lambda: sorted(p.name for p in t.glob("ran-*"))
+            r = go("render", "m.json", "--out", "p.html", "--no-check")
+            ok("render · a file of the repository named node or git, reached by a relative PATH entry, is not started",
+               r.returncode == 0 and (t / "p.html").is_file() and not ran(), (ran(), r.stderr[-600:]))
+            r = go("check", "m.json")
+            ok("check · nor by the check, which runs the module in the Node.js of an absolute entry", "Traceback" not in r.stderr and not ran(), (ran(), r.returncode, r.stderr[-600:]))
+            r = go("diff", "m.json", "n.json", "--out", "d2.html")
+            ok("diff · nor by diff", r.returncode == 0 and not ran(), (ran(), r.stderr[-600:]))
+            r = go("evidence", "--models", "*.json")
+            ok("evidence --models · with no git in an absolute entry: one line, and the repository's own git is not started",
+               r.returncode == 1 and r.stderr.strip() == "evidence: --models needs git, and none is installed" and not ran(), (ran(), r.stderr[-600:]))
+            r = subprocess.run([str(bare / "python3"), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import umlimator as u; print([u.program(n) for n in ('node', 'git', 'ffmpeg', 'chromium')], u.node_bin())", str(ROOT)],
+                               cwd=t, env=env, capture_output=True, text=True)
+            want = str(bare / "node") if (bare / "node").exists() else None
+            ok("program() · a name is found in an absolute entry or not at all", r.stdout.strip() == f"{[want, None, None, None]!r} {want}" and not ran(), (r.stdout, r.stderr[-400:]))
+        # no tool looks a program up through shutil.which, which reads relative entries (and, on Windows, the working folder first)
+        tools = [ROOT / "umlimator.py", *sorted(ROOT.glob("umlimator_*.py")), ROOT / "plugins" / "umlimator" / "skills" / "enterprise-diagramming" / "scripts" / "verify_model.py"]
+        ok("the Python tools · none looks a program up by shutil.which", not [f.name for f in tools if "shutil.which(" in f.read_text(encoding="utf-8")])
 if part("audit 74"):
     # audit 74 #4: diff --base read git's paths with the locale's code page: under Latin-1 (or ASCII), a model in a checkout
     # whose path holds a non-ASCII letter read as removed, and one whose name holds one as not changed; render's root was lost

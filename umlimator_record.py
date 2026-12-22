@@ -425,7 +425,7 @@ def record_video(cli, a, page, story, fmt):
             cli.apng(frames, delays, a.out)
             return {"story": a.story, "format": "apng", "frames": len(frames), "out": a.out, "bytes": Path(a.out).stat().st_size}
 
-        ffmpeg_bin = _ffmpeg_bin()
+        ffmpeg_bin = _ffmpeg_bin(cli)
         encoded = codec = None
         if ffmpeg_bin:
             encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp)
@@ -468,8 +468,8 @@ def record_video(cli, a, page, story, fmt):
         }
 
 
-def _ffmpeg_bin():
-    return None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else shutil.which("ffmpeg")
+def _ffmpeg_bin(cli):
+    return None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else cli.program("ffmpeg")
 
 
 def _no_encoder(fmt, why):
@@ -499,7 +499,7 @@ def _describe_view_notes(cli, data, vid):
     notes_lines = [title]
     if caption:
         notes_lines.append(caption)
-    if shutil.which("node") and cli.LIB.is_file():
+    if cli.node_bin() and cli.LIB.is_file():
         try:
             desc = cli.js("describe", model, vid)
             if isinstance(desc, str) and desc.strip():
@@ -949,7 +949,7 @@ def run_record(cli, a):
                 cli._check_out_file(f)
                 if f.resolve() == page or (f.exists() and os.path.samefile(f, page)):
                     sys.exit("record: --fallback-bundle would write {} over its input page: name another --out".format(f))
-        elif not _ffmpeg_bin():  # no ffmpeg and no fallback asked for: said before the story is played
+        elif not _ffmpeg_bin(cli):  # no ffmpeg and no fallback asked for: said before the story is played
             sys.exit(_no_encoder(fmt, "no ffmpeg on PATH"))
 
     res = record_video(cli, a, page, story, fmt)

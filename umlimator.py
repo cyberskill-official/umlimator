@@ -567,16 +567,38 @@ def upstream_view(d):
 TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
 
 
+def path_entries():
+    """PATH's absolute entries (the system's own where PATH is not set): where program() looks, and the PATH of every
+    child process run() starts, so that what the pinned engine starts by name is looked for the same way."""
+    return [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)]
+
+
+def program(name):
+    """A program by its name (node, git, a browser, ffmpeg): its whole path, looked for in the absolute entries of PATH
+    only, or None. A relative entry (. or an empty one) is read against the working folder, which is the repository being
+    read: a file there named node is one of its files, not an installation (as the skills' launcher looks for this CLI).
+    Each entry is looked in here, not by shutil.which: on Windows that looks in the working folder first, whatever path
+    it is given, and so does starting a program by its bare name there."""
+    names = [name + e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if e] if sys.platform == "win32" else [name]
+    for entry in path_entries():
+        for n in names:
+            found = os.path.join(entry, n)
+            if os.path.isfile(found) and os.access(found, os.X_OK):
+                return found
+    return None
+
+
 def node_bin():
-    """Node.js, looked for in the absolute entries of PATH only: a node in the working folder (a PATH entry of . or an
-    empty one) is a file of the repository being read, not an installation (as the skills' launcher looks for this CLI)."""
-    return shutil.which("node", path=os.pathsep.join(e for e in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(e)))
+    """Node.js (program)."""
+    return program("node")
 
 
 # every git this file starts: a folder that holds HEAD, config, objects and refs is a repository to git, with no .git to
 # show for it, and its core.worktree names any folder on the machine as its top. A repository can ship such a folder, so
-# git is told to take a bare repository only where one is named to it (git 2.38 on; an older git ignores the setting)
-GIT = ("git", "-c", "safe.bareRepository=explicit")
+# git is told to take a bare repository only where one is named to it (git 2.38 on; an older git ignores the setting).
+# The git that is started is the one program() finds; where it finds none, no git is started (no_git, soft_git)
+def git_cmd():
+    return (program("git") or "git", "-c", "safe.bareRepository=explicit")
 
 
 def soft_git(run):
@@ -602,11 +624,14 @@ def soft_git(run):
         # rev-parse --show-toplevel read a checkout path's letters as mojibake under Latin-1, and recorded a wrong root (audit 74)
         if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" and (k.get("text") or k.get("universal_newlines")) and not k.get("encoding"):
             k = {**k, "encoding": sys.getfilesystemencoding(), "errors": sys.getfilesystemencodeerrors()}
+        git = isinstance(cmd, (list, tuple)) and bool(cmd) and cmd[0] == "git"
         try:
-            # the engine's own git calls come through here too: each is run as GIT runs it
-            return run([*GIT, *cmd[1:]] if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" else cmd, *a, **k)
+            if git and not program("git"):  # none installed: as one that could not be started
+                raise FileNotFoundError("git")
+            # the engine's own git calls come through here too: each is run as git_cmd runs it
+            return run([*git_cmd(), *cmd[1:]] if git else cmd, *a, **k)
         except FileNotFoundError:
-            if not (isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git"):
+            if not git:
                 raise
             empty = "" if k.get("text") or k.get("universal_newlines") or k.get("encoding") else b""
             return subprocess.CompletedProcess(cmd, 127, empty, empty)
@@ -615,7 +640,7 @@ def soft_git(run):
 
 def no_git(what):
     """diff --base and timelapse read git's history: without git, one line, never a traceback (audit 60)"""
-    if not shutil.which("git"):
+    if not program("git"):
         sys.exit(f"{what} needs git, and none is installed")
 
 
@@ -628,7 +653,7 @@ def run(cmd, timeout=None, input=None, started=None, env=None):
     # write UTF-8 too. A byte that is no UTF-8 is replaced, never a traceback
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
-                         env={**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})})
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8", "PATH": os.pathsep.join(path_entries()) or os.defpath, **(env or {})})
     try:
         if started:
             started(p)
@@ -790,9 +815,10 @@ CHROMES = [
 
 
 def chrome():
-    for c in CHROMES:
-        if Path(c).exists() or shutil.which(c):
-            return c
+    for c in CHROMES:  # a whole path that is there, or a name program() finds: never a file of that name in the working folder
+        found = (c if Path(c).exists() else None) if os.path.isabs(c) else program(c)
+        if found:
+            return found
     raise ChromeError("needs Google Chrome or Chromium, and none is installed")
 
 
@@ -1763,7 +1789,7 @@ def diff_since(a):
     # a checkout path or a model name holding a non-ASCII letter was mojibake, so an edited model read as removed or not
     # changed (audit 74). A pathspec is written to git the same way; what git says (an error) is UTF-8 text
     def git(*x, env=None, put=None):
-        r = subprocess.run([*GIT, "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
+        r = subprocess.run([*git_cmd(), "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
         return subprocess.CompletedProcess(r.args, r.returncode, os.fsdecode(r.stdout), r.stderr.decode("utf-8", "replace"))
     shown = lambda x: os.fsencode(x).decode("utf-8", "replace")  # a path as the summary writes it: UTF-8, as git stores it
     # --base is a ref, never an option: a value starting with '-' (--output=FILE) went to git diff as its own option and
@@ -1863,7 +1889,7 @@ def diff_since(a):
         was = moved.get(name, name)
         # bytes: a file need not be UTF-8. cat-file, as git show reads a rev:path it cannot find as a pathspec, so a new
         # model named a*.json was its version at --base, empty, and no JSON (audit 25)
-        old = subprocess.run([*GIT, "cat-file", "blob", f"{base}:{was}"], capture_output=True)
+        old = subprocess.run([*git_cmd(), "cat-file", "blob", f"{base}:{was}"], capture_output=True)
         # the file's name in the summary: a code span of its own, and the one it moved from
         span = lambda x: "`" + flat(shown(x).replace("`", "'"), code=True) + "`"
         fname = span(name) + (f" (moved from {span(was)})" if was != name else "")
@@ -2208,7 +2234,7 @@ def cmd_timelapse(a):
     no_git("timelapse")
     here = Path(a.model).absolute()
     # the model named as a literal path, never a pattern: map[v].json is no glob that takes in mapv.json's history (audit 29)
-    git = lambda *x: subprocess.run([*GIT, "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
+    git = lambda *x: subprocess.run([*git_cmd(), "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
     # -z: each path as it is, never C-quoted ("s\306\241.json", audit 29: a name with a non-ASCII letter, a quote, a
     # backslash or a tab had no version). Read as fields at NUL: "", "sha\tdate\tsubject", "\n" and its first path, its
     # other paths, then "" before the next commit's; no path is empty, so the field after an empty one is a commit's

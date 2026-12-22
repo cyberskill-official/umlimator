@@ -188,7 +188,7 @@ def anchor_line(lines, anchor):
 
 
 SEARCH = 50_000_000  # the lines one run may hash while looking for moved text; after it no citation is searched for
-WORK = 1 << 30  # the bytes one run reads from cited files plus the characters of cited text it checks; after it a citation fails unchecked
+WORK = 1 << 30  # the bytes one run reads from cited files plus the characters and the lines of cited text it checks; after it a citation fails unchecked
 KEEP = 64 * 1024 * 1024  # what a run keeps of the files it read, so a file cited many times is read and split once: their bytes, and 64 more a line (a line is an object)
 
 
@@ -263,7 +263,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
             if spent(seen, size):
                 return over
             lines = lines_of(f.read_bytes())
-            chars = sum(map(len, lines))
+            chars = sum(map(len, lines)) + len(lines)  # a line costs one more than its characters: an empty line is work too
             weight = size + 64 * len(lines)
             if seen.get("kept", 0) + weight <= KEEP:
                 files[str(f)], seen["kept"] = (lines, chars), seen.get("kept", 0) + weight
@@ -274,7 +274,7 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         return "out-of-range", f"{text_of(c)} cites past the end: {p} has {len(lines)} line{'s' if len(lines) != 1 else ''}", None
     if not (c["anchor"] or c["hash"]):
         return "ok", "the cited lines hold", None  # the lines are there, and nothing of their text was asked
-    if a and spent(seen, b - a + 1):  # the slice is work too: a model may cite a long file's every line many times
+    if a and spent(seen, b - a + 1):  # a line each, before the slice is made: a model may cite a long file's every line many times
         return over
     cited = lines[a - 1:b] if a else lines
     if spent(seen, chars if not a else sum(map(len, cited))):
@@ -397,11 +397,24 @@ def annotate(f, strict):
     return f"::{'error' if strict else 'warning'} file={model},title=umlimator evidence::{msg}"
 
 
+def program(name):
+    """A program's whole path, looked for in the absolute entries of PATH only, or None: a relative entry is read against
+    the working folder, which is the repository being checked (umlimator.py's program, which says more)."""
+    names = [name + e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if e] if sys.platform == "win32" else [name]
+    for entry in os.environ.get("PATH", os.defpath).split(os.pathsep):
+        for n in names if os.path.isabs(entry) else ():
+            found = os.path.join(entry, n)
+            if os.path.isfile(found) and os.access(found, os.X_OK):
+                return found
+    return None
+
+
 def tracked(specs):
     """The tracked files git matches to the pathspecs, from the working folder (as the diff Action's --models)."""
+    git = program("git") or sys.exit("evidence: --models needs git, and none is installed")
     try:
-        # a bare repository is taken only where one is named: a folder a repository ships cannot pass for one (umlimator.py's GIT)
-        r = subprocess.run(["git", "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120)
+        # a bare repository is taken only where one is named: a folder a repository ships cannot pass for one (umlimator.py's git_cmd)
+        r = subprocess.run([git, "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
         sys.exit(f"evidence: --models needs git: {e}")
     if r.returncode:
