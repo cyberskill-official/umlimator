@@ -178,7 +178,8 @@ function fcGeo({ model, view, pos, memo }) {
   // a decision's exits are given their sides: of its exits to another lane, the one that goes furthest to either side takes
   // that side (fromSide, in the frame of a view laid out right: a lane is a row), and the exit ahead keeps the front. An exit
   // leaves by the point where no other line of the decision shares its side; where one does (a second exit to the lanes on
-  // one side, the router's, a line that comes in there) the router spaces the lines of that side 16 px apart, beside the point.
+  // one side, the router's, a line that comes in there) the router spaces the lines of that side apart (16 px, more along a
+  // long side, less on a short one), beside the point.
   // Left to the router alone, the two exits of a plain decision stood so on the front side, each on a slanted edge
   const exitSide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
   nodes.filter(n => n.shape === 'diamond').forEach(d => { const far = { top: null, bottom: null };
