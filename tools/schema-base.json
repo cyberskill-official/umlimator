@@ -192,7 +192,7 @@
     "anchor": {
      "type": "string",
      "minLength": 1,
-     "description": "Text the cited lines hold, as a reader would search for it (a function's name, a route): the check fails when the lines no longer hold it, and says where in the file it went."
+     "description": "Text the cited lines hold, as a reader would search for it (a function's name, a route): the check fails when the lines no longer hold it, and says where in the file it went. At most 1000 characters, counted with each run of white space as one space and the ends trimmed: a longer anchor is not checked, and the citation is invalid."
     },
     "hash": {
      "type": "string",

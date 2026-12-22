@@ -352,7 +352,11 @@ function problemsOf(model, options = {}, got = {}) {
     const at = `views[${i}]`;
     if (v.parent != null && !vids.has(v.parent) && !ids.has(v.parent)) err(at + '.parent', `parent "${v.parent}" is not a view`);
     arr(v.browserOrder).forEach((id, j) => { if (!vids.has(id)) err(`${at}.browserOrder[${j}]`, `"${id}" is not a view`); });
-    if (typedView(v)) return;
+    // a typed view's own lines and its nodeOverrides are the typed core's, their evidence the map's (as a typed model line's):
+    // `umlimator.py evidence` reads a source in both places of every view, and calls a citation it cannot read invalid
+    if (typedView(v)) { arr(v.edges).forEach((e, j) => sourceProblems(e, `${at}.edges[${j}]`, warn));
+      const ov = v.nodeOverrides; if (ov && typeof ov === 'object' && !Array.isArray(ov)) Object.entries(ov).forEach(([id, o]) => sourceProblems(o, `${at}.nodeOverrides.${id}`, warn));
+      return; }
     const mine = new Set(), boxes = Object.create(null), home = Object.create(null), full = new Set(); // no prototype: a box or card named toString is no box (M3, audit 8)
     arr(v.nodeIds).forEach((id, j) => { if (!ids.has(id)) err(`${at}.nodeIds[${j}]`, `"${id}" is not a card`); else if (mine.has(id)) warn(`${at}.nodeIds[${j}]`, `"${id}" is listed twice: drawn twice`); mine.add(id); });
     const local = new Map(arr(v.nodes).filter(n => n && typeof n === 'object').map(n => [n.id, n]));
@@ -779,13 +783,22 @@ function citeOf(s) {
     const a = m[2] ? +m[2] : null; return { path: m[1] || s, start: a, end: a && m[3] && +m[3] >= a ? +m[3] : a, text: s }; }
   if (!s || typeof s !== 'object' || Array.isArray(s) || typeof s.path !== 'string' || !s.path) return null;
   const m = CITE_LINES.exec(typeof s.lines === 'number' || typeof s.lines === 'string' ? String(s.lines) : ''), a = m ? +m[1] : null;
-  const c = { path: s.path, start: a, end: a && m[2] && +m[2] >= a ? +m[2] : a };
+  const c = { path: s.path, start: a, end: a && m[2] && +m[2] >= a ? +m[2] : a, structured: true }; // structured: a citation object, whose text is made here
   if (typeof s.anchor === 'string' && s.anchor) c.anchor = s.anchor;
   if (typeof s.hash === 'string' && CITE_HASH.test(s.hash)) c.hash = s.hash;
   c.text = citeText(c); return c;
 }
 const citeText = c => c.path + (c.start ? ':' + c.start + (c.end > c.start ? '-' + c.end : '') : '');
 const citesOf = x => (!x || typeof x !== 'object' ? [] : Array.isArray(x.source) ? x.source : x.source != null ? [x.source] : []).map(citeOf).filter(Boolean);
+// an anchor's length as `umlimator.py evidence` counts it (umlimator_evidence.py squash: each run of white space one space, the
+// ends trimmed, counted in characters, not UTF-16 units), which calls a longer one invalid and searches no file for it. The
+// white space is Python's str.split(), written out: \s here has the byte order mark and lacks 1C to 1F and 85
+const CITE_ANCHOR_MAX = 1000, CITE_SPACE = /[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g;
+function citeAnchorLong(a) {
+  const t = a.replace(CITE_SPACE, ' ').replace(/^ | $/g, '');
+  if (t.length <= CITE_ANCHOR_MAX) return false; // no more characters than UTF-16 units
+  return t.length - (t.match(/[\ud800-\udbff][\udc00-\udfff]/g) || []).length > CITE_ANCHOR_MAX; // a pair of surrogates is one character
+}
 // what is wrong with one source item, as [field, message] pairs (an item that is neither text nor an object is said by the caller)
 const CITE_KEYS = ['path', 'lines', 'anchor', 'hash'];
 function citeProblems(s) {
@@ -798,6 +811,7 @@ function citeProblems(s) {
   else if (s.lines != null) { const m = CITE_LINES.exec(String(s.lines)); if (m[2] && +m[2] < +m[1]) out.push(['lines', `citation lines ${jsonText(s.lines)} end before they start: line ${m[1]} is cited`]); }
   if (s.anchor != null && typeof s.anchor !== 'string') out.push(['anchor', 'citation anchor is text: ignored']);
   else if (s.anchor === '') out.push(['anchor', 'citation anchor is empty: ignored (leave it out, or write text the cited lines hold)']);
+  else if (s.anchor != null && citeAnchorLong(s.anchor)) out.push(['anchor', `citation anchor is longer than ${CITE_ANCHOR_MAX} characters: not checked (cite a shorter piece of the cited lines)`]);
   if (s.hash != null && !(typeof s.hash === 'string' && CITE_HASH.test(s.hash))) out.push(['hash', `citation hash ${jsonText(s.hash)} is not sha256: and 8 to 64 lower-case hex digits: ignored`]);
   // a key that is none of the four is read by nothing (the schema refuses it): "line" for lines cites the whole file
   // the first eight are said: a citation of a thousand keys is one mistake, not a thousand

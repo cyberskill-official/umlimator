@@ -100,7 +100,8 @@ export interface Citation {
   path: string;
   /** The cited line, or an inclusive range "12-20". Absent: the whole file. */
   lines?: number | string;
-  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone. */
+  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone.
+   *  At most 1000 characters, each run of white space counted as one space and the ends trimmed: a longer one is not checked. */
   anchor?: string;
   /** "sha256:" and 8 to 64 hex digits of the cited lines (each with its line ending and trailing spaces and tabs dropped,
    *  joined by "\n"), as `umlimator.py cite` prints it: `evidence` fails the citation when the lines changed. */
@@ -633,7 +634,8 @@ export type Change = { id: string; view: string; hint?: Hint } & (
 export interface RenderOptions {
   view?: string;                 // default: model.root, else the view with no parent
   /** A web address the repository's files are under (`https://forge.example/owner/repo/blob/<commit>/`): each cited
-   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. Only an
+   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. A query
+   *  in the address (`?plain=1`) follows the cited path and comes before the lines; a fragment in it is left out. Only an
    *  http(s) address is taken; without one, a path links to the file beside the page, as before. */
   sourceLink?: string;
   select?: Ref | null;
