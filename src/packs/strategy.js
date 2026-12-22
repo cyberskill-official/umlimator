@@ -1249,7 +1249,7 @@ const STRAT_RADAR = registerDiagramType('strat.radar', {
     'strat.Axis': [{ key: 'max', label: 'Max value', kind: 'number' }],
     'strat.Series': [{ key: 'tone', label: 'Tone', kind: 'text' }],
   },
-  layout: { run: radarLayout, rank: false },
+  layout: { run: radarLayout, rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: radarDraw,
   validate: radarValidate,
   rules: RADAR_RULES,
@@ -1378,7 +1378,7 @@ const STRAT_POLAR = registerDiagramType('strat.polar', {
   props: {
     'strat.Spoke': [{ key: 'value', label: 'Value', kind: 'number' }, { key: 'angle', label: 'Angle (deg)', kind: 'number' }],
   },
-  layout: { run: polarLayout, rank: false },
+  layout: { run: polarLayout, rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: polarDraw,
   validate: polarValidate,
   rules: POLAR_RULES,
@@ -1986,7 +1986,7 @@ registerDiagramType('strat.causal-loop', {
     'strat.Reinforce': [{ key: 'polarity', label: 'Polarity (+ / -)', kind: 'text' }, { key: 'delay', label: 'Delay', kind: 'bool' }],
     'strat.Balance': [{ key: 'polarity', label: 'Polarity (+ / -)', kind: 'text' }, { key: 'delay', label: 'Delay', kind: 'bool' }],
   },
-  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'loop'), rank: false },
+  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'loop'), rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: lvpDraw,
   validate: (model, view) => lvpValidate(model, view, 'loop'),
   rules: LVP_RULES,
@@ -2020,7 +2020,7 @@ registerDiagramType('strat.venn', {
     'strat.Set': [{ key: 'tone', label: 'Tone', kind: 'text' }, { key: 'weight', label: 'Weight', kind: 'number' }],
     'strat.Node': [{ key: 'tone', label: 'Tone', kind: 'text' }, { key: 'weight', label: 'Weight', kind: 'number' }],
   },
-  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'venn'), rank: false },
+  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'venn'), rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: lvpDraw,
   validate: (model, view) => lvpValidate(model, view, 'venn'),
   rules: LVP_RULES,
@@ -2053,7 +2053,7 @@ registerDiagramType('strat.pyramid', {
     'strat.Tier': [{ key: 'level', label: 'Level', kind: 'number' }, { key: 'pct', label: 'Percent', kind: 'number' }, { key: 'tone', label: 'Tone', kind: 'text' }],
     'strat.Node': [{ key: 'tone', label: 'Tone', kind: 'text' }, { key: 'weight', label: 'Weight', kind: 'number' }],
   },
-  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'pyramid'), rank: false },
+  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'pyramid'), rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: lvpDraw,
   validate: (model, view) => lvpValidate(model, view, 'pyramid'),
   rules: LVP_RULES,
@@ -2086,7 +2086,7 @@ registerDiagramType('strat.funnel', {
     'strat.Stage': [{ key: 'value', label: 'Count / Value', kind: 'number' }, { key: 'pct', label: 'Rate (%)', kind: 'number' }, { key: 'tone', label: 'Tone', kind: 'text' }],
     'strat.Tier': [{ key: 'value', label: 'Count / Value', kind: 'number' }, { key: 'pct', label: 'Rate (%)', kind: 'number' }, { key: 'tone', label: 'Tone', kind: 'text' }],
   },
-  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'funnel'), rank: false },
+  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'funnel'), rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: lvpDraw,
   validate: (model, view) => lvpValidate(model, view, 'funnel'),
   rules: LVP_RULES,
@@ -2116,7 +2116,7 @@ const STRAT_LVP = registerDiagramType('strat.loop-venn-pyramid', {
   props: {
     'strat.Node': [{ key: 'tone', label: 'Tone', kind: 'text' }, { key: 'weight', label: 'Weight', kind: 'number' }],
   },
-  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'loop'), rank: false },
+  layout: { run: (model, view, opts) => lvpLayout(model, view, opts, 'loop'), rank: false, pins: false }, // pins: false: a pin here was an offset by the layout's own arithmetic, no cell a drop names (a drag is put back)
   draw: lvpDraw,
   validate: (model, view) => lvpValidate(model, view, 'loop'),
   rules: LVP_RULES,

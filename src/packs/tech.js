@@ -1064,7 +1064,7 @@ const TECH_PACKET = registerDiagramType('tech.packet', {
   elements: [{ type: 'tech.Field', label: 'Field' }, { type: 'uml.Comment', label: 'Comment' }],
   lines: [{ type: 'tech.FieldRef', label: 'Reference' }, { type: 'uml.CommentLink', label: 'Comment link' }],
   props: { 'tech.Field': [{ key: 'bits', label: 'Bits', kind: 'number' }, { key: 'offset', label: 'Bit offset', kind: 'number' }] },
-  layout: { run: packetLayout, rank: false },
+  layout: { run: packetLayout, rank: false, pins: false }, // pins: false: a field's place is its bit offset and width; a pin moved it 18 px a column off its bits (a drag is put back)
   draw: packetDraw,
   validate: packetValidate,
   rules: PACKET_RULES,

@@ -55,7 +55,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.polar"` is a 
 
 Rules (`src/packs/strategy.js`): `polar-value` (polar spoke values must be finite non-negative numbers).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. A sector is placed by its order and drawn to its value. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

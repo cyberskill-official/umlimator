@@ -1324,7 +1324,7 @@ const CS_AST = registerDiagramType('cs.ast', {
     'cs.Operator': [{ key: 'span', label: 'Source span', kind: 'text' }],
     'cs.Identifier': [{ key: 'span', label: 'Source span', kind: 'text' }],
   },
-  layout: { run: csAstLayout, rank: false },
+  layout: { run: csAstLayout, rank: false, pins: false }, // pins: false: a node's place is its depth and its order among its parent's children; a pin drew it off both (a drag is put back)
   validate: csAstValidate,
   rules: CS_AST_RULES,
   word: CSP_WORD_HOOK('AstNode'),

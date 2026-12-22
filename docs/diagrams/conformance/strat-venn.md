@@ -14,7 +14,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.venn"` is a V
 
 Rules (`src/packs/strategy.js`): `lvp-mode` (mode must be one of loop, venn, pyramid or funnel); `lvp-items` (diagram should contain at least 2 elements).
 
-**Layout & flow:** Deterministic Venn set placement honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic Venn set placement honoring `direction` and `grid` snapping. A set is placed by its order among the sets. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

@@ -292,7 +292,8 @@ test('M6: all 9 new chart types pass validate, deterministic layout, 3-tier SVG 
     const first = g1.nodes[0];
     const mPin = { ...m, views: [{ ...m.views[0], layout: { [first.id]: [first.col, first.row + 1] } }] };
     const gp = layout(mPin, 'v');
-    assert.equal(gp.byId[first.id].row, first.row + 1, `${id} layout pin not honored`);
+    // chart.chord reads no pin (layout.pins false, tests/pack-pins.test.mjs): the arc and its card are where they were
+    assert.equal(gp.byId[first.id].row, T.layout.pins === false ? first.row : first.row + 1, `${id} layout pin not honored`);
     assert.deepEqual(overlapIssues(gp, id), [], `${id} pinned layout has overlaps`);
 
     // describe()
