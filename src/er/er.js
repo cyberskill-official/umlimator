@@ -269,7 +269,10 @@ function erGeo({ model, view, pos, memo }) {
     return { ...x, ...SHAPE[x.shape].size(x) }; });
   const edges = lines.map(e => ({ id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: ER_HAS(e.label) ? String(e.label) : undefined, end: erLook(e, idef), aria: erLineName(e, I), cut: 280,
     ...(ER_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }));
-  const g = layoutTyped({ nodes, edges, direction: view.direction === 'down' ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, ...(nodes.length <= 30 ? { sideSwap: true, endSides: true } : {}) }, memo);
+  // (ownGap: each side's own gap between its ports. A line's end is a symbol in one notation and a letter by a dot in the other,
+  // and ports moved apart for the letters (layoutPass's labelPitch) gave the two notations two geometries, where a switch is a
+  // repaint, section 4.3: the example laid out afresh as IDEF1X drew other ports than the same view switched to it)
+  const g = layoutTyped({ nodes, edges, direction: view.direction === 'down' ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, ownGap: true, ...(nodes.length <= 30 ? { sideSwap: true, endSides: true } : {}) }, memo);
   return { ...g, legend: erLegend(g.edges, nodes.some(n => n.dep)), order: [...ids, ...lines.map(e => e.id)] }; // a new object: what layoutTyped returned is not edited
 }
 

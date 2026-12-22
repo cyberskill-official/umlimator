@@ -1,0 +1,106 @@
+// Ports moved apart for their labels (layoutPass's labelPitch, src/layout/layered.js) must not draw a view worse than the side's
+// own gap did. Two things went wrong in small views: a moved port's place came out a few bits from another port that is the
+// same coordinate on paper, which the router took for a second track; and the later passes, seeing the ports elsewhere, chose a
+// route or a swap that drew a crossing, or laid a label on a line. A moved port lies on a 1/64 px grid now, and layoutTyped lays
+// a view whose ports moved out with the side's own gap too, and keeps that one where check() has less to say of it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import '../src/map/typed.js';
+import '../src/typed/draw.js';
+import '../src/uml/class.js';
+import { check, layout } from '../src/map/api.js';
+import { layoutTyped } from '../src/typed/layout.js';
+import { layoutGraph } from '../src/layout/layered.js';
+import { leaveIssues, overlapIssues, routeAudit, throughIssues } from '../src/layout/audit.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = name => JSON.parse(readFileSync(join(here, 'fixtures', name + '.json'), 'utf8'));
+const told = g => [...overlapIssues(g, ''), ...routeAudit(g, ''), ...throughIssues(g, ''), ...leaveIssues(g, '')];
+// the pairs of distinct coordinates of a view's lines that lie less than 1e-6 px apart, on either axis
+const near = g => [0, 1].flatMap(ax => { const u = [...new Set(g.edges.flatMap(e => e.pts.map(p => p[ax])))].sort((a, b) => a - b); return u.slice(1).map((v, i) => [u[i], v]).filter(([a, b]) => b - a < 1e-6); });
+const quiet = f => { const w = console.warn; console.warn = () => {}; try { return f(); } finally { console.warn = w; } };
+
+test('a class view laid out down, four lines into a 96 px top: ports one coordinate on paper are one coordinate, and no two lines share a line', () => {
+  // Item's first port and Line's first port both lie where their sides' middle 84 % starts, x = 7.68: summed from scaled
+  // pitches one came out 7.679999999999993, a second track to the router, which laid Item-Line on Item-Order's line
+  const m = fixture('pitch-noise-class');
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  assert.deepEqual(near(quiet(() => layout(m, 'v'))), []);
+});
+
+test('a moved port lies on a 1/64 px grid, and one that kept its place has the coordinate the side\'s own gap gives', () => {
+  const g = quiet(() => layout(fixture('pitch-noise-class'), 'v'));
+  const tops = g.edges.map(e => (e.from === 'c2' ? e.pts[0] : e.to === 'c2' ? e.pts.at(-1) : null)).filter(Boolean).map(p => p[0]).sort((a, b) => a - b); // Item's top
+  assert.equal(tops.length, 4);
+  tops.forEach(x => assert.equal(Math.round(x * 64) / 64, x, `${x} is on the grid`));
+  // a hub's three lines, the first with a multiplicity: the line level with its far node keeps its port to the bit
+  const hub = { nodes: [{ id: 'hub', col: 0, row: 1, w: 150, h: 110 }, ...[0, 1, 2].map(k => ({ id: 'p' + k, col: 1, row: k, w: 150, h: 110 }))],
+    edges: [0, 1, 2].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, ...(k ? {} : { end: { from: 'none', to: 'none', labels: { from: { mult: '1' } } } }) })) };
+  const plain = { ...hub, edges: hub.edges.map(e => ({ id: e.id, from: e.from, to: e.to })) };
+  const at = (h, id) => h.edges.find(e => e.id === id).pts[0][1];
+  const a = layoutTyped(hub), b = layoutTyped(plain);
+  assert.equal(at(a, 'l1'), at(b, 'l1'));
+  assert.equal(at(a, 'l1') - at(a, 'l0'), 26);
+});
+
+test('five classes and seven lines, laid out right: no crossing, as with the side\'s own gap', () => {
+  assert.deepEqual(check(fixture('pitch-cross-class'), 'v').map(p => p.message), []);
+});
+
+test('three nodes in one column, one role label: the lines do not cross', () => {
+  // the role moved the far port 30 px, the crossings pass then swapped two ports for it, and the line round the middle node
+  // was drawn by the last resort over the labelled one
+  assert.deepEqual(told(layoutTyped(fixture('pitch-swap-view'))), []);
+});
+
+test('three lines between one pair, one multiplicity: the parallel lines do not cross', () => {
+  assert.deepEqual(told(layoutTyped(fixture('pitch-pair-view'))), []);
+});
+
+test('a role beside a labelled line: the label does not lie on another line', () => {
+  assert.deepEqual(told(layoutTyped(fixture('pitch-label-view'))), []);
+});
+
+test('the second layout is made only where it can win: not for a view check() has nothing to say of, nor for one no label moved a port in', () => {
+  const hub = more => ({ nodes: [{ id: 'hub', col: 0, row: 1, w: 160, h: 120 }, ...[0, 1, 2].map(k => ({ id: 'p' + k, col: 1, row: k, w: 160, h: 120 }))],
+    edges: [0, 1, 2].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, ...more })) });
+  const passes = dg => { const memo = {}; layoutTyped(dg, memo); return memo.passes; };
+  // ports moved, nothing to say: one layout
+  assert.equal(passes(hub({ end: { from: 'none', to: 'none', labels: { from: { mult: '1' } } } })), 1);
+  // the swap view: something to say of the moved ports' layout, so the side's own gap is tried, and wins
+  const memo = {}, g = layoutTyped(fixture('pitch-swap-view'), memo);
+  assert.ok(memo.passes > 1, `passes: ${memo.passes}`);
+  assert.deepEqual(g.edges.filter(e => e.from === 'n0').map(e => e.pts[0][0]).sort((a, b) => a - b), [54, 106]);
+  // the same view without its role label: no port moved, and it is laid out as often as before
+  const bare = fixture('pitch-swap-view'); bare.edges.forEach(e => delete e.end);
+  const m2 = {}; layoutTyped(bare, m2);
+  assert.ok(m2.passes < memo.passes, `bare ${m2.passes}, labelled ${memo.passes}`);
+});
+
+test('a view laid out from its memo is laid out again when an end label changes, and not when nothing does', () => {
+  const node = (id, col, row) => ({ id, col, row, w: 160, h: 120 });
+  const hub = mult => ({ nodes: [node('hub', 0, 1), node('p0', 1, 0), node('p1', 1, 1), node('p2', 1, 2)],
+    edges: [0, 1, 2].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, ...(mult ? { end: { from: 'none', to: 'none', labels: { from: { mult } } } } : {}) })) });
+  const ys = g => g.edges.map(e => e.pts[0][1]), memo = {};
+  const plain = ys(layoutTyped(hub(), memo)); assert.equal(memo.runs, 1);
+  assert.deepEqual(ys(layoutTyped(hub(), memo)), plain); assert.equal(memo.runs, 1);
+  // a multiplicity typed on each line: the ports as a view laid out afresh has them, 26 px apart
+  const again = ys(layoutTyped(hub('1'), memo)); assert.equal(memo.runs, 2);
+  assert.deepEqual(again, ys(layoutTyped(hub('1'))));
+  assert.deepEqual(again.slice(1).map((v, i) => v - again[i]), [26, 26]);
+  assert.deepEqual(ys(layoutTyped(hub('1'), memo)), again); assert.equal(memo.runs, 2);
+  // as far as the ends move ports, and no further: with 36 more nodes, 40 in all, the multiplicity lays the view out again; with
+  // 37, a view the ends move nothing in (layoutPass's LABEL_PITCH_CAP), it is drawn from the memo, as a view laid out afresh is
+  const big = (n, mult) => { const h = hub(mult); for (let k = 0; k < n; k++) h.nodes.push(node('x' + k, 2 + (k % 6), Math.floor(k / 6))); return h; };
+  for (const [n, runs] of [[36, 2], [37, 1]]) { const m = {}; layoutTyped(big(n), m);
+    assert.deepEqual(ys(layoutTyped(big(n, '1'), m)), ys(layoutTyped(big(n, '1'))), `${n + 4} nodes`); assert.equal(m.runs, runs, `${n + 4} nodes`); }
+});
+
+test('a map view reads no label pitch: its ports keep the side\'s own gap', () => {
+  const g = layoutGraph(fixture('pitch-swap-view'), true);
+  const top = g.edges.map(e => (e.from === 'n0' ? e.pts[0] : e.to === 'n0' ? e.pts.at(-1) : null)).filter(Boolean).map(p => p[0]).sort((a, b) => a - b);
+  assert.deepEqual(top.slice(1).map((v, i) => v - top[i]), [26, 26]);
+});
