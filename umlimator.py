@@ -209,6 +209,8 @@ def visual_cmd(tmp, *args, docs=None, model_data=None, all_packs=False, brand_cs
            "pl = v.page_layouts; v.page_layouts = lambda page: u.bake(pl, page)\n"
            # the check's screenshots (two to four Chrome starts) are read by nothing: render reports the check's findings only
            "ch = v.chrome; v.chrome = lambda b, *x, **k: '' if any(s.startswith('--screenshot=') for s in x) else ch(b, *x, **k)\n"
+           # the engine's own lookup takes a file named chromium in the working folder for a browser, and gives its bare name
+           "v.find_chrome = u.engine_chrome\n"
            "sys.argv = [sys.argv[1]] + sys.argv[4:]; v.main()")
     # -I: no folder of the caller's on sys.path, so a base64.py where it runs (a mapped repository, a pull request) never loads
     return [sys.executable, "-I", "-c", run, str(VISUAL), str(Path(__file__).resolve()), str(page), *args]
@@ -573,6 +575,13 @@ def path_entries():
     return [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)]
 
 
+def child_env(env=None):
+    """A child process's environment: this process's (or env), with a PATH of the absolute entries only. Whatever the
+    child starts by name (git its helpers, the engine a browser, ffmpeg) is looked for as program() looks, never in the
+    working folder through an entry of . or an empty one."""
+    return {**(os.environ if env is None else env), "PATH": os.pathsep.join(path_entries()) or os.defpath}
+
+
 def program(name):
     """A program by its name (node, git, a browser, ffmpeg): its whole path, looked for in the absolute entries of PATH
     only, or None. A relative entry (. or an empty one) is read against the working folder, which is the repository being
@@ -628,8 +637,8 @@ def soft_git(run):
         try:
             if git and not program("git"):  # none installed: as one that could not be started
                 raise FileNotFoundError("git")
-            # the engine's own git calls come through here too: each is run as git_cmd runs it
-            return run([*git_cmd(), *cmd[1:]] if git else cmd, *a, **k)
+            # the engine's own git calls come through here too: each is run as git_cmd runs it, with child_env's PATH
+            return run([*git_cmd(), *cmd[1:]], *a, **{**k, "env": child_env(k.get("env"))}) if git else run(cmd, *a, **k)
         except FileNotFoundError:
             if not git:
                 raise
@@ -653,7 +662,7 @@ def run(cmd, timeout=None, input=None, started=None, env=None):
     # write UTF-8 too. A byte that is no UTF-8 is replaced, never a traceback
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
-                         env={**os.environ, "PYTHONIOENCODING": "utf-8", "PATH": os.pathsep.join(path_entries()) or os.defpath, **(env or {})})
+                         env=child_env({**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})}))
     try:
         if started:
             started(p)
@@ -820,6 +829,16 @@ def chrome():
         if found:
             return found
     raise ChromeError("needs Google Chrome or Chromium, and none is installed")
+
+
+def engine_chrome():
+    """The engine's find_chrome (visual_cmd puts it in its place): the browser chrome() finds, by its whole path, or None.
+    The engine's own takes any file of a candidate's name in the working folder for a browser and answers the bare name,
+    which starts nothing where no browser is installed and, on Windows, starts that file."""
+    try:
+        return chrome()
+    except ChromeError:
+        return None
 
 
 def headless(binary, *args, timeout=90):
@@ -1789,7 +1808,7 @@ def diff_since(a):
     # a checkout path or a model name holding a non-ASCII letter was mojibake, so an edited model read as removed or not
     # changed (audit 74). A pathspec is written to git the same way; what git says (an error) is UTF-8 text
     def git(*x, env=None, put=None):
-        r = subprocess.run([*git_cmd(), "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
+        r = subprocess.run([*git_cmd(), "-c", "core.quotepath=false", *x], capture_output=True, env=child_env(env), input=None if put is None else os.fsencode(put))
         return subprocess.CompletedProcess(r.args, r.returncode, os.fsdecode(r.stdout), r.stderr.decode("utf-8", "replace"))
     shown = lambda x: os.fsencode(x).decode("utf-8", "replace")  # a path as the summary writes it: UTF-8, as git stores it
     # --base is a ref, never an option: a value starting with '-' (--output=FILE) went to git diff as its own option and
@@ -1889,7 +1908,7 @@ def diff_since(a):
         was = moved.get(name, name)
         # bytes: a file need not be UTF-8. cat-file, as git show reads a rev:path it cannot find as a pathspec, so a new
         # model named a*.json was its version at --base, empty, and no JSON (audit 25)
-        old = subprocess.run([*git_cmd(), "cat-file", "blob", f"{base}:{was}"], capture_output=True)
+        old = subprocess.run([*git_cmd(), "cat-file", "blob", f"{base}:{was}"], capture_output=True, env=child_env())
         # the file's name in the summary: a code span of its own, and the one it moved from
         span = lambda x: "`" + flat(shown(x).replace("`", "'"), code=True) + "`"
         fname = span(name) + (f" (moved from {span(was)})" if was != name else "")
@@ -2234,7 +2253,7 @@ def cmd_timelapse(a):
     no_git("timelapse")
     here = Path(a.model).absolute()
     # the model named as a literal path, never a pattern: map[v].json is no glob that takes in mapv.json's history (audit 29)
-    git = lambda *x: subprocess.run([*git_cmd(), "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
+    git = lambda *x: subprocess.run([*git_cmd(), "-C", str(here.parent), *x], capture_output=True, env=child_env({**os.environ, "GIT_LITERAL_PATHSPECS": "1"}))
     # -z: each path as it is, never C-quoted ("s\306\241.json", audit 29: a name with a non-ASCII letter, a quote, a
     # backslash or a tab had no version). Read as fields at NUL: "", "sha\tdate\tsubject", "\n" and its first path, its
     # other paths, then "" before the next commit's; no path is empty, so the field after an empty one is a commit's

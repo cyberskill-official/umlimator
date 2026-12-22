@@ -413,8 +413,10 @@ def tracked(specs):
     """The tracked files git matches to the pathspecs, from the working folder (as the diff Action's --models)."""
     git = program("git") or sys.exit("evidence: --models needs git, and none is installed")
     try:
-        # a bare repository is taken only where one is named: a folder a repository ships cannot pass for one (umlimator.py's git_cmd)
-        r = subprocess.run([git, "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120)
+        # a bare repository is taken only where one is named: a folder a repository ships cannot pass for one (umlimator.py's
+        # git_cmd), and git's own PATH is the absolute entries too (its child_env): what git starts by name is no file here
+        path = os.pathsep.join(e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)) or os.defpath
+        r = subprocess.run([git, "-c", "safe.bareRepository=explicit", "ls-files", "-z", "--", *specs], capture_output=True, timeout=120, env={**os.environ, "PATH": path})
     except (OSError, subprocess.SubprocessError) as e:
         sys.exit(f"evidence: --models needs git: {e}")
     if r.returncode:

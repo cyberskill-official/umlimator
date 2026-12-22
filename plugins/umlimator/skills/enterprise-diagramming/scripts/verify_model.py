@@ -181,8 +181,8 @@ def verify_with_node(model, lib):
     # repository being checked, not an installation. Each entry is looked in here, not by shutil.which: on Windows that
     # looks in the working folder first, whatever path it is given
     names = ["node" + e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if e] if sys.platform == "win32" else ["node"]
-    node_bin = next((f for entry in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(entry)
-                     for f in (os.path.join(entry, n) for n in names) if os.path.isfile(f) and os.access(f, os.X_OK)), None)
+    entries = [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)]
+    node_bin = next((f for entry in entries for f in (os.path.join(entry, n) for n in names) if os.path.isfile(f) and os.access(f, os.X_OK)), None)
     if not lib:
         return None, "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
     if not node_bin:
@@ -195,7 +195,8 @@ def verify_with_node(model, lib):
         "const diag = m.views && m.views[0] ? u.diagnose(m, m.views[0].id) : null;"
         "process.stdout.write(JSON.stringify({ problems, score: diag ? diag.score : null }));"
     )
-    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=json.dumps(model), capture_output=True, text=True)
+    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=json.dumps(model), capture_output=True, text=True,
+                       env={**os.environ, "PATH": os.pathsep.join(entries) or os.defpath})  # Node's own PATH: those entries too
     if r.returncode != 0:
         return None, "Node failed on it"
     try:

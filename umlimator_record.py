@@ -207,7 +207,7 @@ def _capture_smooth_cdp(b, page, story_id, steps, w, h, scale, theme, fps, tmp_d
             "--force-device-scale-factor={}".format(scale),
             "about:blank",
         ]
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=cli.child_env())
         port_holder = []
 
         def _read_stderr():
@@ -366,7 +366,7 @@ def _capture_story_frames(cli, page, story_id, steps, w, h, scale, theme, tmp_di
     return frames, delays
 
 
-def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir):
+def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir, env=None):
     concat_file = Path(tmp_dir) / "concat.txt"
     lines = []
     for f, ms in zip(frames, delays):
@@ -393,7 +393,7 @@ def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir
             "-f", "concat", "-safe", "0", "-i", str(concat_file),
             "-vf", vf, "-r", str(fps), "-c:v", codec, *extra, str(tmp_out),
         ]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if r.returncode == 0 and tmp_out.is_file() and tmp_out.stat().st_size > 0:
             return tmp_out, codec
     return None, None
@@ -428,7 +428,7 @@ def record_video(cli, a, page, story, fmt):
         ffmpeg_bin = _ffmpeg_bin(cli)
         encoded = codec = None
         if ffmpeg_bin:
-            encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp)
+            encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp, env=cli.child_env())
             if encoded is not None:
                 with cli.replacing(a.out) as tmp_target:
                     shutil.copyfile(encoded, tmp_target)

@@ -2800,6 +2800,34 @@ if part("audit 60 no git"):
                                cwd=t, env=env, capture_output=True, text=True)
             want = str(bare / "node") if (bare / "node").exists() else None
             ok("program() · a name is found in an absolute entry or not at all", r.stdout.strip() == f"{[want, None, None, None]!r} {want}" and not ran(), (r.stdout, r.stderr[-400:]))
+            # the engine's own browser lookup takes a file of a candidate's name in the working folder for a browser and
+            # answers its bare name: the command render builds puts this CLI's lookup in its place. Run as that command
+            # runs, with main() held back and only names for candidates, so the answer does not depend on this machine
+            cmd = u.visual_cmd(t)
+            setup = cmd[3].replace("; v.main()", "; names = ['google-chrome', 'chromium', 'chromium-browser']; own = load('own', sys.argv[0]); own.CHROME_CANDIDATES[:] = names"
+                                   "; u.CHROMES[:] = names; print(repr(own.find_chrome()), repr(v.find_chrome()))")
+            assert setup != cmd[3]
+            r = subprocess.run([str(bare / "python3"), "-I", "-c", setup, *cmd[4:]], cwd=t, env=env, capture_output=True, text=True)
+            ok("render · the engine finds no browser in a file of the working folder named as one (its own lookup answers that file's bare name)",
+               r.stdout.strip() == "'google-chrome' None" and not ran(), (r.stdout, r.stderr[-600:]))
+            (bare / "chromium").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8"); (bare / "chromium").chmod(0o755)
+            r = subprocess.run([str(bare / "python3"), "-I", "-c", setup, *cmd[4:]], cwd=t, env=env, capture_output=True, text=True)
+            ok("render · and one in an absolute entry of PATH by its whole path", r.stdout.strip() == f"'google-chrome' {str(bare / 'chromium')!r}" and not ran(), (r.stdout, r.stderr[-600:]))
+            (bare / "chromium").unlink()
+            # what this CLI starts is given a PATH of the absolute entries too, git as well: what git starts by name (a helper,
+            # a pager, a filter) is then no file of the repository. A git in an absolute entry notes the PATH it was given
+            (bare / "git").write_text(f'#!/bin/sh\nprintf "%s\\n" "$PATH" >> "{t}/git-path"\nexit 1\n', encoding="utf-8"); (bare / "git").chmod(0o755)
+            for what, args in (("render", ("render", "m.json", "--out", "p2.html", "--no-check")), ("diff --base", ("diff", "--base", "main", "--out", "e2")),
+                               ("timelapse", ("timelapse", "m.json", "--out", "tl2.html")), ("evidence --models", ("evidence", "--models", "*.json"))):
+                (t / "git-path").unlink(missing_ok=True)
+                r = go(*args)
+                seen = (t / "git-path").read_text(encoding="utf-8").splitlines() if (t / "git-path").exists() else []
+                ok(f"{what} · the git it starts is given a PATH of the absolute entries only", bool(seen) and all(x == str(bare) for x in seen) and "Traceback" not in r.stderr and not ran(),
+                   (seen, r.returncode, r.stderr[-400:]))
+            (bare / "git").unlink()
+            r = subprocess.run([str(bare / "python3"), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import umlimator as u; print(u.child_env()['PATH'] == sys.argv[2], u.child_env({'PATH': '.', 'A': 'b'}) == {'PATH': sys.argv[2], 'A': 'b'})",
+                                str(ROOT), str(bare)], cwd=t, env=env, capture_output=True, text=True)
+            ok("child_env() · a child's PATH is the absolute entries of this process's, whatever environment it is given", r.stdout.split() == ["True", "True"], (r.stdout, r.stderr[-400:]))
         # no tool looks a program up through shutil.which, which reads relative entries (and, on Windows, the working folder first)
         tools = [ROOT / "umlimator.py", *sorted(ROOT.glob("umlimator_*.py")), ROOT / "plugins" / "umlimator" / "skills" / "enterprise-diagramming" / "scripts" / "verify_model.py"]
         ok("the Python tools · none looks a program up by shutil.which", not [f.name for f in tools if "shutil.which(" in f.read_text(encoding="utf-8")])
