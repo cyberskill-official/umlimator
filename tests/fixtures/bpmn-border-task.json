@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "desk",
+      "type": "bpmn.Participant",
+      "label": "Parcel desk",
+      "members": [
+        {
+          "id": "counter",
+          "type": "bpmn.Lane",
+          "label": "Counter"
+        },
+        {
+          "id": "back",
+          "type": "bpmn.Lane",
+          "label": "Back room"
+        },
+        {
+          "id": "sorting",
+          "type": "bpmn.Lane",
+          "label": "Sorting",
+          "parent": "back"
+        },
+        {
+          "id": "loading",
+          "type": "bpmn.Lane",
+          "label": "Loading",
+          "parent": "back"
+        }
+      ]
+    },
+    {
+      "id": "in",
+      "type": "bpmn.StartEvent",
+      "label": "Parcel handed in",
+      "parent": "counter"
+    },
+    {
+      "id": "weigh",
+      "type": "bpmn.Task",
+      "label": "Weigh the parcel",
+      "parent": "counter"
+    },
+    {
+      "id": "sort",
+      "type": "bpmn.Task",
+      "label": "Sort the parcel by its route",
+      "parent": "sorting"
+    },
+    {
+      "id": "held",
+      "type": "bpmn.EndEvent",
+      "label": "Held for the morning",
+      "parent": "sorting"
+    },
+    {
+      "id": "pack",
+      "type": "bpmn.SubProcess",
+      "label": "Pack the van",
+      "parent": "loading"
+    },
+    {
+      "id": "van",
+      "type": "bpmn.StartEvent",
+      "label": "Van at the dock",
+      "parent": "pack"
+    },
+    {
+      "id": "stack",
+      "type": "bpmn.Task",
+      "label": "Stack by stop",
+      "parent": "pack"
+    },
+    {
+      "id": "packed",
+      "type": "bpmn.EndEvent",
+      "label": "Van packed",
+      "parent": "pack"
+    }
+  ],
+  "edges": [
+    {
+      "id": "f1",
+      "type": "bpmn.SequenceFlow",
+      "from": "in",
+      "to": "weigh"
+    },
+    {
+      "id": "f2",
+      "type": "bpmn.SequenceFlow",
+      "from": "weigh",
+      "to": "sort"
+    },
+    {
+      "id": "f3",
+      "type": "bpmn.SequenceFlow",
+      "from": "sort",
+      "to": "pack"
+    },
+    {
+      "id": "f4",
+      "type": "bpmn.SequenceFlow",
+      "from": "van",
+      "to": "stack"
+    },
+    {
+      "id": "f6",
+      "type": "bpmn.SequenceFlow",
+      "from": "stack",
+      "to": "packed"
+    },
+    {
+      "id": "f5",
+      "type": "bpmn.SequenceFlow",
+      "from": "sort",
+      "to": "held"
+    }
+  ],
+  "views": [
+    {
+      "id": "desk",
+      "title": "A parcel at the desk, the van packed in the back room",
+      "diagram": "bpmn",
+      "nodeIds": [
+        "desk",
+        "in",
+        "weigh",
+        "sort",
+        "held",
+        "pack",
+        "van",
+        "stack",
+        "packed"
+      ],
+      "layout": {
+        "sort": [
+          2,
+          1
+        ]
+      }
+    }
+  ]
+}
