@@ -361,12 +361,19 @@ const stLineLabel = e => (e.type === 'uml.Transition' ? [...stStereo(e).map(t =>
 // row too; and a row still too long is broken between words, on two rows of about one width where two hold it. So no row
 // is cut, unless one word is wider than ST_CUT. The line's name says it all on one line
 const ST_CUT = 280;
-const stLineRows = e => { const t = stLineLabel(e), wide = r => textW(r, 10) > ST_CUT; if (e.type !== 'uml.Transition' || !wide(t)) return t;
+const stLabelRows = e => { const t = stLineLabel(e), wide = r => textW(r, 10) > ST_CUT; if (e.type !== 'uml.Transition' || !wide(t)) return [[t, true]];
   const p = ST_PROPS(e), off = (r, tail) => (tail && r.endsWith(tail) && r.length > tail.length ? [r.slice(0, r.length - tail.length).trimEnd(), tail] : [r]);
   let rows = off(t, transitionText({ effect: p.effect }));
   if (wide(rows[0])) rows = [...off(rows[0], transitionText({ guard: p.guard })), ...rows.slice(1)];
-  const words = r => { const two = wrap2(r, 10, ST_CUT); return two && !two.some(wide) && two.join(' ') === r ? two : wrapLines(r, 10, ST_CUT).map(l => l[0]); };
-  return rows.flatMap(r => (wide(r) ? words(r) : [r])).join('\n'); };
+  // each row with whether a space was where it starts (wrapLines says so: none between two ideographs, none inside a word)
+  const words = r => { const two = wrap2(r, 10, ST_CUT); return two && !two.some(wide) && two.join(' ') === r ? two.map(x => [x, true]) : wrapLines(r, 10, ST_CUT).map(([x, gap], k) => [x, gap || !k]); };
+  return rows.flatMap(r => (wide(r) ? words(r) : [[r, true]])); };
+const stLineRows = e => stLabelRows(e).map(r => r[0]).join('\n');
+// the text F2 gives back, its rows joined as the label was written: a row's break is the space (or nothing) it took the
+// place of, so a word changed in one row changes that part alone and no break is read into a trigger. A label the author
+// broke, or a text with other breaks than the rows drawn, is read as typed
+const stUnrow = (e, typed) => { const rows = stLabelRows(e), parts = String(typed).split('\n');
+  return rows.length < 2 || parts.length !== rows.length || /\n/.test(stLineLabel(e)) ? typed : parts.reduce((a, x, k) => a.trimEnd() + (rows[k][1] ? ' ' : '') + x.trimStart()); };
 // "Transition from Capturing payment to itself: capture failed [attempts < 3] / count the attempt"
 function stLineName(e, pic) {
   const nm = id => stWord(pic.at.get(id)), said = stLineLabel(e), word = e.type === 'uml.CommentLink' ? 'Comment link' : 'Transition';
@@ -849,9 +856,8 @@ function stRename(model, view, id, text) {
   if (!target) return null;
   if (printTransition(ST_PROPS(target)) == null) return { error: `${id}'s text does not read back: edit its trigger, guard and effect in the properties panel` };
   // the text F2 opens is the drawn label, its «stereotypes» first: they are not parts
-  // a long label is drawn on rows (stLineRows), and a row may end inside a part: the text as drawn is the label as written,
-  // so F2 closed on it changes nothing (the break would have been read into the part)
-  const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' '), t = (target === e && typed === stLineRows(e) ? stLineLabel(e) : typed).trimStart();
+  // a long label is drawn on rows (stLabelRows), and a row may end inside a part: the rows are joined as the label was written
+  const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' '), t = (target === e ? stUnrow(e, typed) : typed).trimStart();
   const raw = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
   const r = target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect');
   if (r.error) return r;

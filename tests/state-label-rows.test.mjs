@@ -64,6 +64,12 @@ test('a label too long for two rows has its guard on a row too, and a part too l
   for (const o of g.edges) if (o !== e && o.lbl) assert.ok(!over(e.lbl, o.lbl), `on the label of ${o.id}`);
   for (const n of g.nodes.filter(n => n.shape === 'state' && !n.composite)) assert.ok(!over(e.lbl, n), `on ${n.id}`);
   assert.deepEqual(diagramOf(v).edits.rename(m, v, 'ec-t10', e.label), [], 'F2 reads the four rows back as the same parts');
+  // a word changed in one row changes that part alone: the row break in the trigger is the space it took the place of
+  const set = t => diagramOf(v).edits.rename(m, v, 'ec-t10', t).map(c => [c.path, c.value]);
+  assert.deepEqual(set(e.label.replace('schedule a retry', 'page the desk')), [['props.effect', 'count the attempt and page the desk']]);
+  assert.deepEqual(set(e.label.replace('three times', 'twice')), [['props.trigger', 'capture failed after the provider timed out twice']]);
+  // rows joined by hand to one line read the same; a text with other breaks than the rows drawn is read as typed
+  assert.deepEqual(set(e.label.split('\n').join(' ')), []);
   // one part wider than a row is broken between its words, and every word is drawn
   const long = 'the courier has not confirmed the pickup window in time and the depot has closed for the public holiday', t = label({ trigger: long, effect: 'mail the shopper' }).text.split('\n');
   assert.ok(t.length >= 3 && t[t.length - 1] === '/ mail the shopper', JSON.stringify(t));
