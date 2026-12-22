@@ -2,7 +2,9 @@
 // own gap did. Two things went wrong in small views: a moved port's place came out a few bits from another port that is the
 // same coordinate on paper, which the router took for a second track; and the later passes, seeing the ports elsewhere, chose a
 // route or a swap that drew a crossing, or laid a label on a line. A moved port lies on a 1/64 px grid now, and layoutTyped lays
-// a view whose ports moved out with the side's own gap too, and keeps that one where check() has less to say of it.
+// a view whose ports moved out with the side's own gap too, and keeps that one where check() has less to say of it. The own-gap
+// view is laid out at both row placements where the first still draws a fault, and two lines side by side under 4 px apart
+// count as a fault there, which check() does not name, and so does a label left with no room.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,16 +28,30 @@ const quiet = f => { const w = console.warn; console.warn = () => {}; try { retu
 test('a class view laid out down, four lines into a 96 px top: ports one coordinate on paper are one coordinate, and no two lines share a line', () => {
   // Item's first port and Line's first port both lie where their sides' middle 84 % starts, x = 7.68: summed from scaled
   // pitches one came out 7.679999999999993, a second track to the router, which laid Item-Line on Item-Order's line
-  const m = fixture('pitch-noise-class');
+  const m = fixture('pitch-noise-class'), g = quiet(() => layout(m, 'v'));
   assert.deepEqual(check(m, 'v').map(p => p.message), []);
-  assert.deepEqual(near(quiet(() => layout(m, 'v'))), []);
+  assert.deepEqual(near(g), []);
+  // and the view drawn is the one with its ports moved: without the grid, check() names the shared line of that view, and the
+  // view with the side's own gap is drawn in its place, whose whole-number ports say nothing of the rounding
+  assert.equal(g.pitched, true);
+  const end = (id, k) => g.edges.find(e => e.id === id).pts.at(k)[0];
+  assert.deepEqual([end('e2', 0), end('e0', -1)], [7.6875, 7.6875], "Item's first port and Line's first port");
 });
 
 test('a moved port lies on a 1/64 px grid, and one that kept its place has the coordinate the side\'s own gap gives', () => {
   const g = quiet(() => layout(fixture('pitch-noise-class'), 'v'));
   const tops = g.edges.map(e => (e.from === 'c2' ? e.pts[0] : e.to === 'c2' ? e.pts.at(-1) : null)).filter(Boolean).map(p => p[0]).sort((a, b) => a - b); // Item's top
   assert.equal(tops.length, 4);
+  assert.equal(g.pitched, true, 'the ports of the view drawn are the moved ones');
+  assert.ok(tops.some(x => x !== Math.round(x)), `a moved port is off the whole pixels: ${tops}`);
   tops.forEach(x => assert.equal(Math.round(x * 64) / 64, x, `${x} is on the grid`));
+  // a hub of four lines with a multiplicity each, which check() has nothing to say of either way, so the moved ports are
+  // the ones drawn: 22.4 px apart on paper, which summed gave 130.4, 152.8, 175.20000000000002 and 197.60000000000002
+  const four = { nodes: [{ id: 'hub', col: 0, row: 1, w: 150, h: 80 }, ...[0, 1, 2, 3].map(k => ({ id: 'p' + k, col: 1, row: k, w: 150, h: 80 }))],
+    edges: [0, 1, 2, 3].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, end: { from: 'none', to: 'none', labels: { from: { mult: '1' } } } })) };
+  const f = layoutTyped(four);
+  assert.equal(f.pitched, true); assert.deepEqual(told(f), []);
+  assert.deepEqual(f.edges.map(e => e.pts[0][1]), [130.40625, 152.796875, 175.203125, 197.59375]);
   // a hub's three lines, the first with a multiplicity: the line level with its far node keeps its port to the bit
   const hub = { nodes: [{ id: 'hub', col: 0, row: 1, w: 150, h: 110 }, ...[0, 1, 2].map(k => ({ id: 'p' + k, col: 1, row: k, w: 150, h: 110 }))],
     edges: [0, 1, 2].map(k => ({ id: 'l' + k, from: 'hub', to: 'p' + k, ...(k ? {} : { end: { from: 'none', to: 'none', labels: { from: { mult: '1' } } } }) })) };
@@ -62,6 +78,43 @@ test('three lines between one pair, one multiplicity: the parallel lines do not 
 
 test('a role beside a labelled line: the label does not lie on another line', () => {
   assert.deepEqual(told(layoutTyped(fixture('pitch-label-view'))), []);
+});
+
+test('the view with the side\'s own gap is laid out at the other row placement too, and the better of the two set against the moved ports', () => {
+  // five nodes and six lines: centred on their rows, the moved ports and the own gap each drew one crossing, and at the rows'
+  // tops the moved ports drew one too. The own gap at the rows' tops, which draws none, was never laid out
+  const a = fixture('pitch-rows-view'), ma = {}, ga = quiet(() => layoutTyped(a, ma));
+  assert.deepEqual(told(ga), []);
+  assert.ok(ma.tops >= 2, `row-top layouts: ${ma.tops}`);
+  // four nodes and eight lines, the other way about: the moved ports kept their rows' tops (as many crossings centred, fewer
+  // turns), where the own gap draws three crossings too; centred it draws one
+  const b = fixture('pitch-rows-top-view'), cross = g => told(g).filter(s => / cross$/.test(s)).length;
+  const gb = quiet(() => layoutTyped(b)), own = quiet(() => layoutTyped({ ...fixture('pitch-rows-top-view'), ownGap: true }));
+  assert.equal(cross(own), 1);
+  assert.ok(cross(gb) <= cross(own), `${cross(gb)} crossings for the own gap's ${cross(own)}`);
+});
+
+// the pairs of stretches of two lines of a view that run side by side under 4 px apart for more than 8 px
+const beside = g => { const segs = g.edges.flatMap((e, i) => e.pts.slice(1).map((q, k) => [e.pts[k], q, i])), out = [];
+  segs.forEach(([a, b, i], x) => segs.slice(x + 1).forEach(([c, d, j]) => { if (i !== j) [0, 1].forEach(k => { const o = 1 - k, apart = Math.abs(a[k] - c[k]);
+    const along = Math.min(Math.max(a[o], b[o]), Math.max(c[o], d[o])) - Math.max(Math.min(a[o], b[o]), Math.min(c[o], d[o]));
+    if (a[k] === b[k] && c[k] === d[k] && apart < 4 && along > 8) out.push([g.edges[i].id, g.edges[j].id, apart, along]); }); }));
+  return out; };
+
+test('four classes and five relationships, laid out right: no two lines run side by side closer than 4 px', () => {
+  // a composition of Line and Order along y 118 and a dependency of the same two along y 115, 3 px apart for 298 px: a port
+  // moved for its label stood beside its neighbour's track, and check(), which counts lines under 1 px apart, said nothing
+  const m = fixture('pitch-beside-class'), g = quiet(() => layout(m, 'v'));
+  assert.deepEqual(beside(g), []);
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+});
+
+test('three nodes in one column and five lines, laid out down: every label is drawn, as with the side\'s own gap', () => {
+  // the view with its ports moved was 214 px narrower, and "checks the stock level" had no room on its line: not drawn. No
+  // line crossed and no label lay on a line, so the guard saw nothing to set against the own gap, which draws every label
+  const g = quiet(() => layoutTyped(fixture('pitch-room-view')));
+  assert.deepEqual(told(g), []);
+  assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.id), []);
 });
 
 test('the second layout is made only where it can win: not for a view check() has nothing to say of, nor for one no label moved a port in', () => {

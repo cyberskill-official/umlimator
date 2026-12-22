@@ -179,7 +179,10 @@ function fcGeo({ model, view, pos, memo }) {
   // that side (fromSide, in the frame of a view laid out right: a lane is a row), and the exit ahead keeps the front. An exit
   // leaves by the point where no other line of the decision shares its side; where one does (a second exit to the lanes on
   // one side, the router's, a line that comes in there) the router spaces the lines of that side apart (16 px, more along a
-  // long side, less on a short one), beside the point.
+  // long side, less on a short one), beside the point. The side is a wish (softFrom): where the view then draws a crossing, two
+  // lines on one line or a line through a node, layoutTyped lays it out with those exits left to the router as well and keeps
+  // the one that draws fewer (a decision and a terminator a lane apart, one flow back and two in, laid out down: the flow
+  // back, held to the side point, crossed a flow in; with no side given it runs beside them).
   // Left to the router alone, the two exits of a plain decision stood so on the front side, each on a slanted edge
   const exitSide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
   nodes.filter(n => n.shape === 'diamond').forEach(d => { const far = { top: null, bottom: null };
@@ -187,7 +190,7 @@ function fcGeo({ model, view, pos, memo }) {
       const k = t.row < d.row ? 'top' : 'bottom', by = Math.abs(t.row - d.row), on = t.col > d.col ? t.col - d.col : Infinity; if (!far[k] || by > far[k][1] || (by === far[k][1] && on < far[k][2])) far[k] = [e.id, by, on]; });
     Object.entries(far).forEach(([k, v]) => { if (v) exitSide.set(v[0], k); }); });
   const edges = I.lines.map(e => { const note = e.type === 'uml.CommentLink', label = note ? '' : FC_TXT(e.label);
-    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, ...(exitSide.has(e.id) ? { fromSide: exitSide.get(e.id) } : {}), ...(label ? { label, cut: 280 } : {}), end: note ? { from: 'none', to: 'none', dashed: true } : e.type === 'flow.Flow' ? { from: 'none', to: 'arrow' } : { from: 'none', to: 'none' },
+    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, ...(exitSide.has(e.id) ? { fromSide: exitSide.get(e.id), softFrom: true } : {}), ...(label ? { label, cut: 280 } : {}), end: note ? { from: 'none', to: 'none', dashed: true } : e.type === 'flow.Flow' ? { from: 'none', to: 'arrow' } : { from: 'none', to: 'none' },
       aria: fcLineName(I, e), ...(FC_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }; });
   const g = layoutTyped({ nodes, edges, direction: down ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, sideSwap: true }, memo); // sideSwap: layered.js, audit 78
   const types = new Set([...I.lines.map(e => (fcOther(e) ? FC_OTHER : e.type)), ...I.ids.map(id => { const t = I.N.get(id).type; return Object.hasOwn(FC_LOOK, t) ? t : 'flow.Process'; })]); // a node of no type or another kind: the process rectangle it is drawn as (audit 43)

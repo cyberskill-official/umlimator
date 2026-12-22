@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {"id":"in","type":"flow.Terminator","label":"Order arrives"},
+    {"id":"pick","type":"flow.Process","label":"Pick the items"},
+    {"id":"ok","type":"flow.Decision","label":"All in stock?"},
+    {"id":"out","type":"flow.Terminator","label":"Sent"}
+  ],
+  "edges": [
+    {"id":"a","type":"flow.Flow","from":"in","to":"pick"},
+    {"id":"b","type":"flow.Flow","from":"pick","to":"ok","label":"yes"},
+    {"id":"b2","type":"flow.Flow","from":"pick","to":"ok","label":"no"},
+    {"id":"back","type":"flow.Flow","from":"ok","to":"pick","label":"the order is checked against the stock level"},
+    {"id":"done","type":"flow.Flow","from":"ok","to":"out","label":"yes"}
+  ],
+  "views": [
+    {"id":"v","diagram":"flowchart","direction":"down","nodeIds":["in","pick","ok","out"],"layout":{"in":[0,1],"pick":[1,1],"ok":[2,2],"out":[4,2]}}
+  ]
+}
