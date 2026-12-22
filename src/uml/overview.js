@@ -256,9 +256,10 @@ function ovGeo({ model, view, pos, memo }) {
       const rd = b ? [...new Set([...OV_ARR(sd.view.nodeIds), ...sd.drawnMsgs.map(o => o.id), ...OV_ARR(sd.run.nodes).map(n => n && n.id)].filter(x => typeof x === 'string'))] : [];
       return { ...d, ...(b ? { w: Math.ceil(Math.max(b.w + 2 * OV_SD.pad, tw)), h: Math.ceil(ovTagOf(d.label) + b.h), sd: { bounds: b, markup: ovInner(sd.run, sd.view, model, I) }, ...(rd.length ? { reads: rd, readsIn: sd.view.id } : {}) } : useSize(d.label)) }; }
     return { ...d, ...SHAPE[shape].size(d) }; });
-  // a decision's or merge's exits leave its points (as a flowchart's, src/flowchart/flowchart.js): of its exits ahead to
-  // another lane the one that goes furthest to either side takes the point on that side, and the exit ahead in its own lane
-  // keeps the point in front. An exit back along its own lane takes a side point that is free and, into a merge, the merge's
+  // a decision's or merge's exits are given their sides (as a flowchart's, src/flowchart/flowchart.js): of its exits ahead to
+  // another lane the one that goes furthest to either side takes that side, and the exit ahead in its own lane keeps the
+  // front; each leaves by the point where no other line of the node shares its side, and the router spaces the lines of a
+  // shared side 16 px apart, beside the point. An exit back along its own lane takes a side point that is free and, into a merge, the merge's
   // point on the same side, so that the loop has no hook at either end; where another loop back of the lane spans part of the
   // same stretch the two are the router's, which sends them over and under by turns. An exit back to another lane is the
   // router's too: the way in comes from there. Left to the router, an exit back left the corner beside the way in

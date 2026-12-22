@@ -175,9 +175,11 @@ function fcGeo({ model, view, pos, memo }) {
   const I = fcIndex(model, view), down = view.direction == null || view.direction === 'down', at = id => (FC_OBJ(pos) && Array.isArray(pos[id]) ? pos[id] : [0, 0]);
   const nodes = I.ids.map(id => { const x = I.N.get(id), [shape] = fcLook(x), d = { id, label: fcName(x), type: x.type, kind: 'file', shape, aria: fcNodeName(I, x), col: at(id)[0], row: at(id)[1] };
     return { ...d, ...SHAPE[shape].size(d) }; });
-  // a decision's exits leave its points: of its exits to another lane, the one that goes furthest to either side takes the point
-  // on that side (fromSide, in the frame of a view laid out right: a lane is a row), and the exit ahead keeps the point in
-  // front. Left to the router, two exits stood 16 px apart on the front side, each on a slanted edge beside the point
+  // a decision's exits are given their sides: of its exits to another lane, the one that goes furthest to either side takes
+  // that side (fromSide, in the frame of a view laid out right: a lane is a row), and the exit ahead keeps the front. An exit
+  // leaves by the point where no other line of the decision shares its side; where one does (a second exit to the lanes on
+  // one side, the router's, a line that comes in there) the router spaces the lines of that side 16 px apart, beside the point.
+  // Left to the router alone, the two exits of a plain decision stood so on the front side, each on a slanted edge
   const exitSide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
   nodes.filter(n => n.shape === 'diamond').forEach(d => { const far = { top: null, bottom: null };
     I.lines.forEach(e => { const t = byNode.get(e.to); if (e.type !== 'flow.Flow' || e.from !== d.id || !t || t === d || t.row === d.row) return;
