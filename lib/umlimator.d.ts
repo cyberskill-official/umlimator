@@ -123,8 +123,10 @@ export interface MapNode {
   /** Where the card sits in a view with `arrange: 'flow'` (layout by business flow, docs/diagrams/notes/layout-flow.md):
    *  without it, the diagram type's default (on a map, for a card off the main flow: a person and a public card no line comes
    *  into first, an external card last, a database, file or board card under). A view's `nodeOverrides` may set it for that
-   *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. validate() warns on any other value, and diff() reports a
-   *  change of it. */
+   *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. A use case view reads an
+   *  actor's without `arrange: 'flow'` too: there an actor whose associations all come from use cases (a secondary actor) is
+   *  drawn last, after the subject, and first, flow or under on it keeps it with the other actors (last on any other actor
+   *  moves it only in an arranged view). validate() warns on any other value, and diff() reports a change of it. */
   zone?: FlowZone;
   /** Where in the repository the card comes from (docs/use/code-evidence.md): a path ("src/a.js", "src/a.js:12-20") from
    *  the model's `sourcesBase`, a Citation, or a list of them. The details panel lists and links each; `umlimator.py evidence`
@@ -532,7 +534,8 @@ export interface MapView {
    *  snake, whose geometry gives each main card its run and each line its dir), and cards take their zones; a typed view does the same where its type gives flowRole or zoneOf, snaking and across boxes too. validate() warns on any other value, on a sequence, timing or mindmap
    *  view, which does not rank its elements, and on a type that gives neither flowRole nor zoneOf, where it changes nothing; diff() reports a change of it. */
   arrange?: 'flow';
-  /** false: no default zones in an arranged view; a card's own `zone` still holds. Default true. */
+  /** false: no default zones in an arranged view, nor in a use case view (which without it draws a secondary actor after
+   *  the subject whether it is arranged or not); a card's own `zone` still holds. Default true. */
   zones?: boolean;
   /** Boxes: badges are tabs on the box's border; tone, a palette name as a badge's (--um-<tone>), tints the region behind the
    *  box (as deep as --um-tint makes the cards), with its border dashed and its title in the tone. */
