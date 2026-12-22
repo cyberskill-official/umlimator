@@ -309,10 +309,10 @@ const UX_SHAPES = {
       if (n.cta) {
         const cw = Math.min(n.w - 20, Math.max(64, Math.ceil(textW(n.cta, 9.5) + 18)));
         const cy = r2(n.y + n.h - 24);
-        skel.push(`<rect x="${r2(n.x + n.w - cw - 10)}" y="${cy}" width="${cw}" height="17" rx="5" class="n-det n-accent" fill="${tone}" stroke="none"/>`);
+        skel.push(`<rect x="${r2(n.x + n.w - cw - 10)}" y="${cy}" width="${cw}" height="17" rx="5" class="n-accent" fill="${tone}" stroke="none"/>`);
         skel.push(`<text x="${r2(n.x + n.w - cw / 2 - 10)}" y="${r2(cy + 11.5)}" text-anchor="middle" fill="var(--um-panel)" style="font:700 9px var(--um-sans, sans-serif)">${esc(fit(n.cta, 9, cw - 8))}</text>`);
       } else {
-        skel.push(`<rect x="${r2(n.x + 10)}" y="${r2(n.y + n.h - 10)}" width="${r2(Math.max(24, n.w - 20))}" height="3" rx="1.5" class="n-det n-accent" fill="${tone}"/>`);
+        skel.push(`<rect x="${r2(n.x + 10)}" y="${r2(n.y + n.h - 10)}" width="${r2(Math.max(24, n.w - 20))}" height="3" rx="1.5" class="n-accent" fill="${tone}"/>`);
       }
       return `<g class="node ux-wireframe" data-id="${esc(n.id)}" data-shape="ux-wireframe" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"${isModal ? ' stroke-dasharray="5 3"' : ''}/>`
@@ -346,7 +346,7 @@ const UX_SHAPES = {
       const lock = n.auth ? drawPackGlyph('lock', n.x + n.w - 20, n.y + 6, 13, { color: 'var(--um-amber)', className: 'n-det n-accent' }) : '';
       const accent = n.pageKind === 'home'
         ? `<path d="M${r2(n.x + 16)} ${r2(n.y + 2.5)}H${r2(n.x + n.w - 16)}" class="n-det n-accent" stroke="${tone}" stroke-width="2.6"/>`
-        : `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+        : `<rect x="${r2(n.x + 4)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-accent" fill="${tone}" stroke="none"/>`;
       const slugEl = n.slug
         ? `<text x="${cx}" y="${r2(n.y + 39)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-mono, monospace)">${esc(fit(n.slug, 9.5, n.w - 20))}</text>`
         : '';

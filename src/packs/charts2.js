@@ -292,18 +292,18 @@ SHAPE['ch2-rect'] = {
     let accentEl = '';
     if (n.stageRail) {
       accentEl = n.stageRail === 'horiz'
-        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`
-        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`
+        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`;
     } else if (n.barDir === 'up') {
       accentEl = `<path d="M${r2(x + 2)} ${r2(y + 1.5)}H${r2(x + w - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.barDir === 'right') {
       accentEl = `<path d="M${r2(x + w - 1.5)} ${r2(y + 2)}V${r2(y + h - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.calCell) {
       accentEl = n.peakDay
-        ? `<circle cx="${r2(x + w - 4.5)}" cy="${r2(y + 4.5)}" r="2" class="n-det n-accent" fill="${col}" stroke="none"/>`
+        ? `<circle cx="${r2(x + w - 4.5)}" cy="${r2(y + 4.5)}" r="2" class="n-accent" fill="${col}" stroke="none"/>`
         : `<path d="M${r2(x + 2.5)} ${r2(y + 2)}H${r2(x + w - 2.5)}" class="n-det n-accent" stroke="${col}" stroke-width="1.3" opacity="0.65"/>`;
     } else if (n.tileTag) {
-      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(4.5, h * 0.18))}" rx="1.2" class="n-det n-accent" fill="${col}" stroke="none" opacity="0.75"/>`;
+      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(4.5, h * 0.18))}" rx="1.2" class="n-accent" fill="${col}" stroke="none" opacity="0.75"/>`;
     } else {
       accentEl = `<path d="M${r2(x + 3)} ${r2(y + 2)}H${r2(x + w - 3)}" class="n-det n-accent" stroke="${col}" stroke-width="1.6"/>`;
     }

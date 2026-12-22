@@ -210,8 +210,8 @@ const TECH_SHAPES = {
       const r = n.merge ? 8.5 : 7;
       const dot = `<circle cx="${cx}" cy="${cy}" r="${r}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${r}" class="n-body" fill="${n.merge ? 'var(--um-panel)' : tone}" stroke="${tone}" stroke-width="2"/>`
         + (n.merge
-          ? `<circle cx="${cx}" cy="${cy}" r="4.2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
-          : `<circle cx="${cx}" cy="${cy}" r="2.4" class="n-det n-accent" fill="var(--um-panel)" stroke="none"/>`);
+          ? `<circle cx="${cx}" cy="${cy}" r="4.2" class="n-accent" fill="${tone}" stroke="none"/>`
+          : `<circle cx="${cx}" cy="${cy}" r="2.4" class="n-accent" fill="var(--um-panel)" stroke="none"/>`);
       let tag = '';
       if (n.tag) {
         const tw = Math.max(46, Math.ceil(textW(n.tag, 9) + 22));
@@ -242,7 +242,7 @@ const TECH_SHAPES = {
         const py = r2(n.y + n.h / 2), px = r2(n.x + n.w - 6);
         return `<g class="node tech-card tech-signal" data-id="${esc(n.id)}" data-shape="tech-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${px}" cy="${py}" r="4.5" class="n-mask"/><circle cx="${px}" cy="${py}" r="4.5" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.6"/>`
-          + `<circle cx="${px}" cy="${py}" r="2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+          + `<circle cx="${px}" cy="${py}" r="2" class="n-accent" fill="${tone}" stroke="none"/>`
           + `<text x="${r2(px - 10)}" y="${r2(py + 4)}" text-anchor="end" class="n-label" fill="var(--um-text)" style="font:600 11.5px var(--um-mono, monospace)" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 18))}</text></g>`;
       }
       if (n.cableSheath) {
@@ -1210,10 +1210,10 @@ function wavedromDraw(g) {
       const x0 = r2(w.startX + i * tickW), xm = r2(x0 + tickW / 2), x1 = r2(x0 + tickW);
       if (tok === 'p' || tok === 'P') {
         d += `M${x0} ${bot}V${top}H${xm}V${bot}H${x1}`;
-        pips += `<polygon points="${x0},${r2(mid - 3.5)} ${r2(x0 - 3)},${r2(mid + 2.5)} ${r2(x0 + 3)},${r2(mid + 2.5)}" class="n-det n-accent" fill="${w.tone}"/>`;
+        pips += `<polygon points="${x0},${r2(mid - 3.5)} ${r2(x0 - 3)},${r2(mid + 2.5)} ${r2(x0 + 3)},${r2(mid + 2.5)}" class="n-accent" fill="${w.tone}"/>`;
       } else if (tok === 'n' || tok === 'N') {
         d += `M${x0} ${top}V${bot}H${xm}V${top}H${x1}`;
-        pips += `<polygon points="${x0},${r2(mid + 3.5)} ${r2(x0 - 3)},${r2(mid - 2.5)} ${r2(x0 + 3)},${r2(mid - 2.5)}" class="n-det n-accent" fill="${w.tone}"/>`;
+        pips += `<polygon points="${x0},${r2(mid + 3.5)} ${r2(x0 - 3)},${r2(mid - 2.5)} ${r2(x0 + 3)},${r2(mid - 2.5)}" class="n-accent" fill="${w.tone}"/>`;
       } else if (tok === '1' || tok === 'h' || tok === 'H') {
         d += `${i ? `L${x0} ${top}` : `M${x0} ${top}`}H${x1}`;
       } else if (tok === '0' || tok === 'l' || tok === 'L') {

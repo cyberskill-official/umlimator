@@ -238,8 +238,8 @@ const HWP_SHAPES = {
       const bg = `color-mix(in srgb, ${tone} 12%, var(--um-panel))`;
       const cx = r2(n.x + n.w / 2), cy = r2(n.y + n.h / 2);
       const lvlBadge = n.level != null
-        ? `<circle cx="${r2(n.x + n.w - 7)}" cy="${r2(n.y + 7)}" r="6" class="n-det n-accent" fill="${String(n.level) === '1' ? 'var(--um-green)' : 'var(--um-panel)'}" stroke="${tone}" stroke-width="1"/><text x="${r2(n.x + n.w - 7)}" y="${r2(n.y + 10)}" text-anchor="middle" fill="${String(n.level) === '1' ? 'var(--um-accent-fg, var(--um-panel))' : tone}" style="font:700 8px var(--um-mono, monospace)">${esc(String(n.level))}</text>`
-        : `<circle cx="${r2(n.x + 8)}" cy="${r2(n.y + 8)}" r="2.8" class="n-det n-accent" fill="${tone}"/>`;
+        ? `<circle cx="${r2(n.x + n.w - 7)}" cy="${r2(n.y + 7)}" r="6" class="n-accent" fill="${String(n.level) === '1' ? 'var(--um-green)' : 'var(--um-panel)'}" stroke="${tone}" stroke-width="1"/><text x="${r2(n.x + n.w - 7)}" y="${r2(n.y + 10)}" text-anchor="middle" fill="${String(n.level) === '1' ? 'var(--um-accent-fg, var(--um-panel))' : tone}" style="font:700 8px var(--um-mono, monospace)">${esc(String(n.level))}</text>`
+        : `<circle cx="${r2(n.x + 8)}" cy="${r2(n.y + 8)}" r="2.8" class="n-accent" fill="${tone}"/>`;
       if (n.gateKind === 'IO') {
         const pt = n.isOut
           ? `M${r2(n.x + 8)} ${n.y}H${r2(n.x + n.w)}V${r2(n.y + n.h)}H${r2(n.x + 8)}L${n.x} ${cy}Z`
@@ -366,7 +366,7 @@ const HWP_SHAPES = {
       } else if (n.fluidKind === 'cylinder') {
         const bx = r2(n.x + 12), by = r2(cy - 10);
         sym = `<rect x="${bx}" y="${by}" width="54" height="20" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.6"/>`
-          + `<rect x="${r2(bx + 16)}" y="${by}" width="6" height="20" class="n-det n-accent" fill="${tone}"/>`
+          + `<rect x="${r2(bx + 16)}" y="${by}" width="6" height="20" class="n-accent" fill="${tone}"/>`
           + `<line x1="${r2(bx + 22)}" y1="${cy}" x2="${r2(n.x + n.w - 8)}" y2="${cy}" stroke="${tone}" stroke-width="2.4"/>`;
       } else if (n.fluidKind === 'reservoir') {
         sym = `<path d="M${r2(cx - 14)} ${r2(cy - 8)}V${r2(cy + 8)}H${r2(cx + 14)}V${r2(cy - 8)}" class="n-det n-accent" fill="none" stroke="${tone}" stroke-width="2"/>`;

@@ -269,7 +269,7 @@ const Y_SHAPES = {
       const pid = `ed-dot-${String(f.id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
       return `<defs><pattern id="${esc(pid)}" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1.1" fill="var(--um-dot)"/></pattern></defs>`
         + `<rect class="family-box" x="${r2(f.x)}" y="${r2(f.y)}" width="${r2(f.w)}" height="${r2(f.h)}" rx="12" fill="url(#${esc(pid)})" stroke="var(--um-border-2)" stroke-width="1.5"/>`
-        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-det n-accent" fill="var(--um-accent)" stroke="none"/>`
+        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-accent" fill="var(--um-accent)" stroke="none"/>`
         + `<text class="family-title" x="${r2(f.x + 18)}" y="${r2(f.y + 17)}" fill="var(--um-muted)" style="font:700 11px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(f.title || f.label || f.id, 11, Math.max(16, f.w - 30)))}</text>`;
     },
   },
@@ -1686,7 +1686,7 @@ SHAPE['sysml2-p4-sd'] = {
       const arc = TYPED_SHAPES.arcSlice(cx, cy, r - 6, r - 3, -Math.PI * 0.75, Math.PI * 0.65);
       return `<g class="node sysml2-p4-sd sysml2-p4-loop" data-id="${esc(n.id)}" data-shape="sysml2-p4-sd" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${out}" class="n-mask"/><path d="${out}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<path d="${arc}" class="n-det n-accent" fill="${tone}" opacity="0.65"/>`
+        + `<path d="${arc}" class="n-accent" fill="${tone}" opacity="0.65"/>`
         + `<text x="${cx}" y="${r2(cy + 4)}" text-anchor="middle" class="c-name" fill="${tone}" data-o="${esc(n.id)}" style="font:700 13px var(--um-mono, monospace)">${esc(fit(n.pol || n.label, 13, w - 16))}</text></g>`;
     }
     if (n.sdKind === 'aux') {
@@ -1775,12 +1775,12 @@ SHAPE['sysml2-p4-act'] = {
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-mask"/>`
         + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-body" fill="var(--um-text)" stroke="${tone}" stroke-width="1.5"/>`
-        + `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="${r2(Math.max(2, w - 4))}" height="${r2(Math.max(2, h - 4))}" rx="1.5" class="n-det n-accent" fill="${tone}" opacity="0.55" stroke="none"/></g>`;
+        + `<rect x="${r2(x + 2)}" y="${r2(y + 2)}" width="${r2(Math.max(2, w - 4))}" height="${r2(Math.max(2, h - 4))}" rx="1.5" class="n-accent" fill="${tone}" opacity="0.55" stroke="none"/></g>`;
     }
     if (n.actKind === 'pin') {
       return `<g class="node sysml2-p4-act" data-id="${esc(n.id)}" data-shape="sysml2-p4-act" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-mask"/><rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="3" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.5"/>`
-        + `<rect x="${r2(x + 4)}" y="${r2(cy - 4)}" width="8" height="8" rx="1" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<rect x="${r2(x + 4)}" y="${r2(cy - 4)}" width="8" height="8" rx="1" class="n-accent" fill="${tone}" stroke="none"/>`
         + `<text x="${r2(x + 17)}" y="${r2(cy + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10.5px var(--um-mono, monospace)">${esc(fit(n.label, 10.5, w - 24))}</text></g>`;
     }
     const pins = `<rect x="${r2(x + 5)}" y="${r2(cy - 4)}" width="7" height="8" rx="1" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.2"/><rect x="${r2(x + w - 12)}" y="${r2(cy - 4)}" width="7" height="8" rx="1" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.2"/>`;
@@ -1884,7 +1884,7 @@ SHAPE['sysml2-p4-gridhdr'] = {
     return `<g class="node sysml2-p4-gridhdr" data-id="${esc(n.id)}" data-shape="sysml2-p4-gridhdr"${attrs} tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-mask"/>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.5"/>`
-      + `<rect x="${r2(x + 2)}" y="${r2(y + 6)}" width="3.5" height="${r2(Math.max(8, h - 12))}" rx="1.75" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+      + `<rect x="${r2(x + 2)}" y="${r2(y + 6)}" width="3.5" height="${r2(Math.max(8, h - 12))}" rx="1.75" class="n-accent" fill="${tone}" stroke="none"/>`
       + `<text x="${r2(x + 12)}" y="${r2(y + 16)}" class="c-st" fill="${tone}" style="font:700 8.5px var(--um-mono, monospace)">${esc(fit(n.st || '', 8.5, w - 20))}</text>`
       + `<text x="${r2(x + 12)}" y="${r2(y + 33)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11.5px var(--um-sans, sans-serif)">${esc(fit(n.label, 11.5, w - 20))}</text></g>`;
   },
@@ -1909,7 +1909,7 @@ SHAPE['sysml2-p4-tree'] = {
     return `<g class="node sysml2-p4-tree" data-id="${esc(n.id)}" data-shape="sysml2-p4-tree" data-depth="${n.depth || 0}" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-mask"/>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="6" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.3"/>`
-      + `<rect x="${r2(x + 1.5)}" y="${r2(y + 5)}" width="3" height="${r2(Math.max(8, h - 10))}" rx="1.5" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+      + `<rect x="${r2(x + 1.5)}" y="${r2(y + 5)}" width="3" height="${r2(Math.max(8, h - 10))}" rx="1.5" class="n-accent" fill="${tone}" stroke="none"/>`
       + iconSvg
       + `<text x="${r2(nameX)}" y="${r2(cy + 4)}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11.5px var(--um-sans, sans-serif)">${esc(fit(n.label, 11.5, maxNameW))}</text>`
       + (tagText ? `<text x="${r2(x + w - pillW - 14)}" y="${r2(cy + 3.5)}" text-anchor="end" class="n-sub" fill="var(--um-muted)" style="font:500 9px var(--um-mono, monospace)">${esc(fit(tagText, 9, tagW))}</text>` : '')
@@ -1951,7 +1951,7 @@ SHAPE['sysml2-p4-queue'] = {
       const gauge = TYPED_SHAPES.arcSlice(cx, cy, r - 6, r - 2, -Math.PI / 2, -Math.PI / 2 + rho * Math.PI * 1.98);
       return `<g class="node sysml2-p4-queue sysml2-p4-srv" data-id="${esc(n.id)}" data-shape="sysml2-p4-queue" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${out}" class="n-mask"/><path d="${out}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.8"/>`
-        + `<path d="${gauge}" class="n-det n-accent" fill="${tone}" opacity="0.72"/>`
+        + `<path d="${gauge}" class="n-accent" fill="${tone}" opacity="0.72"/>`
         + `<text x="${cx}" y="${r2(cy - 1)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:700 10.5px var(--um-sans, sans-serif)">${esc(fit(n.label, 10.5, w - 20))}</text>`
         + `<text x="${cx}" y="${r2(cy + 13)}" text-anchor="middle" class="n-sub" fill="${tone}" style="font:700 9px var(--um-mono, monospace)">${esc(fit(n.sub || '(μ)', 9, w - 20))}</text></g>`;
     }
@@ -1959,7 +1959,7 @@ SHAPE['sysml2-p4-queue'] = {
       const out = SYSML2_P4_PRIM_DIAMOND.out(n, 0);
       return `<g class="node sysml2-p4-queue" data-id="${esc(n.id)}" data-shape="sysml2-p4-queue" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${out}" class="n-mask"/><path d="${out}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<circle cx="${cx}" cy="${cy - 10}" r="2.5" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<circle cx="${cx}" cy="${cy - 10}" r="2.5" class="n-accent" fill="${tone}" stroke="none"/>`
         + `<text x="${cx}" y="${r2(cy + 5)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 10px var(--um-sans, sans-serif)">${esc(fit(n.label, 10, w - 16))}</text></g>`;
     }
     if (n.qKind === 'arrival' || n.qKind === 'sink') {
@@ -1978,7 +1978,7 @@ SHAPE['sysml2-p4-queue'] = {
     return `<g class="node sysml2-p4-queue sysml2-p4-qbuf" data-id="${esc(n.id)}" data-shape="sysml2-p4-queue" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
       + `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="4" class="n-mask"/>`
       + `<path d="${trayPath}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.8"/>${slots}`
-      + `<rect x="${r2(x + 10)}" y="${r2(y + h - 10)}" width="${r2(w - 20)}" height="4.5" rx="2" fill="var(--um-border)"/><rect x="${r2(x + 10)}" y="${r2(y + h - 10)}" width="${r2(gw)}" height="4.5" rx="2" class="n-det n-accent" fill="${tone}"/>`
+      + `<rect x="${r2(x + 10)}" y="${r2(y + h - 10)}" width="${r2(w - 20)}" height="4.5" rx="2" fill="var(--um-border)"/><rect x="${r2(x + 10)}" y="${r2(y + h - 10)}" width="${r2(gw)}" height="4.5" rx="2" class="n-accent" fill="${tone}"/>`
       + `<text x="${cx}" y="${r2(y + 19)}" text-anchor="middle" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 11.5px var(--um-sans, sans-serif)">${esc(fit(n.label, 11.5, w - 18))}</text>`
       + (n.sub ? `<text x="${cx}" y="${r2(y + 34)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:600 9px var(--um-mono, monospace)">${esc(fit(n.sub, 9, w - 18))}</text>` : '')
       + `</g>`;

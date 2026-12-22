@@ -1,7 +1,7 @@
 import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName, isGone } from '../core/model.js';
 import { esc, fit, textW } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { PRIMITIVES, ENDS, drawPackGlyph, TYPED_SHAPES, minOf, maxOf, safeNum, safePin, placeEdgeLabel, resolveOverlaps } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
@@ -199,7 +199,7 @@ const SCI_SHAPES = {
         return `<g class="node sci-sbgn" data-id="${esc(n.id)}" data-shape="sci-sbgn" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + stubs
           + `<rect x="${sx}" y="${sy}" width="14" height="14" rx="1" class="n-mask"/><rect x="${sx}" y="${sy}" width="14" height="14" rx="1" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.6"/>`
-          + `<rect x="${r2(cx - 3)}" y="${r2(cy - 3)}" width="6" height="6" class="n-det n-accent" fill="${tone}" stroke="none"/></g>`;
+          + accentRing(`M${sx} ${sy}h14v14h-14Z`, tone) + '</g>'; // SBGN's process node is an empty square: its accent is its own outline, unpainted (a filled square inside it is no SBGN glyph)
       }
       if (n.kindGlyph === 'complex' || n.kindGlyph === 'nucleic' || n.kindGlyph === 'phenotype') {
         const prim = n.kindGlyph === 'complex' ? SCI_OCT : n.kindGlyph === 'nucleic' ? SCI_NUC : SCI_HEX;
@@ -1075,7 +1075,7 @@ const SCI_P4_SHAPES = {
       return `<g class="node sci-p4-net-node" data-id="${esc(n.id)}" data-shape="sci-p4-net-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + halo
         + `<circle cx="${cx}" cy="${cy}" r="${rad}" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="${rad}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="${cent >= 0.7 ? '2' : '1.4'}"/>`
-        + `<path d="${ring}" class="n-det n-accent" fill="${tone}" opacity="0.8"/>`
+        + `<path d="${ring}" class="n-accent" fill="${tone}" opacity="0.8"/>`
         + `<text x="${cx}" y="${r2(cy + (n.centralityText ? 1 : 4))}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:600 10.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 10.5, n.w - 14))}</text>`
         + badge + `</g>`;
     },
@@ -1096,13 +1096,13 @@ const SCI_P4_SHAPES = {
         const boot = n.bootstrap != null ? String(n.bootstrap) : '•';
         return `<g class="node sci-p4-phylo-node" data-id="${esc(n.id)}" data-shape="sci-p4-phylo-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.5"/>`
-          + `<circle cx="${cx}" cy="${cy}" r="9" class="n-det n-accent" fill="color-mix(in srgb, ${tone} 20%, var(--um-panel))" stroke="none"/>`
+          + `<circle cx="${cx}" cy="${cy}" r="9" class="n-accent" fill="color-mix(in srgb, ${tone} 20%, var(--um-panel))" stroke="none"/>`
           + `<text x="${cx}" y="${r2(cy + 3.2)}" text-anchor="middle" class="n-label" fill="${tone}" style="font:700 8.5px var(--um-mono, monospace)" data-o="${esc(n.id)}">${esc(boot)}</text></g>`;
       }
       const dOut = SCI_P4_STADIUM.out(n, 0);
       return `<g class="node sci-p4-phylo-node" data-id="${esc(n.id)}" data-shape="sci-p4-phylo-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<path d="${dOut}" class="n-mask"/><path d="${dOut}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.4"/>`
-        + `<circle cx="${r2(n.x + 12)}" cy="${cy}" r="4" class="n-det n-accent" fill="${tone}"/>`
+        + `<circle cx="${r2(n.x + 12)}" cy="${cy}" r="4" class="n-accent" fill="${tone}"/>`
         + `<text x="${r2(n.x + 21)}" y="${r2(cy + 4)}" class="n-label" fill="var(--um-text)" style="font:italic 600 11px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - 30))}</text></g>`;
     },
   },
@@ -1138,7 +1138,7 @@ const SCI_P4_SHAPES = {
       const piBadge = `<rect x="${r2(cx - 16)}" y="${r2(cy + 10)}" width="32" height="5" rx="2.5" fill="color-mix(in srgb, ${tone} 16%, var(--um-panel))" stroke="${tone}" stroke-width="0.6"/>`
         + (barW > 0 ? `<rect x="${r2(cx - 15)}" y="${r2(cy + 11)}" width="${barW}" height="3" rx="1.5" fill="${tone}"/>` : '');
       const accent = arc
-        ? `<path d="${arc}" class="n-det n-accent" fill="${tone}" opacity="0.85"/>`
+        ? `<path d="${arc}" class="n-accent" fill="${tone}" opacity="0.85"/>`
         : `<circle cx="${cx}" cy="${cy}" r="${r2(Math.max(4, rad - 3))}" class="n-det n-accent" fill="none" stroke="${tone}" opacity="0.45"/>`;
       return `<g class="node sci-p4-markov" data-id="${esc(n.id)}" data-shape="sci-p4-markov" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + initTri
@@ -1244,8 +1244,9 @@ const SCI_P4_SHAPES = {
       const sx = r2(cx - hs);
       const quads = Math.max(0, Math.min(4, C_NUM(n.affectedCount, 0)));
       const qFill = `color-mix(in srgb, ${tone} 65%, var(--um-panel))`;
-      let symMask = '', symBody = '', qSvg = '';
+      let symMask = '', symBody = '', qSvg = '', symOwn = '';
       if (n.sex === 'F') {
+        symOwn = `M${r2(cx - hs)} ${scy}a${hs} ${hs} 0 1 0 ${2 * hs} 0a${hs} ${hs} 0 1 0 ${-2 * hs} 0Z`;
         symMask = `<circle cx="${cx}" cy="${scy}" r="${hs}" class="n-mask"/>`;
         symBody = `<circle cx="${cx}" cy="${scy}" r="${hs}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`;
         const qArcs = [
@@ -1256,16 +1257,17 @@ const SCI_P4_SHAPES = {
         ];
         qSvg = qArcs.slice(0, quads).map(d => `<path d="${d}" fill="${qFill}" stroke="none"/>`).join('');
       } else if (n.sex === 'P') {
-        const tri = `M${cx} ${sy}L${r2(cx + hs)} ${r2(sy + s)}H${r2(cx - hs)}Z`;
+        const tri = `M${cx} ${sy}L${r2(cx + hs)} ${r2(sy + s)}H${r2(cx - hs)}Z`; symOwn = tri;
         symMask = `<path d="${tri}" class="n-mask"/>`;
         symBody = `<path d="${tri}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`;
         if (quads > 0) qSvg = `<path d="M${cx} ${r2(sy + 14)}L${r2(cx + 12)} ${r2(sy + s - 1)}H${r2(cx - 12)}Z" fill="${qFill}" stroke="none"/>`;
       } else if (n.sex === 'U') {
-        const dia = `M${cx} ${sy}L${r2(cx + hs)} ${scy}L${cx} ${r2(sy + s)}L${r2(cx - hs)} ${scy}Z`;
+        const dia = `M${cx} ${sy}L${r2(cx + hs)} ${scy}L${cx} ${r2(sy + s)}L${r2(cx - hs)} ${scy}Z`; symOwn = dia;
         symMask = `<path d="${dia}" class="n-mask"/>`;
         symBody = `<path d="${dia}" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`;
         if (quads > 0) qSvg = `<path d="M${cx} ${sy}L${r2(cx + hs)} ${scy}H${cx}Z" fill="${qFill}" stroke="none"/>`;
       } else {
+        symOwn = `M${sx} ${sy}h${s}v${s}h${-s}Z`;
         symMask = `<rect x="${sx}" y="${sy}" width="${s}" height="${s}" rx="2" class="n-mask"/>`;
         symBody = `<rect x="${sx}" y="${sy}" width="${s}" height="${s}" rx="2" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`;
         const qRects = [
@@ -1281,7 +1283,7 @@ const SCI_P4_SHAPES = {
         : '';
       const accent = n.proband
         ? `<path d="M${r2(cx - hs - 14)} ${r2(sy + s + 8)}L${r2(cx - hs - 2)} ${r2(sy + s - 2)}M${r2(cx - hs - 8)} ${r2(sy + s - 2)}H${r2(cx - hs - 2)}V${r2(sy + s + 4)}" class="n-det n-accent" fill="none" stroke="var(--um-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
-        : `<circle cx="${r2(cx + hs - 3)}" cy="${r2(sy + 3)}" r="2.8" class="n-det n-accent" fill="${tone}" opacity="0.7"/>`;
+        : accentRing(symOwn, tone); // a person's symbol carries meaning in what is inside it (the shaded quarters): the accent is the symbol's own outline, unpainted (it was a dot in the corner, outside a circle's)
       const ageTx = n.age != null
         ? `<text x="${cx}" y="${r2(scy + 3.5)}" text-anchor="middle" fill="var(--um-text)" style="font:700 9.5px var(--um-mono, monospace)">${esc(String(n.age))}</text>`
         : '';

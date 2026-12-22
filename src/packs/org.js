@@ -227,7 +227,7 @@ const ORG_SHAPES = {
           : `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" class="n-body" fill="${bg}" stroke="${tone}"/>`;
         return `<g class="node org-card org-nested-leaf" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + body
-          + `<circle cx="${r2(n.x + 14)}" cy="${r2(n.y + n.h / 2)}" r="4" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+          + `<circle cx="${r2(n.x + 14)}" cy="${r2(n.y + n.h / 2)}" r="4" class="n-accent" fill="${tone}" stroke="none"/>`
           + `<text x="${r2(n.x + 25)}" y="${r2(n.y + n.h / 2 + 4)}" class="n-label" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 12, n.w - 34))}</text></g>`;
       }
       const rx = n.treeKind === 'root' ? 12 : 8;
@@ -242,7 +242,7 @@ const ORG_SHAPES = {
         : isRole
           ? `<rect x="${r2(n.x + 11)}" y="${r2(n.y + n.h / 2 - 11)}" width="22" height="22" rx="6" fill="color-mix(in srgb, ${stripe} 18%, var(--um-panel))" stroke="${stripe}" stroke-width="1.2"/>${drawPackGlyph('stakeholder', n.x + 14, n.y + n.h / 2 - 8, 16, { color: stripe })}`
           : '';
-      const stripeEl = `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-det n-accent" fill="${stripe}" stroke="none"/>`;
+      const stripeEl = `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 6)}" width="3.5" height="${r2(Math.max(8, n.h - 12))}" rx="1.75" class="n-accent" fill="${stripe}" stroke="none"/>`;
       const asstTag = n.assistant ? `<rect x="${r2(n.x + n.w - 36)}" y="${r2(n.y + 4)}" width="30" height="13" rx="6.5" fill="color-mix(in srgb, var(--um-amber) 14%, var(--um-panel))" stroke="var(--um-amber)"/><text x="${r2(n.x + n.w - 21)}" y="${r2(n.y + 13)}" text-anchor="middle" fill="var(--um-amber)" style="font:700 7.5px var(--um-mono, monospace)">ASST</text>` : '';
       const role = n.role ? `<text x="${tx}" y="${r2(n.y + 41)}" text-anchor="${anchor}" class="n-sub" fill="var(--um-muted)" style="font:500 10.5px var(--um-sans, sans-serif)">${esc(fit(n.role, 10.5, maxTw))}</text>` : '';
       return `<g class="node org-card" data-id="${esc(n.id)}" data-shape="org-card" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
@@ -259,7 +259,7 @@ const ORG_SHAPES = {
       const bg = `color-mix(in srgb, ${tone} ${Math.min(20, 6 + d * 4)}%, var(--um-panel))`;
       const crumb = f.breadcrumb || f.title || f.label || f.id;
       return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="${rx}" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
-        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        + `<rect x="${r2(f.x + 8)}" y="${r2(f.y + 6)}" width="4" height="14" rx="2" class="n-accent" fill="${tone}" stroke="none"/>`
         + `<text class="family-title" x="${r2(f.x + 18)}" y="${r2(f.y + 17)}" fill="${tone}" style="font:700 10.5px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(crumb, 10.5, Math.max(16, f.w - 30)))}</text>`;
     },
   },
@@ -986,7 +986,7 @@ const ORG_P4_SHAPES = {
       const cx = r2(n.x + n.w / 2);
       const innerRing = n.focus
         ? `<path d="${ORG_STADIUM.out({ x: n.x + 3.5, y: n.y + 3.5, w: Math.max(8, n.w - 7), h: Math.max(8, n.h - 7) }, 0)}" class="n-det n-accent" fill="none" stroke="${tone}" stroke-width="1.3"/>`
-        : `<circle cx="${r2(n.x + 14)}" cy="${r2(n.y + n.h / 2)}" r="3.5" class="n-det n-accent" fill="${tone}" stroke="none"/>`;
+        : `<circle cx="${r2(n.x + 9)}" cy="${r2(n.y + n.h / 2)}" r="3" class="n-accent" fill="${tone}" stroke="none"/>`; // 5 px clear of a label as wide as the node holds (it starts 17 px in)
       const sub = n.sub
         ? `<text x="${cx}" y="${r2(n.y + 37)}" text-anchor="middle" class="n-sub" fill="var(--um-muted)" style="font:500 9.5px var(--um-sans, sans-serif)">${esc(fit(n.sub, 9.5, n.w - 28))}</text>`
         : '';
@@ -1026,7 +1026,7 @@ const ORG_P4_SHAPES = {
       } else {
         const badgeTxt = n.argKind === 'claim' ? 'CLAIM' : isObj ? '-' : '+';
         const bw = n.argKind === 'claim' ? 38 : 16;
-        accent = `<rect x="${r2(n.x + 8)}" y="${r2(n.y + 6)}" width="${bw}" height="14" rx="7" class="n-det n-accent" fill="${tone}" stroke="none"/>`
+        accent = `<rect x="${r2(n.x + 8)}" y="${r2(n.y + 6)}" width="${bw}" height="14" rx="7" class="n-accent" fill="${tone}" stroke="none"/>`
           + `<text x="${r2(n.x + 8 + bw / 2)}" y="${r2(n.y + 16)}" text-anchor="middle" fill="var(--um-panel)" style="font:700 8.5px var(--um-mono, monospace)">${badgeTxt}</text>`;
       }
       const tx = isEv ? cx : r2(n.x + (n.argKind === 'claim' ? 52 : 30));
