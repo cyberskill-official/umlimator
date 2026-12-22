@@ -2012,7 +2012,12 @@ if part("stderr commands"):
        said_as("::error file=a::x\n") == ": :error file=a::x\n" and said_as("a\n", "::warning::b\n", "  ::notice::c\n") == "a\n: :warning::b\n  : :notice::c\n"
        and said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n") == "m.json: a\n: :stop-commands::t\nb # #[error]c ## #[d\n"
        and said_as("render: warning at nodes[0] (a::b): x :: y\n") == "render: warning at nodes[0] (a::b): x :: y\n" and said_as("no line end", "::not a line start\n") == "no line end::not a line start\n"
-       and said_as("") == "" and said_as("a", "", "\n", "::b") == "a\n: :b",
+       and said_as("") == "" and said_as("a", "", "\n", "::b") == "a\n: :b"
+       # the runner trims every white space before it looks for ::, and a write may end anywhere
+       and all(said_as(sp + "::warning::x\n") == sp + ": :warning::x\n" for sp in ("\u00a0", "\u2003", "\u3000", " \t\u00a0 ", "\u1680\u202f\u205f"))
+       and said_as(" ", "\u00a0", "::x\n") == " \u00a0: :x\n" and said_as("a\n:", ":x\n") == "a\n: :x\n" and said_as(":", "", ":x") == ": :x"
+       and said_as("a #", "#[w]b\n") == "a # #[w]b\n" and said_as("a ##", "[w]b\n") == "a ## [w]b\n" and said_as("#", "#", "[w]\n") == "## [w]\n"
+       and said_as("a\u2028::w::x\u2029::y\n") == "a\\u2028::w::x\\u2029::y\n" and said_as(": a\n", ":b\n") == ": a\n:b\n",
        (said_as("::error file=a::x\n"), said_as("a\n", "::warning::b\n", "  ::notice::c\n"), said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n")))
     if os.name != "nt":  # (a file name holds no line end there)
         with tempfile.TemporaryDirectory() as tmp:

@@ -44,8 +44,9 @@ PAGE = HERE / "engine" / "assets" / "template.html"  # the page around it; visua
 
 
 # C0 and C1 controls, but tab and newline; and the bidi marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F,
-# U+202A to U+202E, U+2066 to U+2069), which reorder what the terminal shows of the rest of the line (audit 27)
-CONTROLS = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+# U+202A to U+202E, U+2066 to U+2069), which reorder what the terminal shows of the rest of the line (audit 27); and the
+# line and paragraph separators (U+2028, U+2029), which a reader of the log may take for a line end
+CONTROLS = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
 
 
 class Terminal:
@@ -53,24 +54,37 @@ class Terminal:
     there (an importer's or a reader's report, which quote the source; a file name; a child's own error) may hold a
     hostile file's text, and its escape sequences would clear the reader's screen, retitle the window, draw a disguised
     link or set the clipboard (audit 26), and its bidi overrides would show the rest of the line reversed (audit 27).
-    In a job's log a line that starts with :: is a workflow command, and so is ##[command] wherever it stands: a file name
-    or a model's text with a line end in it would start one (an annotation on any file, or the end of every later one), so
-    a line's leading :: is written apart (: :) and each ##[ as # #[. The commands this CLI means (the evidence check's
-    annotations) are written to the stream's own bytes, past this."""
+    In a job's log a line that starts with :: is a workflow command, after any white space the runner trims (a tab, a
+    no-break or an ideographic space: every kind), and so is ##[command] wherever it stands: a file name or a model's
+    text with a line end in it would start one (an annotation on any file, or the end of every later one), so a line's
+    leading :: is written apart (: :) and each ##[ as # #[, also where two writes cut one in two, and a line or paragraph
+    separator is written as \\uNNNN. The commands this CLI means (the evidence check's annotations) are written to the
+    stream's own bytes, past this."""
     def __init__(self, to):
         self.to = to
-        self.bol = True  # at the start of a line
+        self.head = ""  # the line being written, so far: "" (nothing but white space), ":" (white space and one colon), or None (more)
+        self.tail = ""  # the last two characters written: a ##[ may come in two writes
 
     def write(self, s):
         text = CONTROLS.sub(lambda c: f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", s).replace("##[", "# #[")
+        if "##[" in self.tail + text[:2]:
+            text = " " + text
         lines = text.split("\n")
         for i, line in enumerate(lines):
-            if (i or self.bol) and line.lstrip(" \t").startswith("::"):
-                at = line.index("::")
-                lines[i] = line[:at] + ": :" + line[at + 2:]
-        if s:
-            self.bol = s.endswith("\n")
-        self.to.write("\n".join(lines))
+            if i:
+                self.head = ""
+            if self.head == "":
+                rest = line.lstrip()  # every white space, as the runner trims
+                if rest.startswith("::"):
+                    lines[i] = line[:len(line) - len(rest)] + ": :" + rest[2:]
+                self.head = "" if not rest else ":" if rest == ":" else None
+            elif self.head == ":" and line:
+                if line.startswith(":"):
+                    lines[i] = " " + line
+                self.head = None
+        text = "\n".join(lines)
+        self.tail = (self.tail + text)[-2:]
+        self.to.write(text)
         return len(s)
 
     def flush(self):
