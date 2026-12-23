@@ -716,3 +716,24 @@ test('all 29 M2a types define word, rows, text hooks and satisfy audit 30 & audi
     }
   } finally { console.warn = warn; }
 });
+
+test('a unit grid legend card cuts a long name short of its colour bar', async () => {
+  // the bar stands 2 to 6 px inside the card's left edge and is painted in the page since 2026.12.9; a name fitted to the
+  // card's width less 8 began 4 px inside, on the bar. It is fitted to the width less 16
+  await import('../src/map/typed.js'); await import('../src/typed/draw.js');
+  const { mapContext } = await import('../src/map/context.js'), { textW } = await import('../src/core/text.js');
+  const names = ['Renewed early by the whole account team', 'Trial conversions of small businesses', 'Churned within the first quarter of use'];
+  const m = { schemaVersion: 2, root: 'v', nodes: names.map((label, i) => ({ id: 's' + i, type: 'chart.Segment', label, props: { value: [82, 12, 6][i], category: 'Health' } })), edges: [],
+    views: [{ id: 'v', diagram: 'chart.unit-grid', nodeIds: ['s0', 's1', 's2'] }] };
+  const svg = mapContext(structuredClone(m), {}).buildView('v').markup, at = (s, k) => new RegExp('\\b' + k + '="([^"]*)"').exec(s)[1];
+  let cards = 0;
+  for (const id of ['s0', 's1', 's2']) for (const g of svg.matchAll(new RegExp(`<g class="node chart-rect" data-id="[^"]*${id}[^"]*"[\\s\\S]*?</g>`, 'g'))) {
+    const bar = /<rect[^>]*class="n-accent"[^>]*width="4"[^>]*>|<rect[^>]*width="4"[^>]*class="n-accent"[^>]*>/.exec(g[0]), t = /<text\b([^>]*class="c-name"[^>]*)>([^<]*)<\/text>/.exec(g[0]);
+    if (!bar || !t) continue;
+    cards++;
+    const text = t[2].replace(/&amp;/g, '&'), left = +at(t[1], 'x') - textW(text, 10.5) / 2, right = +at(bar[0], 'x') + 4;
+    assert.match(text, /\u2026$/, `${id}: the name is cut: ${text}`);
+    assert.ok(left >= right + 1.5, `${id}: the name begins ${left.toFixed(1)}, the bar ends ${right}`);
+  }
+  assert.equal(cards, 3, 'three legend cards with a bar and a name');
+});

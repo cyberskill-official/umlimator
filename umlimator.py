@@ -3189,7 +3189,7 @@ def main():
         sys.path.insert(0, str(HERE))
     try:  # code evidence: evidence (check citations against the working tree) and cite, from umlimator_evidence.py beside this file
         import umlimator_evidence
-    except ImportError:  # umlimator.py copied on its own: every other command still works, and these two say what they need
+    except ImportError:  # umlimator.py copied on its own: render, check, diff and stills still work, and these two say what they need
         def missing(a):
             sys.exit(f"{a.cmd}: needs umlimator_evidence.py next to umlimator.py (a full clone of the repository has it)")
         for name in ("evidence", "cite"):

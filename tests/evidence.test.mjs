@@ -880,9 +880,9 @@ test('the report is never written over a model the run read: --out and --markdow
       // (and the letters' other form: "e" with its accent after it names the place of the one letter where a file system takes the two for one)
       for (const out of ['away.json', './away.json', path.join(dir, 'away.json'), 'dangling.out', 'dot/away.json', 'dot/dot/away.json', 'AWAY.JSON', 'cafe\u0301.json', 'CAFE\u0301.JSON']) {
         const a = run(['evidence', '--models', '*.json', '--out', out], { cwd: dir });
-        assert.equal(a.status, 1, `${out}: ${a.stdout.slice(0, 200)}`); assert.match(a.stderr, /^evidence: --out \S+ is its input: name another file$/m);
+        assert.equal(a.status, 1, `${out}: ${a.stdout.slice(0, 200)}`); assert.match(a.stderr, /^evidence: --out .+ is its input: name another file$/m);
         const md = run(['evidence', '--models', '*.json', '--markdown', out], { cwd: dir });
-        assert.equal(md.status, 1, `--markdown ${out}`); assert.match(md.stderr, /^evidence: --markdown \S+ is its input: name another file$/m);
+        assert.equal(md.status, 1, `--markdown ${out}`); assert.match(md.stderr, /^evidence: --markdown .+ is its input: name another file$/m);
         assert.equal(fs.existsSync(path.join(dir, 'away.json')), false); assert.equal(fs.existsSync(path.join(dir, 'caf\u00e9.json')), false);
       }
     }

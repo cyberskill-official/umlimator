@@ -91,7 +91,7 @@ test('copied on its own under .agents/skills, the skill\'s launcher and model ch
   assert.match(py('cli.py', ['--help'], path).stdout, /render/, 'the launcher runs the wrapper');
   const wrapped = py('verify_model.py', ['clean.json'], path);
   assert.equal(wrapped.status, 0, wrapped.stdout + wrapped.stderr); assert.match(wrapped.stdout, /^PASS clean\.json \(errors=0, warnings=0, score=n\/a\)/);
-  assert.match(wrapped.stderr, /did not run: the umlimator the launcher runs \(\S*wrap\/umlimator\) has no lib\/umlimator-all\.js beside it \(set UMLIMATOR_HOME to the umlimator checkout\)/);
+  assert.match(wrapped.stderr, /did not run: the umlimator the launcher runs \('[^']*wrap\/umlimator'\) has no lib\/umlimator-all\.js beside it \(set UMLIMATOR_HOME to the umlimator checkout\)/);
   assert.deepEqual(json.findings.map(f => [f.path, f.code, f.fix.split('?')[0]]), [['edges[0].to', 'edge-unknown-end', 'Did you mean "loan"'], ['edges[1].to', 'edge-unknown-end', 'Did you mean "loan"']]);
   // a warning (a diagram type written on the model) fails --strict only, with its fix under it
   writeFileSync(join(work, 'on-model.json'), JSON.stringify({ ...CLEAN, diagram: 'uml.class', views: [{ id: 'v', title: 'Loans', nodeIds: ['member', 'loan'] }] }));

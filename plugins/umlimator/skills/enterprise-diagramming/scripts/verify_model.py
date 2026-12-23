@@ -194,7 +194,8 @@ def local_lib():
         return lib
     # a program named umlimator on PATH that is no checkout's umlimator.py, nor a link to one: the launcher runs it, and
     # the library is not beside it
-    NO_LIB = ("the umlimator the launcher runs ({}) has no lib/umlimator-all.js beside it (set UMLIMATOR_HOME to the "
+    # the path as the launcher writes one: a name with a line break stays on this line
+    NO_LIB = ("the umlimator the launcher runs ({!r}) has no lib/umlimator-all.js beside it (set UMLIMATOR_HOME to the "
               "umlimator checkout)").format(cmd[-1])
     return None
 
