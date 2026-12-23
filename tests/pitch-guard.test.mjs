@@ -192,4 +192,7 @@ test('the side\'s own gap is tried for a view of up to 32 lines however many cro
   // past 16 lines, where the bound stood next: five classes and 17 associations (9 crossings), nine classes and 28 (18)
   assert.equal(crossings(fixture('pitch-17-lines-class'))[0], 2, '17 associations: two crossings');
   assert.equal(crossings(fixture('pitch-28-lines-class'))[0], 11, '28 associations: eleven crossings');
+  // and past 32 lines a view of at most 8 crossings is still laid out a second time: twelve classes and 33 associations
+  // drew one crossing with the ends moved (the lines bound alone would leave it)
+  assert.equal(crossings(fixture('pitch-33-lines-class'))[0], 0, '33 associations and one crossing with the ends moved: none');
 });

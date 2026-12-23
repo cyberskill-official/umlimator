@@ -162,6 +162,9 @@ def verify_offline(model, strict=False):
     return findings
 
 
+NO_LIB = None  # why local_lib() found a umlimator and no library beside it
+
+
 def local_lib():
     """lib/umlimator-all.js of the local umlimator installation, as scripts/cli.py (the launcher beside this file) resolves
     it, or None. This script runs inside the repository being worked on, which may be hostile: the one file it imports is
@@ -182,10 +185,18 @@ def local_lib():
         return None
     finally:
         sys.dont_write_bytecode = quiet
+    global NO_LIB
+    NO_LIB = None
     if not cmd:
         return None
     lib = Path(cmd[-1]).resolve().parent / "lib" / "umlimator-all.js"
-    return lib if lib.is_file() else None
+    if lib.is_file():
+        return lib
+    # a program named umlimator on PATH that is no checkout's umlimator.py, nor a link to one: the launcher runs it, and
+    # the library is not beside it
+    NO_LIB = ("the umlimator the launcher runs ({}) has no lib/umlimator-all.js beside it (set UMLIMATOR_HOME to the "
+              "umlimator checkout)").format(cmd[-1])
+    return None
 
 
 def verify_with_node(model, lib):
@@ -197,7 +208,7 @@ def verify_with_node(model, lib):
     entries = [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)]
     node_bin = next((f for entry in entries for f in (os.path.join(entry, n) for n in names) if os.path.isfile(f) and os.access(f, os.X_OK)), None)
     if not lib:
-        return None, "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
+        return None, NO_LIB or "no local umlimator installation was found (set UMLIMATOR_HOME to a umlimator checkout)"
     if not node_bin:
         return None, "Node.js 18 or later is not on PATH"
     code = (

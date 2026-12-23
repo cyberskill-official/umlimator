@@ -337,9 +337,10 @@ test('umlimator.py copied on its own still runs: evidence and cite say they need
     fs.copyFileSync(CLI, path.join(bare, 'umlimator.py'));
     const help = spawnSync(PY, [path.join(bare, 'umlimator.py'), '--help'], { encoding: 'utf8' });
     assert.equal(help.status, 0, help.stderr);
-    for (const cmd of ['evidence', 'cite']) {
-      const r = spawnSync(PY, [path.join(bare, 'umlimator.py'), cmd, 'map.json', '--strict'], { cwd: bare, encoding: 'utf8' });
-      assert.equal(r.status, 1);
+    // a flag before the first file name too, as the docs and the Action write it: that ended in "unrecognized arguments"
+    for (const cmd of ['evidence', 'cite']) for (const rest of [['map.json', '--strict'], ['--strict', 'map.json'], ['--models', '*.json'], ['--help'], []]) {
+      const r = spawnSync(PY, [path.join(bare, 'umlimator.py'), cmd, ...rest], { cwd: bare, encoding: 'utf8' });
+      assert.equal(r.status, 1, `${cmd} ${rest.join(' ')}: ${r.stderr}`);
       assert.match(r.stderr, new RegExp(`^${cmd}: needs umlimator_evidence\\.py next to umlimator\\.py`));
     }
   } finally {

@@ -200,7 +200,8 @@ function layoutTyped(dg0, memo) {
   // class view of three classes lost an association's name the release before drew. b and a are ranked(h) and ranked(g))
   const topBetter = (h, g, b, a) => (lostN(h) < lostN(g) && b[0] <= a[0]) ||
     (lostN(h) <= lostN(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g))))));
-  // The second view costs as much as the first: a centred view with more than DENSE crossings is not laid out again (of the
+  // The second view costs as much as the first: a centred view with more than DENSE crossings is not laid out again here
+  // (the view with each side's own gap, further down, is tried at its rows' tops whatever it crosses) (of the
   // 108 views of the examples, fixtures and stress models that are laid out both ways, right or down, the row-top view won
   // 22, none with more than 6 crossings; the five with more, of 12 to 141, kept theirs or drew more). The row-top view takes
   // every try: judged as first laid out it lost views its FAR try then drew clean (audit 74's second class view)
@@ -286,7 +287,8 @@ const besideRuns = h => { const E = h.edges || [], segs = E.map(e => (e.pts || [
   return runs; };
 // ponytail: a view's nodes are centred on their rows only up to this many nodes; a larger one keeps each at its row's top
 const CENTRE_CAP = 40;
-// ponytail: a centred view with more crossings than this is not laid out at its rows' tops too (layoutTyped)
+// ponytail: a centred view with more crossings than this is not laid out at its rows' tops too (layoutTyped); the view laid
+// out with each side's own gap, made for up to 32 lines whatever it crosses, is tried at its rows' tops all the same
 const DENSE = 8;
 // a view with a row that holds nodes of other sizes across it (their heights; laid out down, their widths): centring moves one
 const mixedRows = dg => { const H = new Map(), k = dg.direction === 'down' ? 'w' : 'h', d = dg.direction === 'down' ? NW : dg.nodeH || 64, ns = dg.nodes || [];

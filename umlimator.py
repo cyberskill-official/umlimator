@@ -3193,7 +3193,9 @@ def main():
         def missing(a):
             sys.exit(f"{a.cmd}: needs umlimator_evidence.py next to umlimator.py (a full clone of the repository has it)")
         for name in ("evidence", "cite"):
-            sp = sub.add_parser(name, help="needs umlimator_evidence.py next to umlimator.py")
+            # no flag is read here (prefix_chars names no character a word starts with), so "evidence --models x" says
+            # the same one line as "evidence x --strict": REMAINDER alone takes no flag that comes first
+            sp = sub.add_parser(name, help="needs umlimator_evidence.py next to umlimator.py", prefix_chars="\0", add_help=False)
             sp.add_argument("rest", nargs=argparse.REMAINDER)
             sp.set_defaults(f=missing, cmd=name)
     else:
