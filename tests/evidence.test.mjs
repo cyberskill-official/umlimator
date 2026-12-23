@@ -159,7 +159,7 @@ test('a citation no file system can hold is a missing file, not a traceback, and
     const r = run(['evidence', write(dir, model(['src/' + 'x'.repeat(300) + '/a.js:1', 'x'.repeat(4000), null, { lines: 3 }])), '--strict']);
     assert.equal(r.status, 1, r.stderr);
     assert.doesNotMatch(r.stderr, /Traceback|\bNone\b/);
-    assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...').replace(/\d+ more/, 'N more')]), [['missing', 'no file src/x.../a.js in the repository'], ['missing', 'no file x...... (N more characters)'], // (a text of the model's a finding keeps is cut at 400 characters)
+    assert.deepEqual(report(r).citations.map(c => [c.status, c.message.replace(/x{20,}/, 'x...').replace(/\d+ more/, 'N more')]), [['missing', 'no file src/x...... in the repository'], ['missing', 'no file x...... in the repository'], // (a message names the first 57 characters of a long path, so its reason is said)
      
       ['invalid', 'not a path or a citation object'], ['invalid', 'a citation object needs a path']]);
     assert.match(r.stderr, /^evidence: .*nodes\[0\]\.source\[2\] \(api\): null - invalid: not a path or a citation object$/m);
@@ -737,7 +737,8 @@ test('a finding keeps 400 characters of a text the model chose, so a small model
     // a path and a key of nodeOverrides are the model's text too
     const long = 'p'.repeat(3000), g = write(dir, { nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'], nodeOverrides: { [long]: { source: long + '.js:3' } } }] });
     const c = report(run(['evidence', g])).citations[0];
-    assert.ok([c.where, c.of, c.source, c.message].every(t => t.length < 460 && /\(\d+ more characters\)$/.test(t)), JSON.stringify(c).slice(0, 300));
+    assert.ok([c.where, c.of, c.source].every(t => t.length < 460 && /\(\d+ more characters\)$/.test(t)), JSON.stringify(c).slice(0, 300));
+    assert.equal(c.message, `no file ${'p'.repeat(57)}... in the repository`, 'a message names the first of a long path and keeps its reason');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -854,15 +855,17 @@ test('the report is never written over a model the run read: --out and --markdow
       assert.equal(r.status, 1, r.stdout.slice(0, 200)); assert.match(r.stderr, /^evidence: --out map\.json is its input: name another file$/m);
       assert.equal(fs.readFileSync(f, 'utf8'), before);
       // one git tracks that is not on the disk now (a sparse checkout, a file taken away) is its name: the report is not written in its place
-      fs.writeFileSync(path.join(dir, 'away.json'), before); spawnSync('git', ['add', '-A'], { cwd: dir }); fs.rmSync(path.join(dir, 'away.json'));
+      for (const n of ['away.json', 'caf\u00e9.json']) fs.writeFileSync(path.join(dir, n), before);
+      spawnSync('git', ['add', '-A'], { cwd: dir }); for (const n of ['away.json', 'caf\u00e9.json']) fs.rmSync(path.join(dir, n));
       // by any name of the place: a link to it, a linked folder on the way, other letters' case
       fs.symlinkSync('away.json', path.join(dir, 'dangling.out')); fs.symlinkSync('.', path.join(dir, 'dot'));
-      for (const out of ['away.json', './away.json', path.join(dir, 'away.json'), 'dangling.out', 'dot/away.json', 'dot/dot/away.json', 'AWAY.JSON']) {
+      // (and the letters' other form: "e" with its accent after it names the place of the one letter where a file system takes the two for one)
+      for (const out of ['away.json', './away.json', path.join(dir, 'away.json'), 'dangling.out', 'dot/away.json', 'dot/dot/away.json', 'AWAY.JSON', 'cafe\u0301.json', 'CAFE\u0301.JSON']) {
         const a = run(['evidence', '--models', '*.json', '--out', out], { cwd: dir });
         assert.equal(a.status, 1, `${out}: ${a.stdout.slice(0, 200)}`); assert.match(a.stderr, /^evidence: --out \S+ is its input: name another file$/m);
         const md = run(['evidence', '--models', '*.json', '--markdown', out], { cwd: dir });
         assert.equal(md.status, 1, `--markdown ${out}`); assert.match(md.stderr, /^evidence: --markdown \S+ is its input: name another file$/m);
-        assert.equal(fs.existsSync(path.join(dir, 'away.json')), false);
+        assert.equal(fs.existsSync(path.join(dir, 'away.json')), false); assert.equal(fs.existsSync(path.join(dir, 'caf\u00e9.json')), false);
       }
     }
     const r = run(['evidence', f, '--out', path.join(top, 'r.json'), '--markdown', path.join(top, 'r.md')]);
@@ -875,6 +878,7 @@ test('the page states the bounds the check has: each number in docs/use/code-evi
   const num = name => { const m = py.match(new RegExp(`^${name} = ([^#\\n]+)`, 'm')); assert.ok(m, name); return Function(`return (${m[1].replace(/_/g, '').replace(/(\d+) << (\d+)/g, '($1 * 2 ** $2)')})`)(); };
   assert.equal(num('MAX_ANCHOR'), 1000); assert.match(page, /At most 1000 characters/); assert.match(page, /an anchor over 1000 characters/);
   assert.equal(num('SAID'), 400); assert.match(page, /kept to 400 characters/);
+  assert.match(py, /^    return path if len\(path\) <= 60 else path\[:57\] \+ "\.\.\."$/m); assert.match(page, /A message names a path over 60 characters by its first 57 and `\.\.\.`/);
   assert.equal(num('WORK'), 1024 * 2 ** 20); assert.match(page, /as one run does \(1024 MiB\)/);
   assert.equal(num('SEARCH_CHARS'), 32 * 2 ** 20); assert.equal(num('SEARCH'), 50e6); assert.equal(num('MAX_BYTES'), 8 * 2 ** 20);
   const moved = py.slice(py.indexOf('def moved_to('), py.indexOf('def spent('));
@@ -997,7 +1001,7 @@ test('--out and --markdown that name one file end the run, and nothing is writte
   const { top, dir } = repo();
   try {
     const f = write(dir, model('src/api.js:99')), out = path.join(top, 'r.json');
-    for (const md of [out, path.join(top, '.', 'r.json')]) {
+    for (const md of [out, path.join(top, '.', 'r.json'), path.join(top, 'R.JSON')]) { // (by case too: where case is folded neither file is there to be seen as the other)
       const r = run(['evidence', f, '--out', out, '--markdown', md]);
       assert.equal(r.status, 1); assert.equal(r.stderr.trim(), `evidence: --out and --markdown name one file (${out}): name two`);
       assert.equal(fs.existsSync(out), false);
@@ -1087,6 +1091,10 @@ test('models that are not read and citations that fail share the ten annotations
     set(1, 10); assert.deepEqual(tally(notes()), { 'warning l': 1, 'warning count 10 citations': 1, 'warning m': 8 }, 'ten failures do not fit beside the link');
     // five not read: three of the ten are theirs (their count and two of them), seven the failures' (their count and six)
     set(5, 12); assert.deepEqual(tally(notes()), { 'warning count 5 files': 1, 'warning l': 2, 'warning count 12 citations': 1, 'warning m': 6 });
+    // in this order: the count of a kind before those of the kind it counts, the models not read (the first of them) before the failures
+    assert.deepEqual(run(['evidence', '--models', '*.json', '--out', path.join(top, 'r.json')], { cwd: dir, env: { GITHUB_ACTIONS: 'true' } }).stdout.trim().split('\n')
+      .map(l => /::(\d+) (citations|files)/.test(l) ? `count ${RegExp.$2}` : /file=docs\/(l\d+|m)\.json/.test(l) ? RegExp.$1 : l),
+    ['count files', 'l00', 'l01', 'count citations', 'm', 'm', 'm', 'm', 'm', 'm']);
     // under --strict a failure is an error: each kind has its own ten
     assert.deepEqual(tally(notes('--strict')), { 'warning l': 5, 'error count 12 citations': 1, 'error m': 9 });
     // with no failure the models not read have the ten
@@ -1107,6 +1115,29 @@ test('the bound on the place a path leads to is the bound on a path: 4096 charac
     const deep = report(run(['evidence', write(dir, model([Array.from({ length: 256 }, () => 'd').join('/')], undefined, { sourcesBase: 'b' }))], { cwd: dir })).citations[0];
     assert.equal(deep.status, 'invalid');
     assert.equal(deep.message, `'${'d/'.repeat(28)}d...' leads to a place over 4096 characters or 256 parts deeper than the repository's top folder`);
+    // and one of 4096 characters with it leads 4097 long (a path over 4096 alone is refused before its place is looked at)
+    const far = report(run(['evidence', write(dir, model([long(4094), long(4095)], undefined, { sourcesBase: 'b' }))], { cwd: dir })).citations;
+    assert.deepEqual(far.map(c => c.status), ['missing', 'invalid']);
+    assert.equal(far[1].message, `'${'x'.repeat(57)}...' leads to a place over 4096 characters or 256 parts deeper than the repository's top folder`);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('what is said of a long path keeps its reason: each message names the first of the path and then says why', t => {
+  const { top, dir } = repo();
+  try {
+    const deep = Array.from({ length: 4 }, () => 'p'.repeat(100)).join('/'), cut = deep.slice(0, 57) + '...';
+    fs.mkdirSync(path.join(dir, deep), { recursive: true }); fs.writeFileSync(path.join(dir, deep, 'f.js'), 'one\ntwo\n');
+    const said = sources => report(run(['evidence', write(dir, model(sources))], { cwd: dir })).citations.map(c => [c.status, c.message]);
+    assert.deepEqual(said([`${deep}/f.js:9`, `${deep}:1`, `${deep}/none.js`]), [
+      ['out-of-range', `${cut}:9 cites past the end: ${cut} has 2 lines`],
+      ['invalid', `${cut} is a folder: lines, an anchor or a hash need a file`],
+      ['missing', `no file ${cut} in the repository`]]);
+    try { fs.symlinkSync(top, path.join(dir, deep, 'out')); fs.symlinkSync('loop', path.join(dir, deep, 'loop')); fs.symlinkSync(path.join(dir, '.git'), path.join(dir, deep, 'git')); }
+    catch { return t.skip('no symbolic links here'); }
+    assert.deepEqual(said([`${deep}/out/x.js`, `${deep}/loop/x.js`, `${deep}/git/config`]), [
+      ['outside', `'${cut}' leads out of the repository (through a symbolic link)`],
+      ['invalid', `'${cut}' cannot be resolved: it runs through a loop of symbolic links`],
+      ['invalid', `'${cut}' leads into .git (through a symbolic link)`]]);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 

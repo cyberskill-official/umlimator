@@ -902,13 +902,22 @@ function ucRemove(model, view, ids, fromModel) {
 }
 
 const UC_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+// how many generalizations an actor is from the nearest of its family that has an association of its own (0 for one that
+// has), kept with the view's lines (ucZoneOf, which ucLast has called by the time this is asked)
+const ucFar = (view, id) => { const by = UC_ACTOR_ENDS.get(view); if (!by) return Infinity;
+  if (!by.far) { const q = [...by.kin.keys()].filter(k => by.ends.has(k)); by.far = new Map(q.map(k => [k, 0]));
+    for (let i = 0; i < q.length; i++) for (const n of by.kin.get(q[i])) if (!by.far.has(n)) { by.far.set(n, by.far.get(q[i]) + 1); q.push(n); } }
+  return by.far.get(id) ?? Infinity; };
 const ucRankFlip = (e, model, view) => {
   const find = id => ucNodeFind(model, id) || (UC_OBJ(view) ? UC_ARR(view.nodes).find(n => UC_OBJ(n) && n.id === id) : null);
-  // a generalization is turned, its general ranked before: but for one from an actor drawn before the subject to a
-  // general drawn after it (a secondary actor that a primary one is a kind of). Turned, it ranked the general before
-  // the use cases it is drawn after, in a column of its own between the actors and the subject
+  // a generalization is turned, its general ranked before: but for one to a general drawn after the subject, which is
+  // ranked from the use cases it is drawn after. From an actor drawn before the subject (a secondary actor that a primary
+  // one is a kind of) it is not turned: turned, it ranked the general before those use cases, in a column of its own
+  // between the actors and the subject. Between two drawn after it, the ranking runs out from the member of the family
+  // that has a line to a use case: turned where the general is as near to one as its kind is, and not where the general
+  // has no line and stands behind a kind that has (turned there, the general was a source of the ranking again)
   if (e.type === 'uml.Generalization' && model && UC_OBJ(view) && view.arrange !== 'flow') { const t = find(e.to), f = find(e.from);
-    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t) && !ucLast(model, view, f)) return false; }
+    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) return ucLast(model, view, f) && ucFar(view, t.id) <= ucFar(view, f.id); }
   if (e.type === 'uml.Generalization' || e.type === 'uml.Extend') return true;
   if (e.type !== 'uml.Association' || !model) return false;
   const t = find(e.to), f = find(e.from);

@@ -147,6 +147,12 @@ test('a subject inside a subject is read back with its use cases and the lines t
   assert.deepEqual([bare.model.nodes.map(n => n.id), bare.report.length], [['c0'], 1], 'with no use case the top class is read, as it was, and its one class is counted');
   const packs = readXmi(deep(6000).replaceAll('xmi:type="uml:Class"', 'xmi:type="uml:Package"'));
   assert.deepEqual([packs.model.nodes.length, packs.report], [6001, []]);
+  // and what was read is written again: the writer emits a nest from a list too, each level two spaces further in for a
+  // hundred levels and no further (so the text grows with the nodes, not with their square), and it reads back the same
+  for (const read of [far, packs]) { const text = writeXmi(read.model), again = readXmi(text).model;
+    assert.ok(text.length < 4e6, `6001 nodes are written in ${text.length} characters`);
+    assert.equal(Math.max(...text.split('\n').map(l => l.length - l.trimStart().length)), 200);
+    assert.deepEqual(again.nodes.map(n => [n.id, n.type, n.parent]), read.model.nodes.map(n => [n.id, n.type, n.parent])); }
   // a class is a subject for the use cases of a class inside it, not for those of another kind of holder inside it
   const mixed = readXmi(`<?xml version="1.0"?><xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20131001"><uml:Model xmi:id="m" name="M">
    <packagedElement xmi:type="uml:Class" xmi:id="shell" name="Shell"><packagedElement xmi:type="uml:Component" xmi:id="part" name="Part"><packagedElement xmi:type="uml:UseCase" xmi:id="run" name="Run"/></packagedElement></packagedElement></uml:Model></xmi:XMI>`);

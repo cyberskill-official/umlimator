@@ -27,6 +27,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 from array import array
 from itertools import accumulate
 from pathlib import Path
@@ -72,6 +73,13 @@ def parse(item):
     c["bad"] = [k for k in ("lines", "anchor", "hash") if item.get(k) is not None and (
         (k == "lines" and (not m or bool(m[2] and int(m[2]) < a))) or (k == "anchor" and not c["anchor"]) or (k == "hash" and not c["hash"]))]
     return c
+
+
+def brief(path):
+    """A path as a message says it: whole up to 60 characters, else its first 57 and "...". A finding keeps 400
+    characters (said) and a message's reason stands after the path, so a long path said whole left no reason: `invalid`
+    alone is five different things."""
+    return path if len(path) <= 60 else path[:57] + "..."
 
 
 def text_of(c):
@@ -223,8 +231,7 @@ def locate(root, base, path, flat=False, seen=None):
     a run keeps between citations (check_one): where each path and each link was found to lead."""
     for part, what in ((base, "sourcesBase"), (path, "the path")):
         if part and (why := unsafe(part)):
-            shown = part if len(part) <= 60 else part[:57] + "..."
-            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {shown!r} is refused: {why}")
+            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {brief(part)!r} is refused: {why}")
     if flat:
         return None, ("skipped", FLAT)
     seen = {} if seen is None else seen
@@ -245,7 +252,7 @@ def locate(root, base, path, flat=False, seen=None):
         here, lost = lead(root, base, (at, "", base)) if base else (root, None)
         if not lost:
             here, lost = lead(here, path, key)
-        said[key] = (None, (lost[0], lost[1].format(repr(path)))) if lost else inside_root(root, here, path)
+        said[key] = (None, (lost[0], lost[1].format(repr(brief(path))))) if lost else inside_root(root, here, path)
     return said[key]
 
 
@@ -256,18 +263,17 @@ def inside_root(root, here, path):
     at each part of the place by its whole path, so a place is bounded as a cited path is: a link may lead to a folder as
     deep as the file system goes, and each short citation through it would pay for that depth, squared."""
     if len(here.parts) > len(root.parts) + MAX_DEPTH or len(str(here)) > len(str(root)) + 1 + MAX_PATH:
-        shown = path if len(path) <= 60 else path[:57] + "..."  # (a finding keeps 400 characters: the reason is not cut off by the path)
-        return None, ("invalid", f"{shown!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts deeper than the repository's top folder")
+        return None, ("invalid", f"{brief(path)!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts deeper than the repository's top folder")
     try:
         real = here.resolve(strict=False)
     except (OSError, RuntimeError) as e:
-        return None, ("invalid", f"{path!r} cannot be resolved: {e}")
+        return None, ("invalid", f"{brief(path)!r} cannot be resolved: {e}")
     try:
         inside = real.relative_to(root).parts
     except ValueError:
-        return None, ("outside", f"{path!r} leads out of the repository (through a symbolic link)")
+        return None, ("outside", f"{brief(path)!r} leads out of the repository (through a symbolic link)")
     if any(s.lower() == ".git" for s in inside):
-        return None, ("invalid", f"{path!r} leads into .git (through a symbolic link)")
+        return None, ("invalid", f"{brief(path)!r} leads into .git (through a symbolic link)")
     return real, None
 
 
@@ -393,19 +399,19 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
     except (OSError, ValueError):
         there = folder = regular = False
     if not there:
-        return "missing", f"no file {p} in the repository", None
+        return "missing", f"no file {brief(p)} in the repository", None
     wants_text = c["start"] or c["anchor"] or c["hash"]
     if folder:
-        return ("invalid", f"{p} is a folder: lines, an anchor or a hash need a file", None) if wants_text else ("ok", "the folder is there", None)
+        return ("invalid", f"{brief(p)} is a folder: lines, an anchor or a hash need a file", None) if wants_text else ("ok", "the folder is there", None)
     if not regular:
-        return "invalid", f"{p} is not a regular file", None
+        return "invalid", f"{brief(p)} is not a regular file", None
     if not wants_text:
         return "ok", "the file is there", None
     files = seen.setdefault("files", {})
     try:
         size = f.stat().st_size
         if size > MAX_BYTES:
-            return "skipped", f"{p} is over {MAX_BYTES // (1024 * 1024)} MiB: its lines are not checked", None
+            return "skipped", f"{brief(p)} is over {MAX_BYTES // (1024 * 1024)} MiB: its lines are not checked", None
         sums = [None]  # moved_to's, made when a search first asks and kept with the lines
         if str(f) in files:
             lines, chars, sums = files[str(f)]
@@ -418,10 +424,10 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
             if seen.get("kept", 0) + weight <= KEEP:
                 files[str(f)], seen["kept"] = (lines, chars, sums), seen.get("kept", 0) + weight
     except OSError as e:
-        return "unreadable", f"{p} cannot be read: {e.strerror or e}", None
+        return "unreadable", f"{brief(p)} cannot be read: {e.strerror or e}", None
     a, b = c["start"], c["end"]
     if a and b > len(lines):
-        return "out-of-range", f"{text_of(c)} cites past the end: {p} has {len(lines)} line{'s' if len(lines) != 1 else ''}", None
+        return "out-of-range", f"{brief(p)}{text_of(c)[len(p):]} cites past the end: {brief(p)} has {len(lines)} line{'s' if len(lines) != 1 else ''}", None
     if not (c["anchor"] or c["hash"]):
         return "ok", "the cited lines hold", None  # the lines are there, and nothing of their text was asked
     if a and spent(seen, b - a + 1):  # a line each, before the slice is made: a model may cite a long file's every line many times
@@ -699,13 +705,18 @@ def run_evidence(a):
     # their names are one: the report's name is resolved, once, so a link to the place, a linked folder on the way and
     # another spelling of the working folder name it too, and letters are compared without their case, as a file system
     # that folds case would (on one that does not, a name that differs by case only is refused: name another)
-    here, fold = holds(lambda: os.path.realpath(os.getcwd())) or os.getcwd(), lambda p: os.path.normpath(p).casefold()
+    # (and in one form of its letters: a file system that takes "e" with an accent after it for the one letter names one place by both)
+    nfc = lambda s: unicodedata.normalize("NFC", s)
+    here, fold = holds(lambda: os.path.realpath(os.getcwd())) or os.getcwd(), lambda p: nfc(nfc(os.path.normpath(p)).casefold())
+    real_of = lambda p: holds(lambda: os.path.realpath(p)) or os.path.abspath(p)
     for flag, out in (("--out", a.out), ("--markdown", a.markdown)):
-        real = out and (holds(lambda: os.path.realpath(out)) or os.path.abspath(out))
+        real = out and real_of(out)
         if out and (any(one(n, out) for n in names) or any(fold(os.path.join(here, n)) == fold(real) or os.path.abspath(n) == os.path.abspath(out) for n in picked)
                     or holds(lambda: os.path.exists(out)) and any(holds(lambda n=n: os.path.samefile(n, out)) for n in picked)):
             sys.exit(f"evidence: {flag} {one_line(out)} is its input: name another file")
-    if a.out and a.markdown and one(a.out, a.markdown):  # nor the section over the report
+    # nor the section over the report: two names of one place, by case too (neither file need be there yet, and where
+    # case is folded the second written would be the only one left)
+    if a.out and a.markdown and (one(a.out, a.markdown) or fold(real_of(a.out)) == fold(real_of(a.markdown))):
         sys.exit(f"evidence: --out and --markdown name one file ({one_line(a.out)}): name two")
     root = None
     if a.root:

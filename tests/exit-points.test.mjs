@@ -28,10 +28,12 @@ import '../src/uml/sequence.js';
 import '../src/uml/overview.js';
 import '../src/uml/usecase.js';
 import '../src/uml/composite.js';
+import '../src/uml/state.js';
+import '../src/uml/class.js';
 import { layout, check } from '../src/map/api.js';
 import { readFileSync } from 'node:fs';
 import { layoutTyped } from '../src/typed/layout.js';
-import { routeAudit } from '../src/layout/audit.js';
+import { routeAudit, throughIssues, leaveIssues } from '../src/layout/audit.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 
@@ -228,6 +230,10 @@ test('a side given as a wish is dropped only where it draws a fault, the view is
   const pts = h => h.edges.map(e => e.pts);
   assert.deepEqual(pts(layoutTyped(view(false), memo)), pts(hard)); assert.equal(memo.runs, 2);
   assert.deepEqual(pts(layoutTyped(view(true), memo)), pts(g)); assert.equal(memo.runs, 3);
+  // and so is a line's far side: softTo is in the key as softFrom is
+  const far = soft => { const v = view(true); v.edges[0] = { ...v.edges[0], toSide: 'top', ...(soft ? { softTo: true } : {}) }; return v; }, other = {};
+  layoutTyped(far(true), other); layoutTyped(far(true), other); assert.equal(other.runs, 1);
+  layoutTyped(far(false), other); assert.equal(other.runs, 2, 'a wished far side turned into a rule is laid out again');
   // the wish kept where it draws no fault: the two-exit decision of the first test leaves by its side points still
   const two = flow(), a = laid(two); leaves(a.E.yes, a.N.ok, 'L'); leaves(a.E.no, a.N.ok, 'R');
 });
@@ -366,6 +372,65 @@ test('a secondary actor that a primary actor is a kind of is drawn after the sub
   }
 });
 
+test('a general with no line of its own stands behind its secondary kinds, after the subject: no column of its own before it, no generalization through it', () => {
+  // Shopper pays and asks for a refund; Pay tells Bank, a kind of Payment provider, which has no association. Both of the
+  // family are drawn after the subject, and the ranking runs out from Bank, the one with a line: the generalization
+  // turned as every other is ranked the provider first of all, between the actors' column and the subject
+  const A = (id, label, zone) => ({ id, type: 'uml.Actor', label, ...(zone ? { zone } : {}) }), U = (id, label) => ({ id, type: 'uml.UseCase', label, parent: 'shop' }), L = (id, t, from, to) => ({ id, type: 'uml.' + t, from, to });
+  // secondary: ids of actors a use case tells; kinds: [specialized, general] pairs; told: zones written on actors
+  const family = (dir, view, secondary, kinds, told = {}) => { const ids = [...new Set([...secondary, ...kinds.flat()])];
+    return { schemaVersion: 2, nodes: [A('shopper', 'Shopper'), ...ids.map(id => A(id, id[0].toUpperCase() + id.slice(1), told[id])), { id: 'shop', type: 'uml.Subject', label: 'Shop' }, U('pay', 'Pay'), U('refund', 'Refund')],
+      edges: [L('a1', 'Association', 'shopper', 'pay'), L('a2', 'Association', 'shopper', 'refund'), ...secondary.map((id, i) => L('s' + i, 'Association', 'pay', id)), ...kinds.map(([from, to], i) => L('g' + i, 'Generalization', from, to))],
+      views: [{ id: 'v', diagram: 'uml.use-case', direction: dir, nodeIds: ['shopper', ...ids, 'shop', 'pay', 'refund'], ...view }] }; };
+  for (const dir of ['right', 'down']) { const k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
+    const seen = m => { const { g, N, E } = laid(m), box = g.families.find(f => f.id === 'shop');
+      return { E, box, after: id => N[id][k] >= box[k] + box[len], before: id => N[id][k] + N[id][len] <= box[k], at: id => Math.round(N[id][k]) }; };
+    for (const [how, view, told] of [['zones on', {}, {}], ['zones off, the kind told "last"', { zones: false }, { bank: 'last' }]]) {
+      const m = family(dir, view, ['bank'], [['bank', 'provider']], told), v = seen(m);
+      assert.ok(v.before('shopper') && v.after('bank'), `${dir}, ${how}: the primary actor before the subject, the secondary after`);
+      assert.ok(v.after('provider'), `${dir}, ${how}: its general is after the subject too, at ${v.at('provider')} (the subject ends at ${v.box[k] + v.box[len]})`);
+      assert.ok(!crosses(v.E.g0, v.box), `${dir}, ${how}: the generalization does not lead through the subject`);
+      assert.deepEqual(check(m, 'v').map(q => q.message), [], `${dir}, ${how}`);
+    }
+    // four levels: each general stands behind its kind, none of them before the subject (the distance from the line is
+    // counted through every level: two generals that far from it are not level with each other)
+    const levels = ['bank', 'provider', 'party', 'body'], deep = seen(family(dir, {}, ['bank'], [['bank', 'provider'], ['provider', 'party'], ['party', 'body']]));
+    assert.ok(levels.every(deep.after), `${dir}: four levels, all after the subject (${levels.map(deep.at)}, which ends at ${deep.box[k] + deep.box[len]})`);
+    assert.ok(levels.every((id, i) => !i || deep.at(levels[i - 1]) < deep.at(id)), `${dir}: in the order of their distance from the line (${levels.map(deep.at)})`);
+    // with zones off the family of an actor with no line is last where EACH of its members with a line is secondary and told so:
+    // a general told nothing keeps its kind, told "last", in the actors' column with it
+    const quiet = seen(family(dir, { zones: false }, ['bank'], [['card', 'bank']], { card: 'last' }));
+    assert.ok(quiet.before('bank') && quiet.before('card'), `${dir}, zones off: "last" on the kind alone moves neither`);
+    // of two generals one told "last": the kind of both stays (the other general is in the actors' column)
+    const two = seen(family(dir, { zones: false }, ['bank', 'post'], [['card', 'bank'], ['card', 'post']], { bank: 'last' }));
+    assert.ok(two.after('bank') && two.before('post') && two.before('card'), `${dir}, zones off: a kind of two generals follows them only when both are last`);
+    // and the family is followed through every level: the kind of a kind of a general told "last"
+    const chain = seen(family(dir, { zones: false }, ['bank'], [['card', 'bank'], ['chip', 'card']], { bank: 'last' }));
+    assert.ok(chain.after('bank') && chain.after('card') && chain.after('chip'), `${dir}, zones off: three levels follow a general told "last"`);
+  }
+});
+
+test('each fault the layout guards count is told with its kind, beside the sentence: a crossing, a shared line, a label or a name tag on a line, a line through a card, a label or a line not drawn', () => {
+  // the guards of src/typed/layout.js count these kinds and read no sentence, which holds the cards' names. A picture by
+  // hand with one fault of each
+  const N = (id, x, y, more = {}) => ({ id, label: id.toUpperCase(), x, y, w: 100, h: 40, ...more }), E = (id, s, t, pts, more = {}) => ({ id, from: s.id, to: t.id, s, t, pts, ...more });
+  const a = N('a', 0, 0), b = N('b', 400, 0), c = N('c', 200, 0), d = N('d', 0, 200), f = N('f', 400, 200, { tag: { text: 'owner', x: 420, y: 244, w: 60, h: 14 } });
+  const geo = { nodes: [a, b, c, d, f], families: [], byId: { a, b, c, d, f }, notDrawn: [{ what: 'line Z of a type that draws none' }], edges: [
+    E('through', a, b, [[100, 20], [400, 20]]),
+    E('one', a, f, [[50, 40], [50, 120], [450, 120], [450, 200]]), E('two', d, b, [[50, 200], [50, 160], [300, 160], [300, 100], [450, 100], [450, 40]]),
+    E('lab', d, f, [[100, 220], [400, 220]], { label: 'gone' }),
+    E('tag', d, f, [[100, 250], [450, 250], [450, 240]]),
+    E('s1', a, d, [[20, 40], [20, 200]]), E('s2', a, d, [[20, 40], [20, 200]]),
+    E('said', c, b, [[300, 30], [400, 30]], { label: 'hi', lbl: { x: 230, y: 111, w: 40, h: 18, text: 'hi' } })] };
+  const told = audit => { const refs = [], said = audit(refs); assert.equal(refs.length, said.length, 'one entry a sentence'); return said.map((t, i) => [refs[i].kind, t]); };
+  assert.deepEqual(told(r => routeAudit(geo, 'v', null, r)), [['cross', 'v: edges A\u2192F and D\u2192B cross'], ['share', 'v: edges A\u2192D and A\u2192D share a line'],
+    ['on', 'v: label "hi" lies on edge A\u2192F'], ['on', 'v: name tag "owner" lies on edge D\u2192F']]);
+  assert.deepEqual(told(r => throughIssues(geo, 'v', r)), [['through', 'v: edge A\u2192B passes through card "C"']]);
+  assert.deepEqual(told(r => leaveIssues(geo, 'v', r)), [['none', 'v: label "gone" has no room on edge D\u2192F: not drawn'], ['none', 'v: line Z of a type that draws none: not drawn']]);
+  // and with no list to fill, the sentences are the same
+  assert.deepEqual(routeAudit(geo, 'v').length + throughIssues(geo, 'v').length + leaveIssues(geo, 'v').length, 7);
+});
+
 test('a line from a border port meets the part inside on the side that faces the port', () => {
   const part = (id, label, valueType, multiplicity) => ({ id, type: 'uml.Property', label, props: { valueType, multiplicity, aggregation: 'composite' } });
   const m = { schemaVersion: 2, nodes: [{ id: 'gate', type: 'uml.Class', label: 'Gate', members: [{ id: 'gate.tap', type: 'uml.Port', label: 'tap' }, { id: 'gate.out', type: 'uml.Port', label: 'out' },
@@ -401,4 +466,27 @@ test('a card\'s title is paint: one that holds a word the audit says ("through")
     assert.deepEqual(a.nodes.map(n => [n.w, n.h]), b.nodes.map(n => [n.w, n.h]), `view ${k}: the two titles are one width`);
     assert.equal(geo(a), geo(b), `view ${k}: the word in the titles changed the picture`);
   });
+  // and one that ends in a word a sentence ends in ("cross"): a label on a line to "1 Rail cross" read as a crossing. The
+  // first view is chosen by the count of every fault (told), the second by the order of shared lines and crossings (ranked)
+  [[[P, T], [[1, 0], [1, 0], [1, 0], [0, 1, 'stock'], [0, 1, 'no']]], [[D, P], [[0, 1], [0, 1], [1, 0, 'paid in full'], [0, 1], [0, 1]]]].forEach(([types, lines], k) => {
+    const model = word => ({ schemaVersion: 2, nodes: types.map((type, i) => ({ id: 'n' + i, type, label: `${i} ${word}` })),
+      edges: lines.map(([a, b, label], i) => ({ id: 'e' + i, from: 'n' + a, to: 'n' + b, type: 'flow.Flow', ...(label ? { label } : {}) })), views: [{ id: 'v', diagram: 'flowchart', nodeIds: types.map((_, i) => 'n' + i) }] });
+    const [a, b] = ['Rail cross', 'Rail corss'].map(w => quiet(() => layout(model(w), 'v')));
+    assert.deepEqual(a.nodes.map(n => [n.w, n.h]), b.nodes.map(n => [n.w, n.h]), `view ${k} of titles that end in a word: the two titles are one width`);
+    assert.equal(geo(a), geo(b), `view ${k}: the word the titles end in changed the picture`);
+  });
+  // the two other counts: a state machine, chosen by every fault of a kind check() says (said), and a class view whose
+  // labels moved its lines apart, chosen by the count of each kind in turn (drawn)
+  const typed = (diagram, type, n, word, lines) => ({ schemaVersion: 2, nodes: Array.from({ length: n }, (_, i) => ({ id: 'n' + i, type, label: word(i) })),
+    edges: lines.map(([a, b, more = {}], i) => ({ id: 'e' + i, from: 'n' + a, to: 'n' + b, ...more })), views: [{ id: 'v', diagram, nodeIds: Array.from({ length: n }, (_, i) => 'n' + i), direction: 'down' }] });
+  const T1 = { type: 'uml.Transition' }, A1 = { type: 'uml.Association' }, role = { ends: { from: { multiplicity: '0..*', role: 'owner' }, to: { multiplicity: '1' } } };
+  const others = [
+    ['a state machine', ['Rail cross', 'Rail corss'].map(w => typed('uml.state-machine', 'uml.State', 2, i => `${i} ${w}`,
+      [[0, 1, T1], [0, 1, T1], [0, 1, { ...T1, props: { trigger: 'paid in full' } }], [1, 0, T1], [0, 1, T1], [0, 1, T1], [1, 0, T1], [1, 0, T1], [0, 1, T1], [0, 1, T1]]))],
+    ['a class view', ['Pay through', 'Pay thruogh'].map(w => typed('uml.class', 'uml.Class', 3, i => `${w} ${i}`,
+      [[1, 2, { ...A1, label: 'priced by' }], [2, 0, { ...A1, label: 'holds' }], [1, 0, { ...A1, props: role }], [2, 1, { ...A1, label: 'priced by' }],
+        [0, 1, { type: 'uml.Generalization', label: mid.slice(10) }], [2, 1, { ...A1, label: mid.slice(10) }]]))]];
+  for (const [what, models] of others) { const [a, b] = models.map(m => quiet(() => layout(m, 'v')));
+    assert.deepEqual(a.nodes.map(n => [n.w, n.h]), b.nodes.map(n => [n.w, n.h]), `${what}: the two titles are one width`);
+    assert.equal(geo(a), geo(b), `${what}: the word in the titles changed the picture`); }
 });

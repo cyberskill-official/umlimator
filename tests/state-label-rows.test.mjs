@@ -77,3 +77,18 @@ test('a label too long for two rows has its guard on a row too, and a part too l
   assert.equal(t.slice(0, -1).join(' '), long);
   for (const r of t) assert.ok(textW(r, 10) <= 280 && !/\u2026/.test(r), `"${r}" fits a row`);
 });
+
+test('on rows a part with two spaces together is not set by an edit elsewhere: the rows draw a run of spaces as one, and that is no edit', () => {
+  // the guard has two spaces after "and": drawn on rows it reads back with one, and a word changed in the trigger set the guard too
+  const props = { trigger: 'payment captured', guard: 'the order total is over the limit and  the shopper has no saved card on file', effect: 'ask for a second factor' };
+  const m = tiny(props), v = m.views[0], drawn = layout(m, 'v').edges[0].label, rename = t => diagramOf(v).edits.rename(m, v, 't', t).map(c => [c.path, c.value]);
+  assert.ok(drawn.split('\n').length > 1, 'the premise: the label is on rows');
+  assert.deepEqual(rename(drawn), []);
+  assert.deepEqual(rename(drawn.replace('payment captured', 'payment settled')), [['props.trigger', 'payment settled']]);
+  // a word changed in the part itself is still an edit, and so is a part taken out
+  assert.deepEqual(rename(drawn.replace('saved card', 'card')), [['props.guard', 'the order total is over the limit and the shopper has no card on file']]);
+  assert.deepEqual(rename('payment captured / ask for a second factor'), [['props.guard', undefined]]);
+  // on one row nothing is drawn as another text: two spaces typed there are what is set
+  const short = tiny({ trigger: 'paid', guard: 'a  b' }), sv = short.views[0];
+  assert.deepEqual(diagramOf(sv).edits.rename(short, sv, 't', 'paid [a b]').map(c => [c.path, c.value]), [['props.guard', 'a b']]);
+});

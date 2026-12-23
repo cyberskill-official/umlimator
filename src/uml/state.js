@@ -862,7 +862,10 @@ function stRename(model, view, id, text) {
   const r = target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect');
   if (r.error) return r;
   if (target === m && ST_ACTS.includes(r.trigger)) return { error: `${r.trigger} / … is the state's ${r.trigger} activity` };
-  return stGuard(model, view, stSetParts(target, r));
+  // rows are drawn with each run of spaces as one space, so a part with two spaces together reads back another text:
+  // of a label on rows, a part that is its old self but for such runs was not edited, and is not set
+  const one = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v), onRows = target === e && stLabelRows(e).length > 1;
+  return stGuard(model, view, stSetParts(target, r).filter(c => !onRows || one(c.value) !== one(ST_PROPS(target)[c.path.slice(6)])));
 }
 // a compartment row typed on a state: `entry / …`, `do / …` and `exit / …` set that activity (a second one replaces the
 // first, said); null for any other row, which is an internal transition or a region (member below). member: the row's id

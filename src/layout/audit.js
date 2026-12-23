@@ -7,7 +7,7 @@ import { hit } from './layered.js';
 const nm = x => x.type ? x.label || x.id : x.label ?? x.id, name = e => `${nm(e.s)}→${nm(e.t)}`;
 // say.of(kind): the same, and what the sentence is of (a crossing, a shared line, a label on a line, a line through a card,
 // a label not drawn) is kept on refs' entry as its `kind`. A caller that counts reads that and never the words: a sentence
-// holds its cards' names, and a card named "Pay through" or "Red cross" was counted as a fault
+// holds its cards' names, and a card named "Pay through" or "Rail cross" was counted as a fault
 const teller = (issues, refs) => { const as = kind => (message, ...about) => { issues.push(message); if (refs) { if (kind) about.kind = kind; refs.push(about); } };
   return Object.assign(as(), { of: as }); };
 // a label's box L across one of box f's borders

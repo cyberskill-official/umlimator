@@ -3,7 +3,8 @@
 // wherever the lines led: four lines with labels of 252 px opened 1080 px between two ranks, and a box across the gap kept a
 // band that wide with nothing in it. Only lines to one row run side by side all the way. Of the others the widest label
 // counts in full and each other up to 48 px (LABEL_TRACK), and where a label then finds no room the gap takes the widest
-// such label once, or goes back to side by side where that is less. Labels of lines that run closer together than a label is
+// such label once, or goes back to side by side where that is less (and where a label is then still not drawn, the view is
+// laid out once more with the labels in full: the last test). Labels of lines that run closer together than a label is
 // high still add up there: the generated view of tests/deployment-stress.json pins that (tests/stage5-fixtures.test.mjs and
 // tests/deployment.test.mjs: its three lines 12 to 20 px apart keep the one finding they had, not a label on another line).
 // A map's gaps are as they were.
@@ -13,6 +14,8 @@ import '../src/map/typed.js';
 import '../src/typed/draw.js';
 import { layoutTyped } from '../src/typed/layout.js';
 import { routeAudit } from '../src/layout/audit.js';
+import '../src/dfd/dfd.js';
+import { layout, check } from '../src/map/api.js';
 
 const node = (id, col, row, w = 160, h = 80) => ({ id, col, row, w, h });
 // a hub and one node a label in the next rank, each on its own row, a labelled line from the hub to each
@@ -61,4 +64,25 @@ test('a view laid out down keeps its gaps: its labels lie across the gap, one ro
   const g = layoutTyped(fan([X(40), X(40), X(40), X(40)], { direction: 'down' }, 1));
   assert.deepEqual(whole(g), [252, 252, 252, 252]);
   assert.deepEqual([Math.round(g.bounds.w), Math.round(g.bounds.h)], [936, 398]);
+});
+
+test('a label that still has no room in the gap its labels side by side would take is given the gap in full: it is drawn', () => {
+  // three flows between two processes run 18 px apart, the long label's line between two short ones. The short labels
+  // stand in the middle of the gap, so the long one has half of what is left: the gap of the labels side by side (510 px)
+  // does not hold it, and it was not drawn, its words left to the line's title. One more try takes it in full
+  const P = (id, label) => ({ id, type: 'dfd.Process', label }), F = (id, from, to, label) => ({ id, type: 'dfd.DataFlow', from, to, label });
+  const long = 'checks the stock level and the price list before it goes on';
+  const nodes = [{ id: 'order', type: 'dfd.DataStore', label: 'Order' }, P('line', 'Line'), P('item', 'Item'), P('buyer', 'Buyer')];
+  const edges = [F('e0', 'line', 'item', 'stock'), F('e1', 'buyer', 'line', 'the order is checked against the stock level'), F('e2', 'item', 'line', long), F('e3', 'order', 'item', 'no'), F('e4', 'line', 'item', 'paid in full'), F('e5', 'buyer', 'order', 'yes')];
+  const m = { schemaVersion: 2, nodes, edges, views: [{ id: 'v', diagram: 'dfd', nodeIds: nodes.map(n => n.id) }] };
+  const g = layout(m, 'v'), N = Object.fromEntries(g.nodes.map(n => [n.id, n])), e2 = g.edges.find(e => e.id === 'e2');
+  assert.deepEqual(g.edges.filter(e => !e.lbl).map(e => e.id), [], 'every label is drawn');
+  assert.equal(e2.lbl.text.replace(/\n/g, ' '), long, 'and the long one whole');
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  // the premise: the gap is wider than the labels side by side, which was the most the room pass gave
+  assert.ok(N.item.x - (N.line.x + N.line.w) > 510, `the gap is ${N.item.x - (N.line.x + N.line.w)} px`);
+  // and a view whose labels all found their place in the smaller gap keeps it: the further try is for a label not drawn
+  const short = structuredClone(m); short.edges.find(e => e.id === 'e2').label = 'checks the stock level';
+  const h = layout(short, 'v'), M = Object.fromEntries(h.nodes.map(n => [n.id, n]));
+  assert.deepEqual(h.edges.filter(e => !e.lbl).map(e => e.id), []); assert.ok(M.item.x - (M.line.x + M.line.w) <= 510, `a shorter label: ${M.item.x - (M.line.x + M.line.w)} px`);
 });

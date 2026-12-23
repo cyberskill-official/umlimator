@@ -97,7 +97,7 @@ function layoutTyped(dg0, memo) {
   const seen = h => (typeof dg.drawn === 'function' && (h.families || []).length ? { ...h, families: dg.drawn(h.nodes, h.families) || h.families } : h);
   // what check() says of a layout, each sentence as its kind (teller, src/layout/audit.js) and none read by its words: a
   // sentence holds its cards' names, so a count by a word counted a card named "Pay through" as a line through a card and a
-  // line to "Red cross" with a label on it as a crossing, and a title, which is paint, chose the picture
+  // line to "Rail cross" with a label on it as a crossing, and a title, which is paint, chose the picture
   const tell = (h, ...audits) => { const r = []; audits.forEach(f => f === routeAudit ? f(h, '', null, r) : f(h, '', r)); return r; };
   const kinds = (h, ...audits) => tell(h, ...audits).map(a => a.kind);
   const said = h0 => { const ks = kinds(seen(h0), routeAudit, throughIssues); return [ks.filter(k => k !== 'cross').length, ks.length]; };

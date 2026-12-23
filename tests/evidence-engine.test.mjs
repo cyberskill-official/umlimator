@@ -164,7 +164,9 @@ test('a cited element drawn with no name is named by its kind in the sources, as
 });
 
 test('describe() lays a typed view out for its sources only where the model or the view cites something', () => {
-  // the layout reads the view's direction, and nothing before it does as often: a getter counts
+  // what is counted is the work past the guard, by a getter on the view's direction: describe() itself reads it twice, and
+  // past the guard typedSources asks for the model's context, whose copy of the model reads it three times more, before it
+  // lays the view out. So the count says that the guard stood before that work, not how often a layout ran
   const reads = change => { let n = 0; const v = { id: 'v', diagram: 'uml.class', nodeIds: ['a', 'b'] }; Object.defineProperty(v, 'direction', { enumerable: true, get() { n++; return 'right'; } });
     const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A' }, { id: 'b', type: 'uml.Class', label: 'B' }, { id: 'c', type: 'uml.Class', label: 'C' }, { id: 'd', type: 'uml.Class', label: 'D', source: 'src/d.js' }],
       edges: [{ id: 'e', type: 'uml.Association', from: 'a', to: 'b' }, { id: 'far', type: 'uml.Association', from: 'c', to: 'd' }], views: [v] };

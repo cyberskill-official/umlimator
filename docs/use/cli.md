@@ -20,7 +20,7 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 ```
 
 - `render` writes [the standalone page](./standalone-page.md), then runs the layout check on it.
-- `render --source-link URL` writes the model's `meta.sourceLink` into the page, so each cited path in the details panel links to the repository's file at that address, with its lines ([Code evidence](./code-evidence.md)); only an http(s) address is taken, a query in it follows the cited path, and a fragment in it is left out.
+- `render --source-link URL` writes the model's `meta.sourceLink` into the page, so each cited path in the details panel links to the repository's file at that address, with its lines ([Code evidence](./code-evidence.md)); only an http(s) address is taken, a query in it follows the cited path, a fragment in it is left out, and a cited path with a `..` part is shown and not linked.
 - `render --docs HREF` puts a Back to Docs link to HREF (a relative path or an http(s) address; protocol-relative `//host` URLs and control characters are refused) at the end of the page's header; the site's example pages link their type page or atlas page this way (`node tools/gallery.mjs --docs-of MODEL.json` prints the href).
 - `stills` skips a view whose inputs have not changed since its last export (`--all` exports every view), and exits 1,
   saying why, when a view can't be exported.
