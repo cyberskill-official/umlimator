@@ -191,3 +191,11 @@ test('writeXmi writes an include or an extend that does not join two use cases a
   assert.match(writeXmi(none), /xmi:id="x1" name="when late" extendedCase="borrow" \/>/);
   assert.equal(readXmi(writeXmi(bare)).model.edges.find(e => e.id === 'x1').props, undefined);
 });
+
+test('a node whose id is the empty string is written once, as any node with no parent is', () => {
+  // the nodes with no parent were kept under the key '', so this node was a child of itself and the writer never ended
+  const m = { schemaVersion: 2, nodes: [{ id: '', type: 'uml.Class', label: 'A' }, { id: 'b', type: 'uml.Class', label: 'B' }, { id: 'c', type: 'uml.Class', label: 'C', parent: 'b' }], edges: [], views: [] };
+  const text = writeXmi(m), named = n => (text.match(new RegExp(`<packagedElement [^>]*name="${n}"`, 'g')) || []).length;
+  assert.deepEqual([named('A'), named('B'), named('C')], [1, 1, 1]);
+  assert.ok(text.indexOf('name="B"') < text.indexOf('name="C"') && text.length < 4000, 'C inside B, and nothing twice');
+});
