@@ -195,6 +195,11 @@ function layoutTyped(dg0, memo) {
   // (with as much to say of each: the one with fewer lines the router found no way for, drawn by the last resort, whose hooks
   // check() says nothing of; then the one with fewer turns in its lines, which is what centring is for)
   const lost = h => (h.edges || []).filter(e => e.how === 'fallback').length, turnsOf = h => (h.edges || []).reduce((n, e) => n + Math.max(0, (e.pts || []).length - 2), 0);
+  // (a label not drawn comes first, after two lines on one line: in ranked it is one sentence as a crossing is, counted a
+  // place later, so the picture with no crossing and a name missing beat the one that crossed once and drew every name, and a
+  // class view of three classes lost an association's name the release before drew. b and a are ranked(h) and ranked(g))
+  const topBetter = (h, g, b, a) => (lostN(h) < lostN(g) && b[0] <= a[0]) ||
+    (lostN(h) <= lostN(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g))))));
   // The second view costs as much as the first: a centred view with more than DENSE crossings is not laid out again (of the
   // 108 views of the examples, fixtures and stress models that are laid out both ways, right or down, the row-top view won
   // 22, none with more than 6 crossings; the five with more, of 12 to 141, kept theirs or drew more). The row-top view takes
@@ -202,7 +207,7 @@ function layoutTyped(dg0, memo) {
   let way = t; // the way g was laid out: t, or t at its rows' tops
   if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const a = ranked(g);
     if (a[1] <= DENSE) { const u = { ...t, [ROW_TOP]: true }, [h, ht] = whole(u), b = ranked(h);
-      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g)))))) { g = h; tried = ht; way = u; } } }
+      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && topBetter(h, g, b, a)) { g = h; tried = ht; way = u; } } }
   // a view in which a label moved ports apart (g.pitched, layoutPass's labelPitch) and that draws two lines on one line, a
   // crossing, a line through a card or a label on a line is laid out with each side's own gap too (ownGap, as up to
   // 2026.12.8), every try above taken again, and that kept where it draws fewer of those, in that order: the later passes see a
@@ -219,7 +224,7 @@ function layoutTyped(dg0, memo) {
   // where the own-gap view laid out as g was still draws one of those, it is laid out the other way as well, the two judged
   // as the row-top view is above, and the winner then against g
   const rowsBoth = !dg.abs && !t[ROW_TOP] && mixedRows(dg);
-  const topWins = (h, c) => { const b = ranked(h), a = ranked(c); return boxed(h) <= boxed(c) && faced(h) <= faced(c) && (below(b, a) || (!below(a, b) && (lost(h) < lost(c) || (lost(h) === lost(c) && turnsOf(h) < turnsOf(c))))); };
+  const topWins = (h, c) => boxed(h) <= boxed(c) && faced(h) <= faced(c) && topBetter(h, c, ranked(h), ranked(c));
   if (g.pitched && room()) { const a = drawn(g);
     if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= DENSE)) { let [h, ht] = whole({ ...way, ownGap: true });
       if (rowsBoth && room() && drawn(h).some(Boolean)) { const [h2, ht2] = whole({ ...t, ownGap: true, [ROW_TOP]: !way[ROW_TOP] }), [top, mid] = way[ROW_TOP] ? [h, h2] : [h2, h];

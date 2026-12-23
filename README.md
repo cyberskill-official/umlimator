@@ -85,7 +85,7 @@ Measured from `lib/` of this release by `node tools/size.mjs`: gzip at level 9, 
 | `@cyberskill/umlimator/canvas` | `render()` for maps; it imports the core, layout, map and analysis chunks | 344 kB in all |
 | `@cyberskill/umlimator` | `render()`, `layout()`, `validate()` and the rest of the map API, in one file | 519 kB |
 | `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.86 MB |
-| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 kB, plus `@cyberskill/umlimator` (519 kB); a schema version 2 model also loads `/all` | 521 kB or more |
+| `@cyberskill/umlimator/element` | `<umlimator-map>`: 3 kB, plus `@cyberskill/umlimator` (519 kB); a schema version 2 model also loads `/all` | 522 kB or more |
 | `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 kB |
 
 ### 0. Write a Model

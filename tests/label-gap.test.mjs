@@ -293,4 +293,32 @@ test('three more choices of the typed layout weigh a label not drawn, and a tie 
   const g2 = layout(tie2, 'v'); drawnAll(g2);
   assert.deepEqual(check(tie2, 'v'), []);
   assert.ok(g2.bounds.w < 1600, `the smaller of the two: ${Math.round(g2.bounds.w)} px`);
+  // the smaller by area, not by width: this one's first picture is the wider of the two and the smaller (1504 x 219 px, the
+  // other 1222 x 280)
+  const tie3 = machine(4, [['item', 'line', 'price list before it goes on to the depot that holds the item for'], ['order', 'item'], ['item', 'order', 'checks'], ['item', 'line', 'in full checks the stock level and the'],
+    ['item', 'line', 'in full'], ['order', 'line', 'price list'], ['item', 'line', 'and the price list before it goes on to the depot'], ['item', 'line']]);
+  const g3 = layout(tie3, 'v'); drawnAll(g3);
+  assert.ok(g3.bounds.h < 250 && g3.bounds.w > 1400, `the smaller by area: ${Math.round(g3.bounds.w)} x ${Math.round(g3.bounds.h)} px`);
+});
+
+test('a row-top picture is weighed by its labels first: a class view keeps an association\'s name for one crossing', () => {
+  // a view with rows of mixed heights is laid out with each node at its row's top too, and that picture was taken or
+  // refused by what check() says in the order lines on one line, crossings, everything: a label not drawn is one sentence
+  // as a crossing is and counted a place later, so the picture with no crossing and a name missing won both ways
+  const P = (id, label) => ({ id, type: 'uml.Property', label });
+  const view = (nodes, lines) => ({ schemaVersion: 2, nodes, edges: lines.map(([from, to, label], k) => ({ id: 'a' + k, type: 'uml.Association', from, to, ...(label ? { label } : {}) })),
+    views: [{ id: 'v', diagram: 'uml.class', nodeIds: nodes.map(n => n.id) }] });
+  const all = (m, wide) => { const g = layout(m, 'v');
+    assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'every name is drawn');
+    assert.deepEqual(check(m, 'v').map(p => /cross$/.test(p.message)), [true], 'and one crossing is what it costs');
+    assert.ok(g.bounds.w <= wide, `no wider than ${wide} px: ${Math.round(g.bounds.w)}`); };
+  // the row-top picture alone draws the name (the release before drew it 892 px wide; this is 808)
+  all(view([{ id: 'order', type: 'uml.Class', label: 'Order' }, { id: 'line', type: 'uml.Class', label: 'Line', members: [P('line.level', 'level')] },
+    { id: 'item', type: 'uml.Class', label: 'Item', members: [P('item.level', 'level'), P('item.price', 'price')] }],
+  [['item', 'order', 'depot'], ['line', 'order', 'on'], ['line', 'order', 'the buyer'], ['line', 'item', 'the price list before'], ['line', 'order', 'item for the']]), 808);
+  // the row-top picture alone loses a name, and is not taken (the release before: 1042 px; this is 748)
+  all(view([{ id: 'order', type: 'uml.Class', label: 'Order' }, { id: 'line', type: 'uml.Class', label: 'Line', members: [P('line.level', 'level'), P('line.price', 'price'), P('line.it', 'it')] },
+    { id: 'item', type: 'uml.Class', label: 'Item' }],
+  [['line', 'order', 'full checks the stock level'], ['order', 'item'], ['line', 'order'], ['item', 'line', 'buyer'], ['item', 'line', 'stock level and'], ['item', 'order'], ['item', 'order', 'for'], ['item', 'order', 'the'],
+    ['item', 'order', 'goes'], ['line', 'order', 'full']]), 748);
 });

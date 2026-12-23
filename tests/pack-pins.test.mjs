@@ -106,6 +106,13 @@ test('the pin guard refuses pins alone and nothing else, and no pin is stored fo
   // an answer of no commands is the hook saying it has dealt with the move: a member's click is then the hook's, not the panel's
   const mem = chain('strat.radar'); mem.nodes[1].members = [{ id: 'm1', label: 'one' }, { id: 'm2', label: 'two' }];
   D.edits.moveTo = () => []; try { const e = editor(mem); assert.equal(e.up('m2'), true, 'no commands: the click is taken'); assert.deepEqual(e.got, []); } finally { D.edits.moveTo = was; }
+  // on a type that reads its pins, a card's pin is stored, and an answer of pins is refused whole where one of them names no
+  // card: the move is then the default's, which pins the card alone
+  const W = diagramOf({ diagram: 'strat.wardley' }), wWas = W.edits.moveTo, wm = chain('strat.wardley'), stray = { op: 'set', view: 'v', path: ['layout', 'l1'], value: [1, 0] };
+  const wAsked = answer => { W.edits.moveTo = () => answer; try { const e = editor(wm); e.alt('n1', 'ArrowRight'); return e.got; } finally { W.edits.moveTo = wWas; } };
+  assert.deepEqual(wAsked([pin]), [pin], 'the premise: a card\'s pin is stored on a type that reads pins');
+  for (const answer of [[pin, stray], [stray, pin], { commands: [pin, stray] }]) { const got = wAsked(answer);
+    assert.ok(got.every(c => c.path[0] === 'layout' && c.path[1] === 'n1'), `a card's pin beside a line's: no pin names the line: ${JSON.stringify(got)}`); }
   // on a type that reads its pins (a Wardley map) the shared moveTo pinned whatever id it was handed: a line picked, and a
   // member whose up button was pressed in the panel, where the list then stayed as it was. Neither is stored now, and the
   // member's click is left to the panel's own move; a type with pins off leaves it too

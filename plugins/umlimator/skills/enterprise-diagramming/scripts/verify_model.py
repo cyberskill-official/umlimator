@@ -54,6 +54,9 @@ def verify_offline(model, strict=False):
         return [{"level": "error", "path": "(root)", "message": "model must be a JSON object"}]
 
     sv = model.get("schemaVersion")
+    # JSON has one kind of number: 2.0 is the 2 the library reads
+    if isinstance(sv, float) and sv.is_integer():
+        sv = int(sv)
     if sv is not None:
         if isinstance(sv, bool) or not isinstance(sv, int) or sv > 3:
             findings.append({"level": "error", "path": "schemaVersion", "message": "unsupported schemaVersion {} (supported: 1, 2, 3)".format(_q(sv))})

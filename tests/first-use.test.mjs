@@ -164,6 +164,12 @@ test('a schemaVersion that is no version is an error of the model check with an 
   const both = JSON.parse(py('verify_model.py', ['typed.json', '--json'], { UMLIMATOR_HOME: ROOT }).stdout);
   assert.equal(both.findings.filter(f => f.path === 'edges[0].to').length, 1); assert.ok(both.findings.find(f => f.path === 'edges[0].to').fix, 'the one with a fix');
   assert.deepEqual(both.findings.filter(f => f.path === 'schemaVersion'), []);
+  // nor is 2.0, the same number in JSON: the script called it unsupported where the library reads it as 2
+  writeFileSync(join(work, 'typed.json'), JSON.stringify({ schemaVersion: 2, nodes: [{ id: 'member', type: 'uml.Class', label: 'Member' }], edges: [],
+    views: [{ id: 'v', title: 'V', diagram: 'uml.class', nodeIds: ['member'] }] }).replace('"schemaVersion":2,', '"schemaVersion":2.0,'));
+  assert.match(readFileSync(join(work, 'typed.json'), 'utf8'), /"schemaVersion":2\.0,/);
+  for (const env of [{}, { UMLIMATOR_HOME: ROOT }]) { const r = py('verify_model.py', ['typed.json', '--json'], env), rep = JSON.parse(r.stdout);
+    assert.deepEqual([r.status, rep.ok, rep.findings.filter(f => f.path === 'schemaVersion')], [0, true, []]); }
 }));
 
 test('with no installation to ask, the model check says so on stderr and still runs its own checks', () => installed(({ py }) => {
@@ -178,7 +184,7 @@ test('with no installation to ask, the model check says so on stderr and still r
 }));
 
 test('the model check says what it can of a model that holds the wrong kind of value, and never ends in a traceback', () => installed(({ py, work }) => {
-  const check = (name, text, args = []) => { writeFileSync(join(work, name), text); const r = py('verify_model.py', [name, ...args]); assert.doesNotMatch(r.stderr, /Traceback/, `${name}: ${r.stderr}`); return r; };
+  const check = (name, text, args = [], env = {}) => { writeFileSync(join(work, name), text); const r = py('verify_model.py', [name, ...args], env); assert.doesNotMatch(r.stderr, /Traceback/, `${name}: ${r.stderr}`); return r; };
   const base = { nodes: [{ id: 'a', label: 'A' }], edges: [], views: [{ id: 'v', nodeIds: ['a'] }] };
   // containers that is no list: the model's other checks still run (validate(), with an installation, says what containers is)
   for (const containers of [5, 'x', { id: 'a' }, true]) {
@@ -187,6 +193,11 @@ test('the model check says what it can of a model that holds the wrong kind of v
     assert.match(r.stdout, /\[warning\] views\[0\]\.containers: containers is a list: ignored/, 'said with an installation and without one');
     const alone = JSON.parse(check('containers.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a'], containers }] }), ['--json']).stdout);
     assert.equal(alone.findings.filter(f => f.path === 'views[0].containers').length, 1, 'said once');
+    // with an installation validate() says it, and the script's own warning at that place is dropped: said once, in validate()'s words
+    const lib = JSON.parse(check('containers.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a'], containers }] }), ['--json'], { UMLIMATOR_HOME: ROOT }).stdout);
+    assert.equal(lib.validate, 'ran');
+    const told = lib.findings.filter(f => f.path === 'views[0].containers');
+    assert.equal(told.length, 1, 'said once with an installation'); assert.equal(told[0].level, 'warning'); assert.ok(told[0].fix, 'validate()\'s finding, with its fix');
   }
   assert.equal(check('boxes.json', JSON.stringify({ ...base, views: [{ id: 'v', nodeIds: ['a', 'box'], containers: [{ id: 'box', nodeIds: ['a'] }, 7] }] })).status, 0, 'a box in a list of containers is still known by its id');
   // a root that is no view's id, whatever it is

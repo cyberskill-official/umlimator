@@ -72,6 +72,6 @@ test('the panel shows a pack\'s list joined by commas and writes what is typed b
   assert.deepEqual(validate(rb), [], 'ranks as text are ranks');
   assert.notEqual(rank(layout(rb, rb.views[0].id)), rank(layout(b, b.views[0].id)), 'the picture follows the ranks typed');
   // a rank under 1, and one that is no number, are still what the rule is for, typed or not
-  for (const bad of ['0', 'first', ' ', 0, -2, null]) { const x = structuredClone(rb); x.nodes.find(y => y.id === ser.id).props.ranks = [...typed.slice(1), bad];
+  for (const bad of ['0', 'first', ' ', 0, -2, null, true, [2], '2px', '1,5']) { const x = structuredClone(rb); x.nodes.find(y => y.id === ser.id).props.ranks = [...typed.slice(1), bad];
     assert.ok(validate(x).some(w => /bump-rank/.test(w.message) && w.level === 'error'), `a rank of ${JSON.stringify(bad)} is an error`); }
 });
