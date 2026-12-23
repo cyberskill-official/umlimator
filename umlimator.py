@@ -3074,10 +3074,20 @@ def cmd_mcp(a):
         umlimator_mcp.serve(a.model, a.port, transport=transport, host=host, mcp_port=mcp_port, enterprise=enterprise)
 
 
+class PlainParser(argparse.ArgumentParser):
+    """A parser, and each of its subcommands' (they take their parent's class), that writes usage and errors in plain
+    characters. From Python 3.14 argparse colours them where stderr is a terminal or FORCE_COLOR is set, and Terminal
+    writes each escape character as the four characters \\x1b: every usage error showed escape codes as text. Before 3.14
+    the attribute is read by nothing."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.color = False
+
+
 def main():
     if not isinstance(sys.stderr, Terminal):
         sys.stderr = Terminal(sys.stderr)
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = PlainParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("render"); r.add_argument("model"); r.add_argument("--out", required=True)
     r.add_argument("--no-check", action="store_true")

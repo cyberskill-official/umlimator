@@ -46,7 +46,7 @@ part = shards.Parts(__file__, {
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
-    "same bytes": 4, "model warnings": 14, "mermaid export": 2})
+    "same bytes": 4, "model warnings": 14, "mermaid export": 2, "usage errors": 1})
 
 
 def ok(name, cond, info=""):
@@ -5017,6 +5017,14 @@ if part("mermaid export"):
         ok("export --format mermaid · a view no Mermaid writer takes fails with why, and the file is as it was",
            c.returncode == 1 and "nothing to write" in c.stderr and "c4.context" in c.stderr and (t / "c4.mmd").read_text(encoding="utf-8") == "before",
            (c.returncode, c.stderr[-300:]))
+
+if part("usage errors"):
+    # a usage error is plain text whatever the terminal: from Python 3.14 argparse colours it where FORCE_COLOR is set (or
+    # stderr is a terminal), and the CLI's stderr writes an escape character as \x1b, so the codes were shown as text
+    for words in (["cite"], ["render"], []):
+        u = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *words], capture_output=True, text=True, env={**os.environ, "FORCE_COLOR": "1"})
+        ok("a usage error · no colour codes, as text or as bytes: " + (" ".join(words) or "no command"),
+           u.returncode == 2 and "usage:" in u.stderr and "\\x1b" not in u.stderr and "\x1b" not in u.stderr, (u.returncode, u.stderr[-300:]))
 
 part.done()
 sys.exit(1 if failed else 0)

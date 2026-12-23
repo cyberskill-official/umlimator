@@ -195,7 +195,11 @@ def verify_with_node(model, lib):
         "const diag = m.views && m.views[0] ? u.diagnose(m, m.views[0].id) : null;"
         "process.stdout.write(JSON.stringify({ problems, score: diag ? diag.score : null }));"
     )
-    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=json.dumps(model), capture_output=True, text=True,
+    try:
+        text = json.dumps(model)
+    except RecursionError:  # the encoder gives up at a shallower nest than the parser that read the model (a traceback)
+        return None, "the model nests too deep for it"
+    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=text, capture_output=True, text=True,
                        env={**os.environ, "PATH": os.pathsep.join(entries) or os.defpath})  # Node's own PATH: those entries too
     if r.returncode != 0:
         return None, "Node failed on it"

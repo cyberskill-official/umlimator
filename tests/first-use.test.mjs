@@ -92,6 +92,23 @@ test('copied on its own under .agents/skills, the skill\'s launcher and model ch
   assert.equal(lone.status, 0, lone.stdout + lone.stderr); assert.match(lone.stdout, /^PASS lone\.json \(errors=0, warnings=1, /); assert.match(lone.stdout, /\[warning\] nodes\[1\]\.kind: unknown kind "x\\ud800y": drawn as a script card/); assert.doesNotMatch(lone.stderr, /Traceback/);
 }));
 
+test('a model nested deeper than Python writes is not handed to Node: the reason is returned, with no traceback', () => installed(({ py, skill }) => {
+  // Python's encoder gives up at a shallower nest than its parser, by an amount that differs with the version (one level
+  // on 3.9, some 26,000 on 3.15): a file of a fixed depth would test one of them, so the model is built in the child
+  writeFileSync(join(skill, 'scripts', 'deep_probe.py'), [
+    'import importlib.util, os, sys',
+    'spec = importlib.util.spec_from_file_location("vm", os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify_model.py"))',
+    'vm = importlib.util.module_from_spec(spec); spec.loader.exec_module(vm)',
+    'lib = vm.local_lib()',
+    'x = []',
+    'for _ in range(200000): x = [x]',
+    'print(lib is not None, vm.verify_with_node({"x": x}, lib))',
+    'print(vm.verify_with_node({"x": [[1]]}, lib)[1])', ''].join('\n'));
+  const r = py('deep_probe.py', [], { UMLIMATOR_HOME: ROOT });
+  assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(r.stderr, /Traceback/);
+  assert.deepEqual(r.stdout.trimEnd().split('\n'), ["True (None, 'the model nests too deep for it')", 'None'], 'the deep model is refused with its reason; a shallow one is still asked of Node');
+}));
+
 test('with no installation to ask, the model check says so on stderr and still runs its own checks', () => installed(({ py }) => {
   const bad = py('verify_model.py', ['slip.json']);
   assert.equal(bad.status, 1);

@@ -78,6 +78,11 @@ TYPED.edit = (I, c) => {
     return true; }
 
   I.connect = (from, to, ev, at) => base.connect(from, to, ev, at !== undefined ? at : ev ? near(...world(ev)) : keyAt());
+  // a type that places its own nodes (layout.pins false) stores no pin, whoever asks: a moveTo that answers with pins and
+  // nothing else is the default's to answer, which refuses it (the packs' shared moveTo wrote the pin a drag or Alt + arrow
+  // named, the card stayed where it was, and validate() then warned of a pin the editor wrote itself)
+  const noPin = r => { const cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : null;
+    return (c.def().layout || {}).pins === false && cs && cs.length && cs.every(x => isRec(x) && x.op === 'set' && Array.isArray(x.path) && x.path[0] === 'layout') ? null : r; };
   I.drop = (n, hint, into, from) => { const h = hook('moveTo'), dy = hint.y - (n.y + n.h / 2);
     // a drop into another box is a new owner, which the owner hook guards as it guards the Owner field (cloud, audit 19), and
     // so does a moveTo's default (null): TYPED.owns, the rule on a stereotype's owner, in every view (audit 46)
@@ -88,7 +93,7 @@ TYPED.edit = (I, c) => {
     const g = api.geo(), col = arrOf((view() || {}).nodeIds).filter(id => id !== n.id && isRec(g.byId[id]) && g.byId[id].x + g.byId[id].w / 2 < hint.x).length;
     if (!h || !can('move')) return dflt();
     // a moveTo's own reparent is asked of TYPED.owns too (a stereotype dropped into a state or a partition, audit 47)
-    const r = h(model(), view(), n.id, { ...near(hint.x, hint.y + Math.sign(dy) * n.h / 2), pt: [hint.x, hint.y], col, geo: g }), cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : [];
+    const r = noPin(h(model(), view(), n.id, { ...near(hint.x, hint.y + Math.sign(dy) * n.h / 2), pt: [hint.x, hint.y], col, geo: g })), cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : [];
     return ran(cs.map(x => isRec(x) && x.op === 'reparent' && owns(x.id, x.parent)).find(Boolean) ?? r, dflt); };
   I.addNode = (i, name) => { const h = hook('add'), t = c.nodeTypes()[i], cam = api.cam(); if (!t || !can('add') || !cam || (!h && t.name !== false && name === undefined)) return base.addNode(i);
     const s = keyAt(), at = s && { ...s, sel: c.picks() }; // where the selection is now, before the name field takes the focus
@@ -98,7 +103,8 @@ TYPED.edit = (I, c) => {
     api.editor({ x: cam.s.cx - 80, y: cam.s.cy - 13, w: 160, h: 26 }, '', go); };
   const refId = ref => ref && (ref.type === 'edge' ? arrOf(ref.ids).find(x => !String(x).includes('->')) : ref.id);
   I.label = (ref, text) => { const h = hook('rename'), id = refId(ref), dflt = () => (text === '' ? true : base.label(ref, text)); // an empty text: the hook's alone (I.empty)
-    return h && can('rename') && id != null ? ran(h(model(), view(), id, text), dflt) : dflt(); };
+    // the hook is handed the picture too (at.geo, as a moveTo is): a label may be drawn another way than its text alone tells
+    return h && can('rename') && id != null ? ran(h(model(), view(), id, text, { geo: api.geo() }), dflt) : dflt(); };
   // a field of the properties panel set (Name, a schema field): the type's field hook may add to it or refuse it (audit 37)
   I.field = (id, path, value, dflt) => { const h = hook('field'); return h && id != null ? ran(h(model(), view(), id, path, value), dflt) : dflt(); };
   // F2's field passes an empty text on only where the rename hook says it reads one (rename.empty: the timing ruler's unit, audit 18)
@@ -126,7 +132,7 @@ TYPED.edit = (I, c) => {
     if (I.linking()) return base.key(e);
     const K = e.key, ids = c.picks(), mv = hook('moveTo'), kh = hook('key');
     if (kh && ids.length && !e.altKey && !e.ctrlKey && !e.metaKey && can('rename')) { const r = kh(model(), view(), ids, K); if (r != null) { ran(r); return true; } }
-    if (e.altKey && DIR[K] && mv && ids.length && can('move')) { const r = mv(model(), view(), ids.at(-1), { by: DIR[K], geo: api.geo() }); if (r == null) return base.key(e); ran(r, () => base.key(e)); return true; }
+    if (e.altKey && DIR[K] && mv && ids.length && can('move')) { const r = noPin(mv(model(), view(), ids.at(-1), { by: DIR[K], geo: api.geo() })); if (r == null) return base.key(e); ran(r, () => base.key(e)); return true; }
     if ((K === 'w' || K === 'W') && !e.altKey && hook('wrap') && can('add') && ids.length) { wrap(ids); return true; }
     if ((K === 'v' || K === 'V') && !e.altKey && !e.ctrlKey && !e.metaKey && can('rename') && ids.length && opens(ids.at(-1))) return true;
     return base.key(e);

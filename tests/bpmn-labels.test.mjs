@@ -1,8 +1,9 @@
 // bpmn: where an event's, a gateway's or a data item's name goes, outside its shape. A place inside the item's own pool is
 // taken before one outside it, and a name is tried with its left or right edge on its shape's as well as centred. (A start
 // event's name wider than the event, beside a lane's header, was clear nowhere centred till it had left the pool: it was
-// drawn over the pool's border, as if it were the pool's caption.) Inside the pool the places are tried 4 px apart and then
-// 1 px apart: a name that fits between its shape and a lane's border with 3 px to spare was put outside the pool.
+// drawn over the pool's border, as if it were the pool's caption.) Inside the pool the places are tried 4 px apart and then,
+// within 40 px of the shape, 1 px apart: a name that fits between its shape and a lane's border with 3 px to spare was
+// put outside the pool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -65,6 +66,11 @@ test('bpmnLabels: a place inside the pool between two steps of the search is tak
   // with the wall 1 px nearer there is no room for it there: under the gateway, outside the pool, as it was
   const [out] = bpmnLabels([gate], [], [mark, { ...wall, x: wall.x - 1 }], [pool]);
   assert.deepEqual([out.x + w / 2, out.y], [gate.x + gate.w / 2, gate.y + gate.h + 4]);
+  // the 1 px places reach 40 px from the shape: a place 39 px beside the gateway is taken, one 41 px from it is not (out
+  // to 200 px a name went from 4 px outside its pool to over 100 px away inside it)
+  const far = o => bpmnLabels([gate], [], [{ ...mark, w: o }, { ...wall, x: gate.x + gate.w + w + o }], [pool])[0];
+  assert.deepEqual([far(39).x, far(39).y + h / 2], [gate.x + gate.w + 39, gate.y + gate.h / 2]);
+  assert.deepEqual([far(41).x + w / 2, far(41).y], [gate.x + gate.w / 2, gate.y + gate.h + 4]);
   // and a place at a step of 4 px is taken before a nearer one between two steps: 4 px under the gateway, not 2
   const [four] = bpmnLabels([gate], [], [], [{ x: 0, y: gate.y - 3, w: 600, h: 400 }]);
   assert.deepEqual([four.x + w / 2, four.y], [gate.x + gate.w / 2, gate.y + gate.h + 4]);

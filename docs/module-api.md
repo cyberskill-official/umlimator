@@ -3505,14 +3505,7 @@ Stage 4 of the plan for 28 diagram types (`docs/diagrams/notes/stage-4.md`). Bes
 everything here is additive: maps, the class, object, package, sequence and communication diagrams and every earlier
 example draw as they did. The new code is in `lib/umlimator-all.js`, except 268 B in the core (4.1, 4.9).
 
-- **Shapes that are not boxes, and renames (4.1).** A typed line ends on the outline of a circle, a diamond, a bar or an
-  ellipse: the router still ends it on the node's box, and the typed line drawer slides each end along the side's
-  normal by the shape's `inset`, on a copy, so a laid-out view drawn twice from one memo is the same markup. A typed line
-  may carry `cut`, the width its label is cut at (150 px without it; the state, activity and overview lines, and an
-  extend, 280 px). A type may give `edits.rename(model, view, id, text)`, which F2 and a double-click call; a hook may
-  return `{ pick: [labels], then }` to open a picker; a palette entry with `name: false` is added with no prompt; `V` on
-  a node whose entry `opens` a diagram kind picks the view it opens (`set opensView`); `moveTo`'s `at` carries the
-  canvas's geometry (`at.geo`). `ownersOn` takes a `look`, so a box may be a member (a state's region).
+- **Shapes that are not boxes, and renames (4.1).** A typed line ends on the outline of a circle, a diamond, a bar or an ellipse: the router still ends it on the node's box, and the typed line drawer slides each end along the side's normal by the shape's `inset`, on a copy, so a laid-out view drawn twice from one memo is the same markup. A typed line may carry `cut`, the width its label is cut at (150 px without it; the state, activity and overview lines, and an extend, 280 px). A type may give `edits.rename(model, view, id, text, at)`, which F2 and a double-click call with the drawn picture as `at.geo`; a hook may return `{ pick: [labels], then }` to open a picker; a palette entry with `name: false` is added with no prompt; `V` on a node whose entry `opens` a diagram kind picks the view it opens (`set opensView`); `moveTo`'s `at` carries the canvas's geometry (`at.geo`). `ownersOn` takes a `look`, so a box may be a member (a state's region).
 - **Control nodes and the transition micro-syntax (4.2).** The initial, final and flow final circles, the diamond (it
   grows to hold a decision's question), the bar and the rounded box, shared by three types; the shared flow rules; one
   parser and printer for `trigger [guard] / effect` and a flow's `name [guard]`, brackets and parentheses balanced,

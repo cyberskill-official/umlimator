@@ -186,9 +186,10 @@ function bpmnLabels(items, lines, also, bands) {
     const near = [...keep, ...out].filter(k => bpMeets(k, { x: n.x - 200 - w, y: n.y - 200 - h, w: n.w + 400 + 2 * w, h: n.h + 400 + 2 * h }));
     // inside the pool the places are tried 4 px apart, then 1 px apart, before one outside it is taken: a name that fits
     // between its shape and a border, or between two lines, with under 4 px to spare has its place between two steps (it
-    // was put outside the pool, where a clear place was nearer)
+    // was put outside the pool, where a clear place was nearer). The 1 px places are tried within 40 px of the shape and
+    // no further: out to 200 px they took names from 4 px outside their pool to over 100 px away inside it
     let b = null;
-    for (const [inside, step] of home ? [[true, 4], [true, 1], [false, 4]] : [[false, 4]]) for (let o = step; !b && o <= 200; o += step) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
+    for (const [inside, step, reach] of home ? [[true, 4, 200], [true, 1, 40], [false, 4, 200]] : [[false, 4, 200]]) for (let o = step; !b && o <= reach; o += step) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
     out.push(b || { ...at('B', 4), clash: true }); });
   return out;
 }

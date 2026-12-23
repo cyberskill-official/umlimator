@@ -9,6 +9,8 @@ import { layout, check } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { textW } from '../src/core/text.js';
 import { diagramOf } from '../src/core/registry.js';
+import '../src/typed/edit.js';
+import { typedEditor } from '../src/canvas/edit.js';
 
 const read = f => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url)));
 const over = (a, b) => a.x < b.x + b.w - .5 && b.x < a.x + a.w - .5 && a.y < b.y + b.h - .5 && b.y < a.y + a.h - .5;
@@ -141,6 +143,21 @@ test('a label on rows that finds no room between lines side by side is drawn on 
   const rename = t => diagramOf(m.views[0]).edits.rename(m, m.views[0], 'e1', t).map(c => [c.path, c.value]);
   assert.equal(e1.label, long); assert.deepEqual(rename(e1.label), []);
   assert.deepEqual(rename(long.replace('stock', 'store')), [['props.trigger', long.replace('stock', 'store')]]);
+  // the editor hands the hook its picture, and on one row no break is a row's: a break typed where the rows not drawn
+  // would break (after 'and the') is the user's, as one typed anywhere else is. It was taken for the row's own, and the
+  // edit did nothing. Read with no picture, or against a picture that draws the rows, it is the row's
+  const renameAt = (t, geo) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 'e1', t, { geo }).map(c => [c.path, c.value]);
+  const atRow = long.replace('and the price', 'and the\nprice'), elsewhere = long.replace('stock level', 'stock\nlevel');
+  assert.deepEqual(rename(atRow), [], 'the premise: that is where the rows break');
+  assert.deepEqual(renameAt(atRow, g), [['props.trigger', atRow]]);
+  assert.deepEqual([renameAt(long, g), renameAt(elsewhere, g), rename(elsewhere)], [[], [['props.trigger', elsewhere]], [['props.trigger', elsewhere]]]);
+  const rowsDrawn = { edges: g.edges.map(e => (e.id === 'e1' ? { ...e, label: atRow } : e)) };
+  assert.deepEqual([renameAt(atRow, rowsDrawn), renameAt(atRow, { edges: [] }), renameAt(atRow, null)], [[], [], []], 'a picture with the rows drawn, or without the line');
+  // and the editor is what hands it in: F2 on the line with that break typed emits the one edit
+  const got = [], noop = { addEventListener() {} }, ed = typedEditor({ root: noop, stage: noop, can: () => true, say() {}, status() {}, emit: c => (got.push(...c), true),
+    model: () => m, view: () => 'v', picked: () => [], sel: () => null, geo: () => g, cam: () => ({}), drawn: () => true, touch() {} });
+  ed.label({ type: 'edge', ids: ['e1'] }, atRow);
+  assert.deepEqual(got.map(c => [c.id, c.path, c.value]), [['e1', 'props.trigger', atRow]]);
   // drawn again from the view's memo it is the same picture, and nothing is laid out again. The host may also keep a
   // picture in another memo than the one it was laid out with (key, g and dg: the try without the port swap,
   // src/map/context.js): a draw from there finds the one-row picture beside the one it was given

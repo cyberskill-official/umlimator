@@ -908,7 +908,7 @@ function stAdd(model, view, entry, label, at) {
 // the commands that give an element of `e`'s the parts `text` reads as, one set per part that changed (undefined clears one)
 const stSetParts = (x, r) => ['trigger', 'guard', 'effect'].filter(k => (ST_PROPS(x)[k] ?? undefined) !== r[k]).map(k => ({ op: 'set', id: x.id, path: 'props.' + k, value: r[k] }));
 // rename: F2 on a transition or internal transition parses its text (§7.2, audit 89 [8])
-function stRename(model, view, id, text) {
+function stRename(model, view, id, text, at) {
   // the view's own transition too (audit 20, as flowOf since audit 19)
   const e = [...ST_ARR(view && view.edges), ...ST_ARR(model && model.edges)].find(x => ST_OBJ(x) && x.id === id);
   const m = (!e || e.type !== 'uml.Transition')
@@ -920,14 +920,20 @@ function stRename(model, view, id, text) {
   // a long label is drawn on rows (stLabelRows), and a row may end inside a part: the rows are joined as the label was written
   const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' ');
   const read = s => { const t = s.trimStart(), raw = pre && t.startsWith(pre) ? t.slice(pre.length) : t; return target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect'); };
-  const r = read(target === e ? stUnrow(e, typed) : typed);
+  // a label drawn on one row for want of room (stGeo's second picture) shows none of the breaks its rows would make, and F2
+  // opened that text: a break typed where a row not drawn would end is the user's (it was taken for the row's, and the
+  // edit did nothing). The picture tells which it is (at.geo, the editor's): there the line's label is the text with its
+  // author's rows alone. With no picture handed in, the label is read against its rows
+  const own = target === e ? stOwnRows(e) : '', ge = target === e && ST_OBJ(at) && ST_OBJ(at.geo) ? ST_ARR(at.geo.edges).find(x => ST_OBJ(x) && x.id === e.id) : null;
+  const flat = !!ge && ge.label === own;
+  const r = read(target === e && !flat ? stUnrow(e, typed) : typed);
   if (r.error) return r;
   if (target === m && ST_ACTS.includes(r.trigger)) return { error: `${r.trigger} / … is the state's ${r.trigger} activity` };
   // rows are drawn with each run of spaces as one space and no empty row, and a part is drawn without the white space
   // round it, so the label as drawn reads back another text than its parts hold: the parts set are those the typed text
   // reads differently from what the drawn label reads as, each read the same way (stUnrow). So an edit of one part sets
   // no other, and a line break typed into a part or taken out of one is an edit of that part
-  const drawn = target === e ? read(stOwnRows(e)) : null;
+  const drawn = target === e ? read(own) : null;
   return stGuard(model, view, stSetParts(target, r).filter(c => !drawn || r[c.path.slice(6)] !== drawn[c.path.slice(6)]));
 }
 // a compartment row typed on a state: `entry / …`, `do / …` and `exit / …` set that activity (a second one replaces the

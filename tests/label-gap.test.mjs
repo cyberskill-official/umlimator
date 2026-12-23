@@ -5,11 +5,13 @@
 // counts in full and each other up to 48 px (LABEL_TRACK), and where a label then finds no room the gap takes the widest
 // such label once, or goes back to side by side where that is less. Where a label is then still not drawn, or lies on
 // another line, the view is laid out once more with the labels in full, and where one is not drawn even so, a last time
-// with the gaps as they were before (the tests from 'a label that still has no room in the gap ...' on). Labels of lines that run closer together than a label is
+// with the gaps as they were before (the tests from 'a label that still has no room in the gap ...' on). A state
+// machine laid out the plain way too keeps its first picture where the plain one draws fewer labels (src/typed/layout.js). Labels of lines that run closer together than a label is
 // high still add up there: the generated view of tests/deployment-stress.json pins that (tests/stage5-fixtures.test.mjs and
 // tests/deployment.test.mjs: its three lines 12 to 20 px apart keep the one finding they had, not a label on another line).
-// A map's gaps are as they were. The tie between two pictures is a map's too: of 12,000 generated maps none is drawn
-// another way for it, and the one that was (two lines crossed for a label) is the test 'on a tie a map keeps ...'.
+// A map's gaps are as they were. The tie between two pictures is a map's too, and draws few maps another way (none of
+// 12,000 generated ones, one of 2,500 with numbered lines); one it must not change, two lines crossed for a label, is
+// the test 'on a tie a map keeps ...'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/map/typed.js';
@@ -102,6 +104,12 @@ test('the further tries are for a label not drawn or drawn on a line: a view wit
   const m = flows([['line', 'item', 'holds the'], ['line', 'buyer', 'goes'], ['line', 'item', 'the stock level and the price list before it goes on to']]), g = layout(m, 'v');
   assert.deepEqual([g.edges.filter(e => !e.lbl).length, check(m, 'v').length], [0, 0]);
   assert.ok(g.bounds.w < 760, `${Math.round(g.bounds.w)} px wide`);
+  // nor is a crossing a reason for one: a state machine with two lines that cross and no label on a line keeps its 1016 px
+  // (read as the trigger of the try with the labels in full, a crossing drew it 1214 px wide with the crossing still there)
+  const mc = machine(4, [['order', 'line', 'to'], ['item', 'line', 'list before it goes on to the depot that holds the item'], ['buyer', 'item', 'before it goes on'], ['order', 'line', 'stock level and'],
+    ['item', 'line', 'that holds the'], ['item', 'buyer', 'that holds'], ['order', 'line', 'it goes on'], ['order', 'item', 'it']]), gc = layout(mc, 'v'), saidC = check(mc, 'v').map(p => p.message);
+  assert.deepEqual([gc.edges.filter(e => e.label && !e.lbl).length, saidC.length, saidC.filter(t => / cross$/.test(t)).length], [0, 1, 1], saidC.join(' | '));
+  assert.ok(gc.bounds.w < 1100, `${Math.round(gc.bounds.w)} px wide`);
 });
 
 test('a label left on other lines by the smaller gap is given the gap in full too', () => {
@@ -150,6 +158,23 @@ test('on a tie the picture with fewer labels not drawn is kept only where check(
   assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'every label is drawn');
   assert.deepEqual(check(m, 'v').map(p => p.message), []);
   assert.ok(g.bounds.w < 1500, `${Math.round(g.bounds.w)} px wide`);
+  // and where it has one sentence more, no more: a picture that drew the lost label on the line Item to Buyer was kept
+  // at 1402 px, and the view is clear at 1641 px (the two views above are refused at two sentences more)
+  const m1 = machine(4, [['line', 'order', 'goes on to the depot that holds the'], ['item', 'line', 'the depot that holds the item for the buyer who'], ['line', 'order', 'depot that holds'], ['order', 'item', 'list before it goes on to the depot that holds the item'],
+    ['line', 'item', 'that holds the item for the buyer who paid in full checks the stock level'], ['item', 'buyer', 'buyer who paid in full checks the stock level and the price list before it'], ['item', 'buyer', 'goes on to']]);
+  assert.deepEqual([layout(m1, 'v').edges.filter(e => e.label && !e.lbl).length, check(m1, 'v').map(p => p.message)], [0, []]);
+});
+
+test('a state machine keeps its first picture where the plain one draws fewer of its labels: a label the release before drew is drawn', () => {
+  // src/typed/layout.js lays a view that nests (a state machine) and leaves check() something to say out the plain way too, and took that picture
+  // where it left less to say. A label on a line is said and counted; one not drawn was not counted there, so the plain
+  // picture that lost the trigger of Line to Item (1324 px) beat the one that drew every label with one on a line
+  const m = machine(5, [['line', 'item', 'the stock level and the price list before it goes on to the depot'], ['order', 'item', 'level and the price list before it'], ['stock', 'order', 'it'], ['line', 'item', 'that holds'], ['line', 'order', 'full checks'],
+    ['order', 'item'], ['line', 'item', 'price list before it goes on to the depot that'], ['line', 'order', 'the stock level and'], ['stock', 'line', 'full checks the stock level and the price']]);
+  const g = layout(m, 'v'), said = check(m, 'v').map(p => p.message);
+  assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'every label is drawn');
+  assert.ok(said.length <= 1 && said.every(t => / lies on edge /.test(t)), `one label on a line at most: ${said.join(' | ')}`);
+  assert.ok(g.bounds.w < 1972, `no wider than the release before: ${Math.round(g.bounds.w)} px`);
 });
 
 test('on a tie a map keeps its picture too where the other has more for check() to say: no two lines cross for a label', () => {

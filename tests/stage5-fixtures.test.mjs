@@ -156,6 +156,10 @@ test('component-stress.json, edge-cases: each case of §13', () => {
   assert.deepEqual(Array.from({ length: 10 }, (_, k) => port(`ec-ten.p${k}`).side + (port(`ec-ten.p${k}`).over ? '!' : '')).join(''), 'L'.repeat(10), 'ten ports on one side of a node: it grows to hold them');
   assert.deepEqual(Array.from({ length: 10 }, (_, k) => !!port(`ec-tenbox.p${k}`).over), Array(10).fill(false),
     'ten on one side of a box: the box grows cleanly to hold all ten ports without overlap (§4.1)');
+  // the box is sized at 28 px a port, and the ten stand evenly over the side it then has: the note says how far apart
+  const ten = Array.from({ length: 10 }, (_, k) => port(`ec-tenbox.p${k}`)), along = ten.map(p => (/[LR]/.test(p.side) ? p.y + p.h / 2 : p.x + p.w / 2)).sort((a, b) => a - b), apart = [...new Set(along.slice(1).map((v, k) => Math.round(v - along[k])))];
+  assert.deepEqual(apart, [27], 'ten ports on one side of a box, evenly apart');
+  assert.ok(readFileSync(new URL('../docs/diagrams/conformance/uml-component.md', import.meta.url), 'utf8').includes(`the ten stand ${apart[0]} px apart`), 'the component note says how far apart the ten ports stand');
   assert.deepEqual([g.byId['ec-i-ball'].shape, g.edges.filter(e => e.to === 'ec-i-ball').map(e => e.end.to), g.byId['ec-i-rect'].shape], ['ball', ['none', 'socket', 'socket'], 'classifier'], 'a ball with two requirers; a rectangle');
   assert.deepEqual([edge(m, 'ec-asm').props.kind, node(m, 'ec-x').parent, node(m, 'ec-y').parent], ['assembly', 'ec-pair', 'ec-pair'], 'an assembly between two nested components\' ports');
   assert.equal(g.edges.find(e => e.id === 'ec-m1').end.to, 'open', 'a manifestation');

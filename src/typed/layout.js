@@ -116,7 +116,9 @@ function layoutTyped(dg0, memo) {
     if (g.nested && room()) { const a0 = said(g);
       const judged = (v, h = lay(v), b = said(h)) => { if (!memo || v.noSwap || !h.rr || (h.nodes || []).length > 30 || !room()) return [h, b, false];
         const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) ? [h2, b2, true] : [h, b, true]; };
-      if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) ? p : n; g = w[0]; tried = w[2]; } }
+      // the plain picture is not taken where it draws fewer of the labels: `said` counts a label on a line and not one
+      // that is not drawn, so a picture that lost a label beat the one that drew them all with one on a line (lostN, below)
+      if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) && lostN(p[0]) <= lostN(n[0]) ? p : n; g = w[0]; tried = w[2]; } }
     return [g, tried]; };
   // check()'s problems of a layout: [crossings, the rest]
   const told = h0 => { const ks = kinds(seen(h0), overlapIssues, routeAudit, throughIssues, leaveIssues), k = ks.filter(x => x === 'cross').length; return [k, ks.length - k]; };
