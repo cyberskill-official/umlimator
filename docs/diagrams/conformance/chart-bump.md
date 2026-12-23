@@ -11,7 +11,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.bump"` is a m
 | Ranked Series | `chart.Series`; props `ranks` | smooth S-curve rank trajectory across period columns with numbered rank dots and endpoint badge |
 | Rank Point | `chart.Point`; props `ranks` | discrete period rank node inside the bump grid |
 
-Rules (`src/packs/charts.js`): `bump-rank` (bump chart ranks must be positive numbers >= 1).
+Rules (`src/packs/charts.js`): `bump-rank` (bump chart ranks must be positive numbers >= 1; a rank the properties panel wrote as text is read as its number).
 
 **Layout & flow:** Deterministic period-column rank trajectory layout honoring `direction`, `grid` snapping, `compare` simulation, and `view.layout` pins.
 

@@ -6,7 +6,7 @@
 // such label once, or goes back to side by side where that is less. Where a label is then still not drawn, or lies on
 // another line, the view is laid out once more with the labels in full, and where one is not drawn even so, a last time
 // with the gaps as they were before (the tests from 'a label that still has no room in the gap ...' on). A state
-// machine laid out the plain way too keeps its first picture where the plain one draws fewer labels (src/typed/layout.js). Labels of lines that run closer together than a label is
+// machine laid out the plain way too keeps its first picture where the plain one draws fewer labels (src/typed/layout.js); three more choices there weigh a label not drawn: the try without the port swap, the picture with each side's own gap (taken where it draws more of the labels, no more lines on one line, and is no larger), and the picture without end sides, the smaller of the two on a tie. Labels of lines that run closer together than a label is
 // high still add up there: the generated view of tests/deployment-stress.json pins that (tests/stage5-fixtures.test.mjs and
 // tests/deployment.test.mjs: its three lines 12 to 20 px apart keep the one finding they had, not a label on another line).
 // A map's gaps are as they were. The tie between two pictures is a map's too, and draws few maps another way (none of
@@ -21,6 +21,7 @@ import { routeAudit } from '../src/layout/audit.js';
 import '../src/dfd/dfd.js';
 import '../src/uml/state.js';
 import '../src/uml/deployment.js';
+import '../src/uml/class.js';
 import { layout, check } from '../src/map/api.js';
 
 const node = (id, col, row, w = 160, h = 80) => ({ id, col, row, w, h });
@@ -253,3 +254,43 @@ test('with as many crossings the far ways\' picture is taken only for a label th
   assert.deepEqual(said.filter(t => / cross$/.test(t)), [], said.join(' | '));
 });
 
+test('three more choices of the typed layout weigh a label not drawn, and a tie is the smaller picture\'s', () => {
+  const drawnAll = g => assert.deepEqual(g.edges.filter(e => (e.label || (e.props || {}).trigger) && !e.lbl).map(e => e.id), [], 'every label is drawn');
+  // the picture with each side's own gap is taken where it draws more of the labels and no more lines on one line: it
+  // was refused for one crossing, and the second name from Item to Line, which the release before drew, was not drawn
+  const C = (id, label) => ({ id, type: 'uml.Class', label }), names = [['item', 'line', 'goes on to the depot that holds the item for the buyer who paid in'], ['order', 'line', 'who paid in full checks the stock level and'],
+    ['order', 'line', 'the stock level'], ['order', 'line', 'stock level and the price list before it goes on to the depot that holds'], ['order', 'line', 'and'], ['item', 'line', 'on to the depot that holds the item for the buyer who paid'],
+    ['order', 'line', 'list before it goes on to the'], ['order', 'item', 'the item']];
+  const cls = { schemaVersion: 2, nodes: NAMES.map(id => C(id, id[0].toUpperCase() + id.slice(1))), edges: names.map(([from, to, label], k) => ({ id: 'e' + k, type: 'uml.Association', from, to, label })),
+    views: [{ id: 'v', diagram: 'uml.class', nodeIds: NAMES }] };
+  const gc = layout(cls, 'v'); drawnAll(gc);
+  assert.deepEqual(check(cls, 'v').map(p => p.message.replace(/^.*?: /, '')), ['edges Item→Line and Item→Line cross'], 'and one crossing is what it costs');
+  assert.ok(gc.bounds.w <= 899, `no wider for it: ${Math.round(gc.bounds.w)} px`);
+  // only where it is no larger: in this state machine the own-gap picture drew the label too, 185 px wider and with a
+  // crossing more, and taken for the label it kept the wider gaps from being tried, which draw every label with five crossings
+  const big = machine(5, [['line', 'item', 'list before it goes on to the depot that holds the'], ['line', 'item', 'the'], ['line', 'item', 'in'], ['line', 'item', 'to the depot that holds the item for the buyer who'],
+    ['item', 'buyer', 'full checks the stock level and the price list before it goes on'], ['item', 'line'], ['order', 'item', 'checks the stock level'],
+    ['line', 'order', 'in full checks the stock level and the price list before it goes on to the'], ['line', 'order', 'that holds the']]);
+  drawnAll(layout(big, 'v'));
+  assert.equal(check(big, 'v').length, 5, 'five crossings, not the six of the larger picture');
+  // the try without the port swap is not taken where it draws fewer of the labels: it was, by what check() says alone, and
+  // the picture that went on from it was 1563 px wide where this one is 1383 (the release before: 2098)
+  const swap = machine(5, [['buyer', 'order', 'before it goes on to the depot that holds the item for the'], ['order', 'line'], ['stock', 'order', 'depot that holds the item for the buyer who paid in full checks'], ['item', 'stock', 'for the buyer who'],
+    ['order', 'item', 'depot that holds the item for the buyer'], ['item', 'line'], ['order', 'item', 'price list before it goes on to the depot that holds the'], ['order', 'line'], ['order', 'line', 'it goes on to'], ['order', 'line', 'checks the stock level and the price']]);
+  const gs = layout(swap, 'v'); drawnAll(gs);
+  assert.ok(gs.bounds.w < 1500, `the narrower picture: ${Math.round(gs.bounds.w)} px`);
+  assert.equal(check(swap, 'v').length, 3, 'with the three crossings every picture of it has');
+  // a view laid out a second time with no end sides kept the second picture on a tie whatever its size: with nothing for
+  // check() to say of either, this one was 2060 px wide where its first picture is 1376 (the release before: 1396)
+  const tie = machine(5, [['line', 'order', 'on'], ['line', 'order', 'holds the item for the buyer who paid'], ['line', 'item', 'holds the item for the buyer who paid in full'], ['line', 'order', 'before it goes on to the depot that holds the'],
+    ['line', 'order', 'goes on to the depot that holds the item for the buyer'], ['stock', 'order', 'depot that holds the item for'], ['item', 'stock'], ['line', 'order', 'level and the price list before it goes'],
+    ['line', 'item', 'holds the item for the buyer who paid in full checks the stock level and the price']]);
+  const gt = layout(tie, 'v'); drawnAll(gt);
+  assert.deepEqual(check(tie, 'v'), [], 'nothing to say of it');
+  assert.ok(gt.bounds.w < 1500, `the smaller of the two: ${Math.round(gt.bounds.w)} px`);
+  // and where the picture without end sides is the smaller it is still the one taken (1540 px, the first 1798)
+  const tie2 = machine(5, [['order', 'item'], ['order', 'item', 'full checks the stock level and the price'], ['line', 'order', 'goes on to the depot that holds the item for the buyer who paid in full checks the'], ['item', 'line', 'on to the depot'], ['item', 'line', 'the price list before it goes on'], ['order', 'item', 'the price list before'], ['line', 'order', 'stock level and the'], ['buyer', 'item'], ['item', 'order']]);
+  const g2 = layout(tie2, 'v'); drawnAll(g2);
+  assert.deepEqual(check(tie2, 'v'), []);
+  assert.ok(g2.bounds.w < 1600, `the smaller of the two: ${Math.round(g2.bounds.w)} px`);
+});

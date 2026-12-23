@@ -5022,9 +5022,33 @@ if part("usage errors"):
     # a usage error is plain text whatever the terminal: from Python 3.14 argparse colours it where FORCE_COLOR is set (or
     # stderr is a terminal), and the CLI's stderr writes an escape character as \x1b, so the codes were shown as text
     for words in (["cite"], ["render"], []):
-        u = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *words], capture_output=True, text=True, env={**os.environ, "FORCE_COLOR": "1"})
+        ue = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *words], capture_output=True, text=True, env={**os.environ, "FORCE_COLOR": "1"})
         ok("a usage error · no colour codes, as text or as bytes: " + (" ".join(words) or "no command"),
-           u.returncode == 2 and "usage:" in u.stderr and "\\x1b" not in u.stderr and "\x1b" not in u.stderr, (u.returncode, u.stderr[-300:]))
+           ue.returncode == 2 and "usage:" in ue.stderr and "\\x1b" not in ue.stderr and "\x1b" not in ue.stderr, (ue.returncode, ue.stderr[-300:]))
+    # and on a Python that colours nothing (CI's is one, so the three above cannot fail there): the parser main() builds,
+    # and each subcommand's at any depth, has colour off
+    built, was_parse, was_err, was_argv = [], u.PlainParser.parse_args, sys.stderr, sys.argv
+    def caught(self, *args, **kwargs):
+        built.append(self)
+        raise SystemExit(0)
+    def parsers(q):
+        yield q
+        for act in q._actions:
+            if isinstance(act, u.argparse._SubParsersAction):
+                for child in act.choices.values():
+                    yield from parsers(child)
+    u.PlainParser.parse_args = caught
+    sys.argv = ["umlimator.py"]
+    try:
+        u.main()
+    except SystemExit:
+        pass
+    finally:
+        u.PlainParser.parse_args, sys.stderr, sys.argv = was_parse, was_err, was_argv
+    every = [q for top in built for q in parsers(top)]
+    ok("a usage error · main()'s parser and each subcommand's have colour off, on any Python",
+       len(built) == 1 and len(every) > 20 and all(getattr(q, "color", None) is False for q in every),
+       (len(built), len(every), [q.prog for q in every if getattr(q, "color", None) is not False][:5]))
 
 part.done()
 sys.exit(1 if failed else 0)

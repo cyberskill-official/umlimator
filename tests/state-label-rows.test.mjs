@@ -257,8 +257,8 @@ test('F2 reads an edit that does two things at once: the typed text is laid alon
   assert.deepEqual(rename(t, `${r1.replace('after', 'aft\ner')}\n${r2.replace(/^a /, 'one ')}`), set('payment captured by the issuing bank aft\ner one manual review of the order by the team'));
   // a line typed between the rows after a word changed in the first: it stands where that row ended
   assert.deepEqual(rename(t, `${r1.replace('bank', 'bonk')}\nor\n${r2}`), set('payment captured by the issuing bonk after or a manual review of the order by the team'));
-  // and with a space or a tab left at that row's end
-  for (const gap of [' ', '\t']) assert.deepEqual(rename(t, `${r1.replace('bank', 'bonk')}${gap}\nor\n${r2}`), set('payment captured by the issuing bonk after or a manual review of the order by the team'), JSON.stringify(gap));
+  // and with a space, a tab or a carriage return left at that row's end
+  for (const gap of [' ', '\t', '\r']) assert.deepEqual(rename(t, `${r1.replace('bank', 'bonk')}${gap}\nor\n${r2}`), set('payment captured by the issuing bonk after or a manual review of the order by the team'), JSON.stringify(gap));
   // a space typed at a row's end is no edit there
   assert.deepEqual(rename(t, `${r1} \n${r2.replace(' by the team', '\nby the team')}`), set('payment captured by the issuing bank after a manual review of the order\nby the team'));
   // a row's last words changed and a line typed after it that shares letters with them ("never", "over"): text of that part

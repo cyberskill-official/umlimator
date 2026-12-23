@@ -115,7 +115,8 @@ function layoutTyped(dg0, memo) {
     if (g.kept && room() && !clean(said(g))) { const v = { ...u, [MAIN_SIDE]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
     if (g.nested && room()) { const a0 = said(g);
       const judged = (v, h = lay(v), b = said(h)) => { if (!memo || v.noSwap || !h.rr || (h.nodes || []).length > 30 || !room()) return [h, b, false];
-        const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) ? [h2, b2, true] : [h, b, true]; };
+        // (nor is the try without the swap taken where it draws fewer of the labels: it was, and the picture below then lost to one wider)
+        const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) && lostN(h2) <= lostN(h) ? [h2, b2, true] : [h, b, true]; };
       // the plain picture is not taken where it draws fewer of the labels: `said` counts a label on a line and not one
       // that is not drawn, so a picture that lost a label beat the one that drew them all with one on a line (lostN, below)
       if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) && lostN(p[0]) <= lostN(n[0]) ? p : n; g = w[0]; tried = w[2]; } }
@@ -180,8 +181,11 @@ function layoutTyped(dg0, memo) {
   const drawn = h0 => { const h = seen(h0), ks = kinds(h, routeAudit, throughIssues), n = (...w) => ks.filter(k => w.includes(k)).length;
     return [n('share'), n('cross', 'through'), besideRuns(h).length, kinds(h, leaveIssues).filter(k => k === 'none').length, n('on')]; };
   const fewerDrawn = (b, a) => { const i = b.findIndex((v, k) => v !== a[k]); return i >= 0 && b[i] < a[i]; };
+  const size = h => h.bounds.w * h.bounds.h;
   const whole = t => { moved = false; let [g, tried] = run(t);
-    if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
+    // (on a tie the smaller of the two pictures: the one without endSides was taken whatever its size, half as wide again)
+    if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }), a = ranked(g), b = ranked(h);
+      if (below(b, a) || (!below(a, b) && size(h) <= size(g))) { g = h; tried = ht; } }
     return [g, tried]; };
   const full = t => { let [g, tried] = whole(t);
   // a view with a row of nodes of other sizes is laid out with each node centred on its row (layoutPass's place), so a chain of
@@ -223,7 +227,10 @@ function layoutTyped(dg0, memo) {
       // (where the own gap wins by lines side by side alone, and those of g are each no longer than BESIDE_SHORT, it may not
       // cost turns: the shipped C4 deployment view traded a 10 px step 2 px beside a line for a notch of four turns in that line)
       const b = drawn(h), step = b[0] === a[0] && b[1] === a[1] && b[2] < a[2] && Math.max(...besideRuns(seen(g))) <= BESIDE_SHORT;
-      if (fewerDrawn(b, a) && !(step && turnsOf(h) > turnsOf(g)) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
+      // (and it wins where it draws more of the labels, no more lines on one line, and is no larger: a label not drawn is
+      // the fourth count, and the picture that drew every label was refused for one crossing, in a view the ports were moved
+      // in for the labels. Where it is larger the wider gaps are tried for the label, as before)
+      if ((fewerDrawn(b, a) || (b[3] < a[3] && b[0] <= a[0] && size(h) <= size(g))) && !(step && turnsOf(h) > turnsOf(g)) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
     return [g, tried]; };
   let [g, tried] = full(t);
   // a line's side that its type gave as a wish (softFrom, softTo: the side point of a decision's exit in a flowchart or an interaction overview)

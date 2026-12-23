@@ -42,6 +42,12 @@ def _walk_tostring(obj, path="", out=None):
     return out
 
 
+def _q(v):
+    """A value of the model as a finding quotes it. A list or an object is named, not written out: one nested deeper than
+    repr() goes ended the report in a traceback (Python 3.14 and later read a deeper nest than they write)."""
+    return "a list" if isinstance(v, list) else "an object" if isinstance(v, dict) else repr(v)
+
+
 def verify_offline(model, strict=False):
     findings = []
     if not isinstance(model, dict):
@@ -50,9 +56,9 @@ def verify_offline(model, strict=False):
     sv = model.get("schemaVersion")
     if sv is not None:
         if isinstance(sv, bool) or not isinstance(sv, int) or sv > 3:
-            findings.append({"level": "error", "path": "schemaVersion", "message": "unsupported schemaVersion {!r} (supported: 1, 2, 3)".format(sv)})
+            findings.append({"level": "error", "path": "schemaVersion", "message": "unsupported schemaVersion {} (supported: 1, 2, 3)".format(_q(sv))})
         elif sv not in VALID_SCHEMA_VERSIONS:
-            findings.append({"level": "warning", "path": "schemaVersion", "message": "unexpected schemaVersion {!r}".format(sv)})
+            findings.append({"level": "warning", "path": "schemaVersion", "message": "unexpected schemaVersion {}".format(_q(sv))})
 
     findings.extend(_walk_tostring(model))
 
@@ -79,9 +85,9 @@ def verify_offline(model, strict=False):
         if not isinstance(nid, str) or not nid:
             findings.append({"level": "error", "path": "nodes[{}].id".format(i), "message": "node id must be a non-empty string"})
         elif "->" in nid:
-            findings.append({"level": "error", "path": "nodes[{}].id".format(i), "message": "id {!r} must not contain '->'".format(nid)})
+            findings.append({"level": "error", "path": "nodes[{}].id".format(i), "message": "id {} must not contain '->'".format(_q(nid))})
         elif nid in node_ids:
-            findings.append({"level": "error", "path": "nodes[{}].id".format(i), "message": "duplicate node id {!r}".format(nid)})
+            findings.append({"level": "error", "path": "nodes[{}].id".format(i), "message": "duplicate node id {}".format(_q(nid))})
         else:
             node_ids.add(nid)
         stack = list(n.get("members") or []) if isinstance(n.get("members"), list) else []
@@ -91,7 +97,7 @@ def verify_offline(model, strict=False):
                 mid = m.get("id")
                 if isinstance(mid, str) and mid:
                     if mid in node_ids or mid in member_ids:
-                        findings.append({"level": "error", "path": "nodes[{}].members".format(i), "message": "duplicate member id {!r}".format(mid)})
+                        findings.append({"level": "error", "path": "nodes[{}].members".format(i), "message": "duplicate member id {}".format(_q(mid))})
                     member_ids.add(mid)
                 if isinstance(m.get("members"), list):
                     stack.extend(m["members"])
@@ -106,7 +112,7 @@ def verify_offline(model, strict=False):
         if not isinstance(vid, str) or not vid:
             findings.append({"level": "error", "path": "views[{}].id".format(i), "message": "view id must be a non-empty string"})
         elif vid in view_ids:
-            findings.append({"level": "error", "path": "views[{}].id".format(i), "message": "duplicate view id {!r}".format(vid)})
+            findings.append({"level": "error", "path": "views[{}].id".format(i), "message": "duplicate view id {}".format(_q(vid))})
         else:
             view_ids.add(vid)
         for vn in (v.get("nodes") or []) if isinstance(v.get("nodes"), list) else []:
@@ -128,18 +134,18 @@ def verify_offline(model, strict=False):
         if isinstance(nids, list):
             for j, nid in enumerate(nids):
                 if not isinstance(nid, str) or nid not in (all_ids | box_ids):
-                    findings.append({"level": "error", "path": "views[{}].nodeIds[{}]".format(i, j), "message": "unknown node id {!r}".format(nid)})
+                    findings.append({"level": "error", "path": "views[{}].nodeIds[{}]".format(i, j), "message": "unknown node id {}".format(_q(nid))})
         budget = model.get("budget") if isinstance(model.get("budget"), dict) else {}
         max_n = budget.get("maxNodes", 35)
         if isinstance(nids, list) and isinstance(max_n, int) and len(nids) > max_n:
             findings.append({
                 "level": "error" if (strict or budget.get("strict")) else "warning",
                 "path": "views[{}].nodeIds".format(i),
-                "message": "view {!r} has {} nodes (budget {})".format(v.get("id"), len(nids), max_n),
+                "message": "view {} has {} nodes (budget {})".format(_q(v.get("id")), len(nids), max_n),
             })
 
     if model.get("root") is not None and not (isinstance(model["root"], str) and model["root"] in view_ids):
-        findings.append({"level": "error", "path": "root", "message": "unknown root view {!r}".format(model["root"])})
+        findings.append({"level": "error", "path": "root", "message": "unknown root view {}".format(_q(model["root"]))})
 
     for i, e in enumerate(edges or []):
         if not isinstance(e, dict):
@@ -148,7 +154,7 @@ def verify_offline(model, strict=False):
         for end_k in ("from", "to"):
             ev = e.get(end_k)
             if not isinstance(ev, str) or ev not in (all_ids | box_ids):
-                findings.append({"level": "error", "path": "edges[{}].{}".format(i, end_k), "message": "unknown {} target {!r}".format(end_k, ev)})
+                findings.append({"level": "error", "path": "edges[{}].{}".format(i, end_k), "message": "unknown {} target {}".format(end_k, _q(ev))})
 
     return findings
 
@@ -199,7 +205,8 @@ def verify_with_node(model, lib):
         text = json.dumps(model)
     except RecursionError:  # the encoder gives up at a shallower nest than the parser that read the model (a traceback)
         return None, "the model nests too deep for it"
-    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=text, capture_output=True, text=True,
+    # UTF-8 both ways, as Node reads and writes it, whatever the locale (a label in another script ended in a traceback)
+    r = subprocess.run([node_bin, "--input-type=module", "-e", code], input=text, capture_output=True, encoding="utf-8", errors="replace",
                        env={**os.environ, "PATH": os.pathsep.join(entries) or os.defpath})  # Node's own PATH: those entries too
     if r.returncode != 0:
         return None, "Node failed on it"
@@ -238,9 +245,12 @@ def main():
     node_res, why_not = verify_with_node(model, local_lib())
     if node_res is not None:
         # validate() says the same problems with a fix each: where it speaks of a place, its words stand alone
+        # An error of this script's stays where validate() has none at that place: a schemaVersion that is no version
+        # ("2" in quotes) is a warning there, and the verdict was a pass with the library and a fail without it
         problems = [p for p in node_res.get("problems") or [] if isinstance(p, dict)]
         told = {p.get("path") for p in problems}
-        findings = [f for f in findings if f.get("path") not in told] + problems
+        wrong = {p.get("path") for p in problems if p.get("level") == "error"}
+        findings = [f for f in findings if f.get("path") not in (wrong if f.get("level") == "error" else told)] + problems
     else:
         print("verify_model: umlimator's own check (validate()) did not run: {}. Only this script's checks ran; "
               "`render` runs it too".format(why_not), file=sys.stderr)
@@ -252,7 +262,8 @@ def main():
     report = {
         "ok": ok,
         "model": str(mp),
-        "schemaVersion": model.get("schemaVersion") if isinstance(model, dict) else None,
+        # as the model has it, but for a list or an object (the report ended in a traceback on one nested deep)
+        "schemaVersion": model.get("schemaVersion") if isinstance(model, dict) and not isinstance(model.get("schemaVersion"), (list, dict)) else None,
         "errors": len(errors),
         "warnings": len(warnings),
         "diagnosisScore": node_res.get("score") if node_res else None,

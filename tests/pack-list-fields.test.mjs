@@ -61,4 +61,17 @@ test('the panel shows a pack\'s list joined by commas and writes what is typed b
   E.change({ value: 'R,  X ', dataset: { f: 'p:actions', key: 'actions', list: '', was: perm.props.actions.join(', ') } });
   assert.deepEqual(E.got, [[{ op: 'set', id: perm.id, path: 'props.actions', value: ['R', 'X'] }]]);
   assert.deepEqual(validate(apply(e, E.got[0])), []);
+  // a bump chart's ranks typed in the panel are text, and its own rule reads them as its layout does, as numbers: the
+  // model the editor wrote is not an error (it was "ranks must be >= 1", of ranks that all were)
+  const b = page('chart-bump'), ser = b.nodes.find(x => x.type === 'chart.Series' && Array.isArray(x.props.ranks) && new Set(x.props.ranks).size > 1);
+  const was = ser.props.ranks.join(', '), typed = [...ser.props.ranks].reverse().map(String), B = panelOf(b, { type: 'node', id: ser.id });
+  assert.notEqual(typed.join(', '), was, 'the premise: another order');
+  B.change({ value: typed.join(', '), dataset: { f: 'p:ranks', key: 'ranks', list: '', was } });
+  assert.deepEqual(B.got, [[{ op: 'set', id: ser.id, path: 'props.ranks', value: typed }]]);
+  const rb = apply(b, B.got[0]), rank = g => JSON.stringify(g.nodes.find(x => x.id === ser.id));
+  assert.deepEqual(validate(rb), [], 'ranks as text are ranks');
+  assert.notEqual(rank(layout(rb, rb.views[0].id)), rank(layout(b, b.views[0].id)), 'the picture follows the ranks typed');
+  // a rank under 1, and one that is no number, are still what the rule is for, typed or not
+  for (const bad of ['0', 'first', ' ', 0, -2, null]) { const x = structuredClone(rb); x.nodes.find(y => y.id === ser.id).props.ranks = [...typed.slice(1), bad];
+    assert.ok(validate(x).some(w => /bump-rank/.test(w.message) && w.level === 'error'), `a rank of ${JSON.stringify(bad)} is an error`); }
 });

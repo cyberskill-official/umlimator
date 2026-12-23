@@ -2928,7 +2928,9 @@ registerDiagramType('chart.bump', {
     CH_ARR(model && model.nodes).forEach((n, i) => {
       if (!CH_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
       const rs = CH_P(n).ranks;
-      if (Array.isArray(rs) && rs.some(r => !(typeof r === 'number' && Number.isFinite(r) && r >= 1))) {
+      // a rank typed in the panel is text (a list field's items are): read as the layout reads it, a number
+      const rank = r => typeof r === 'string' && r.trim() !== '' ? Number(r) : r;
+      if (Array.isArray(rs) && rs.some(r => !(typeof rank(r) === 'number' && Number.isFinite(rank(r)) && rank(r) >= 1))) {
         out.push({ level: 'error', rule: 'bump-rank', path: `nodes[${i}].props.ranks`, ids: [n.id], message: `bump-rank: "${elName(n)}" ranks must be >= 1` });
       }
     });

@@ -111,7 +111,7 @@ runs:
         ARTIFACT: ${{ inputs.artifact-name }}
         PR: ${{ github.event.pull_request.number }}
         HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-        FORK: ${{ github.event.pull_request.head.repo.fork }}
+        FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       run: |
         mkdir -p "${SUMMARY%/*}"; [ -f "$SUMMARY" ] || printf '<!-- umlimator-diff -->\n### Map changes\n' > "$SUMMARY"

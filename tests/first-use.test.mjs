@@ -109,6 +109,63 @@ test('a model nested deeper than Python writes is not handed to Node: the reason
   assert.deepEqual(r.stdout.trimEnd().split('\n'), ["True (None, 'the model nests too deep for it')", 'None'], 'the deep model is refused with its reason; a shallow one is still asked of Node');
 }));
 
+test('the model check quotes no list or object, reports no nested schemaVersion and reads Node as UTF-8: no traceback at any depth or in any locale', () => installed(({ py, skill, work }) => {
+  // repr() gives up at a shallower nest than the parser reads on Python 3.14 and later, and the depth differs with the
+  // version: the nests are built in the child, one at each place a finding quotes a value of the model
+  writeFileSync(join(skill, 'scripts', 'quote_probe.py'), [
+    'import importlib.util, os, subprocess, sys',
+    'spec = importlib.util.spec_from_file_location("vm", os.path.join(os.path.dirname(os.path.abspath(__file__)), "verify_model.py"))',
+    'vm = importlib.util.module_from_spec(spec); spec.loader.exec_module(vm)',
+    'x = []',
+    'for _ in range(200000): x = [x]',
+    'y = {}',
+    'for _ in range(200000): y = {"k": y}',
+    'm = {"schemaVersion": x, "root": y, "nodes": [{"id": "a", "members": [{"id": "m"}, {"id": "m"}]}, {"id": "a"}], "edges": [{"from": x, "to": y}], "views": [{"id": "v", "nodeIds": ["a", x, y]}, {"id": "v"}]}',
+    'for f in vm.verify_offline(m): print(f["path"], "|", f["message"])',
+    'print(vm._q("it\'s"), vm._q(7), vm._q(None), vm._q(2.5), vm._q(True))',
+    'seen = {}; run = subprocess.run',
+    'def spy(*a, **k): seen.update(k); return run(*a, **k)',
+    'vm.subprocess.run = spy; vm.verify_with_node({"nodes": []}, vm.local_lib()); print(seen.get("encoding"), seen.get("errors"), seen.get("text"))', ''].join('\n'));
+  const q = py('quote_probe.py', [], { UMLIMATOR_HOME: ROOT });
+  assert.equal(q.status, 0, q.stderr); assert.doesNotMatch(q.stderr, /Traceback/);
+  const said = q.stdout.trimEnd().split('\n');
+  assert.deepEqual(said.slice(0, -2).sort(), ['schemaVersion | unsupported schemaVersion a list (supported: 1, 2, 3)', 'nodes[0].members | duplicate member id \'m\'',
+    'nodes[1].id | duplicate node id \'a\'', 'views[0].nodeIds[1] | unknown node id a list', 'views[0].nodeIds[2] | unknown node id an object', 'views[1].id | duplicate view id \'v\'',
+    'root | unknown root view an object', 'edges[0].from | unknown from target a list', 'edges[0].to | unknown to target an object'].sort());
+  // a text or a number is quoted as it was; and Node is read as UTF-8 whatever the locale says
+  assert.deepEqual(said.slice(-2), ['"it\'s" 7 None 2.5 True', 'utf-8 replace None']);
+  // the --json report wrote the schemaVersion out as the model has it: one nested 3,000 deep ended in a traceback on
+  // Python 3.12, whose encoder with an indent stops near 1,000 (3.9 to 3.11 read no such file; later ones wrote megabytes)
+  writeFileSync(join(work, 'sv.json'), `{"schemaVersion":${'['.repeat(3000)}${']'.repeat(3000)},"nodes":[],"edges":[],"views":[]}`);
+  for (const env of [{}, { UMLIMATOR_HOME: ROOT }]) { const r = py('verify_model.py', ['sv.json', '--json'], env);
+    assert.equal(r.status, 1); assert.doesNotMatch(r.stderr, /Traceback/, r.stderr.slice(-300));
+    if (r.stdout) { const rep = JSON.parse(r.stdout); assert.equal(rep.schemaVersion, null); assert.ok(r.stdout.length < 50000, 'no nest written out with an indent (validate() quotes it on one line)');
+      assert.ok(rep.findings.some(f => f.path === 'schemaVersion' && f.level === 'error' && /unsupported schemaVersion a list/.test(f.message))); }
+    else assert.equal(r.stderr, 'verify_model: invalid JSON (it nests too deep to read)\n'); }
+  for (const [sv, want] of [['"2"', '2'], ['2', 2], ['1.5', 1.5], ['true', true], ['{"a":1}', null]]) { writeFileSync(join(work, 'sv.json'), `{"schemaVersion":${sv},"nodes":[],"edges":[],"views":[]}`);
+    assert.equal(JSON.parse(py('verify_model.py', ['sv.json', '--json']).stdout).schemaVersion, want, `a schemaVersion of ${sv} is reported as it is, an object or a list as null`); }
+  // a label in another script, in a locale that is not UTF-8 (where the system has one): validate() names it, and it is read
+  writeFileSync(join(work, 'kind.json'), JSON.stringify({ nodes: [{ id: 'a', label: 'A', kind: '\u65e5\u672c' }], edges: [], views: [{ id: 'v', title: 'V', nodeIds: ['a'] }] }));
+  for (const LC_ALL of ['ja_JP.eucJP', 'zh_CN.GBK', 'C']) { const r = py('verify_model.py', ['kind.json', '--json'], { UMLIMATOR_HOME: ROOT, LC_ALL });
+    assert.doesNotMatch(r.stderr, /Traceback/, `${LC_ALL}: ${r.stderr.slice(-300)}`); assert.equal(JSON.parse(r.stdout).validate, 'ran', LC_ALL); }
+}));
+
+test('a schemaVersion that is no version is an error of the model check with an installation and without one', () => installed(({ py, work }) => {
+  // validate() warns of it (the model is read as a map), this script calls it an error, and the two were merged by
+  // place: with the library found the error was dropped and the verdict was PASS, exit 0; without it FAIL, exit 1
+  for (const sv of ['2', '', true, 1.5, [2], {}]) { writeFileSync(join(work, 'typed.json'), JSON.stringify({ schemaVersion: sv, nodes: [{ id: 'member', type: 'uml.Class', label: 'Member' }], edges: [],
+      views: [{ id: 'v', title: 'V', diagram: 'uml.class', nodeIds: ['member'] }] }));
+    const [alone, lib] = [{}, { UMLIMATOR_HOME: ROOT }].map(env => py('verify_model.py', ['typed.json', '--json'], env)), a = JSON.parse(alone.stdout), b = JSON.parse(lib.stdout);
+    assert.equal(b.validate, 'ran'); assert.match(a.validate, /^not run/);
+    assert.deepEqual([alone.status, lib.status, a.ok, b.ok], [1, 1, false, false], JSON.stringify(sv));
+    for (const rep of [a, b]) assert.equal(rep.findings.filter(f => f.path === 'schemaVersion' && f.level === 'error').length, 1, `${JSON.stringify(sv)}: said once as an error`); }
+  // a place where both speak of an error is still said once, in validate()'s words; and a version it reads is no finding
+  writeFileSync(join(work, 'typed.json'), JSON.stringify({ ...SLIP, schemaVersion: 2 }));
+  const both = JSON.parse(py('verify_model.py', ['typed.json', '--json'], { UMLIMATOR_HOME: ROOT }).stdout);
+  assert.equal(both.findings.filter(f => f.path === 'edges[0].to').length, 1); assert.ok(both.findings.find(f => f.path === 'edges[0].to').fix, 'the one with a fix');
+  assert.deepEqual(both.findings.filter(f => f.path === 'schemaVersion'), []);
+}));
+
 test('with no installation to ask, the model check says so on stderr and still runs its own checks', () => installed(({ py }) => {
   const bad = py('verify_model.py', ['slip.json']);
   assert.equal(bad.status, 1);

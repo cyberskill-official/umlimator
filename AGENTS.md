@@ -34,6 +34,12 @@ node --test tests/release.test.mjs tests/site.test.mjs
 npm --prefix docs run build
 ```
 
+## Review Loop Before a Release
+
+A release branch is reviewed in rounds ("review/audit, then fix") before its pull request is opened. Each round rates what it finds High, Medium or Low.
+
+**Stop rule (temporary, set by the maintainer on 2026-12-23):** the loop stops when two rounds in a row find no High and no Medium finding. One such round is not enough: a second round must confirm it. Low findings do not hold the release: each is written up as a GitHub issue in this repository, and they are fixed first when the next loop starts. Until the maintainer withdraws this rule, do not keep the loop going for Low findings alone.
+
 ## Canonical References
 
 - [Contributing Guide](CONTRIBUTING.md)

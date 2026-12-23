@@ -400,7 +400,7 @@ function withOwnNodes(def) {
      (a node with no node of its lane on that side in its column: the activity's partitions and BPMN's lanes, audit 64).
      layout.direction 'down' or 'right': the type draws every view that way and warns of another direction itself (audit 52).
      reroute is no registry field: reroute: false goes in the dg the type's own layout passes to layoutTyped (src/typed/layout.js).
-   Stage 4's (notes/stage-4.md §12.1, §15): edits.rename(model, view, id, text, at), at.geo the canvas's picture; a hook's { pick, then }; name: false and
+   Stage 4's (notes/stage-4.md §12.1, §15): edits.rename(model, view, id, text), and since 2026.12.9 a fifth argument, at, whose geo is the canvas's picture (src/typed/edit.js); a hook's { pick, then }; name: false and
    opens on a palette entry; a line's cut, its label's width (150); rows(model, view, id) and word(model, id), the PDF's.
    Stage 5's: a line's fromPort, toPort, inner, portRank, a box's pad, round, head, a view's labelGaps (src/typed/layout.js);
    edits.member, edits.key (src/typed/edit.js). Audit 18's: steps true, a view whose lines are numbered by their order in its
