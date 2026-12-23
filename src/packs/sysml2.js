@@ -1720,7 +1720,7 @@ SHAPE['sysml2-p4-sd'] = {
 SHAPE['sysml2-p4-sd'].ports = (n, side, c = 1) => portsOn(SHAPE['sysml2-p4-sd'], n, side, c);
 
 /* ---- 4. sysml2-p4-act (Action Flow View) ---- */
-// a decision's question, in the 9.5 px mono it is drawn in: whole on one row to 108 px (19 letters), on two rows of up to
+// a decision's question, in the 9.5 px mono it is drawn in: whole on one row to 108 px (18 letters), on two rows of up to
 // 132 px past that (the second cut where it is longer still), and the diamond as wide as its rows need (it was 54 px
 // whatever it asked, and "TTC < 1.5s?" was drawn "TTC < ...")
 const SYSML2_P4_DEC_W = s => Math.max(textW(s, 9.5), [...String(s)].length * 5.75);

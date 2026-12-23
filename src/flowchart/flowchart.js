@@ -180,8 +180,8 @@ function fcGeo({ model, view, pos, memo }) {
   // leaves by the point where no other line of the decision shares its side; where one does (a second exit to the lanes on
   // one side, the router's, a line that comes in there) the router spaces the lines of that side apart (16 px, more along a
   // long side, less on a short one), beside the point. The side is a wish (softFrom): where the view then draws a crossing, two
-  // lines on one line or a line through a node, layoutTyped lays it out with those exits left to the router as well and keeps
-  // the one that draws fewer (a decision and a terminator a lane apart, one flow back and two in, laid out down: the flow
+  // lines on one line, a line through a node or a label on a line, layoutTyped lays it out with those exits left to the router
+  // as well and keeps the one that draws fewer (a decision and a terminator a lane apart, one flow back and two in, laid out down: the flow
   // back, held to the side point, crossed a flow in; with no side given it runs beside them).
   // Left to the router alone, the two exits of a plain decision stood so on the front side, each on a slanted edge
   const exitSide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));

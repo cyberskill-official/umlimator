@@ -903,8 +903,12 @@ function ucRemove(model, view, ids, fromModel) {
 
 const UC_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
 // how many generalizations an actor is from the nearest of its family that has an association of its own (0 for one that
-// has), kept with the view's lines (ucZoneOf, which ucLast has called by the time this is asked)
-const ucFar = (view, id) => { const by = UC_ACTOR_ENDS.get(view); if (!by) return Infinity;
+// has), kept with the view's lines. ucZoneOf reads those lines, and is asked here where it has not been for this model: in
+// an arranged view an actor told "last" is answered from the word alone, so two told actors found no lines read, both
+// stood infinitely far, and the general was turned or not by which line of the view was asked about first
+const ucFar = (view, id, model) => { let by = UC_ACTOR_ENDS.get(view);
+  if (!by || by.model !== model) { ucZoneOf({ type: 'uml.Actor', id }, model, view); by = UC_ACTOR_ENDS.get(view); }
+  if (!by) return Infinity;
   if (!by.far) { const q = [...by.kin.keys()].filter(k => by.ends.has(k)); by.far = new Map(q.map(k => [k, 0]));
     for (let i = 0; i < q.length; i++) for (const n of by.kin.get(q[i])) if (!by.far.has(n)) { by.far.set(n, by.far.get(q[i]) + 1); q.push(n); } }
   return by.far.get(id) ?? Infinity; };
@@ -918,7 +922,7 @@ const ucRankFlip = (e, model, view) => {
   // has no line and stands behind a kind that has (turned there, the general was a source of the ranking again). That
   // much holds in an arranged view as well; a general after the subject with a kind before it is turned there, as it was
   if (e.type === 'uml.Generalization' && model && UC_OBJ(view)) { const t = find(e.to), f = find(e.from);
-    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) { if (ucLast(model, view, f)) return ucFar(view, t.id) <= ucFar(view, f.id); if (view.arrange !== 'flow') return false; } }
+    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) { if (ucLast(model, view, f)) return ucFar(view, t.id, model) <= ucFar(view, f.id, model); if (view.arrange !== 'flow') return false; } }
   if (e.type === 'uml.Generalization' || e.type === 'uml.Extend') return true;
   if (e.type !== 'uml.Association' || !model) return false;
   const t = find(e.to), f = find(e.from);

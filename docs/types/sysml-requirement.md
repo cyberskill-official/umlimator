@@ -161,7 +161,7 @@ Layout limits, measured on `examples/ebike-requirements.json` and `tests/require
 - `tests/sysml-fixtures.test.mjs` pins the stress file. Its `edge-cases` view (containment four deep, a requirement in a
   package, a derive cycle, a copy with another text, a satisfy to a block, a duplicate id, a requirement with a member,
   a generalization between requirements, a 600-character text and one capped, a verify from a block, a «rationale», the
-  five kinds, a 40-character name, a requirement with no text) crosses once, right and down; `ec-package` (the frame of a
+  five kinds, a 40-character name, a requirement with no text) is clean right and down (one crossing each way till a row's nodes were centred on it); `ec-package` (the frame of a
   package subject) is clean. The generated `all` view (50 requirements, 60 relationships) crosses 207 times right and
   223 down, with no findings right or down (204 and 232 with one finding down before M1a: two lines sharing a track; six «verify» and «satisfy»
   labels found no spot and were left off with nothing said before audit 6, drawn now, one of them placed again off its line in audit 32; one finding right and four down till audit 62 brought a last-resort line in head on and routed the lines under a label left on them again round it); no line runs through a node.

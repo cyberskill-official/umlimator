@@ -140,7 +140,7 @@ Layout limits, with port repair and rerouting off (`repair: false`, `reroute: fa
   an alias a re-pin moved, a line from a group to a product in a sibling group, one between a group and what it holds, a
   white icon and a coloured one, a wrong kind, a subnetwork outside a network, a product with no icon) is clean both ways but
   for the line inside its group, which is not drawn; `ec-no-product` draws no legal line. Its `all` view (60 products in
-  five levels of groups, 80 paths) crosses 56 times laid out right and 54 down (one path's label lay on another down till audit 32 placed it again).
+  five levels of groups, 80 paths) crosses 51 times laid out right and 47 down (56 and 54 before the box pass that leads a path round a group holding neither of its ends; one path's label lay on another down till audit 32 placed it again).
   Laid out right, three labels found no spot and were left off with nothing said; since audit 6 they are drawn, the view
   laid out with room for them. The example's "paid order" (and the Azure example's "secrets") too.
 - A label is wrapped to two lines of 180 px, the full name to two, then cut with an ellipsis. A label or full name the author broke (a Mermaid `<br>`, a newline) keeps each of its lines as written, however many, and the card grows to hold them (audit 23); only unbroken text is wrapped and cut. Both are in the card's accessible name, `describe()` and the PDF.

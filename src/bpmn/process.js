@@ -631,9 +631,11 @@ function bzFinish(P, g, { runs, anchors, grown, side, down }) {
   const groups = P.groups.map(gid => { const ms = P.groupOf(gid).set, f = bpmnGroupFrame(bzLabel(I.el(gid)), [...drawn, ...families].filter(n => ms.has(n.id)), drawn.filter(n => !ms.has(n.id)));
     return f && (byId[gid] = { id: gid, label: bzLabel(I.el(gid)), type: BZ_GROUP, kind: 'file', k: 'file', shape: 'bpmn-group', holder: true, aside: true, col, row, ...f, aria: bzNodeName(P, gid) }); }).filter(Boolean);
   order.push(...groups.map(n => n.id), ...edges.map(e => e.id));
-  // the names of events, gateways and data, outside their shapes (§9.2)
+  // the names of events, gateways and data, outside their shapes (§9.2). An event, gateway or data object with no name
+  // is kept clear of as every other node is: it was in neither list, no line runs inside it, and laid out down, where the
+  // flow passes every place above and below an event, its body was the first clear place in the pool for the next name
   const outs = drawn.filter(n => BZ_OUT.includes(n.shape) && BZ_HAS(n.label)).map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, label: n.label }));
-  const labels = bpmnLabels(outs, edges.map(e => e.pts), [...drawn.filter(n => !BZ_OUT.includes(n.shape)), ...heads, ...edges.filter(e => e.lbl).map(e => e.lbl), ...families.map(f => ({ x: f.x, y: f.y, w: f.w, h: 26 })),
+  const labels = bpmnLabels(outs, edges.map(e => e.pts), [...drawn.filter(n => !BZ_OUT.includes(n.shape) || !BZ_HAS(n.label)), ...heads, ...edges.filter(e => e.lbl).map(e => e.lbl), ...families.map(f => ({ x: f.x, y: f.y, w: f.w, h: 26 })),
     ...bands.flatMap(b => [{ x: b.x, y: b.y, w: b.w, h: 1 }, { x: b.x, y: b.y + b.h - 1, w: b.w, h: 1 }, { x: b.x, y: b.y, w: 1, h: b.h }, { x: b.x + b.w - 1, y: b.y, w: 1, h: b.h }])], bands); // off the pools' and lanes' borders too; inside its own pool first
   const all = [g.bounds, ...drawn, ...heads, ...groups, ...labels, ...bands].filter(Boolean), x0 = Math.min(...all.map(r => r.x)) - 16, y0 = Math.min(...all.map(r => r.y)) - 16;
   const bounds = { x: r2(x0), y: r2(y0), w: r2(Math.max(...all.map(r => r.x + r.w)) + 16 - x0), h: r2(Math.max(...all.map(r => r.y + r.h)) + 16 - y0) };

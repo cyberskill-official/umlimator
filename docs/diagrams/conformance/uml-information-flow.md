@@ -39,8 +39,8 @@ Layout limits, measured on `examples/order-information-flow.json` and `tests/inf
 - Port repair and rerouting off (`repair: false`, `reroute: false`, §11). A flow back over two columns or more (a reply
   closing a loop) leaves its source's bottom and comes into its target's bottom, a fixed side, not a search.
 - The example lays out clean right and down: `check()` finds nothing.
-- `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view crosses once laid out right and is clean
-  down. One label there, the flow conveying a gone id (`ec-gone`, an error), found no room beside the class flow into
+- `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view is clean both ways (one crossing
+  laid out right till a row's nodes were centred on it). One label there, the flow conveying a gone id (`ec-gone`, an error), found no room beside the class flow into
   the same box and was left off with nothing said; since audit 6 it takes a spot beside its line, right and down.
   The generated `all` view (40 nodes, 60 flows, one to three items each) crosses 139 times right and 119 down, with no
   labels on lines right and 12 findings down (141 crossings right till the gap between two ranks stopped taking the labels of lines to different rows all side by side; one label on a line right and 35 findings down till audit 73 put a late label on a spot clear of the other lines first; labels on lines, lines sharing a line: labels left off before audit 6 are

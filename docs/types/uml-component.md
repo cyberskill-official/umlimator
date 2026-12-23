@@ -168,7 +168,7 @@ Layout limits, measured on `examples/bookshop-components.json` and `tests/compon
   side's free span, marked `over`, and `check()` reports them overlapping (15 pairs); ten on one side of a node: the node
   grows and every port fits. A port with no line and a 40-character name: the name is drawn whole, but on a crowded side
   the end labels' search may place it far from its port (L5). Its generated `all` view (50 elements, 60 lines, 54 ports
-  in boxes three deep): 114 crossings right (116 before audit 60) and 128 down. Laid out right: a port's name over a node in six cases (`c0.b`
+  in boxes three deep): 131 crossings right and 141 down (128 and 138 till two ports of a side stood 28 px apart). Laid out right: a port's name over a node in six cases (`c0.b`
   over `c4`, `u1`, `u9` and `u14`; `c21.b` over `r8` and `r9`), since the layout keeps no room for names (§4.3).
   Laid out down: no line sharing and no header crossings (along a box's border before audit 21). Since audit 71 `check()` given `throughBoxes` names a line that runs through a box holding neither of its ends: 0 such runs of 0 lines laid out right and 0 of 0 lines down, following M1a's zero-overlap component layout fixes (previously the box pass left them since it tried such lines only in a view of up to 30 cards). These are stated limits, not §13's
   "no overlap, no line along a box's border, no port name over a node or a line".

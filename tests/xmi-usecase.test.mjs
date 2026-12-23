@@ -83,6 +83,26 @@ test('a use case model with a subject is written to XMI and read back: the subje
   assert.equal((xml.match(/uml:Association/g) || []).length, 2, 'the two associations, and no include or extend written as one');
 });
 
+test('two extension points of one name are two when read back, and an extend at several points names each of them', () => {
+  // a use case with three extension points, two of them named "pay", and an extend taken at the second "pay" and at "ship"
+  const m = { schemaVersion: 2, root: 'v', nodes: [{ id: 'shop', type: 'uml.Subject', label: 'Shop' },
+    { id: 'buy', type: 'uml.UseCase', label: 'Buy', parent: 'shop', members: [{ id: 'buy.pay', type: 'uml.ExtensionPoint', label: 'pay' }, { id: 'buy.ship', type: 'uml.ExtensionPoint', label: 'ship' }, { id: 'buy.pay2', type: 'uml.ExtensionPoint', label: 'pay' }] },
+    { id: 'gift', type: 'uml.UseCase', label: 'Wrap as a gift', parent: 'shop' }],
+  edges: [{ id: 'x1', type: 'uml.Extend', from: 'gift', to: 'buy', props: { extensionPoints: ['buy.pay2', 'buy.ship'], condition: 'the buyer asks' } }], views: [{ id: 'v', diagram: 'uml.use-case', nodeIds: ['shop', 'buy', 'gift'] }] };
+  // validate() warns of the two names and finds nothing else, before and after
+  assert.deepEqual(validate(m).map(p => [p.level, p.rule]), [['warning', 'point-names']]);
+  const xml = writeXmi(m), r = readXmi(xml), buy = r.model.nodes.find(n => n.label === 'Buy'), x = r.model.edges.find(e => e.type === 'uml.Extend');
+  assert.match(xml, /<extend xmi:type="uml:Extend" xmi:id="x1" extendedCase="buy" extensionLocation="buy\.pay2 buy\.ship">/);
+  assert.deepEqual(r.report, []); assert.deepEqual(validate(r.model).map(p => [p.level, p.rule]), [['warning', 'point-names']]);
+  assert.deepEqual(buy.members.map(p => p.label), ['pay', 'ship', 'pay']);
+  assert.equal(new Set(buy.members.map(p => p.id)).size, 3, 'each has an id of its own');
+  // the extend names the third point and the second, in the order written: not the first "pay"
+  assert.deepEqual(x.props.extensionPoints, [buy.members[2].id, buy.members[1].id]);
+  assert.equal(x.props.condition, 'the buyer asks');
+  // read once, the model is written and read back as it is
+  assert.deepEqual(readXmi(writeXmi(r.model)).model, r.model);
+});
+
 test('readXmi reads a subject as another tool writes one: ownedUseCase children with no xmi:type, an extend\'s points as children and its condition as a body', () => {
   const file = `<?xml version="1.0" encoding="UTF-8"?>
 <xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20131001">

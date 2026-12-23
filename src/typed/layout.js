@@ -131,7 +131,10 @@ function layoutTyped(dg0, memo) {
   // (and no more lines with a run inside a box's padding past 12 px, padRun: a cube box's faces lie there, which check() does
   // not see; audit 78 kept deployment views off FAR for it, and a ring of four nodes and a leaf crossed in every direction, audit 81)
   const faced = h => (h.edges || []).filter(e => padRun(e.pts, h.families)).length;
-  const fewer = (b, a, h, g) => b[0] < a[0] && b[1] <= a[1] && boxed(h) <= boxed(g) && faced(h) <= faced(g);
+  // (or as many crossings, fewer other issues and fewer labels not drawn: a label with no room is an other issue, and the
+  // far ways' picture that drew it was refused for crossing as often as the one that lost it)
+  const lostN = h => (h.edges || []).filter(e => (e.label || e.step != null) && !e.lbl).length;
+  const fewer = (b, a, h, g) => ((b[0] < a[0] && b[1] <= a[1]) || (b[0] === a[0] && b[1] < a[1] && lostN(h) < lostN(g))) && boxed(h) <= boxed(g) && faced(h) <= faced(g);
   // the tries below, from the way t: [layout, laid out without the swap too]
   const pick = t => {
     let [g, tried] = best(t), u0 = t; // u0: the way g was laid out

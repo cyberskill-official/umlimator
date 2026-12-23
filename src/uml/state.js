@@ -358,23 +358,38 @@ function stLines(model, view, pic, edgeMap = null) {
 const stLineLabel = e => (e.type === 'uml.Transition' ? [...stStereo(e).map(t => `«${t}»`), stPartsText(e)].filter(ST_HAS).join(' ') : stStereo(e).map(t => `«${t}»`).join(' '));
 // a transition's label as drawn: on one row to ST_CUT px. A longer one has its "/ effect" on a row of its own, where it was
 // cut on one ("... / count the att..."); what is before the effect, where that is still too long, has its "[guard]" on a
-// row too; and a row still too long is broken between words, on two rows of about one width where two hold it. So no row
-// is cut, unless one word is wider than ST_CUT. The line's name says it all on one line
+// row too; and a row still too long is broken between words, on two rows of about one width where two hold it, and a
+// word wider than a row between its characters. So no row is cut, unless it holds a run with no place to break (or the
+// rows find no room: stGeo's one row). The line's name says it all on one line.
+// Wider than ST_CUT: one of its lines is. A label the author broke into lines that each fit has those lines for its rows,
+// and its parts stay on them (measured as one line it was taken for too wide, and its "[guard]" put on a row of its own)
 const ST_CUT = 280;
-const stLabelRows = e => { const t = stLineLabel(e), wide = r => textW(r, 10) > ST_CUT; if (e.type !== 'uml.Transition' || !wide(t)) return [[t, true]];
+const stLabelRows = e => { const t = stLineLabel(e), wide = r => r.split('\n').some(x => textW(x, 10) > ST_CUT); if (e.type !== 'uml.Transition' || !(wide(t) || t.includes('\n'))) return [[t, true, false]];
   const p = ST_PROPS(e), off = (r, tail) => (tail && r.endsWith(tail) && r.length > tail.length ? [r.slice(0, r.length - tail.length).trimEnd(), tail] : [r]);
-  let rows = off(t, transitionText({ effect: p.effect }));
+  let rows = wide(t) ? off(t, transitionText({ effect: p.effect })) : [t];
   if (wide(rows[0])) rows = [...off(rows[0], transitionText({ guard: p.guard })), ...rows.slice(1)];
   // each row with whether a space was where it starts (wrapLines says so: none between two ideographs, none inside a word)
   const words = r => { const two = wrap2(r, 10, ST_CUT); return two && !two.some(wide) && two.join(' ') === r ? two.map(x => [x, true]) : wrapLines(r, 10, ST_CUT).map(([x, gap], k) => [x, gap || !k]); };
-  // a line break the author wrote ends a row as it stands: each of its lines is measured, and broken, by itself
-  return rows.flatMap(r => r.split('\n')).flatMap(r => (wide(r) ? words(r) : [[r, true]])).map(([x, gap]) => [x.trim(), gap]).filter(([x]) => x); };
+  // a line break the author wrote ends a row as it stands: each of its lines is measured, and broken, by itself. A row
+  // says so, third: the break before it is the author's. An empty line is no row (the line after it is the author's too)
+  return rows.flatMap(r => r.split('\n').map((x, j) => [x, j > 0])).flatMap(([r, mine]) => (wide(r) ? words(r) : [[r, true]]).map(([x, gap], k) => [x.trim(), gap, mine && !k])).filter(r => r[0]); };
 const stLineRows = e => stLabelRows(e).map(r => r[0]).join('\n');
-// the text F2 gives back, its rows joined as the label was written: a row's break is the space (or nothing) it took the
-// place of, so a word changed in one row changes that part alone and no break is read into a trigger. A label the author
-// broke, or a text with other breaks than the rows drawn, is read as typed
-const stUnrow = (e, typed) => { const rows = stLabelRows(e), parts = String(typed).split('\n');
-  return rows.length < 2 || parts.length !== rows.length || /\n/.test(stLineLabel(e)) ? typed : parts.reduce((a, x, k) => a.trimEnd() + (rows[k][1] ? ' ' : '') + x.trimStart()); };
+// the label on the rows its author wrote, and no other: a break the rows made is the space (or nothing) it took the place of
+const stOwnRows = e => stLabelRows(e).reduce((a, r, k) => a + (k ? (r[2] ? '\n' : r[1] ? ' ' : '') : '') + r[0], '');
+// the text F2 gives back, read as the label was written. A break the rows made is the space (or nothing) it took the
+// place of, and a break the author wrote is a break: so a word changed in one row changes that part alone, and no break
+// is read into a part that the author did not write (a part set with the rows' breaks in it kept them for good: the
+// label no longer flowed, and its exports held a break inside a word). Which row a typed line is: by its place where
+// the text has the rows' count of lines, else by the longest run of lines the two have in common, and a break before a
+// line that is a row, or after one, is that row's. A break left over is one the user typed, and stays
+const stUnrow = (e, typed) => { const rows = stLabelRows(e), T = String(typed).split('\n'), D = rows.map(r => r[0]), n = T.length, d = D.length;
+  if (d < 2) return typed;
+  let at = T.map((_, i) => i);
+  if (n !== d) { const L = Array.from({ length: n + 1 }, () => new Array(d + 1).fill(0)), same = (i, j) => T[i].trim() === D[j];
+    for (let i = n - 1; i >= 0; i--) for (let j = d - 1; j >= 0; j--) L[i][j] = same(i, j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    at = T.map(() => -1); for (let i = 0, j = 0; i < n && j < d;) { if (same(i, j)) at[i++] = j++; else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; } }
+  return T.reduce((a, x, i) => { const j = at[i] > 0 ? at[i] : at[i - 1] >= 0 && at[i - 1] + 1 < d && at[i] < 0 ? at[i - 1] + 1 : 0;
+    return !j || rows[j][2] ? a + '\n' + x : a.trimEnd() + (rows[j][1] ? ' ' : '') + x.trimStart(); }); };
 // "Transition from Capturing payment to itself: capture failed [attempts < 3] / count the attempt"
 function stLineName(e, pic) {
   const nm = id => stWord(pic.at.get(id)), said = stLineLabel(e), word = e.type === 'uml.CommentLink' ? 'Comment link' : 'Transition';
@@ -459,12 +474,13 @@ function stGeo({ model, view, pos, memo }) {
   let g = lay(edges, memo);
   // a label on rows that found no room (three rows do not fit between lines 18 px apart): the view once more with each such
   // label on one row, cut at 280 px as it was before labels took rows, and that picture kept where it draws more of the
-  // labels. The rows an author broke are theirs, and stay: such a label is back on those alone. The second picture's memo
+  // labels. The rows an author broke are theirs, and stay: such a label is back on those alone (stOwnRows: as the rows
+  // draw them, with no empty row and no space round one). The second picture's memo
   // is kept by the first picture (ST_FLAT), not on the view's memo: the host may hand that picture to another memo (the
   // try without the port swap, src/map/context.js), and a draw from there must find the picture it was given beside
-  const byId = new Map(lines.map(e => [e.id, e])), lost = h => h.edges.filter(e => e.label && !e.lbl), flat = new Set(lost(g).filter(e => stLineLabel(byId.get(e.id)) !== e.label).map(e => e.id));
+  const byId = new Map(lines.map(e => [e.id, e])), lost = h => h.edges.filter(e => e.label && !e.lbl), flat = new Map(lost(g).map(e => [e.id, stOwnRows(byId.get(e.id))]).filter(([id, t]) => t !== stLineRows(byId.get(id))));
   if (flat.size) { const sub = ST_FLAT.get(g) || (memo && memo.noSwap ? { noSwap: true } : {}); ST_FLAT.set(g, sub); if (memo && memo.flow) sub.flow = memo.flow; else delete sub.flow;
-    const g2 = lay(edges.map(e => (flat.has(e.id) ? { ...e, label: stLineLabel(byId.get(e.id)) } : e)), sub); if (lost(g2).length < lost(g).length) g = g2; }
+    const g2 = lay(edges.map(e => (flat.has(e.id) ? { ...e, label: flat.get(e.id) } : e)), sub); if (lost(g2).length < lost(g).length) g = g2; }
   const families = stRegions(g, pic);
   // a slot on each node and box: src/typed/edit.js hands the add hook its `at`, with the ids selected (sel), only where the
   // geometry has slots; the Region entry reads the state selected there. No default gesture of this type reads a slot
@@ -873,14 +889,12 @@ function stRename(model, view, id, text) {
   const r = read(target === e ? stUnrow(e, typed) : typed);
   if (r.error) return r;
   if (target === m && ST_ACTS.includes(r.trigger)) return { error: `${r.trigger} / … is the state's ${r.trigger} activity` };
-  // rows are drawn with each run of spaces as one space, and a row may end inside a part, so the label as drawn reads back
-  // another text than its parts hold: of a label on rows, the parts set are those the typed text reads differently from
-  // what the drawn rows read as, each read the same way (joined as stUnrow joins them where the text has the rows' count of
-  // lines and the author broke none, as typed otherwise). So an edit of one part sets no other, and a line break typed
-  // into a part or taken out of one is an edit of that part
-  const rows = target === e ? stLabelRows(e) : [], asRows = typed.split('\n').length === rows.length && !/\n/.test(stLineLabel(e));
-  const drawn = rows.length > 1 ? read(asRows ? stUnrow(e, stLineRows(e)) : stLineRows(e)) : null;
-  return stGuard(model, view, stSetParts(target, r).filter(c => !drawn || drawn.error || r[c.path.slice(6)] !== drawn[c.path.slice(6)]));
+  // rows are drawn with each run of spaces as one space and no empty row, and a part is drawn without the white space
+  // round it, so the label as drawn reads back another text than its parts hold: the parts set are those the typed text
+  // reads differently from what the drawn label reads as, each read the same way (stUnrow). So an edit of one part sets
+  // no other, and a line break typed into a part or taken out of one is an edit of that part
+  const drawn = target === e ? read(stOwnRows(e)) : null;
+  return stGuard(model, view, stSetParts(target, r).filter(c => !drawn || r[c.path.slice(6)] !== drawn[c.path.slice(6)]));
 }
 // a compartment row typed on a state: `entry / …`, `do / …` and `exit / …` set that activity (a second one replaces the
 // first, said); null for any other row, which is an internal transition or a region (member below). member: the row's id

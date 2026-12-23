@@ -86,6 +86,9 @@ test('every view of the ten fixtures, right and down: a line through a node, an 
   // the information flow note states the generated view's crossings as counted here (audit 27: it said 122 down after audit 25 made it 121)
   const ifAll = counts['information-flow-stress'].all, ifNote = readFileSync(new URL('../docs/diagrams/conformance/uml-information-flow.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.match(ifNote, new RegExp(`crosses ${ifAll.right[0]} times right and ${ifAll.down[0]} down, with ${['no', 'one', 'two', 'three'][ifAll.right[1]] || ifAll.right[1]} labels? on (?:a line|lines) right and ${ifAll.down[1]} findings down`));
+  // and its edge-cases view's (it said one crossing laid out right after the pin had moved to none)
+  const ifEc = counts['information-flow-stress']['edge-cases'];
+  assert.equal(/Its `edge-cases` view is clean both ways/.test(ifNote), ifEc.right[0] + ifEc.down[0] === 0, 'the note on the edge-cases view, and its pin');
   // outside the generated views, no finding but crossings
   assert.deepEqual(other, []);
   // audit 78 finding 14: the DFD note (and the type page tools/gallery.mjs writes from it) states the stress file's second

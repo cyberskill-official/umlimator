@@ -475,7 +475,8 @@ test('evidence --models with no pathspec reads the tracked .json files, as diff 
     assert.deepEqual([report(bare).checked, report(bare).failed, [...new Set(report(bare).citations.map(c => c.model))]], [1, 0, ['docs/kept.json']]);
     const all = run(['evidence', '--models', '*', '--strict'], { cwd: dir });
     assert.deepEqual([all.status, report(all).failed], [1, 1], 'named by a pathspec, the other is read');
-    assert.match(run(['evidence', '--help']).stdout, /with no pathspec,\s+\*\.json/);
+    assert.match(run(['evidence', '--help']).stdout.replace(/\s+/g, ' '), /with no pathspec, \*\.json/); // (the help is wrapped at the terminal's width)
+    assert.match(run(['evidence', '--help'], { env: { ...process.env, COLUMNS: '40' } }).stdout.replace(/\s+/g, ' '), /with no pathspec, \*\.json/);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -975,8 +976,13 @@ def counted(self, *a, **k):
     calls[0] += 1
     return real(self, *a, **k)
 pathlib.Path.resolve = counted
+written, builtin = [0], repr
+def measured(x):
+    written[0] = max(written[0], len(x))
+    return builtin(x)
+ev.repr = measured
 r = ev.check_model(json.load(open(sys.argv[2])), root, "m")
-print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "resolved": calls[0], "first": r[0]["message"], "long": max(len(x["message"]) for x in r)}))`;
+print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "resolved": calls[0], "first": r[0]["message"], "long": max(len(x["message"]) for x in r), "written": written[0]}))`;
     const check = m => { const r = spawnSync(PY, ['-c', code, ROOT, write(dir, m), dir], { encoding: 'utf8', timeout: 120000 }); assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); };
     const deep = n => Array.from({ length: n }, () => 'a').join('/');
     // a base of 5000 folders under 50 short citations: each was resolved in time that grew with the square of the folders
@@ -984,13 +990,16 @@ print(json.dumps({"status": sorted(set(x["status"] for x in r)), "n": len(r), "r
     assert.deepEqual([base.status, base.n, base.resolved], [['invalid'], 50, 0]);
     assert.equal(base.first, `sourcesBase '${deep(5000).slice(0, 57)}...' is refused: it is over 4096 characters`);
     assert.ok(base.long < 200, 'the path is cut in the message: ' + base.long);
+    // and what a message quotes is written from its first 61 characters: the whole base written for each citation under it
+    // made a run cost the base's length times its citations (a base of 1,000,000 under 200,000 citations: minutes)
+    assert.equal(base.written, 61);
     const d = check(model([deep(257)]));
     assert.deepEqual([d.status, d.resolved, d.first], [['invalid'], 0, `the path '${deep(257).slice(0, 57)}...' is refused: it has over 256 parts`]);
     assert.deepEqual(check(model(['x'], null, { sourcesBase: deep(257) })).status, ['invalid']);
     assert.deepEqual([check(model([deep(256)])).status, check(model([deep(256)])).resolved], [['missing'], 1], '256 parts are a path');
     const wide = check(model(['b'.repeat(4097)]));
     assert.deepEqual([wide.status, wide.resolved], [['invalid'], 0]); assert.match(wide.first, /is refused: it is over 4096 characters$/);
-    assert.deepEqual(check(model(['src/api.js:2'])), { status: ['ok'], n: 1, resolved: 1, first: 'the cited lines hold', long: 20 });
+    assert.deepEqual(check(model(['src/api.js:2'])), { status: ['ok'], n: 1, resolved: 1, first: 'the cited lines hold', long: 20, written: 0 });
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
@@ -1166,7 +1175,7 @@ test('what is said of a long path keeps its reason: each message names the first
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
-test('a path of characters a message writes as escapes is cut as it is written, so its reason is said too', () => {
+test('a path of characters a message writes as escapes is cut as it is written, so its reason is said too', t => {
   // a message that quotes a path writes a character that cannot be printed as an escape of up to ten characters: 57 of
   // them cut before they were written were 570, and the 400 characters a finding keeps held no reason
   const { top, dir } = repo();
@@ -1177,6 +1186,33 @@ test('a path of characters a message writes as escapes is cut as it is written, 
       ['outside', `the path '${esc('\\U000e0001', 5)}\\U000e0...' is refused: it climbs out with ..`],
       ['outside', `the path '${esc('\\u200b', 9)}\\u2...' is refused: it climbs out with ..`],
       ['outside', `the path '${'q'.repeat(57)}...' is refused: it climbs out with ..`]]);
+    // and so is every other message that quotes a path, and the one that quotes an anchor
+    const q = `'${esc('\\U000e0001', 5)}\\U000e0...'`;
+    fs.writeFileSync(path.join(dir, 'a.js'), 'one\ntwo\n');
+    assert.deepEqual(said([{ path: 'a.js', lines: 1, anchor: tags }]), [['stale', `the anchor ${q} is not in line 1; it is nowhere in the file`]]);
+    // (a place that cannot be resolved though no link is in it: the system's own refusal, made here)
+    const code = `import sys, json, pathlib
+sys.path.insert(0, sys.argv[1])
+import umlimator_evidence as ev
+def refused(self, *a, **k):
+    raise OSError("the system says no")
+pathlib.Path.resolve, root = refused, pathlib.Path(sys.argv[3])
+print(json.dumps(ev.check_model(json.load(open(sys.argv[2])), root, "m")[0]["message"]))`;
+    const made = spawnSync(PY, ['-c', code, ROOT, write(dir, model([`${tags}/x`])), dir], { encoding: 'utf8', timeout: 120000 });
+    assert.equal(made.status, 0, made.stderr);
+    assert.equal(JSON.parse(made.stdout), `${q} cannot be resolved: the system says no`);
+    const at = path.join(dir, tags), far = path.join(top, 'far', ...Array.from({ length: 300 }, () => 'd'));
+    fs.mkdirSync(at); fs.mkdirSync(far, { recursive: true });
+    try {
+      fs.symlinkSync(top, path.join(at, 'out')); fs.symlinkSync('loop', path.join(at, 'loop')); fs.symlinkSync(path.join(dir, '.git'), path.join(at, 'git')); fs.symlinkSync(far, path.join(at, 'far'));
+      for (let i = 0; i < 45; i++) fs.symlinkSync(`n${i + 1}`, path.join(at, `n${i}`));
+    } catch { return t.skip('no symbolic links here: the messages of links are not checked'); }
+    assert.deepEqual(said([`${tags}/out/x`, `${tags}/loop/x`, `${tags}/git/config`, `${tags}/far/x`, `${tags}/n0/x`]), [
+      ['outside', `${q} leads out of the repository (through a symbolic link)`],
+      ['invalid', `${q} cannot be resolved: it runs through a loop of symbolic links`],
+      ['invalid', `${q} leads into .git (through a symbolic link)`],
+      ['invalid', `${q} leads to a place over 4096 characters or 256 parts deeper than the repository's top folder`],
+      ['invalid', `${q} cannot be resolved: it runs through more than 40 symbolic links inside one another`]]);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 

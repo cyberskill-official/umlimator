@@ -104,6 +104,9 @@ test('every view of the six fixtures, right and down: line through a node, port 
   }
   if (process.env.PIN) console.log(JSON.stringify(seen));
   assert.deepEqual(seen, PINNED);
+  // the component note states the generated view's crossings as pinned (it said 114 and 128 while the pin went from 128 and 138 to 131 and 141)
+  const cAll = PINNED['component-stress'].all, cNote = readFileSync(new URL('../docs/diagrams/conformance/uml-component.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(cNote.includes(`${cAll.right[0]} crossings right and ${cAll.down[0]} down`), 'the note on the all view, and its pin');
 });
 
 // audit 74: the deployment note (and the type page tools/gallery.mjs writes from it) gave the stress view all's counts from

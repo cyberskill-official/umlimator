@@ -22,6 +22,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/map/typed.js';
+import { diagramOf } from '../src/core/registry.js';
 import '../src/typed/draw.js';
 import '../src/flowchart/flowchart.js';
 import '../src/uml/sequence.js';
@@ -385,7 +386,9 @@ test('a general with no line of its own stands behind its secondary kinds, after
   for (const dir of ['right', 'down']) { const k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
     const seen = m => { const { g, N, E } = laid(m), box = g.families.find(f => f.id === 'shop');
       return { E, box, after: id => N[id][k] >= box[k] + box[len], before: id => N[id][k] + N[id][len] <= box[k], at: id => Math.round(N[id][k]) }; };
-    for (const [how, view, told] of [['zones on', {}, {}], ['zones off, the kind told "last"', { zones: false }, { bank: 'last' }], ['arranged', { arrange: 'flow' }, {}]]) {
+    for (const [how, view, told] of [['zones on', {}, {}], ['zones off, the kind told "last"', { zones: false }, { bank: 'last' }], ['arranged', { arrange: 'flow' }, {}],
+      // (told "last", an arranged view answers an actor from the word and reads no line: the family's distances are read all the same)
+      ['arranged, both told "last"', { arrange: 'flow' }, { bank: 'last', provider: 'last' }]]) {
       const m = family(dir, view, ['bank'], [['bank', 'provider']], told), v = seen(m);
       assert.ok(v.before('shopper') && v.after('bank'), `${dir}, ${how}: the primary actor before the subject, the secondary after`);
       assert.ok(v.after('provider'), `${dir}, ${how}: its general is after the subject too, at ${v.at('provider')} (the subject ends at ${v.box[k] + v.box[len]})`);
@@ -396,6 +399,10 @@ test('a general with no line of its own stands behind its secondary kinds, after
       assert.ok(!crosses(v.E.g0, v.box), `${dir}, ${how}: the generalization does not lead through the subject`);
       assert.deepEqual(check(m, 'v').map(q => q.message), [], `${dir}, ${how}`);
     }
+    // and they are read for the model asked about: the same view object in another model, where the general has the line
+    if (dir === 'right') { const m1 = family(dir, { arrange: 'flow' }, ['bank'], [['bank', 'provider']], { bank: 'last', provider: 'last' }), m2 = family(dir, { arrange: 'flow' }, ['provider'], [['bank', 'provider']], { bank: 'last', provider: 'last' });
+      m2.views = m1.views; const flip = m => diagramOf(m.views[0]).rankFlip(m.edges.find(e => e.id === 'g0'), m, m.views[0]);
+      assert.deepEqual([flip(m1), flip(m2), flip(m1)], [false, true, false], 'not turned where the kind has the line, turned where the general has'); }
     // four levels: each general stands behind its kind, none of them before the subject (the distance from the line is
     // counted through every level: two generals that far from it are not level with each other)
     const levels = ['bank', 'provider', 'party', 'body'], deep = seen(family(dir, {}, ['bank'], [['bank', 'provider'], ['provider', 'party'], ['party', 'body']]));

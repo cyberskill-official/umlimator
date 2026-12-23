@@ -124,12 +124,13 @@ test('a line break the author wrote ends a row: each of the lines is measured by
 });
 
 test('a label on rows that finds no room between lines side by side is drawn on one row, cut, as it was before labels took rows', () => {
-  // three transitions between two states run 18 px apart: the rows of the long one do not fit between its neighbours, and
-  // the label was not drawn at all, where one row cut at 280 px had been
-  const long = 'checks the stock level and the price list before it goes on to the depot that holds the item';
-  const view = trigger => ({ schemaVersion: 2, nodes: [{ id: 'order', type: 'uml.State', label: 'Order' }, { id: 'line', type: 'uml.State', label: 'Line' }, { id: 'item', type: 'uml.State', label: 'Item' }],
-    edges: [T('e0', 'order', 'item', { trigger: 'stock' }), T('e1', 'line', 'order', { trigger }), { id: 'e2', type: 'uml.Transition', from: 'order', to: 'line' }, T('e3', 'order', 'line', { trigger: 'stock' })],
-    views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['order', 'line', 'item'] }] });
+  // a transition past two states runs between the lines to them: the two rows of its label do not fit there, and the label
+  // was not drawn at all, where one row cut at 280 px had been. (Three transitions between two states were the case here
+  // till a picture that draws every label was kept on a tie, src/layout/layered.js: that one has its rows now.)
+  const long = 'checks the stock level and the price list before it goes on';
+  const view = trigger => ({ schemaVersion: 2, nodes: [{ id: 'order', type: 'uml.State', label: 'Order' }, { id: 'line', type: 'uml.State', label: 'Line' }, { id: 'item', type: 'uml.State', label: 'Item' }, { id: 'buyer', type: 'uml.State', label: 'Buyer' }],
+    edges: [T('e1', 'order', 'buyer', { trigger }), T('e0', 'order', 'line', { trigger: 'no' }), T('e2', 'order', 'item', { trigger: 'paid in full' }), T('e3', 'line', 'buyer', { trigger: 'the order is checked' })],
+    views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['order', 'line', 'item', 'buyer'] }] });
   const m = view(long), g = layout(m, 'v'), e1 = g.edges.find(e => e.id === 'e1');
   assert.ok(e1.lbl, 'the long label is drawn');
   assert.ok(!/\n/.test(e1.lbl.text) && e1.lbl.text.endsWith('\u2026') && long.startsWith(e1.lbl.text.slice(0, -1)) && e1.lbl.w <= 292, `on one row, cut: ${JSON.stringify(e1.lbl.text)}, ${e1.lbl.w} px`);
@@ -139,19 +140,99 @@ test('a label on rows that finds no room between lines side by side is drawn on 
   // F2 opens the label as it is written, on one row: unchanged it sets nothing, and a word changed sets its part
   const rename = t => diagramOf(m.views[0]).edits.rename(m, m.views[0], 'e1', t).map(c => [c.path, c.value]);
   assert.equal(e1.label, long); assert.deepEqual(rename(e1.label), []);
-  assert.deepEqual(rename(long.replace('depot', 'store')), [['props.trigger', long.replace('depot', 'store')]]);
+  assert.deepEqual(rename(long.replace('stock', 'store')), [['props.trigger', long.replace('stock', 'store')]]);
   // drawn again from the view's memo it is the same picture, and nothing is laid out again. The host may also keep a
   // picture in another memo than the one it was laid out with (key, g and dg: the try without the port swap,
   // src/map/context.js): a draw from there finds the one-row picture beside the one it was given
-  const T2 = diagramOf(m.views[0]), pic = h => JSON.stringify(h.edges.map(e => [e.id, e.pts, e.lbl])), pos = { order: [0, .5], item: [1, 0], line: [1, 1] }, memo = {};
+  const T2 = diagramOf(m.views[0]), pic = h => JSON.stringify(h.edges.map(e => [e.id, e.pts, e.lbl])), pos = { order: [0, .5], line: [1, 0], item: [1, 1], buyer: [2, .5] }, memo = {};
   const a = T2.layout({ model: m, view: m.views[0], pos, memo }), first = pic(a);
   assert.equal(first, pic(g), 'the picture layout() gives');
-  assert.equal(pic(T2.layout({ model: m, view: m.views[0], pos, memo })), first); assert.equal(memo.runs, 1);
+  assert.equal(T2.layout({ model: m, view: m.views[0], pos, memo }).edges, a.edges, 'the picture kept, not one laid out again'); assert.equal(memo.runs, 1);
   const other = { key: memo.key, g: memo.g, dg: memo.dg };
   assert.equal(pic(T2.layout({ model: m, view: m.views[0], pos, memo: other })), first); assert.deepEqual([memo.runs, other.runs], [1, undefined]);
   assert.deepEqual(Object.keys(other).sort(), ['dg', 'g', 'key'], 'and nothing was laid out for it: the second picture is found by the first');
+  // only the label with no room is put on one row: the other labels on rows in the view keep their rows
+  const far = 'checks the stock level and the price list before it goes on to the depot that holds the item', S5 = ['order', 'line', 'item', 'buyer', 'stock'];
+  const both = { schemaVersion: 2, nodes: S5.map(id => ({ id, type: 'uml.State', label: id[0].toUpperCase() + id.slice(1) })),
+    edges: [['order', 'stock', far], ['stock', 'buyer', 'yes'], ['line', 'item', 'the order is checked'], ['item', 'buyer', far], ['buyer', 'stock', 'yes'], ['line', 'buyer', far], ['line', 'stock', 'ok']].map(([from, to, trigger], k) => T('e' + k, from, to, { trigger })),
+    views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: S5 }] };
+  const texts = layout(both, 'v').edges.filter(e => e.label && e.label.replace(/\n/g, ' ') === far).map(e => e.lbl && e.lbl.text);
+  assert.deepEqual(texts.map(t => (!t ? 'not drawn' : /\n/.test(t) ? (t.replace(/\n/g, ' ') === far ? 'rows' : 'rows, cut') : t.endsWith('\u2026') ? 'one row, cut' : 'one row')), ['rows', 'rows', 'one row, cut']);
+  assert.deepEqual(check(both, 'v').map(p => p.message), []);
+  // on one row a label is drawn as its rows were: two spaces where a row ended are one space, as a row's break was
+  const sp = layout(view(long.replace(' the price', ' the  price')), 'v').edges.find(e => e.id === 'e1');
+  assert.deepEqual([sp.label, sp.lbl && sp.lbl.text], [long, e1.lbl.text]);
+  // and reads as it was written: no space where a row ended between two ideographs
+  const zh = '\u652f\u4ed8\u5b8c\u6210\u540e\u901a\u77e5\u4ed3\u5e93\u53d1\u8d27\u5e76\u4e14\u8bb0\u5f55\u65e5\u5fd7\u7136\u540e\u7b49\u5f85\u786e\u8ba4\u4fe1\u606f\u8fd4\u56de\u5230\u7cfb\u7edf\u4e4b\u4e2d\u518d\u7ee7\u7eed';
+  const z1 = layout(view(zh), 'v').edges.find(e => e.id === 'e1');
+  assert.equal(z1.label, zh); assert.ok(z1.lbl && z1.lbl.text.endsWith('\u2026') && zh.startsWith(z1.lbl.text.slice(0, -1)), JSON.stringify(z1.lbl));
+  // the one-row picture is kept only where it draws more of the labels: where the label has no room on the rows its
+  // author wrote either, the view keeps the rows it had (and check() says of them that they are not drawn)
+  const E5 = [['line', 'item', 'the item for the buyer who paid\nin full'], ['order', 'stock'], ['buyer', 'stock', 'the\nstock level and the price list before it goes on to the depot that holds the item'], ['stock', 'order', 'for the buyer who paid in full'],
+    ['order', 'line'], ['order', 'stock', 'price list before it goes on to the depot that holds the item\nfor the buyer who paid'], ['order', 'buyer']];
+  const none = { schemaVersion: 2, nodes: both.nodes, edges: E5.map(([from, to, trigger], k) => T('e' + k, from, to, trigger ? { trigger } : {})), views: both.views };
+  const e5 = layout(none, 'v').edges.find(e => e.id === 'e5');
+  assert.deepEqual([e5.label, e5.lbl ?? null], ['price list before it goes on to\nthe depot that holds the item\nfor the buyer who paid', null]);
   // the rows an author broke are theirs: such a label is not put on one row
-  const own = layout(view(long.replace(' before', '\nbefore').replace(' that', '\nthat')), 'v').edges.find(e => e.id === 'e1');
+  const own = layout(view(long.replace(' and', '\nand').replace(' before', '\nbefore')), 'v').edges.find(e => e.id === 'e1');
   assert.ok(!own.lbl || /\n/.test(own.lbl.text), JSON.stringify(own.lbl && own.lbl.text));
+});
+
+test('F2 stores no break the rows made: a part set keeps the breaks the author wrote and the one typed, and no other', () => {
+  const rename = (m, t) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 't', t).map(c => [c.path, c.value]), rowsOf = m => layout(m, 'v').edges[0].label;
+  const guard = 'the order total is over the limit and the shopper has no saved card on file';
+  // a break typed into a part the rows break: the row's own break before it was stored with it, two breaks for one typed
+  const a = tiny({ trigger: 'payment captured', guard, effect: 'ask for a second factor' }), ra = rowsOf(a);
+  assert.equal(ra.split('\n').length, 4, ra);
+  assert.deepEqual(rename(a, ra.replace(' on file]', '\non file]')), [['props.guard', 'the order total is over the limit and the shopper has no saved card\non file']]);
+  // the effect holds a break the author wrote: a word changed in the guard sets the guard as it was written, on one line
+  const b = tiny({ trigger: 'payment captured', guard, effect: 'ask for a second factor\nand wait' }), rb = rowsOf(b);
+  assert.equal(rb.split('\n').length, 5, rb);
+  assert.deepEqual(rename(b, rb), []);
+  assert.deepEqual(rename(b, rb.replace('saved card', 'card')), [['props.guard', 'the order total is over the limit and the shopper has no card on file']]);
+  // and a word changed in the effect keeps the author's break there
+  assert.deepEqual(rename(b, rb.replace('and wait', 'and hold')), [['props.effect', 'ask for a second factor\nand hold']]);
+  // a row that ends inside a word: no break is stored inside it
+  const word = 'order.checkout.payment.provider.capture.status.is.settled.or.pending.review', c = tiny({ trigger: 'paid', guard: word + ' also ok', effect: 'log\nit' }), rc = rowsOf(c);
+  assert.ok(rc.split('\n').some(r => !r.includes(' ') && word.includes(r.replace('[', '')) && r.length < word.length), `the premise: a row ends inside the word: ${JSON.stringify(rc)}`);
+  assert.deepEqual(rename(c, rc.replace('also ok', 'also fine')), [['props.guard', word + ' also fine']]);
+  // nor between two ideographs
+  const zh = '\u652f\u4ed8\u5b8c\u6210\u540e\u901a\u77e5\u4ed3\u5e93\u53d1\u8d27\u5e76\u4e14\u8bb0\u5f55\u65e5\u5fd7\u7136\u540e\u7b49\u5f85\u786e\u8ba4\u4fe1\u606f\u8fd4\u56de\u5230\u7cfb\u7edf\u4e4b\u4e2d\u518d\u7ee7\u7eed', d = tiny({ trigger: zh, effect: 'log\nit' }), rd = rowsOf(d);
+  assert.ok(rd.split('\n').length === 4 && rd.split('\n').slice(0, 2).join('') === zh, rd);
+  assert.deepEqual(rename(d, rd.replace('\n/ log', '\u5427\n/ log')), [['props.trigger', zh + '\u5427']]);
+  // two rows joined by hand and a word changed in another: each break left stands for what the rows drew there
+  const rows = ra.split('\n');
+  assert.deepEqual(rename(a, `${rows[0]}\n${rows[1]}\n${rows[2].replace('saved card', 'card')} ${rows[3]}`), [['props.guard', 'the order total is over the limit and the shopper has no card on file']]);
+  // two rows next to each other both changed: the break between them is still the rows' own
+  assert.deepEqual(rename(a, `${rows[0]}\n${rows[1].replace('limit and', 'limit or')}\n${rows[2].replace('saved card', 'card')}\n${rows[3]}`), [['props.guard', 'the order total is over the limit or the shopper has no card on file']]);
+  // a line the author wrote that the rows break again: its own break is kept, the rows' break in it is not
+  const two = 'is over the limit\nand the shopper has no saved card on file or any other way to pay today', f = tiny({ trigger: 'payment captured', guard: two }), rf = rowsOf(f);
+  assert.equal(rf.split('\n').length, 4, rf);
+  assert.deepEqual(rename(f, rf), []);
+  assert.deepEqual(rename(f, rf.replace('pay today', 'pay now')), [['props.guard', two.replace('pay today', 'pay now')]]);
+  // a line typed between two rows is text of the part it stands in
+  assert.deepEqual(rename(a, `${rows[0]}\n${rows[1]}\nor\n${rows[2]}\n${rows[3]}`), [['props.guard', 'the order total is over the limit and or the shopper has no saved card on file']]);
+});
+
+test('a label the author broke into lines that each fit has those lines for rows: its guard stays on its line, no row is empty or padded, and F2 sets the part edited', () => {
+  const rename = (m, t) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 't', t).map(c => [c.path, c.value]);
+  // measured as one line the label was taken for wider than 280 px, and "[ok]" put on a row of its own
+  const two = label({ trigger: 'line one of the trigger is here\nline two of the trigger is here', guard: 'ok' });
+  assert.deepEqual(two.text.split('\n'), ['line one of the trigger is here', 'line two of the trigger is here [ok]']);
+  // and so does its effect: nothing is on a row of its own that the author did not put there
+  assert.equal(label({ trigger: 'paid', effect: 'log it\nand wait' }).text, 'paid / log it\nand wait');
+  // an empty line is no row, and a row is drawn without the white space round it, as in a label wider than a row
+  assert.equal(label({ trigger: 'paid\n\nlate' }).text, 'paid\nlate');
+  assert.equal(label({ trigger: 'paid \n late', guard: 'x' }).text, 'paid\nlate [x]');
+  assert.equal(label({ trigger: 'payment captured by the provider', guard: 'the order total is over\n\nthe limit', effect: 'ask for a second factor' }).text, 'payment captured by the provider\n[the order total is over\nthe limit]\n/ ask for a second factor');
+  // F2 on such a label: unchanged it sets nothing, and a word changed sets its part with the author's break kept
+  const m = tiny({ trigger: 'paid \n late', guard: 'x' }), drawn = layout(m, 'v').edges[0].label;
+  assert.equal(drawn, 'paid\nlate [x]'); assert.deepEqual(rename(m, drawn), []);
+  assert.deepEqual(rename(m, 'paid\nlate [y]'), [['props.guard', 'y']]);
+  assert.deepEqual(rename(m, 'paid\nlater [x]'), [['props.trigger', 'paid\nlater']]);
+  // and on one row: white space round a part is not drawn, so the label unchanged sets nothing and an edit sets its part alone
+  const pad = tiny({ trigger: ' \ncount', effect: '>=' });
+  assert.equal(layout(pad, 'v').edges[0].label, 'count / >='); assert.deepEqual(rename(pad, 'count / >='), []);
+  assert.deepEqual(rename(pad, 'count / >=1'), [['props.effect', '>=1']]);
 });
 

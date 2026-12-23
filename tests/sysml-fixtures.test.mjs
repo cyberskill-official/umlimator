@@ -89,6 +89,8 @@ test('each SysML conformance note states its generated `all` view\'s crossings, 
     const note = readFileSync(new URL(`../docs/diagrams/conformance/sysml-${t}.md`, import.meta.url), 'utf8').replace(/\s+/g, ' '), { right, down } = PINNED[`${t}-stress`].all;
     assert.match(note, new RegExp(`crosses ${right[0]} times right and ${down[0]} down`), t);
     if (t === 'parametric') assert.match(note, new RegExp(`crosses ${right[0]} times right and ${down[0]} down, with ${right[1]} and ${down[1]} findings`), t);
+    // and the requirement note its edge-cases view's (it said one crossing each way after the pin had moved to none)
+    if (t === 'requirement') { const ec = PINNED['requirement-stress']['edge-cases']; assert.equal(/a requirement with no text\) is clean right and down/.test(note), ec.right[0] + ec.down[0] === 0, 'the note on the edge-cases view, and its pin'); }
   }
 });
 

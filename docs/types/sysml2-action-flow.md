@@ -63,7 +63,7 @@ Rules (`src/packs/sysml2.js`): `action-self-control` (start, done, and fork/join
 
 **Layout & flow:** Deterministic layered layout with partition frames honoring `direction`, `grid` snapping, and `view.layout` pins.
 
-**A decision's question:** drawn whole on one row where it is up to 108 px wide (about 19 letters), and on two rows of up to 132 px each past that, the diamond as wide as its rows need. A question longer than two rows hold has its second row cut, with an ellipsis; `describe()` and the accessible name say it whole.
+**A decision's question:** drawn whole on one row where it is up to 108 px wide (about 18 letters), and on two rows of up to 132 px each past that, the diamond as wide as its rows need. A question longer than two rows hold has its second row cut, with an ellipsis; `describe()` and the accessible name say it whole.
 
 ### Left out
 

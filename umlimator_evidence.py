@@ -80,8 +80,10 @@ def brief(path, quoted=False):
     characters (said) and a message's reason stands after the path, so a long path said whole left no reason: `invalid`
     alone is five different things. quoted: the path as repr writes it, between its quotes, and the 60 and the 57 are
     counted in what is written (a character repr writes as an escape is up to ten there, so 57 of them cut before they
-    were written left no reason either)."""
-    text = repr(path) if quoted else path
+    were written left no reason either). repr is given the first 61 characters and no more: each is written as one
+    character at least, so they settle the cut, and a sourcesBase of a million characters is not written whole for each
+    citation under it."""
+    text = repr(path[:61]) if quoted else path
     return text if len(text) <= 60 + 2 * quoted else text[:57 + quoted] + "..." + (text[0] if quoted else "")
 
 

@@ -63,3 +63,23 @@ test('the newcomer\'s model and two fuller ones: every outside name is inside it
       assert.deepEqual(l.hits, [], `${f} ${v.id}: ${l.b.id}'s name meets nothing`); }
   assert.ok(n >= 30, `the names checked: ${n}`); // the three files hold 30 or more named events, gateways and data items
 });
+
+test('a name keeps clear of an event with no name: laid out down it is beside its own event, not across the next one', () => {
+  // two pools laid out down. In Shop: a start, a timer with no name, a catch event with a long name, a task, an end with no
+  // name. The flow passes every place above and below the named event, and the body of the end event, which no line
+  // runs inside and which was in neither list the search keeps clear of, was the first clear place in the pool: the name
+  // lay across it, 196 px from its own event
+  const m = { schemaVersion: 2, nodes: [{ id: 'shop', type: 'bpmn.Participant', label: 'Shop' }, { id: 'bank', type: 'bpmn.Participant', label: 'Bank' },
+    { id: 'b1', type: 'bpmn.StartEvent', label: 'Asked', parent: 'bank' }, { id: 'b2', type: 'bpmn.Task', label: 'Pay', parent: 'bank' }, { id: 'b3', type: 'bpmn.EndEvent', label: 'Paid', parent: 'bank' },
+    { id: 'start', type: 'bpmn.StartEvent', label: 'Order', parent: 'shop' }, { id: 'wait', type: 'bpmn.IntermediateCatchEvent', parent: 'shop', props: { definition: 'timer' } },
+    { id: 'paid', type: 'bpmn.IntermediateCatchEvent', label: 'The payment is received by the bank', parent: 'shop', props: { definition: 'message' } }, { id: 'pack', type: 'bpmn.Task', label: 'Pack', parent: 'shop' }, { id: 'end', type: 'bpmn.EndEvent', parent: 'shop' }],
+    edges: [['start', 'wait'], ['wait', 'paid'], ['paid', 'pack'], ['pack', 'end'], ['b1', 'b2'], ['b2', 'b3']].map(([from, to], k) => ({ id: 'f' + k, type: 'bpmn.SequenceFlow', from, to })),
+    views: [{ id: 'v', diagram: 'bpmn', direction: 'down', nodeIds: ['shop', 'bank', 'b1', 'b2', 'b3', 'start', 'wait', 'paid', 'pack', 'end'] }] };
+  const all = labelsOf(m, 'v'), name = all.find(x => x.b.id === 'paid');
+  assert.deepEqual(all.map(x => [x.b.id, x.hits]).filter(([, hits]) => hits.length), [], 'no name meets a node, a line or another name');
+  // (the pool is too narrow for the name beside its event, and the flow runs above and below: it stands level with its
+  // event, left of the pool, a clear place and no clash)
+  assert.ok(!name.b.clash && name.b.y < name.n.y + name.n.h && name.b.y + name.b.h > name.n.y, `level with its own event: ${JSON.stringify(name.b)}`);
+  const g = layout(m, 'v'); assert.ok(g.byId.end && !all.some(x => x.b.id === 'end'), 'the end event is drawn, with no name');
+});
+

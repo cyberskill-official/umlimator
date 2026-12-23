@@ -267,7 +267,8 @@ function ovGeo({ model, view, pos, memo }) {
   // turns and the lane's flows were pushed off their straight runs). An exit back to another lane is the router's too: the
   // way in comes from there. Left to the router, an exit back left the corner beside the way in.
   // Each of these sides is a wish (softFrom, softTo), as a flowchart's: where the view then draws a crossing, two lines on one
-  // line or a line through a node, layoutTyped lays it out with them left to the router too and keeps the one that draws fewer
+  // line, a line through a node or a label on a line, layoutTyped lays it out with them left to the router too and keeps the
+  // one that draws fewer
   const exitSide = new Map(), entrySide = new Map(), byNode = new Map(nodes.map(n => [n.id, n]));
   const loops = I.lines.map(e => [e, byNode.get(e.from), byNode.get(e.to)]).filter(([e, s, t]) => e.type === 'uml.ControlFlow' && s && t && s !== t && s.row === t.row && t.col < s.col);
   // alone: no other loop back of its lane overlaps it, but for one that lies wholly inside it or that it lies wholly inside
