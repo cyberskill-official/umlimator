@@ -214,6 +214,56 @@ test('F2 stores no break the rows made: a part set keeps the breaks the author w
   assert.deepEqual(rename(a, `${rows[0]}\n${rows[1]}\nor\n${rows[2]}\n${rows[3]}`), [['props.guard', 'the order total is over the limit and or the shopper has no saved card on file']]);
 });
 
+// round 12: an edit that did two things at once was read line by line, and no typed line was a row any more: a word
+// changed in one row and Enter pressed in another stored the rows' break with the typed one; two rows joined and Enter
+// pressed in a third was read by place, the typed break for a row's
+test('F2 reads an edit that does two things at once: the typed text is laid along the drawn rows, and each break is a row\'s or the user\'s by where it stands', () => {
+  const raw = (m, t) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 't', t), rename = (m, t) => raw(m, t).map(c => [c.path, c.value]), rowsOf = m => layout(m, 'v').edges[0].label.split('\n');
+  const T2 = 'payment captured by the issuing bank after a manual review of the order by the team', t = tiny({ trigger: T2 }), [r1, r2] = rowsOf(t), set = v => [['props.trigger', v]];
+  assert.deepEqual([r1, r2], ['payment captured by the issuing bank after', 'a manual review of the order by the team']);
+  // a word changed in one row and Enter pressed in the other: one break typed, one stored
+  assert.deepEqual(rename(t, `${r1.replace('payment', 'refund')}\n${r2.replace(' by the team', '\nby the team')}`), set('refund captured by the issuing bank after a manual review of the order\nby the team'));
+  assert.deepEqual(rename(t, `${r1.replace(' by the', '\nby the')}\n${r2.replace('team', 'crew')}`), set('payment captured\nby the issuing bank after a manual review of the order by the crew'));
+  // a word changed in each row and a line typed after the last one
+  assert.deepEqual(rename(t, `${r1.replace('payment', 'refund')}\n${r2.replace('team', 'crew')}\nat once`), set('refund captured by the issuing bank after a manual review of the order by the crew\nat once'));
+  assert.deepEqual(rename(t, `${r1}\n${r2}\nnow`), set(T2 + '\nnow'), 'a line typed after the last row: no row starts there');
+  // the words on both sides of the rows' break changed: it is read by its place
+  assert.deepEqual(rename(t, `${r1.replace('after', 'before')}\n${r2.replace('a manual', 'the manual')}`), set(T2.replace('after a', 'before the')));
+  // and Enter pressed among them as well: the first is the rows', the one more is the user's
+  assert.deepEqual(rename(t, `${r1.replace('after', 'before')}\nthe\nmanual${r2.slice('a manual'.length)}`), set('payment captured by the issuing bank before the\nmanual review of the order by the team'));
+  // a letter and a break the new words share with the old ones ("the r" before the break, "after" before the rows') are chance: two characters hold nothing
+  assert.deepEqual(rename(t, `${r1.replace('after', 'befor')}\nthe r\nmanual${r2.slice('a manual'.length)}`), set('payment captured by the issuing bank befor the r\nmanual review of the order by the team'));
+  // the two rows joined and Enter pressed a word further on, or two letters further still: the break was moved, and is the user's
+  assert.deepEqual(rename(t, `${r1} a\n${r2.slice(2)}`), set('payment captured by the issuing bank after a\nmanual review of the order by the team'));
+  assert.deepEqual(rename(t, `${r1} a ma\n${r2.slice(4)}`), set('payment captured by the issuing bank after a ma\nnual review of the order by the team'));
+  // Enter pressed two letters before a row's end and the next row's first word changed: the two letters and the break hold
+  assert.deepEqual(rename(t, `${r1.replace('after', 'aft\ner')}\n${r2.replace(/^a /, 'one ')}`), set('payment captured by the issuing bank aft\ner one manual review of the order by the team'));
+  // a line typed between the rows after a word changed in the first: it stands where that row ended
+  assert.deepEqual(rename(t, `${r1.replace('bank', 'bonk')}\nor\n${r2}`), set('payment captured by the issuing bonk after or a manual review of the order by the team'));
+  // and with a space or a tab left at that row's end
+  for (const gap of [' ', '\t']) assert.deepEqual(rename(t, `${r1.replace('bank', 'bonk')}${gap}\nor\n${r2}`), set('payment captured by the issuing bonk after or a manual review of the order by the team'), JSON.stringify(gap));
+  // a space typed at a row's end is no edit there
+  assert.deepEqual(rename(t, `${r1} \n${r2.replace(' by the team', '\nby the team')}`), set('payment captured by the issuing bank after a manual review of the order\nby the team'));
+  // a row's last words changed and a line typed after it that shares letters with them ("never", "over"): text of that part
+  const h = tiny({ trigger: 'for it review a total no before total factor by buyer over stock', guard: 'payment', effect: 'now file of payment buyer y card goes' }), rh = rowsOf(h);
+  assert.deepEqual(rh.slice(1, 3), ['total factor by buyer over stock', '[payment]']);
+  assert.deepEqual(rename(h, [rh[0], rh[1].replace('over stock', 'Q hold'), 'never', rh[3]].join('\n')), [['props.trigger', 'for it review a total no before total factor by buyer Q hold never'], ['props.guard', undefined]]);
+  // two rows joined and Enter pressed in a third, with as many lines as before
+  const guard = 'the order total is over the limit and the shopper has no saved card on file';
+  const b = tiny({ trigger: 'payment captured', guard, effect: 'ask for a second factor and wait' }), rb = rowsOf(b);
+  assert.equal(rb.length, 4, rb.join('|'));
+  assert.deepEqual(rename(b, [`${rb[0]} ${rb[1]}`, rb[2], rb[3].replace(' and wait', '\nand wait')].join('\n')), [['props.effect', 'ask for a second factor\nand wait']]);
+  // and where the effect holds a break of its author's: that one stays, and the typed one with it
+  const c = tiny({ trigger: 'payment captured', guard, effect: 'ask for a second factor\nand wait for the bank' }), rc = rowsOf(c);
+  assert.equal(rc.length, 5, rc.join('|'));
+  assert.deepEqual(rename(c, [`${rc[0]} ${rc[1]}`, rc[2], rc[3], rc[4].replace(' for the bank', '\nfor the bank')].join('\n')), [['props.effect', 'ask for a second factor\nand wait\nfor the bank']]);
+  // a line typed between two rows with spaces round it is text of the part still
+  const a = tiny({ trigger: 'payment captured', guard, effect: 'ask for a second factor' }), ra = rowsOf(a);
+  assert.deepEqual(rename(a, `${ra[0]}\n${ra[1]}\nor  \n  ${ra[2]}\n${ra[3]}`), [['props.guard', 'the order total is over the limit and or the shopper has no saved card on file']]);
+  // a text over the size a transition reads at is refused as it was, however many lines it has
+  assert.match(raw(t, 'ab\n'.repeat(200000)).error, /the text is over 4096 characters/);
+});
+
 test('a label the author broke into lines that each fit has those lines for rows: its guard stays on its line, no row is empty or padded, and F2 sets the part edited', () => {
   const rename = (m, t) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 't', t).map(c => [c.path, c.value]);
   // measured as one line the label was taken for wider than 280 px, and "[ok]" put on a row of its own

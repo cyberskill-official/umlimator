@@ -184,8 +184,11 @@ function bpmnLabels(items, lines, also, bands) {
     // only the boxes within the search's reach are tried: one pass over keep per item, so a view's cost grows with its
     // items times its boxes (ponytail: a grid of buckets if a view passes a thousand items)
     const near = [...keep, ...out].filter(k => bpMeets(k, { x: n.x - 200 - w, y: n.y - 200 - h, w: n.w + 400 + 2 * w, h: n.h + 400 + 2 * h }));
+    // inside the pool the places are tried 4 px apart, then 1 px apart, before one outside it is taken: a name that fits
+    // between its shape and a border, or between two lines, with under 4 px to spare has its place between two steps (it
+    // was put outside the pool, where a clear place was nearer)
     let b = null;
-    for (const inside of home ? [true, false] : [false]) for (let o = 4; !b && o <= 200; o += 4) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
+    for (const [inside, step] of home ? [[true, 4], [true, 1], [false, 4]] : [[false, 4]]) for (let o = step; !b && o <= 200; o += step) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
     out.push(b || { ...at('B', 4), clash: true }); });
   return out;
 }

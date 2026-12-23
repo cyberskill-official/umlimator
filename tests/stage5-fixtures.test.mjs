@@ -54,9 +54,7 @@ function clean(m, vid) {
 // "no overlap, no line along a box's border, no port name over a node or a line": these are limits, stated in the type's
 // conformance note and notes/stage-5.md §13's "As built". Port repair is off for the three types (§14). The stress views'
 // all are generated: there the crowding leaves lines sharing a line or along a box's border, box headers crossed, a
-// label on a line (deployment, down), and in the component view a ball's name under a port (Api0 and in) and port names
-// over lines and, once, over a sibling component (c0.b over c4; the layout keeps no room for names, §4.3, L5). On
-// edge-cases: ten ports on one side of a box, which cannot grow (§4.1), five held at its span's start (over), 15 pairs
+// label on a line (deployment, down). On edge-cases: ten ports on one side of a box, which grows to hold them (none over).
 // Labels that found no spot were left off with nothing said; drawn now on a looser spot (audit 6), a few lie on a line or a
 // box's border, and the deployment view all laid out down, laid out with room for them, crosses once more.
 const PINNED = {
@@ -107,6 +105,9 @@ test('every view of the six fixtures, right and down: line through a node, port 
   // the component note states the generated view's crossings as pinned (it said 114 and 128 while the pin went from 128 and 138 to 131 and 141)
   const cAll = PINNED['component-stress'].all, cNote = readFileSync(new URL('../docs/diagrams/conformance/uml-component.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.ok(cNote.includes(`${cAll.right[0]} crossings right and ${cAll.down[0]} down`), 'the note on the all view, and its pin');
+  // and what it says of port names there (it named six over a node after the pin's third column was empty)
+  assert.equal(cNote.includes('No port\'s name lies over a node, right or down.'), cAll.right[2].length + cAll.down[2].length === 0, 'the note on port names, and its pin');
+  assert.ok(!/marked `over`, and `check\(\)` reports them overlapping/.test(cNote), 'the ten ports on a box\'s side are held by the box (the edge-cases test)');
 });
 
 // audit 74: the deployment note (and the type page tools/gallery.mjs writes from it) gave the stress view all's counts from

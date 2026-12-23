@@ -1097,7 +1097,7 @@ outline within 1 px, and no label over a node.
 | `dfd-stress.json`, views `edge-cases` | Three levels, the second balanced and the third not (the error names the missing flow); a local store at the second level (balanced still); a level made by `D` (balanced); both notations of one level; a flow between two stores (warned); a process with no flow out (warned); a process numbered outside its parent's (warned) |
 | `dfd-stress.json`, view `all` | 50 nodes, 60 flows (P1) |
 | `information-flow-minimal.json` | An actor, a component, one flow conveying one item |
-| `information-flow-stress.json`, view `edge-cases` | A flow conveying six elements (its label cut); two flows each way between one pair; an item conveyed and not shown; a conveyed id that is gone (error); a flow conveying a class |
+| `information-flow-stress.json`, view `edge-cases` | A flow conveying six elements (its label cut, till 2026.12.9); two flows each way between one pair; an item conveyed and not shown; a conveyed id that is gone (error); a flow conveying a class |
 | `information-flow-stress.json`, view `all` | 40 nodes, 60 flows (P1) |
 | `c4-minimal.json` | A person, a software system, a relationship |
 | `c4-stress.json`, views | Each of the six kinds; an implied relationship and one hidden by a direct one (G3); a container view showing another container's component (error); deployment nodes five deep with instances; a dynamic view of 12 steps; descriptions of 300 characters; every shape |

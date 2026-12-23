@@ -8,7 +8,8 @@
 // with the gaps as they were before (the tests from 'a label that still has no room in the gap ...' on). Labels of lines that run closer together than a label is
 // high still add up there: the generated view of tests/deployment-stress.json pins that (tests/stage5-fixtures.test.mjs and
 // tests/deployment.test.mjs: its three lines 12 to 20 px apart keep the one finding they had, not a label on another line).
-// A map's gaps are as they were.
+// A map's gaps are as they were. The tie between two pictures is a map's too: of 12,000 generated maps none is drawn
+// another way for it, and the one that was (two lines crossed for a label) is the test 'on a tie a map keeps ...'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../src/map/typed.js';
@@ -139,6 +140,30 @@ test('of two pictures that weigh the same the one with fewer labels not drawn is
   assert.deepEqual(check(m, 'v').map(p => p.message), []);
 });
 
+test('on a tie the picture with fewer labels not drawn is kept only where check() has no more to say of it: no label is drawn on another line for it', () => {
+  // a picture that drew the label the first one lost, and two labels on other lines with it, weighs what the first weighs:
+  // kept on the tie, it left the view 1684 px wide with those two for check() to say. The view is clear at 1477 px
+  const m = machine(5, [['item', 'order', 'paid in full checks the stock level and the price list before it goes on to the'], ['line', 'order', 'for the buyer who'], ['item', 'buyer', 'the price list before it goes on to the depot'],
+    ['item', 'line', 'goes on to the depot that holds the item for the buyer'], ['line', 'order', 'and the'], ['item', 'line', 'that holds the item for the buyer who paid in full checks the stock level and the'], ['stock', 'buyer', 'the'], ['item', 'stock', 'paid in'],
+    ['item', 'order', 'the stock level and the price list before it goes on to the depot that holds the item']]);
+  const g = layout(m, 'v');
+  assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'every label is drawn');
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  assert.ok(g.bounds.w < 1500, `${Math.round(g.bounds.w)} px wide`);
+});
+
+test('on a tie a map keeps its picture too where the other has more for check() to say: no two lines cross for a label', () => {
+  // six cards and ten lines with labels: the picture that drew every label crossed two lines the first picture kept apart,
+  // at 1536 px where the map was 1433 px wide
+  const m = { schemaVersion: 2, nodes: [['order', 'external'], ['line', 'external'], ['item', 'queue'], ['buyer', 'service'], ['stock', 'store'], ['price', 'external']].map(([id, kind]) => ({ id, label: id[0].toUpperCase() + id.slice(1), kind })),
+    edges: [['price', 'order', 'who paid in full checks the stock'], ['price', 'buyer', 'list before it goes'], ['order', 'buyer', 'holds the item'], ['price', 'buyer', 'goes on to the depot that holds the'], ['order', 'line', 'for the buyer who'],
+      ['stock', 'price', 'depot that holds the'], ['line', 'buyer', 'on to the depot'], ['buyer', 'price', 'the price list before it goes on to'], ['buyer', 'order', 'and'], ['buyer', 'stock', 'checks']].map(([from, to, label]) => ({ from, to, label })),
+    views: [{ id: 'v', nodeIds: ['order', 'line', 'item', 'buyer', 'stock', 'price'] }] };
+  const g = layout(m, 'v'), said = check(m, 'v').map(p => p.message);
+  assert.deepEqual(said.filter(t => / cross$/.test(t)), [], said.join(' | '));
+  assert.ok(g.bounds.w < 1500, `${Math.round(g.bounds.w)} px wide`);
+});
+
 test('a try with the labels in full made for a label on a line alone is kept where the view grows by no more than 30% and crosses no more', () => {
   // (the view of the test above 'a label left on other lines ...' grows by 26% and keeps its wider gap)
   // a view with nothing for check() to say stays as wide as it was: in one of the ways it is laid out two labels lay on
@@ -154,12 +179,27 @@ test('a try with the labels in full made for a label on a line alone is kept whe
       .map(([from, to, label], k) => ({ id: 'e' + k, type: 'dfd.DataFlow', from, to, label })), views: [{ id: 'v', diagram: 'dfd', nodeIds: ['order', 'line', 'item', 'buyer', 'stock'] }] };
   const said = check(f, 'v').map(p => p.message);
   assert.deepEqual([said.filter(t => / cross$/.test(t)).length, said.filter(t => / lies on edge /.test(t)).length, said.length], [7, 1, 8], said.join(' | '));
+  // the bound is 30%: a try that takes this view from 832 px to 1090 px, 31% more, is not kept
+  const d = { schemaVersion: 2, nodes: NAMES.slice(0, 4).map(id => ({ id, type: 'dfd.Process', label: id[0].toUpperCase() + id.slice(1) })),
+    edges: [['order', 'item', 'depot'], ['order', 'line'], ['order', 'line', 'before it goes on to the depot that holds the item for the buyer who paid in full'], ['order', 'buyer', 'checks the'], ['order', 'item', 'the item for the'], ['item', 'line', 'it goes']]
+      .map(([from, to, label], k) => ({ id: 'e' + k, type: 'dfd.DataFlow', from, to, ...(label && { label }) })), views: [{ id: 'v', diagram: 'dfd', nodeIds: NAMES.slice(0, 4) }] };
+  const dl = layout(d, 'v');
+  assert.deepEqual([dl.edges.filter(e => e.label && !e.lbl).length, check(d, 'v').length], [0, 0]);
+  assert.ok(dl.bounds.w < 900, `${Math.round(dl.bounds.w)} px wide`);
   // a label not drawn is worth any width: its try grows this view by 57%, to 1228 px, and is kept (1522 px in the release before)
   const n = machine(5, [['item', 'order', 'the price'], ['buyer', 'stock', 'holds the item'], ['item', 'line', 'the'], ['item', 'order', 'level and the price list before it goes on to the depot that holds the item for the'],
     ['item', 'order', 'that holds the item for the buyer who paid in full checks the stock level'], ['stock', 'order', 'the'], ['buyer', 'line', 'for the buyer who paid in']]);
   const h = layout(n, 'v');
   assert.deepEqual([h.edges.filter(e => e.label && !e.lbl).length, check(n, 'v').length], [0, 0]);
   assert.ok(h.bounds.w < 1300, `${Math.round(h.bounds.w)} px wide`);
+  // and a try made where a label is not drawn and another lies on a line is one for the label not drawn: no bound is on it
+  // (held to 30%, that try was let go and the view came out 2458 px wide)
+  const b = machine(5, [['line', 'buyer'], ['line', 'order', 'item for the buyer who paid in full checks the stock level'], ['line', 'order', 'item for the buyer who paid in full checks the'], ['line', 'order', 'the item for the buyer who paid in full checks the stock level and the'],
+    ['item', 'order'], ['line', 'order', 'goes on to the depot that holds the item for the buyer who paid'], ['item', 'buyer', 'level and the price list before'], ['line', 'item', 'level and the price list before it goes on to the'],
+    ['line', 'order', 'to the depot that holds the item for the buyer'], ['order', 'stock', 'full checks the stock level and the price list'], ['item', 'order', 'depot that']]);
+  const bl = layout(b, 'v');
+  assert.equal(bl.edges.filter(e => e.label && !e.lbl).length, 0, 'every label is drawn');
+  assert.ok(bl.bounds.w < 2300, `${Math.round(bl.bounds.w)} px wide`);
 });
 
 test('a picture of the far ways that draws a label the first picture lost is taken with as many crossings: a deployment view draws every label', () => {

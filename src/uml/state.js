@@ -379,17 +379,51 @@ const stOwnRows = e => stLabelRows(e).reduce((a, r, k) => a + (k ? (r[2] ? '\n' 
 // the text F2 gives back, read as the label was written. A break the rows made is the space (or nothing) it took the
 // place of, and a break the author wrote is a break: so a word changed in one row changes that part alone, and no break
 // is read into a part that the author did not write (a part set with the rows' breaks in it kept them for good: the
-// label no longer flowed, and its exports held a break inside a word). Which row a typed line is: by its place where
-// the text has the rows' count of lines, else by the longest run of lines the two have in common, and a break before a
-// line that is a row, or after one, is that row's. A break left over is one the user typed, and stays
-const stUnrow = (e, typed) => { const rows = stLabelRows(e), T = String(typed).split('\n'), D = rows.map(r => r[0]), n = T.length, d = D.length;
-  if (d < 2) return typed;
-  let at = T.map((_, i) => i);
-  if (n !== d) { const L = Array.from({ length: n + 1 }, () => new Array(d + 1).fill(0)), same = (i, j) => T[i].trim() === D[j];
-    for (let i = n - 1; i >= 0; i--) for (let j = d - 1; j >= 0; j--) L[i][j] = same(i, j) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
-    at = T.map(() => -1); for (let i = 0, j = 0; i < n && j < d;) { if (same(i, j)) at[i++] = j++; else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; } }
-  return T.reduce((a, x, i) => { const j = at[i] > 0 ? at[i] : at[i - 1] >= 0 && at[i - 1] + 1 < d && at[i] < 0 ? at[i - 1] + 1 : 0;
-    return !j || rows[j][2] ? a + '\n' + x : a.trimEnd() + (rows[j][1] ? ' ' : '') + x.trimStart(); }); };
+// label no longer flowed, and its exports held a break inside a word). Which row's break a typed break is, stBreaks
+// says. A break that is no row's is one the user typed, and stays
+//
+// stBreaks: for each line of a typed text the drawn row whose break stands before it, 0 for a break the user typed.
+// The typed text is laid along the drawn one by the longest text the two have in common. What they share holds only as
+// a run of three characters or more: a letter or two here and there in words written anew are chance (of the lengths
+// tried on generated edits, one to seven, three and four misread the fewest). A break in such a run is its row's. Between two runs, where
+// the letters differ (the words on both sides of a break changed, or the whole text written anew), the breaks are read
+// by their place, the first typed one the first drawn one and so on, and one more typed than drawn is the user's; where
+// the letters are the same the breaks were moved (two rows joined and Enter pressed a word further on), and are the
+// user's. And one of the user's that stands where a row ended, or where one starts, is that row's all the same: a line
+// typed between two rows is text of the part it stands in. (Read line by line, an edit that changed a word in one row
+// and broke another kept every break, the rows' own with it, or took the typed one for a row's.) What the two start and
+// end with is theirs in common before the rest is laid out, which is most of an edit; texts too long to lay along each
+// other (no text that reads as a transition, 4,096 characters at most, against a label of that size) are held by that
+// alone. Where two layings are as long, which one is taken is not told
+const stBreaks = (a, b) => { const n = a.length, m = b.length, to = new Int32Array(n + 1).fill(-1), gap = c => c === ' ' || c === '\t' || c === '\r'; let p = 0, s = 0;
+  while (p < n && p < m && a[p] === b[p]) p++;
+  while (s < n - p && s < m - p && a[n - 1 - s] === b[m - 1 - s]) s++;
+  for (let x = 0; x < p; x++) to[x] = x;
+  for (let x = n - s; x < n; x++) to[x] = x + m - n;
+  const A = n - p - s, B = m - p - s, W = B + 1;
+  if (A * B <= 2e7) { const L = new Uint16Array((A + 1) * W);
+    for (let i = 1; i <= A; i++) for (let j = 1; j <= B; j++) { const c = a[p + i - 1];
+      L[i * W + j] = c === b[p + j - 1] ? L[(i - 1) * W + j - 1] + 1 : Math.max(L[(i - 1) * W + j], L[i * W + j - 1]); }
+    for (let i = A, j = B; i && j;) { if (a[p + i - 1] === b[p + j - 1]) to[p + --i] = p + --j; else if (L[(i - 1) * W + j] >= L[i * W + j - 1]) i--; else j--; } }
+  // a shorter run is let go
+  for (let x = 0, y; x < n; x = y) { y = x + 1; if (to[x] < 0) continue; while (y < n && to[y] === to[y - 1] + 1) y++;
+    if (y - x < 3) to.fill(-1, x, y); }
+  // row[q]: the row the drawn character q stands in (a break: the row it ends); from[r], till[r]: where row r starts and ends
+  const row = new Uint32Array(m + 1), from = [0], till = [], at = [0], bare = t => t.replace(/\s+/g, ''); for (let q = 0; q < m; q++) { row[q + 1] = row[q] + (b[q] === '\n'); if (b[q] === '\n') { till.push(q); from.push(q + 1); } } till.push(m);
+  // slid: the text between the break and the first character held after it is how that character's row starts, or the
+  // text between the last one held before it and the break is how that one's row ends
+  const slid = x => { let u = x - 1, v = x + 1, u1, v1; while (gap(a[u])) u--; while (gap(a[v])) v++;
+    for (v1 = v; v1 < n && a[v1] !== '\n' && to[v1] < 0;) v1++; for (u1 = u; u1 >= 0 && a[u1] !== '\n' && to[u1] < 0;) u1--;
+    const next = to[v1] >= 0 ? row[to[v1]] : 0, prev = u1 >= 0 && to[u1] >= 0 ? row[to[u1]] + 1 : 0;
+    return next && a.slice(v, v1) === b.slice(from[next], to[v1]) ? next : prev && prev < from.length && a.slice(u1 + 1, u + 1) === b.slice(to[u1] + 1, till[prev - 1]) ? prev : 0; };
+  for (let x = 0; x < n; x++) { if (a[x] !== '\n') continue; if (to[x] >= 0) { at.push(row[to[x] + 1]); continue; }
+    let lo = x, hi = x; while (lo >= 0 && to[lo] < 0) lo--; while (hi < n && to[hi] < 0) hi++;
+    const qlo = lo < 0 ? -1 : to[lo], qhi = hi < n ? to[hi] : m, mine = a.slice(lo + 1, hi), theirs = b.slice(qlo + 1, qhi), drawn = theirs.split('\n').length - 1, moved = bare(mine) === bare(theirs);
+    for (let y = x, k = 0; y < hi; y++) if (a[y] === '\n') at.push(!moved && k < drawn ? row[qlo + 1] + ++k : slid(y));
+    x = hi - 1; }
+  return at; };
+const stUnrow = (e, typed) => { const rows = stLabelRows(e), T = String(typed).split('\n'), by = stBreaks(T.join('\n'), rows.map(r => r[0]).join('\n'));
+  return T.reduce((a, x, i) => (!by[i] || rows[by[i]][2] ? a + '\n' + x : a.trimEnd() + (rows[by[i]][1] ? ' ' : '') + x.trimStart())); };
 // "Transition from Capturing payment to itself: capture failed [attempts < 3] / count the attempt"
 function stLineName(e, pic) {
   const nm = id => stWord(pic.at.get(id)), said = stLineLabel(e), word = e.type === 'uml.CommentLink' ? 'Comment link' : 'Transition';

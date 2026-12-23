@@ -1,7 +1,8 @@
 // bpmn: where an event's, a gateway's or a data item's name goes, outside its shape. A place inside the item's own pool is
 // taken before one outside it, and a name is tried with its left or right edge on its shape's as well as centred. (A start
 // event's name wider than the event, beside a lane's header, was clear nowhere centred till it had left the pool: it was
-// drawn over the pool's border, as if it were the pool's caption.)
+// drawn over the pool's border, as if it were the pool's caption.) Inside the pool the places are tried 4 px apart and then
+// 1 px apart: a name that fits between its shape and a lane's border with 3 px to spare was put outside the pool.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -49,6 +50,24 @@ test('bpmnLabels: a place inside the item\'s pool is taken before a nearer one o
   const [b] = bpmnLabels([event], [flow], [...borders, ...tasks], [pool]);
   assert.ok(!b.clash && within(b, pool), `inside the pool: ${JSON.stringify(b)}`);
   assert.ok(b.x + b.w <= event.x && ![...borders, ...tasks].some(k => meets(b, k)), 'left of the event, clear of the tasks and the borders');
+});
+
+test('bpmnLabels: a place inside the pool between two steps of the search is taken before one outside it', () => {
+  // a gateway in a pool that leaves no room over, under or left of it; right of it a mark 3 px wide and, 3 px further
+  // than the name is wide, a wall across the pool: the name fits beside the gateway 3 px from it alone, and at the 4 px
+  // the search steps by it meets the wall (it was put under the gateway, outside the pool)
+  const gate = { id: 'paid', x: 100, y: 100, w: 40, h: 40, label: 'Paid in full?' }, [alone] = bpmnLabels([gate], [], [], []), { w, h } = alone;
+  assert.deepEqual([alone.x + w / 2, alone.y], [gate.x + gate.w / 2, gate.y + gate.h + 4], 'no pool said: 4 px under the gateway, as it was');
+  const pool = { x: gate.x - 3, y: gate.y - 3, w: 600, h: gate.h + 6 }, mark = { x: gate.x + gate.w, y: gate.y, w: 3, h: gate.h }, wall = { x: gate.x + gate.w + w + 3, y: gate.y - 3, w: 600, h: gate.h + 6 };
+  const [b] = bpmnLabels([gate], [], [mark, wall], [pool]);
+  assert.ok(!b.clash && within(b, pool) && !meets(b, wall) && !meets(b, mark), `inside the pool: ${JSON.stringify(b)}`);
+  assert.deepEqual([b.x, b.y + h / 2], [gate.x + gate.w + 3, gate.y + gate.h / 2], 'beside the gateway, 3 px from it');
+  // with the wall 1 px nearer there is no room for it there: under the gateway, outside the pool, as it was
+  const [out] = bpmnLabels([gate], [], [mark, { ...wall, x: wall.x - 1 }], [pool]);
+  assert.deepEqual([out.x + w / 2, out.y], [gate.x + gate.w / 2, gate.y + gate.h + 4]);
+  // and a place at a step of 4 px is taken before a nearer one between two steps: 4 px under the gateway, not 2
+  const [four] = bpmnLabels([gate], [], [], [{ x: 0, y: gate.y - 3, w: 600, h: 400 }]);
+  assert.deepEqual([four.x + w / 2, four.y], [gate.x + gate.w / 2, gate.y + gate.h + 4]);
 });
 
 test('the newcomer\'s model and two fuller ones: every outside name is inside its item\'s pool and meets nothing', () => {

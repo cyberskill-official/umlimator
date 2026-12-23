@@ -211,6 +211,11 @@ def main():
     p.add_argument("--strict", action="store_true", help="Treat warnings/budget exceedances as errors")
     p.add_argument("--json", action="store_true", help="Output JSON report")
     a = p.parse_args()
+    # a finding may quote a lone surrogate (a kind written "\ud800" in the JSON), which no UTF-8 stream holds: it is
+    # written as its escape (the report ended in a traceback there, and a model that passes left with status 1)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
 
     mp = Path(a.model)
     if not mp.is_file():

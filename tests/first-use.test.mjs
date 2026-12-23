@@ -85,6 +85,11 @@ test('copied on its own under .agents/skills, the skill\'s launcher and model ch
   const lax = py('verify_model.py', ['on-model.json'], env), strict = py('verify_model.py', ['on-model.json', '--strict'], env);
   assert.equal(lax.status, 0, lax.stdout); assert.equal(strict.status, 1, strict.stdout);
   assert.match(strict.stdout, /\[warning\] diagram: diagram "uml\.class" is written on the model, where no release reads it: view "v" is drawn as a map\n    fix: Move it to the view: /);
+  // a finding that quotes a lone surrogate, which no UTF-8 stream holds, is printed with its escape: the report ended in a
+  // traceback there, and a model that passes left with status 1
+  writeFileSync(join(work, 'lone.json'), JSON.stringify({ schemaVersion: 2, nodes: [{ id: 'member', label: 'Member', kind: 'service' }, { id: 'loan', label: 'Loan', kind: 'x\ud800y' }], edges: [{ from: 'member', to: 'loan' }], views: [{ id: 'v', title: 'Loans', nodeIds: ['member', 'loan'] }] }));
+  const lone = py('verify_model.py', ['lone.json'], env);
+  assert.equal(lone.status, 0, lone.stdout + lone.stderr); assert.match(lone.stdout, /^PASS lone\.json \(errors=0, warnings=1, /); assert.match(lone.stdout, /\[warning\] nodes\[1\]\.kind: unknown kind "x\\ud800y": drawn as a script card/); assert.doesNotMatch(lone.stderr, /Traceback/);
 }));
 
 test('with no installation to ask, the model check says so on stderr and still runs its own checks', () => installed(({ py }) => {

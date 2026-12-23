@@ -134,7 +134,7 @@ Layout limits, measured on `examples/order-information-flow.json` and `tests/inf
   The generated `all` view (40 nodes, 60 flows, one to three items each) crosses 139 times right and 119 down, with no
   labels on lines right and 12 findings down (141 crossings right till the gap between two ranks stopped taking the labels of lines to different rows all side by side; one label on a line right and 35 findings down till audit 73 put a late label on a spot clear of the other lines first; labels on lines, lines sharing a line: labels left off before audit 6 are
   drawn; a label a later line ran across placed again since audit 32); no line runs through a node.
-- A six-item label is cut with an ellipsis at 280 px.
+- A six-item label is drawn whole where its line has room (318 px in the `edge-cases` view); it is cut with an ellipsis at 280 px only where there is no room for it whole or wrapped in rows.
 
 ### Writers: what each shows of an information flow diagram
 
