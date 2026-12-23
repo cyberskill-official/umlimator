@@ -47,6 +47,6 @@ What is still a limit:
 
 ## Bundle size
 
-The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.85 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
+The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.86 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
 
 See also [Browser support](./browser-support.md) and [Accessibility](./accessibility.md).

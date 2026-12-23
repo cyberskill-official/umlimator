@@ -81,8 +81,40 @@ test('a label that still has no room in the gap its labels side by side would ta
   assert.deepEqual(check(m, 'v').map(p => p.message), []);
   // the premise: the gap is wider than the labels side by side, which was the most the room pass gave
   assert.ok(N.item.x - (N.line.x + N.line.w) > 510, `the gap is ${N.item.x - (N.line.x + N.line.w)} px`);
-  // and a view whose labels all found their place in the smaller gap keeps it: the further try is for a label not drawn
+  // by its labels in full, the first of the further tries: the gap of the release before would hold it too, in a wider view
+  assert.ok(g.bounds.w < 1530, `${Math.round(g.bounds.w)} px wide`);
+  // a shorter label is not drawn in the smaller gap either (336 px), and the further try draws it in the labels' own 480
   const short = structuredClone(m); short.edges.find(e => e.id === 'e2').label = 'checks the stock level';
   const h = layout(short, 'v'), M = Object.fromEntries(h.nodes.map(n => [n.id, n]));
   assert.deepEqual(h.edges.filter(e => !e.lbl).map(e => e.id), []); assert.ok(M.item.x - (M.line.x + M.line.w) <= 510, `a shorter label: ${M.item.x - (M.line.x + M.line.w)} px`);
+});
+
+const flows = list => { const P = (id, label) => ({ id, type: 'dfd.Process', label }), nodes = [{ id: 'order', type: 'dfd.DataStore', label: 'Order' }, P('line', 'Line'), P('item', 'Item'), P('buyer', 'Buyer')];
+  return { schemaVersion: 2, nodes, edges: list.map(([from, to, label], i) => ({ id: 'e' + i, type: 'dfd.DataFlow', from, to, label })), views: [{ id: 'v', diagram: 'dfd', nodeIds: nodes.map(n => n.id) }] }; };
+
+test('the further tries are for a label not drawn or drawn on a line: a view with neither keeps the smaller gap', () => {
+  // its long label is drawn, cut at the widest a label is drawn, as it was before the gaps followed their labels. The gap
+  // with its labels in full would be 288 px wider (1006 px in all), for nothing check() says
+  const m = flows([['line', 'item', 'holds the'], ['line', 'buyer', 'goes'], ['line', 'item', 'the stock level and the price list before it goes on to']]), g = layout(m, 'v');
+  assert.deepEqual([g.edges.filter(e => !e.lbl).length, check(m, 'v').length], [0, 0]);
+  assert.ok(g.bounds.w < 760, `${Math.round(g.bounds.w)} px wide`);
+});
+
+test('a label left on other lines by the smaller gap is given the gap in full too', () => {
+  const m = flows([['line', 'buyer', 'on to'], ['line', 'item', 'level and the price'], ['item', 'line', 'in'], ['item', 'order', 'the'], ['item', 'line', 'it goes'], ['line', 'item', 'buyer who paid in full checks the stock level and the price']]);
+  const g = layout(m, 'v'), said = check(m, 'v').map(p => p.message);
+  assert.deepEqual(said.filter(t => / lies on edge /.test(t)), [], 'no label on a line');
+  assert.equal(said.length, 3, 'three crossings, as the wider gap of the release before drew'); assert.ok(said.every(t => / cross$/.test(t)), said.join(' | '));
+  assert.ok(g.bounds.w < 1397, `narrower than the release before: ${Math.round(g.bounds.w)} px`);
+});
+
+test('a label of a line through two gaps that is still not drawn with its gap in full is given the gap of the release before: it is drawn', () => {
+  // three flows from Line to Item run 18 px apart through the gap before Order and the gap after it. The longest label
+  // found no room, its gap took the label's width, the two placed labels moved to the middle of the longer run, and it
+  // found none again: no gap had been cut short, so there was nothing to give in full
+  const m = flows([['order', 'item', 'before it goes'], ['line', 'item', 'the price list before it goes on to the depot'], ['line', 'item', 'it goes on to the depot that holds the item for the buyer who paid in'], ['buyer', 'order', 'depot that holds'], ['line', 'item', 'it goes on']]);
+  const g = layout(m, 'v');
+  assert.deepEqual(g.edges.filter(e => !e.lbl).map(e => e.id), [], 'every label is drawn');
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  assert.ok(g.bounds.w <= 1090, `no wider than the release before: ${Math.round(g.bounds.w)} px`);
 });

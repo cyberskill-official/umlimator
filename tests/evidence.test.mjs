@@ -463,6 +463,22 @@ test('evidence never takes the home folder for a root: a model in a folder of it
 });
 
 // ---- the files evidence reads and writes ----
+test('evidence --models with no pathspec reads the tracked .json files, as diff --models does: a model under another name is not read', () => {
+  // the Action gives both commands one models input, and an empty one reached evidence as every tracked file
+  const { top, dir } = repo();
+  try {
+    put(path.join(dir, 'docs', 'kept.json'), JSON.stringify(model(['src/api.js:2'])));
+    put(path.join(dir, 'docs', 'kept.txt'), JSON.stringify(model(['src/gone.js'])));
+    git(dir, 'add', '-A');
+    const bare = run(['evidence', '--models', '--strict'], { cwd: dir });
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.deepEqual([report(bare).checked, report(bare).failed, [...new Set(report(bare).citations.map(c => c.model))]], [1, 0, ['docs/kept.json']]);
+    const all = run(['evidence', '--models', '*', '--strict'], { cwd: dir });
+    assert.deepEqual([all.status, report(all).failed], [1, 1], 'named by a pathspec, the other is read');
+    assert.match(run(['evidence', '--help']).stdout, /with no pathspec,\s+\*\.json/);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 test('evidence --models passes over a tracked name that is no file in the working tree (a sparse checkout, a deleted file); a named model that is not there still ends the run', () => {
   const { top, dir } = repo();
   try {
@@ -878,7 +894,7 @@ test('the page states the bounds the check has: each number in docs/use/code-evi
   const num = name => { const m = py.match(new RegExp(`^${name} = ([^#\\n]+)`, 'm')); assert.ok(m, name); return Function(`return (${m[1].replace(/_/g, '').replace(/(\d+) << (\d+)/g, '($1 * 2 ** $2)')})`)(); };
   assert.equal(num('MAX_ANCHOR'), 1000); assert.match(page, /At most 1000 characters/); assert.match(page, /an anchor over 1000 characters/);
   assert.equal(num('SAID'), 400); assert.match(page, /kept to 400 characters/);
-  assert.match(py, /^    return path if len\(path\) <= 60 else path\[:57\] \+ "\.\.\."$/m); assert.match(page, /A message names a path over 60 characters by its first 57 and `\.\.\.`/);
+  assert.match(py, /^    return text if len\(text\) <= 60 \+ 2 \* quoted else text\[:57 \+ quoted\] \+ "\.\.\." /m); assert.match(page, /A message names a path over 60 characters by its first 57 and `\.\.\.`/);
   assert.equal(num('WORK'), 1024 * 2 ** 20); assert.match(page, /as one run does \(1024 MiB\)/);
   assert.equal(num('SEARCH_CHARS'), 32 * 2 ** 20); assert.equal(num('SEARCH'), 50e6); assert.equal(num('MAX_BYTES'), 8 * 2 ** 20);
   const moved = py.slice(py.indexOf('def moved_to('), py.indexOf('def spent('));
@@ -1132,12 +1148,35 @@ test('what is said of a long path keeps its reason: each message names the first
       ['out-of-range', `${cut}:9 cites past the end: ${cut} has 2 lines`],
       ['invalid', `${cut} is a folder: lines, an anchor or a hash need a file`],
       ['missing', `no file ${cut} in the repository`]]);
+    // a file over the bound, and where the system has them a file that is none and one that cannot be read
+    fs.writeFileSync(path.join(dir, deep, 'big.js'), Buffer.alloc(8 * 1024 * 1024 + 1, 0x61));
+    assert.deepEqual(said([`${deep}/big.js:1`]), [['skipped', `${cut} is over 8 MiB: its lines are not checked`]]);
+    const pipe = path.join(dir, deep, 'pipe'), shut = path.join(dir, deep, 'shut.js');
+    if (process.platform !== 'win32' && spawnSync('mkfifo', [pipe]).status === 0) assert.deepEqual(said([`${deep}/pipe:1`]), [['invalid', `${cut} is not a regular file`]]);
+    fs.writeFileSync(shut, 'one\n'); fs.chmodSync(shut, 0);
+    let open = false; try { fs.readFileSync(shut); open = true; } catch { /* as a user who is not root sees it */ }
+    if (!open) assert.deepEqual(said([`${deep}/shut.js:1`]), [['unreadable', `${cut} cannot be read: Permission denied`]]);
+    fs.chmodSync(shut, 0o600);
     try { fs.symlinkSync(top, path.join(dir, deep, 'out')); fs.symlinkSync('loop', path.join(dir, deep, 'loop')); fs.symlinkSync(path.join(dir, '.git'), path.join(dir, deep, 'git')); }
     catch { return t.skip('no symbolic links here'); }
     assert.deepEqual(said([`${deep}/out/x.js`, `${deep}/loop/x.js`, `${deep}/git/config`]), [
       ['outside', `'${cut}' leads out of the repository (through a symbolic link)`],
       ['invalid', `'${cut}' cannot be resolved: it runs through a loop of symbolic links`],
       ['invalid', `'${cut}' leads into .git (through a symbolic link)`]]);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
+test('a path of characters a message writes as escapes is cut as it is written, so its reason is said too', () => {
+  // a message that quotes a path writes a character that cannot be printed as an escape of up to ten characters: 57 of
+  // them cut before they were written were 570, and the 400 characters a finding keeps held no reason
+  const { top, dir } = repo();
+  try {
+    const said = sources => report(run(['evidence', write(dir, model(sources))], { cwd: dir })).citations.map(c => [c.status, c.message]);
+    const tags = '\u{e0001}'.repeat(57), wide = '\u200b'.repeat(57), esc = (one, n) => one.repeat(n);
+    assert.deepEqual(said([`${tags}/../x`, `${wide}/../x`, `${'q'.repeat(60)}/../x`]), [
+      ['outside', `the path '${esc('\\U000e0001', 5)}\\U000e0...' is refused: it climbs out with ..`],
+      ['outside', `the path '${esc('\\u200b', 9)}\\u2...' is refused: it climbs out with ..`],
+      ['outside', `the path '${'q'.repeat(57)}...' is refused: it climbs out with ..`]]);
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 

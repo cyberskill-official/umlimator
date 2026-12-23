@@ -2221,9 +2221,9 @@ if part("audit 31"):
            r0.returncode == 0 and u.pick(t / "star.html", "api*") == ["api*"] and u.pick(t / "star.html", "api-*") == ["api-v2"]
            and u.pick(t / "star.html", "apix,api*") == ["api*", "apix"] and u.pick(t / "star.html", "ap*") == ["api*", "api-v2", "apix"]
            and r.returncode == 0 and json.loads(r.stdout)["checked"] == "1 views", (r0.stderr[-300:], r.stdout[-300:], r.stderr[-300:]))
-        # audit 31: a label-on-line message whose line ends on a card labelled "Red cross" ends in " cross", and was a crossing
-        msgs = ['view main: label "pays" lies on edge Shop→Red cross', 'view main: name tag "x" lies on edge A→Red cross',
-                'view main: edge Shop→Red cross runs right-to-left', 'view a: b: edges x→y and z→w cross', 'view a: b: label "q" lies on edge x→cross']
+        # audit 31: a label-on-line message whose line ends on a card labelled "Rail cross" ends in " cross", and was a crossing
+        msgs = ['view main: label "pays" lies on edge Shop→Rail cross', 'view main: name tag "x" lies on edge A→Rail cross',
+                'view main: edge Shop→Rail cross runs right-to-left', 'view a: b: edges x→y and z→w cross', 'view a: b: label "q" lies on edge x→cross']
         ok("check · a message is of its kind by the words after \"view <id>: \", never by a card label's last word (audit 31)",
            [u.kind_of(o, set(), ["main", "a: b"]) for o in msgs] == ["labelOnLine", "labelOnLine", "rightToLeft", "crossings", "labelOnLine"]
            and [u.kind_of(o) for o in msgs[:3]] == ["labelOnLine", "labelOnLine", "rightToLeft"], [u.kind_of(o, set(), ["main", "a: b"]) for o in msgs])

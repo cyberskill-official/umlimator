@@ -66,9 +66,9 @@ What each entry costs, measured from `lib/` by `node tools/size.mjs` (gzip at le
 |---|---|---|
 | `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`); no `render()` | 72 kB |
 | `@cyberskill/umlimator/canvas` | `render()` for maps, with the core, layout, map and analysis chunks it imports | 344 kB in all |
-| `@cyberskill/umlimator` | The map API in one file: `render()`, `layout()`, `validate()` and the rest | 517 kB |
-| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.85 MB |
-| `@cyberskill/umlimator/element` | `<umlimator-map>` (3 kB) plus `@cyberskill/umlimator`; a schema version 2 model also loads `/all` | 520 kB or more |
+| `@cyberskill/umlimator` | The map API in one file: `render()`, `layout()`, `validate()` and the rest | 518 kB |
+| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.86 MB |
+| `@cyberskill/umlimator/element` | `<umlimator-map>` (3 kB) plus `@cyberskill/umlimator`; a schema version 2 model also loads `/all` | 521 kB or more |
 | `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 kB |
 
 For React, Vue, or Svelte apps, use the built-in `<umlimator-map>` Web Component directly or copy a 15-line `render()` snippet from [Embedding](../use/embedding.md#in-react-vue-and-svelte) ; there is no separate wrapper package.

@@ -367,7 +367,8 @@ const stLabelRows = e => { const t = stLineLabel(e), wide = r => textW(r, 10) > 
   if (wide(rows[0])) rows = [...off(rows[0], transitionText({ guard: p.guard })), ...rows.slice(1)];
   // each row with whether a space was where it starts (wrapLines says so: none between two ideographs, none inside a word)
   const words = r => { const two = wrap2(r, 10, ST_CUT); return two && !two.some(wide) && two.join(' ') === r ? two.map(x => [x, true]) : wrapLines(r, 10, ST_CUT).map(([x, gap], k) => [x, gap || !k]); };
-  return rows.flatMap(r => (wide(r) ? words(r) : [[r, true]])); };
+  // a line break the author wrote ends a row as it stands: each of its lines is measured, and broken, by itself
+  return rows.flatMap(r => r.split('\n')).flatMap(r => (wide(r) ? words(r) : [[r, true]])).map(([x, gap]) => [x.trim(), gap]).filter(([x]) => x); };
 const stLineRows = e => stLabelRows(e).map(r => r[0]).join('\n');
 // the text F2 gives back, its rows joined as the label was written: a row's break is the space (or nothing) it took the
 // place of, so a word changed in one row changes that part alone and no break is read into a trigger. A label the author
@@ -427,6 +428,7 @@ function stRegions(g, pic) {
   }
   return out.size ? (g.families || []).map(f => out.get(f.id) || f) : g.families;
 }
+const ST_FLAT = new WeakMap();
 function stGeo({ model, view, pos, memo }) {
   const pic = stPic(model, view), I = pic.I, lines = stLines(model, view, pic), down = view.direction === 'down', present = ST_OBJ(view.present) ? view.present : {};
   const P = id => (ST_OWN(pos, id) || [0, 0]), bars = new Set(), busy = new Map();
@@ -452,8 +454,17 @@ function stGeo({ model, view, pos, memo }) {
   // faster than 64 and 56 (P1), with fewer crossings and every label drawn in 10-state-machine.json laid out right
   // endSides: a transition that still crosses another has an end tried on each other side of its state (layered.js, audit 81:
   // laid out down, a loop back into the first state crossed its side exit)
-  const g = layoutTyped({ nodes, edges, ...(pic.boxes.length ? { containers: pic.boxes } : {}), direction: down ? 'down' : 'right',
-    gap: 48, rgap: 40, repair: false, reroute: false, nest: true, endSides: true, drawn: (ns, fs) => stRegions({ nodes: ns, families: fs }, pic) }, memo);
+  const lay = (es, mm) => layoutTyped({ nodes, edges: es, ...(pic.boxes.length ? { containers: pic.boxes } : {}), direction: down ? 'down' : 'right',
+    gap: 48, rgap: 40, repair: false, reroute: false, nest: true, endSides: true, drawn: (ns, fs) => stRegions({ nodes: ns, families: fs }, pic) }, mm);
+  let g = lay(edges, memo);
+  // a label on rows that found no room (three rows do not fit between lines 18 px apart): the view once more with each such
+  // label on one row, cut at 280 px as it was before labels took rows, and that picture kept where it draws more of the
+  // labels. The rows an author broke are theirs, and stay: such a label is back on those alone. The second picture's memo
+  // is kept by the first picture (ST_FLAT), not on the view's memo: the host may hand that picture to another memo (the
+  // try without the port swap, src/map/context.js), and a draw from there must find the picture it was given beside
+  const byId = new Map(lines.map(e => [e.id, e])), lost = h => h.edges.filter(e => e.label && !e.lbl), flat = new Set(lost(g).filter(e => stLineLabel(byId.get(e.id)) !== e.label).map(e => e.id));
+  if (flat.size) { const sub = ST_FLAT.get(g) || (memo && memo.noSwap ? { noSwap: true } : {}); ST_FLAT.set(g, sub); if (memo && memo.flow) sub.flow = memo.flow; else delete sub.flow;
+    const g2 = lay(edges.map(e => (flat.has(e.id) ? { ...e, label: stLineLabel(byId.get(e.id)) } : e)), sub); if (lost(g2).length < lost(g).length) g = g2; }
   const families = stRegions(g, pic);
   // a slot on each node and box: src/typed/edit.js hands the add hook its `at`, with the ids selected (sel), only where the
   // geometry has slots; the Region entry reads the state selected there. No default gesture of this type reads a slot
@@ -857,15 +868,19 @@ function stRename(model, view, id, text) {
   if (printTransition(ST_PROPS(target)) == null) return { error: `${id}'s text does not read back: edit its trigger, guard and effect in the properties panel` };
   // the text F2 opens is the drawn label, its «stereotypes» first: they are not parts
   // a long label is drawn on rows (stLabelRows), and a row may end inside a part: the rows are joined as the label was written
-  const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' '), t = (target === e ? stUnrow(e, typed) : typed).trimStart();
-  const raw = pre && t.startsWith(pre) ? t.slice(pre.length) : t;
-  const r = target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect');
+  const typed = String(text ?? ''), pre = stStereo(target).map(t => `«${t}»`).join(' ');
+  const read = s => { const t = s.trimStart(), raw = pre && t.startsWith(pre) ? t.slice(pre.length) : t; return target === e ? parseTransition(raw) : parseTransition(raw, 'an internal transition is trigger [guard] / effect'); };
+  const r = read(target === e ? stUnrow(e, typed) : typed);
   if (r.error) return r;
   if (target === m && ST_ACTS.includes(r.trigger)) return { error: `${r.trigger} / … is the state's ${r.trigger} activity` };
-  // rows are drawn with each run of spaces as one space, so a part with two spaces together reads back another text:
-  // of a label on rows, a part that is its old self but for such runs was not edited, and is not set
-  const one = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : v), onRows = target === e && stLabelRows(e).length > 1;
-  return stGuard(model, view, stSetParts(target, r).filter(c => !onRows || one(c.value) !== one(ST_PROPS(target)[c.path.slice(6)])));
+  // rows are drawn with each run of spaces as one space, and a row may end inside a part, so the label as drawn reads back
+  // another text than its parts hold: of a label on rows, the parts set are those the typed text reads differently from
+  // what the drawn rows read as, each read the same way (joined as stUnrow joins them where the text has the rows' count of
+  // lines and the author broke none, as typed otherwise). So an edit of one part sets no other, and a line break typed
+  // into a part or taken out of one is an edit of that part
+  const rows = target === e ? stLabelRows(e) : [], asRows = typed.split('\n').length === rows.length && !/\n/.test(stLineLabel(e));
+  const drawn = rows.length > 1 ? read(asRows ? stUnrow(e, stLineRows(e)) : stLineRows(e)) : null;
+  return stGuard(model, view, stSetParts(target, r).filter(c => !drawn || drawn.error || r[c.path.slice(6)] !== drawn[c.path.slice(6)]));
 }
 // a compartment row typed on a state: `entry / …`, `do / …` and `exit / …` set that activity (a second one replaces the
 // first, said); null for any other row, which is an internal transition or a region (member below). member: the row's id

@@ -199,3 +199,9 @@ test('a node whose id is the empty string is written once, as any node with no p
   assert.deepEqual([named('A'), named('B'), named('C')], [1, 1, 1]);
   assert.ok(text.indexOf('name="B"') < text.indexOf('name="C"') && text.length < 4000, 'C inside B, and nothing twice');
 });
+
+test('a node whose parent is an id the view lists but no node has is written at the top', () => {
+  const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A', parent: 'ghost' }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a', 'ghost'] }] };
+  assert.equal((writeXmi(m, 'v').match(/<packagedElement [^>]*name="A"/g) || []).length, 1);
+});
+

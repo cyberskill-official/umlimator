@@ -75,11 +75,14 @@ def parse(item):
     return c
 
 
-def brief(path):
+def brief(path, quoted=False):
     """A path as a message says it: whole up to 60 characters, else its first 57 and "...". A finding keeps 400
     characters (said) and a message's reason stands after the path, so a long path said whole left no reason: `invalid`
-    alone is five different things."""
-    return path if len(path) <= 60 else path[:57] + "..."
+    alone is five different things. quoted: the path as repr writes it, between its quotes, and the 60 and the 57 are
+    counted in what is written (a character repr writes as an escape is up to ten there, so 57 of them cut before they
+    were written left no reason either)."""
+    text = repr(path) if quoted else path
+    return text if len(text) <= 60 + 2 * quoted else text[:57 + quoted] + "..." + (text[0] if quoted else "")
 
 
 def text_of(c):
@@ -231,7 +234,7 @@ def locate(root, base, path, flat=False, seen=None):
     a run keeps between citations (check_one): where each path and each link was found to lead."""
     for part, what in ((base, "sourcesBase"), (path, "the path")):
         if part and (why := unsafe(part)):
-            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {brief(part)!r} is refused: {why}")
+            return None, ("outside" if "absolute" in why or ".." in why else "invalid", f"{what} {brief(part, True)} is refused: {why}")
     if flat:
         return None, ("skipped", FLAT)
     seen = {} if seen is None else seen
@@ -252,7 +255,7 @@ def locate(root, base, path, flat=False, seen=None):
         here, lost = lead(root, base, (at, "", base)) if base else (root, None)
         if not lost:
             here, lost = lead(here, path, key)
-        said[key] = (None, (lost[0], lost[1].format(repr(brief(path))))) if lost else inside_root(root, here, path)
+        said[key] = (None, (lost[0], lost[1].format(brief(path, True)))) if lost else inside_root(root, here, path)
     return said[key]
 
 
@@ -263,17 +266,17 @@ def inside_root(root, here, path):
     at each part of the place by its whole path, so a place is bounded as a cited path is: a link may lead to a folder as
     deep as the file system goes, and each short citation through it would pay for that depth, squared."""
     if len(here.parts) > len(root.parts) + MAX_DEPTH or len(str(here)) > len(str(root)) + 1 + MAX_PATH:
-        return None, ("invalid", f"{brief(path)!r} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts deeper than the repository's top folder")
+        return None, ("invalid", f"{brief(path, True)} leads to a place over {MAX_PATH} characters or {MAX_DEPTH} parts deeper than the repository's top folder")
     try:
         real = here.resolve(strict=False)
     except (OSError, RuntimeError) as e:
-        return None, ("invalid", f"{brief(path)!r} cannot be resolved: {e}")
+        return None, ("invalid", f"{brief(path, True)} cannot be resolved: {e}")
     try:
         inside = real.relative_to(root).parts
     except ValueError:
-        return None, ("outside", f"{brief(path)!r} leads out of the repository (through a symbolic link)")
+        return None, ("outside", f"{brief(path, True)} leads out of the repository (through a symbolic link)")
     if any(s.lower() == ".git" for s in inside):
-        return None, ("invalid", f"{brief(path)!r} leads into .git (through a symbolic link)")
+        return None, ("invalid", f"{brief(path, True)} leads into .git (through a symbolic link)")
     return real, None
 
 
@@ -440,9 +443,9 @@ def check_one(root, base, c, flat=False, budget=None, seen=None):
         looked = not spent(seen, chars)  # with no work left the file is not searched, and nothing is said of where the anchor is
         at = anchor_line(lines, c["anchor"]) if looked else None
         span = "the file" if not a else f"line {a}" if a == b else f"lines {a}-{b}"
-        shown = c["anchor"] if len(c["anchor"]) <= 60 else c["anchor"][:57] + "..."  # where it is now is said after it, and is not to be cut off
+        shown = brief(c["anchor"], True)  # where it is now is said after it, and is not to be cut off
         at, end = at or (None, None)
-        problems.append(f"the anchor {shown!r} is not in {span}"
+        problems.append(f"the anchor {shown} is not in {span}"
                         + (f"; it is at line {at}" if at and end == at else f"; it is at lines {at}-{end}" if at else "; it is nowhere in the file" if looked else ""))
         if at and a:  # as many lines as were cited, from the anchor's first line, and as many more as the anchor runs over: the lines suggested hold it
             to = min(max(at + b - a, end), len(lines))
@@ -695,7 +698,7 @@ def holds(test):
 def run_evidence(a):
     results, budget, unread, seen = [], [SEARCH], [], {}
     names = list(a.models or [])
-    picked = tracked(a.git) if a.git is not None else []
+    picked = tracked(a.git or ["*.json"]) if a.git is not None else []  # no pathspec: every .json, as `diff --models` reads it
     if not names and a.git is None:
         sys.exit("evidence: name the model files, or --models PATHSPEC to check every tracked map model git matches")
     one = lambda x, y: holds(lambda: Path(x).resolve() == Path(y).resolve() or os.path.exists(y) and os.path.samefile(x, y))  # the file, not its spelling
@@ -859,7 +862,7 @@ def run_cite(a):
 def add_parsers(sub):
     ev = sub.add_parser("evidence", help="check each card's and line's source citations against the working tree: the file, the lines, the anchor, the hash")
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
-    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input); a file that is no map model, or is not in the working tree, is passed over")
+    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input; with no pathspec, *.json); a file that is no map model, or is not in the working tree, is passed over")
     ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
     ev.add_argument("--strict", action="store_true", help="exit 1 when a citation does not hold: missing, stale, out of range, refused or unreadable")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")

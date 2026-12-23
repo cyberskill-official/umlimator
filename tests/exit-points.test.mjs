@@ -385,10 +385,14 @@ test('a general with no line of its own stands behind its secondary kinds, after
   for (const dir of ['right', 'down']) { const k = dir === 'down' ? 'y' : 'x', len = dir === 'down' ? 'h' : 'w';
     const seen = m => { const { g, N, E } = laid(m), box = g.families.find(f => f.id === 'shop');
       return { E, box, after: id => N[id][k] >= box[k] + box[len], before: id => N[id][k] + N[id][len] <= box[k], at: id => Math.round(N[id][k]) }; };
-    for (const [how, view, told] of [['zones on', {}, {}], ['zones off, the kind told "last"', { zones: false }, { bank: 'last' }]]) {
+    for (const [how, view, told] of [['zones on', {}, {}], ['zones off, the kind told "last"', { zones: false }, { bank: 'last' }], ['arranged', { arrange: 'flow' }, {}]]) {
       const m = family(dir, view, ['bank'], [['bank', 'provider']], told), v = seen(m);
       assert.ok(v.before('shopper') && v.after('bank'), `${dir}, ${how}: the primary actor before the subject, the secondary after`);
       assert.ok(v.after('provider'), `${dir}, ${how}: its general is after the subject too, at ${v.at('provider')} (the subject ends at ${v.box[k] + v.box[len]})`);
+      // behind its kind: ranked before it (an arranged view did), it stood between the subject and the kind, and the use
+      // case's line to the kind was led round its card
+      assert.ok(v.at('bank') < v.at('provider'), `${dir}, ${how}: the general is behind its kind (${v.at('bank')}, ${v.at('provider')})`);
+      assert.equal(v.E.s0.pts.length, 2, `${dir}, ${how}: the use case's line to the kind is straight`);
       assert.ok(!crosses(v.E.g0, v.box), `${dir}, ${how}: the generalization does not lead through the subject`);
       assert.deepEqual(check(m, 'v').map(q => q.message), [], `${dir}, ${how}`);
     }
@@ -397,6 +401,10 @@ test('a general with no line of its own stands behind its secondary kinds, after
     const levels = ['bank', 'provider', 'party', 'body'], deep = seen(family(dir, {}, ['bank'], [['bank', 'provider'], ['provider', 'party'], ['party', 'body']]));
     assert.ok(levels.every(deep.after), `${dir}: four levels, all after the subject (${levels.map(deep.at)}, which ends at ${deep.box[k] + deep.box[len]})`);
     assert.ok(levels.every((id, i) => !i || deep.at(levels[i - 1]) < deep.at(id)), `${dir}: in the order of their distance from the line (${levels.map(deep.at)})`);
+    // two secondary actors, one a kind of the other: as near to a line as each other, the generalization is turned as every
+    // other is, and the general is the nearer to the subject
+    const tie = seen(family(dir, {}, ['bank', 'provider'], [['bank', 'provider']]));
+    assert.ok(tie.after('bank') && tie.after('provider') && tie.at('provider') < tie.at('bank'), `${dir}: of two with a line each, the general first (${tie.at('provider')}, ${tie.at('bank')})`);
     // with zones off the family of an actor with no line is last where EACH of its members with a line is secondary and told so:
     // a general told nothing keeps its kind, told "last", in the actors' column with it
     const quiet = seen(family(dir, { zones: false }, ['bank'], [['card', 'bank']], { card: 'last' }));
@@ -408,6 +416,26 @@ test('a general with no line of its own stands behind its secondary kinds, after
     const chain = seen(family(dir, { zones: false }, ['bank'], [['card', 'bank'], ['chip', 'card']], { bank: 'last' }));
     assert.ok(chain.after('bank') && chain.after('card') && chain.after('chip'), `${dir}, zones off: three levels follow a general told "last"`);
   }
+});
+
+test('in an arranged use case view a primary actor that is a kind of a secondary one keeps its generalization turned: no crossing', () => {
+  // the rule for a general with no line is for two actors both drawn after the subject. A general after it with a kind
+  // before it is ranked from the use cases in a plain view; an arranged view ranks the general first, as it did, and
+  // ranked the other way this view drew the generalization across an association
+  const A = id => ({ id, type: 'uml.Actor', label: id[0].toUpperCase() + id.slice(1) }), U = id => ({ id, type: 'uml.UseCase', label: id[0].toUpperCase() + id.slice(1), parent: 'shop' }), L = (id, t, from, to) => ({ id, type: 'uml.' + t, from, to });
+  for (const direction of ['right', 'down']) { const m = { schemaVersion: 2, nodes: [A('shopper'), A('clerk'), A('courier'), A('bank'), { id: 'shop', type: 'uml.Subject', label: 'Shop' }, U('track'), U('pay'), U('refund'), U('settle')],
+    edges: [L('e0', 'Association', 'shopper', 'pay'), L('e1', 'Association', 'clerk', 'refund'), L('e2', 'Association', 'courier', 'pay'), L('e3', 'Association', 'courier', 'refund'), L('e4', 'Association', 'settle', 'bank'), L('e5', 'Generalization', 'shopper', 'bank')],
+    views: [{ id: 'v', diagram: 'uml.use-case', direction, arrange: 'flow', nodeIds: ['shopper', 'clerk', 'courier', 'bank', 'shop', 'track', 'pay', 'refund', 'settle'] }] };
+    assert.deepEqual(check(m, 'v').map(q => q.message), [], direction); }
+});
+
+test('a label a held side leaves on a line asks for the second layout too: the router\'s side draws it clear', () => {
+  // a decision whose exit to the far lane, held to its side point, put one label on two lines; no crossing, no shared line
+  const types = ['Terminator', 'Terminator', 'Terminator', 'Process', 'Decision', 'Process'], names = ['Order', 'Line', 'Item', 'Buyer', 'Stock', 'Price'], long = 'the order is checked against the stock level';
+  const m = { schemaVersion: 2, nodes: types.map((t, i) => ({ id: 'n' + i, type: 'flow.' + t, label: names[i] })),
+    edges: [[1, 5, 'yes'], [0, 3, 'ok'], [1, 0], [4, 2, long], [2, 5, long], [3, 5, 'stock'], [4, 0, long]].map(([a, b, label], i) => ({ id: 'e' + i, type: 'flow.Flow', from: 'n' + a, to: 'n' + b, ...(label ? { label } : {}) })),
+    views: [{ id: 'v', diagram: 'flowchart', nodeIds: types.map((_, i) => 'n' + i), direction: 'down' }] };
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
 });
 
 test('each fault the layout guards count is told with its kind, beside the sentence: a crossing, a shared line, a label or a name tag on a line, a line through a card, a label or a line not drawn', () => {
@@ -467,8 +495,9 @@ test('a card\'s title is paint: one that holds a word the audit says ("through")
     assert.equal(geo(a), geo(b), `view ${k}: the word in the titles changed the picture`);
   });
   // and one that ends in a word a sentence ends in ("cross"): a label on a line to "1 Rail cross" read as a crossing. The
-  // first view is chosen by the count of every fault (told), the second by the order of shared lines and crossings (ranked)
-  [[[P, T], [[1, 0], [1, 0], [1, 0], [0, 1, 'stock'], [0, 1, 'no']]], [[D, P], [[0, 1], [0, 1], [1, 0, 'paid in full'], [0, 1], [0, 1]]]].forEach(([types, lines], k) => {
+  // first view is chosen by the count of every fault (told), the others by the order of shared lines and crossings (ranked:
+  // three labels of three widths, since one width alone held that count by where a single label happened to fall)
+  [[[P, T], [[1, 0], [1, 0], [1, 0], [0, 1, 'stock'], [0, 1, 'no']]], ...['paid in full', 'paid in ful', 'paid in fu'].map(label => [[D, P], [[0, 1], [0, 1], [1, 0, label], [0, 1], [0, 1]]])].forEach(([types, lines], k) => {
     const model = word => ({ schemaVersion: 2, nodes: types.map((type, i) => ({ id: 'n' + i, type, label: `${i} ${word}` })),
       edges: lines.map(([a, b, label], i) => ({ id: 'e' + i, from: 'n' + a, to: 'n' + b, type: 'flow.Flow', ...(label ? { label } : {}) })), views: [{ id: 'v', diagram: 'flowchart', nodeIds: types.map((_, i) => 'n' + i) }] });
     const [a, b] = ['Rail cross', 'Rail corss'].map(w => quiet(() => layout(model(w), 'v')));

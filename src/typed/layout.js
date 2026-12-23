@@ -228,9 +228,11 @@ function layoutTyped(dg0, memo) {
   // laid out down: the flow back, held to the decision's side point, crossed a flow in). A fault anywhere in the view asks
   // for the second layout, not only one of a line with such a side: a held side moves the lines beside it too (600 random
   // flowcharts: asking only for a fault of such a line spared 58 of 262 second layouts and drew two views worse, one with a
-  // crossing where there was none). What asks is read from check()'s kinds alone: lines side by side are not counted here
+  // crossing where there was none). What asks is read from check()'s kinds alone: lines side by side are not counted here.
+  // A label on a line asks too: a held side put one label on two lines where the router's side drew none (six nodes down,
+  // 540 px against 591), and of 3000 random flowcharts the wider trigger changed 8, each for fewer of check()'s sentences
   if ((t.edges || []).some(e => e.softFrom || e.softTo) && room()) {
-    if (kinds(seen(g), routeAudit, throughIssues).some(k => k === 'share' || k === 'cross' || k === 'through')) { const a = ranked(g); const [h, ht] = full({ ...t, sidesOff: true, edges: t.edges.map(e => { if (!e.softFrom && !e.softTo) return e; const { fromSide, toSide, ...o } = e; return { ...o, ...(e.softFrom ? {} : fromSide && { fromSide }), ...(e.softTo ? {} : toSide && { toSide }) }; }) });
+    if (kinds(seen(g), routeAudit, throughIssues).some(k => k === 'share' || k === 'cross' || k === 'through' || k === 'on')) { const a = ranked(g); const [h, ht] = full({ ...t, sidesOff: true, edges: t.edges.map(e => { if (!e.softFrom && !e.softTo) return e; const { fromSide, toSide, ...o } = e; return { ...o, ...(e.softFrom ? {} : fromSide && { fromSide }), ...(e.softTo ? {} : toSide && { toSide }) }; }) });
       if (below(ranked(h), a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78

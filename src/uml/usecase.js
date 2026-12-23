@@ -915,9 +915,10 @@ const ucRankFlip = (e, model, view) => {
   // one is a kind of) it is not turned: turned, it ranked the general before those use cases, in a column of its own
   // between the actors and the subject. Between two drawn after it, the ranking runs out from the member of the family
   // that has a line to a use case: turned where the general is as near to one as its kind is, and not where the general
-  // has no line and stands behind a kind that has (turned there, the general was a source of the ranking again)
-  if (e.type === 'uml.Generalization' && model && UC_OBJ(view) && view.arrange !== 'flow') { const t = find(e.to), f = find(e.from);
-    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) return ucLast(model, view, f) && ucFar(view, t.id) <= ucFar(view, f.id); }
+  // has no line and stands behind a kind that has (turned there, the general was a source of the ranking again). That
+  // much holds in an arranged view as well; a general after the subject with a kind before it is turned there, as it was
+  if (e.type === 'uml.Generalization' && model && UC_OBJ(view)) { const t = find(e.to), f = find(e.from);
+    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) { if (ucLast(model, view, f)) return ucFar(view, t.id) <= ucFar(view, f.id); if (view.arrange !== 'flow') return false; } }
   if (e.type === 'uml.Generalization' || e.type === 'uml.Extend') return true;
   if (e.type !== 'uml.Association' || !model) return false;
   const t = find(e.to), f = find(e.from);

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import '../src/map/typed.js';
 import '../src/uml/state.js';
-import { layout } from '../src/map/api.js';
+import { layout, check } from '../src/map/api.js';
 import { mapContext } from '../src/map/context.js';
 import { textW } from '../src/core/text.js';
 import { diagramOf } from '../src/core/registry.js';
@@ -92,3 +92,66 @@ test('on rows a part with two spaces together is not set by an edit elsewhere: t
   const short = tiny({ trigger: 'paid', guard: 'a  b' }), sv = short.views[0];
   assert.deepEqual(diagramOf(sv).edits.rename(short, sv, 't', 'paid [a b]').map(c => [c.path, c.value]), [['props.guard', 'a b']]);
 });
+
+test('on rows a line break typed into a part or taken out of one is an edit of that part, and of no other', () => {
+  const rename = (m, t) => diagramOf(m.views[0]).edits.rename(m, m.views[0], 't', t).map(c => [c.path, c.value]), rowsOf = m => layout(m, 'v').edges[0].label;
+  const parts = { trigger: 'payment captured', guard: 'the order total is over the limit', effect: 'ask for a second factor and wait' };
+  // typed in: Shift + Enter before "and wait"
+  const m = tiny(parts), drawn = rowsOf(m);
+  assert.ok(drawn.split('\n').length > 1, 'the premise: the label is on rows');
+  assert.deepEqual(rename(m, drawn.replace(' and wait', '\nand wait')), [['props.effect', 'ask for a second factor\nand wait']]);
+  // taken out: the effect the author broke, its break replaced by a space
+  const b = tiny({ ...parts, effect: 'ask for a second factor\nand wait' }), broken = rowsOf(b);
+  assert.match(broken, /factor\nand wait$/);
+  assert.deepEqual(rename(b, broken), [], 'unchanged, it sets nothing');
+  assert.deepEqual(rename(b, broken.replace('factor\nand wait', 'factor and wait')), [['props.effect', 'ask for a second factor and wait']]);
+  assert.deepEqual(rename(b, broken.replace('payment captured', 'payment settled')), [['props.trigger', 'payment settled']], 'and a word of another part sets that part alone');
+  // a row that ends inside a part: with another row's break taken out the text is read as typed, and the break the rows
+  // drew inside the guard is no edit of the guard
+  const long = tiny({ trigger: 'payment captured', guard: 'the order total is over the limit and the shopper has no saved card on file', effect: 'ask for a second factor' }), rows = rowsOf(long).split('\n');
+  assert.ok(rows.length === 4 && rows[1].startsWith('[') && rows[2].endsWith(']'), rows.join(' | '));
+  assert.deepEqual(rename(long, `${rows[0]} ${rows[1]}\n${rows[2]}\n${rows[3]}`), []);
+  assert.deepEqual(rename(long, `${rows[0]} ${rows[1]}\n${rows[2]}\n${rows[3]} now`), [['props.effect', 'ask for a second factor now']]);
+});
+
+test('a line break the author wrote ends a row: each of the lines is measured by itself, and no row starts with a space', () => {
+  // the two lines of the guard fit a row each. Measured as one they were broken again, with "and" on a row of its own
+  const one = label({ trigger: 'payment captured', guard: 'the order total is over the limit\nand the shopper has no saved card on file', effect: 'ask for a second factor' });
+  assert.deepEqual(one.text.split('\n'), ['payment captured', '[the order total is over the limit', 'and the shopper has no saved card on file]', '/ ask for a second factor']);
+  // two spaces where a row breaks: the second row begins with its word
+  const two = label({ trigger: 'payment captured', guard: 'the order total is over the limit and  the shopper has no saved card on file', effect: 'ask for a second factor' });
+  assert.ok(two.text.split('\n').every(r => r === r.trim()), JSON.stringify(two.text));
+});
+
+test('a label on rows that finds no room between lines side by side is drawn on one row, cut, as it was before labels took rows', () => {
+  // three transitions between two states run 18 px apart: the rows of the long one do not fit between its neighbours, and
+  // the label was not drawn at all, where one row cut at 280 px had been
+  const long = 'checks the stock level and the price list before it goes on to the depot that holds the item';
+  const view = trigger => ({ schemaVersion: 2, nodes: [{ id: 'order', type: 'uml.State', label: 'Order' }, { id: 'line', type: 'uml.State', label: 'Line' }, { id: 'item', type: 'uml.State', label: 'Item' }],
+    edges: [T('e0', 'order', 'item', { trigger: 'stock' }), T('e1', 'line', 'order', { trigger }), { id: 'e2', type: 'uml.Transition', from: 'order', to: 'line' }, T('e3', 'order', 'line', { trigger: 'stock' })],
+    views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['order', 'line', 'item'] }] });
+  const m = view(long), g = layout(m, 'v'), e1 = g.edges.find(e => e.id === 'e1');
+  assert.ok(e1.lbl, 'the long label is drawn');
+  assert.ok(!/\n/.test(e1.lbl.text) && e1.lbl.text.endsWith('\u2026') && long.startsWith(e1.lbl.text.slice(0, -1)) && e1.lbl.w <= 292, `on one row, cut: ${JSON.stringify(e1.lbl.text)}, ${e1.lbl.w} px`);
+  assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.id), [], 'and every other label');
+  assert.deepEqual(check(m, 'v').map(p => p.message), []);
+  assert.equal(JSON.stringify(layout(structuredClone(m), 'v').edges.map(e => [e.id, e.pts, e.lbl])), JSON.stringify(g.edges.map(e => [e.id, e.pts, e.lbl])), 'the same picture each time');
+  // F2 opens the label as it is written, on one row: unchanged it sets nothing, and a word changed sets its part
+  const rename = t => diagramOf(m.views[0]).edits.rename(m, m.views[0], 'e1', t).map(c => [c.path, c.value]);
+  assert.equal(e1.label, long); assert.deepEqual(rename(e1.label), []);
+  assert.deepEqual(rename(long.replace('depot', 'store')), [['props.trigger', long.replace('depot', 'store')]]);
+  // drawn again from the view's memo it is the same picture, and nothing is laid out again. The host may also keep a
+  // picture in another memo than the one it was laid out with (key, g and dg: the try without the port swap,
+  // src/map/context.js): a draw from there finds the one-row picture beside the one it was given
+  const T2 = diagramOf(m.views[0]), pic = h => JSON.stringify(h.edges.map(e => [e.id, e.pts, e.lbl])), pos = { order: [0, .5], item: [1, 0], line: [1, 1] }, memo = {};
+  const a = T2.layout({ model: m, view: m.views[0], pos, memo }), first = pic(a);
+  assert.equal(first, pic(g), 'the picture layout() gives');
+  assert.equal(pic(T2.layout({ model: m, view: m.views[0], pos, memo })), first); assert.equal(memo.runs, 1);
+  const other = { key: memo.key, g: memo.g, dg: memo.dg };
+  assert.equal(pic(T2.layout({ model: m, view: m.views[0], pos, memo: other })), first); assert.deepEqual([memo.runs, other.runs], [1, undefined]);
+  assert.deepEqual(Object.keys(other).sort(), ['dg', 'g', 'key'], 'and nothing was laid out for it: the second picture is found by the first');
+  // the rows an author broke are theirs: such a label is not put on one row
+  const own = layout(view(long.replace(' before', '\nbefore').replace(' that', '\nthat')), 'v').edges.find(e => e.id === 'e1');
+  assert.ok(!own.lbl || /\n/.test(own.lbl.text), JSON.stringify(own.lbl && own.lbl.text));
+});
+
