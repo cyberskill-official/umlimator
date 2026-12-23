@@ -182,8 +182,24 @@ function sqClear(x, w, lo, hi, obst, near = x) {
     if (c.length) return c.reduce((a, t) => (Math.abs(t - near) < Math.abs(a - near) ? t : a)); }
   return x;
 }
+// the bars of a time-axis layout that cross the band y to y + h, in their order. Every guard asks it, so read off every bar
+// it took the square of a view's size (10,000 guards over 10,000 bars: half a second): the bars are sorted by their tops
+// once a layout, under a tree of the lowest bottom in each half, and a band reads the bars it holds and log n more
+const SQ_BARS = new WeakMap();
+function sqBars(o, y, h) { const B = o.bars; let ix = SQ_BARS.get(B);
+  if (ix === undefined) { ix = null;
+    if (B.every(b => Number.isFinite(b.y + b.h))) { const by = B.map((_, i) => i).sort((a, b) => B[a].y - B[b].y), t = [];
+      const build = (lo, hi, k) => (t[k] = hi - lo < 2 ? B[by[lo]].y + B[by[lo]].h : Math.max(build(lo, (lo + hi) >> 1, 2 * k + 1), build((lo + hi) >> 1, hi, 2 * k + 2)));
+      if (by.length) build(0, by.length, 0); ix = { by, t }; }
+    SQ_BARS.set(B, ix); }
+  if (!ix) return B.filter(b => b.y < y + h && b.y + b.h > y);
+  const { by, t } = ix, out = [];
+  const walk = (lo, hi, k) => { if (lo >= hi || !(t[k] > y) || !(B[by[lo]].y < y + h)) return;
+    if (hi - lo < 2) { out.push(by[lo]); return; } walk(lo, (lo + hi) >> 1, 2 * k + 1); walk((lo + hi) >> 1, hi, 2 * k + 2); };
+  walk(0, by.length, 0);
+  return out.sort((a, b) => a - b).map(i => B[i]); }
 // what crosses the band y to y + h of a time-axis layout: its bars, and its stems where stems is set
-const sqUnder = (o, y, h, stems = true) => [...o.bars.filter(b => b.y < y + h && b.y + b.h > y).map(b => [b.x - 2, b.x + b.w + 2, true]),
+const sqUnder = (o, y, h, stems = true) => [...sqBars(o, y, h).map(b => [b.x - 2, b.x + b.w + 2, true]),
   ...(stems ? o.stems.filter(s => s.y1 < y + h && s.y2 > y).map(s => [s.x - 2, s.x + 2, false]) : [])];
 
 // where an operand's guard goes in a laid-out view (null: no guard), and how many execution bars it lies over there

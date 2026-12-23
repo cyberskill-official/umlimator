@@ -636,7 +636,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     nodes.forEach(n => { n.x = cx(n.col) + ((colW[n.col] || n.w) - n.w) / 2; n.y = rowY(n.row); if (map && n.k === 'm-script') { n.h = NH - 22; n.y += 11; } });
     // a typed view's nodes are centred on their row, as they are on their column: a chain of nodes of other sizes, one a rank,
     // is drawn on one axis and its lines run straight (a half row's node between its two rows' centre lines). ROW_TOP: laid out
-    // with each node at its row's top, as up to 2026.12.7, which layoutTyped takes for a view of more than 40 nodes and tries where the centred view leaves check() something to say
+    // with each node at its row's top, as up to 2026.12.8, which layoutTyped takes for a view of more than 40 nodes and tries where the centred view leaves check() something to say
     // A node with a line that names a port of it stays at its row's top: placePorts spreads its ports from there, so two such
     // nodes side by side have their ports level, and centred they were a few px apart (a notch in every line between them)
     if (rows && !dg[ROW_TOP]) nodes.forEach(n => { if (!ported.has(n.id)) n.y += rows.off(n.row, n.h); });

@@ -321,4 +321,21 @@ test('a row-top picture is weighed by its labels first: a class view keeps an as
     { id: 'item', type: 'uml.Class', label: 'Item' }],
   [['line', 'order', 'full checks the stock level'], ['order', 'item'], ['line', 'order'], ['item', 'line', 'buyer'], ['item', 'line', 'stock level and'], ['item', 'order'], ['item', 'order', 'for'], ['item', 'order', 'the'],
     ['item', 'order', 'goes'], ['line', 'order', 'full']]), 748);
+  // the same rule decides between the own-gap picture's two row placements: weighed by crossings first, the row-top one was
+  // taken with a name missing (856 x 203 px for 861 x 217 with every name)
+  const ids = (nodes, lines) => ({ schemaVersion: 2, nodes, edges: lines.map(([id, from, to, label]) => ({ id, type: 'uml.Association', from, to, ...(label ? { label } : {}) })),
+    views: [{ id: 'v', diagram: 'uml.class', nodeIds: nodes.map(n => n.id) }] });
+  const own = ids([{ id: 'n0', type: 'uml.Class', label: 'Order' }, { id: 'n1', type: 'uml.Class', label: 'Line', members: [P('n1.m0', 'the')] }, { id: 'n2', type: 'uml.Class', label: 'Item' }],
+    [['e1', 'n1', 'n0', 'list before it goes'], ['e5', 'n1', 'n2', 'item'], ['e3', 'n1', 'n0', 'stock level and the price list before it goes'],
+      ['e2', 'n1', 'n0', 'paid in full checks the stock level and the price list before it goes on'], ['e6', 'n2', 'n0', 'depot that holds the item for the buyer who paid in full checks the stock'],
+      ['e0', 'n1', 'n0', 'who paid in full checks the stock level and the price list before'], ['e4', 'n1', 'n2', 'it goes on to the depot that holds the']]);
+  assert.deepEqual(layout(own, 'v').edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'the own-gap picture keeps every name');
+  // and a name is not worth two lines on one line, in the row-top choice or the own-gap take: this view leaves one name out
+  const M = (n, ...ls) => ls.map((l, k) => P(`${n}.m${k}`, l));
+  const one = ids([{ id: 'n0', type: 'uml.Class', label: 'Order', members: M('n0', 'the', 'before', 'on', 'depot', 'the') }, { id: 'n1', type: 'uml.Class', label: 'Line', members: M('n1', 'the', 'before', 'on', 'depot', 'the') },
+    { id: 'n2', type: 'uml.Class', label: 'Item' }, { id: 'n3', type: 'uml.Class', label: 'Buyer', members: M('n3', 'and', 'list', 'goes', 'the') }],
+  [['e2', 'n0', 'n1', 'item for the buyer who paid in full checks the stock level and the'], ['e1', 'n0', 'n2', 'stock level'], ['e3', 'n0', 'n1', 'the'],
+    ['e0', 'n0', 'n2', 'level and the price list before it goes on to the depot that holds the item'], ['e4', 'n1', 'n2']]);
+  assert.deepEqual(check(one, 'v').filter(p => /share a line$/.test(p.message)), [], 'no two lines on one line');
+  assert.equal(layout(one, 'v').edges.filter(e => e.label && !e.lbl).length, 1, 'for the one name that has no room');
 });

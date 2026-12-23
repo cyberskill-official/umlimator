@@ -477,7 +477,7 @@ function bzGeo({ model, view, pos: pins, memo }) {
   let dg = { nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: down ? 'down' : 'right', gap: BZ.gap, rgap: BZ.rgap, repair: false, reroute: false };
   let g = layoutTyped(dg, memo);
   // a sequence flow between two nodes of one pool that the layout drew outside that pool, where it stays inside with each node
-  // at its row's top (ROW_TOP, as up to 2026.12.7: centring a node on its row opened the way out; the router knows no pool, and
+  // at its row's top (ROW_TOP, as up to 2026.12.8: centring a node on its row opened the way out; the router knows no pool, and
   // the gap beside another pool's row is free to it). The view is laid out once more, on a memo of its own, with every such
   // flow held to its pool's rows (an edge's rows, layoutPass's heldOut), to 1 px inside the pool's border, and that kept unless
   // the layout check finds less in the view with its nodes at their rows' tops: a flow held to its rows may cross a message

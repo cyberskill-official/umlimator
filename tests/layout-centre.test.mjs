@@ -20,7 +20,7 @@ test('a chain of nodes of other sizes, one a rank, runs straight: every node on 
     g.edges.forEach(e => assert.equal(e.pts.length, 2, `${dir}: ${e.id} is straight, ${JSON.stringify(e.pts)}`)); }
 });
 
-test('laid out with each node at its row\'s top (as up to 2026.12.7) the same chain turns twice on the way to a node its line cannot reach straight', () => {
+test('laid out with each node at its row\'s top (as up to 2026.12.8) the same chain turns twice on the way to a node its line cannot reach straight', () => {
   const g = layoutTyped({ ...CHAIN('right'), [ROW_TOP]: true });
   assert.equal(new Set(g.nodes.map(n => n.y)).size, 1, 'every node at the row\'s top');
   assert.deepEqual(g.edges.map(e => e.pts.length), [2, 2, 4, 4]); // the 140 px node's middle is below the 48 px one, and the 32 px end above it
@@ -118,7 +118,7 @@ test('a view FAR lays out as FAR_78 would is not laid out with FAR_78: the layou
       if (places(far) !== places(far78)) other++; } }
   assert.ok(!Object.keys(way(GRID('DSSTB', [[3, 4], [0, 2], [3, 2], [0, 4]]))).includes('farOwn'), 'the mark is no field a copy or a comparison sees');
   assert.ok(own > 0 && other > 0, `of 240 layouts ${own} took a way of FAR's own, and ${other} are drawn another way with FAR_78`);
-  // one crossing left by FAR, none of its own ways taken: the view and FAR's try (3 layouts up to 2026.12.7)
+  // one crossing left by FAR, none of its own ways taken: the view and FAR's try (3 layouts up to 2026.12.8)
   const same = {}; layoutTyped(GRID('MDTSM', [[2, 0], [1, 3], [0, 4], [3, 0]], { [ROW_TOP]: true }), same); assert.equal(same.passes, 2);
   // FAR's own ways taken and a crossing left: FAR_78 is laid out too
   const both = {}; layoutTyped(GRID('DSSTB', [[3, 4], [0, 2], [3, 2], [0, 4]], { [ROW_TOP]: true }), both); assert.equal(both.passes, 3);

@@ -112,7 +112,8 @@ test('the pin guard refuses pins alone and nothing else, and no pin is stored fo
   const wAsked = answer => { W.edits.moveTo = () => answer; try { const e = editor(wm); e.alt('n1', 'ArrowRight'); return e.got; } finally { W.edits.moveTo = wWas; } };
   assert.deepEqual(wAsked([pin]), [pin], 'the premise: a card\'s pin is stored on a type that reads pins');
   for (const answer of [[pin, stray], [stray, pin], { commands: [pin, stray] }]) { const got = wAsked(answer);
-    assert.ok(got.every(c => c.path[0] === 'layout' && c.path[1] === 'n1'), `a card's pin beside a line's: no pin names the line: ${JSON.stringify(got)}`); }
+    assert.equal(got.length, 1, `a card's pin beside a line's: the move is still made: ${JSON.stringify(got)}`);
+    assert.deepEqual([got[0].op, got[0].path], ['set', ['layout', 'n1']], 'by the default, which pins the card and no line'); }
   // on a type that reads its pins (a Wardley map) the shared moveTo pinned whatever id it was handed: a line picked, and a
   // member whose up button was pressed in the panel, where the list then stayed as it was. Neither is stored now, and the
   // member's click is left to the panel's own move; a type with pins off leaves it too

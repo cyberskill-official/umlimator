@@ -80,7 +80,7 @@ function layoutTyped(dg0, memo) {
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
     return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${u.ownGap ? 1 : 0}|${u.sidesOff ? 1 : 0}|${nodeSets.get(u.nodes)}`; };
-  // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.7: centred, a
+  // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.8: centred, a
   // view that leaves check() something to say is laid out both ways below, which a large view cannot afford)
   const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap), ...((dg.nodes || []).length > CENTRE_CAP ? { [ROW_TOP]: true } : {}) }, lay = u => { const wk = wayKey(u);
     if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; }
@@ -190,7 +190,7 @@ function layoutTyped(dg0, memo) {
   const full = t => { let [g, tried] = whole(t);
   // a view with a row of nodes of other sizes is laid out with each node centred on its row (layoutPass's place), so a chain of
   // them runs straight. Where check() has something to say of that view, it is laid out with each node at its row's top too
-  // (ROW_TOP, as up to 2026.12.7), every try above taken again, and that kept only where check() says less of it: centring a
+  // (ROW_TOP, as up to 2026.12.8), every try above taken again, and that kept only where check() says less of it: centring a
   // node can move a line into a crossing the view did not have
   // (with as much to say of each: the one with fewer lines the router found no way for, drawn by the last resort, whose hooks
   // check() says nothing of; then the one with fewer turns in its lines, which is what centring is for)
@@ -214,8 +214,11 @@ function layoutTyped(dg0, memo) {
   // moved port elsewhere, and in some small views they took a worse route for it or swapped two ports (three nodes in one
   // column and one role: the line round the middle node crossed the labelled one). With as many, the moved ports stay: check()
   // does not see what they are for, a label cut short or a multiplicity piled on the next. The second view costs as much as
-  // the first, so it is made only where it can win, and not for a view with more than DENSE crossings (as the row-top one)
-  // unless it has no more than DENSE lines, which costs little: six nodes and seven lines drew 9 crossings for the own gap's 7
+  // the first, so it is not made for a view with more than DENSE crossings (as the row-top one) unless it has no more than
+  // 16 lines (twice DENSE), which costs little (1.5 % of the time of 400 class views of up to 28 lines): six nodes and seven lines
+  // drew 9 crossings for the own gap's 7, and three classes and ten associations 10 for none (the bound was DENSE lines, and
+  // the views the moved ends drew worst were the ones left out). The row-top view above keeps its bound: laid out again for
+  // up to 16 lines, 3 flowcharts of 500 took a picture with 6 to 10 more labels on a line for fewer crossings
   // (two lines side by side under BESIDE px apart count as well: a port moved towards its neighbour's line drew a composition and
   // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart; and so does a label not drawn: three nodes
   // in one column and five lines, laid out down, were 214 px narrower with the ports moved and had no room for one label)
@@ -226,7 +229,7 @@ function layoutTyped(dg0, memo) {
   const rowsBoth = !dg.abs && !t[ROW_TOP] && mixedRows(dg);
   const topWins = (h, c) => boxed(h) <= boxed(c) && faced(h) <= faced(c) && topBetter(h, c, ranked(h), ranked(c));
   if (g.pitched && room()) { const a = drawn(g);
-    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= DENSE)) { let [h, ht] = whole({ ...way, ownGap: true });
+    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= 16)) { let [h, ht] = whole({ ...way, ownGap: true });
       if (rowsBoth && room() && drawn(h).some(Boolean)) { const [h2, ht2] = whole({ ...t, ownGap: true, [ROW_TOP]: !way[ROW_TOP] }), [top, mid] = way[ROW_TOP] ? [h, h2] : [h2, h];
         if (topWins(top, mid) !== (top === h)) { h = h2; ht = ht2; } }
       // (where the own gap wins by lines side by side alone, and those of g are each no longer than BESIDE_SHORT, it may not

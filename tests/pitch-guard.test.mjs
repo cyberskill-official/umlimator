@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import '../src/map/typed.js';
 import '../src/typed/draw.js';
 import '../src/uml/class.js';
+import '../src/uml/component.js';
 import { check, layout } from '../src/map/api.js';
 import { layoutTyped } from '../src/typed/layout.js';
 import { layoutGraph } from '../src/layout/layered.js';
@@ -165,4 +166,27 @@ test('a view of few lines that cross more often than the guard counts as dense i
   const g = quiet(() => layoutTyped(fixture('pitch-dense-view')));
   assert.equal(g.edges.length, 8);
   assert.equal(told(g).filter(s => /^: edges .* cross$/.test(s)).length, 4, told(g).join('\n'));
+});
+
+test('the side\'s own gap is tried for a view of up to sixteen lines however many crossings the moved ends drew', () => {
+  // the second layout was not made for a view with more than eight crossings unless it had no more than eight lines, so the
+  // views the moved ends drew worst kept them: three classes and ten associations drew 10 crossings, and none with the own gap
+  const P = (id, label) => ({ id, type: 'uml.Property', label });
+  const model = (diagram, nodes, line, lines) => ({ schemaVersion: 2, nodes, edges: lines.map(([id, from, to, label]) => ({ id, type: line, from, to, ...(label ? { label } : {}) })),
+    views: [{ id: 'v', diagram, nodeIds: nodes.map(n => n.id) }] });
+  const crossings = m => { const g = layout(m, 'v'), c = check(m, 'v').map(p => p.message);
+    assert.deepEqual(g.edges.filter(e => e.label && !e.lbl).map(e => e.label), [], 'every name is drawn');
+    assert.deepEqual(c.filter(x => !/cross$/.test(x)), [], 'and check() names nothing but crossings');
+    return [c.length, Math.round(g.bounds.w)]; };
+  const cls = model('uml.class', [{ id: 'n0', type: 'uml.Class', label: 'Order', members: [P('n0.m0', 'and'), P('n0.m1', 'list'), P('n0.m2', 'goes'), P('n0.m3', 'the')] }, { id: 'n1', type: 'uml.Class', label: 'Line' },
+    { id: 'n2', type: 'uml.Class', label: 'Item', members: [P('n2.m0', 'level'), P('n2.m1', 'price'), P('n2.m2', 'it')] }], 'uml.Association',
+  [['a0', 'n1', 'n0', 'who paid in full checks the stock level'], ['a1', 'n2', 'n0', 'who paid in full'], ['a2', 'n1', 'n0', 'list before'], ['a3', 'n2', 'n0', 'that holds the item for the buyer who'],
+    ['a4', 'n0', 'n1', 'on to the depot'], ['a5', 'n2', 'n0', 'in full checks'], ['a6', 'n0', 'n2', 'stock level'], ['a7', 'n2', 'n0'], ['a8', 'n2', 'n0', 'in full checks the stock level and the price'], ['a9', 'n1', 'n0']]);
+  assert.deepEqual(crossings(cls), [0, 970], 'ten associations: no crossing (it drew 10)');
+  // twelve dependencies between a component and two artifacts: 3 crossings (it drew 10)
+  const comp = model('uml.component', [{ id: 'n0', type: 'uml.Component', label: 'Order' }, { id: 'n1', type: 'uml.Artifact', label: 'Line' }, { id: 'n2', type: 'uml.Artifact', label: 'Item' }], 'uml.Dependency',
+    [['e8', 'n1', 'n2', 'for the'], ['e10', 'n2', 'n0', 'in full checks'], ['e7', 'n1', 'n0', 'and'], ['e2', 'n2', 'n0', 'the item for'], ['e3', 'n0', 'n2', 'the stock level and the price list before it goes on'],
+      ['e11', 'n2', 'n0', 'item for the buyer who paid in'], ['e0', 'n2', 'n0', 'on'], ['e5', 'n1', 'n0', 'stock level'], ['e6', 'n0', 'n1', 'the item for the buyer who paid in full checks the'], ['e1', 'n2', 'n0', 'paid'],
+      ['e9', 'n1', 'n0', 'in full checks the'], ['e4', 'n2', 'n0', 'full checks the stock']]);
+  assert.equal(crossings(comp)[0], 3, 'twelve dependencies: three crossings');
 });
