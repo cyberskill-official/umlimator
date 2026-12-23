@@ -342,6 +342,9 @@ ok("action · stable is on by default: the input's default is \"true\", and the 
    and r_on[0] == 0 and a_on and "--stable" in a_on and "--no-stable" not in a_on
    and r_off[0] == 0 and a_off and "--no-stable" in a_off and "--stable" not in a_off, (r_on, a_on, r_off, a_off))
 
+ok("action · the comment step's FORK compares the head repository with this one (a fork's own pull request is no fork here)",
+   "        FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}\n" in (ROOT / "action.yml").read_text(encoding="utf-8"))
+
 # ---------- the diff Action's evidence step (action.yml): each map model's source citations against the checkout ----------
 econd, EVIDENCE = step("action.yml", "evidence")
 ev_repo = tmp / "evidence-repo"

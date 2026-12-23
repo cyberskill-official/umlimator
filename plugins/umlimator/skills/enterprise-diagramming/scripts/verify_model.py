@@ -171,6 +171,8 @@ def local_lib():
     launcher = Path(__file__).resolve().parent / "cli.py"
     if not launcher.is_file():
         return None
+    quiet = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True  # a check leaves no __pycache__ beside the skill, which a project may keep in its repository
     try:
         spec = importlib.util.spec_from_file_location("umlimator_skill_cli", launcher)
         mod = importlib.util.module_from_spec(spec)
@@ -178,6 +180,8 @@ def local_lib():
         cmd = mod.resolve_local_cli()
     except Exception:  # a launcher that cannot be read is no installation
         return None
+    finally:
+        sys.dont_write_bytecode = quiet
     if not cmd:
         return None
     lib = Path(cmd[-1]).resolve().parent / "lib" / "umlimator-all.js"

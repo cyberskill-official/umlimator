@@ -161,14 +161,14 @@ test('a map view reads no label pitch: its ports keep the side\'s own gap', () =
 
 test('a view of few lines that cross more often than the guard counts as dense is still laid out with the side\'s own gap, and that one kept', () => {
   // Four cards and eight lines, each with labels at its ends: the moved ports drew nine crossings, more than DENSE (8),
-  // where a view is left as it is, since a second layout of a dense view seldom wins. A view of at most DENSE lines is
-  // small whatever it draws, and its second layout draws four
+  // where a view is left as it is, since a second layout of a dense view seldom wins. A view of at most 32 lines is
+  // small enough whatever it draws (the bound was DENSE lines when this was written), and its second layout draws four
   const g = quiet(() => layoutTyped(fixture('pitch-dense-view')));
   assert.equal(g.edges.length, 8);
   assert.equal(told(g).filter(s => /^: edges .* cross$/.test(s)).length, 4, told(g).join('\n'));
 });
 
-test('the side\'s own gap is tried for a view of up to sixteen lines however many crossings the moved ends drew', () => {
+test('the side\'s own gap is tried for a view of up to 32 lines however many crossings the moved ends drew', () => {
   // the second layout was not made for a view with more than eight crossings unless it had no more than eight lines, so the
   // views the moved ends drew worst kept them: three classes and ten associations drew 10 crossings, and none with the own gap
   const P = (id, label) => ({ id, type: 'uml.Property', label });
@@ -189,4 +189,7 @@ test('the side\'s own gap is tried for a view of up to sixteen lines however man
       ['e11', 'n2', 'n0', 'item for the buyer who paid in'], ['e0', 'n2', 'n0', 'on'], ['e5', 'n1', 'n0', 'stock level'], ['e6', 'n0', 'n1', 'the item for the buyer who paid in full checks the'], ['e1', 'n2', 'n0', 'paid'],
       ['e9', 'n1', 'n0', 'in full checks the'], ['e4', 'n2', 'n0', 'full checks the stock']]);
   assert.equal(crossings(comp)[0], 3, 'twelve dependencies: three crossings');
+  // past 16 lines, where the bound stood next: five classes and 17 associations (9 crossings), nine classes and 28 (18)
+  assert.equal(crossings(fixture('pitch-17-lines-class'))[0], 2, '17 associations: two crossings');
+  assert.equal(crossings(fixture('pitch-28-lines-class'))[0], 11, '28 associations: eleven crossings');
 });

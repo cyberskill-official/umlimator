@@ -4,7 +4,7 @@
 // pages that reader starts from say what render's exit status means, as tests/cli.py ("model warnings") holds the CLI to
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -63,8 +63,9 @@ test('each skill carries the same launcher, so either folder works copied on its
   assert.equal(read(join(SKILL, 'scripts', 'cli.py')), read(join(SKILLS, 'map-repo', 'scripts', 'cli.py')));
 });
 
-test('copied on its own under .agents/skills, the skill\'s launcher and model check run the installation UMLIMATOR_HOME names', () => installed(({ py, work }) => {
-  const env = { UMLIMATOR_HOME: ROOT };
+test('copied on its own under .agents/skills, the skill\'s launcher and model check run the installation UMLIMATOR_HOME names', () => installed(({ py, work, skill }) => {
+  const env = { UMLIMATOR_HOME: ROOT }, cache = join(skill, 'scripts', '__pycache__');
+  rmSync(cache, { recursive: true, force: true }); // one a run in this checkout left is copied with the skill
   const help = py('cli.py', ['--help'], env);
   assert.equal(help.status, 0, help.stderr); assert.match(help.stdout, /render/);
   const good = py('verify_model.py', ['clean.json', '--strict'], env);
@@ -79,6 +80,9 @@ test('copied on its own under .agents/skills, the skill\'s launcher and model ch
     '  [error] edges[1].to: "laon" is not an element or a box']);
   const json = JSON.parse(py('verify_model.py', ['slip.json', '--json'], env).stdout);
   assert.equal(json.validate, 'ran'); assert.equal(json.ok, false);
+  // the check imports the launcher beside it: that wrote scripts/__pycache__ into the skill's folder, an untracked folder
+  // in a project that keeps the skill in its repository (a Python that writes bytecode: Apple's 3.9 writes none here)
+  assert.equal(existsSync(cache), false, 'the model check leaves no __pycache__ beside the skill');
   assert.deepEqual(json.findings.map(f => [f.path, f.code, f.fix.split('?')[0]]), [['edges[0].to', 'edge-unknown-end', 'Did you mean "loan"'], ['edges[1].to', 'edge-unknown-end', 'Did you mean "loan"']]);
   // a warning (a diagram type written on the model) fails --strict only, with its fix under it
   writeFileSync(join(work, 'on-model.json'), JSON.stringify({ ...CLEAN, diagram: 'uml.class', views: [{ id: 'v', title: 'Loans', nodeIds: ['member', 'loan'] }] }));

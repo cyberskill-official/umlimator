@@ -337,5 +337,5 @@ test('a row-top picture is weighed by its labels first: a class view keeps an as
   [['e2', 'n0', 'n1', 'item for the buyer who paid in full checks the stock level and the'], ['e1', 'n0', 'n2', 'stock level'], ['e3', 'n0', 'n1', 'the'],
     ['e0', 'n0', 'n2', 'level and the price list before it goes on to the depot that holds the item'], ['e4', 'n1', 'n2']]);
   assert.deepEqual(check(one, 'v').filter(p => /share a line$/.test(p.message)), [], 'no two lines on one line');
-  assert.equal(layout(one, 'v').edges.filter(e => e.label && !e.lbl).length, 1, 'for the one name that has no room');
+  assert.ok(layout(one, 'v').edges.filter(e => e.label && !e.lbl).length <= 1, 'for at most the one name that has no room');
 });

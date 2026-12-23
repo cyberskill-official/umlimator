@@ -215,10 +215,15 @@ function layoutTyped(dg0, memo) {
   // column and one role: the line round the middle node crossed the labelled one). With as many, the moved ports stay: check()
   // does not see what they are for, a label cut short or a multiplicity piled on the next. The second view costs as much as
   // the first, so it is not made for a view with more than DENSE crossings (as the row-top one) unless it has no more than
-  // 16 lines (twice DENSE), which costs little (1.5 % of the time of 400 class views of up to 28 lines): six nodes and seven lines
-  // drew 9 crossings for the own gap's 7, and three classes and ten associations 10 for none (the bound was DENSE lines, and
-  // the views the moved ends drew worst were the ones left out). The row-top view above keeps its bound: laid out again for
-  // up to 16 lines, 3 flowcharts of 500 took a picture with 6 to 10 more labels on a line for fewer crossings
+  // 32 lines: six nodes and seven lines drew 9 crossings for the own gap's 7, three classes and ten associations 10 for none,
+  // and five classes and 17 associations 9 for 2 (the bound was DENSE lines, then 16, and the views the moved ends drew worst
+  // were the ones left out). It costs a fifth of the time of class views of 9 to 16 lines, 29 % of those of 8 to 14 classes
+  // and 17 to 28 lines, and more than as much again where 4 to 9 classes hold 17 to 32 (of 300 such views 74 said more than
+  // the release before and 35 do now); a fan of 39 lines is past it. Like every choice here it counts two lines on one line
+  // before a crossing and a crossing before a label on a line, so the picture it
+  // takes can have more of those (a class view laid out down: 10 crossings and 16 labels on lines for 17 crossings). The
+  // row-top view above keeps its bound for that: laid out again for up to 16 lines, 2 flowcharts of 500 took a picture with
+  // 6 and 10 more labels on a line for fewer crossings, and check() said more of 3
   // (two lines side by side under BESIDE px apart count as well: a port moved towards its neighbour's line drew a composition and
   // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart; and so does a label not drawn: three nodes
   // in one column and five lines, laid out down, were 214 px narrower with the ports moved and had no room for one label)
@@ -229,7 +234,7 @@ function layoutTyped(dg0, memo) {
   const rowsBoth = !dg.abs && !t[ROW_TOP] && mixedRows(dg);
   const topWins = (h, c) => boxed(h) <= boxed(c) && faced(h) <= faced(c) && topBetter(h, c, ranked(h), ranked(c));
   if (g.pitched && room()) { const a = drawn(g);
-    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= 16)) { let [h, ht] = whole({ ...way, ownGap: true });
+    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= 32)) { let [h, ht] = whole({ ...way, ownGap: true });
       if (rowsBoth && room() && drawn(h).some(Boolean)) { const [h2, ht2] = whole({ ...t, ownGap: true, [ROW_TOP]: !way[ROW_TOP] }), [top, mid] = way[ROW_TOP] ? [h, h2] : [h2, h];
         if (topWins(top, mid) !== (top === h)) { h = h2; ht = ht2; } }
       // (where the own gap wins by lines side by side alone, and those of g are each no longer than BESIDE_SHORT, it may not
