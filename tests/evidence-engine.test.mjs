@@ -179,3 +179,12 @@ test('describe() lays a typed view out for its sources only where the model or t
   const [line, lineSaid] = reads(m => { m.edges[1].source = 'src/far.js'; });
   assert.deepEqual([line, lineSaid], [cited, false]);
 });
+
+test('the PDF lists a card\'s sources ten to a row, so a long list goes on over the page instead of losing its end', () => {
+  const m = { schemaVersion: 2, nodes: [{ id: 'a', label: 'Orders', source: Array.from({ length: 25 }, (_, i) => `src/f${i}.js`) }, { id: 'b', label: 'Store', source: 'src/b.js' }], edges: [], views: [{ id: 'v', title: 'V', nodeIds: ['a', 'b'] }] };
+  const ctx = mapContext(m), t = tablesOf(ctx, ctx.V.v, ctx.buildGeo('v')).find(t => t.cls === 'sources');
+  assert.deepEqual(t.rows.map(r => (r.match(/<p>/g) || []).length), [10, 10, 5, 1]);
+  assert.deepEqual(t.rows.map(r => /\(continued\)/.test(r)), [false, true, true, false]);
+  assert.equal(t.title, 'Sources <span>2</span>', 'the heading counts the cards and lines, not the rows');
+  assert.ok(t.rows.join('').includes('src/f24.js'));
+});

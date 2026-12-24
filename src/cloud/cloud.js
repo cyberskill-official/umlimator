@@ -247,15 +247,18 @@ function clNodeName(F, D, n) {
 const clLineName = (F, e, I) => { const nm = id => clName(I.at.get(id) || { id }); return `${F.line[1]} ${CL_HAS(e.label) ? e.label + ' ' : ''}from ${nm(e.from)} to ${nm(e.to)}`; };
 
 /* ---- the legend (§5.7): each icon drawn with its full name, the glyph, the group kinds, the user, the line; Google's line ---- */
-const clItem = (name, says, svg) => `<span class="lgi" title="${esc(name + ' — ' + says)}"><svg class="lgs" viewBox="0 0 28 16" aria-hidden="true">${svg}</svg><b>${esc(name)}</b><span>${esc(says)}</span></span>`;
+// svg: the entry's mark, or a list of marks side by side; more: said in the tooltip alone
+const clItem = (name, says, svg, more = '') => `<span class="lgi" title="${esc(name + ' — ' + says + more)}">${[].concat(svg).map(x => `<svg class="lgs" viewBox="0 0 28 16" aria-hidden="true">${x}</svg>`).join('')}<b>${esc(name)}</b><span>${esc(says)}</span></span>`;
 function clLegend(F, nodes, boxes, edges, legal) {
   const icons = [...new Map(nodes.filter(n => n.img).map(n => [n.iconId, n])).values()];
+  const bare = [...new Set(nodes.filter(n => n.shape === 'cloud-card' && !n.img).map(clKind))];
   const kinds = [...new Map([...boxes, ...nodes.filter(n => n.shape === 'cloud-group')].map(b => [b.gkind, b])).values()];
   return [...icons.map(n => clItem(n.name, `icon ${n.iconId}`, `<rect x="5" y="-1" width="18" height="18" rx="4" class="n-logo${n.img.dark ? ' dark' : ''}"/><image class="cl-icon" href="${esc(n.img.src)}" x="6" y="0" width="16" height="16" preserveAspectRatio="xMidYMid meet"/>`)),
-    // a card with no icon draws the glyph of its service's kind: the legend shows each glyph the view draws, and says the kind
-    // (it showed one empty square, a mark no card draws)
-    ...[...new Set(nodes.filter(n => n.shape === 'cloud-card' && !n.img).map(clKind))].map(k => clItem('Icon not available', `the glyph of its kind (${k}): the pack is not fetched, or has no such icon`,
-      `<g fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${k}" transform="translate(6 0) scale(0.6667)"><path d="${CL_GLYPH[k]}"/></g>`)),
+    // a card with no icon draws the glyph of its service's kind: the legend shows each glyph the view draws (it showed one empty
+    // square, a mark no card draws), all in one entry, their kinds and the reason in its tooltip: an entry a kind made the
+    // legend so large that the page fitted the picture smaller
+    ...(bare.length ? [clItem('Icon not available', 'a glyph of its kind', bare.map(k => `<g fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${k}" transform="translate(6 0) scale(0.6667)"><path d="${CL_GLYPH[k]}"/></g>`),
+      ` (${bare.join(', ')}): the pack is not fetched, or has no such icon`)] : []),
     ...kinds.map(b => clItem(F.kinds[b.gkind] || 'Group', 'a group, its kind in brackets', `<rect x="3" y="2" width="22" height="12" rx="3" fill="none" stroke="var(--um-muted)" stroke-width="1.4"${b.dashed ? ' stroke-dasharray="3 2"' : ''}/>`)),
     ...(nodes.some(n => n.shape === 'cloud-user') ? [clItem('User', 'a person who uses the system', '<circle cx="14" cy="5" r="3.5" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/><path d="M7 15C7 10 21 10 21 15" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>')] : []),
     ...(edges.length ? [clItem(F.line[1], 'a request or a flow of data, to the arrow', '<g stroke="var(--um-muted)" stroke-width="1.4" fill="none"><path d="M2 8H25"/><path d="M17 4L26 8L17 12"/></g>')] : []),

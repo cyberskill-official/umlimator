@@ -142,3 +142,16 @@ test('a note is a comment and a part a property, not the type one letter away', 
   const near = t => said({ schemaVersion: 2, nodes: [{ id: 'a', type: t, label: 'A' }], edges: [], views: [] })[0][3].split('"')[1];
   assert.deepEqual(['uml.Note', 'uml.Part', 'sysml.Part'].map(near), ['uml.Comment', 'uml.Property', 'sysml.PartProperty']);
 });
+
+test('a flowchart\'s types written flowchart.* are said, with the flow.* type each is', () => {
+  // the diagram is "flowchart" and its types are flow.*: flowchart.Process is what a reader of the other notations writes, and
+  // its lines were not drawn with nothing said
+  const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'flowchart.Process', label: 'A' }, { id: 'b', type: 'flowchart.Zebra', label: 'B' }, { id: 'c', type: 'flowchart.Decison', label: 'C' }],
+    edges: [{ id: 'e', type: 'flowchart.Flow', from: 'a', to: 'b' }], views: [{ id: 'v', diagram: 'flowchart', nodeIds: ['a', 'b', 'c'] }] };
+  assert.equal(layout(m, 'v').edges.length, 0, 'the premise: the line is not drawn');
+  assert.deepEqual(said(m).map(p => [p[1], p[3].replace(FIX, '').trim()]), [['nodes[0].type', 'Did you mean "flow.Process"?'], ['nodes[1].type', ''], ['nodes[2].type', 'Did you mean "flow.Decision"?'], ['edges[0].type', 'Did you mean "flow.Flow"?']]);
+});
+
+test('a line written uml.Note is answered with the line type, an element with the element type', () => {
+  assert.deepEqual(said(pair('uml.Class', 'uml.Note', 'uml.class')).map(p => p[3]), ['Did you mean "uml.CommentLink"? ' + FIX]);
+});

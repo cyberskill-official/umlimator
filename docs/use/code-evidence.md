@@ -93,10 +93,10 @@ python3 umlimator.py render docs/architecture/map.json --out docs/architecture/m
   --source-link "https://forge.example/owner/repo/blob/$(git rev-parse HEAD)/"
 ```
 
-`describe()` ends a view's sentences with its sources ("Sources: API at services/api/main.go:12-40, services/api/routes.go; API to Orders database at services/api/store.go:27."), in a typed view for the cards and lines its type draws (a card drawn with no name, such as a choice, is named by its kind there), and the [PDF](./cli.md#pdf) adds a Sources table to each view that cites any. The [MCP server](./mcp.md)'s `check_evidence` tool runs the check for an assistant.
+`describe()` ends a view's sentences with its sources ("Sources: API at services/api/main.go:12-40, services/api/routes.go; API to Orders database at services/api/store.go:27."), in a typed view for the cards and lines its type draws (a card drawn with no name, such as a choice, is named by its kind there; a type that draws its lines, lanes or bands as marks of its own, such as a Sankey or chord chart, a swimlane, a role matrix or a roadmap, leaves out the sources of those), and the [PDF](./cli.md#pdf) adds a Sources table to each view that cites any. The [MCP server](./mcp.md)'s `check_evidence` tool runs the check for an assistant.
 
 ## Keep a map true in CI
 
-The [GitHub Action](./github-action.md) checks every map model its `models` input matches on each pull request, changed or not, since a change to the code can leave a map behind. `evidence: report` (the default) annotates the pull request and lists the failures in its comment (ten annotations and the first 30 lines of a run, with a count of the rest); `evidence: strict` also fails the job; `evidence: "false"` skips the check. Outside the Action, run `evidence --strict` in any CI job that has the checkout.
+The [GitHub Action](./github-action.md) checks every map model its `models` input matches on each pull request, changed or not, since a change to the code can leave a map behind. `evidence: report` (the default) annotates the pull request and lists the failures in its comment (ten annotations and the first 30 lines of a run (fewer when they are long), with a count of the rest); `evidence: strict` also fails the job; `evidence: "false"` skips the check. Outside the Action, run `evidence --strict` in any CI job that has the checkout.
 
 The `map-repo` skill tells an agent to cite each card and each line it draws with `cite`, and to run `evidence --strict` before it hands the map back.

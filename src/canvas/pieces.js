@@ -180,14 +180,17 @@ function pieces(X, el, o) {
     // the part out of the address with the part before it, so the link opened a place outside the address the host gave,
     // another repository of that host; `evidence` calls such a path outside)
     const climbs = s => s.split('/').includes('..');
+    // what stands before a cited path, meta.root and sourcesBase, is a folder, or an address when it names a host
+    // (https://host:8443/, //host:8443/) or holds a query (/code?path=, ../viewer.html?file=): an address stays as written,
+    // its port, its query and its own escapes (%20) too
+    const pre = (root ? root + '/' : '') + base, address = s => /^(https?:)?\/\//i.test(s) || s.includes('?');
     const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? (c.structured ? p : c.text)
       : link && local(p) ? climbs(base + p) ? '' : link + parts(base + p) + query + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
       : p.startsWith('~') || sb ? ''
       : p.startsWith('/') ? 'file://' + file(p)
       : root.startsWith('/') ? 'file://' + file(root + '/' + base + p)
-      // under a web address (meta.root or sourcesBase) the address stays as written, its port and its query too
-      : /^https?:\/\//i.test(root || base) ? encodeURI((root ? root + '/' : '') + base) + parts(p)
-      : file((root ? root + '/' : '') + base + p)); };
+      : address(pre) ? encodeURI(pre).replace(/%25(?=[0-9a-f]{2})/gi, '%') + parts(p)
+      : file(pre + p)); };
     const srcList = citesOf; // a path as text, or a citation object; anything else is no source
     // a part or a port is no card: its drawn name and type, so its kind word, never the map's "Script INTERNAL" (audit 12)
     const bx = !N[nid] && !geo.byId?.[nid] ? boxIn(nid, cur) : null;

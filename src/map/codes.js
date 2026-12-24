@@ -222,9 +222,13 @@ const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === 
 function nearType(value, path) {
   if (value.length > NEAR_WORD) return null;
   const names = TYPE_NAMES(), dot = value.indexOf('.'), notation = value.slice(0, dot), name = value.slice(dot + 1);
-  if (names.has(value) || !typeNotations.has(notation)) return null;
-  const said = Object.hasOwn(SAID_AS, notation) && Object.hasOwn(SAID_AS[notation], name) ? `${notation}.${SAID_AS[notation][name]}` : null; if (said && names.has(said)) return said;
+  if (names.has(value)) return null;
+  // a flowchart's types are flow.*, where every other notation of one diagram has the diagram's own name
+  if (notation === 'flowchart' && typeNotations.has('flow') && !typeNotations.has(notation)) return names.has('flow.' + name) ? 'flow.' + name : nearType('flow.' + name, path);
+  if (!typeNotations.has(notation)) return null;
   const where = /\.members\[\d+\]\.type$/.test(path) ? 'member' : /(^|\.)edges\[\d+\]\.type$/.test(path) ? 'line' : 'element';
+  if (value === 'uml.Note' && where === 'line' && names.has('uml.CommentLink')) return 'uml.CommentLink'; // a note's line, not the note
+  const said = Object.hasOwn(SAID_AS, notation) && Object.hasOwn(SAID_AS[notation], name) ? `${notation}.${SAID_AS[notation][name]}` : null; if (said && names.has(said)) return said;
   return nearOnce(`type ${where}\n${value}`, () => { if (!nearPay(names.size * value.length)) return null;
   const own = [...names].filter(t => t.startsWith(notation + '.')), role = own.filter(t => (where === 'line' ? typeLines.has(t) : where === 'element' ? typeElements.has(t) : !typeLines.has(t) && !typeElements.has(t)));
   const v = value.toLowerCase(), same = t => t.toLowerCase() === v, cased = role.find(same) || own.find(same); if (cased) return cased;
@@ -274,7 +278,8 @@ function moreProblems(m, say, strict) {
   // line or a member of it is not drawn and an element is drawn as its view's default; a type's own rule may say how, never why. A notation no
   // registered type has (a host's own, or a pack that is not loaded) is not judged
   // And a type near none, in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap, flowchart: the diagram's name is
-  // the notation's, but a flowchart's types are flow.*): a gcp view's "gcp.Flow", meant as gcp.Path, was not drawn, and nothing said. Judged so are only an
+  // the notation's, and a flowchart's types are flow.*, so there
+  // both are judged: flowchart.Process is the likelier slip): a gcp view's "gcp.Flow", meant as gcp.Path, was not drawn, and nothing said. Judged so are only an
   // element the view lists and a line between two it lists (or the view's own), of that notation. A notation of several
   // diagrams (uml, sysml, c4) is not judged: a page may register only some of them, and a diagram draws types another
   // declares (a package view's uml.Profile), so there a type no registered diagram declares may still be read
@@ -283,7 +288,7 @@ function moreProblems(m, say, strict) {
     const odd = x => obj(x) && typeof x.type === 'string' && !names.has(x.type) && WELL.test(x.type);
     const oddNodes = names.size ? arr(m.nodes).filter(odd) : [], oddLines = names.size ? arr(m.edges).filter(odd) : [];
     if (names.size) arr(m.views).forEach(v => { if (!obj(v) || !Array.isArray(v.nodeIds) || typeof v.diagram !== 'string' || v.diagram.includes('.')) return;
-      const own = (v.diagram === 'flowchart' ? 'flow' : v.diagram) + '.', of = x => x.type.startsWith(own), ns = oddNodes.filter(of), ls = oddLines.filter(of), vs = arr(v.edges).filter(x => odd(x) && of(x));
+      const own = v.diagram + '.', of = x => x.type.startsWith(own) || (own === 'flowchart.' && x.type.startsWith('flow.')), ns = oddNodes.filter(of), ls = oddLines.filter(of), vs = arr(v.edges).filter(x => odd(x) && of(x));
       if (!(ns.length || ls.length || vs.length) || !diagramOf(v)) return;
       const ids = new Set(v.nodeIds);
       ns.forEach(n => { if (ids.has(n.id)) inView.add(n); }); ls.forEach(e => { if (ids.has(e.from) && ids.has(e.to)) inView.add(e); }); vs.forEach(e => inView.add(e)); });

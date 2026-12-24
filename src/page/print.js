@@ -174,7 +174,10 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
   const name = (v, id) => esc(N[id] ? drawn(id) : (typed && at[id] && typeof at[id].label === 'string' && at[id].label) || (boxBy.get(id) || {}).label || id);
   const idSet = new Set(ids), held = bs.map(c => [c, arrOf(c.nodeIds).filter(i => idSet.has(i))]).filter(([, ins]) => ins.length);
   const T = diagramOf(v) || {}, asText = (T.member || {}).print || elName; // a member as its type writes it, else its name ("" too: its id, audit 35)
-  const cited = (what, x) => { const cs = citesOf(x); return cs.length ? [`<tr><td>${what}</td><td>${cs.map(c => `<p>${esc(c.text)}</p>`).join('')}</td></tr>`] : []; };
+  let nCited = 0; const cited = (what, x) => { const cs = citesOf(x), out = []; if (cs.length) nCited++;
+    // ten to a row: a row is never split over two pages, and one taller than a page would lose its end
+    for (let i = 0; i < cs.length; i += 10) out.push(`<tr><td>${what}${i ? ' (continued)' : ''}</td><td>${cs.slice(i, i + 10).map(c => `<p>${esc(c.text)}</p>`).join('')}</td></tr>`);
+    return out; };
   const srcRows = [...ids.flatMap(id => cited(`<b>${esc(drawn(id))}</b>`, nodeIn(id, v.id))), ...es.flatMap(e => cited(`${name(v, e.from)} → ${name(v, e.to)}`, e))];
   return Object.assign([
     { title: `${typed ? 'Elements' : 'Cards'} <span>${ids.length}</span>`, cls: 'cards', head: `<th>Card</th><th>Kind</th><th>${typed ? 'Members' : 'What it is'}</th>`, rows: ids.map(id => { const c = nodeIn(id, v.id), t = KIND[kindOf(c.kind, true)], d = at[id] || {}, sub = c.sublabel ?? c.sub, rs = typed && T.rows?.(D, v, id);
@@ -185,7 +188,7 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
       return `<tr>${seq ? `<td>${i + 1}</td>` : stepped ? `<td>${esc(e.step ?? '')}</td>` : ''}<td><i class="w" style="border-color:var(--um-w-${w})"></i>${name(v, e.from)} → ${name(v, e.to)}</td><td>${t || e.label ? esc(t || e.label) : typed ? '' : `<span class="up">${w}</span>`}</td><td>${esc(typed ? lineWordOf(T, e.type) : e.sublabel || '')}</td></tr>`; }) },
     { title: `Boxes <span>${held.length}</span>`, cls: 'boxes', head: '<th>Box</th><th>Holds</th>', rows: held.map(([c, ins]) => `<tr><td><b>${esc(c.label || c.id)}</b></td><td>${andList(ins.map(i => name(v, i)))}</td></tr>`) },
     // the code evidence of its cards and lines: where a reviewer checks each against the code (a table only when any has one)
-    { title: `Sources <span>${srcRows.length}</span>`, cls: 'sources', head: '<th>Card or line</th><th>Source</th>', rows: srcRows },
+    { title: `Sources <span>${nCited}</span>`, cls: 'sources', head: '<th>Card or line</th><th>Source</th>', rows: srcRows },
   ], { cardIds: ids, lineIds: es.map(e => mine.has(e) ? v.id + '\0' + e._id : e._id) }); // the cards and lines it lists, for the cover's count: a view's own line by its view too, as two lists name theirs alike (a->b#0)
 }
 
