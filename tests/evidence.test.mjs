@@ -529,6 +529,41 @@ test('evidence reads a model file as every other command does: with a BOM, in UT
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 
+test('evidence --models says when it read no model, and names a map that is no longer JSON: a gate that checked nothing does not say that nothing is cited', () => {
+  const { top, dir } = repo();
+  const go = (specs, env = {}, ...more) => run(['evidence', '--models', ...specs, '--strict', '--out', path.join(top, 'out.json'), ...more], { cwd: dir, env });
+  const gh = { GITHUB_ACTIONS: 'true' }, warnings = r => r.stdout.split('\n').filter(l => l.startsWith('::'));
+  const none = s => `evidence: --models read no map model (${s}): nothing is checked by it\n`;
+  try {
+    fs.mkdirSync(path.join(dir, 'docs')); const f = path.join(dir, 'docs', 'map.json'), whole = JSON.stringify(model(['src/gone.js']), null, 1);
+    fs.writeFileSync(f, whole); git(dir, 'add', '-A');
+    assert.equal(go(['docs/*.json']).status, 1, 'the citation does not hold');
+    // the maps are elsewhere, or the pathspec has a slip
+    const slip = go(['doc/*.json'], gh);
+    assert.equal(slip.status, 0); assert.equal(slip.stderr, none('doc/*.json'));
+    assert.deepEqual(warnings(slip), ['::warning title=umlimator evidence::--models read no map model (doc/*.json): nothing is checked by it']);
+    assert.deepEqual(warnings(go(['a%0Ab', '##[error]x'], gh)), ['::warning title=umlimator evidence::--models read no map model (a%250Ab # #[error]x): nothing is checked by it']);
+    // a named model is checked, and the pathspec that matched none is said beside it
+    const both = run(['evidence', 'docs/map.json', '--models', 'doc/*.json'], { cwd: dir });
+    assert.equal(report(both).checked, 1); assert.ok(both.stderr.includes(none('doc/*.json')), both.stderr);
+    const same = run(['evidence', 'docs/map.json', '--models', 'docs/*.json'], { cwd: dir }); assert.doesNotMatch(same.stderr, /read no map model/);
+    // a map that broke: a brace gone, a merge's marks, in UTF-16 too
+    for (const text of [whole.slice(0, -1), whole.replace('"nodes"', '<<<<<<< ours\n "nodes"'), Buffer.from('\ufeff' + whole.slice(0, -1), 'utf16le')]) {
+      fs.writeFileSync(f, text); const r = go(['docs/*.json'], gh);
+      assert.equal(r.status, 0); assert.match(r.stderr, /^evidence: docs\/map\.json is not a JSON model: .*: not read$/m); assert.ok(r.stderr.endsWith(none('docs/*.json'))); assert.doesNotMatch(r.stderr, /cites a source/);
+      assert.equal(warnings(r).length, 1); assert.match(warnings(r)[0], /^::warning file=docs\/map\.json,title=umlimator evidence::model \(file\): docs\/map\.json - skipped: is not a JSON model: .*: not read, so no citation of it is checked$/);
+    }
+    // a settings file with comments, a file of another kind that shows a map, and JSON that is no map are passed over unsaid; a repository with no map yet gets no warning for the default pathspec
+    fs.writeFileSync(f, '{ // settings\n "strict": true }'); fs.writeFileSync(path.join(dir, 'docs', 'guide.md'), 'A map:\n\n' + whole); fs.writeFileSync(path.join(dir, 'docs', 'lock.json'), '{"nodes": []}'); git(dir, 'add', '-A');
+    for (const [specs, said] of [[['docs'], 'docs'], [[], '*.json'], [['*.json'], '*.json']]) {
+      const r = go(specs, gh); assert.equal(r.status, 0); assert.equal(r.stderr, none(said)); assert.equal(warnings(r).length, said === 'docs' ? 1 : 0);
+    }
+    // a model read that cites nothing is what the old line is for
+    fs.writeFileSync(f, JSON.stringify(model([]))); const bare = go(['docs/*.json'], gh);
+    assert.equal(bare.stderr, 'evidence: no card or line cites a source\n'); assert.deepEqual(warnings(bare), []);
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
+});
+
 test('evidence says in one line what it cannot read or write: JSON nested too deep, and an --out or --markdown file in a folder that is not there', () => {
   const { top, dir } = repo();
   try {

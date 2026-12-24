@@ -612,6 +612,18 @@ def tracked(specs):
     return [os.fsdecode(x) for x in r.stdout.split(b"\0") if x]
 
 
+NO_MAP = "is not a map model (an object with a nodes list and a views list)"
+
+
+def broken_map(path, name, why):
+    """Whether a file --models matched, and read_model took for no model, is likely a map that broke (a merge's marks, a
+    brace gone): a .json that cannot be read, or that is no JSON and holds the word "nodes" in quotes, as a map does. A
+    settings file with comments in it is no JSON either, and is passed over unsaid."""
+    if why == NO_MAP or not name.casefold().endswith(".json"):
+        return False
+    return why.startswith("cannot be read") or holds(lambda: b'"nodes"' in Path(path).read_bytes().replace(b"\0", b""))  # (UTF-16 and UTF-32 write a letter with zeros beside it)
+
+
 def read_model(path, name):
     """A model file as every command of umlimator.py reads one: (the map model, None), or (None, why it is none, in
     words that follow the file's name). UTF-8 with or without a BOM, UTF-16 and UTF-32 are read, a nest too deep for the
@@ -626,7 +638,7 @@ def read_model(path, name):
     if err is not None:
         return None, "nests too deep to read" if isinstance(err, RecursionError) else f"is not a JSON model: {one_line(err)}"
     if m is None:
-        return None, "is not a map model (an object with a nodes list and a views list)"
+        return None, NO_MAP
     return m, None
 
 
@@ -730,7 +742,8 @@ def run_evidence(a):
         root = Path(a.root).resolve()
     # a file named on the command line is a model, or the run ends saying why not; a file --models matched is one of many
     # tracked files and is passed over when it is no model, when it is no file here (a sparse checkout, a deleted file, a
-    # link to nothing), and, said on stderr, when it is a symbolic link
+    # link to nothing), and, said on stderr, when it is a symbolic link or a map that broke
+    read = set()  # the models read, by whole path
     once = set()  # ./docs/map.json or its whole path named, and docs/map.json matched, are one file, checked once
     for name, named in [(n, True) for n in names] + [(n, False) for n in picked]:
         if os.path.abspath(name) in once:
@@ -770,7 +783,11 @@ def run_evidence(a):
         if model is None:
             if named:
                 sys.exit(f"evidence: {one_line(name)} {why}")
+            if broken_map(p, name, why):
+                print(f"evidence: {one_line(name)} {why}: not read", file=sys.stderr)
+                unread.append((name, f"{why}: not read, so no citation of it is checked"))
             continue  # a JSON file the pathspec matched that is no model
+        read.add(os.path.abspath(name))
         if flat:
             print(f"evidence: {one_line(name)} is kept in the home folder or above it, which is never read as a repository: its citations are not checked (give --root)", file=sys.stderr)
         results += check_model(model, at, name, flat, budget, seen)
@@ -816,9 +833,17 @@ def run_evidence(a):
             command(annotate(f, a.strict), notes)
     if len(failed) > EACH_LINE:
         print(f"evidence: and {len(failed) - EACH_LINE} more that {'does' if len(failed) - EACH_LINE == 1 else 'do'} not hold: the report lists every one", file=sys.stderr)
-    if not results:
+    # --models that read no model checked nothing (the maps moved, or the pathspec has a slip): said, and on the pull
+    # request too where a pathspec was given and no file above says why, or a gate stays green for good
+    none = a.git is not None and not any(os.path.abspath(n) in read for n in picked)
+    if none:
+        why = f"--models read no map model ({one_line(' '.join(a.git or ['*.json']))}): nothing is checked by it"
+        print(f"evidence: {why}", file=sys.stderr)
+        if gh and not unread and (a.git or ["*.json"]) != ["*.json"]:
+            command("::warning title=umlimator evidence::" + why.replace("%", "%25"), notes)
+    if not results and read:
         print("evidence: no card or line cites a source", file=sys.stderr)
-    else:
+    elif results:
         print(f"evidence: {len(results)} citation{'s' if len(results) != 1 else ''}, {count['ok']} hold, {len(failed)} failed, {count['skipped']} not checked", file=sys.stderr)
     if failed and a.strict:
         sys.exit(1)
@@ -864,7 +889,7 @@ def run_cite(a):
 def add_parsers(sub):
     ev = sub.add_parser("evidence", help="check each card's and line's source citations against the working tree: the file, the lines, the anchor, the hash")
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
-    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input; with no pathspec, *.json); a file that is no map model, or is not in the working tree, is passed over")
+    ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input; with no pathspec, *.json); a file that is no map model, or is not in the working tree, is passed over, and a run that reads no model says so")
     ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
     ev.add_argument("--strict", action="store_true", help="exit 1 when a citation does not hold: missing, stale, out of range, refused or unreadable")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")
