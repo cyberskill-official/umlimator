@@ -800,8 +800,14 @@ def run_evidence(a):
     else:
         # (the runner's older command form is read wherever it stands in a line: a # of it is written as JSON's escape)
         print(json.dumps(report, indent=1).replace("##[", "#\\u0023["))
+    # --models that read no model checked nothing (the maps moved, or the pathspec has a slip): said below, and under
+    # --strict a failure, or a gate stays green for good
+    none = a.git is not None and not any(os.path.abspath(n) in read for n in picked)
     if a.markdown:  # before the annotations: what is said next never keeps the comment's section from being written
-        write_out("--markdown", a.markdown, markdown(results, failed) if failed else "")
+        section = markdown(results, failed) if failed else ""
+        if none and a.strict:
+            section += ("" if failed else "\n### Code evidence\n") + "\nThe check failed: the pathspecs given to `--models` read no map model, so nothing is checked by them. The job's log names them.\n"
+        write_out("--markdown", a.markdown, section)
     # on GitHub Actions a failure is an annotation on the pull request: on stdout when the report went to --out, so the
     # report on stdout stays JSON; else on stderr with the rest of what is said
     gh, notes = os.environ.get("GITHUB_ACTIONS") == "true", sys.stdout if a.out else sys.stderr
@@ -833,19 +839,18 @@ def run_evidence(a):
             command(annotate(f, a.strict), notes)
     if len(failed) > EACH_LINE:
         print(f"evidence: and {len(failed) - EACH_LINE} more that {'does' if len(failed) - EACH_LINE == 1 else 'do'} not hold: the report lists every one", file=sys.stderr)
-    # --models that read no model checked nothing (the maps moved, or the pathspec has a slip): said, and on the pull
-    # request too where a pathspec was given and no file above says why, or a gate stays green for good
-    none = a.git is not None and not any(os.path.abspath(n) in read for n in picked)
+    # on the pull request too: always under --strict, where it is why the job fails, else where a pathspec was given and
+    # no file above says why
     if none:
         why = f"--models read no map model ({one_line(' '.join(a.git or ['*.json']))}): nothing is checked by it"
         print(f"evidence: {why}", file=sys.stderr)
-        if gh and not unread and (a.git or ["*.json"]) != ["*.json"]:
-            command("::warning title=umlimator evidence::" + why.replace("%", "%25"), notes)
+        if gh and (a.strict or not unread and (a.git or ["*.json"]) != ["*.json"]):
+            command(f"::{'error' if a.strict else 'warning'} title=umlimator evidence::" + why.replace("%", "%25"), notes)
     if not results and read:
         print("evidence: no card or line cites a source", file=sys.stderr)
     elif results:
         print(f"evidence: {len(results)} citation{'s' if len(results) != 1 else ''}, {count['ok']} hold, {len(failed)} failed, {count['skipped']} not checked", file=sys.stderr)
-    if failed and a.strict:
+    if a.strict and (failed or none):
         sys.exit(1)
 
 
@@ -891,7 +896,7 @@ def add_parsers(sub):
     ev.add_argument("models", nargs="*", metavar="MODEL.json")
     ev.add_argument("--models", dest="git", nargs="*", metavar="PATHSPEC", help="every tracked map model git matches to these pathspecs (as the diff Action's models input; with no pathspec, *.json); a file that is no map model, or is not in the working tree, is passed over, and a run that reads no model says so")
     ev.add_argument("--root", help="the repository root the paths start from (default: the nearest folder at or above each model that holds .git, else the model's folder)")
-    ev.add_argument("--strict", action="store_true", help="exit 1 when a citation does not hold: missing, stale, out of range, refused or unreadable")
+    ev.add_argument("--strict", action="store_true", help="exit 1 when a citation does not hold: missing, stale, out of range, refused or unreadable; or when --models reads no map model")
     ev.add_argument("--out", metavar="FILE", help="write the JSON report to FILE instead of stdout")
     ev.add_argument("--markdown", metavar="FILE", help="write a Markdown section for a pull request comment: the first 30 failed citations, fewer when they are long, and a count of the rest (empty when all hold)")
     ci = sub.add_parser("cite", help="print the citation object for a file's lines (path, lines, anchor, hash), to paste into a card's or a line's source")

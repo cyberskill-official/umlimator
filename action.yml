@@ -41,7 +41,7 @@ inputs:
     description: The token that posts the comment (pull-requests write)
     default: ${{ github.token }}
   evidence:
-    description: Check each map model's source citations against the checkout (umlimator.py evidence). "report" (the default) annotates and comments those that no longer hold (ten annotations and the first 30 lines of the comment, fewer when they are long, with a count of the rest), "strict" also fails the job, "false" skips the check
+    description: Check each map model's source citations against the checkout (umlimator.py evidence). "report" (the default) annotates and comments those that no longer hold (ten annotations and the first 30 lines of the comment, fewer when they are long, with a count of the rest), "strict" also fails the job, then and when the pathspecs match no map model, "false" skips the check
     default: report
   artifact-name:
     description: The name of the run's artifact of pages and stills (default umlimator-diff). An artifact name is used once per workflow run, so give each use its own when the Action runs in several jobs or matrix legs
