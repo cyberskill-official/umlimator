@@ -540,9 +540,16 @@ test('evidence --models says when it read no model, and names a map that is no l
     assert.equal(go(['docs/*.json']).status, 1, 'the citation does not hold');
     // the maps are elsewhere, or the pathspec has a slip
     const slip = go(['doc/*.json'], gh);
-    assert.equal(slip.status, 0); assert.equal(slip.stderr, none('doc/*.json'));
-    assert.deepEqual(warnings(slip), ['::warning title=umlimator evidence::--models read no map model (doc/*.json): nothing is checked by it']);
-    assert.deepEqual(warnings(go(['a%0Ab', '##[error]x'], gh)), ['::warning title=umlimator evidence::--models read no map model (a%250Ab # #[error]x): nothing is checked by it']);
+    assert.equal(slip.status, 1, 'strict: a gate that read nothing fails'); assert.equal(slip.stderr, none('doc/*.json'));
+    assert.deepEqual(warnings(slip), ['::error title=umlimator evidence::--models read no map model (doc/*.json): nothing is checked by it']);
+    assert.deepEqual(warnings(go(['a%0Ab', '##[error]x'], gh)), ['::error title=umlimator evidence::--models read no map model (a%250Ab # #[error]x): nothing is checked by it']);
+    // without --strict it is a warning and the run passes; with it the comment's section says why the job failed
+    const lax = run(['evidence', '--models', 'doc/*.json', '--out', path.join(top, 'out.json')], { cwd: dir, env: gh });
+    assert.equal(lax.status, 0); assert.deepEqual(warnings(lax), ['::warning title=umlimator evidence::--models read no map model (doc/*.json): nothing is checked by it']);
+    const md = path.join(top, 'out.md'), section = (...args) => { const r = run(['evidence', ...args, '--out', path.join(top, 'out.json'), '--markdown', md], { cwd: dir }); return [r.status, fs.readFileSync(md, 'utf8')]; };
+    assert.deepEqual(section('--models', 'doc/*.json'), [0, '']);
+    const [code, text] = section('--models', 'doc/*.json', '--strict'); assert.equal(code, 1); assert.match(text, /^\n### Code evidence\n\nThe check failed: .* read no map model/); assert.doesNotMatch(text, /doc\//);
+    const [, two] = section('docs/map.json', '--models', 'doc/*.json', '--strict'); assert.equal(two.split('### Code evidence').length, 2, 'one heading over the failures and the reason'); assert.match(two, /gone\.js[^]*read no map model/);
     // a named model is checked, and the pathspec that matched none is said beside it
     const both = run(['evidence', 'docs/map.json', '--models', 'doc/*.json'], { cwd: dir });
     assert.equal(report(both).checked, 1); assert.ok(both.stderr.includes(none('doc/*.json')), both.stderr);
@@ -550,13 +557,14 @@ test('evidence --models says when it read no model, and names a map that is no l
     // a map that broke: a brace gone, a merge's marks, in UTF-16 too
     for (const text of [whole.slice(0, -1), whole.replace('"nodes"', '<<<<<<< ours\n "nodes"'), Buffer.from('\ufeff' + whole.slice(0, -1), 'utf16le')]) {
       fs.writeFileSync(f, text); const r = go(['docs/*.json'], gh);
-      assert.equal(r.status, 0); assert.match(r.stderr, /^evidence: docs\/map\.json is not a JSON model: .*: not read$/m); assert.ok(r.stderr.endsWith(none('docs/*.json'))); assert.doesNotMatch(r.stderr, /cites a source/);
-      assert.equal(warnings(r).length, 1); assert.match(warnings(r)[0], /^::warning file=docs\/map\.json,title=umlimator evidence::model \(file\): docs\/map\.json - skipped: is not a JSON model: .*: not read, so no citation of it is checked$/);
+      assert.equal(r.status, 1); assert.match(r.stderr, /^evidence: docs\/map\.json is not a JSON model: .*: not read$/m); assert.ok(r.stderr.endsWith(none('docs/*.json'))); assert.doesNotMatch(r.stderr, /cites a source/);
+      assert.equal(warnings(r).length, 2); assert.match(warnings(r)[1], /^::error .*read no map model/); assert.match(warnings(r)[0], /^::warning file=docs\/map\.json,title=umlimator evidence::model \(file\): docs\/map\.json - skipped: is not a JSON model: .*: not read, so no citation of it is checked$/);
     }
-    // a settings file with comments, a file of another kind that shows a map, and JSON that is no map are passed over unsaid; a repository with no map yet gets no warning for the default pathspec
+    // a settings file with comments, a file of another kind that shows a map, and JSON that is no map are passed over unsaid; a repository with no map yet gets no warning for the default pathspec, and fails under --strict
     fs.writeFileSync(f, '{ // settings\n "strict": true }'); fs.writeFileSync(path.join(dir, 'docs', 'guide.md'), 'A map:\n\n' + whole); fs.writeFileSync(path.join(dir, 'docs', 'lock.json'), '{"nodes": []}'); git(dir, 'add', '-A');
     for (const [specs, said] of [[['docs'], 'docs'], [[], '*.json'], [['*.json'], '*.json']]) {
-      const r = go(specs, gh); assert.equal(r.status, 0); assert.equal(r.stderr, none(said)); assert.equal(warnings(r).length, said === 'docs' ? 1 : 0);
+      const r = go(specs, gh); assert.equal(r.status, 1); assert.equal(r.stderr, none(said)); assert.equal(warnings(r).length, 1); assert.match(warnings(r)[0], /^::error /);
+      const l = run(['evidence', '--models', ...specs, '--out', path.join(top, 'out.json')], { cwd: dir, env: gh }); assert.equal(l.status, 0); assert.equal(warnings(l).length, said === 'docs' ? 1 : 0);
     }
     // a model read that cites nothing is what the old line is for
     fs.writeFileSync(f, JSON.stringify(model([]))); const bare = go(['docs/*.json'], gh);
