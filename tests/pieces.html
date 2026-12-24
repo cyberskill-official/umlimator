@@ -192,6 +192,13 @@ try {
       JSON.stringify(local) === JSON.stringify([['src/a%23b.js', 'src/what%3F.md', 'src/c%23/a%20b.cs', 'src/100%25.js', 'src/a.js'],
         ['../../src/a%23b.js', '../../src/what%3F.md', '../../src/c%23/a%20b.cs', '../../src/100%25.js', '../../src/a.js'],
         ['file:///home/dev/shop/src/a%23b.js', 'file:///home/dev/shop/src/what%3F.md', 'file:///home/dev/shop/src/c%23/a%20b.cs', 'file:///home/dev/shop/src/100%25.js', 'file:///home/dev/shop/src/a.js']]), local);
+    // sourcesBase or meta.root that is a web address stays as written, its port and its query too (the port's colon became %3A)
+    const onWeb = [{ sourcesBase: 'https://git.example:8443/o/r/blob/main' }, { sourcesBase: 'https://dev.example/o/_git/r?path=/' }, { meta: { root: 'http://localhost:3000/raw' } }].map(x => {
+      const [h, sr, q] = make({ details: true }, { ...M, ...x, nodes: [{ id: 'a', label: 'A', source: ['src/a b.js:2', 'src/c#.js'] }, { id: 'b', label: 'B' }], edges: [] });
+      h.select({ type: 'node', id: 'a' }); q('[data-tab="links"]').click(); const r = rows(sr).map(r => r[2]); h.destroy(); return r; });
+    check('code evidence: under a sourcesBase or a root that is a web address with a port or a query, a cited path links to that address with the path after it',
+      JSON.stringify(onWeb) === JSON.stringify([['https://git.example:8443/o/r/blob/main/src/a%20b.js', 'https://git.example:8443/o/r/blob/main/src/c%23.js'],
+        ['https://dev.example/o/_git/r?path=/src/a%20b.js', 'https://dev.example/o/_git/r?path=/src/c%23.js'], ['http://localhost:3000/raw/src/a%20b.js', 'http://localhost:3000/raw/src/c%23.js']]), onWeb);
     // the link opens the file it names: the address a browser makes of it has the whole name in its path, and no fragment or query
     const opened = new URL('src/a%23b.js', 'https://pages.example/docs/map/').pathname + '|' + new URL(local[0][1], 'https://pages.example/docs/map/').search + new URL(local[0][0], 'https://pages.example/docs/map/').hash;
     check('code evidence: a browser reads the encoded link as one file, with no fragment and no query', opened === '/docs/map/src/a%23b.js|', opened); }

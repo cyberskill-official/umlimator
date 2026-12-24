@@ -7,6 +7,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { validate, layout } from '../lib/umlimator-all.js';
 
+import { extractK8sHelm } from '../lib/umlimator-all.js';
+
 const svc = (id, type = 'gcp.Product') => ({ id, type, label: id, props: { icon: 'Cloud-Run' } });
 const cloud = (lineType, nodeType) => ({ schemaVersion: 2, nodes: [svc('api'), svc('db', nodeType)], edges: [{ id: 'e1', type: lineType, from: 'api', to: 'db' }],
   views: [{ id: 'v', diagram: 'gcp', nodeIds: ['api', 'db'] }] });
@@ -62,11 +64,23 @@ test('a BPMN element of no BPMN type is said once, in the diagram\'s words', () 
   assert.match(ps[0].message, /which is no BPMN element umlimator draws/);
 });
 
-test('the rule holds in a view of each notation that is one diagram', () => {
-  for (const d of ['gcp', 'aws', 'azure', 'er', 'dfd', 'mindmap', 'flowchart']) {
-    const m = { schemaVersion: 2, nodes: [{ id: 'a', type: `${d}.Quux`, label: 'A' }], edges: [], views: [{ id: 'v', diagram: d, nodeIds: ['a'] }] };
-    assert.ok(said(m).some(p => p[1] === 'nodes[0].type' && p[2] === `type "${d}.Quux" is not a type this release reads`), d);
-  }
+test('the rule holds for the types of each notation that is one diagram, and for no other: the skill and the limits page list them', () => {
+  // each diagram's page names its type and its elements: a view of one element whose name no type has, in each notation the page's
+  // types are of (a flowchart's is flow, not flowchart: this test asked for flowchart.Quux, and passed while flow.Quux was said by
+  // nothing)
+  const warned = [], dir = new URL('../docs/types/', import.meta.url); let asked = 0;
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.md'))) { const page = readFileSync(new URL(f, dir), 'utf8');
+    const d = /`diagram` is `"([a-z0-9.-]+)"`/.exec(page), of = new Set([...page.matchAll(/`([a-z0-9]+)\.[A-Z][A-Za-z0-9]*`/g)].map(t => t[1])); if (!d || !of.size) continue;
+    asked++; const wrong = t => validate({ schemaVersion: 2, nodes: [{ id: 'a', type: `${t}.Quux`, label: 'A' }], edges: [], views: [{ id: 'v', diagram: d[1], nodeIds: ['a'] }] })
+      .some(p => p.path === 'nodes[0].type' && /not a type this release reads|no BPMN element/.test(p.message));
+    if ([...of].some(wrong)) warned.push(d[1]); }
+  assert.ok(asked >= 150, `${asked} diagram types asked`);
+  assert.deepEqual(warned.sort(), ['aws', 'azure', 'bpmn', 'dfd', 'er', 'flowchart', 'gcp', 'mindmap']);
+  const line = { schemaVersion: 2, nodes: [{ id: 'a', type: 'flow.Process', label: 'A' }, { id: 'b', type: 'flow.Process', label: 'B' }], edges: [{ id: 'e', type: 'flow.Link', from: 'a', to: 'b' }], views: [{ id: 'v', diagram: 'flowchart', nodeIds: ['a', 'b'] }] };
+  assert.deepEqual(said(line).map(p => p[1]), ['edges[0].type'], 'a flowchart line of no type: not drawn, and said');
+  const names = (file, re) => (re.exec(readFileSync(new URL(file, import.meta.url), 'utf8')) || ['', ''])[1].match(/[a-z]+/g)?.filter(w => w !== 'or').sort();
+  assert.deepEqual(names('../plugins/umlimator/skills/enterprise-diagramming/SKILL.md', /only in a view of ([^.]+)\./), warned);
+  assert.deepEqual(names('../docs/start/known-limits.md', /a notation that is one diagram \(([^)]+)\)/), warned);
 });
 
 test('no model of the tests has a type its own view does not read (tests/showcase.test.mjs holds the examples to the same)', () => {
@@ -103,4 +117,28 @@ test('a type wrong in letter case alone is said, with its name', () => {
   for (const [type, line, diagram, path, right] of [['uml.Usecase', 'uml.Extend', 'uml.use-case', 'nodes[0].type', 'uml.UseCase'], ['uml.CLASS', 'uml.Association', 'uml.class', 'nodes[0].type', 'uml.Class'],
     ['uml.Action', 'uml.Controlflow', 'uml.activity', 'edges[0].type', 'uml.ControlFlow']])
     assert.equal((said(pair(type, line, diagram)).find(p => p[1] === path) || [])[3], `Did you mean "${right}"? ` + FIX, right);
+});
+
+test('no type the sources write or draw is called a slip, plain or strict', () => {
+  // uml.Realization, k8s.Route and sysml2.PortUsage were: each is drawn, or written by a reader of this release, no palette
+  // lists it, and one it does list is a letter or two away, so render --strict refused a correct model
+  const src = new URL('../src/', import.meta.url), types = new Map();
+  for (const f of readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js') && !/map[\\/]codes\.js$/.test(f)))
+    for (const [, t] of readFileSync(new URL(f.replaceAll('\\', '/'), src), 'utf8').matchAll(/['"`]([a-z][a-z0-9]*\.[A-Z][A-Za-z0-9]*)['"`]/g)) types.set(t, f);
+  assert.ok(types.size > 500, `${types.size} types read`);
+  const wrong = [];
+  for (const [t, f] of types) { const at = where => ({ schemaVersion: 2, nodes: [{ id: 'a', type: where === 'node' ? t : 'zz.Q', label: 'A', ...(where === 'member' ? { members: [{ id: 'a.m', type: t, label: 'x' }] } : {}) }, { id: 'b', type: 'zz.Q', label: 'B' }],
+    edges: where === 'line' ? [{ id: 'e', type: t, from: 'a', to: 'b' }] : [], views: [] });
+    if (['node', 'line', 'member'].some(w => said(at(w)).length || said(at(w), { strict: true }).length)) wrong.push(`${t} (${f})`); }
+  assert.deepEqual(wrong, []);
+});
+
+test('what the Helm reader writes is a model validate() has nothing to say of', () => {
+  const m = extractK8sHelm('apiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector:\n    app: web\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  template:\n    metadata:\n      labels:\n        app: web\n');
+  const got = m.model || m; assert.ok(got.edges.length, 'a line is written'); assert.deepEqual(said(got), []); assert.deepEqual(said(got, { strict: true }), []);
+});
+
+test('a note is a comment and a part a property, not the type one letter away', () => {
+  const near = t => said({ schemaVersion: 2, nodes: [{ id: 'a', type: t, label: 'A' }], edges: [], views: [] })[0][3].split('"')[1];
+  assert.deepEqual(['uml.Note', 'uml.Part', 'sysml.Part'].map(near), ['uml.Comment', 'uml.Property', 'sysml.PartProperty']);
 });

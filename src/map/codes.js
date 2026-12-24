@@ -199,12 +199,14 @@ const TYPE_NAMES = () => { const ds = DIAGRAMS(); if (ds.length === typeNamesFor
     for (const e of Array.isArray(T.lines) ? T.lines : []) put(e && e.type, lines);
     for (const k of ['props', 'refs']) if (T[k] && typeof T[k] === 'object') Object.keys(T[k]).forEach(t => put(t)); }
   typeNotations = new Set([...out].map(t => t.slice(0, t.indexOf('.'))));
-  if (typeNotations.has('uml')) put('uml.Realization', lines); // a line class views draw (src/uml/class.js) and no diagram's palette lists
+  // types a view draws and no diagram's palette lists: a line of class views (src/uml/class.js), every line the Helm reader
+  // writes (src/sync/k8s-helm.js), a port of a SysML v2 view (src/packs/sysml2.js)
+  for (const [t, also] of [['uml.Realization', lines], ['k8s.Route', lines], ['sysml2.PortUsage', els]]) if (typeNotations.has(t.slice(0, t.indexOf('.')))) put(t, also);
   MEMBER_TYPES.forEach(t => { if (typeNotations.has(t.slice(0, t.indexOf('.')))) put(t); });
   typeNames = out; typeElements = els; typeLines = lines; typeNamesFor = ds.length; return out; };
 // the names people write for a type that has another, by notation: an attribute is a property, an inheritance a generalization
 const SAID_AS = { uml: { Attribute: 'Property', Field: 'Property', Method: 'Operation', Function: 'Operation', Inheritance: 'Generalization', Extends: 'Generalization',
-  Implements: 'InterfaceRealization', Aggregation: 'Association', Composition: 'Association' },
+  Implements: 'InterfaceRealization', Aggregation: 'Association', Composition: 'Association', Note: 'Comment', Part: 'Property' }, sysml: { Part: 'PartProperty' },
 er: { Table: 'Entity', Relation: 'Relationship', Attribute: 'Column', Field: 'Column' }, flow: { Arrow: 'Flow' } };
 // whether `a` is one edit from `b`, letter case aside: one letter changed, added or left out, or two side by side swapped
 const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === b || Math.abs(a.length - b.length) > 1) return false;
@@ -272,7 +274,7 @@ function moreProblems(m, say, strict) {
   // line or a member of it is not drawn and an element is drawn as its view's default; a type's own rule may say how, never why. A notation no
   // registered type has (a host's own, or a pack that is not loaded) is not judged
   // And a type near none, in a view of a notation that is one diagram (gcp, aws, azure, bpmn, er, dfd, mindmap, flowchart: the diagram's name is
-  // the notation's): a gcp view's "gcp.Flow", meant as gcp.Path, was not drawn, and nothing said. Judged so are only an
+  // the notation's, but a flowchart's types are flow.*): a gcp view's "gcp.Flow", meant as gcp.Path, was not drawn, and nothing said. Judged so are only an
   // element the view lists and a line between two it lists (or the view's own), of that notation. A notation of several
   // diagrams (uml, sysml, c4) is not judged: a page may register only some of them, and a diagram draws types another
   // declares (a package view's uml.Profile), so there a type no registered diagram declares may still be read
@@ -281,7 +283,7 @@ function moreProblems(m, say, strict) {
     const odd = x => obj(x) && typeof x.type === 'string' && !names.has(x.type) && WELL.test(x.type);
     const oddNodes = names.size ? arr(m.nodes).filter(odd) : [], oddLines = names.size ? arr(m.edges).filter(odd) : [];
     if (names.size) arr(m.views).forEach(v => { if (!obj(v) || !Array.isArray(v.nodeIds) || typeof v.diagram !== 'string' || v.diagram.includes('.')) return;
-      const own = v.diagram + '.', of = x => x.type.startsWith(own), ns = oddNodes.filter(of), ls = oddLines.filter(of), vs = arr(v.edges).filter(x => odd(x) && of(x));
+      const own = (v.diagram === 'flowchart' ? 'flow' : v.diagram) + '.', of = x => x.type.startsWith(own), ns = oddNodes.filter(of), ls = oddLines.filter(of), vs = arr(v.edges).filter(x => odd(x) && of(x));
       if (!(ns.length || ls.length || vs.length) || !diagramOf(v)) return;
       const ids = new Set(v.nodeIds);
       ns.forEach(n => { if (ids.has(n.id)) inView.add(n); }); ls.forEach(e => { if (ids.has(e.from) && ids.has(e.to)) inView.add(e); }); vs.forEach(e => inView.add(e)); });

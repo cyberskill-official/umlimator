@@ -47,8 +47,8 @@ A map can now cite the code it describes and be checked against it, `validate()`
 **Canvas and page**
 
 - **`@cyberskill/umlimator/canvas` and `/page` draw again.** In 2026.12.8 `render()` from the split chunks ended in `ReferenceError: lodGeo is not defined` on the first view; `@cyberskill/umlimator` and `/all` were not affected.
-- **Enter, Escape and the arrows are left to an input method while it composes** (Vietnamese, Chinese, Japanese, Korean), in the rename field, the finder, the recorder and a member's row: the Enter that picked a candidate committed the name half typed.
-- **The page's own controls are easier to read.** None of their text is under 11 px, the legend's fold button is a 24 px target, a flow button that is on has more contrast, the current breadcrumb and outline item take the accent's hue, and a screen reader hears a paused page's button as "Play", not "Play, pressed".
+- **Enter, Escape and the arrows are left to an input method while it composes** (Vietnamese, Chinese, Japanese, Korean), in the rename field, the finder, the recorder and the fields of the properties panel: the Enter that picked a candidate committed the name half typed.
+- **The page's own controls are easier to read.** The key hints, the depth label, the lane numbers and the headings of the legend, the menus and the finder are 11 px (they were 9.5 to 10.5 px), the legend's fold button is a 24 px target, a flow button that is on has more contrast, the current breadcrumb and outline item take the accent's hue, and a screen reader hears a paused page's button as "Play", not "Play, pressed".
 - **A skip button** is the first Tab stop where the zoom controls are shown: "Skip to the zoom controls".
 - **The open tooltip names Enter**, and a line label's pill border reaches 3:1 contrast.
 - **A view drawn again from its memo is the view drawn first**, for every type.

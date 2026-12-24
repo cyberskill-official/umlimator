@@ -10,23 +10,33 @@ const root = new URL('../src/', import.meta.url);
 const files = dir => readdirSync(new URL(dir, root), { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(`${dir}${e.name}/`) : e.name.endsWith('.js') ? [`${dir}${e.name}`] : []);
 
+// the whole call that starts at `at`, to the bracket that closes it: strings, templates and comments are passed over
+const call = (text, at) => {
+  let depth = 0;
+  for (let i = text.indexOf('(', at); i < text.length; i++) { const c = text[i];
+    if (c === '/' && text[i + 1] === '/') { i = text.indexOf('\n', i); continue; }
+    if (c === '/' && text[i + 1] === '*') { i = text.indexOf('*/', i) + 1; continue; }
+    if (c === "'" || c === '"' || c === '`') { for (i++; text[i] !== c; i++) if (text[i] === '\\') i++; continue; }
+    if (c === '(') depth++; else if (c === ')' && !--depth) return text.slice(at, i + 1); }
+  throw new Error('a listener with no end');
+};
+
 test('a keydown listener that acts on Enter or Escape leaves an input method\'s composition alone', () => {
   const unguarded = [], seen = [];
   for (const f of files('')) {
-    const lines = readFileSync(new URL(f, root), 'utf8').split('\n');
-    lines.forEach((line, i) => {
-      if (!line.includes("addEventListener('keydown'")) return;
-      // the listener's text: its own line, and the lines of its body when the arrow function opens a block there
-      let body = line;
-      if (/=>\s*\{\s*(?:\/\/.*)?$/.test(line)) for (let j = i + 1; j < lines.length && !/^\s*\}\s*(?:,\s*true)?\);/.test(lines[j]); j++) body += '\n' + lines[j];
-      if (!/'Enter'|'Escape'/.test(body)) return;
-      seen.push(`${f}:${i + 1}`);
+    const text = readFileSync(new URL(f, root), 'utf8');
+    for (let at = text.indexOf("addEventListener('keydown'"); at >= 0; at = text.indexOf("addEventListener('keydown'", at + 1)) {
+      const body = call(text, at), where = `${f}:${text.slice(0, at).split('\n').length}`;
+      if (!/'Enter'|'Escape'/.test(body)) continue;
+      seen.push(where);
       // the page's own listener on the document returns for a key typed in a field (inField) before it acts: nothing composes outside one
-      if (/\binField\b\) return;/.test(body)) return;
-      if (!/\bisComposing\b/.test(body) || !/keyCode\s*[!=]==\s*229/.test(body)) unguarded.push(`${f}:${i + 1}`);
-    });
+      if (/\binField\b\) return;/.test(body)) continue;
+      // the type menu's listener acts on the menu's own buttons, and the menu holds no text field
+      if (/items\.indexOf\(root\.activeElement\)/.test(body) && /items\[i\]\.click\(\)/.test(body)) continue;
+      if (!/\bisComposing\b/.test(body) || !/keyCode\s*[!=]==\s*229/.test(body)) unguarded.push(where);
+    }
   }
-  for (const f of ['typed/edit.js', 'canvas/render.js', 'page/page.js']) assert.ok(seen.some(s => s.startsWith(f + ':')), `${f}: its listener is read`);
+  for (const f of ['typed/edit.js', 'canvas/edit.js', 'canvas/render.js', 'page/page.js']) assert.ok(seen.some(s => s.startsWith(f + ':')), `${f}: its listener is read`);
   assert.deepEqual(unguarded, []);
 });
 

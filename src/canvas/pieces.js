@@ -185,6 +185,8 @@ function pieces(X, el, o) {
       : p.startsWith('~') || sb ? ''
       : p.startsWith('/') ? 'file://' + file(p)
       : root.startsWith('/') ? 'file://' + file(root + '/' + base + p)
+      // under a web address (meta.root or sourcesBase) the address stays as written, its port and its query too
+      : /^https?:\/\//i.test(root || base) ? encodeURI((root ? root + '/' : '') + base) + parts(p)
       : file((root ? root + '/' : '') + base + p)); };
     const srcList = citesOf; // a path as text, or a citation object; anything else is no source
     // a part or a port is no card: its drawn name and type, so its kind word, never the map's "Script INTERNAL" (audit 12)
