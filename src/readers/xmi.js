@@ -202,7 +202,7 @@ function xmrRead(xml, asClasses) {
       while (todo.length) { const e = todo.pop(); all.push(e); for (const c of e.children) todo.push(c); }
       for (let i = all.length - 1; i >= 0; i--) { const kids = all[i].children.filter(c => OWNED.includes(xmrLocal(c.tag)));
         held.set(all[i], kids.some(c => kindOf(c) === 'uml:UseCase') || kids.some(c => kindOf(c) === 'uml:Class' && held.get(c))); } }
-    const holdsUseCase = el => !asClasses && held.get(el) === true, ownCases = new Set();
+    const holdsUseCase = el => !asClasses && held.get(el) === true, ownCases = new Set(), holders = new Set();
     // what a holder holds is read after the holder, one level at a time from a list of the holders still open (packages
     // and subjects nest as deep as a file is long: each level was a call of itself, and a deep file read nothing)
     const visitPackaged = (top, topParent) => {
@@ -246,6 +246,7 @@ function xmrRead(xml, asClasses) {
           // writes one (its use cases inside it), and its use cases are read with it as their parent. They were not
           // read at all, and every line that ends at one went with them, with nothing in the report
           const owns = xt !== 'uml:Package' && holdsUseCase(ch);
+          if (owns) holders.add(id);
           if (owns && uType === 'uml.Class') uType = 'uml.Subject';
           const members = [];
           for (const sub of ch.children) {
@@ -405,13 +406,14 @@ function xmrRead(xml, asClasses) {
       edges.push({ id: uniq(re.rawId || `${from}-${to}`), type: re.type, from, to, ...(re.label ? { label: re.label } : {}), ...(re.props ? { props: re.props } : {}) });
     }
 
-    // a use case that a class holds, in a file that is a class or a component model, does not make it a use case model: the use
-    // case view draws no compartments and no line between two classes. It is one when every use case is held by a classifier and
-    // joined to nothing, there is no actor, and the file says something of its classes: a member, a component or another kind
-    // of classifier, or a line between two that hold no use case. The file is then read without those use cases
-    if (ownCases.size && !nodes.some(n => n.type === 'uml.Actor' || (n.type === 'uml.UseCase' && !ownCases.has(n.id))) && !edges.some(e => ownCases.has(e.from) || ownCases.has(e.to))) {
-      const PLAIN = ['uml.Class', 'uml.Subject', 'uml.UseCase', 'uml.Package'], classes = new Set(nodes.filter(n => !PLAIN.slice(1).includes(n.type)).map(n => n.id));
-      if (nodes.some(n => !PLAIN.includes(n.type) || (n.type !== 'uml.UseCase' && (n.members || []).length)) || edges.some(e => e.type === 'uml.Generalization' || (classes.has(e.from) && classes.has(e.to)))) return xmrRead(xml, true); }
+    // when every use case is held by a classifier, the file may be a class or a component model all the same. A use case view draws
+    // every classifier, association and generalization, but no compartment and no dependency: a file with a member in a classifier
+    // that holds no use case, or a dependency between two classifiers, is read without its use cases, and the report says so. So
+    // is one with a member in a subject or a dependency of a package, when no line ends at a use case
+    if (ownCases.size && !nodes.some(n => n.type === 'uml.UseCase' && !ownCases.has(n.id))) {
+      const cls = new Set(nodes.filter(n => !['uml.Actor', 'uml.UseCase', 'uml.Package'].includes(n.type)).map(n => n.id)), listed = nodes.filter(n => cls.has(n.id) && (n.members || []).length), hidden = edges.filter(e => !['uml.Association', 'uml.Generalization'].includes(e.type));
+      if (listed.some(n => !holders.has(n.id)) || hidden.some(e => cls.has(e.from) && cls.has(e.to))
+        || (listed.length || hidden.length) && !edges.some(e => ownCases.has(e.from) || ownCases.has(e.to))) return xmrRead(xml, true); }
 
     const hasSysml = nodes.some(n => n.type.startsWith('sysml.')) || edges.some(e => e.type.startsWith('sysml.'));
     const diagram = hasSysml && nodes.some(n => n.type === 'sysml.Requirement') ? 'sysml.requirement'

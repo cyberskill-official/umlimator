@@ -1,7 +1,7 @@
 // A pack's field that holds a list (a bullet chart's bands, a bump chart's ranks, a B-tree node's keys, a permission's
 // actions, a part definition's attributes) is declared kind 'list': validate() reads an array there as what the pack draws,
 // and the panel shows it joined by commas and writes it back as an array. (Declared 'text', each warned "is not text" on its
-// own type page's model, and the panel wrote one string, which the pack does not read as a list.)
+// own type page's model, and the panel wrote one string, which only the permission matrix reads.)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -54,7 +54,13 @@ test('the panel shows a pack\'s list joined by commas and writes what is typed b
   // the pack draws the bands that were typed, not its defaults
   const bands = g => JSON.stringify(g.nodes.find(n => n.id === 'arr'));
   assert.notEqual(bands(layout(r, r.views[0].id)), bands(layout(m, m.views[0].id)), 'the picture follows the list');
-  // a line's list too: a permission's actions
+  // a text the panel of 2026.12.8 stored is shown, not an empty field, and an edit writes it as a list
+  const old = page('chart-bullet'); old.nodes.find(n => n.id === 'arr').props.ranges = '40, 70, 90';
+  const O = panelOf(old, { type: 'node', id: 'arr' });
+  assert.match(field(O.html, 'ranges'), /value="40, 70, 90"[^>]* data-list/);
+  O.change({ value: '40, 70, 95', dataset: { f: 'p:ranges', key: 'ranges', list: '', was: '40, 70, 90' } });
+  assert.deepEqual(O.got, [[{ op: 'set', id: 'arr', path: 'props.ranges', value: ['40', '70', '95'] }]]);
+  // a line's list too, were one selected (a matrix draws no line to select): a permission's actions
   const e = page('ea-rbac-matrix'), perm = e.edges.find(x => x.type === 'ea.Permission' && Array.isArray(x.props.actions));
   const E = panelOf(e, { type: 'edge', ids: [perm.id] });
   assert.match(field(E.html, 'actions'), new RegExp(`value="${perm.props.actions.join(', ')}"[^>]* data-list`));

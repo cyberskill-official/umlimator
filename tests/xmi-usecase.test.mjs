@@ -238,21 +238,36 @@ test('a use case a class or a component holds does not turn a class or a compone
     assert.deepEqual(got.model, file(body('')).model, 'the model is the one the file without the use case gives');
     assert.deepEqual(got.report.map(r => r.message), [`${holder} holds 1 element that is not read, with the lines to it: the file is read as a model of classes, and only a use case model is read with the use cases a class holds`]);
   }
-  // still a use case model: a subject and its use cases alone, beside a plain class (writeXmi writes a comment as one), or with
-  // an actor, a use case of no class, or a line to a use case
+  const el = (type, id, more = '') => `<packagedElement xmi:type="uml:${type}" xmi:id="${id}" name="${id}"${more.startsWith('<') ? `>${more}</packagedElement>` : `${more}/>`}`;
+  const assoc = (id, a, b) => el('Association', id, `<ownedEnd xmi:id="${id}1" type="${a}"/><ownedEnd xmi:id="${id}2" type="${b}"/>`), dep = (id, a, b) => el('Dependency', id, ` client="${a}" supplier="${b}"`);
+  const two = `<ownedUseCase xmi:id="uc" name="Place order"><include xmi:id="i" addition="u2"/></ownedUseCase><ownedUseCase xmi:id="u2" name="Refund"/>`;
   const subject = `<packagedElement xmi:type="uml:Class" xmi:id="Shop" name="Shop">${uc}<ownedUseCase xmi:id="u2" name="Refund"/></packagedElement>`;
-  for (const more of ['', '<packagedElement xmi:type="uml:Class" xmi:id="n" name="A note"/>', '<packagedElement xmi:type="uml:Class" xmi:id="n" name="A note"/><packagedElement xmi:type="uml:Dependency" xmi:id="d" client="n" supplier="Shop"/>'])
-    assert.equal(file(subject + more).model.views[0].diagram, 'uml.use-case', more);
-  for (const more of ['<packagedElement xmi:type="uml:Actor" xmi:id="a" name="Shopper"/>', '<packagedElement xmi:type="uml:UseCase" xmi:id="u3" name="Browse"/>', '<packagedElement xmi:type="uml:Dependency" xmi:id="d2" client="Doc" supplier="uc"/>'])
-  {
-    const m = file(classes(uc) + more).model;
-    assert.equal(m.views[0].diagram, 'uml.use-case', more);
-    assert.ok(m.nodes.some(n => n.id === 'uc'), `the use case is kept: ${more}`);
+  // what a use case view cannot draw makes it a class model, with an actor or a line to a use case too: a compartment, a dependency
+  for (const body of [classes(two), classes(uc) + el('Actor', 'Shopper'), classes(uc) + el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc'), subject + el('Class', 'Line') + dep('d', 'Shop', 'Line'),
+    subject + el('Class', 'Line', '<ownedAttribute xmi:id="q" name="qty"/>') + el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc')]) {
+    const got = file(body);
+    assert.equal(got.model.views[0].diagram, 'uml.class', body);
+    assert.ok(!got.model.nodes.some(n => n.type === 'uml.UseCase' || n.type === 'uml.Subject'), body);
+    assert.equal(got.report.length, 1, body);
   }
-  // each thing a file says of its classes is enough alone: a member, another kind of classifier, a generalization, a line
-  const plain = '<packagedElement xmi:type="uml:Class" xmi:id="n1" name="One"/><packagedElement xmi:type="uml:Class" xmi:id="n2" name="Two"/>';
-  for (const more of ['<packagedElement xmi:type="uml:Class" xmi:id="n" name="Line"><ownedAttribute xmi:id="q" name="qty"/></packagedElement>', '<packagedElement xmi:type="uml:Interface" xmi:id="i" name="Payable"/>',
-    '<packagedElement xmi:type="uml:Class" xmi:id="n" name="Small shop"><generalization xmi:id="g" general="Shop"/></packagedElement>', `${plain}<packagedElement xmi:type="uml:Dependency" xmi:id="d" client="n1" supplier="n2"/>`]) {
+  // still a use case model: a subject and its use cases, beside a plain class (writeXmi writes a comment as one, and its link as an
+  // association), under another subject, or with an actor and a component joined to a use case
+  for (const more of ['', el('Class', 'n'), el('Class', 'n') + assoc('a', 'n', 'Shop'), el('Class', 'Web', '<generalization xmi:id="g" general="Shop"/><ownedUseCase xmi:id="u3" name="Browse"/>'),
+    el('Class', 'Kiosk', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u4" name="Scan"/>') + el('Actor', 'Shopper') + assoc('a', 'Shopper', 'u4'), el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc') + el('Component', 'Bank') + assoc('b', 'Bank', 'uc'), el('Component', 'Bank') + assoc('b', 'Bank', 'uc'), el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc') + el('Package', 'P') + dep('d', 'P', 'Shop'),
+    el('Interface', 'Payable') + el('Class', 'Small', '<generalization xmi:id="g" general="Shop"/>'), el('Class', 'Till', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u5" name="Pay"><include xmi:id="i5" addition="uc"/></ownedUseCase>')]) {
+    const got = file(subject + more);
+    assert.equal(got.model.views[0].diagram, 'uml.use-case', more);
+    assert.ok(got.model.nodes.some(n => n.id === 'uc'), more);
+    assert.deepEqual(got.report, [], more);
+  }
+  assert.equal(file(`<packagedElement xmi:type="uml:Component" xmi:id="Api" name="Shop API">${uc}</packagedElement>`).model.views[0].diagram, 'uml.use-case', 'a component is a subject too');
+  // a use case of no classifier: the file is a use case model, as before, and every use case is read
+  { const m = file(classes(uc) + el('UseCase', 'u3')).model;
+    assert.equal(m.views[0].diagram, 'uml.use-case');
+    assert.deepEqual(m.nodes.filter(n => n.type === 'uml.UseCase').map(n => n.id), ['uc', 'u3']); }
+  // each is enough alone: a member of a class that holds no use case (beside an actor too), a dependency, and, with no line to a use
+  // case, a member of a subject (beside an actor too) and a dependency between packages
+  for (const more of [el('Class', 'Line', '<ownedAttribute xmi:id="q" name="qty"/>') + el('Actor', 'Shopper'), el('Package', 'P') + el('Package', 'Q') + dep('d', 'P', 'Q'), el('Class', 'Line') + el('Class', 'Stock') + dep('d', 'Line', 'Stock'), el('Class', 'Kiosk', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u4" name="Scan"/>') + el('Actor', 'Shopper')]) {
     const m = file(subject + more).model;
     assert.equal(m.views[0].diagram, 'uml.class', more);
     assert.equal(m.nodes.find(n => n.id === 'Shop').type, 'uml.Class', more);

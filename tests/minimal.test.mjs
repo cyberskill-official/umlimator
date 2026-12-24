@@ -24,6 +24,17 @@ test('every star type has a small model, and each small model is of its page\'s 
     assert.equal(pageOf(m.views[0].diagram), id, `${f}: its first view's diagram`); }
 });
 
+test('the README and the guide say which pages have a small model, and every other page has the example they name', () => {
+  // they said every type's page has one: 154 pages have none
+  const core = 'UML, SysML v1, C4, ER, BPMN, flowchart, data flow, mind map, AWS, Azure and Google Cloud';
+  for (const f of ['../README.md', '../docs/start/first-diagram.md']) { const s = read(f); assert.ok(s.includes(`(${core})`), f); assert.doesNotMatch(s, /(every|each) [^.]{0,80}page[^.]{0,60} small complete model/i, f); }
+  const pages = readdirSync(new URL('../docs/types/', import.meta.url)).filter(f => f.endsWith('.md') && f !== 'index.md');
+  assert.ok(pages.length > 150);
+  // the core types are every UML and SysML v1 page and nine more
+  const isCore = id => /^(uml|sysml)-(?!v2)/.test(id) || ['c4', 'er', 'bpmn', 'flowchart', 'dfd', 'mindmap', 'aws', 'azure', 'gcp'].includes(id);
+  for (const f of pages) { const s = read('../docs/types/' + f), id = f.slice(0, -3); assert.equal(s.includes('{#small}'), isCore(id), f); assert.match(s, /examples\/[\w./-]+\.json/, `${f}: no example model`); }
+});
+
 test('validate() has nothing to say of a small model, with strict too', () => {
   for (const f of FILES) { const m = JSON.parse(read('../tools/minimal/' + f));
     assert.deepEqual(validate(m).map(p => `${p.level} ${p.path}: ${p.message}`), [], f);

@@ -27,7 +27,7 @@ A model has cards (`nodes`), lines (`edges`), and `views`, each showing a subset
 
 The layout is automatic: you name what is connected, umlimator places the cards and routes the lines, and the same model always gives the same picture. [The model](../maps/model.md) lists every field.
 
-This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map, and `validate()` warns about it (`diagram-needs-schema-version`). Each type's page has a small complete model under "How to write it", and one large example that shows everything the type draws.
+This model is a map. To draw a view in a diagram type's own notation (for example `"uml.class"`, `"bpmn"` or `"chart.sankey"`, one of the [187 registered diagram types](../types/index.md)), the model needs `"schemaVersion": 2` at its top and the view needs `"diagram": "<type>"`, and the page imports `@cyberskill/umlimator/all`. Without a `schemaVersion` of 2 (or 3), `diagram` is ignored: the view is drawn as a map, and `validate()` warns about it (`diagram-needs-schema-version`). The pages of the core types (UML, SysML v1, C4, ER, BPMN, flowchart, data flow, mind map, AWS, Azure and Google Cloud) have a small complete model under "How to write it". Every type's page lists the types and props to write, and has one large example with a link to its model.
 
 ### The same in a diagram type's notation
 
