@@ -62,7 +62,16 @@ const untouched = img => { const bad = []; if (img.getAttribute('preserveAspectR
     if (['clip-path', 'filter', 'mask', 'opacity', 'transform'].some(a => e.hasAttribute(a))) bad.push(e.tagName + ' attribute');
     if (s.opacity !== '1' || s.filter !== 'none' || s.clipPath !== 'none' || (s.mask && s.mask !== 'none') || s.transform !== 'none') bad.push(e.tagName + ' style'); }
   return bad; };
+// two entries of the legend that stand on each other: the marks and words of each, against those of every other
+const clash = () => { const its = all('.m-legend .lgi').map(i => [...i.children].flatMap(c => { if (c.tagName === 'svg') return [c.getBoundingClientRect()]; const r = document.createRange(); r.selectNodeContents(c); return [...r.getClientRects()]; }));
+  return its.flatMap((a, i) => its.slice(i + 1).flatMap(b => a.flatMap(p => b.filter(q => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3)))).length; };
 try {
+  // with no icon pack one entry holds every glyph drawn: it has a row of its own, and in a narrow legend its words go under them, not over the next entry
+  for (const [fam, M, vid] of [['aws', AWS, 'aws-on-aws'], ['azure', AZ, 'az-on-azure'], ['gcp', GCP, 'gcp-on-gcp']]) for (const [w, editable] of [[822, false], [860, false], [930, false], [1100, true], [1200, true], [1440, false]]) {
+    el.style.width = w + 'px'; mount(M, vid, { legend: true, editable });
+    check(`${fam}, no icon pack, ${w} px wide${editable ? ', in the editor' : ''}: no entry of the legend stands on another or runs past its own box`, all('.m-legend .lgi').length > 5 && all('.m-legend .lgi:first-of-type svg, .m-legend .lgi svg + svg').length > 3 && !clash() && !all('.m-legend .lgi').some(i => i.scrollWidth > i.offsetWidth + 1), clash());
+  }
+  el.style.width = '1600px';
   for (const [fam, MODEL, vid, cards, groups, icons] of CASES) for (const theme of ['light', 'dark']) for (const [fname, family] of Object.entries(FONTS)) for (const direction of ['right', 'down']) {
     document.documentElement.dataset.theme = theme; el.style.setProperty('--um-sans', family);
     const M = structuredClone(MODEL); M.views[0].direction = direction;

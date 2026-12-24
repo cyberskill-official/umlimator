@@ -187,4 +187,9 @@ test('the PDF lists a card\'s sources ten to a row, so a long list goes on over 
   assert.deepEqual(t.rows.map(r => /\(continued\)/.test(r)), [false, true, true, false]);
   assert.equal(t.title, 'Sources <span>2</span>', 'the heading counts the cards and lines, not the rows');
   assert.ok(t.rows.join('').includes('src/f24.js'));
+  // long paths: a row ends at 1,200 characters too, and every path is in one row
+  const long = Array.from({ length: 10 }, (_, i) => `src/${'deep/'.repeat(39)}f${i}.js`);
+  const l = { ...m, nodes: [{ ...m.nodes[0], source: long }, m.nodes[1]] }, lc = mapContext(l), rows = tablesOf(lc, lc.V.v, lc.buildGeo('v')).find(t => t.cls === 'sources').rows;
+  assert.deepEqual(rows.map(r => (r.match(/<p>/g) || []).length), [5, 5, 1]);
+  assert.ok(long.every(p => rows.filter(r => r.includes(p)).length === 1));
 });

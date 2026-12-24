@@ -85,7 +85,9 @@ function xmrWalk(el, fn) {
   }
 }
 
-function readXmi(xml) {
+const readXmi = xml => xmrRead(xml, false);
+// asClasses: the use cases a classifier holds are left out, for a file that is a class or a component model (see below)
+function xmrRead(xml, asClasses) {
   const report = [];
   const empty = () => ({ model: { schemaVersion: 2, root: 'xmi-class', nodes: [], edges: [], views: [{ id: 'xmi-class', diagram: 'uml.class', nodeIds: [] }] }, report });
   if (typeof xml !== 'string' || !xml.trim()) {
@@ -200,7 +202,7 @@ function readXmi(xml) {
       while (todo.length) { const e = todo.pop(); all.push(e); for (const c of e.children) todo.push(c); }
       for (let i = all.length - 1; i >= 0; i--) { const kids = all[i].children.filter(c => OWNED.includes(xmrLocal(c.tag)));
         held.set(all[i], kids.some(c => kindOf(c) === 'uml:UseCase') || kids.some(c => kindOf(c) === 'uml:Class' && held.get(c))); } }
-    const holdsUseCase = el => held.get(el) === true;
+    const holdsUseCase = el => !asClasses && held.get(el) === true, ownCases = new Set();
     // what a holder holds is read after the holder, one level at a time from a list of the holders still open (packages
     // and subjects nest as deep as a file is long: each level was a call of itself, and a deep file read nothing)
     const visitPackaged = (top, topParent) => {
@@ -328,6 +330,7 @@ function readXmi(xml) {
               members.push({ id: mid, type: 'uml.ExtensionPoint', label: sub.attrs.name || mid });
             }
           }
+          if (uType === 'uml.UseCase' && el !== modelEl && xmrXmiType(el) !== 'uml:Package') ownCases.add(id);
           nodes.push({
             id,
             type: uType,
@@ -342,7 +345,7 @@ function readXmi(xml) {
             // what another classifier holds is not read (a class in a class, the actor or the comment of a subject that
             // holds no use case), and a line to one goes with it: the report says so, by the holder's name
             const left = ch.children.filter(c => OWNED.includes(xmrLocal(c.tag)) && (xmrXmiId(c) || c.attrs.name)).length;
-            if (left) report.push({ line: '', status: 'skipped', message: `${ch.attrs.name || id} holds ${left} element${left === 1 ? '' : 's'} that ${left === 1 ? 'is' : 'are'} not read, with the lines to ${left === 1 ? 'it' : 'them'}: only a package and a class that holds a use case are read with what they hold` });
+            if (left) report.push({ line: '', status: 'skipped', message: `${ch.attrs.name || id} holds ${left} element${left === 1 ? '' : 's'} that ${left === 1 ? 'is' : 'are'} not read, with the lines to ${left === 1 ? 'it' : 'them'}: ${asClasses && held.get(ch) ? 'the file is read as a model of classes, and only a use case model is read with the use cases a class holds' : 'only a package and a class that holds a use case are read with what they hold'}` });
           }
         } else if (xt === 'uml:Association') {
           const ends = ch.children.filter(c => xmrLocal(c.tag) === 'ownedEnd' && c.attrs.type);
@@ -401,6 +404,14 @@ function readXmi(xml) {
       }
       edges.push({ id: uniq(re.rawId || `${from}-${to}`), type: re.type, from, to, ...(re.label ? { label: re.label } : {}), ...(re.props ? { props: re.props } : {}) });
     }
+
+    // a use case that a class holds, in a file that is a class or a component model, does not make it a use case model: the use
+    // case view draws no compartments and no line between two classes. It is one when every use case is held by a classifier and
+    // joined to nothing, there is no actor, and the file says something of its classes: a member, a component or another kind
+    // of classifier, or a line between two that hold no use case. The file is then read without those use cases
+    if (ownCases.size && !nodes.some(n => n.type === 'uml.Actor' || (n.type === 'uml.UseCase' && !ownCases.has(n.id))) && !edges.some(e => ownCases.has(e.from) || ownCases.has(e.to))) {
+      const PLAIN = ['uml.Class', 'uml.Subject', 'uml.UseCase', 'uml.Package'], classes = new Set(nodes.filter(n => !PLAIN.slice(1).includes(n.type)).map(n => n.id));
+      if (nodes.some(n => !PLAIN.includes(n.type) || (n.type !== 'uml.UseCase' && (n.members || []).length)) || edges.some(e => e.type === 'uml.Generalization' || (classes.has(e.from) && classes.has(e.to)))) return xmrRead(xml, true); }
 
     const hasSysml = nodes.some(n => n.type.startsWith('sysml.')) || edges.some(e => e.type.startsWith('sysml.'));
     const diagram = hasSysml && nodes.some(n => n.type === 'sysml.Requirement') ? 'sysml.requirement'

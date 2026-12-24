@@ -175,8 +175,9 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
   const idSet = new Set(ids), held = bs.map(c => [c, arrOf(c.nodeIds).filter(i => idSet.has(i))]).filter(([, ins]) => ins.length);
   const T = diagramOf(v) || {}, asText = (T.member || {}).print || elName; // a member as its type writes it, else its name ("" too: its id, audit 35)
   let nCited = 0; const cited = (what, x) => { const cs = citesOf(x), out = []; if (cs.length) nCited++;
-    // ten to a row: a row is never split over two pages, and one taller than a page would lose its end
-    for (let i = 0; i < cs.length; i += 10) out.push(`<tr><td>${what}${i ? ' (continued)' : ''}</td><td>${cs.slice(i, i + 10).map(c => `<p>${esc(c.text)}</p>`).join('')}</td></tr>`);
+    // ten to a row, fewer when they are long (1,200 characters): a row is never split over two pages, and one taller than a page would lose its end
+    for (let i = 0, j; i < cs.length; i = j) { let n = cs[i].text.length; for (j = i + 1; j < cs.length && j < i + 10 && (n += cs[j].text.length) <= 1200;) j++;
+      out.push(`<tr><td>${what}${i ? ' (continued)' : ''}</td><td>${cs.slice(i, j).map(c => `<p>${esc(c.text)}</p>`).join('')}</td></tr>`); }
     return out; };
   const srcRows = [...ids.flatMap(id => cited(`<b>${esc(drawn(id))}</b>`, nodeIn(id, v.id))), ...es.flatMap(e => cited(`${name(v, e.from)} → ${name(v, e.to)}`, e))];
   return Object.assign([

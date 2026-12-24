@@ -225,3 +225,36 @@ test('a node whose parent is an id the view lists but no node has is written at 
   assert.equal((writeXmi(m, 'v').match(/<packagedElement [^>]*name="A"/g) || []).length, 1);
 });
 
+
+test('a use case a class or a component holds does not turn a class or a component model into a use case model: it is left out, and the report says so', () => {
+  // one <ownedUseCase> made the whole file a use case view: no compartment and no dependency was drawn, and nothing said so
+  const file = body => readXmi(`<xmi:XMI xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.omg.org/spec/UML/20131001"><uml:Model xmi:id="m" name="Shop">${body}</uml:Model></xmi:XMI>`);
+  const uc = '<ownedUseCase xmi:type="uml:UseCase" xmi:id="uc" name="Place order"/>';
+  const classes = u => `<packagedElement xmi:type="uml:Class" xmi:id="Order" name="Order"><ownedAttribute xmi:id="o1" name="total"/>${u}<generalization xmi:id="g" general="Doc"/></packagedElement><packagedElement xmi:type="uml:Class" xmi:id="Doc" name="Document"/><packagedElement xmi:type="uml:Enumeration" xmi:id="St" name="Status"/><packagedElement xmi:type="uml:Dependency" xmi:id="d" client="Order" supplier="St"/>`;
+  const parts = u => `<packagedElement xmi:type="uml:Component" xmi:id="Api" name="Shop API">${u}</packagedElement><packagedElement xmi:type="uml:Component" xmi:id="Pay" name="Payments"/><packagedElement xmi:type="uml:Dependency" xmi:id="d" client="Api" supplier="Pay"/>`;
+  for (const [body, diagram, holder] of [[classes, 'uml.class', 'Order'], [parts, 'uml.component', 'Shop API']]) {
+    const got = file(body(uc));
+    assert.equal(got.model.views[0].diagram, diagram);
+    assert.deepEqual(got.model, file(body('')).model, 'the model is the one the file without the use case gives');
+    assert.deepEqual(got.report.map(r => r.message), [`${holder} holds 1 element that is not read, with the lines to it: the file is read as a model of classes, and only a use case model is read with the use cases a class holds`]);
+  }
+  // still a use case model: a subject and its use cases alone, beside a plain class (writeXmi writes a comment as one), or with
+  // an actor, a use case of no class, or a line to a use case
+  const subject = `<packagedElement xmi:type="uml:Class" xmi:id="Shop" name="Shop">${uc}<ownedUseCase xmi:id="u2" name="Refund"/></packagedElement>`;
+  for (const more of ['', '<packagedElement xmi:type="uml:Class" xmi:id="n" name="A note"/>', '<packagedElement xmi:type="uml:Class" xmi:id="n" name="A note"/><packagedElement xmi:type="uml:Dependency" xmi:id="d" client="n" supplier="Shop"/>'])
+    assert.equal(file(subject + more).model.views[0].diagram, 'uml.use-case', more);
+  for (const more of ['<packagedElement xmi:type="uml:Actor" xmi:id="a" name="Shopper"/>', '<packagedElement xmi:type="uml:UseCase" xmi:id="u3" name="Browse"/>', '<packagedElement xmi:type="uml:Dependency" xmi:id="d2" client="Doc" supplier="uc"/>'])
+  {
+    const m = file(classes(uc) + more).model;
+    assert.equal(m.views[0].diagram, 'uml.use-case', more);
+    assert.ok(m.nodes.some(n => n.id === 'uc'), `the use case is kept: ${more}`);
+  }
+  // each thing a file says of its classes is enough alone: a member, another kind of classifier, a generalization, a line
+  const plain = '<packagedElement xmi:type="uml:Class" xmi:id="n1" name="One"/><packagedElement xmi:type="uml:Class" xmi:id="n2" name="Two"/>';
+  for (const more of ['<packagedElement xmi:type="uml:Class" xmi:id="n" name="Line"><ownedAttribute xmi:id="q" name="qty"/></packagedElement>', '<packagedElement xmi:type="uml:Interface" xmi:id="i" name="Payable"/>',
+    '<packagedElement xmi:type="uml:Class" xmi:id="n" name="Small shop"><generalization xmi:id="g" general="Shop"/></packagedElement>', `${plain}<packagedElement xmi:type="uml:Dependency" xmi:id="d" client="n1" supplier="n2"/>`]) {
+    const m = file(subject + more).model;
+    assert.equal(m.views[0].diagram, 'uml.class', more);
+    assert.equal(m.nodes.find(n => n.id === 'Shop').type, 'uml.Class', more);
+  }
+});

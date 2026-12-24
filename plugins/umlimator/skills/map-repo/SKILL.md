@@ -81,7 +81,7 @@ cli evidence docs/architecture/map.json --strict   # every citation against the 
 
 `cite` and `evidence` both read paths from the repository's top folder: the nearest folder that holds `.git`, at or above the working folder for `cite` and at or above the model for `evidence`. In a codebase with no `.git` (unpacked from an archive, or kept in another version control system) the two would start at different folders: run both from the codebase's top folder and give both `--root .`.
 
-It names each citation that no longer holds: `missing` (no such file), `out-of-range`, `stale` (the anchor is gone or the hashed lines changed; it says where they are now), `outside` (a path that leaves the repository), `unreadable` (a file that cannot be read) or `invalid` (a citation that cannot be read: `validate()` says why). Fix each: cite the lines it suggests and run `cli cite` again for the new hash, or drop the card or line the code no longer has. Stop when it exits 0.
+It names each citation that no longer holds: `missing` (no such file), `out-of-range`, `stale` (the anchor is gone or the hashed lines changed; it says where they are now), `outside` (a path that leaves the repository), `unreadable` (a file that cannot be read) or `invalid` (a path it does not take, a folder cited with lines, or fields that cannot be read; the message says why). Fix each: cite the lines it suggests and run `cli cite` again for the new hash, or drop the card or line the code no longer has. Stop when it exits 0.
 
 ## 5. Hand back
 

@@ -181,8 +181,8 @@ function pieces(X, el, o) {
     // another repository of that host; `evidence` calls such a path outside)
     const climbs = s => s.split('/').includes('..');
     // what stands before a cited path, meta.root and sourcesBase, is a folder, or an address when it names a host
-    // (https://host:8443/, //host:8443/) or holds a query (/code?path=, ../viewer.html?file=): an address stays as written,
-    // its port, its query and its own escapes (%20) too
+    // (https://host:8443/, or //host:8443/ in sourcesBase) or holds a query (/code?path=, ../viewer.html?file=): an address
+    // stays as written, its port, its query and its own escapes (%20) too
     const pre = (root ? root + '/' : '') + base, address = s => /^(https?:)?\/\//i.test(s) || s.includes('?');
     const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? (c.structured ? p : c.text)
       : link && local(p) ? climbs(base + p) ? '' : link + parts(base + p) + query + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')

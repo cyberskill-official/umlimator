@@ -79,7 +79,7 @@ Every status but `ok` and `skipped` is a failure. Without `--strict` they are re
 
 The check reads the working tree as it is, uncommitted changes included, so in CI it checks the commit under test. Paths are untrusted input: a citation is read only when it names a regular file inside the root after any symbolic link is followed. A link is followed once in a run, however many citations pass through it. The repository is untrusted too: git is asked only for the file names `--models` matches, and is told never to take a folder inside the repository for a repository of its own.
 
-`validate()` checks a citation's shape without reading any file. Each of these is a `source-citation` warning: a citation with no path; a path that leaves the repository or holds a line break; lines that are not a line or a range, or that end before they start; an anchor that is empty, not text or over 1000 characters; a hash that is not `sha256:` and hex digits; and a field other than `path`, `lines`, `anchor` and `hash` (`"line": 12` is not read, so the whole file is cited).
+`validate()` checks a citation's shape without reading any file. Each of these is a `source-citation` warning: a citation object with no path, or with one that leaves the repository; a path, as text too, that holds a line break; lines that are not a line or a range, or, as text too, that end before they start; an anchor that is empty, not text or over 1000 characters; a hash that is not `sha256:` and hex digits; and a field other than `path`, `lines`, `anchor` and `hash` (`"line": 12` is not read, so the whole file is cited). It says nothing of the rest: a path written as text that leaves the repository, for one, is found by `evidence` alone.
 
 ## Read them on the map
 
@@ -87,6 +87,8 @@ The details panel's Behind the scenes tab lists the card's citations as `path:12
 
 - under the host's `sourceLink` option to `render()`, or the model's `meta.sourceLink`, which `render --source-link` writes: a web address the repository's files are under, such as `https://forge.example/owner/repo/blob/<commit>/`. A cited path links to that address and its lines, `#L12-L40`; one with a `..` part, in it or in `sourcesBase`, is shown and not linked there, since the address would be outside the one given. Pin the address to a commit so the lines stay the ones cited. A query in the address (`?plain=1`) follows the cited path and comes before the lines, and a fragment in it is left out. A citation object whose path is a web address links to that address. Only an `http:` or `https:` address is taken;
 - else to the file in the checkout the page sits in, as before.
+
+A `#` or a `?` in a cited path is part of the file's name, so `docs/guide.md#setup` links to a file of that name, not to a place in `docs/guide.md`: write lines as `path:12-20` or in `lines`, and a place in the file as its `anchor`.
 
 ```bash
 python3 umlimator.py render docs/architecture/map.json --out docs/architecture/map.html \
