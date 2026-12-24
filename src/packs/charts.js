@@ -1262,7 +1262,7 @@ function chUnitGridGeo({ model, view, pos }) {
   }
   const waffleW = gridCols * (cellSz + cellGap) - cellGap;
   const waffleH = gridRows * (cellSz + cellGap) - cellGap;
-  const lx = gx + waffleW + 28, cardW = 186, cardH = 38, cardGap = 8;
+  const lx = gx + waffleW + 28, cardW = 194, cardH = 38, cardGap = 8; // 178 px for the name and its count, the 16 px clear the colour bar
   const unitShape = String(CH_P(view).unitShape || view?.unitShape || 'waffle').toLowerCase();
   const nodes = shown.map((id, i) => {
     const n = I.at.get(id), col = chColor(i), pct = Math.round((rawVals[i] / sum) * 100);

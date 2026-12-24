@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validate } from '../lib/umlimator-all.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS = join(ROOT, 'plugins', 'umlimator', 'skills'), SKILL = join(SKILLS, 'enterprise-diagramming');
@@ -268,4 +269,9 @@ test('the README, the first-diagram guide, the CLI guide and both skills say wha
   assert.match(page('docs/use/icon-packs.md'), /with no pack fetched no id is checked/);
   // a slip validate() has warned of since ddf9c67 is no longer listed as not reported
   assert.ok(!page('docs/start/known-limits.md').includes('is still not reported'));
+  // the skill promises no warning of an invented field: only of one near a known name
+  const m = { schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Class', label: 'A', zork: 1 }], edges: [], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['a'] }] };
+  assert.deepEqual(validate(m), []);
+  const skill = page('plugins/umlimator/skills/enterprise-diagramming/SKILL.md');
+  assert.ok(!skill.includes('warns of a field it does not know')); assert.match(skill, /only when its name is near a known one or is a common other name for one; of the rest it says nothing/);
 });

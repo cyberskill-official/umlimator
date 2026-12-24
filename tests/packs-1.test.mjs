@@ -736,4 +736,7 @@ test('a unit grid legend card cuts a long name short of its colour bar', async (
     assert.ok(left >= right + 1.5, `${id}: the name begins ${left.toFixed(1)}, the bar ends ${right}`);
   }
   assert.equal(cards, 3, 'three legend cards with a bar and a name');
+  // and a name that fitted before the bar was cleared still does: the card is 8 px wider for it
+  const short = structuredClone(m); short.nodes[0].label = 'Subscriptions'; short.nodes[0].props.value = 32; short.nodes[1].props.value = 60; short.nodes[2].props.value = 8;
+  assert.ok(mapContext(short, {}).buildView('v').markup.includes('>Subscriptions \u00b7 32% (32/100)</text>'), 'an ordinary name is drawn whole');
 });

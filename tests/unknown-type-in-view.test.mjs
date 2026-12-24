@@ -81,3 +81,26 @@ test('no model of the tests has a type its own view does not read (tests/showcas
   assert.ok(models >= 100, `${models} models read`);
   assert.deepEqual(found, []);
 });
+
+const pair = (type, line, diagram) => ({ schemaVersion: 2, nodes: [{ id: 'a', type, label: 'A' }, { id: 'b', type, label: 'B' }], edges: [{ id: 'e', type: line, from: 'a', to: 'b' }],
+  views: [{ id: 'v', diagram, nodeIds: ['a', 'b'], edges: ['e'] }] });
+
+test('a line type the class page lists is a type this release reads, though no palette declares it (uml.Realization was called a slip)', () => {
+  const row = readFileSync(new URL('../docs/types/uml-class.md', import.meta.url), 'utf8').split('\n').find(l => l.startsWith("| other diagrams' lines |"));
+  const types = [...new Set(row.match(/uml\.[A-Z][A-Za-z]+/g))];
+  assert.ok(types.length >= 5 && types.includes('uml.Realization'), types.join(' '));
+  for (const t of types) { const m = pair('uml.Class', t, 'uml.class');
+    assert.equal(layout(m, 'v').edges.length, 1, `${t}: drawn`); assert.deepEqual(said(m, { strict: true }), [], t); }
+  assert.deepEqual(said(pair('uml.Class', 'uml.Realizaton', 'uml.class')).map(p => p[3]), ['Did you mean "uml.Realization"? ' + FIX], 'and a slip of it is named');
+});
+
+test('"extends" between two use cases is answered with uml.Extend, between two classes with uml.Generalization', () => {
+  assert.deepEqual(said(pair('uml.UseCase', 'uml.Extends', 'uml.use-case')).map(p => p[3]), ['Did you mean "uml.Extend"? ' + FIX]);
+  assert.deepEqual(said(pair('uml.Class', 'uml.Extends', 'uml.class')).map(p => p[3]), ['Did you mean "uml.Generalization"? ' + FIX]);
+});
+
+test('a type wrong in letter case alone is said, with its name', () => {
+  for (const [type, line, diagram, path, right] of [['uml.Usecase', 'uml.Extend', 'uml.use-case', 'nodes[0].type', 'uml.UseCase'], ['uml.CLASS', 'uml.Association', 'uml.class', 'nodes[0].type', 'uml.Class'],
+    ['uml.Action', 'uml.Controlflow', 'uml.activity', 'edges[0].type', 'uml.ControlFlow']])
+    assert.equal((said(pair(type, line, diagram)).find(p => p[1] === path) || [])[3], `Did you mean "${right}"? ` + FIX, right);
+});

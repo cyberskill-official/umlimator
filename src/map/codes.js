@@ -199,11 +199,12 @@ const TYPE_NAMES = () => { const ds = DIAGRAMS(); if (ds.length === typeNamesFor
     for (const e of Array.isArray(T.lines) ? T.lines : []) put(e && e.type, lines);
     for (const k of ['props', 'refs']) if (T[k] && typeof T[k] === 'object') Object.keys(T[k]).forEach(t => put(t)); }
   typeNotations = new Set([...out].map(t => t.slice(0, t.indexOf('.'))));
+  if (typeNotations.has('uml')) put('uml.Realization', lines); // a line class views draw (src/uml/class.js) and no diagram's palette lists
   MEMBER_TYPES.forEach(t => { if (typeNotations.has(t.slice(0, t.indexOf('.')))) put(t); });
   typeNames = out; typeElements = els; typeLines = lines; typeNamesFor = ds.length; return out; };
 // the names people write for a type that has another, by notation: an attribute is a property, an inheritance a generalization
 const SAID_AS = { uml: { Attribute: 'Property', Field: 'Property', Method: 'Operation', Function: 'Operation', Inheritance: 'Generalization', Extends: 'Generalization',
-  Realization: 'InterfaceRealization', Implements: 'InterfaceRealization', Aggregation: 'Association', Composition: 'Association' },
+  Implements: 'InterfaceRealization', Aggregation: 'Association', Composition: 'Association' },
 er: { Table: 'Entity', Relation: 'Relationship', Attribute: 'Column', Field: 'Column' }, flow: { Arrow: 'Flow' } };
 // whether `a` is one edit from `b`, letter case aside: one letter changed, added or left out, or two side by side swapped
 const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === b || Math.abs(a.length - b.length) > 1) return false;
@@ -211,7 +212,8 @@ const oneEdit = (a, b) => { a = a.toLowerCase(); b = b.toLowerCase(); if (a === 
   const rest = (x, y) => a.slice(i + x) === b.slice(i + y);
   return a.length === b.length ? rest(1, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2)) : a.length < b.length ? rest(0, 1) : rest(1, 0); };
 // the type an unread one at `path` is a slip of, or null: among the line types for a line, the element types for a node, the
-// rest for a member, each of its own notation. A known other name (uml.Attribute), else the one type it stops short in the
+// rest for a member, each of its own notation. A known other name (uml.Attribute), else the type that differs in letter
+// case alone (uml.Usecase), else the one type it stops short in the
 // middle of a word of (uml.Assoc), else the one type one edit away (uml.Clas, bpmn.Taks). Nothing looser: a page may have
 // registered only some of a notation's diagram types, so a type this registry does not hold may be another diagram's real
 // one (uml.Component beside uml.Comment, uml.Object beside uml.ObjectNode), and that is not a slip
@@ -223,6 +225,7 @@ function nearType(value, path) {
   const where = /\.members\[\d+\]\.type$/.test(path) ? 'member' : /(^|\.)edges\[\d+\]\.type$/.test(path) ? 'line' : 'element';
   return nearOnce(`type ${where}\n${value}`, () => { if (!nearPay(names.size * value.length)) return null;
   const own = [...names].filter(t => t.startsWith(notation + '.')), role = own.filter(t => (where === 'line' ? typeLines.has(t) : where === 'element' ? typeElements.has(t) : !typeLines.has(t) && !typeElements.has(t)));
+  const v = value.toLowerCase(), same = t => t.toLowerCase() === v, cased = role.find(same) || own.find(same); if (cased) return cased;
   const one = (pool, is) => { const f = pool.filter(is); return f.length === 1 ? f[0] : null; };
   const begun = t => name.length >= 3 && t.length > value.length && t.toLowerCase().startsWith(value.toLowerCase()) && /[a-z0-9]/.test(t[value.length]), near = t => oneEdit(t.slice(dot + 1), name);
   return one(role, begun) || one(own, begun) || one(role, near) || one(own, near); });
@@ -342,6 +345,10 @@ function codeOf(p, m, memo) {
   else if (code === 'unknown-shape') info.near = typeof value === 'string' ? nearest(value, SHAPE_NAMES, 'shape') : null;
   else if (code === 'unknown-line-kind') info.near = typeof value === 'string' ? nearest(value, ['calls', 'feeds', 'triggers', 'state', 'guard'], 'line') : null;
   else if (code === 'unknown-type') info.near = typeof value === 'string' && value.includes('.') ? nearType(value, String(p.path)) : null;
+  // between two use cases "extends" is the extend relationship, not an inheritance
+  if (code === 'unknown-type' && value === 'uml.Extends' && info.near && TYPE_NAMES().has('uml.Extend')) { const on = onOf();
+    memo.useCases ||= new Set((m && Array.isArray(m.nodes) ? m.nodes : []).filter(n => n && n.type === 'uml.UseCase').map(n => n.id));
+    if (on && memo.useCases.has(on.from) && memo.useCases.has(on.to)) info.near = 'uml.Extend'; }
   else if (code === 'unknown-diagram' || code === 'diagram-needs-schema-version') info.near = typeof value === 'string' ? (diagramOf({ diagram: value }) ? value : nearest(value, DIAGRAMS(), 'diagram')) : null;
   const fix = typeof entry.fix === 'function' ? entry.fix(info) : entry.fix;
   return { code, ids, fix };

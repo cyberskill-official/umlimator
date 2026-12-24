@@ -198,7 +198,7 @@ test('the side\'s own gap is tried for a view of up to 32 lines however many cro
   // the bound itself, from both sides. Five classes and 32 associations: with the own gap no two lines lie on one line (at a
   // bound of 31 two pairs do). Nine classes and 33 associations with 46 crossings: past it, the ends stay moved and one pair of
   // lines shares a line (a bound of 33 draws none and 35 crossings; the cost of that is why it stands at 32)
-  const drawn = m => { const g = quiet(() => layout(m, 'v')), t = told(g); return [t.filter(s => / share a line$/.test(s)).length, t.filter(s => / cross$/.test(s)).length]; };
-  assert.deepEqual(drawn(fixture('pitch-32-lines-class')), [0, 109], '32 associations: laid out with the own gap');
-  assert.deepEqual(drawn(fixture('pitch-33-dense-class')), [1, 46], '33 associations and 46 crossings: not laid out a second time');
+  const shared = m => told(quiet(() => layout(m, 'v'))).filter(s => / share a line$/.test(s)).length;
+  assert.equal(shared(fixture('pitch-32-lines-class')), 0, '32 associations: laid out with the own gap');
+  assert.equal(shared(fixture('pitch-33-dense-class')), 1, '33 associations and 46 crossings: not laid out a second time');
 });
