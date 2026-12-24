@@ -55,7 +55,7 @@ A class diagram of two classes. `type` says what each element and line is, a cla
 }
 ```
 
-The fields are the same in every type: `nodes`, `edges`, `views`, an element's `id`, `type` and `label`, a line's `from` and `to`, and a view's `diagram` and `nodeIds`. What changes from type to type is the list of `type` values and what goes in `props`, which the type's page lists. [Typed diagrams](../api/typed-diagrams.md) describes the fields all types share.
+These fields are the same in every type: `nodes`, `edges`, `views`, an element's `id`, `type` and `label`, a line's `from` and `to`, and a view's `diagram` and `nodeIds`. What changes from type to type is the list of `type` values and what goes in `props`, which the type's page lists. In a sequence, communication or timing diagram and a C4 dynamic view, the view also has `edges` of its own, with the messages or steps in order: a message written only in the model's `edges` is not drawn there. The type's page shows how. [Typed diagrams](../api/typed-diagrams.md) describes the fields all types share.
 
 ## Draw it
 

@@ -184,6 +184,12 @@ try {
   await new Promise(r => setTimeout(r, 0)); window.removeEventListener('error', caught);
   check('a hostile trigger elsewhere: nothing thrown', !thrown.length, thrown);
   h.destroy();
+  // a label broken into rows inside a word (a long address): the details panel says it as it was written
+  { const url = 'https://example.test/orders/' + 'a1b2c3d4e5'.repeat(9);
+    const L = mount({ schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.State', label: 'A' }, { id: 'b', type: 'uml.State', label: 'B' }], edges: [{ id: 'e', type: 'uml.Transition', from: 'a', to: 'b', props: { trigger: url } }], views: [{ id: 'long', diagram: 'uml.state-machine', nodeIds: ['a', 'b'] }] }, { view: 'long', details: true });
+    L.select({ type: 'node', id: 'b' }); pick('.panel [data-tab="links"]').click();
+    const said = all('.rel-e').map(x => x.textContent);
+    check('details panel: a transition\'s label on rows is said with no space inside a word', said.some(t => t.includes(url)), said); L.destroy(); }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);
 </script>

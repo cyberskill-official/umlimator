@@ -129,7 +129,8 @@ test('readXmi reads a subject as another tool writes one: ownedUseCase children 
  </uml:Model>
 </xmi:XMI>`;
   const { model: m, report } = readXmi(file);
-  assert.deepEqual(report, [{ line: '', status: 'skipped', message: 'Book holds 1 element that is not read, with the lines to it: only a package and a class that holds a use case are read with what they hold' }]);
+  assert.deepEqual(report, [{ line: '', status: 'skipped', message: 'Book holds 1 element that is not read, with the lines to it: only a package and a class that holds a use case are read with what they hold' },
+    { line: '', status: 'weakened', message: 'the file is read as a use case model, and its view does not show the members of Library' }]);
   assert.deepEqual(m.nodes.map(n => `${n.id}:${n.type}${n.parent ? '<' + n.parent : ''}`),
     ['member:uml.Actor', 'lib:uml.Subject', 'fine:uml.UseCase<lib', 'borrow:uml.UseCase<lib', 'sign:uml.UseCase<lib', 'renew:uml.UseCase<lib', 'kiosk:uml.Subject', 'scan:uml.UseCase<kiosk', 'desk:uml.Component', 'ask:uml.UseCase', 'book:uml.Class'],
     'a class that holds use cases is their subject; a use case in another kind of classifier stands beside it; a class in a class is not read, as before');
@@ -250,26 +251,41 @@ test('a use case a class or a component holds does not turn a class or a compone
     assert.ok(!got.model.nodes.some(n => n.type === 'uml.UseCase' || n.type === 'uml.Subject'), body);
     assert.equal(got.report.length, 1, body);
   }
+  // a line with something at an end is one too: a diamond, a multiplicity, a role, an arrow (a use case view draws a bare line)
+  const ends = (id, a, b, more) => el('Association', id, `<ownedEnd xmi:id="${id}1" type="${a}"/><ownedEnd xmi:id="${id}2" type="${b}" ${more}`);
+  for (const more of ['aggregation="composite"/>', 'name="lines"/>', 'isNavigable="true"/>', '><lowerValue xmi:type="uml:LiteralInteger" xmi:id="lo" value="0"/><upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="up" value="*"/></ownedEnd>']) {
+    const m = file(subject + el('Class', 'Line') + ends('e', 'Shop', 'Line', more) + el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc')).model;
+    assert.equal(m.views[0].diagram, 'uml.class', more);
+    assert.ok(Object.keys(m.edges.find(e => e.id === 'e').props.ends.to).length, more);
+  }
   // still a use case model: a subject and its use cases, beside a plain class (writeXmi writes a comment as one, and its link as an
-  // association), under another subject, or with an actor and a component joined to a use case
-  for (const more of ['', el('Class', 'n'), el('Class', 'n') + assoc('a', 'n', 'Shop'), el('Class', 'Web', '<generalization xmi:id="g" general="Shop"/><ownedUseCase xmi:id="u3" name="Browse"/>'),
-    el('Class', 'Kiosk', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u4" name="Scan"/>') + el('Actor', 'Shopper') + assoc('a', 'Shopper', 'u4'), el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc') + el('Component', 'Bank') + assoc('b', 'Bank', 'uc'), el('Component', 'Bank') + assoc('b', 'Bank', 'uc'), el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc') + el('Package', 'P') + dep('d', 'P', 'Shop'),
-    el('Interface', 'Payable') + el('Class', 'Small', '<generalization xmi:id="g" general="Shop"/>'), el('Class', 'Till', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u5" name="Pay"><include xmi:id="i5" addition="uc"/></ownedUseCase>')]) {
+  // association), under another subject, or with a line to a use case. What its view leaves out of the classes is reported
+  const shopper = el('Actor', 'Shopper') + assoc('a', 'Shopper', 'uc'), member = '<ownedAttribute xmi:id="k" name="place"/>';
+  for (const [more, unseen] of [[''], [el('Class', 'n')], [el('Class', 'n') + assoc('a', 'n', 'Shop')], [el('Class', 'n') + assoc('a', 'n', 'Shop').replace('/>', ' aggregation="none"/>')], [el('Actor', 'Shopper')], [shopper],
+    [el('Class', 'Web', '<generalization xmi:id="g" general="Shop"/><ownedUseCase xmi:id="u3" name="Browse"/>')], [shopper.replace('<ownedEnd', '<ownedEnd aggregation="shared"')],
+    [el('Class', 'Kiosk', `${member}<ownedUseCase xmi:id="u4" name="Scan"/>`) + shopper, 'the members of Kiosk'],
+    [el('Class', 'Till', `${member}<ownedUseCase xmi:id="u5" name="Pay"><include xmi:id="i5" addition="uc"/></ownedUseCase>`), 'the members of Till'],
+    [el('Component', 'Bank') + assoc('b', 'Bank', 'uc'), 'that Bank is abstract or no class'],
+    [el('Interface', 'Payable') + el('Class', 'Party', ' isAbstract="true"') + shopper, 'that Payable, Party are abstract or no class'],
+    [el('Package', 'P') + dep('d', 'P', 'Shop') + shopper, '1 dependency'], [shopper + ends('e', 'Shop', 'Shopper', 'aggregation="shared"/>'), 'what 1 association has at its ends'],
+    [shopper + ends('e', 'Shop', 'Shopper', 'name="r"/>') + ends('f', 'Shopper', 'Shop', 'name="q"/>'), 'what 2 associations have at their ends'], [shopper + dep('d', 'Shop', 'Shopper') + dep('d2', 'Shopper', 'Shop'), '2 dependencies'],
+    [el('Class', 'Till', `${member}<ownedUseCase xmi:id="u5" name="Pay"/>`) + shopper + dep('d', 'Till', 'Shopper'), 'the members of Till; 1 dependency'],
+    [shopper + [1, 2, 3, 4, 5, 6, 7].map(i => el('Interface', 'I' + i)).join(''), 'that I1, I2, I3, I4, I5 and 2 more are abstract or no class']]) {
     const got = file(subject + more);
     assert.equal(got.model.views[0].diagram, 'uml.use-case', more);
     assert.ok(got.model.nodes.some(n => n.id === 'uc'), more);
-    assert.deepEqual(got.report, [], more);
+    assert.deepEqual(got.report, unseen ? [{ line: '', status: 'weakened', message: `the file is read as a use case model, and its view does not show ${unseen}` }] : [], more);
   }
   assert.equal(file(`<packagedElement xmi:type="uml:Component" xmi:id="Api" name="Shop API">${uc}</packagedElement>`).model.views[0].diagram, 'uml.use-case', 'a component is a subject too');
   // a use case of no classifier: the file is a use case model, as before, and every use case is read
   { const m = file(classes(uc) + el('UseCase', 'u3')).model;
     assert.equal(m.views[0].diagram, 'uml.use-case');
     assert.deepEqual(m.nodes.filter(n => n.type === 'uml.UseCase').map(n => n.id), ['uc', 'u3']); }
-  // each is enough alone: a member of a class that holds no use case (beside an actor too), a dependency, and, with no line to a use
-  // case, a member of a subject (beside an actor too) and a dependency between packages
-  for (const more of [el('Class', 'Line', '<ownedAttribute xmi:id="q" name="qty"/>') + el('Actor', 'Shopper'), el('Package', 'P') + el('Package', 'Q') + dep('d', 'P', 'Q'), el('Class', 'Line') + el('Class', 'Stock') + dep('d', 'Line', 'Stock'), el('Class', 'Kiosk', '<ownedAttribute xmi:id="k" name="place"/><ownedUseCase xmi:id="u4" name="Scan"/>') + el('Actor', 'Shopper')]) {
-    const m = file(subject + more).model;
-    assert.equal(m.views[0].diagram, 'uml.class', more);
+  // each is enough alone when no line ends at a use case, beside an actor too: a member, a dependency, another kind, an abstract class
+  for (const more of [el('Class', 'Line', member), el('Package', 'P') + el('Package', 'Q') + dep('d', 'P', 'Q'), el('Class', 'Line') + el('Class', 'Stock') + dep('d', 'Line', 'Stock'), el('Class', 'Kiosk', `${member}<ownedUseCase xmi:id="u4" name="Scan"/>`),
+    el('Interface', 'Payable'), el('Class', 'Party', ' isAbstract="true"'), dep('d', 'Shop', 'Shopper'), ends('e', 'Shop', 'Shopper', 'aggregation="shared"/>')]) {
+    const m = file(subject + more + el('Actor', 'Shopper')).model;
     assert.equal(m.nodes.find(n => n.id === 'Shop').type, 'uml.Class', more);
+    assert.ok(!m.nodes.some(n => n.type === 'uml.UseCase'), more);
   }
 });

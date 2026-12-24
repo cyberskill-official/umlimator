@@ -145,7 +145,7 @@ function pieces(X, el, o) {
     return '<ul class="relation-list">' + list.map(({ e, id, inView, view }) => { const vid = view || curVid, at = view ? X().geoOf(view).byId : here, o = (N[id] ? nodeIn(id, vid) : at[id] || boxIn(id, vid)) || { label: id, kind: '' }, k = kindOf(o.kind, true);
       const up = !N[id] && o.owner != null && (N[o.owner] || at[o.owner]), label = up ? `${o.label} of ${String(up.label).split(" : ")[0]}` : o.label; // a port or a parameter: of its part, as it is announced
       return `<li><button class="rel" data-n="${esc(id)}"${view ? ` data-v="${esc(view)}"` : ''} title="${esc((e.when ? e.when + ' — ' : '') + (inView ? 'Select' : 'Find in another view'))}"><i style="background:var(--um-${KIND[k][0]})"></i><span class="rel-l">${esc(label)}</span>
-        <span class="rel-e">${e.step != null ? esc(e.step) + ' · ' : ''}${esc(e.label || '')}${inView ? '' : ' ↗'}</span></button></li>`; }).join('') + '</ul>';
+        <span class="rel-e">${e.step != null ? esc(e.step) + ' · ' : ''}${esc(e.said || e.label || '')}${inView ? '' : ' ↗'}</span></button></li>`; }).join('') + '</ul>';
   }
   // a model is data: a link it names is http(s), mailto, file or relative, never javascript: (audit 7). Cleaned as a browser
   // reads a URL first (tabs and newlines dropped, controls and spaces trimmed), so "java\tscript:" is caught too

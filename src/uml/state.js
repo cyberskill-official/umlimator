@@ -493,8 +493,8 @@ function stGeo({ model, view, pos, memo }) {
     else look = { shape: 'classifier', label: stName(x), stereotypes: st, compartments: [], ariaOwn: stNodeName(x, pic, I, false) }; // named as describe() names it, not by the type it is drawn as (audit 28)
     const d = { id, type: x.type || 'uml.State', kind: 'file', ...look, aria: stNodeName(x, pic, I, false), col: P(id)[0], row: P(id)[1] };
     return { ...d, ...SHAPE[d.shape].size(d) }; });
-  const edges = lines.map(e => { const label = stLineRows(e), T = e.type === 'uml.Transition';
-    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: label || undefined, end: T ? { from: 'none', to: 'open' } : { from: 'none', to: 'none', dashed: true }, aria: stLineName(e, pic),
+  const edges = lines.map(e => { const label = stLineRows(e), T = e.type === 'uml.Transition', said = stLineLabel(e).replace(/\s+/g, ' ').trim();
+    return { id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: label || undefined, ...(label.includes('\n') ? { said } : {}), end: T ? { from: 'none', to: 'open' } : { from: 'none', to: 'none', dashed: true }, aria: stLineName(e, pic),
       ...(T ? { cut: ST_CUT } : {}), ...(bars.has(e.from) ? { fromSide: 'right' } : {}), ...(bars.has(e.to) ? { toSide: 'left' } : {}), // a bar's long sides, in the layout's own axes
       ...(ST_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }; });
   // the columns are not spread by the widest label as a class view's are (class.js typeGeo): with transitions cut at 280 px
@@ -1572,7 +1572,7 @@ const ST_MOTION = (() => {
             select: id,
             highlight: [id, ...(tr ? [tr.id] : [])],
             ...(tr ? { tour: [prev, id] } : {}),
-            caption: `${i + 1}. ${tr && tr.label ? `Transition ${brLines(tr.label).join(' ')} -> ` : ''}${lbl}.`,
+            caption: `${i + 1}. ${tr && tr.label ? `Transition ${tr.said || brLines(tr.label).join(' ')} -> ` : ''}${lbl}.`,
             duration: 3200,
           };
         }),

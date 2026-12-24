@@ -303,3 +303,14 @@ test('a label the author broke into lines that each fit has those lines for rows
   assert.deepEqual(rename(pad, 'count / >=1'), [['props.effect', '>=1']]);
 });
 
+test('a label on rows is said as it was written, with no space where a row broke inside a word (details panel, story)', () => {
+  const url = 'https://example.test/orders/' + 'a1b2c3d4e5'.repeat(9), effect = '\u6ce8\u6587\u3092\u78ba\u8a8d\u3057\u3066'.repeat(8);
+  const mk = props => ({ schemaVersion: 2, nodes: [{ id: 'i', type: 'uml.Pseudostate', props: { kind: 'initial' } }, { id: 'a', type: 'uml.State', label: 'A' }, { id: 'b', type: 'uml.State', label: 'B' }],
+    edges: [{ id: 'e0', type: 'uml.Transition', from: 'i', to: 'a' }, { id: 'e1', type: 'uml.Transition', from: 'a', to: 'b', props }], views: [{ id: 'v', diagram: 'uml.state-machine', nodeIds: ['i', 'a', 'b'] }] });
+  for (const [props, word] of [[{ trigger: url }, url], [{ trigger: 't', effect }, effect], [{ trigger: 'the order is paid', guard: 'the stock is reserved and the address is known', effect: 'send the order' }, 'the address is known']]) {
+    const m = mk(props), e = layout(m, 'v').edges.find(x => x.id === 'e1');
+    assert.ok(e.label.includes('\n'), 'the premise: on rows');
+    assert.ok(e.said.includes(word) && !e.said.includes('\n'), e.said);
+    assert.ok(diagramOf(m.views[0]).motion.story(m, 'v').steps.some(s => s.caption.includes(word)), word); }
+  assert.equal(layout(mk({ trigger: 'go' }), 'v').edges.find(x => x.id === 'e1').said, undefined, 'a label on one row is its own text');
+});

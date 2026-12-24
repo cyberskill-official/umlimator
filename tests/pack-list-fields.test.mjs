@@ -81,3 +81,11 @@ test('the panel shows a pack\'s list joined by commas and writes what is typed b
   for (const bad of ['0', 'first', ' ', 0, -2, null, true, [2], '2px', '1,5']) { const x = structuredClone(rb); x.nodes.find(y => y.id === ser.id).props.ranks = [...typed.slice(1), bad];
     assert.ok(validate(x).some(w => /bump-rank/.test(w.message) && w.level === 'error'), `a rank of ${JSON.stringify(bad)} is an error`); }
 });
+
+test('an edit of one item of a list leaves an item with a comma in its brackets whole', () => {
+  const m = page('sysml2-general'), part = m.nodes.find(n => n.type === 'sysml2.PartDef' && Array.isArray(n.props.attributes));
+  const write = value => { const P = panelOf(m, { type: 'node', id: part.id }); P.change({ value, dataset: { f: 'p:attributes', key: 'attributes', list: '', was: '' } }); return P.got[0][0].value; };
+  for (const items of [['limits : Map<Axis, Real>', 'volts : Real'], ['m : Map<A, List<B, C>>', 'x'], ['move(x, y)', 'p : Real[2, 3]', 'set{a, b}'], ['a < 5', 'b > 3'], ['f : (A, B) -> C', 'g'], ['f(A -> B, C)', 'g'], ['a) b', 'c']]) assert.deepEqual(write(items.join(', ')), items);
+  // a bracket left open: every comma splits
+  assert.deepEqual(write('limits : Map<Axis, volts : Real'), ['limits : Map<Axis', 'volts : Real']);
+});

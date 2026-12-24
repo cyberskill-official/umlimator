@@ -22,6 +22,17 @@ import { jsonText } from '../map/diff.js';
 const GENERIC_NODE = { type: 'core.Node', label: 'Node' }, GENERIC_LINE = { type: 'core.Line', label: 'Line' };
 const isRec = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+/* a list field's text as its items: split at the commas outside brackets, so "limits : Map<Axis, Real>" stays one item (a
+   bracket left open is a character like any other: then every comma splits). A < opens one after a name only, not in "a < b" */
+function listItems(text) {
+  const out = ['']; let depth = 0, prev = '';
+  for (const c of text) {
+    if ('([{'.includes(c) || (c === '<' && /\w/.test(prev))) depth++; else if (depth && (')]}'.includes(c) || (c === '>' && prev !== '-'))) depth--;
+    if (c === ',' && !depth) out.push(''); else out[out.length - 1] += c;
+    prev = c; }
+  return depth ? text.split(',') : out;
+}
+
 /* every element of a model by id: { x, kind, owner } (owner: the element a member belongs to) */
 function elementsOf(m) {
   const at = new Map(), put = (x0, kind0) => { for (const s = [[x0, kind0]]; s.length;) { const [x, kind, owner] = s.pop(); if (!isRec(x) || typeof x.id !== 'string' || at.has(x.id)) continue; // a stack: thousands deep (audit 35)
@@ -368,7 +379,7 @@ function typedEditor(api) {
       // a member row: given its owner, so a name another member holds is refused (audit 40)
       if (d.m != null && M) { const e = at.get(d.m) || {}, m = e.x, r = m && M.edit(m, value, e.owner); if (!r || r.error) return bad(r ? r.error : 'not a member');
         t.removeAttribute('aria-invalid'); d.was = t.value; return emit(r.commands); }
-      if (value === '') value = undefined; else if (d.list != null) value = value.split(',').map(x => x.trim()).filter(Boolean)
+      if (value === '') value = undefined; else if (d.list != null) value = listItems(value).map(x => x.trim()).filter(Boolean)
         // a stereotype typed as the card draws it, «entity» or <<entity>>: its name, without the marks (audit 47)
         .map(x => (d.key === 'stereotypes' ? x.replace(/^«(.*)»$/s, '$1').replace(/^<<(.*)>>$/s, '$1').trim() || x : x)); }
     const path = d.path ? ['props', ...JSON.parse(d.path)] : d.key == null ? 'label' : d.key.includes('.') ? ['props', d.key] : 'props.' + d.key;

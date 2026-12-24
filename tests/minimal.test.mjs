@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { validate } from '../lib/umlimator-all.js';
+import { layout, validate } from '../lib/umlimator-all.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const dir = new URL('../tools/minimal/', import.meta.url);
@@ -33,6 +33,19 @@ test('the README and the guide say which pages have a small model, and every oth
   // the core types are every UML and SysML v1 page and nine more
   const isCore = id => /^(uml|sysml)-(?!v2)/.test(id) || ['c4', 'er', 'bpmn', 'flowchart', 'dfd', 'mindmap', 'aws', 'azure', 'gcp'].includes(id);
   for (const f of pages) { const s = read('../docs/types/' + f), id = f.slice(0, -3); assert.equal(s.includes('{#small}'), isCore(id), f); assert.match(s, /examples\/[\w./-]+\.json/, `${f}: no example model`); }
+});
+
+test('the guide and the enterprise-diagramming skill name the types whose view needs edges of its own', () => {
+  // they said the fields are the same in every type: a sequence diagram with its messages in the model's edges draws none, unsaid
+  const need = [];
+  for (const f of FILES) { const m = JSON.parse(read('../tools/minimal/' + f)), v = m.views[0]; if (!v.edges) continue;
+    const drawn = layout(m, v.id).edges.length, own = v.edges.filter(e => typeof e === 'object'); assert.ok(drawn, f);
+    delete v.edges; m.edges = [...(m.edges || []), ...own];
+    if (!layout(m, v.id).edges.length) need.push(v.diagram); }
+  assert.deepEqual(need.sort(), ['uml.communication', 'uml.sequence', 'uml.timing']);
+  assert.match(read('../docs/start/first-diagram.md'), /In a sequence, communication or timing diagram and a C4 dynamic view, the view also has `edges` of its own/);
+  const skill = read('../plugins/umlimator/skills/enterprise-diagramming/SKILL.md');
+  assert.match(skill, /needs them \(sequence, communication, timing, C4 dynamic\)/); assert.match(skill, /The messages of a sequence, communication or timing diagram go in the view's own `edges`/);
 });
 
 test('validate() has nothing to say of a small model, with strict too', () => {
