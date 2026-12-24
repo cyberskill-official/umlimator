@@ -165,7 +165,9 @@ test('draw: a type\'s layers go under the lines and over the nodes, before the l
 });
 
 test('validate: each typed view\'s type rules, a problem said once however many views share it', () => {
-  assert.deepEqual(validate(RUN).filter(p => p.path.startsWith('views')).map(p => `${p.path} ${p.message}`), ['views said once', 'views.v per view', 'views.w per view']);
+  // and the pin view v holds, which this type reads none of (layout.pins false), is said by the host, once for the view
+  assert.deepEqual(validate(RUN).filter(p => p.path.startsWith('views')).map(p => `${p.path} ${p.message}`), ['views[0].layout view "v" pins a: a test.run view places its own elements, so its pins change nothing',
+    'views said once', 'views.v per view', 'views.w per view']);
 });
 
 test('delete: a node with many lines goes about as fast as a leaf (each line is taken without a scan of the model) (timed)', () => {

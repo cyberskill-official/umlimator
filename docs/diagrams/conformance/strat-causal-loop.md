@@ -1,6 +1,6 @@
 # Conformance: the causal loop / flywheel diagram
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"strat.causal-loop"` is a causal loop / flywheel diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.causal-loop')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. (The legacy unified id `"strat.loop-venn-pyramid"` remains supported as a backward-compatible alias.) The example is [`examples/types/strat-causal-loop.json`](../../../examples/types/strat-causal-loop.json).
 
@@ -14,7 +14,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.causal-loop"`
 
 Rules (`src/packs/strategy.js`): `lvp-mode` (mode must be one of loop, venn, pyramid or funnel); `lvp-items` (diagram should contain at least 2 elements).
 
-**Layout & flow:** Deterministic orbital/flywheel geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic orbital/flywheel geometry honoring `direction` and `grid` snapping. A variable is placed by its order around the loop. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

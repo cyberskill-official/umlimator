@@ -118,6 +118,22 @@ test('an item flow\'s triangle: filled, on its line\'s longest segment, pointing
   assert.equal(SYS_IB_SPOT({ pts: [[0, 0]] }), null);
 });
 
+test('an item flow\'s triangle on a straight connector is drawn beside its label, not under it', () => {
+  // a straight connector is as long as its label and 21 px each side: no place 12 px off the label, and the triangle lay under it
+  const meets = (it, L) => it.x + 4 > L.x && it.x - 4 < L.x + L.w && it.y + 4 > L.y && it.y - 4 < L.y + L.h;
+  const MIN = JSON.parse(readFileSync(new URL('../tools/minimal/sysml-internal-block.json', import.meta.url)));
+  for (const item of ['V', 'PickupCode', 'PickupCodeAndTimestamp']) { const m = structuredClone(MIN); m.edges[0].props.itemFlow.item = item;
+    const g = layout(m, 'inside-locker'), e = g.edges.find(x => x.id === 'code');
+    assert.equal(e.pts.length, 2, `${item}: one segment`);
+    assert.ok(e.item && e.lbl.w > 0, `${item}: a triangle and a label`);
+    assert.ok(!meets(e.item, e.lbl), `${item}: the triangle ${JSON.stringify(e.item)} is clear of the label ${JSON.stringify(e.lbl)}`);
+    assert.ok(e.item.x - 4 >= Math.min(e.pts[0][0], e.pts[1][0]) && e.item.x + 4 <= Math.max(e.pts[0][0], e.pts[1][0]), `${item}: whole, on the line`);
+    assert.ok(e.item.u[0] > 0, `${item}: pointing from keys to codeIn`); }
+  // the spot: 4 px off the label where no place is 12 px off it; the middle only when the label covers the line
+  const s = SYS_IB_SPOT({ pts: [[0, 0], [114, 0]], lbl: { x: 21, y: -9, w: 72, h: 18 } });
+  assert.ok(s.x + 8 <= 21 || s.x - 8 >= 93, JSON.stringify(s));
+});
+
 test('names, reading order, legend and describe() (§13)', () => {
   const g = layout(RICH, VID), by = g.byId, E = Object.fromEntries(g.edges.map(e => [e.id, e.aria]));
   assert.equal(g.families[0].aria, 'Internal block diagram of block CargoBike: Inside the cargo bike');

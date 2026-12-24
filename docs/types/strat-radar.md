@@ -41,7 +41,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/strat-radar.md -->
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"strat.radar"` is a radar / spider chart. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.radar')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/strat-radar.json`](../../examples/types/strat-radar.json).
 
@@ -57,7 +57,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.radar"` is a 
 
 Rules (`src/packs/strategy.js`): `radar-axes` (a radar chart needs at least 3 axes to form a polygon); `radar-values` (series values must be finite numbers within [0, max]).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. An axis label is placed on its axis, and a series' card in the legend column in its order. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

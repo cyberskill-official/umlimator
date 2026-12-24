@@ -68,7 +68,7 @@ const PINNED = {
   'dfd-stress': {
     'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-level-2': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-level-2-gs': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-level-3': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-pay-level': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [0, 0, 0], down: [0, 0, 0] } },
   'information-flow-minimal': { 'v': { right: [0, 0, 0], down: [0, 0, 0] } },
-  'information-flow-stress': { 'edge-cases': { right: [1, 0, 0], down: [0, 0, 0] }, 'all': { right: [149, 0, 0], down: [119, 12, 0] } },
+  'information-flow-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [139, 0, 0], down: [119, 12, 0] } }, // right 139 since the gap between two ranks takes the labels of lines to different rows one beside the widest, not all side by side (141 before, the view 286 px wider)
   'c4-minimal': { 'v': { right: [0, 0, 0], down: [0, 0, 0] } },
   'c4-stress': {
     'ec-landscape': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-context': { right: [0, 0, 0], down: [0, 0, 0] }, 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-component': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-dynamic': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-deployment': { right: [0, 0, 0], down: [0, 0, 0] }, 'all': { right: [138, 0, 0], down: [135, 1, 0] } },
@@ -86,6 +86,9 @@ test('every view of the ten fixtures, right and down: a line through a node, an 
   // the information flow note states the generated view's crossings as counted here (audit 27: it said 122 down after audit 25 made it 121)
   const ifAll = counts['information-flow-stress'].all, ifNote = readFileSync(new URL('../docs/diagrams/conformance/uml-information-flow.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
   assert.match(ifNote, new RegExp(`crosses ${ifAll.right[0]} times right and ${ifAll.down[0]} down, with ${['no', 'one', 'two', 'three'][ifAll.right[1]] || ifAll.right[1]} labels? on (?:a line|lines) right and ${ifAll.down[1]} findings down`));
+  // and its edge-cases view's (it said one crossing laid out right after the pin had moved to none)
+  const ifEc = counts['information-flow-stress']['edge-cases'];
+  assert.equal(/Its `edge-cases` view is clean both ways/.test(ifNote), ifEc.right[0] + ifEc.down[0] === 0, 'the note on the edge-cases view, and its pin');
   // outside the generated views, no finding but crossings
   assert.deepEqual(other, []);
   // audit 78 finding 14: the DFD note (and the type page tools/gallery.mjs writes from it) states the stress file's second
@@ -179,7 +182,8 @@ test('information-flow-stress.json, edge-cases: each case of §10, and what the 
   // every label placed, right and down: the flow to a gone id's found no spot beside the class flow into the same box and was
   // left off with nothing said; it takes a spot beside its line now (audit 6)
   for (const d of ['right', 'down']) assert.deepEqual(layout(turned(m, 'edge-cases', d), 'edge-cases').edges.filter(x => !x.lbl).map(x => x.id), [], d);
-  const six = g.edges.find(x => x.id === 'ec-six').lbl; assert.ok(six && /…/.test(six.text ?? JSON.stringify(six)), 'six conveyed: the label cut');
+  // six conveyed: the label was cut at 288 px on a line with 376 px of room; it is drawn whole there now (TYPED.relabel)
+  const six = g.edges.find(x => x.id === 'ec-six'); assert.ok(six.lbl && six.lbl.text === six.label && /^«flow» (\w+, ){5}\w+$/.test(six.label), `six conveyed: the label whole: ${JSON.stringify(six.lbl)}`);
   assert.deepEqual([['ec-app', 'ec-api'], ['ec-api', 'ec-app']].map(([a, b]) => m.edges.filter(x => x.from === a && x.to === b).length), [2, 2], 'two flows each way between one pair');
   assert.ok(!V(m, 'edge-cases').nodeIds.includes('ec-hidden') && e('ec-not-shown').props.conveyed.includes('ec-hidden'), 'an item conveyed and not shown');
   assert.equal(node(m, e('ec-class').props.conveyed[0]).type, 'uml.Class', 'a flow conveying a class');

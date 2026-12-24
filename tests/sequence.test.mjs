@@ -849,6 +849,19 @@ test('audit 82 [10]: sequence validate() and layout() grow <= 9x (<= 16x) for 4x
   }
 });
 
+test('a guard reads the execution bars in its own rows, not every bar of the view: layout() of calls in guarded fragments grows <= 6.5x for 4x of them (timed)', () => {
+  // each guard asked every bar whether it crossed the guard's rows, so 10,000 guarded calls took 8.5 times what 2,500 did
+  // (550 ms for main's 150); the bars are indexed by their tops now, and it is 4 times
+  const mk = n => ({ schemaVersion: 2, nodes: [{ id: 'a', type: 'uml.Lifeline', label: 'A' }, { id: 'b', type: 'uml.Lifeline', label: 'B' }], edges: [],
+    views: [{ id: 'v', diagram: 'uml.sequence', nodeIds: ['a', 'b'], edges: Array.from({ length: n }, (_, i) => M(`m${i}`, 'a', 'b', 'call', { parent: `o${i}` })),
+      fragments: Array.from({ length: n }, (_, i) => FR(`f${i}`, 'opt', null, `o${i}`)) }] });
+  const q = mk(2500), f = mk(10000); layout(q, 'v'); const g = layout(f, 'v');
+  assert.deepEqual([g.ta.bars.length, g.ta.frames.length, g.problems], [10000, 10000, []]);
+  let bq = Infinity, bf = Infinity;
+  for (let i = 0; i < 3; i++) { let t = cpuMs(); layout(f, 'v'); bf = Math.min(bf, cpuMs() - t); t = cpuMs(); layout(q, 'v'); bq = Math.min(bq, cpuMs() - t); }
+  assert.ok(bf < 60 || bf / Math.max(bq, 0.1) <= 6.5, `2500=${bq.toFixed(1)}ms 10000=${bf.toFixed(1)}ms (${(bf / Math.max(bq, 0.1)).toFixed(2)}x)`);
+});
+
 test('audit 83 [10]: deeply nested fragments (1000 deep) validate, describe, and lay out cleanly', () => {
   const N = 1000;
   const nodes = Array.from({ length: 10 }, (_, i) => ({ id: 'l' + i, type: 'uml.Lifeline', label: 'L' + i }));
@@ -1200,7 +1213,8 @@ test('audit 93 [4]: sqProblems() and sqOwner() terminate cleanly with badAcyc.si
       owTwoDone: Array.isArray(owTwo) || typeof owTwo?.error === 'string',
     }));
   `;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 3000 });
+  // a guard against a hang, not a measure of speed: 30 s, so a loaded machine that takes seconds to start Node does not fail it
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: 30000 });
   assert.equal(r.status, 0, `timedOut=${r.error?.code} signal=${r.signal} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout);
   assert.deepEqual(out.pSelf, [

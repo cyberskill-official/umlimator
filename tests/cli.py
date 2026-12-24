@@ -42,11 +42,11 @@ part = shards.Parts(__file__, {
     **{f"map-repo {n}": 6 for n in TYPED_EXAMPLES}, "map-repo pin": 5, "pdf integration": 13,
     **{f"typed {n}": SLOW.get(n, 8) for n in TYPED_EXAMPLES},
     "typed order-service-structure": "typed checkout-sequence",  # one check reads both PDFs
-    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
+    "import mindmap": 1, "pdf odd models": 15, "four renders at once": 3, "mcp": 6, "animated PNG delays": 1, "audit 26": 8, "stderr commands": 2, "stdout reports": 4, "audit 27": 6, "audit 28": 6, "audit 29": 4, "audit 30": 12, "audit 31": 14, "audit 32": 10, "audit 33": 6, "audit 34": 8, "audit 35": 2, "audit 36": 3, "audit 40": 2, "audit 41": 3, "audit 42": 4, "audit 44": 18, "audit 45": 4, "audit 51": 3, "audit 54 tools": 1, "audit 55 tools": 2, "audit 56 diff": 2, "audit 57 diff": 2, "audit 60 no git": 6, "audit 74": 8, "audit 75 node errors": 4, "audit cf1": 6, "audit 77": 6, "audit 78": 12, "drawn pile": 8, "bench views": 1, "bench score": 4,
     "audit 78 fix78-py": 6, "audit 85 fix85-cli-packs-gal": 4, "audit 87 fix87-cli-page": 6, "audit 88 fix88b-cli": 4, "audit 91 fix91a-cli-tl": 22,
     "audit 92 fix92a-cli-ui": 6, "audit 93 fix93b-cli-mcp": 8, "audit 95 fix95a-cli-mcp": 4, "audit 96 fix96a-cli-mcp": 4,
     "audit 97 fix97b-cli-mcp": 4, "audit 98 fix98a-cli-mcp": 4, "audit 99 fix99-cli-edit": 4,
-    "same bytes": 4, "model warnings": 10, "mermaid export": 2})
+    "same bytes": 4, "model warnings": 14, "mermaid export": 2, "usage errors": 1})
 
 
 def ok(name, cond, info=""):
@@ -1331,6 +1331,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # launcher runs a release from its cache; this checkout stands in for one (UMLIMATOR_REF, an empty UMLIMATOR_SHA)
     (t / "skill-cache").mkdir()
     (t / "skill-cache" / "local").symlink_to(ROOT, target_is_directory=True)
+    (t / "skill-work").mkdir()  # the launcher runs no cache in its working directory: a folder apart from the cache and from this checkout, which the cache links to
     skill_env = {**os.environ, "UMLIMATOR_CLI_CACHE": str(t / "skill-cache"), "UMLIMATOR_REF": "local", "UMLIMATOR_SHA": ""}
     TYPED = [ROOT / "examples" / f"{n}.json" for n in ("sales-classes", "order-objects", "bookshop-packages", "checkout-sequence", "checkout-communication",
                                                        "shopping-use-cases", "fulfil-activity", "order-states", "buy-book-overview",
@@ -1344,7 +1345,7 @@ with tempfile.TemporaryDirectory() as tmp:
         if not part(f"map-repo {path.stem}"):
             continue
         p = subprocess.run([sys.executable, str(ROOT / "plugins" / "umlimator" / "skills" / "map-repo" / "scripts" / "cli.py"), "render", str(path),
-                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env)
+                            "--out", str(t / f"skill-{path.stem}.html")], capture_output=True, text=True, env=skill_env, cwd=t / "skill-work")
         try:
             r = json.loads(p.stdout)
         except ValueError:
@@ -1724,7 +1725,7 @@ if part("mcp"):
     found = rpc("server/discover", NEW).get("result", {})
     ok("mcp · server/discover offers 2026-07-28, the current specification", found.get("supportedVersions", [None])[0] == "2026-07-28" and found.get("resultType") == "complete", found)
     listed = [t.get("name") for t in rpc("tools/list", NEW).get("result", {}).get("tools", [])]
-    ok("mcp · tools/list", listed == ["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "diff", "story_from_flow", "story_from_diff", "show_view", "highlight", "tour", "play_story", "clear", "page_state",
+    ok("mcp · tools/list", listed == ["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "check_evidence", "diff", "story_from_flow", "story_from_diff", "show_view", "highlight", "tour", "play_story", "clear", "page_state",
                                   "add_card", "connect", "rename", "move_to_box", "remove", "set_field", "pin", "preview", "apply", "undo", "redo"], listed)
     ok("mcp · ping, and the standard errors: no such method, no such tool, a version it doesn't speak",
        "result" in rpc("ping") and rpc("nope").get("error", {}).get("code") == -32601 and rpc("tools/call", {"name": "nope"}).get("error", {}).get("code") == -32602
@@ -1997,6 +1998,84 @@ if part("audit 28"):
         ok("--views · a spec that is a view's id whole names that view, comma and all; else it is split at commas; the error quotes each id (audit 28)",
            b.returncode == 0 and picked == [["orders,payments"], ["orders"], ["orders", "payments"], ["orders", "payments"]]
            and "its views: 'orders,payments', 'orders', 'payments'" in bad.stderr, (b.stderr[-300:], picked, bad.stderr[-300:]))
+if part("stderr commands"):
+    # round 4: in a job's log a line that starts with :: is a workflow command, and ##[command] is one wherever it stands.
+    # A file name or a model's text reaches stderr from every command (the Action's diff step runs `diff --base` on a
+    # stranger's pull request): each leading :: is written apart and each ##[ as # #[
+    import io
+    def said_as(*writes):
+        to = io.StringIO(); w = u.Terminal(to)
+        for x in writes:
+            w.write(x)
+        return to.getvalue()
+    ok("stderr · a line's leading :: and every ##[ are written apart, whatever the writes are cut into, and other text is as it was",
+       said_as("::error file=a::x\n") == ": :error file=a::x\n" and said_as("a\n", "::warning::b\n", "  ::notice::c\n") == "a\n: :warning::b\n  : :notice::c\n"
+       and said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n") == "m.json: a\n: :stop-commands::t\nb # #[error]c ## #[d\n"
+       and said_as("render: warning at nodes[0] (a::b): x :: y\n") == "render: warning at nodes[0] (a::b): x :: y\n" and said_as("no line end", "::not a line start\n") == "no line end::not a line start\n"
+       and said_as("") == "" and said_as("a", "", "\n", "::b") == "a\n: :b"
+       # the runner trims every white space before it looks for ::, and a write may end anywhere
+       and all(said_as(sp + "::warning::x\n") == sp + ": :warning::x\n" for sp in ("\u00a0", "\u2003", "\u3000", " \t\u00a0 ", "\u1680\u202f\u205f"))
+       and said_as(" ", "\u00a0", "::x\n") == " \u00a0: :x\n" and said_as("a\n:", ":x\n") == "a\n: :x\n" and said_as(":", "", ":x") == ": :x"
+       and said_as("a #", "#[w]b\n") == "a # #[w]b\n" and said_as("a ##", "[w]b\n") == "a ## [w]b\n" and said_as("#", "#", "[w]\n") == "## [w]\n"
+       and said_as("a\u2028::w::x\u2029::y\n") == "a\\u2028::w::x\\u2029::y\n" and said_as(": a\n", ":b\n") == ": a\n:b\n",
+       (said_as("::error file=a::x\n"), said_as("a\n", "::warning::b\n", "  ::notice::c\n"), said_as("m.json: a\n::stop-commands::t\nb ##[error]c ###[d\n")))
+    if os.name != "nt":  # (a file name holds no line end there)
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            names = ["a ##[warning]older form.json", "b\n::warning file=README.md,line=1::newer form.json"]
+            for n in names:
+                (t / n).write_text('{"x": "\\ud800"}')
+            (t / "m.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "edges": [], "views": [{"id": "v", "nodeIds": ["a"]}],
+                                                  "authors": {"x ##[warning]older form": {"avatar": "no"}, "y\n::warning file=README.md,line=1::newer form": {"avatar": "no"}}}))
+            runs = [subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(t / n), "--out", str(t / "p.html"), "--no-check"], capture_output=True, text=True) for n in names + ["m.json"]]
+        err = "".join(r.stderr for r in runs)
+        ok("render · a file name and a model's text start no workflow command on stderr, in either form",
+           [r.returncode for r in runs] == [1, 1, 0] and "older form" in err and "newer form" in err and "##[" not in err
+           and not any(line.lstrip().startswith("::") for line in err.splitlines()), ([r.returncode for r in runs], err[-900:]))
+if part("stdout reports"):
+    # round 5: the runner reads ##[command] wherever it stands in a line of a job's log, and the reports on stdout hold a
+    # model's ids and labels, a string a line: one # of each ##[ is JSON's own escape, and what is read back is the model's text
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        bad = "##[error]not a command"
+        # (a cycle and a bridge, so the diagnosis names the card)
+        m = {"nodes": [{"id": bad, "label": "x " + bad, "source": "a.js:9-1"}, {"id": "b", "label": "B"}, {"id": "d", "label": "D"}],
+             "edges": [{"id": "e", "from": bad, "to": "b"}, {"id": "e2", "from": "b", "to": bad}, {"id": "e3", "from": "d", "to": bad}], "views": [{"id": "v", "nodeIds": [bad, "b", "d"]}]}
+        (t / "a.json").write_text(json.dumps(m))
+        m["nodes"].append({"id": "c", "label": "new " + bad}); m["views"][0]["nodeIds"].append("c")
+        (t / "b.json").write_text(json.dumps(m))
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], capture_output=True, text=True, cwd=t)
+        runs = {"render": run_at("render", "a.json", "--out", "p.html", "--no-check"), "diff": run_at("diff", "a.json", "b.json", "--out", "d.html"),
+                "diagnose": run_at("diagnose", "a.json"), "diagnose md": run_at("diagnose", "a.json", "--format", "markdown")}
+        back = {k: json.dumps(json.loads(r.stdout[r.stdout.find("{"):] or "{}")) if k != "diagnose md" and r.stdout.strip() else "" for k, r in runs.items()}
+        # sync prints its own report (the ids of the model's views), and a diagnosis in Markdown is a label's own text:
+        # a mark of direction in a right-to-left label is kept, where stderr writes it as an escape
+        (t / "api.json").write_text(json.dumps({"openapi": "3.0.0", "info": {"title": "t", "version": "1"}, "paths": {"/orders": {"get": {"operationId": "list", "responses": {"200": {"description": "ok"}}}}}}))
+        (t / "s.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "edges": [], "views": [{"id": bad, "nodeIds": ["a"]}]}))
+        sync = run_at("sync", "api.json", "--model", "s.json", "--out", "synced.json")
+        rtl = "\u05d0\u05d1 \u200fAPI\u200f"
+        m["nodes"][0]["label"], m["nodes"][1]["label"] = rtl, "::error::B"
+        (t / "rtl.json").write_text(json.dumps(m[0] if isinstance(m, list) else {**m, "nodes": m["nodes"][:3], "views": [{"id": "v", "nodeIds": [bad, "b", "d"]}]}), encoding="utf-8")
+        said = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "diagnose", "rtl.json", "--format", "markdown"], capture_output=True, cwd=t).stdout.decode("utf-8")
+        (t / "p.json").write_text('{"name": "t"}')  # a profile that is there: the page was renamed over it
+        brand = run_at("render", "a.json", "--brand", "p.json", "--out", "p.json", "--no-check")
+        kept = (t / "p.json").read_text() == '{"name": "t"}'
+    ok("render, diff and diagnose · a model's text starts no workflow command in a report on stdout, and the report read back holds the text as it was",
+       all(r.returncode == 0 and r.stdout.strip() and "##[" not in r.stdout for r in runs.values())
+       and "#\\u0023[error]not a command" in runs["render"].stdout and json.dumps(bad)[1:-1] in back["render"] and json.dumps(bad)[1:-1] in back["diff"]
+       and "x # #[error]not a command" in runs["diagnose md"].stdout and json.dumps(bad)[1:-1] in back["diagnose"],
+       {k: (r.returncode, r.stdout[:300], r.stderr[-200:]) for k, r in runs.items()})
+    ok("sync · the report on stdout starts no workflow command, and reads back as the view ids were",
+       sync.returncode == 0 and "##[" not in sync.stdout and bad in json.loads(sync.stdout).get("views", []), (sync.returncode, sync.stdout[:300], sync.stderr[-300:]))
+    ok("diagnose --format markdown · a label's marks of direction are kept as they are, and nothing in it starts a workflow command",
+       rtl in said and "\\u200f" not in said and "##[" not in said and not any(l.strip().startswith("::") for l in re.split(r"[\r\n]", said)) and "# #[error]" in said,
+       said[:600])
+    ok("no_commands · a line's leading :: is written apart whatever white space comes before it, a mark of direction is kept, and every other control is an escape",
+       u.no_commands("::a\n  ::b\n\u2003::d\nx ::e\n##[f]##[g]") == ": :a\n  : :b\n\u2003: :d\nx ::e\n# #[f]# #[g]" and u.no_commands("plain \u200f\u200e\u061c text") == "plain \u200f\u200e\u061c text"
+       # a carriage return, an escape sequence, and an override or an isolate of direction are written as escapes, as on stderr
+       and u.no_commands("a\r::b \x1b[2J \u202e \u2066 \u2028::c \x9b") == "a\\x0d::b \\x1b[2J \\u202e \\u2066 \\u2028::c \\x9b")
+    ok("render · --out that names the --brand profile is refused as an input, and the profile is not written over",
+       brand.returncode == 1 and brand.stderr.strip() == "render: --out p.json is its input: name another file" and kept, (brand.returncode, brand.stderr[-300:]))
 if part("audit 27"):
     with tempfile.TemporaryDirectory() as tmp:
         t = Path(tmp)
@@ -2142,9 +2221,9 @@ if part("audit 31"):
            r0.returncode == 0 and u.pick(t / "star.html", "api*") == ["api*"] and u.pick(t / "star.html", "api-*") == ["api-v2"]
            and u.pick(t / "star.html", "apix,api*") == ["api*", "apix"] and u.pick(t / "star.html", "ap*") == ["api*", "api-v2", "apix"]
            and r.returncode == 0 and json.loads(r.stdout)["checked"] == "1 views", (r0.stderr[-300:], r.stdout[-300:], r.stderr[-300:]))
-        # audit 31: a label-on-line message whose line ends on a card labelled "Red cross" ends in " cross", and was a crossing
-        msgs = ['view main: label "pays" lies on edge Shop→Red cross', 'view main: name tag "x" lies on edge A→Red cross',
-                'view main: edge Shop→Red cross runs right-to-left', 'view a: b: edges x→y and z→w cross', 'view a: b: label "q" lies on edge x→cross']
+        # audit 31: a label-on-line message whose line ends on a card labelled "Rail cross" ends in " cross", and was a crossing
+        msgs = ['view main: label "pays" lies on edge Shop→Rail cross', 'view main: name tag "x" lies on edge A→Rail cross',
+                'view main: edge Shop→Rail cross runs right-to-left', 'view a: b: edges x→y and z→w cross', 'view a: b: label "q" lies on edge x→cross']
         ok("check · a message is of its kind by the words after \"view <id>: \", never by a card label's last word (audit 31)",
            [u.kind_of(o, set(), ["main", "a: b"]) for o in msgs] == ["labelOnLine", "labelOnLine", "rightToLeft", "crossings", "labelOnLine"]
            and [u.kind_of(o) for o in msgs[:3]] == ["labelOnLine", "labelOnLine", "rightToLeft"], [u.kind_of(o, set(), ["main", "a: b"]) for o in msgs])
@@ -2777,6 +2856,59 @@ if part("audit 60 no git"):
         r = go("timelapse", "m.json", "--out", "tl.html")
         ok("timelapse · with no git installed: one line, no traceback (audit 60)",
            r.returncode == 1 and r.stderr.strip() == "timelapse needs git, and none is installed", r.stderr[-600:])
+        # a program is looked for in the absolute entries of PATH only, by this CLI and by what it starts: a file of the
+        # repository named node, git, ffmpeg or as a browser, reached by a relative entry (., an empty one), is never started
+        if os.name == "posix":
+            for name in ("node", "git", "ffmpeg", "chromium", "chromium-browser", "google-chrome"):
+                (t / name).write_text(f'#!/bin/sh\necho ran >> "{t}/ran-{name}"\nexit 0\n', encoding="utf-8")
+                (t / name).chmod(0o755)
+            env = {**os.environ, "PATH": os.pathsep.join([".", "", str(bare), ""])}
+            ran = lambda: sorted(p.name for p in t.glob("ran-*"))
+            r = go("render", "m.json", "--out", "p.html", "--no-check")
+            ok("render · a file of the repository named node or git, reached by a relative PATH entry, is not started",
+               r.returncode == 0 and (t / "p.html").is_file() and not ran(), (ran(), r.stderr[-600:]))
+            r = go("check", "m.json")
+            ok("check · nor by the check, which runs the module in the Node.js of an absolute entry", "Traceback" not in r.stderr and not ran(), (ran(), r.returncode, r.stderr[-600:]))
+            r = go("diff", "m.json", "n.json", "--out", "d2.html")
+            ok("diff · nor by diff", r.returncode == 0 and not ran(), (ran(), r.stderr[-600:]))
+            r = go("evidence", "--models", "*.json")
+            ok("evidence --models · with no git in an absolute entry: one line, and the repository's own git is not started",
+               r.returncode == 1 and r.stderr.strip() == "evidence: --models needs git, and none is installed" and not ran(), (ran(), r.stderr[-600:]))
+            r = subprocess.run([str(bare / "python3"), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import umlimator as u; print([u.program(n) for n in ('node', 'git', 'ffmpeg', 'chromium')], u.node_bin())", str(ROOT)],
+                               cwd=t, env=env, capture_output=True, text=True)
+            want = str(bare / "node") if (bare / "node").exists() else None
+            ok("program() · a name is found in an absolute entry or not at all", r.stdout.strip() == f"{[want, None, None, None]!r} {want}" and not ran(), (r.stdout, r.stderr[-400:]))
+            # the engine's own browser lookup takes a file of a candidate's name in the working folder for a browser and
+            # answers its bare name: the command render builds puts this CLI's lookup in its place. Run as that command
+            # runs, with main() held back and only names for candidates, so the answer does not depend on this machine
+            cmd = u.visual_cmd(t)
+            setup = cmd[3].replace("; v.main()", "; names = ['google-chrome', 'chromium', 'chromium-browser']; own = load('own', sys.argv[0]); own.CHROME_CANDIDATES[:] = names"
+                                   "; u.CHROMES[:] = names; print(repr(own.find_chrome()), repr(v.find_chrome()))")
+            assert setup != cmd[3]
+            r = subprocess.run([str(bare / "python3"), "-I", "-c", setup, *cmd[4:]], cwd=t, env=env, capture_output=True, text=True)
+            ok("render · the engine finds no browser in a file of the working folder named as one (its own lookup answers that file's bare name)",
+               r.stdout.strip() == "'google-chrome' None" and not ran(), (r.stdout, r.stderr[-600:]))
+            (bare / "chromium").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8"); (bare / "chromium").chmod(0o755)
+            r = subprocess.run([str(bare / "python3"), "-I", "-c", setup, *cmd[4:]], cwd=t, env=env, capture_output=True, text=True)
+            ok("render · and one in an absolute entry of PATH by its whole path", r.stdout.strip() == f"'google-chrome' {str(bare / 'chromium')!r}" and not ran(), (r.stdout, r.stderr[-600:]))
+            (bare / "chromium").unlink()
+            # what this CLI starts is given a PATH of the absolute entries too, git as well: what git starts by name (a helper,
+            # a pager, a filter) is then no file of the repository. A git in an absolute entry notes the PATH it was given
+            (bare / "git").write_text(f'#!/bin/sh\nprintf "%s\\n" "$PATH" >> "{t}/git-path"\nexit 1\n', encoding="utf-8"); (bare / "git").chmod(0o755)
+            for what, args in (("render", ("render", "m.json", "--out", "p2.html", "--no-check")), ("diff --base", ("diff", "--base", "main", "--out", "e2")),
+                               ("timelapse", ("timelapse", "m.json", "--out", "tl2.html")), ("evidence --models", ("evidence", "--models", "*.json"))):
+                (t / "git-path").unlink(missing_ok=True)
+                r = go(*args)
+                seen = (t / "git-path").read_text(encoding="utf-8").splitlines() if (t / "git-path").exists() else []
+                ok(f"{what} · the git it starts is given a PATH of the absolute entries only", bool(seen) and all(x == str(bare) for x in seen) and "Traceback" not in r.stderr and not ran(),
+                   (seen, r.returncode, r.stderr[-400:]))
+            (bare / "git").unlink()
+            r = subprocess.run([str(bare / "python3"), "-c", "import sys; sys.path.insert(0, sys.argv[1]); import umlimator as u; print(u.child_env()['PATH'] == sys.argv[2], u.child_env({'PATH': '.', 'A': 'b'}) == {'PATH': sys.argv[2], 'A': 'b'})",
+                                str(ROOT), str(bare)], cwd=t, env=env, capture_output=True, text=True)
+            ok("child_env() · a child's PATH is the absolute entries of this process's, whatever environment it is given", r.stdout.split() == ["True", "True"], (r.stdout, r.stderr[-400:]))
+        # no tool looks a program up through shutil.which, which reads relative entries (and, on Windows, the working folder first)
+        tools = [ROOT / "umlimator.py", *sorted(ROOT.glob("umlimator_*.py")), ROOT / "plugins" / "umlimator" / "skills" / "enterprise-diagramming" / "scripts" / "verify_model.py"]
+        ok("the Python tools · none looks a program up by shutil.which", not [f.name for f in tools if "shutil.which(" in f.read_text(encoding="utf-8")])
 if part("audit 74"):
     # audit 74 #4: diff --base read git's paths with the locale's code page: under Latin-1 (or ASCII), a model in a checkout
     # whose path holds a non-ASCII letter read as removed, and one whose name holds one as not changed; render's root was lost
@@ -2993,14 +3125,14 @@ if part("audit 77"):
         (g / "a.json").write_text(m.read_text().replace('"Moped share, an example"', '"Moped share, edited"', 1))
         page = t / "map.html"
         made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(m), "--out", str(page), "--no-check"], capture_output=True, text=True)
-        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=g, capture_output=True, text=True)
-        res = {"stills --out docs/../x/stills": cli("stills", str(page), "--out", "docs/../x/stills", "--views", "system"),
-               "stills --out docs/../stills": cli("stills", str(page), "--out", "docs/../stills", "--views", "system"),
-               "stills --out absolute through docs/..": cli("stills", str(page), "--out", str(g / "docs" / ".." / "y"), "--views", "system"),
-               "diff --stills docs/../x": cli("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "docs/../x"),
-               "drift --stills docs/../x": cli("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "docs/../x"),
-               "diff --base --out docs/../maps": cli("diff", "--base", "HEAD", "--out", "docs/../maps")}
-        fine = cli("stills", str(page), "--out", "real/../real/x/../stills", "--views", "system")  # '..' after real folders: written where the system puts it
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=g, capture_output=True, text=True)
+        res = {"stills --out docs/../x/stills": run_at("stills", str(page), "--out", "docs/../x/stills", "--views", "system"),
+               "stills --out docs/../stills": run_at("stills", str(page), "--out", "docs/../stills", "--views", "system"),
+               "stills --out absolute through docs/..": run_at("stills", str(page), "--out", str(g / "docs" / ".." / "y"), "--views", "system"),
+               "diff --stills docs/../x": run_at("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "docs/../x"),
+               "drift --stills docs/../x": run_at("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "docs/../x"),
+               "diff --base --out docs/../maps": run_at("diff", "--base", "HEAD", "--out", "docs/../maps")}
+        fine = run_at("stills", str(page), "--out", "real/../real/x/../stills", "--views", "system")  # '..' after real folders: written where the system puts it
         ok("stills, diff and drift · an output folder reached through '..' after a symbolic link a checkout holds (docs/../x) is refused in one line, nothing written beside the link's target; '..' after real folders is followed (audit 77)",
            made.returncode == 0 and all(r.returncode == 1 and "docs is a symbolic link" in r.stderr and "Traceback" not in r.stderr for r in res.values())
            and sorted(x.name for x in (t / "far").iterdir()) == ["deep"] and list(far.iterdir()) == [] and not (t / "d.html").exists() and not (t / "dr.html").exists()
@@ -3095,6 +3227,32 @@ if part("drawn pile"):
        and bad.returncode == 1 and (g2.get("counts") or {}).get("drawnOverlap") == 1 and "drawn on top of each other" in bad.stderr
        and u.kind_of(said, None, ["v"]) == "drawnOverlap" and u.kind_of('view v: 1 pair of cards is drawn on top of each other, as "A" and "B"', None, ["v"]) == "drawnOverlap",
        (made.stderr[-300:], good.returncode, g1.get("counts"), bad.returncode, g2.get("counts"), bad.stderr[-300:]))
+    # render's two ends after a written page (cards on top of each other, a check that did not complete) say the model's own
+    # problems first, as its other ends do: the engine's report is given each in turn (no model here draws a pile by itself)
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        (t / "m.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A", "source": "src/a.js:20-12"}, {"id": "b", "label": "B"}],
+                                              "edges": [{"id": "e", "from": "a", "to": "b"}], "views": [{"id": "v", "nodeIds": ["a", "b"]}]}))
+        code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import umlimator as u\n"
+                "real, add = u.run, json.loads(sys.argv[2])\n"
+                "def run(cmd, **k):\n"
+                "    r = real(cmd, **k); i = r.stdout.find('{')\n"
+                "    try: rep = json.loads(r.stdout[i:]) if i >= 0 else None\n"
+                "    except ValueError: rep = None\n"
+                "    if isinstance(rep, dict) and isinstance(rep.get('check'), dict):\n"
+                "        rep['check'].update(add); r.stdout = r.stdout[:i] + json.dumps(rep)\n"
+                "    return r\n"
+                "u.run = run; sys.argv = ['umlimator.py', 'render', sys.argv[3], '--out', sys.argv[4]]; u.main()")
+        ends = {}
+        for name, add in (("late", {"errors": ["the page did not report"]}),
+                          ("pile", {"overlaps": ['view v: 1 pair of cards is drawn on top of each other, as "A" and "B"']}), ("clean", {})):
+            r = subprocess.run([sys.executable, "-c", code, str(ROOT), json.dumps(add), str(t / "m.json"), str(t / f"{name}.html")], capture_output=True, text=True)
+            ends[name] = (r.returncode, (t / f"{name}.html").is_file(), r.stderr.count('render: warning at nodes[0].source (a): citation lines "20-12" end before they start'),
+                          r.stderr.strip().splitlines()[-1] if r.stderr.strip() else "")
+    ok("render · a page that is written and fails for its check or its pile says the model's own problems first, once, and its reason last",
+       ends["late"][:3] == (1, True, 1) and ends["late"][3].endswith("late.html is written, but its check did not complete: the page did not report")
+       and ends["pile"][:3] == (1, True, 1) and "is written, but it draws cards on top of each other: view v: 1 pair" in ends["pile"][3]
+       and ends["clean"][:3] == (0, True, 1), ends)
 if part("bench views"):
     # bench.py times map views only (step 0 of the one-model plan): a version-2 model's typed views are left out with their benchViews,
     # a version-1 model's views are all timed whatever they say, and a benchViews entry naming no view stops the bench
@@ -3170,15 +3328,15 @@ if part("audit 78 fix78-py"):
         here = t / "plain"; here.mkdir()
         m = ROOT / "tests/fixtures/integration.json"; page = t / "map.html"
         made = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), "render", str(m), "--out", str(page), "--no-check"], capture_output=True, text=True)
-        cli = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=here, capture_output=True, text=True)
+        run_at = lambda *x: subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *x], cwd=here, capture_output=True, text=True)
         tree = lambda: sorted(str(x.relative_to(t)) for d in (far, far2) for x in d.rglob("*"))
         before = tree()
-        res = {o: cli("stills", str(page), "--out", o, "--views", "system") for o in ("../L", "../L/sub/..", "../L/../L", "../L/sub/deeper/../..", str(t / "L" / "sub" / ".."))}
-        res |= {"nested ../L/L2/x/..": cli("stills", str(page), "--out", "../L/L2/x/..", "--views", "system"),
-                "diff --stills ../L/sub/..": cli("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "../L/sub/.."),
-                "drift --stills ../L/sub/..": cli("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "../L/sub/..")}
+        res = {o: run_at("stills", str(page), "--out", o, "--views", "system") for o in ("../L", "../L/sub/..", "../L/../L", "../L/sub/deeper/../..", str(t / "L" / "sub" / ".."))}
+        res |= {"nested ../L/L2/x/..": run_at("stills", str(page), "--out", "../L/L2/x/..", "--views", "system"),
+                "diff --stills ../L/sub/..": run_at("diff", str(m), str(m), "--out", str(t / "d.html"), "--stills", "../L/sub/.."),
+                "drift --stills ../L/sub/..": run_at("drift", str(m), str(m), "--out", str(t / "dr.html"), "--stills", "../L/sub/..")}
         after = tree()
-        fine = {o: cli("stills", str(page), "--out", o, "--views", "system") for o in ("../L/sub/stills", "../L/L2/x/stills", "../L/sub/../sub/again")}
+        fine = {o: run_at("stills", str(page), "--out", o, "--views", "system") for o in ("../L/sub/stills", "../L/L2/x/stills", "../L/sub/../sub/again")}
         ok("stills, diff and drift · an output folder that ends at a symbolic link through '..' (L/sub/.., L/../L, nested links) is refused in one line as --out L is, nothing written in its target; a folder below the link is still written (audit 78)",
            made.returncode == 0 and all(r.returncode == 1 and "is a symbolic link" in r.stderr and "Traceback" not in r.stderr for r in res.values())
            and f"{far / 'L2'} is a symbolic link" in res["nested ../L/L2/x/.."].stderr and before == after and not (t / "d.html").exists() and not (t / "dr.html").exists()
@@ -4747,6 +4905,16 @@ if part("model warnings"):
            w.returncode == 0 and len(found) == 1 and found[0]["level"] == "warning" and found[0]["path"] == "edges[1]"
            and found[0]["ids"] == ["aa", "box"] and "itself" in found[0]["message"]
            and 'render: warning at edges[1] (aa, box): a line from the box "box" to itself: not drawn' in w.stderr, (w.returncode, w.stdout[-500:], w.stderr[-500:]))
+        ok("render · the sentence validate() gives on what to change is said under its problem, once however many problems share it",
+           isinstance(found and found[0].get("fix"), str) and w.stderr.count("\n  fix: " + found[0]["fix"].strip() + "\n") == 1, w.stderr[-500:])
+        (t / "slip.json").write_text(json.dumps({"schemaVersion": 2, "nodes": [{"id": "a", "type": "uml.Class", "label": "A"}, {"id": "b", "type": "uml.Class", "label": "B"}],
+                                                  "edges": [{"id": "e1", "type": "uml.Association", "from": "a", "to": "c"}, {"id": "e2", "type": "uml.Association", "from": "b", "to": "c"}],
+                                                  "views": [{"id": "v", "diagram": "uml.class", "nodeIds": ["a", "b"]}]}), encoding="utf-8")
+        sl = run("render", "slip.json", "--out", "slip.html", "--no-check")
+        ok("render · a model the engine rejects says where first: validate()'s problems with their paths, each fix once, then the engine's reason, exit 1",
+           sl.returncode != 0 and "render: error at edges[0].to (e1, a, c)" in sl.stderr and "render: error at edges[1].to (e2, b, c)" in sl.stderr
+           and sl.stderr.count("\n  fix: ") == 1 and sl.stderr.index("render: error at edges[0].to") < sl.stderr.index("unknown end") and not (t / "slip.html").exists(),
+           (sl.returncode, sl.stderr[-700:]))
         s = run("render", "loop.json", "--out", "strict.html", "--no-check", "--strict")
         ok("render --strict · a warning ends it with exit 1, after the page is written and the warning said",
            s.returncode == 1 and (t / "strict.html").is_file() and "--strict" in s.stderr and "edges[1]" in s.stderr, (s.returncode, s.stderr[-500:]))
@@ -4765,6 +4933,56 @@ if part("model warnings"):
         ok("stills · its report stays a list of the stills; the warning is said on stderr, and --strict exits 1 on it",
            st.returncode == 1 and isinstance(json.loads(st.stdout or "null"), list) and "stills: warning at edges[1] (aa, box)" in st.stderr
            and (t / "stills" / "main.png").is_file(), (st.returncode, st.stderr[-500:]))
+        # audit 2026-12-19 (ease of use): what a first model most often gets wrong is said with what to write, and a model
+        # drawn with an error says how many and names --strict, since the exit status alone does not
+        typed = lambda nodes, edges, view: {"schemaVersion": 2, "nodes": nodes, "edges": edges, "views": [{"id": "v", "title": "V", **view}]}
+        cls = lambda i, label: {"id": i, "type": "uml.Class", "label": label}
+        (t / "near.json").write_text(json.dumps(typed([cls("member", "Member"), cls("loan", "Loan")], [{"id": "e1", "type": "uml.Association", "from": "member", "to": "laon"},
+                                                                                                         {"id": "e2", "type": "uml.Association", "from": "Loan", "to": "member"}],
+                                                      {"diagram": "uml.class", "nodeIds": ["member", "loan"]})), encoding="utf-8")
+        nr = run("render", "near.json", "--out", "near.html", "--no-check")
+        ok("render · a line's end that names nothing says the id it most likely meant, by a slip and by a label, and no page is written, exit 1",
+           nr.returncode == 1 and not (t / "near.html").exists() and '\n  fix: Did you mean "loan"? Point the line at the id' in nr.stderr
+           and '\n  fix: Did you mean "loan", whose label that is? A line\'s end is an id, never a label.' in nr.stderr and "leave the exit status" not in nr.stderr,
+           (nr.returncode, nr.stderr[-900:]))
+        (t / "ids.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}], "views": [{"id": "v", "nodes": ["a", "b"]}]}), encoding="utf-8")
+        ni = run("render", "ids.json", "--out", "ids.html", "--no-check")
+        ok("render · a view whose nodes holds ids says to rename it nodeIds, in one line however many ids, exit 1",
+           ni.returncode == 1 and ni.stderr.count("views[0].nodes") == 1 and 'rename "nodes" to "nodeIds"' in ni.stderr and "is not an object" not in ni.stderr,
+           (ni.returncode, ni.stderr[-600:]))
+        (t / "own.json").write_text(json.dumps({"nodes": [{"id": "a", "label": "A"}], "views": [{"id": "v", "nodes": ["a", 3], "nodeIds": ["a"]}]}), encoding="utf-8")
+        nm = run("render", "own.json", "--out", "own.html", "--no-check")
+        ok("render · a view's nodes that holds something else keeps one line per entry that is not an object",
+           nm.returncode == 1 and "views[0].nodes[0] is not an object" in nm.stderr and "views[0].nodes[1] is not an object" in nm.stderr and "nodeIds" not in nm.stderr,
+           (nm.returncode, nm.stderr[-600:]))
+        (t / "onmodel.json").write_text(json.dumps({"schemaVersion": 2, "diagram": "uml.class", "nodes": [cls("a", "A")], "edges": [], "views": [{"id": "v", "title": "V", "nodeIds": ["a"]}]}),
+                                        encoding="utf-8")
+        dm, dms = run("render", "onmodel.json", "--out", "onmodel.html", "--no-check"), run("render", "onmodel.json", "--out", "onmodel2.html", "--no-check", "--strict")
+        ok("render · a diagram type written on the model is a warning that says the view to move it to; exit 0, and 1 with --strict",
+           dm.returncode == 0 and 'render: warning at diagram: diagram "uml.class" is written on the model, where no release reads it: view "v" is drawn as a map' in dm.stderr
+           and '\n  fix: Move it to the view: { "id": "v", "diagram": "uml.class", "nodeIds": [...] }.' in dm.stderr and "leave the exit status" not in dm.stderr
+           and dms.returncode == 1 and (t / "onmodel2.html").is_file(), (dm.returncode, dm.stderr[-600:], dms.returncode))
+        bp = typed([{"id": "start", "type": "bpmn.StartEvent", "label": "Asked"}, {"id": "look", "type": "bpmn.Taks", "label": "Look"}],
+                   [{"id": "f1", "type": "bpmn.SequenceFlow", "from": "start", "to": "look"}], {"diagram": "bpmn", "nodeIds": ["start", "look"]})
+        (t / "rule.json").write_text(json.dumps(bp), encoding="utf-8")
+        ru, rus = run("render", "rule.json", "--out", "rule.html", "--no-check"), run("render", "rule.json", "--out", "rule2.html", "--no-check", "--strict")
+        every = said(ru).get("validate") or []
+        errs, n = [f for f in every if f.get("level") == "error"], len(every)
+        cause, led = ru.stderr.find("render: warning at nodes[1].type"), ru.stderr.find("render: error at ")
+        ok("render · a model drawn with an error of a diagram type's rule exits 0, and one line counts the errors and names --strict",
+           ru.returncode == 0 and (t / "rule.html").is_file() and [f.get("code") for f in errs] == ["sequence-ends"] and n == 3
+           and ru.stderr.rstrip().endswith("render: the model has 1 error and 2 warnings (above). The page is drawn all the same and they leave the exit status as it is: "
+                                           "add --strict to exit 1 on any problem"), (ru.returncode, ru.stderr[-900:]))
+        ok("render · the misspelt type is said first, with the type it meant, and what it led to after it",
+           0 <= cause < led and '\n  fix: Did you mean "bpmn.Task"?' in ru.stderr[cause:led], ru.stderr[-900:])
+        ok("render --strict · the same model exits 1 after the page is written, and the count is said once, by --strict",
+           rus.returncode == 1 and (t / "rule2.html").is_file() and "leave the exit status" not in rus.stderr
+           and "render --strict: the model has 3 problems validate() finds (above)" in rus.stderr, (rus.returncode, rus.stderr[-500:]))
+        rk, rks = run("check", "rule.html"), run("check", "rule.html", "--strict")
+        ok("check · a page whose model has an error says the count and --strict too, and with --strict only --strict's line",
+           "check: the model has 1 error and 2 warnings (above)" in rk.stderr and "add --strict to exit 1 on any problem" in rk.stderr
+           and rks.returncode == 1 and "leave the exit status" not in rks.stderr and "check --strict: the model has 3 problems" in rks.stderr,
+           (rk.returncode, rk.stderr[-600:], rks.returncode, rks.stderr[-400:]))
 
 if part("mermaid export"):
     # a map view exported to Mermaid is a flowchart of its cards, lines and boxes (it was one comment, "not written", exit 0);
@@ -4799,6 +5017,38 @@ if part("mermaid export"):
         ok("export --format mermaid · a view no Mermaid writer takes fails with why, and the file is as it was",
            c.returncode == 1 and "nothing to write" in c.stderr and "c4.context" in c.stderr and (t / "c4.mmd").read_text(encoding="utf-8") == "before",
            (c.returncode, c.stderr[-300:]))
+
+if part("usage errors"):
+    # a usage error is plain text whatever the terminal: from Python 3.14 argparse colours it where FORCE_COLOR is set (or
+    # stderr is a terminal), and the CLI's stderr writes an escape character as \x1b, so the codes were shown as text
+    for words in (["cite"], ["render"], []):
+        ue = subprocess.run([sys.executable, str(ROOT / "umlimator.py"), *words], capture_output=True, text=True, env={**os.environ, "FORCE_COLOR": "1"})
+        ok("a usage error · no colour codes, as text or as bytes: " + (" ".join(words) or "no command"),
+           ue.returncode == 2 and "usage:" in ue.stderr and "\\x1b" not in ue.stderr and "\x1b" not in ue.stderr, (ue.returncode, ue.stderr[-300:]))
+    # and on a Python that colours nothing (CI's is one, so the three above cannot fail there): the parser main() builds,
+    # and each subcommand's at any depth, has colour off
+    built, was_parse, was_err, was_argv = [], u.PlainParser.parse_args, sys.stderr, sys.argv
+    def caught(self, *args, **kwargs):
+        built.append(self)
+        raise SystemExit(0)
+    def parsers(q):
+        yield q
+        for act in q._actions:
+            if isinstance(act, u.argparse._SubParsersAction):
+                for child in act.choices.values():
+                    yield from parsers(child)
+    u.PlainParser.parse_args = caught
+    sys.argv = ["umlimator.py"]
+    try:
+        u.main()
+    except SystemExit:
+        pass
+    finally:
+        u.PlainParser.parse_args, sys.stderr, sys.argv = was_parse, was_err, was_argv
+    every = [q for top in built for q in parsers(top)]
+    ok("a usage error · main()'s parser and each subcommand's have colour off, on any Python",
+       len(built) == 1 and len(every) > 20 and all(getattr(q, "color", None) is False for q in every),
+       (len(built), len(every), [q.prog for q in every if getattr(q, "color", None) is not False][:5]))
 
 part.done()
 sys.exit(1 if failed else 0)

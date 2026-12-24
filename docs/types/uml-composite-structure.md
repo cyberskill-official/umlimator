@@ -52,9 +52,43 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Inside a parcel locker",
+  "nodes": [
+    { "id": "locker", "type": "uml.Class", "label": "ParcelLocker", "members": [
+      { "id": "locker.network", "type": "uml.Port", "label": "network" },
+      { "id": "locker.panel", "type": "uml.Property", "label": "panel", "props": { "valueType": "TouchPanel", "aggregation": "composite" } },
+      { "id": "locker.controller", "type": "uml.Property", "label": "controller", "props": { "valueType": "Controller", "aggregation": "composite" } },
+      { "id": "locker.doors", "type": "uml.Property", "label": "doors",
+        "props": { "valueType": "Door", "multiplicity": "1..*", "aggregation": "composite" } }
+    ] },
+    { "id": "touch-panel", "type": "uml.Class", "label": "TouchPanel" },
+    { "id": "controller", "type": "uml.Class", "label": "Controller" },
+    { "id": "door", "type": "uml.Class", "label": "Door" }
+  ],
+  "edges": [
+    { "id": "panel-controller", "type": "uml.Connector", "from": "locker.panel", "to": "locker.controller" },
+    { "id": "controller-doors", "type": "uml.Connector", "from": "locker.controller", "to": "locker.doors" },
+    { "id": "controller-network", "type": "uml.Connector", "from": "locker.controller", "to": "locker.network" }
+  ],
+  "views": [
+    { "id": "inside", "title": "Inside the parcel locker", "diagram": "uml.composite-structure", "subject": "locker", "nodeIds": ["locker"],
+      "present": { "locker.network": { "side": "top" } } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses.
+`diagram: 'uml.composite-structure'`. The view's `subject` is drawn as a box holding its parts and collaboration uses. `nodeIds` lists the subject, each collaboration use (its `parent` the subject) and each comment: a collaboration use the view does not list is not drawn, nor are its role bindings. Parts and ports are members of their class, drawn with it, and need no listing. A connector that ends on a port of a part has that port's id (a member of the part's type) as its `from` or `to`, and the part in `props.ends.from.part` or `props.ends.to.part`; an end on a part itself, or on a port of the subject, names no part.
 
 | Type | Values |
 |---|---|

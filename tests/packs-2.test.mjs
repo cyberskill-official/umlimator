@@ -598,7 +598,9 @@ for (const tc of CASES) {
     mPinned.views[0].layout = { [tc.pinId]: [4, 3] };
     const gPinned = layout(mPinned, vId);
     assert.ok(gPinned.byId[tc.pinId], `${tc.id} pinned node exists`);
-    assert.notDeepEqual(
+    // a type that places its own nodes and reads no pin (layout.pins false, tests/pack-pins.test.mjs) draws it where it was
+    if (diagramOf({ diagram: tc.id }).layout.pins === false) assert.deepEqual([gPinned.byId[tc.pinId].x, gPinned.byId[tc.pinId].y], [g1.byId[tc.pinId].x, g1.byId[tc.pinId].y], `${tc.id} reads no pin: ${tc.pinId} is where it was`);
+    else assert.notDeepEqual(
       [gPinned.byId[tc.pinId].x, gPinned.byId[tc.pinId].y],
       [g1.byId[tc.pinId].x, g1.byId[tc.pinId].y],
       `${tc.id} layout honors view.layout pin for ${tc.pinId}`,

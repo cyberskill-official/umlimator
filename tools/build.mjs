@@ -249,7 +249,7 @@ function mapContext(model, opts) {
     'textW', 'widest', 'brLines', 'linesW', 'sansW', 'hostMeasure', 'graphemeEnds', 'firstGrapheme', 'joinWords', 'wrapLines', 'wrap2', 'clauseFit',
     'fit', 'lastOk', 'glyph', 'EDGE_BREAK', 'EDGE_LH',
     // draw
-    'markShape', 'num', 'r2', 'boxOut', 'portsOn', 'sidePorts', 'SHAPE', 'SHAPE_NAMES', 'shapeOf',
+    'markShape', 'num', 'r2', 'accentRing', 'boxOut', 'portsOn', 'sidePorts', 'SHAPE', 'SHAPE_NAMES', 'shapeOf',
     'cardLook', 'tabAfter', 'boxTabAt', 'tabLine', 'drawnPts', 'trimLine', 'roundPath', 'svgOf',
     // layout
     'BARY_SWEEPS', 'ROW_SWEEPS', 'FLOW_MIN', 'FLOW_CAP', 'FLOW_WAYS', 'FAN_IN', 'FAN_TRIES', 'CROSS_CAP',
@@ -260,7 +260,7 @@ function mapContext(model, opts) {
     // map
     'KIND', 'MAPK', 'ALIAS', 'hasKey', 'kindOf', 'SIGIL', 'NOTED', 'plainViews',
     'WIRES', 'badgesOf', 'toneOf', 'tabW', 'boxTitleW', 'mapTabs', 'mapNodeW',
-    'layout', 'check', 'edgeRefIds', 'layoutAsync',
+    'layout', 'check', 'edgeRefIds', 'lodGeo', 'layoutAsync',
     // core bridges
     'CHG', 'chgW', 'hit', '_registerMapContext', 'mapContext',
   ];
@@ -285,13 +285,13 @@ function mapContext(model, opts) {
 }
 
 const CORE_BIND = `import { _um } from './umlimator-core.min.js';
-const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, CONTROLS_FOR_TYPE, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, layoutAsync } = _um;`;
+const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, CONTROLS_FOR_TYPE, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, accentRing, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, lodGeo, layoutAsync } = _um;`;
 
 // 5. lib/umlimator-layout.min.js
 {
   const layoutExports = [
     'MAX_EXPANSIONS', 'CARD_MAX', 'CHG', 'chgW', 'NW', 'padRun', 'OWN_ROUTE', 'LABEL_TRIES', 'LABEL_CAP',
-    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'labelW', 'pillW', 'selfLoops', 'stepW', 'stepOrder', 'hit',
+    'PLAIN', 'SPAN', 'TURNS', 'MAIN_SIDE', 'FAR', 'FAR_78', 'ROW_TOP', 'labelW', 'pillW', 'selfLoops', 'stepW', 'stepOrder', 'hit',
     'mainFlow', 'untangle', 'pullSources', 'rowsFor', 'layoutGraph', 'settlePins', 'pinCells', 'unpile', 'snapGeoToGrid',
     'LN', 'laneOrder', 'laneRows', 'laneBands', 'TREE', 'layoutTree', 'TA', 'layoutTimeAxis', 'TR', 'layoutTimeRuler',
   ];
@@ -346,7 +346,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
     body('map/insight', { stripExportKeyword: true }),
     body('map/stories', { stripExportKeyword: true }),
     body('map/lens', { stripExportKeyword: true }),
-    `const _analysis = { ${analysisExports.join(', ')} };`,
+    `const _analysis = { ${analysisExports.join(', ')}, citesOf };`, // citesOf: the canvas's and the page's, no entry's export
     `_um._analysis = _analysis;`,
     `if (_um._canvas && typeof _um._canvas.registerOverlayProvider === 'function') _um._canvas.registerOverlayProvider('diagnosis', diagnosisOverlayProvider);`,
     `export { _analysis, ${analysisExports.join(', ')} };`,
@@ -369,7 +369,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
     `import { mapContext, elementCount } from './umlimator-map.min.js';`,
     `import { _analysis } from './umlimator-analysis.min.js';`,
     `const { hit } = _layout;`,
-    `const { arrOf, runSteps, validate, critical, msText, paths, reach, whatIf, cardMatcher, lensOf, diagnosisOverlayProvider } = _analysis;`,
+    `const { arrOf, citesOf, runSteps, validate, critical, msText, paths, reach, whatIf, cardMatcher, lensOf, diagnosisOverlayProvider } = _analysis;`,
     `const wordOf = (m, v, id) => (_um._page ? _um._page.wordOf(m, v, id) : (m?.nodes?.find?.(n => n && n.id === id)?.label || id));`,
     body('canvas/styles', { stripExportKeyword: true }),
     body('canvas/lod', { stripExportKeyword: true }),
@@ -394,7 +394,7 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
     `import { _analysis } from './umlimator-analysis.min.js';`,
     `import { _canvas } from './umlimator-canvas.min.js';`,
     `const { stepOrder } = _layout;`,
-    `const { andList, arrOf, boxesNamed, handBoxes, rules, storyFromFlow } = _analysis;`,
+    `const { andList, arrOf, boxesNamed, citesOf, handBoxes, rules, storyFromFlow } = _analysis;`,
     `const { countText, hintHTML, hinter, legendItems, pieces, nWord, shortT, stepCount, pageSheet, pngOf, reducedMotion, render, sheet, speedOf, PAGE_STYLES, STYLES } = _canvas;`,
     body('page/print', { stripExportKeyword: true }),
     body('page/page', { stripExportKeyword: true }),
@@ -446,8 +446,8 @@ const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, 
 // 12. lib/packs/_typed.js (shared typed geometry/draw/edit layer for packs, zero duplicate core)
 const PACK_CORE_BIND = `import { _um } from '../umlimator-core.min.js';
 import { _layout } from '../umlimator-layout.min.js';
-const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, layoutAsync } = _um;
-const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
+const { migrate, canon, canonDeep, jsonText, labelOr, elName, oneNamed, isGone, labelProblem, markedCopy, propTextProblems, versionProblem, typedProblems, lineNames, namesOf, listOf, unreadable, copyOf, tooBigList, hasBadList, textOf, nameTable, usedIds, isTypedModel, normalizeGrid, registerDiagramType, loadDiagramPack, loadSubsystem, diagramOf, kindWord, untypedKind, untypedLine, aWord, aKind, countOf, drawnKind, propRefs, idTable, TYPED, ownNodes, everyOwn, heldBy, ownGuard, validatePass, withValidatePass, passCtx, warn, held, history, references, apply, trimDash, measureText, measured, esc, XML_BAD, inline, md, firstSentence, unstop, mdPlain, spanCounts, textW, widest, brLines, linesW, sansW, hostMeasure, graphemeEnds, firstGrapheme, joinWords, wrapLines, wrap2, clauseFit, fit, lastOk, glyph, EDGE_BREAK, EDGE_LH, markShape, num, r2, accentRing, boxOut, portsOn, sidePorts, SHAPE, SHAPE_NAMES, shapeOf, cardLook, tabAfter, boxTabAt, tabLine, drawnPts, trimLine, roundPath, svgOf, BARY_SWEEPS, ROW_SWEEPS, FLOW_MIN, FLOW_CAP, FLOW_WAYS, FAN_IN, FAN_TRIES, CROSS_CAP, OUTSIDE_TRIES, SCORE_WEIGHTS, LABEL_PASSES, BRANCH_BALANCE, STABLE_SLACK, STABLE_WEIGHTS, SNAKE_AT, SNAKE_SLACK, SHUT_BOXES, boxPassType, throughBoxes, onBorder, detour, behind, boxClash, boxThroughIssues, routeAudit, overlapIssues, throughIssues, leaveIssues, setDefaultLayoutRunner, registerLayoutEngine, getLayoutEngine, listLayoutEngines, runLayeredLod, KIND, MAPK, ALIAS, hasKey, kindOf, SIGIL, NOTED, plainViews, WIRES, badgesOf, toneOf, tabW, boxTitleW, mapTabs, mapNodeW, layout, check, edgeRefIds, layoutAsync } = _um;
+const { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, ROW_TOP, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid, LN, laneOrder, laneRows, laneBands, TREE, layoutTree, TA, layoutTimeAxis, TR, layoutTimeRuler } = _layout;`;
 
 {
   const typedExports = [

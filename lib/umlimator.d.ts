@@ -94,6 +94,21 @@ export type DiagramTypeId =
 export type Shape = 'box' | 'person' | 'browser' | 'mobile' | 'cylinder' | 'pipe' | 'document' | 'hexagon' | 'robot' | 'terminal' | 'window' | 'folder' | 'node';
 /** A badge: its text, and optionally a palette name for its colour (green, amber, rose, accent, violet ... : --um-<tone>). */
 export type Badge = string | { text: string; tone?: string };
+/** A card's or a line's citation of the code it comes from (docs/use/code-evidence.md). */
+export interface Citation {
+  /** The file (or folder) from the repository root, after the model's `sourcesBase`: `/`-separated, no `..` segment. */
+  path: string;
+  /** The cited line, or an inclusive range "12-20". Absent: the whole file. */
+  lines?: number | string;
+  /** Text the cited lines hold (a function's name, a route): `umlimator.py evidence` fails the citation when it is gone.
+   *  At most 1000 characters, each run of white space counted as one space and the ends trimmed: a longer one is not checked. */
+  anchor?: string;
+  /** "sha256:" and 8 to 64 hex digits of the cited lines (each with its line ending and trailing spaces and tabs dropped,
+   *  joined by "\n"), as `umlimator.py cite` prints it: `evidence` fails the citation when the lines changed. */
+  hash?: string;
+}
+/** A path as text ("src/a.js:12-20"), a Citation, or a list of them. */
+export type Source = string | Citation | (string | Citation)[];
 export interface MapNode {
   id: string; label?: string; kind?: string; sublabel?: string; badge?: string; badges?: Badge[]; edited?: boolean; icon?: string; verbs?: string[];
   /** The view this card opens. It may name a view the host has not loaded yet: the card still looks stacked, and
@@ -109,9 +124,15 @@ export interface MapNode {
   /** Where the card sits in a view with `arrange: 'flow'` (layout by business flow, docs/diagrams/notes/layout-flow.md):
    *  without it, the diagram type's default (on a map, for a card off the main flow: a person and a public card no line comes
    *  into first, an external card last, a database, file or board card under). A view's `nodeOverrides` may set it for that
-   *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. validate() warns on any other value, and diff() reports a
-   *  change of it. */
+   *  view. Map views read it, and typed views whose type gives zoneOf or flowRole; a pin beats it. A use case view reads an
+   *  actor's without `arrange: 'flow'` too: there an actor whose associations all come from use cases (a secondary actor) is
+   *  drawn last, after the subject, and first, flow or under on it keeps it with the other actors (last on any other actor
+   *  changes nothing in a view without it). validate() warns on any other value, and diff() reports a change of it. */
   zone?: FlowZone;
+  /** Where in the repository the card comes from (docs/use/code-evidence.md): a path ("src/a.js", "src/a.js:12-20") from
+   *  the model's `sourcesBase`, a Citation, or a list of them. The details panel lists and links each; `umlimator.py evidence`
+   *  checks each against a working tree; validate() warns on a citation it cannot read (`source-citation`). */
+  source?: Source;
   /** In schema version 2 (0.17.0) a node may also be a typed Element: type, parent, props, members. */
   [key: string]: unknown;
 }
@@ -453,6 +474,8 @@ export interface MapEdge {
   what?: string;
   /** When the line is used, in its tooltip. */
   when?: string;
+  /** Where in the repository the code that makes this line is, as a card's `source`: listed under each card it joins. */
+  source?: Source;
   /** Its place in the order things happen, drawn in a circle on the line before its label, as a numbered view draws its
    *  steps, in any view: 2, 2.1 for a step within step 2, or text of up to 3 characters such as "2a" (a pill for 2 or 3
    *  characters). The line's name and title say it as written ("Step 2a: …"); in order, 2 < 2a < 2b < 3. A numbered view
@@ -512,7 +535,8 @@ export interface MapView {
    *  snake, whose geometry gives each main card its run and each line its dir), and cards take their zones; a typed view does the same where its type gives flowRole or zoneOf, snaking and across boxes too. validate() warns on any other value, on a sequence, timing or mindmap
    *  view, which does not rank its elements, and on a type that gives neither flowRole nor zoneOf, where it changes nothing; diff() reports a change of it. */
   arrange?: 'flow';
-  /** false: no default zones in an arranged view; a card's own `zone` still holds. Default true. */
+  /** false: no default zones in an arranged view, nor in a use case view (which without it draws a secondary actor after
+   *  the subject whether it is arranged or not); a card's own `zone` still holds. Default true. */
   zones?: boolean;
   /** Boxes: badges are tabs on the box's border; tone, a palette name as a badge's (--um-<tone>), tints the region behind the
    *  box (as deep as --um-tint makes the cards), with its border dashed and its title in the tone. */
@@ -609,6 +633,12 @@ export type Change = { id: string; view: string; hint?: Hint } & (
 
 export interface RenderOptions {
   view?: string;                 // default: model.root, else the view with no parent
+  /** A web address the repository's files are under (`https://forge.example/owner/repo/blob/<commit>/`): each cited
+   *  path in the details panel links there, with its lines as `#L12-L20`. Default: the model's `meta.sourceLink`. A query
+   *  in the address (`?plain=1`) follows the cited path and comes before the lines; a fragment in it is left out. A cited
+   *  path with a `..` part, in it or in `sourcesBase`, is shown and not linked there. Only an http(s) address is taken;
+   *  without one, a path links to the file beside the page, as before. */
+  sourceLink?: string;
   select?: Ref | null;
   controls?: boolean;            // up / zoom / fit / 1:1 / flow buttons (default true)
   /** 'zoom' (the default): the wheel zooms the map, and a trackpad pans it. 'ctrl': only Ctrl or ⌘ with the wheel (and a
@@ -884,8 +914,8 @@ export interface Problem {
   rule?: string;
 }
 /** strict: the strict codes' warnings (a misspelt field, an unknown kind, shape or diagram, a typed diagram with no
- *  schemaVersion 2) said as errors, and also any field no release reads and any card no view shows. budget: the
- *  complexity budget's limits (the model's own when left out). */
+ *  schemaVersion 2) said as errors, and also any field no release reads of the model, a node, an edge, a view or a box (of no
+ *  other object) and any card no view shows. budget: the complexity budget's limits (the model's own when left out). */
 export function validate(model: MapModel, options?: { strict?: boolean; budget?: ComplexityBudget | false }): Problem[];
 /** The model at the schema version this release reads (0.17.0). Versions 1 and 2 come back unchanged; lines with no id
  *  keep their positional names. Throws on a newer version (a whole number above 2). */

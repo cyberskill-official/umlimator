@@ -59,13 +59,13 @@ function clean(m, vid) {
 // lie on lines. Each is stated in its type's conformance note
 const PINNED = {
   'requirement-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
-  'requirement-stress': { 'edge-cases': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-package': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [207, 0, 0], down: [223, 0, 0] } },
+  'requirement-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, 'ec-package': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [207, 0, 0], down: [223, 0, 0] } },
   'block-definition-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
   'block-definition-stress': { 'edge-cases': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [49, 0, 0], down: [48, 0, 0] } },
   'internal-block-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
-  'internal-block-stress': { 'edge-cases': { right: [1, 0, 0], down: [2, 0, 0] }, 'ec-ports-only': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [1, 0, 0], down: [21, 0, 0] } }, // fewer since audit 38: lines between two parts keep their ports' order; right 1 (5) since audit 79; down 0 non-cross findings
+  'internal-block-stress': { 'edge-cases': { right: [1, 0, 0], down: [2, 0, 0] }, 'ec-ports-only': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [0, 0, 0], down: [16, 0, 1] } }, // right 1 and down 21 crossings till two ports of a side stood 28 px apart, not 20; down, c51 leaves its port on a part's top inward and runs through the next port there (the router's, in a view of 60 lines); fewer since audit 38: lines between two parts keep their ports' order; right 1 (5) since audit 79; down 0 non-cross findings
   'parametric-minimal': { v: { right: [0, 0, 0], down: [0, 0, 0] } },
-  'parametric-stress': { 'edge-cases': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-constraint-block': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [208, 0, 0], down: [210, 0, 0] } },
+  'parametric-stress': { 'edge-cases': { right: [1, 0, 0], down: [1, 0, 0] }, 'ec-constraint-block': { right: [0, 0, 0], down: [0, 0, 0] }, all: { right: [209, 0, 0], down: [195, 0, 0] } }, // 208 and 207 till two ports of a side stood 28 px apart; down 207 (210) since a constraint property is as wide as its expression
 };
 
 test('every view of the eight fixtures, right and down: a line through a node, an end off its node, a label over a node, a port off its owner\'s border and check()\'s findings, each only as pinned (the stated limits)', () => {
@@ -89,6 +89,8 @@ test('each SysML conformance note states its generated `all` view\'s crossings, 
     const note = readFileSync(new URL(`../docs/diagrams/conformance/sysml-${t}.md`, import.meta.url), 'utf8').replace(/\s+/g, ' '), { right, down } = PINNED[`${t}-stress`].all;
     assert.match(note, new RegExp(`crosses ${right[0]} times right and ${down[0]} down`), t);
     if (t === 'parametric') assert.match(note, new RegExp(`crosses ${right[0]} times right and ${down[0]} down, with ${right[1]} and ${down[1]} findings`), t);
+    // and the requirement note its edge-cases view's (it said one crossing each way after the pin had moved to none)
+    if (t === 'requirement') { const ec = PINNED['requirement-stress']['edge-cases']; assert.equal(/a requirement with no text\) is clean right and down/.test(note), ec.right[0] + ec.down[0] === 0, 'the note on the edge-cases view, and its pin'); }
   }
 });
 
@@ -192,7 +194,8 @@ test('parametric-stress.json, edge-cases: each case of §15.3, and what the rule
   const long = node(m, 'ec-long').props.constraint, g = layout(m, 'edge-cases'), markup = mapContext(m).buildView('edge-cases').markup;
   assert.equal(long.length, 120);
   assert.ok(g.byId['ec-sys.long'].aria.includes(`{${long}}`), 'a 120-character expression, whole in its name');
-  assert.ok(!markup.includes(`>{${long}}<`) && /\{p = a \* b[^<]*…</.test(markup), 'and cut to its box');
+  const own = [...(/data-id="ec-sys\.long"[\s\S]*?<\/g>/.exec(markup) || [''])[0].matchAll(/class="c-expr"[^>]*>([^<]*)<\/text>/g)].map(x => x[1].replace(/&amp;/g, '&'));
+  assert.ok(!markup.includes(`>{${long}}<`) && own.length === 2 && own[0].startsWith('{p = a * b') && !own[0].endsWith('…') && own[1].endsWith('…'), `on two lines, the second cut to its box: ${own.join(' | ')}`);
 });
 
 test('the stress views all are §14\'s P1 sizes', () => {

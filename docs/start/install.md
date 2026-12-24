@@ -60,16 +60,16 @@ npm install @cyberskill/umlimator
 
 The package exports `@cyberskill/umlimator/core` (model tools only: it has no `render()`, and `loadSubsystem()` loads the layout, map and canvas chunks on demand), `@cyberskill/umlimator/all` (all 187 registered diagram types + readers/writers), `@cyberskill/umlimator/element` (`<umlimator-map>`), `@cyberskill/umlimator/theme.css`, and domain subpath exports such as `@cyberskill/umlimator/ai`, `@cyberskill/umlimator/uml`, `@cyberskill/umlimator/sec`, `@cyberskill/umlimator/devops`, `@cyberskill/umlimator/charts`, and `@cyberskill/umlimator/sysml2`.
 
-What each entry costs, measured from `lib/` with `gzip -9` (a host ships the entry plus the chunks it imports):
+What each entry costs, measured from `lib/` by `node tools/size.mjs` (gzip at level 9, each file compressed on its own, 1 kB being 1000 bytes; a host ships the entry plus the chunks it imports):
 
 | Import | What it gives you | gzip |
 |---|---|---|
-| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`); no `render()` | 70 KB |
-| `@cyberskill/umlimator/canvas` | `render()` for maps, with the core, layout, map and analysis chunks it imports | 318 KB in all |
-| `@cyberskill/umlimator` | The map API in one file: `render()`, `layout()`, `validate()` and the rest | 476 KB |
-| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.75 MB |
-| `@cyberskill/umlimator/element` | `<umlimator-map>` (3 KB) plus `@cyberskill/umlimator`; a schema version 2 model also loads `/all` | 479 KB or more |
-| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 KB |
+| `@cyberskill/umlimator/core` | Model tools (`migrate`, `apply`, `history`, `layoutAsync`, `loadDiagramPack`, `loadSubsystem`); no `render()` | 72 kB |
+| `@cyberskill/umlimator/canvas` | `render()` for maps, with the core, layout, map and analysis chunks it imports | 345 kB in all |
+| `@cyberskill/umlimator` | The map API in one file: `render()`, `layout()`, `validate()` and the rest | 520 kB |
+| `@cyberskill/umlimator/all` | Every diagram type, plus the readers and writers | 1.86 MB |
+| `@cyberskill/umlimator/element` | `<umlimator-map>` (3 kB) plus `@cyberskill/umlimator`; a schema version 2 model also loads `/all` | 523 kB or more |
+| `@cyberskill/umlimator/theme.css` | The default `--um-*` colours and fonts | 7 kB |
 
 For React, Vue, or Svelte apps, use the built-in `<umlimator-map>` Web Component directly or copy a 15-line `render()` snippet from [Embedding](../use/embedding.md#in-react-vue-and-svelte) ; there is no separate wrapper package.
 

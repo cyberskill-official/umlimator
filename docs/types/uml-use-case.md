@@ -46,6 +46,38 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Using a bike hire dock",
+  "nodes": [
+    { "id": "rider", "type": "uml.Actor", "label": "Rider" },
+    { "id": "dock", "type": "uml.Subject", "label": "Bike hire dock" },
+    { "id": "hire", "type": "uml.UseCase", "label": "Hire a bike", "parent": "dock" },
+    { "id": "pay", "type": "uml.UseCase", "label": "Pay the deposit", "parent": "dock" },
+    { "id": "return", "type": "uml.UseCase", "label": "Return a bike", "parent": "dock", "members": [
+      { "id": "return.damage", "type": "uml.ExtensionPoint", "label": "damage found" }
+    ] },
+    { "id": "report", "type": "uml.UseCase", "label": "Report a fault", "parent": "dock" }
+  ],
+  "edges": [
+    { "id": "rider-hire", "type": "uml.Association", "from": "rider", "to": "hire" },
+    { "id": "rider-return", "type": "uml.Association", "from": "rider", "to": "return" },
+    { "id": "hire-pay", "type": "uml.Include", "from": "hire", "to": "pay" },
+    { "id": "report-return", "type": "uml.Extend", "from": "report", "to": "return", "props": { "extensionPoints": ["return.damage"] } }
+  ],
+  "views": [
+    { "id": "dock-use", "title": "Using a bike hire dock", "diagram": "uml.use-case", "nodeIds": ["rider", "dock", "hire", "pay", "return", "report"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.use-case'`.
@@ -61,9 +93,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/uml-use-case.md -->
 
-Release 0.21.0 (stage 4, `docs/diagrams/notes/stage-4.md`). Support is claimed by level (decision D3): **render** and
-**edit** on the subset below. No interchange: Mermaid has no use case notation, and there is no XMI and no UML diagram
-interchange (`docs/diagrams/proposal.md` §8.1).
+Release 0.21.0 (stage 4, `docs/diagrams/notes/stage-4.md`). Support is claimed by level (decision D3): **render** and **edit** on the subset below. No diagram interchange: Mermaid has no use case notation, and there is no UML diagram interchange (`docs/diagrams/proposal.md` §8.1). `readXmi` (`docs/api/apply-and-commands.md`) reads a model's actors, its subject and use cases, their extension points, and its associations, includes, extends and generalizations from XMI, with no picture, and makes a use case view of them (`writeXmi` writes the same): the 11.5 row below says how an imported association's direction is read.
 
 A view of a version-2 model (`"schemaVersion": 2`) whose `diagram` is `"uml.use-case"` is a use case diagram. It is
 drawn by `lib/umlimator-all.js` (`umlimator/all`), which the CLI's page inlines; `lib/umlimator.js`, what a map host
@@ -78,8 +108,8 @@ loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/
 | 18.1 UseCase, ExtensionPoint | `uml.UseCase`; its `members` `uml.ExtensionPoint` (by name) | an ellipse holding its name (up to three lines of 160 px, then cut), 1.42 times its text block; with extension points, a divider and the compartment "extension points" under the name |
 | 18.1 Classifier as a subject | `uml.Subject`, a use case's `parent` (at most one) | a box holding its shown use cases, its name in bold at the top left; with nothing shown, a closed rectangle with its name |
 | 18.1 Include | `uml.Include`, from the including use case to the included one | dashed, an open arrowhead, «include» |
-| 18.1 Extend | `uml.Extend`, from the extending use case to the extended one; `props.extensionPoints` (ids, one at least), `props.condition` (text) | dashed, an open arrowhead, `«extend» (payment) [the shopper has a voucher code]`: its points by name, then its condition, cut at 280 px |
-| 11.5 Association (an actor's) | `uml.Association`, between an actor and a use case; its ends' props are not read | a plain line; in a view with `arrange: "flow"`, an actor whose associations all come from use cases (a secondary actor) is drawn after them |
+| 18.1 Extend | `uml.Extend`, from the extending use case to the extended one; `props.extensionPoints` (ids, one at least), `props.condition` (text) | dashed, an open arrowhead, `«extend» (payment) [the shopper has a voucher code]`: its points by name, then its condition, cut at 280 px only where there is no room for it whole or wrapped in rows |
+| 11.5 Association (an actor's) | `uml.Association`, between an actor and a use case; its ends' props are not read | a plain line; an actor whose associations all come from use cases (a secondary actor) is drawn after them, on the far side of the subject, in a view with `arrange: "flow"` or without (`"zones": false` on the view, or `zone: "first"` on the actor, keeps it with the other actors; under `"zones": false` a secondary actor told `zone: "last"` is still drawn after the subject). An actor with no association of its own, joined to other actors by generalization (a specialized actor), stands with them: after the subject where each of them that has a place of its own is drawn there (a secondary actor not told another `zone`), else before it. On the canvas an association keeps the direction it is drawn in, so one drawn from a use case to an actor makes that actor a secondary one. An association read from XMI (`readXmi`) takes its direction from the order of its two `ownedEnd` elements, the first its `from`, so a file that lists each use case's end first imports every actor as a secondary one: `"zones": false` on the view, or `zone: "first"` on an actor, keeps the actors together |
 | 9.9 Generalization | `uml.Generalization`, from the specific to the general, between two actors or two use cases | a hollow triangle |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 
@@ -98,11 +128,11 @@ store) does the same since audit 19 (the type's `refs`: `drop empties`), without
 
 ### Left out
 
-`notes/stage-4.md` §18: use-case descriptions; several subjects per use case, a subject distinct from the use case's owner, and the subject as a typed classifier (a use case's `parent`, so at most one, and an untyped box); an actor drawn as a rectangle «actor»; a use case drawn as a classifier rectangle; an extend's condition in a note (it is on the line); association ends (multiplicity, navigability); n-ary associations; realizations of a use case. And for all four stage 4 types: XMI, copy and paste, per-type `diff()` writers (a reorder reads as changed), resizing by hand.
+`notes/stage-4.md` §18: use-case descriptions; several subjects per use case, a subject distinct from the use case's owner, and the subject as a typed classifier (a use case's `parent`, so at most one, and an untyped box); an actor drawn as a rectangle «actor»; a use case drawn as a classifier rectangle; an extend's condition in a note (it is on the line); association ends (multiplicity, navigability); n-ary associations; realizations of a use case. And for all four stage 4 types: a picture from XMI (UML diagram interchange: `readXmi` reads the model and lays it out), copy and paste, per-type `diff()` writers (a reorder reads as changed), resizing by hand.
 
 Layout limits, measured on `examples/shopping-use-cases.json` and `tests/usecase-stress.json`:
 
-- The four stage 4 types lay out with port repair off (`repair: false`, `reroute: false`, `notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems, as in the activity view (audit 78). A view of up to 30 elements that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more: the ports on an actor's or a use case's side slide towards the ends of their lines, and lines out of one side are routed so their turns nest, so two associations of one actor no longer cross (audit 78: two actors sharing a use case). When that still crosses, two actors level with each other are put in the order of their use cases' columns, the nearer first, and that kept when it crosses less (audit 79: an actor reaching a use case and the one that includes it, beside an actor reaching only the included one). Lines of two actors may still cross where the actors and the use cases lie in an order that leaves no straight way, such as two actors each associated with the same two use cases. `tests/stage4-fixtures.test.mjs` pins what is left: no crossing in the `edge-cases` view (one either way till audit 78); in the `all` view (50 elements, 60 lines) two crossings laid out right and four down.
+- The four stage 4 types lay out with port repair off (`repair: false`, `reroute: false`, `notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems, as in the activity view (audit 78). A view of up to 30 elements that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more, or as many crossings, fewer other problems and a label drawn that the first picture lost: the ports on an actor's or a use case's side slide towards the ends of their lines, and lines out of one side are routed so their turns nest, so two associations of one actor no longer cross (audit 78: two actors sharing a use case). When that still crosses, two actors level with each other are put in the order of their use cases' columns, the nearer first, and that kept when it crosses less (audit 79: an actor reaching a use case and the one that includes it, beside an actor reaching only the included one). Lines of two actors may still cross where the actors and the use cases lie in an order that leaves no straight way, such as two actors each associated with the same two use cases. `tests/stage4-fixtures.test.mjs` pins what is left: no crossing in the `edge-cases` view (one either way till audit 78); in the `all` view (50 elements, 60 lines) two crossings laid out right and four down.
 - A line from an actor to a use case far down the subject may run round the subject's box (the payment provider's
   association in the example): a long route, not a crossing.
 

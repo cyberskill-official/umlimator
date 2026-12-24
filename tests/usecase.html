@@ -106,12 +106,12 @@ try {
   const m2 = gives('F2: set its label', [{ op: 'set', id: 'browse', path: 'label', value: 'Browse books' }], m => m.nodes.find(n => n.id === 'browse').label === 'Browse books', m1);
   h.update(m2);
   check('after update() the ellipse reads the new name', pick('.node[data-id="browse"] .c-name').textContent === 'Browse books');
-  // an association drawn from a use case: L, a name, Enter, the picker; the hook starts it at the actor
+  // an association drawn from a use case: L, a name, Enter, the picker; it keeps the direction drawn
   click('.node[data-id="track"] .c-name'); key('l'); for (const c of 'courier') key(c); key('Enter');
   const items = all('.um-pick button').map(b => b.textContent);
   check('L, a name and Enter open the picker with the five lines', same(items, ['Association', 'Include', 'Extend', 'Generalization', 'Comment link']), items);
   all('.um-pick button')[0].click();
-  const m3 = gives('an association drawn from a use case to an actor is added from the actor (edits.connect)', [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'actor1', to: 'track' }, view: 'shopping' }],
+  const m3 = gives('an association drawn from a use case to an actor is added as drawn (edits.connect)', [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'track', to: 'actor1' }, view: 'shopping' }],
     m => m.edges.some(e => e.id === 'association1'), m2);
   // an extend: L from Browse books to Check out, Extend; it names no point yet (the problems list says so), then its condition and points in the panel
   click('.node[data-id="browse"] .c-name'); key('l'); for (const c of 'check') key(c); key('Enter');

@@ -47,6 +47,34 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "What travels with a clinic appointment",
+  "nodes": [
+    { "id": "patient", "type": "uml.Actor", "label": "Patient" },
+    { "id": "portal", "type": "uml.Component", "label": "Booking portal" },
+    { "id": "records", "type": "uml.Component", "label": "Patient records" },
+    { "id": "request", "type": "uml.InformationItem", "label": "Appointment request" },
+    { "id": "history", "type": "uml.InformationItem", "label": "Visit history" }
+  ],
+  "edges": [
+    { "id": "asks", "type": "uml.InformationFlow", "from": "patient", "to": "portal", "props": { "conveyed": ["request"] } },
+    { "id": "looks-up", "type": "uml.InformationFlow", "from": "records", "to": "portal", "props": { "conveyed": ["history"] } }
+  ],
+  "views": [
+    { "id": "booking-flows", "title": "What travels with a clinic appointment", "diagram": "uml.information-flow",
+      "nodeIds": ["patient", "portal", "records", "request", "history"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.information-flow'`.
@@ -74,7 +102,7 @@ of Annex A's fourteen diagram types, and tools list it as a diagram kind.
 | UML 2.5.1 | In the model | Drawn as |
 |---|---|---|
 | 20.2 InformationItem | `uml.InformationItem` | a classifier with a small filled triangle in its top right corner |
-| 20.2 InformationFlow | `uml.InformationFlow`; `props.conveyed` (ids, a declared reference); `label` its name | a dashed line with an open arrow, labelled `«flow» name: Order, Card details`, cut at 280 px |
+| 20.2 InformationFlow | `uml.InformationFlow`; `props.conveyed` (ids, a declared reference); `label` its name | a dashed line with an open arrow, labelled `«flow» name: Order, Card details`, cut at 280 px only where there is no room for it whole or wrapped in rows |
 | its ends | `uml.Class`, `uml.Interface`, `uml.Component`, `uml.Actor` | the class, structure and use case types' looks, read only |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 
@@ -100,13 +128,13 @@ Layout limits, measured on `examples/order-information-flow.json` and `tests/inf
 - Port repair and rerouting off (`repair: false`, `reroute: false`, §11). A flow back over two columns or more (a reply
   closing a loop) leaves its source's bottom and comes into its target's bottom, a fixed side, not a search.
 - The example lays out clean right and down: `check()` finds nothing.
-- `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view crosses once laid out right and is clean
-  down. One label there, the flow conveying a gone id (`ec-gone`, an error), found no room beside the class flow into
+- `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view is clean both ways (one crossing
+  laid out right till a row's nodes were centred on it). One label there, the flow conveying a gone id (`ec-gone`, an error), found no room beside the class flow into
   the same box and was left off with nothing said; since audit 6 it takes a spot beside its line, right and down.
-  The generated `all` view (40 nodes, 60 flows, one to three items each) crosses 149 times right and 119 down, with no
-  labels on lines right and 12 findings down (one label on a line right and 35 findings down till audit 73 put a late label on a spot clear of the other lines first; labels on lines, lines sharing a line: labels left off before audit 6 are
+  The generated `all` view (40 nodes, 60 flows, one to three items each) crosses 139 times right and 119 down, with no
+  labels on lines right and 12 findings down (141 crossings right till the gap between two ranks stopped taking the labels of lines to different rows all side by side; one label on a line right and 35 findings down till audit 73 put a late label on a spot clear of the other lines first; labels on lines, lines sharing a line: labels left off before audit 6 are
   drawn; a label a later line ran across placed again since audit 32); no line runs through a node.
-- A six-item label is cut with an ellipsis at 280 px.
+- A six-item label is drawn whole where its line has room (318 px in the `edge-cases` view); it is cut with an ellipsis at 280 px only where there is no room for it whole or wrapped in rows.
 
 ### Writers: what each shows of an information flow diagram
 

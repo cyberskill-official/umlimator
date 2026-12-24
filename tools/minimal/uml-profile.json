@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 2,
+  "title": "Clinic modelling conventions",
+  "nodes": [
+    { "id": "conventions", "type": "uml.Profile", "label": "ClinicConventions" },
+    { "id": "metaclass", "type": "uml.MetaclassReference", "label": "Class", "parent": "conventions" },
+    { "id": "record", "type": "uml.Stereotype", "label": "record", "parent": "conventions", "members": [
+      { "id": "record.retainYears", "type": "uml.Property", "label": "retainYears", "props": { "valueType": "Integer" } }
+    ] },
+    { "id": "visits", "type": "uml.Package", "label": "visits" },
+    { "id": "visit", "type": "uml.Class", "label": "Visit", "parent": "visits",
+      "props": { "stereotypes": ["record"], "tags": { "record": { "retainYears": "8" } } } }
+  ],
+  "edges": [
+    { "id": "extends", "type": "uml.Extension", "from": "record", "to": "metaclass" },
+    { "id": "applies", "type": "uml.ProfileApplication", "from": "visits", "to": "conventions" }
+  ],
+  "views": [
+    { "id": "conventions-view", "title": "Clinic modelling conventions", "diagram": "uml.profile",
+      "nodeIds": ["conventions", "metaclass", "record", "visits", "visit"] }
+  ]
+}

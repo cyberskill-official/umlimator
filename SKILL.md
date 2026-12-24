@@ -14,22 +14,24 @@ description: Universal multi-agent entry skill for umlimator - codebase mapping,
 
 ## Offline Self-Check
 
-Always validate generated or edited models before presenting them:
+Always validate generated or edited models before presenting them. The paths below start at this file's folder, the umlimator checkout: run them from there, or write the checkout's path in front of each and in place of the `.` of `UMLIMATOR_HOME=.`. Each skill folder also works copied on its own (into `.agents/skills/` or `.claude/skills/`), with its `scripts/cli.py` and `scripts/verify_model.py` found next to its `SKILL.md` and `UMLIMATOR_HOME` naming this checkout. Run from this checkout, the skills' scripts need `UMLIMATOR_HOME` too (the first line below sets it): they never run a `umlimator.py` because of where it lies, since a repository being worked on may only look like a umlimator checkout.
 
 ```bash
-python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict
+UMLIMATOR_HOME=. python3 plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py model.json --strict
 python3 umlimator.py diagnose model.json --format markdown
 python3 umlimator.py render model.json --out diagram.html
 python3 umlimator.py check diagram.html
 ```
 
+`verify_model.py` and `render` print each problem with a `fix:` line under it that says what to change. `render` exits 1 when the model cannot be drawn; a model it draws exits 0 even with a broken rule, unless `--strict` is given, or the written page draws cards on top of each other or its layout check did not complete (exit 1, and the last line says which).
+
 ## Multi-Agent Integration
 
 Compatible with **Claude Code**, **Codex CLI**, **Cursor**, **GitHub Copilot**, **Gemini CLI**, **Windsurf**, and **Zed**:
 
-- **Stdio MCP (26 core tools, default)**:
+- **Stdio MCP (27 core tools, default)**:
   `python3 umlimator.py mcp model.json`
-- **Stdio MCP with enterprise tools (30 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
+- **Stdio MCP with enterprise tools (31 tools: adds `diagnose`, `blast_radius`, `split_view`, `export_diagram`)**:
   `python3 umlimator.py mcp model.json --enterprise-tools`
 - **Streamable HTTP / SSE MCP (localhost-guarded `/mcp`)**:
   `python3 umlimator.py mcp model.json --transport http --host 127.0.0.1 --mcp-port 8765`

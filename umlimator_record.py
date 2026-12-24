@@ -207,7 +207,7 @@ def _capture_smooth_cdp(b, page, story_id, steps, w, h, scale, theme, fps, tmp_d
             "--force-device-scale-factor={}".format(scale),
             "about:blank",
         ]
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=cli.child_env())
         port_holder = []
 
         def _read_stderr():
@@ -366,7 +366,7 @@ def _capture_story_frames(cli, page, story_id, steps, w, h, scale, theme, tmp_di
     return frames, delays
 
 
-def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir):
+def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir, env=None):
     concat_file = Path(tmp_dir) / "concat.txt"
     lines = []
     for f, ms in zip(frames, delays):
@@ -393,7 +393,7 @@ def _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, out_path, tmp_dir
             "-f", "concat", "-safe", "0", "-i", str(concat_file),
             "-vf", vf, "-r", str(fps), "-c:v", codec, *extra, str(tmp_out),
         ]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if r.returncode == 0 and tmp_out.is_file() and tmp_out.stat().st_size > 0:
             return tmp_out, codec
     return None, None
@@ -425,10 +425,10 @@ def record_video(cli, a, page, story, fmt):
             cli.apng(frames, delays, a.out)
             return {"story": a.story, "format": "apng", "frames": len(frames), "out": a.out, "bytes": Path(a.out).stat().st_size}
 
-        ffmpeg_bin = _ffmpeg_bin()
+        ffmpeg_bin = _ffmpeg_bin(cli)
         encoded = codec = None
         if ffmpeg_bin:
-            encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp)
+            encoded, codec = _ffmpeg_encode(ffmpeg_bin, fmt, frames, delays, w, h, fps, a.out, tmp, env=cli.child_env())
             if encoded is not None:
                 with cli.replacing(a.out) as tmp_target:
                     shutil.copyfile(encoded, tmp_target)
@@ -468,8 +468,8 @@ def record_video(cli, a, page, story, fmt):
         }
 
 
-def _ffmpeg_bin():
-    return None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else shutil.which("ffmpeg")
+def _ffmpeg_bin(cli):
+    return None if os.environ.get("UMLIMATOR_NO_FFMPEG") == "1" else cli.program("ffmpeg")
 
 
 def _no_encoder(fmt, why):
@@ -499,7 +499,7 @@ def _describe_view_notes(cli, data, vid):
     notes_lines = [title]
     if caption:
         notes_lines.append(caption)
-    if shutil.which("node") and cli.LIB.is_file():
+    if cli.node_bin() and cli.LIB.is_file():
         try:
             desc = cli.js("describe", model, vid)
             if isinstance(desc, str) and desc.strip():
@@ -922,11 +922,11 @@ def run_record(cli, a):
 
     if fmt == "pptx":
         res = export_pptx(cli, a, page, data)
-        print(json.dumps(res, indent=1))
+        print(cli.as_json(res, indent=1))
         return res
     if fmt == "og":
         res = export_og(cli, a, page, data)
-        print(json.dumps(res, indent=1))
+        print(cli.as_json(res, indent=1))
         return res
 
     if not a.story:
@@ -949,9 +949,9 @@ def run_record(cli, a):
                 cli._check_out_file(f)
                 if f.resolve() == page or (f.exists() and os.path.samefile(f, page)):
                     sys.exit("record: --fallback-bundle would write {} over its input page: name another --out".format(f))
-        elif not _ffmpeg_bin():  # no ffmpeg and no fallback asked for: said before the story is played
+        elif not _ffmpeg_bin(cli):  # no ffmpeg and no fallback asked for: said before the story is played
             sys.exit(_no_encoder(fmt, "no ffmpeg on PATH"))
 
     res = record_video(cli, a, page, story, fmt)
-    print(json.dumps(res, indent=1))
+    print(cli.as_json(res, indent=1))
     return res

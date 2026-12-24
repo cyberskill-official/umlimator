@@ -37,9 +37,38 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Parcel lockers on AWS",
+  "nodes": [
+    { "id": "users", "type": "aws.Resource", "label": "Customers", "props": { "icon": "Users" } },
+    { "id": "cloud", "type": "aws.Group", "label": "AWS Cloud", "props": { "groupType": "cloud" } },
+    { "id": "region", "type": "aws.Group", "label": "Europe (Frankfurt)", "parent": "cloud", "props": { "groupType": "region" } },
+    { "id": "api", "type": "aws.Service", "label": "Locker API", "parent": "region", "props": { "icon": "Amazon-API-Gateway" } },
+    { "id": "fn", "type": "aws.Service", "label": "Open a locker", "parent": "region", "props": { "icon": "AWS-Lambda" } },
+    { "id": "table", "type": "aws.Service", "label": "Lockers", "parent": "region", "props": { "icon": "Amazon-DynamoDB" } }
+  ],
+  "edges": [
+    { "id": "c1", "type": "aws.Connection", "from": "users", "to": "api", "label": "HTTPS" },
+    { "id": "c2", "type": "aws.Connection", "from": "api", "to": "fn", "label": "invokes" },
+    { "id": "c3", "type": "aws.Connection", "from": "fn", "to": "table", "label": "reads and writes" }
+  ],
+  "views": [
+    { "id": "lockers", "title": "Parcel lockers on AWS", "diagram": "aws", "nodeIds": ["users", "cloud", "region", "api", "fn", "table"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.
+`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon. `props.icon` is an id of the vendor's icon pack: with the pack fetched, `python3 umlimator.py pack ids aws lambda` lists the ids that hold a word, and `render` warns of an id the pack has no icon of and names the nearest ones. With no pack fetched no id is checked, and every card draws a glyph ([Icons and icon packs](../use/icon-packs.md)).
 
 | Type | Values |
 |---|---|
@@ -89,9 +118,9 @@ and every other output in its first row stays icon-free (`docs/diagrams/notes/mi
 
 | In the model | Drawn as |
 |---|---|
-| `aws.Group`, `props.groupType` one of `cloud`, `account`, `region`, `availability-zone`, `vpc`, `public-subnet`, `private-subnet`, `security-group`, `generic` | A box titled "<label> [<kind>]", dashed for a region and an availability zone, nested by `parent`; holding nothing shown, a card of that title |
-| `aws.Service`, `aws.Resource`, `props.icon` an id of the pinned pack (`Amazon-Simple-Storage-Service`, `Amazon-VPC_NAT-Gateway`, `Users`) | The family's card: the icon at 32 px on the logo tile, the label, the full service name under it; with no icon given or fetched, a 24 px outlined square and "icon not available" in its name |
-| `aws.Connection` | Solid, an open arrow at `to`, its label cut at 280 px; from or to a group, it ends on the group's border |
+| `aws.Group`, `props.groupType` one of `cloud`, `account`, `region`, `availability-zone`, `vpc`, `public-subnet`, `private-subnet`, `security-group`, `generic` | A box titled "<label> [<kind>]", dashed for a region and an availability zone, nested by `parent`; holding nothing shown, a card of that title. The title is never cut: in a box no wider than its title it is drawn at 11 px, not 12, and a closed card's title wider than the card's 280 px is on two rows, or on as many as it takes |
+| `aws.Service`, `aws.Resource`, `props.icon` an id of the pinned pack (`Amazon-Simple-Storage-Service`, `Amazon-VPC_NAT-Gateway`, `Users`) | The family's card: the icon at 32 px on the logo tile, the label, the full service name under it; with no icon given or fetched, a 24 px outlined glyph of the service's kind, read from its icon id, name or label (people, database, storage, messaging, network, security, monitoring, compute, or a plain service) and "icon not available" in its name |
+| `aws.Connection` | Solid, an open arrow at `to`, its label cut at 280 px only where there is no room for it whole or wrapped in rows; from or to a group, it ends on the group's border |
 
 An icon id is the name of the pack's 64 px service icon (`Arch_<id>_64.svg`) or 48 px resource icon (`Res_<id>_48.svg`,
 the general icons' light set); the name drawn is the row's `names` entry, read with no pack fetched too, else the id with hyphens and underscores as spaces

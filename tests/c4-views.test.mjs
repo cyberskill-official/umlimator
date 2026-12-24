@@ -61,7 +61,7 @@ test('the definitions: c4.dynamic and c4.deployment, each its own; the static ty
 const pinned = (m, vid) => { const kinds = {}; check(m, vid).map(p => p.message).forEach(p => { const k = / cross$/.test(p) ? 'cross' : / lies on edge /.test(p) ? 'label on a line' : / shows$/.test(p) ? 'label cut to its step' : p; kinds[k] = (kinds[k] || 0) + 1; });
   return Object.entries(kinds).map(([k, n]) => `${n} ${k}`); };
 test('23-c4.json\'s dynamic and deployment views lay out right and down: every line routed, no overlap, ends on outlines, boxes holding what they hold; the crossings and labels on lines pinned', () => {
-  const want = { [`${DV} right`]: ['2 cross'], [`${DV} down`]: ['3 cross', '1 label on a line', '2 label cut to its step'], [`${PV} right`]: ['1 cross'], [`${PV} down`]: ['1 cross'] }, got = {};
+  const want = { [`${DV} right`]: ['2 cross'], [`${DV} down`]: ['2 cross', '2 label cut to its step'], [`${PV} right`]: ['1 cross'], [`${PV} down`]: ['1 cross'] }, got = {};
   for (const vid of [DV, PV]) for (const direction of ['right', 'down']) {
     const m = withDir(C4, vid, direction), [g, warned] = said(() => layout(m, vid)), tag = `${vid} ${direction}`;
     assert.deepEqual(warned, [], `${tag}: drawn, every line routed`);
@@ -75,9 +75,9 @@ test('23-c4.json\'s dynamic and deployment views lay out right and down: every l
   assert.deepEqual(got, want, 'no overlap, overflow or line through a node; the crossings and labels on lines pinned (repair and reroute off, §11)');
 });
 
-test('audit 23: check() names a dynamic view\'s step whose label had no room and is cut to its number, as on a map (laid out down: steps 1 and 8)', () => {
+test('audit 23: check() names a dynamic view\'s step whose label had no room and is cut to its number, as on a map (laid out down: steps 8 and 9)', () => {
   const m = withDir(C4, DV, 'down'), g = layout(m, DV), cut = g.edges.filter(e => e.lbl && e.lbl.short);
-  assert.deepEqual(cut.map(e => [e.step, e.lbl.text]), [[1, '1'], [8, '8']]);
+  assert.deepEqual(cut.map(e => [e.step, e.lbl.text]), [[8, '8'], [9, '9']]);
   assert.deepEqual(check(m, DV).map(p => p.message).filter(s => / shows$/.test(s)),
     cut.map(e => `view ${DV}: label "${e.label}" has no room on edge ${e.s.label}→${e.t.label}: only its step ${e.step} shows`));
   assert.deepEqual(check(withDir(C4, DV, 'right'), DV).map(p => p.message).filter(s => / shows$/.test(s)), [], 'right: every label whole');
@@ -1904,4 +1904,14 @@ test('audit 99 [8] sibling: depOwners and deployment owner check scale linearly 
   assert.deepEqual(lib.diagramOf(q.model.views[0]).owners(q.model, q.dn0).map(o => o.id), ['freeDn']);
   assert.equal(DEP.edits.owner(q.model, q.model.views[0], 'dn0', 'freeDn'), null);
   assert.deepEqual(DEP.edits.owner(q.model, q.model.views[0], 'dn0', 'dn1'), { error: 'A relationship never joins an element and its own owner' });
+});
+
+test('the deployment view\'s line from the worker to the queue is drawn straight: a short step beside a line is not traded for a notch in that line', () => {
+  // The side's own gap drew a 10 px step 2 px beside another line no more (one pair of lines side by side fewer), at the
+  // price of four turns in this line. Where the own gap wins by lines side by side alone, and each is short, it may not
+  // cost turns (BESIDE_SHORT, src/typed/layout.js)
+  const g = layout(C4, PV), e = g.edges.find(x => x.id === 'c4-worker-1-queue-1');
+  assert.equal(e.pts.length, 2, JSON.stringify(e.pts));
+  assert.equal(g.edges.reduce((n, x) => n + x.pts.length - 2, 0), 6, 'the turns of the whole view');
+  assert.equal(check(C4, PV).length, 1, 'and check() says of it what it said');
 });

@@ -38,9 +38,38 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Parcel locker requirements",
+  "nodes": [
+    { "id": "pickup", "type": "sysml.Requirement", "label": "Parcel pickup",
+      "props": { "reqId": "PL-1", "text": "The locker shall release a parcel to a customer who enters its pickup code." } },
+    { "id": "open-time", "type": "sysml.Requirement", "label": "Door opening time", "parent": "pickup",
+      "props": { "reqId": "PL-1.1", "text": "The door shall open within 2 s of a correct code." } },
+    { "id": "controller", "type": "sysml.Block", "label": "Door controller" },
+    { "id": "timing-test", "type": "sysml.TestCase", "label": "Door timing test" }
+  ],
+  "edges": [
+    { "id": "satisfies", "type": "sysml.Satisfy", "from": "controller", "to": "open-time" },
+    { "id": "verifies", "type": "sysml.Verify", "from": "timing-test", "to": "open-time" }
+  ],
+  "views": [
+    { "id": "locker-requirements", "title": "What the locker must do", "diagram": "sysml.requirement",
+      "nodeIds": ["pickup", "open-time", "controller", "timing-test"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|
@@ -132,7 +161,7 @@ Layout limits, measured on `examples/ebike-requirements.json` and `tests/require
 - `tests/sysml-fixtures.test.mjs` pins the stress file. Its `edge-cases` view (containment four deep, a requirement in a
   package, a derive cycle, a copy with another text, a satisfy to a block, a duplicate id, a requirement with a member,
   a generalization between requirements, a 600-character text and one capped, a verify from a block, a «rationale», the
-  five kinds, a 40-character name, a requirement with no text) crosses once, right and down; `ec-package` (the frame of a
+  five kinds, a 40-character name, a requirement with no text) is clean right and down (one crossing each way till a row's nodes were centred on it); `ec-package` (the frame of a
   package subject) is clean. The generated `all` view (50 requirements, 60 relationships) crosses 207 times right and
   223 down, with no findings right or down (204 and 232 with one finding down before M1a: two lines sharing a track; six «verify» and «satisfy»
   labels found no spot and were left off with nothing said before audit 6, drawn now, one of them placed again off its line in audit 32; one finding right and four down till audit 62 brought a last-resort line in head on and routed the lines under a label left on them again round it); no line runs through a node.

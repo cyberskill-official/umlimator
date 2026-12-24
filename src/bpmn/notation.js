@@ -1,5 +1,5 @@
 import { brLines, esc, fit, textW, widest } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { flowWrap } from '../uml/flow.js';
 import '../uml/activity.js'; // SHAPE.partition, the pools' and lanes' header look
 
@@ -95,7 +95,7 @@ SHAPE['bpmn-event'] = {
   size: () => ({ w: 32, h: 32 }), out: SHAPE.final.out, inset: SHAPE.final.inset,
   draw(n) { const t = bpType(n), d = bpDef(n), cx = n.x + n.w / 2, cy = n.y + n.h / 2, dash = t === 'bpmn.BoundaryEvent' && n.cancelActivity === false ? ' stroke-dasharray="4 3"' : '';
     const ring = ['bpmn.IntermediateCatchEvent', 'bpmn.IntermediateThrowEvent', 'bpmn.BoundaryEvent'].includes(t);
-    const body = bpBody(SHAPE.final.out(n), t === 'bpmn.EndEvent' ? ' style="stroke-width:3.5"' : dash) + (ring ? `<path d="${bpCircle(cx, cy, n.w / 2 - 3)}" class="bp-ring" fill="none" stroke="${BP.line}" stroke-width="1.2"${dash}/>` : '') + `<path d="${bpCircle(cx, cy, n.w / 2 - (ring ? 5 : 4))}" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.3"/>`;
+    const body = bpBody(SHAPE.final.out(n), t === 'bpmn.EndEvent' ? ' style="stroke-width:3.5"' : dash) + (ring ? `<path d="${bpCircle(cx, cy, n.w / 2 - 3)}" class="bp-ring" fill="none" stroke="${BP.line}" stroke-width="1.2"${dash}/>` : '') + accentRing(SHAPE.final.out(n), BP.line); // no pale ring inside it: a start or an end event has one circle, an intermediate one two
     const mark = d === 'message' ? bpEnvelope(cx, cy, bpThrows(n)) : d === 'timer' ? bpClock(cx, cy) : d === 'terminate' ? bpMark(bpCircle(cx, cy, 8), BP.ink, ' data-mark="terminate"') : '';
     return bpNode(n, 'bpmn-event', body + mark); },
 };
@@ -105,7 +105,7 @@ SHAPE['bpmn-gateway'] = {
   size: () => ({ w: 40, h: 40 }), out: SHAPE.diamond.out, inset: SHAPE.diamond.inset,
   draw(n) { const cx = n.x + n.w / 2, cy = n.y + n.h / 2, par = bpType(n) === 'bpmn.ParallelGateway';
     const d = par ? `M${r2(cx - 9)} ${r2(cy)}H${r2(cx + 9)}M${r2(cx)} ${r2(cy - 9)}V${r2(cy + 9)}` : `M${r2(cx - 6)} ${r2(cy - 6)}L${r2(cx + 6)} ${r2(cy + 6)}M${r2(cx + 6)} ${r2(cy - 6)}L${r2(cx - 6)} ${r2(cy + 6)}`;
-    return bpNode(n, 'bpmn-gateway', bpBody(SHAPE.diamond.out(n)) + `<path d="M${r2(cx)} ${r2(cy - n.h / 2 + 4)}L${r2(cx + n.w / 2 - 4)} ${r2(cy)}L${r2(cx)} ${r2(cy + n.h / 2 - 4)}L${r2(cx - n.w / 2 + 4)} ${r2(cy)}Z" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.3"/>` + `<path d="${d}" class="bp-mark" data-mark="${par ? 'parallel' : 'exclusive'}" fill="none" stroke="${BP.ink}" stroke-width="3.5" stroke-linecap="square"/>`); },
+    return bpNode(n, 'bpmn-gateway', bpBody(SHAPE.diamond.out(n)) + accentRing(SHAPE.diamond.out(n), BP.line) + `<path d="${d}" class="bp-mark" data-mark="${par ? 'parallel' : 'exclusive'}" fill="none" stroke="${BP.ink}" stroke-width="3.5" stroke-linecap="square"/>`); },
 };
 
 /* ---- data: BPMN's page and the map's cylinder ---- */
@@ -115,7 +115,7 @@ const bpPageOut = (n, d = 0) => { const x = n.x - d, y = n.y - d, w = n.w + 2 * 
 SHAPE['bpmn-data'] = {
   size: () => ({ w: 36, h: 50 }), out: bpPageOut,
   inset: (n, s, t) => (s === 'R' && t < n.y + 10 ? 10 - (t - n.y) : s === 'T' && t > n.x + n.w - 10 ? t - (n.x + n.w - 10) : 0),
-  draw: n => bpNode(n, 'bpmn-data', bpBody(bpPageOut(n)) + `<path d="M${r2(n.x + n.w - 10)} ${r2(n.y)}V${r2(n.y + 10)}H${r2(n.x + n.w)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2" stroke-linejoin="round"/><path d="M${r2(n.x + 6)} ${r2(n.y + 4)}H${r2(n.x + n.w - 13)}" class="n-det n-accent" fill="none" stroke="${BP.line}" stroke-opacity="0.4"/>`),
+  draw: n => bpNode(n, 'bpmn-data', bpBody(bpPageOut(n)) + `<path d="M${r2(n.x + n.w - 10)} ${r2(n.y)}V${r2(n.y + 10)}H${r2(n.x + n.w)}" class="bp-mark" fill="none" stroke="${BP.line}" stroke-width="1.2" stroke-linejoin="round"/>` + accentRing(bpPageOut(n), BP.line)),
 };
 SHAPE['bpmn-store'] = {
   size: () => ({ w: 50, h: 50 }), out: (n, d) => SHAPE.cylinder.out(n, d), inset: (n, s, t) => SHAPE.cylinder.inset(n, s, t),
@@ -130,7 +130,7 @@ SHAPE['bpmn-note'] = {
   out: boxOut(0), inset: () => 0,
   draw(n) { const ls = bpNoteLines(n), y0 = n.y + (n.h - ls.length * BP.nlh) / 2;
     return bpNode(n, 'bpmn-note', `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" class="bp-hit" fill="transparent"/>`
-      + `<path d="M${r2(n.x + 12)} ${n.y}H${n.x}V${r2(n.y + n.h)}H${r2(n.x + 12)}" class="n-body" fill="none" stroke="${BP.line}"/><path d="M${r2(n.x + 3)} ${r2(n.y + 3)}V${r2(n.y + n.h - 3)}" class="n-det n-accent" stroke="${BP.line}" stroke-opacity="0.45"/>`
+      + `<path d="M${r2(n.x + 12)} ${n.y}H${n.x}V${r2(n.y + n.h)}H${r2(n.x + 12)}" class="n-body" fill="none" stroke="${BP.line}"/>` + accentRing(`M${r2(n.x + 12)} ${n.y}H${n.x}V${r2(n.y + n.h)}H${r2(n.x + 12)}`, BP.line)
       + ls.map((l, i) => bpText(n.x + 8, y0 + i * BP.nlh + 12, fit(l, BP.note, n.w - 12), BP.note, 400, 'start')).join('')); },
 };
 for (const k of ['bpmn-task', 'bpmn-event', 'bpmn-gateway', 'bpmn-data', 'bpmn-store', 'bpmn-note']) { const S = SHAPE[k]; S.face = n => [n.y, n.y + n.h]; S.ports = (n, side, j = 1) => portsOn(S, n, side, j); }
@@ -159,25 +159,37 @@ SHAPE['bpmn-group'] = {
   draw(n) { const d = boxOut(10)(n), ts = brLines(n.label).map(l => fit(l, BP.lab, n.w - 24)), t = ts.some(Boolean), tx = n.tx ?? n.x + 12;
     return bpNode(n, 'bpmn-group', `<path d="${d}" class="bp-hit" fill="none" stroke="transparent" stroke-width="24"/>`
       + (t ? `<rect x="${r2(tx - 2)}" y="${r2(n.y - 4)}" width="${r2(Math.max(24, widest(ts, l => textW(l, BP.lab)) + 4))}" height="${24 + (ts.length - 1) * BP.nlh}" class="bp-hit" fill="transparent"/>` : '')
-      + `<path d="${d}" class="n-body" fill="none" stroke="${BP.line}" stroke-dasharray="8 3 2 3"/><path d="M${r2(n.x + 4)} ${r2(n.y + 12)}V${r2(n.y + 8)}A4 4 0 0 1 ${r2(n.x + 8)} ${r2(n.y + 4)}H${r2(n.x + 14)}" class="n-det n-accent" stroke="${BP.line}" stroke-opacity="0.55"/>` + (t ? ts.map((l, i) => bpText(tx, n.y + 12 + i * BP.nlh, l, BP.lab, 600, 'start')).join('') : '')); },
+      + `<path d="${d}" class="n-body" fill="none" stroke="${BP.line}" stroke-dasharray="8 3 2 3"/>` + accentRing(d, BP.line) + (t ? ts.map((l, i) => bpText(tx, n.y + 12 + i * BP.nlh, l, BP.lab, 600, 'start')).join('') : '')); },
 };
 
 /* ---- labels outside (§9.2): each item's name on up to two lines of 120 px, under its shape; where that box meets a line
-   (4 px round it), a node or a label placed before, it steps outwards 4 px at a time, under, over, right and left in turn.
+   (4 px round it), a node or a label placed before, it steps outwards 4 px at a time: at each step under, over, right and
+   left of the shape, centred on it, then under and over with its left or its right edge on the shape's (a name wider than
+   its event, beside a lane's header, is clear there long before it is clear centred). A place inside the item's own pool
+   is taken before any outside it (bands: the pools' and lanes' boxes; an item's pool is the largest that holds its middle):
+   a name over the pool's border read as the pool's caption.
    items: [{ id, x, y, w, h, label }]; lines: each line's points as drawn; also: other boxes to keep clear of (every node
    the view draws). The items' own boxes are kept clear of too. Where nothing is clear within 200 px, the label goes 4 px
    under its shape with clash: true, for describe() and the tests ---- */
-function bpmnLabels(items, lines, also) {
+const BP_SPOTS = [['B', 0], ['T', 0], ['R', 0], ['L', 0], ['B', -1], ['B', 1], ['T', -1], ['T', 1]]; // a side, and the edge shared: none (centred), left, right
+function bpmnLabels(items, lines, also, bands) {
   const keep = [...(lines || []).flatMap(p => (p || []).slice(1).map((q, k) => ({ x: Math.min(p[k][0], q[0]) - 4, y: Math.min(p[k][1], q[1]) - 4, w: Math.abs(q[0] - p[k][0]) + 8, h: Math.abs(q[1] - p[k][1]) + 8 }))),
     ...items.map(n => ({ x: n.x - 2, y: n.y - 2, w: n.w + 4, h: n.h + 4 })), ...(also || [])], out = [];
+  const pools = (Array.isArray(bands) ? bands : []).filter(b => b && b.w > 0 && b.h > 0);
   items.forEach(n => { const ls = flowWrap(n.label, BP.lab, BP.lmax, 2); if (!ls.length) return;
     const w = r2(widest(ls, l => textW(l, BP.lab)) + 4), h = ls.length * BP.llh + 2, cx = n.x + n.w / 2, cy = n.y + n.h / 2;
-    const at = (s, o) => ({ id: n.id, lines: ls, w, h, x: r2(s === 'R' ? n.x + n.w + o : s === 'L' ? n.x - o - w : cx - w / 2), y: r2(s === 'B' ? n.y + n.h + o : s === 'T' ? n.y - o - h : cy - h / 2) });
+    const at = (s, o, edge = 0) => ({ id: n.id, lines: ls, w, h, x: r2(s === 'R' ? n.x + n.w + o : s === 'L' ? n.x - o - w : edge < 0 ? n.x : edge > 0 ? n.x + n.w - w : cx - w / 2), y: r2(s === 'B' ? n.y + n.h + o : s === 'T' ? n.y - o - h : cy - h / 2) });
+    const home = pools.filter(b => cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h).sort((p, q) => q.w * q.h - p.w * p.h)[0];
+    const inHome = c => c.x >= home.x && c.y >= home.y && c.x + c.w <= home.x + home.w && c.y + c.h <= home.y + home.h;
     // only the boxes within the search's reach are tried: one pass over keep per item, so a view's cost grows with its
     // items times its boxes (ponytail: a grid of buckets if a view passes a thousand items)
     const near = [...keep, ...out].filter(k => bpMeets(k, { x: n.x - 200 - w, y: n.y - 200 - h, w: n.w + 400 + 2 * w, h: n.h + 400 + 2 * h }));
+    // inside the pool the places are tried 4 px apart, then 1 px apart, before one outside it is taken: a name that fits
+    // between its shape and a border, or between two lines, with under 4 px to spare has its place between two steps (it
+    // was put outside the pool, where a clear place was nearer). The 1 px places are tried within 40 px of the shape and
+    // no further: out to 200 px they took names from 4 px outside their pool to over 100 px away inside it
     let b = null;
-    for (let o = 4; !b && o <= 200; o += 4) for (const s of ['B', 'T', 'R', 'L']) { const c = at(s, o); if (!b && !near.some(k => bpMeets(c, k))) b = c; }
+    for (const [inside, step, reach] of home ? [[true, 4, 200], [true, 1, 40], [false, 4, 200]] : [[false, 4, 200]]) for (let o = step; !b && o <= reach; o += step) for (const [s, edge] of BP_SPOTS) { const c = at(s, o, edge); if (!b && (!inside || inHome(c)) && !near.some(k => bpMeets(c, k))) b = c; }
     out.push(b || { ...at('B', 4), clash: true }); });
   return out;
 }

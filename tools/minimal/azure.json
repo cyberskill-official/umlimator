@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "title": "Ticket gates on Azure",
+  "nodes": [
+    { "id": "sub", "type": "azure.Group", "label": "Transit production", "props": { "groupType": "subscription" } },
+    { "id": "rg", "type": "azure.Group", "label": "rg-gates", "parent": "sub", "props": { "groupType": "resource-group" } },
+    { "id": "check", "type": "azure.Service", "label": "Check a ticket", "parent": "rg", "props": { "icon": "Function-Apps" } },
+    { "id": "tickets", "type": "azure.Service", "label": "Tickets", "parent": "rg", "props": { "icon": "SQL-Database" } },
+    { "id": "insights", "type": "azure.Service", "label": "Logs and traces", "parent": "rg", "props": { "icon": "Application-Insights" } }
+  ],
+  "edges": [
+    { "id": "k1", "type": "azure.Connector", "from": "check", "to": "tickets", "label": "SQL" },
+    { "id": "k2", "type": "azure.Connector", "from": "check", "to": "insights", "label": "logs" }
+  ],
+  "views": [
+    { "id": "gates", "title": "Ticket gates on Azure", "diagram": "azure", "nodeIds": ["sub", "rg", "check", "tickets", "insights"] }
+  ]
+}

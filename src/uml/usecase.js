@@ -1,7 +1,7 @@
 import { apply } from '../core/apply.js';
 import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
 import { esc, fit, textW, widest, wrapLines } from '../core/text.js';
-import { SHAPE, r2 } from '../draw/shapes.js';
+import { SHAPE, r2, accentRing } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
 import { layoutTyped } from '../typed/layout.js';
 import { leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
@@ -86,7 +86,7 @@ SHAPE.ellipse = {
       rows.push(ucText(cx, dy + UC.head - 2, UC.st, 400, 'var(--um-muted)', 'extension points', max, ' class="c-st"'));
       p.eps.forEach((t, i) => rows.push(ucText(cx, dy + UC.head + i * UC.eph + 12, UC.ep, 400, 'var(--um-text)', t, max, ' class="c-row"')));
       out.push(`<g class="c-comp" data-comp="extension points" data-band="${r2(dy)} ${r2(n.y + n.h)}"><path d="M${r2(cx - half)} ${r2(dy)}H${r2(cx + half)}" class="n-det n-accent" stroke="${c}"/>${rows.join('')}</g>`); }
-    else out.push(`<path d="M${r2(n.x + n.w * 0.28)} ${r2(n.y + 4)}Q${r2(cx)} ${r2(n.y + 2.5)} ${r2(n.x + n.w * 0.72)} ${r2(n.y + 4)}" class="n-det n-accent" stroke="${c}" stroke-opacity="0.45"/>`);
+    else out.push(accentRing(ucEllPath(n), c)); // no chord across its top: its accent is its outline
     return ucNodeG(n, 'usecase', out.join(''));
   },
 };
@@ -111,7 +111,7 @@ SHAPE.actor = {
 // header room (24 px). Closed, it is a classifier with its name only (src/typed/draw.js)
 // header room; a title the author broke (a Mermaid <br>) a line each, its room grown by ucPic's head (audit 22)
 SHAPE.subject = {
-  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="var(--um-muted)"/><path d="M${r2(f.x + 12)} ${r2(f.y + 3)}H${r2(f.x + Math.min(f.w - 12, 48))}" class="n-det n-accent" stroke="var(--um-muted)"/>`
+  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" stroke="var(--um-muted)"/>`
     + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 17 + i * UC.lh)}" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 24))}</text>`).join(''),
 };
 
@@ -231,20 +231,54 @@ const ucLegend = edges => Object.keys(UC_SAYS).filter(t => edges.some(e => e.typ
   .concat(edges.some(e => !Object.hasOwn(UC_LINE_WORD, e.type)) ? [lineItem()] : []); // a kind it does not draw as its own: "Line", its arrow (audit 27)
 
 /* ---- the view laid out (§8.1) ---- */
-/* Layout by business flow (docs/diagrams/notes/layout-flow.md section 7.2, section 12 step 10), read only in a view with
-   arrange "flow": a primary actor first (as ucActorsFirst holds every actor), a secondary actor (one whose associations all
-   come from use cases, none from it) last; nothing under. Each by the view's lines, read once a view */
-const UC_ACTOR_ENDS = new WeakMap();
+/* Layout by business flow (docs/diagrams/notes/layout-flow.md section 7.2, section 12 step 10): a primary actor first (as
+   ucActorsFirst holds every actor), a secondary actor (one whose associations all come from use cases, none from it) last;
+   nothing under. Each by the view's lines, read once a view. A view with arrange "flow" reads it as its zones; every other
+   use case view reads it for the one thing ucLast says, that a secondary actor stands on the far side of the subject.
+   An actor with no association of its own (a specialized actor, which has its general's) takes the zone of the actors it is
+   joined to by generalization, last when each of them that has a zone is: it stands with its general, where it was
+   zoned first and the generalization led through the subject. A member's zone is the one the view draws it by (ucSaid's
+   where it has one, as ucLast reads it), so the actor follows a general that was told to stay with the other actors too */
+const UC_ACTOR_ENDS = new WeakMap(), UC_ZONES = ['first', 'flow', 'last', 'under'];
+// the zone an actor was given: its view's nodeOverrides', else its own zone field, else null
+const ucSaid = (view, x) => { const o = UC_OBJ(view.nodeOverrides) && Object.hasOwn(view.nodeOverrides, x.id) && UC_OBJ(view.nodeOverrides[x.id]) ? view.nodeOverrides[x.id] : {};
+  return UC_ZONES.includes(o.zone) ? o.zone : UC_ZONES.includes(x.zone) ? x.zone : null; };
 function ucZoneOf(x, model, view) {
   if (!UC_OBJ(x) || !UC_OBJ(view) || x.type !== 'uml.Actor') return null;
-  let by = UC_ACTOR_ENDS.get(view); if (!by || by.model !== model) { by = { model, ends: new Map() }; UC_ACTOR_ENDS.set(view, by);
-    ucLines(model, view, ucPic(model, view)).filter(e => e.type === 'uml.Association' && e.from !== e.to).forEach(e => [[e.from, 0], [e.to, 1]].forEach(([id, k]) => { const s = by.ends.get(id) || [0, 0]; s[k]++; by.ends.set(id, s); })); }
-  const [out, inn] = by.ends.get(x.id) || [0, 0];
-  return inn && !out ? 'last' : 'first';
+  let by = UC_ACTOR_ENDS.get(view); if (!by || by.model !== model) { const pic = ucPic(model, view); by = { model, ends: new Map(), kin: new Map(), at: pic.at }; UC_ACTOR_ENDS.set(view, by);
+    const lines = ucLines(model, view, pic).filter(e => e.from !== e.to);
+    lines.filter(e => e.type === 'uml.Association').forEach(e => [[e.from, 0], [e.to, 1]].forEach(([id, k]) => { const s = by.ends.get(id) || [0, 0]; s[k]++; by.ends.set(id, s); }));
+    lines.filter(e => e.type === 'uml.Generalization').forEach(e => [[e.from, e.to], [e.to, e.from]].forEach(([a, b]) => { if (!by.kin.has(a)) by.kin.set(a, []); by.kin.get(a).push(b); })); }
+  const own = id => { const [out, inn] = by.ends.get(id) || [0, 0]; return out || inn ? (inn && !out ? 'last' : 'first') : null; };
+  if (own(x.id) || !by.kin.has(x.id)) return own(x.id) || 'first';
+  // its family by generalization, each member once (a cycle of generalizations ends): the zones of those with an association
+  // (a member told its zone: last in a view with arrange "flow", first for any other word, which keeps it with the other
+  // actors. In a plain view "last" is no word of its own, as ucLast reads it: the member is taken by its lines, and one
+  // with none, a specialized actor itself, says nothing and the walk goes on through it)
+  const drawn = id => { const n = by.at.get(id), said = UC_OBJ(n) ? ucSaid(view, n) : null; return said && !(said === 'last' && view.arrange !== 'flow') ? (said === 'last' ? 'last' : 'first') : own(id); };
+  const seen = new Set([x.id]), zones = []; for (const q = [x.id]; q.length;) for (const id of by.kin.get(q.shift()) || []) { if (seen.has(id)) continue; seen.add(id); const z = drawn(id); if (z) zones.push(z); q.push(id); }
+  return zones.length && zones.every(z => z === 'last') ? 'last' : 'first';
 }
-// an actor an arranged view puts last (its zone, else its view's nodeOverrides' or its own zone field), which ucActorsFirst leaves where the host put it
-const ucLast = (model, view, x) => { if (!UC_OBJ(view) || view.arrange !== 'flow') return false; const o = UC_OBJ(view.nodeOverrides) && Object.hasOwn(view.nodeOverrides, x.id) && UC_OBJ(view.nodeOverrides[x.id]) ? view.nodeOverrides[x.id] : {};
-  const z = ['first', 'flow', 'last', 'under'].includes(o.zone) ? o.zone : ['first', 'flow', 'last', 'under'].includes(x.zone) ? x.zone : view.zones === false ? null : ucZoneOf(x, model, view); return z === 'last'; };
+// an actor a view puts last (its view's nodeOverrides' or its own zone field, else its zone, which "zones": false on the view
+// turns off), which ucActorsFirst leaves where the host put it and whose associations ucRankFlip does not turn round: it
+// ranks after the use cases it serves, on the far side of the subject. Read in every use case view: only in one with arrange
+// "flow" till the secondary actor of a plain view was seen beside the primary ones, its association led back round the subject.
+// A view without arrange "flow" has no column after the flow to put an actor in: there "last" is the secondary actor's
+// place and no other actor's, so a zone of "last" on an actor with a line to a use case moves nothing (it stood in a
+// column of its own between the actors and the subject), and any other word keeps a secondary actor with the others.
+// Under "zones": false the word alone holds a secondary actor after the subject: an actor with a line of its own is
+// last when it is secondary and told so. A specialized actor has no line and stands with its family there too: last when
+// each member that has a line is held last (so it follows a general told "last", whatever is written on itself but
+// another word), and in the actors' column with the others otherwise, where "last" on it alone would take it out
+const ucLast = (model, view, x) => { if (!UC_OBJ(view)) return false; const said = ucSaid(view, x), byLines = () => ucZoneOf(x, model, view) === 'last';
+  if (view.arrange === 'flow') return said ? said === 'last' : view.zones !== false && byLines();
+  if ((said && said !== 'last') || !byLines()) return false;
+  if (view.zones !== false) return true;
+  const by = UC_ACTOR_ENDS.get(view), told = id => { const n = by.at.get(id); return UC_OBJ(n) && ucSaid(view, n) === 'last'; };
+  const secondary = id => { const [out, inn] = by.ends.get(id) || [0, 0]; return !!inn && !out; };
+  if (by.ends.has(x.id)) return said === 'last' && secondary(x.id);
+  const seen = new Set([x.id]), lined = []; for (const q = [x.id]; q.length;) for (const id of by.kin.get(q.shift()) || []) { if (seen.has(id)) continue; seen.add(id); if (by.ends.has(id)) lined.push(id); q.push(id); }
+  return lined.length > 0 && lined.every(id => secondary(id) && told(id)); };
 // actors first: each actor the view shows outside a box goes to a column before the rest, in the order of the rows of the
 // use cases it is associated with, a specialization after its general; a pinned actor keeps its row. The rest keep the host's
 // places, so a pin, read in the host's ranking, is where it was drawn and moves no other node. pos is the host's ranking, kept
@@ -775,11 +809,11 @@ function ucOwners(model, x) {
 }
 // an extension point is a member row, by its name
 const ucPointText = t => { const s = String(t ?? '').trim(); return s ? { type: 'uml.ExtensionPoint', label: s, props: {} } : { error: 'An extension point has a name' }; };
-// connect: an association drawn from a use case to an actor is added from the actor, so that actors are ranked first (§8.1),
-// except in an arranged view, where it keeps the drawn direction: an actor whose associations all come from use cases is a
-// secondary actor, drawn last (ucZoneOf; audit 66).
+// connect: an association keeps the direction it was drawn in, in every use case view: an actor whose associations all come
+// from use cases is a secondary actor, drawn after the subject (ucZoneOf; audit 66), and the picture follows the gesture.
+// (One drawn from a use case to an actor was added from the actor in a view without arrange "flow", from when only an
+// arranged view read the direction: a secondary actor's association drawn again moved the actor across the subject.)
 function ucConnect(model, view, from, to, at, line) {
-  const ty = id => (UC_ARR(model.nodes).find(n => UC_OBJ(n) && n.id === id) || {}).type;
   // a generalization or an include that would close a cycle (generalization-cycle, include-cycle), an extend to its own use
   // case (extend-ends) is refused, as validate() would flag it (audit 36)
   if (UC_OBJ(line) && line.type === 'uml.CommentLink') return commentConnect(model, view, from, to, line); // from the comment (audit 46)
@@ -789,8 +823,8 @@ function ucConnect(model, view, from, to, at, line) {
   if (loop) return loop;
   if (!UC_OBJ(line) || typeof line.type !== 'string' || !UC_OBJ(view)) return null;
   const used = new Set(); usedIds(model, used);
-  const fresh = b => { let k = 1; while (used.has(b + k)) k++; return b + k; }, flip = line.type === 'uml.Association' && view.arrange !== 'flow' && ty(from) === 'uml.UseCase' && ty(to) === 'uml.Actor';
-  const commands = [{ op: 'add', element: { id: fresh(flip ? 'association' : line.type.split('.').pop().toLowerCase()), type: line.type, from: flip ? to : from, to: flip ? from : to,
+  const fresh = b => { let k = 1; while (used.has(b + k)) k++; return b + k; };
+  const commands = [{ op: 'add', element: { id: fresh(line.type.split('.').pop().toLowerCase()), type: line.type, from, to,
     ...(UC_OBJ(line.props) ? { props: copyOf(line.props) } : {}) }, view: view.id }];
   // any other error the line brings (include-ends, extend-ends, association-ends, generalization-kinds) is refused with the
   // rule's words, as the state machine's and the overview's connect refuse theirs (audit 50). extend-points is the new extend's
@@ -798,8 +832,8 @@ function ucConnect(model, view, from, to, at, line) {
   const key = p => p.rule + ' ' + p.ids.join(' '), errs = m => ucProblems(m, UC_ARR(m.views).find(v => UC_OBJ(v) && v.id === view.id) || view).filter(p => p.level === 'error' && p.rule !== 'extend-points');
   let now; try { now = apply(model, commands); } catch (e) { return { error: String(e.message) }; }
   const was = new Set(errs(model).map(key)), bad = errs(now).find(p => !was.has(key(p)));
-  if (bad) return { error: flip ? bad.message : bad.message.replace(`: ${commands[0].element.id} `, ': the new line ') }; // not added: the canvas names its own
-  return flip ? commands : null; // null: the canvas's own add, its own id
+  if (bad) return { error: bad.message.replace(`: ${commands[0].element.id} `, ': the new line ') }; // not added: the canvas names its own
+  return null; // null: the canvas's own add, its own id
 }
 
 /* remove: Shift + Delete on extension points (the member list's ✕) takes every extend left naming none of its use case's
@@ -868,10 +902,29 @@ function ucRemove(model, view, ids, fromModel) {
 }
 
 const UC_STEREO = { key: 'stereotypes', label: 'Stereotypes', kind: 'list' };
+// how many generalizations an actor is from the nearest of its family that has an association of its own (0 for one that
+// has), kept with the view's lines. ucZoneOf reads those lines, and is asked here where it has not been for this model: in
+// an arranged view an actor told "last" is answered from the word alone, so two told actors found no lines read, both
+// stood infinitely far, and the general was turned or not by which line of the view was asked about first
+const ucFar = (view, id, model) => { let by = UC_ACTOR_ENDS.get(view);
+  if (!by || by.model !== model) { ucZoneOf({ type: 'uml.Actor', id }, model, view); by = UC_ACTOR_ENDS.get(view); }
+  if (!by) return Infinity;
+  if (!by.far) { const q = [...by.kin.keys()].filter(k => by.ends.has(k)); by.far = new Map(q.map(k => [k, 0]));
+    for (let i = 0; i < q.length; i++) for (const n of by.kin.get(q[i])) if (!by.far.has(n)) { by.far.set(n, by.far.get(q[i]) + 1); q.push(n); } }
+  return by.far.get(id) ?? Infinity; };
 const ucRankFlip = (e, model, view) => {
+  const find = id => ucNodeFind(model, id) || (UC_OBJ(view) ? UC_ARR(view.nodes).find(n => UC_OBJ(n) && n.id === id) : null);
+  // a generalization is turned, its general ranked before: but for one to a general drawn after the subject, which is
+  // ranked from the use cases it is drawn after. From an actor drawn before the subject (a secondary actor that a primary
+  // one is a kind of) it is not turned: turned, it ranked the general before those use cases, in a column of its own
+  // between the actors and the subject. Between two drawn after it, the ranking runs out from the member of the family
+  // that has a line to a use case: turned where the general is as near to one as its kind is, and not where the general
+  // has no line and stands behind a kind that has (turned there, the general was a source of the ranking again). That
+  // much holds in an arranged view as well; a general after the subject with a kind before it is turned there, as it was
+  if (e.type === 'uml.Generalization' && model && UC_OBJ(view)) { const t = find(e.to), f = find(e.from);
+    if (t && f && t.type === 'uml.Actor' && f.type === 'uml.Actor' && ucLast(model, view, t)) { if (ucLast(model, view, f)) return ucFar(view, t.id, model) <= ucFar(view, f.id, model); if (view.arrange !== 'flow') return false; } }
   if (e.type === 'uml.Generalization' || e.type === 'uml.Extend') return true;
   if (e.type !== 'uml.Association' || !model) return false;
-  const find = id => ucNodeFind(model, id) || (UC_OBJ(view) ? UC_ARR(view.nodes).find(n => UC_OBJ(n) && n.id === id) : null);
   const t = find(e.to), f = find(e.from);
   return !!(t && t.type === 'uml.Actor' && (!f || f.type !== 'uml.Actor') && !ucLast(model, view, t));
 };

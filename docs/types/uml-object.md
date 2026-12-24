@@ -49,6 +49,40 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "One library loan",
+  "nodes": [
+    { "id": "reader", "type": "uml.InstanceSpecification", "label": "kim", "props": { "classifier": "Member" }, "members": [
+      { "id": "reader.card", "type": "uml.Slot", "label": "cardNumber", "props": { "value": "M-1042" } }
+    ] },
+    { "id": "loan", "type": "uml.InstanceSpecification", "label": "loan88", "props": { "classifier": "Loan" }, "members": [
+      { "id": "loan.due", "type": "uml.Slot", "label": "dueDate", "props": { "value": "2031-05-16" } },
+      { "id": "loan.renewals", "type": "uml.Slot", "label": "renewals", "props": { "value": "0" } }
+    ] },
+    { "id": "copy", "type": "uml.InstanceSpecification", "label": "copy3", "props": { "classifier": "Book" }, "members": [
+      { "id": "copy.title", "type": "uml.Slot", "label": "title", "props": { "value": "Tide Tables" } }
+    ] },
+    { "id": "desk", "type": "uml.InstanceSpecification", "label": "mainDesk", "props": { "classifier": "Branch" } }
+  ],
+  "edges": [
+    { "id": "holds", "type": "uml.Link", "from": "reader", "to": "loan", "label": "holds" },
+    { "id": "lends", "type": "uml.Link", "from": "loan", "to": "copy", "label": "lends", "props": { "ends": { "to": { "role": "item" } } } },
+    { "id": "issued", "type": "uml.Link", "from": "loan", "to": "desk", "label": "issued at" }
+  ],
+  "views": [
+    { "id": "one-loan", "title": "One loan, just issued", "diagram": "uml.object", "nodeIds": ["reader", "loan", "copy", "desk"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.object'`.

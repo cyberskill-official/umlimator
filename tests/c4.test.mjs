@@ -121,7 +121,7 @@ test('the element (§7.5): the shape props.shape names (a person by default, els
 });
 
 test('23-c4.json\'s static views draw: people and boxes, external grey, the subject a dashed boundary; laid out right and down with no overlap, no line through a node, ends on outlines; the crossings pinned', () => {
-  const pinned = { 'c4-context right': [], 'c4-context down': [], 'c4-containers right': ['3 cross'], 'c4-containers down': ['3 cross', '3 label on a line'], // five labels left off with nothing said, laid out down: now drawn (audit 6); 8 on a line till a label beside its line kept off the boundary's border (audit 25), 6 till a late label took a spot clear of the other lines first (audit 73)
+  const pinned = { 'c4-context right': [], 'c4-context down': [], 'c4-containers right': ['3 cross'], 'c4-containers down': ['3 cross'], // no label on a line (3) since a row's nodes are centred and a label is placed again once every line is routed; five labels left off with nothing said, laid out down: now drawn (audit 6); 8 on a line till a label beside its line kept off the boundary's border (audit 25), 6 till a late label took a spot clear of the other lines first (audit 73)
     'c4-components right': ['2 cross'], 'c4-components down': ['2 cross'] }, got = {};
   for (const vid of STATIC) for (const direction of ['right', 'down']) {
     const m = withDir(C4, vid, direction), [g, warned] = said(() => layout(m, vid)), tag = `${vid} ${direction}`;
@@ -139,8 +139,8 @@ test('23-c4.json\'s static views draw: people and boxes, external grey, the subj
   console.log(`# M2.6 23-c4.json check(): ${JSON.stringify(got)}`);
   assert.deepEqual(got, pinned, 'no overlap, overflow, line through a node or label over a node; the crossings and one label on a line pinned (repair and reroute off, §11)');
   // the conformance note states the container view's labels on lines laid out down as counted here (audit 27: it said 8 after audit 25 made it 6)
-  const onLine = parseInt(got['c4-containers down'].find(k => / label on a line$/.test(k)), 10);
-  assert.ok(readFileSync(new URL('../docs/diagrams/conformance/c4.md', import.meta.url), 'utf8').replace(/\s+/g, ' ').includes(`the container view's on a looser spot, ${onLine} labels on lines, which \`check()\` names`), `the C4 note says ${onLine} labels on lines`);
+  const onLine = parseInt(got['c4-containers down'].find(k => / label on a line$/.test(k)), 10) || 0;
+  assert.ok(readFileSync(new URL('../docs/diagrams/conformance/c4.md', import.meta.url), 'utf8').replace(/\s+/g, ' ').includes(`laid out down the container view has ${onLine ? `${onLine} labels` : 'no label'} on a line`), `the C4 note says ${onLine} labels on lines`);
   const g = layout(C4, 'c4-containers'), f = g.families;
   assert.deepEqual(f.map(x => [x.id, x.title, x.shape]), [['c4-bookshop', 'Bookshop [Software System]', 'c4-boundary']]);
   ['c4-storefront', 'c4-api', 'c4-worker', 'c4-db', 'c4-queue'].forEach(id => assert.ok(inside(g.byId[id], f[0]), id));

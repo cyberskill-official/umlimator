@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "title": "Inside a parcel locker",
+  "nodes": [
+    { "id": "locker", "type": "uml.Class", "label": "ParcelLocker", "members": [
+      { "id": "locker.network", "type": "uml.Port", "label": "network" },
+      { "id": "locker.panel", "type": "uml.Property", "label": "panel", "props": { "valueType": "TouchPanel", "aggregation": "composite" } },
+      { "id": "locker.controller", "type": "uml.Property", "label": "controller", "props": { "valueType": "Controller", "aggregation": "composite" } },
+      { "id": "locker.doors", "type": "uml.Property", "label": "doors",
+        "props": { "valueType": "Door", "multiplicity": "1..*", "aggregation": "composite" } }
+    ] },
+    { "id": "touch-panel", "type": "uml.Class", "label": "TouchPanel" },
+    { "id": "controller", "type": "uml.Class", "label": "Controller" },
+    { "id": "door", "type": "uml.Class", "label": "Door" }
+  ],
+  "edges": [
+    { "id": "panel-controller", "type": "uml.Connector", "from": "locker.panel", "to": "locker.controller" },
+    { "id": "controller-doors", "type": "uml.Connector", "from": "locker.controller", "to": "locker.doors" },
+    { "id": "controller-network", "type": "uml.Connector", "from": "locker.controller", "to": "locker.network" }
+  ],
+  "views": [
+    { "id": "inside", "title": "Inside the parcel locker", "diagram": "uml.composite-structure", "subject": "locker", "nodeIds": ["locker"],
+      "present": { "locker.network": { "side": "top" } } }
+  ]
+}

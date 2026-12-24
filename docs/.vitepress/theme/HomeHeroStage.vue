@@ -297,7 +297,7 @@ onBeforeUnmount(() => {
           class="um-tab"
           :class="{ 'is-active': activeIndex === idx }"
           :aria-selected="activeIndex === idx ? 'true' : 'false'"
-          :aria-controls="`um-panel-${tab.id}`"
+          aria-controls="um-panel"
           :tabindex="activeIndex === idx ? 0 : -1"
           @click="selectTab(idx)"
           @keydown="onTabKeydown($event, idx)"
@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div
-      :id="`um-panel-${activeTab.id}`"
+      id="um-panel"
       role="tabpanel"
       :aria-labelledby="`um-tab-${activeTab.id}`"
       class="um-stage-body"

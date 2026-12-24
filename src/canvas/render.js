@@ -50,6 +50,32 @@ async function pngOf(file) {
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 
+/* The row a point lies in, on a view laid out in columns and rows (hintAt, for a drop into empty space). A row's strip
+   runs from the top of its cards to the bottom of its tallest (a typed view's rows are as tall as their tallest node, with
+   the others centred on them, and a map's rows lie further apart where lines run between them), so a row is read from its
+   own cards, not from a pitch between two of the view's: that was a row off wherever rows differ in height or gap, 966
+   of the 7362 empty spots level with a row's cards on the 527 shipped views of columns. A point between two strips is in
+   the nearer; between two rows with rows of no card between them, and past the first and the last, rows are a pitch
+   apart (the mean of the view's; pitch0 on a view of one row). cards: those with a whole row; lo, hi: a card's start and
+   end across the rows. null where the rows cannot be read (none, or strips out of order): the caller's rule then.
+   A column is read the same way (key 'col'; lo, hi: a card's start and end across the columns), where no column's strip
+   reaches into the next one's (apart): a column is as wide as its widest card, so the half way between two columns' middle
+   lines can lie inside the wider one's strip */
+function dropRow(cards, y, lo, hi, pitch0 = 108, key = 'row', apart = false) {
+  const by = new Map();
+  for (const n of cards) { const r = n[key]; if (!Number.isInteger(r)) continue; const a = lo(n), b = hi(n), s = by.get(r); if (s) { s[0] = Math.min(s[0], a); s[1] = Math.max(s[1], b); } else by.set(r, [a, b]); }
+  const rows = [...by.keys()].sort((a, b) => a - b), mid = r => (by.get(r)[0] + by.get(r)[1]) / 2;
+  if (!rows.length || !Number.isFinite(y) || rows.some((r, i) => !Number.isFinite(mid(r)) || (i && (mid(r) <= mid(rows[i - 1]) || (apart && by.get(r)[0] < by.get(rows[i - 1])[1]))))) return null;
+  const first = rows[0], last = rows[rows.length - 1], pitch = rows.length > 1 ? (mid(last) - mid(first)) / (last - first) : pitch0;
+  if (y < by.get(first)[0]) return Math.max(0, first - Math.round((mid(first) - y) / pitch));
+  if (y > by.get(last)[1]) return last + Math.round((y - mid(last)) / pitch);
+  for (let i = 0; i < rows.length; i++) { const r = rows[i], [a, b] = by.get(r); if (y > b) continue;
+    if (y >= a || !i) return r; // in the row's strip
+    const p = rows[i - 1], e = by.get(p)[1]; // between the row before and this one
+    return r - p === 1 ? (y < (e + a) / 2 ? p : r) : Math.min(r, Math.max(p, p + Math.round((y - mid(p)) * (r - p) / (mid(r) - mid(p))))); }
+  return last;
+}
+
 export function render(container, model, options = {}) {
   const P = options._page || {}; // the standalone page's hooks: status line, overlay insets, still and reader drawing
   const instant = !!P.instant, seekMode = P.tourAt != null || P.smooth === true;
@@ -78,7 +104,7 @@ export function render(container, model, options = {}) {
   // it in the tab order, so focus given to the element still lands on the map), the details panel under it, the legend and
   // the hint line over it. With none of them the map is drawn as it always was.
   const framed = ['nav', 'details', 'legend', 'hints'].some(k => options[k]);
-  root.innerHTML = `<div class="um-live" role="status" aria-live="polite"></div>${framed ? '<div class="um-frame"><div class="um-main"><div class="um-stage">' : ''}<div class="stage" tabindex="-1">
+  root.innerHTML = `<div class="um-live" role="status" aria-live="polite"></div>${framed ? '<div class="um-frame"><div class="um-main"><div class="um-stage">' : ''}<div class="stage" tabindex="-1">${options.controls === false ? '' : '<button type="button" class="um-skip">Skip to the zoom controls</button>'}
       <div class="mctl">${options.minimap ? '<div class="minimap" title="Overview — click or drag to move"></div>' : ''}${options.controls === false ? '' : `
         <div class="ctl">
           <button data-z="up" title="Up one level (Esc)" aria-label="Up one level">↑</button><span class="sep"></span>
@@ -88,6 +114,19 @@ export function render(container, model, options = {}) {
           + (options.details ? '<aside class="panel" aria-label="Node details" hidden></aside>' : '') + '</div>'
           + (options.nav ? '<button class="ibtn um-navbtn" title="Views (O)" aria-label="Toggle the views list" aria-expanded="false">☰</button><aside class="outline" aria-label="Views"></aside>' : '') + '</div>'}`;
   const stage = root.querySelector('.stage'), q = s => root.querySelector(s);
+  // past the nodes by key: every node, tab and line of a view is a Tab stop before the zoom strip, 60 of them on a view of 60
+  // nodes. The stage's first Tab stop is a button seen only while it holds the focus, which gives the focus to the strip's
+  // first button that can be pressed; Shift + Tab from the strip is the way back. Each picture is put in after it (drawIn),
+  // so it stays before the nodes; it is in no file drawn from the map (those are the picture's own markup) and not drawn
+  // with options.controls false, where there is no strip to go to
+  const skip = q('.um-skip'), drawIn = html => (skip ? skip.insertAdjacentHTML('afterend', html) : stage.insertAdjacentHTML('afterbegin', html));
+  if (skip) skip.addEventListener('click', e => { e.stopPropagation(); const b = q('.ctl button:not(:disabled)'); if (b) b.focus({ preventScroll: true }); });
+  // seen, it keeps off the pieces over the map's top left corner, which would hide it or be hidden by it: it sits beside the
+  // views list's button, and else in the corner the cards keep off at fit (right of a typed view's panel, or under one docked
+  // across the top; under the standalone page's view pill)
+  if (skip) skip.addEventListener('focus', () => { const S = stage.getBoundingClientRect(), nb = q('.um-navbtn'), B = nb && nb.getBoundingClientRect(), I = [].concat(P.inset ? P.inset() : fitIn())[0];
+    const [l, t] = B && B.width ? [B.right - S.left + 8, B.top - S.top + (B.height - 28) / 2] : [I.l - 6, I.t - 6];
+    skip.style.left = Math.round(l) + 'px'; skip.style.top = Math.round(t) + 'px'; skip.style.maxWidth = Math.max(0, Math.floor(S.width - l - 10)) + 'px'; });
   const tell = q('.hint') && hinter(q('.hint'), hintHTML('', ctrlWheel)); // the hint line says what just happened, for a while
   const subs = {};
   // each listener on its own: an error in one is reported, and the map's own transition goes on (a host's bug never wedges it)
@@ -796,7 +835,7 @@ export function render(container, model, options = {}) {
     lastNearKey = '';
     if (!v || !(v.nodeIds || []).some(i => ctx.N[i])) { // a view with nothing in it, or a model with no views, gets a friendly card, not a blank canvas
       geo = { nodes: [], edges: [], groups: [], lanes: [], families: [], byId: idTable(), stats: {}, bounds: { x: 0, y: 0, w: 400, h: 300 } };
-      stage.insertAdjacentHTML('afterbegin', '<svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>');
+      drawIn('<svg class="map-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>');
       const p = v && v.parent;
       stage.insertAdjacentHTML('beforeend', `<div class="empty-view"><div class="ico">◌</div><h2>Nothing here yet</h2><p>${v ? 'This view has no nodes yet.' : 'This map has no views yet.'}</p>${p ? `<button class="btn" data-v="${esc(p)}">← Back to ${esc(String(labelOr(ctx.V[p].title, p)).split(' · ')[0])}</button>` : ''}</div>`);
       lodActive = false;
@@ -806,10 +845,10 @@ export function render(container, model, options = {}) {
       if (largeView) {
         geo = (ctx.geoCache[vid] ||= { g: bigOf(vid) || ctx.buildGeo(vid), markup: '' }).g; // its positions as layout() gives them, drawn by LodRenderer
         const b = geo.bounds || { x: 0, y: 0, w: 400, h: 300 };
-        stage.insertAdjacentHTML('afterbegin', `<svg class="map-svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" xmlns="http://www.w3.org/2000/svg"></svg>`);
+        drawIn(`<svg class="map-svg" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" xmlns="http://www.w3.org/2000/svg"></svg>`);
       } else {
         const c = pic(vid);
-        stage.insertAdjacentHTML('afterbegin', c.markup); geo = c.g;
+        drawIn(c.markup); geo = c.g;
       }
       lodActive = !!(lod && lod.shouldEngage(geo));
       if (lodActive) lod.setGeo(geo);
@@ -1270,15 +1309,22 @@ export function render(container, model, options = {}) {
     const T = geo.down, X = n => T ? n.y + n.h / 2 : n.x + n.w / 2, Y = n => T ? n.x : n.y; // a typed view laid out down: its columns run down
     if (T) [x, y] = [y, x];
     const main = geo.nodes.filter(n => !n.aside), pool = main.length ? main : geo.nodes; // the row of cards with no line keeps off the columns
-    const cols = [...new Set(pool.map(n => n.col))].sort((a, b) => a - b);
-    const mid = c => { const ns = pool.filter(n => n.col === c); return ns.reduce((a, n) => a + X(n), 0) / ns.length; };
+    // the cards with a column and a row of their own: not a box that holds others, nor a port or a boundary event, which sits
+    // on its owner and says column 0, row 0 wherever that is (it pulled column 0's middle line towards it)
+    const ids = new Set([...geo.nodes, ...(geo.families || [])].map(o => o.id)), own = pool.filter(n => !n.holder && !(n.owner != null && ids.has(n.owner))), cards = own.length ? own : pool;
+    const cols = [...new Set(cards.map(n => n.col))].sort((a, b) => a - b);
+    const mid = c => { const ns = cards.filter(n => n.col === c); return ns.reduce((a, n) => a + X(n), 0) / ns.length; };
     const first = cols[0], last = cols[cols.length - 1], step = cols.length > 1 ? (mid(last) - mid(first)) / (last - first) : 260;
     let col = first, best = Infinity; cols.forEach(c => { const d = Math.abs(mid(c) - x); if (d < best) { best = d; col = c; } });
     if (x > mid(last) + step / 2) col = last + Math.round((x - mid(last)) / step);
     else if (x < mid(first) - step / 2) col = Math.max(0, first - Math.round((mid(first) - x) / step));
+    // the column whose strip the point lies in or is nearest to (dropRow), where the columns stand apart; a type that places its
+    // own nodes, whose columns reach into each other, keeps the nearest middle line above
+    col = dropRow(own, x, n => (T ? n.y : n.x), n => (T ? n.y + n.h : n.x + n.w), 260, 'col', true) ?? col;
     const a = pool[0], b = pool.find(n => n.row !== a.row) || geo.nodes.find(n => !n.holder && n.row !== a.row), dp = b ? (Y(b) - Y(a)) / (b.row - a.row) : 0, pitch = dp > 0 ? dp : 108;
-    const on = pool.find(n => n.col === col && y >= Y(n) && y <= Y(n) + (T ? n.w : n.h)); // on a card of the column: its row, half rows too
-    h.col = col; h.row = on ? on.row : Math.max(0, Math.round((y - (Y(a) - a.row * pitch) - 32) / pitch));
+    const on = pool.find(n => n.col === col && !(n.owner != null && ids.has(n.owner)) && y >= Y(n) && y <= Y(n) + (T ? n.w : n.h)); // on a card of the column: its row, half rows too (never a port's: it says row 0 wherever its owner is)
+    // else the row whose strip the point lies in or is nearest to (dropRow)
+    h.col = col; h.row = on ? on.row : dropRow(own, y, Y, n => Y(n) + (T ? n.w : n.h), pitch) ?? Math.max(0, Math.round((y - (Y(a) - a.row * pitch) - 32) / pitch));
     return h;
   }
   const siblings = n => { const b = boxOf(n.id); return geo.nodes.filter(m => m.col === n.col && !m.aside === !n.aside && boxOf(m.id) === b).sort((p, q) => p.y - q.y); };
@@ -1328,7 +1374,7 @@ export function render(container, model, options = {}) {
     // the field's value has its line breaks as \n (a textarea's does): \r\n in the name is no change made (audit 21)
     const finish = ok => { if (closed) return; closed = true; naming = null; touch(); const v = inp.value.trim(); if (ok && (v || empty) && v !== text.replace(/\r\n?/g, '\n').trim()) done(v); inp.remove(); stage.focus({ preventScroll: true }); };
     naming = { ref, place, close: finish }; touch();
-    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !(lines && e.shiftKey)) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && !(lines && e.shiftKey)) { e.preventDefault(); finish(true); } else if (e.key === 'Escape') { e.preventDefault(); finish(false); } });
     inp.addEventListener('blur', () => finish(false));
     inp.addEventListener('pointerdown', e => e.stopPropagation());
     return inp;
@@ -1501,7 +1547,7 @@ export function render(container, model, options = {}) {
     if (!id) return; e.preventDefault(); if (e.target.closest('.open-hint') || (e.altKey && !E)) return; // Alt: its click unfolded
     if (can('rename') && sel && sel.type === 'node' && sel.id === id && g && g.dataset.id === id && e.target.closest('.n-label, .n-far')) return rename(sel); // a selected card's name edits
     open(id); });
-  stage.addEventListener('keydown', e => { if (e.defaultPrevented || e.metaKey || e.ctrlKey || (e.altKey && !E) || e.target.closest('input')) return;
+  stage.addEventListener('keydown', e => { if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.metaKey || e.ctrlKey || (e.altKey && !E) || e.target.closest('input')) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) return; // a button of the map's own (zoom, ↑, ≋, Back) presses itself
     if (key(e)) { e.preventDefault(); e.stopPropagation(); } });
   stage.addEventListener('pointerover', e => { const g = e.target.closest('.node'); if (!g) return; svg.querySelectorAll('.edge-g').forEach(x => x.classList.toggle('hov', x.dataset.from === g.dataset.id || x.dataset.to === g.dataset.id)); });
@@ -2037,7 +2083,7 @@ export function render(container, model, options = {}) {
       // the scrubber: its own keys and a drag move it, and each step it comes to is shown (playing goes on from there, as ‹ and › do)
       bar.addEventListener('input', e => { const s = story; if (!s || !e.target.classList.contains('um-scrub')) return;
         const k = Math.max(0, Math.min(s.steps.length - 1, Math.round(+e.target.value) - 1)); if (k !== s.at) showStep(s, k); });
-      bar.addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.classList.contains('um-scrub')) { e.preventDefault(); stopStory(); } }); // the map's keys leave a field alone
+      bar.addEventListener('keydown', e => { if (!e.isComposing && e.keyCode !== 229 && e.key === 'Escape' && e.target.classList.contains('um-scrub')) { e.preventDefault(); stopStory(); } }); // the map's keys leave a field alone
     }
     const k = st.at, n = st.steps.length, b = s => bar.querySelector(`[data-s="${s}"]`), main = labelOr(st.s.title, st.s.id);
     bar.setAttribute('aria-label', 'Story: ' + main);
@@ -2187,7 +2233,7 @@ export function render(container, model, options = {}) {
 
   // the pieces a host asked for (#99): they follow the map's selection and views, and take their keys wherever the focus is
   // in the map (Enter and Space press their buttons; the map's other keys reach the canvas, as in the page)
-  const frame = q('.um-frame'), pc = frame && pieces(() => inner, { tree: q('.outline'), legend: lg, panel: q('.panel') }, { frame, toggle: q('.um-navbtn'), layer: frame, status: tell || say });
+  const frame = q('.um-frame'), pc = frame && pieces(() => inner, { tree: q('.outline'), legend: lg, panel: q('.panel') }, { frame, toggle: q('.um-navbtn'), layer: frame, status: tell || say, sourceLink: typeof options.sourceLink === 'string' ? options.sourceLink : undefined });
   if (pc) {
     const FRAME_CONTROL = 'a[href], button, input, select, textarea, summary, [contenteditable], [role=button], [role=tab], [role=option], [tabindex]:not([tabindex="-1"])';
     (subs.select ||= []).push(e => pc.select(e.target, e.targets)); (subs.viewchange ||= []).push(pc.unlight); (subs.story ||= []).push(pc.story);
@@ -2272,4 +2318,4 @@ export function render(container, model, options = {}) {
   };
 }
 
-export { h, reducedMotion, pngOf, speedOf, sheet, pageSheet, registerOverlayProvider };
+export { h, reducedMotion, pngOf, speedOf, sheet, pageSheet, registerOverlayProvider, dropRow };

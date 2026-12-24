@@ -67,8 +67,10 @@ test('the stress fixture lays out with no overlap, no line through a node and no
     assert.ok(r.labels > 20 || v.id !== 'all', `${v.id}: ${r.labels} end labels`);
     console.log(`# ${v.id}: ${r.g.nodes.length} elements, ${r.g.edges.length} lines, ${r.crossings.length} crossings`);
     // the counts docs/diagrams/conformance/uml-class.md and risks.md L4 state: a change of layout that moves them updates both. From
-    // 0.19.0 (2.2) shop and catalog are boxes, and the all view holds two classes more: 29 and 2 before
-    assert.equal(r.crossings.length, { all: 18, 'edge-cases': 3 }[v.id], `${v.id}: the crossings the conformance note states`);
+    // 0.19.0 (2.2) shop and catalog are boxes, and the all view holds two classes more: 29 and 2 before. edge-cases drew 3 until the
+    // ends of lines that carry labels stood as far apart as the labels take (layoutPass's labelPitch, src/layout/layered.js): check()
+    // lists the two among the lines between Customer and Order as before, and no longer Person's generalization across Order's realization
+    assert.equal(r.crossings.length, { all: 18, 'edge-cases': 2 }[v.id], `${v.id}: the crossings the conformance note states`);
     // each box holds exactly the shown elements it owns, at any depth, and nothing else
     const own = id => { const n = STRESS.nodes.find(x => x.id === id); return n && n.parent; }, holds = (b, id) => { for (let p = own(id); p; p = own(p)) if (p === b) return true; return false; };
     r.g.families.forEach(f => r.g.nodes.forEach(n => assert.equal(n.x > f.x && n.y > f.y && n.x + n.w < f.x + f.w && n.y + n.h < f.y + f.h, holds(f.id, n.id), `${v.id}: ${f.id} and ${n.id}`)));

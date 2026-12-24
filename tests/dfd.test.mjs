@@ -83,7 +83,7 @@ test('22-data-flow.json lays out clean right and down in both notations: no over
   assert.deepEqual(validate(DF), [], 'it validates, and balances');
   for (const direction of ['right', 'down']) for (const notation of ['yourdon', 'gane-sarson']) {
     const m = look(DF, direction, notation), tag = `${direction}, ${notation}`;
-    for (const [vid, k] of [[L1, direction === 'right' ? 1 : 2], [L2, 0]]) { // L1 right 2 before audit 14
+    for (const [vid, k] of [[L1, direction === 'right' ? 0 : 1], [L2, 0]]) { // L1 right 2 before audit 14; 1 right and 2 down till a row's nodes were centred on it
       const g = layout(m, vid), problems = check(m, vid).map(p => p.message), crossings = problems.filter(p => / cross$/.test(p));
       assert.deepEqual(problems.filter(p => !crossings.includes(p)), [], `${tag} ${vid}: check() finds nothing but crossings`);
       assert.equal(crossings.length, k, `${tag} ${vid}: ${crossings}`);

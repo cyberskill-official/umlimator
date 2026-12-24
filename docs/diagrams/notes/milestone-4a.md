@@ -554,7 +554,7 @@ build departs or settles what the note left open:
   table gives no parent (`cloud`, `project`, `subscription`) warns inside any other group.
 - **An icon's entry.** Only a `src` that is a `data:image/` URL is drawn; any other entry (another address, markup) draws the
   glyph, its name kept. A card's accessible name ends ", icon not available" wherever the glyph is drawn, and the legend
-  then holds an "Icon not available" entry.
+  then holds one "Icon not available" entry for each kind of glyph the view draws, with that glyph.
 - **The legal line** has its baseline 4 px below the picture's bounds (which hold the 36 px margin); the bounds grow by 18 px
   to hold it, and widen where the picture is narrower.
 - **Hooks.** `connect`, `add` and `remove` only: `rename` (the label) and `moveTo` (a drop into a group is stage 2's

@@ -1,6 +1,7 @@
 import { TYPED } from '../core/registry.js';
 import { held, warn } from '../core/warn.js';
-import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
+import { kindOf } from '../map/kinds.js';
+import { FAR, FAR_78, MAIN_SIDE, NW, OWN_ROUTE, PLAIN, ROW_TOP, SPAN, TURNS, labelW, layoutGraph, padRun, selfLoops } from '../layout/layered.js';
 import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, throughIssues } from '../layout/audit.js';
 
 /* A typed view's layout (work package 1.4): layoutGraph's plain layout with what a typed view needs, none of it on a map.
@@ -12,9 +13,17 @@ import { SHUT_BOXES, boxThroughIssues, leaveIssues, overlapIssues, routeAudit, t
 
 // what moves a typed view's geometry: every field of the view layoutGraph reads but VIEW_PAINT (a test holds the two lists to
 // layered.js), and these of a node and a line. Anything else (a colour, a `props` field) only repaints
-const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
-const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin'];
+const VIEW_GEO = ['abs', 'authors', 'blocks', 'containers', 'direction', 'drawn', 'endSides', 'fan', 'flipped', 'gap', 'groups', 'hub', 'intake', 'labelGaps', 'laneGap', 'lanes', 'mainSteps', 'nest', 'nodeH', 'noFar', 'noSwap', 'ownGap', 'quick', 'repair', 'reroute', 'rgap', 'shutBoxes', 'sideSwap', 'turned', 'typed'];
+const VIEW_PAINT = ['tour', 'subAndChips'], NODE_GEO = ['id', 'col', 'row', 'w', 'h', 'ax', 'ay'], EDGE_GEO = ['id', 'from', 'to', 'label', 'step', 'fromSide', 'toSide', 'back', 'fixed', 'sublabel', 'cut', 'fromPort', 'toPort', 'inner', 'portRank', 'portMin', 'rows', 'softFrom', 'softTo'];
 const geometryKey = dg => JSON.stringify([VIEW_GEO.map(k => dg[k]), (dg.nodes || []).map(n => NODE_GEO.map(k => n[k])), (dg.edges || []).map(e => EDGE_GEO.map(k => e[k]))]);
+// (a line's end labels and end symbols are not in the key: they move a port only where two neighbouring ends make room for one
+// (layoutPass's labelPitch), and a layout notes each end it read and the room that took (endsRead). While each still takes
+// that room the layout would be made the same again, and the view is drawn from its memo; a multiplicity typed where it
+// moves a port lays the view out again. Without that, the canvas kept the ports of the layout made before the label)
+const endsHold = (memo, dg) => { const E = memo.ends; if (!E) return true; const by = new Map((dg.edges || []).map(e => [e.id, e]));
+  for (const [id, at, kind, wide, v] of E.reads.values()) { const d = (by.get(id) || {}).end || {}, L = d.labels;
+    if ((kind === 'head' ? E.head(d[at]) : E.room(L && L[at] && L[at][kind], wide)) !== v) return false; }
+  return true; };
 
 // direction "down": laid out left to right with every box turned, then turned back, x for y and the sides L for T, R for B
 const SIDE_T = { L: 'T', T: 'L', R: 'B', B: 'R' }, swapXY = p => [p[1], p[0]];
@@ -30,17 +39,21 @@ function transpose(g) {
 
 // the geometry kept, with the paint of the view given in place of the paint it was laid out with: each node's own fields, and
 // each line's, by its id (typed lines have ids); a field the view no longer gives goes. The geometric fields are the same in both
+// A node's k is the layout's own, the known kind its colours are kept under (layoutGraph), read again from the kind the view
+// gives now: a pack that writes a word of its own in k ('ops') had it put back here, and the second draw from one memo threw
 function repaint(g, was, dg) {
   const by = (list, key) => new Map((list || []).filter(x => x && x[key] != null).map(x => [x[key], x]));
-  [[g.nodes, was.nodes, dg.nodes], [g.edges, was.edges, dg.edges]].forEach(([out, a, b]) => { const A = by(a, 'id'), B = by(b, 'id');
-    out.forEach(x => { const old = A.get(x.id), now = B.get(x.id); if (!now) return; for (const k in old) if (!(k in now)) delete x[k]; Object.assign(x, now); }); });
+  [[g.nodes, was.nodes, dg.nodes], [g.edges, was.edges, dg.edges]].forEach(([out, a, b], i) => { const A = by(a, 'id'), B = by(b, 'id');
+    out.forEach(x => { const old = A.get(x.id), now = B.get(x.id); if (!now) return; for (const k in old) if (!(k in now)) delete x[k]; Object.assign(x, now);
+      if (!i) x.k = kindOf(now.kind); }); }); // never a map's kinds: a map does not reach this file
   return g;
 }
 
 /* dg: layoutGraph's input, with `direction` ("right", the default, or "down"). memo: an object kept for the view between
    calls; while the geometry key is the same, the geometry it holds is repainted and returned, and nothing is laid out or
-   routed. memo.runs counts the layouts. dg.reroute false: lines that had to cross are not routed again in a new order (the
-   rip-up and reroute pass, layered.js), for a type whose edits must be quick (risks.md P1); a map never sets it. */
+   routed. memo.runs counts the layouts, memo.passes the ways one call laid out, memo.tops those at the rows' tops.
+   dg.reroute false: lines that had to cross are not routed again in a new order (the rip-up and reroute pass, layered.js),
+   for a type whose edits must be quick (risks.md P1); a map never sets it. */
 function layoutTyped(dg0, memo) {
   // an arranged view's lines by their part in the flow (memo.flow, set by the host, src/map/context.js: layout-flow.md section
   // 12 step 10): a main line takes the middle port of its sides, a dependency line is routed after the flow lines, as a map's
@@ -50,27 +63,30 @@ function layoutTyped(dg0, memo) {
     edges: (dg0.edges || []).map(e => { const k = e._id ?? e.id, m = F.main.has(k), d = F.dep.has(k), w = F.dir && F.dir.get(k);
       return m || d || w ? { ...e, ...(m && { mainLine: true }), ...(d && { dep: true }), ...(w && { dir: w }) } : e; }) } : dg0;
   const key = memo && geometryKey(dg);
-  if (memo && memo.key === key) { const g = repaint(memo.g, memo.dg, dg); memo.dg = dg; return g; }
+  if (memo && memo.key === key && endsHold(memo, dg)) { const g = repaint(memo.g, memo.dg, dg); memo.dg = dg; return g; }
   // each layout tried keeps its warnings back (held), and only the one kept says them, at the end: a try dropped for another
   // (FAR's above all, run on every small view with a crossing) named a line through a card the view drawn has not (audit 79)
   const said0 = new WeakMap();
   let sided = false; // a layout tried kept a side swap (dg.sideSwap): the view is laid out without them too, below
   let moved = false; // a layout tried moved a line's end to another side (dg.endSides)
+  let farOwn = false; // a layout tried with FAR took a way FAR_78 does not (its farOwn, layoutPass)
   // the tries below reach one way by several roads (FAR's try after the ports' one, the side swaps' retry through every try):
   // each way is laid out once per call and its layout reused, by the flags and fields that tell the ways apart (audit: nested
   // retries laid one view out 89 times). A layout is a pure function of its way, so the view drawn is the same
   // A call lays out at most LAY_BUDGET ways: past it the optional retries below are skipped and the best layout so far kept
   // (no shipped example or fixture comes near it; a dense view laid out down with every try firing took 89 and 14 s). A retry
   // that cannot win is skipped too: none beats a layout check() has nothing to say of
-  const tried0 = new Map(), nodeSets = new Map(); let passes = 0;
+  const tried0 = new Map(), nodeSets = new Map(), endReads = new Map(); let endsOf = null, passes = 0, tops = 0; // endReads: what the layouts tried read of the lines' ends (endsRead) // tops: the layouts among them with each node at its row's top, where the view is centred (memo.tops)
   const room = () => passes < LAY_BUDGET, clean = a => !a[0] && !a[1];
   const wayKey = u => { if (!nodeSets.has(u.nodes)) nodeSets.set(u.nodes, nodeSets.size);
-    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${nodeSets.get(u.nodes)}`; };
-  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap) }, lay = u => { const wk = wayKey(u);
-    if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; return g; }
-    passes++; const [g, w] = held(() => { const g = dg.direction === 'down'
+    return [PLAIN, TURNS, SPAN, MAIN_SIDE, FAR, FAR_78, PORTS_PLAIN, ROW_TOP].map(k => (u[k] ? 1 : 0)).join('') + `|${u.noSwap ? 1 : 0}|${u.sideSwap}|${u.endSides}|${u.ownGap ? 1 : 0}|${u.sidesOff ? 1 : 0}|${nodeSets.get(u.nodes)}`; };
+  // (a view of more than CENTRE_CAP nodes is laid out with each node at its row's top, ROW_TOP, as up to 2026.12.8: centred, a
+  // view that leaves check() something to say is laid out both ways below, which a large view cannot afford)
+  const t = { ...dg, typed: true, noSwap: !!(memo && memo.noSwap), ...((dg.nodes || []).length > CENTRE_CAP ? { [ROW_TOP]: true } : {}) }, lay = u => { const wk = wayKey(u);
+    if (tried0.has(wk)) { const g = tried0.get(wk); if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; }
+    passes++; if (u[ROW_TOP] && !t[ROW_TOP]) tops++; const [g, w] = held(() => { const g = dg.direction === 'down'
     ? transpose(layoutGraph({ ...u, turned: true, nodes: (dg.nodes || []).map(n => ({ ...n, w: n.h || dg.nodeH || 64, h: n.w || NW })) }, false))
-    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.side) sided = true; if (g.ends) moved = true; return g; };
+    : layoutGraph(u, false); unhook(g, dg.mainSteps ? 12 : 18); if (TYPED.relabel) TYPED.relabel(g); return g; }); said0.set(g, w); tried0.set(wk, g); if (g.endsRead) { endsOf = g.endsRead; g.endsRead.forEach((v, k) => endReads.set(k, v)); } if (g.side) sided = true; if (g.ends) moved = true; if (g.farOwn) farOwn = true; return g; };
   // a layout that took audit 38's ways (nesting the lines between one pair, a box grown for them, a route that meets its end's
   // stub from the side) and that check() still has more than crossings to say of: the view is laid out as before them too, and
   // the one with fewer such issues kept (then fewer in all), so none is drawn worse than it was
@@ -79,7 +95,12 @@ function layoutTyped(dg0, memo) {
   // lost to the nested one by two crossings, and without the swap it had one fewer than that)
   // (each judged with its boxes as the type draws them, dg.drawn: a state's regions stretched across it, audit 44)
   const seen = h => (typeof dg.drawn === 'function' && (h.families || []).length ? { ...h, families: dg.drawn(h.nodes, h.families) || h.families } : h);
-  const said = h0 => { const h = seen(h0), is = [...routeAudit(h, ''), ...throughIssues(h, '')]; return [is.filter(s => !/ cross$/.test(s)).length, is.length]; };
+  // what check() says of a layout, each sentence as its kind (teller, src/layout/audit.js) and none read by its words: a
+  // sentence holds its cards' names, so a count by a word counted a card named "Pay through" as a line through a card and a
+  // line to "Rail cross" with a label on it as a crossing, and a title, which is paint, chose the picture
+  const tell = (h, ...audits) => { const r = []; audits.forEach(f => f === routeAudit ? f(h, '', null, r) : f(h, '', r)); return r; };
+  const kinds = (h, ...audits) => tell(h, ...audits).map(a => a.kind);
+  const said = h0 => { const ks = kinds(seen(h0), routeAudit, throughIssues); return [ks.filter(k => k !== 'cross').length, ks.length]; };
   const less = (b, a) => b[0] < a[0] || (b[0] === a[0] && b[1] < a[1]);
   // [layout, laid out without the swap too]: buildGeo need not try that one again
   // a layout whose lines to one card took its top and bottom by turns though the card has other lines (layoutPass, audit 39) is
@@ -94,11 +115,14 @@ function layoutTyped(dg0, memo) {
     if (g.kept && room() && !clean(said(g))) { const v = { ...u, [MAIN_SIDE]: true }, h = lay(v); if (less(said(h), said(g))) { g = h; u = v; } }
     if (g.nested && room()) { const a0 = said(g);
       const judged = (v, h = lay(v), b = said(h)) => { if (!memo || v.noSwap || !h.rr || (h.nodes || []).length > 30 || !room()) return [h, b, false];
-        const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) ? [h2, b2, true] : [h, b, true]; };
-      if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) ? p : n; g = w[0]; tried = w[2]; } }
+        // (nor is the try without the swap taken where it draws fewer of the labels: it was, and the picture below then lost to one wider)
+        const h2 = lay({ ...v, noSwap: true }), b2 = said(h2); return less(b2, b) && lostN(h2) <= lostN(h) ? [h2, b2, true] : [h, b, true]; };
+      // the plain picture is not taken where it draws fewer of the labels: `said` counts a label on a line and not one
+      // that is not drawn, so a picture that lost a label beat the one that drew them all with one on a line (lostN, below)
+      if (a0[0] || a0[1]) { const n = judged(u, g, a0), p = judged({ ...u, [PLAIN]: true }), w = less(p[1], n[1]) && lostN(p[0]) <= lostN(n[0]) ? p : n; g = w[0]; tried = w[2]; } }
     return [g, tried]; };
   // check()'s problems of a layout: [crossings, the rest]
-  const told = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], k = is.filter(s => / cross$/.test(s)).length; return [k, is.length - k]; };
+  const told = h0 => { const ks = kinds(seen(h0), overlapIssues, routeAudit, throughIssues, leaveIssues), k = ks.filter(x => x === 'cross').length; return [k, ks.length - k]; };
   // a small layout (g.far: up to 30 cards) with crossings is laid out with FAR too (layoutPass: lines round a card go over or
   // under by turns, ports slide towards their far ends, audit 78), and that kept when check() finds fewer crossings and no more
   // other problems; on a view whose type runs the box pass (SHUT_BOXES: the class view's packages), no more lines through a box
@@ -110,7 +134,10 @@ function layoutTyped(dg0, memo) {
   // (and no more lines with a run inside a box's padding past 12 px, padRun: a cube box's faces lie there, which check() does
   // not see; audit 78 kept deployment views off FAR for it, and a ring of four nodes and a leaf crossed in every direction, audit 81)
   const faced = h => (h.edges || []).filter(e => padRun(e.pts, h.families)).length;
-  const fewer = (b, a, h, g) => b[0] < a[0] && b[1] <= a[1] && boxed(h) <= boxed(g) && faced(h) <= faced(g);
+  // (or as many crossings, fewer other issues and fewer labels not drawn: a label with no room is an other issue, and the
+  // far ways' picture that drew it was refused for crossing as often as the one that lost it)
+  const lostN = h => (h.edges || []).filter(e => (e.label || e.step != null) && !e.lbl).length;
+  const fewer = (b, a, h, g) => ((b[0] < a[0] && b[1] <= a[1]) || (b[0] === a[0] && b[1] < a[1] && lostN(h) < lostN(g))) && boxed(h) <= boxed(g) && faced(h) <= faced(g);
   // the tries below, from the way t: [layout, laid out without the swap too]
   const pick = t => {
     let [g, tried] = best(t), u0 = t; // u0: the way g was laid out
@@ -119,11 +146,14 @@ function layoutTyped(dg0, memo) {
     // so following them never draws a view worse
     if (room() && g.edges.some(e => e[FOLLOWED])) {
       const a = told(g); if (a[0] || a[1]) { const u = { ...t, [PORTS_PLAIN]: true }, [h, ht] = best(u), b = told(h); if (a[0] > b[0] || a[1] > b[1]) { g = h; tried = ht; u0 = u; } } }
-    // main cards centred on their row (an arranged view's, memo.flow) are laid out top-aligned too, and that kept when check()
-    // has less to say of it: a centred event can push a line into a crossing (tests/bpmn-stress.json's edge cases)
-    if (F && room() && !clean(said(g)) && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
-    if (g.far && !dg.noFar && room()) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; let [h, ht] = best(u), b = told(h);
-      if (b[0] && room()) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
+    // main cards centred on the tallest main card of their row (an arranged view's, memo.flow, laid out with each node at its
+    // row's top, ROW_TOP: layoutPass's place) are laid out top-aligned too, and that kept when check() has less to say of it: a
+    // centred event can push a line into a crossing (tests/bpmn-stress.json's edge cases). A view centred on its rows reads no
+    // mainCard, so it is not laid out again for them: the layout would be the same one
+    if (F && t[ROW_TOP] && room() && !clean(said(g)) && (t.nodes || []).some(n => n.mainCard)) { const u = { ...t, nodes: t.nodes.map(n => (n.mainCard ? { ...n, mainCard: false } : n)) }, [h, ht] = best(u); if (less(said(h), said(g))) { g = h; tried = ht; u0 = u; } }
+    // (where none of FAR's layouts took a way FAR_78 does not, farOwn, those of FAR_78 would be the same ones: not laid out)
+    if (g.far && !dg.noFar && room()) { const a = told(g); if (a[0]) { const u = { ...u0, [FAR]: true }; farOwn = false; let [h, ht] = best(u), b = told(h);
+      if (b[0] && room() && farOwn) { const v = { ...u, [FAR_78]: true }, [h2, ht2] = best(v), b2 = told(h2); if (fewer(b2, b, h2, h)) { h = h2; ht = ht2; b = b2; } }
       if (fewer(b, a, h, g)) { g = h; tried = ht; } } }
     return [g, tried]; };
   const run = t => {
@@ -137,19 +167,102 @@ function layoutTyped(dg0, memo) {
     if (sided && t.sideSwap && room() && !(clean(told(g)) && !boxed(g) && !faced(g))) { const a = told(g), [h, ht] = pick({ ...t, sideSwap: false }), b = told(h); if (a[0] > b[0] || a[1] > b[1] || boxed(g) > boxed(h) || faced(g) > faced(h)) { g = h; tried = ht; } }
     return [g, tried];
   };
-  let [g, tried] = run(t);
   // a view laid out with dg.endSides (layoutPass: a line that still crosses another has an end moved to another side) in which a
   // layout moved one is laid out as before without them too, every try above taken again, and the move kept only where check()
   // finds fewer crossings, or as many and fewer other problems (audit 81): judged at routing, a move can trade a crossing for a
   // line along a box's border, or spare the second try (FAR) that drew the view better. Two lines on one track count first, as the
   // layout score's hard faults: laid out down, example 10 traded a crossing and two labels on lines for one such (src/layout/score.js)
-  const ranked = h0 => { const h = seen(h0), is = [...overlapIssues(h, ''), ...routeAudit(h, ''), ...throughIssues(h, ''), ...leaveIssues(h, '')], n = re => is.filter(s => re.test(s)).length;
-    return [n(/ share a line$/), n(/ cross$/), is.length]; };
+  const ranked = h0 => { const ks = kinds(seen(h0), overlapIssues, routeAudit, throughIssues, leaveIssues), n = w => ks.filter(k => k === w).length;
+    return [n('share'), n('cross'), ks.length]; };
   const below = (a, b) => a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])));
-  if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }); if (!below(ranked(g), ranked(h))) { g = h; tried = ht; } }
+  // what moving a port can draw worse: [lines on one line, crossings and lines through a card, pairs of lines side by side
+  // closer than two lines can be told apart (beside, which check() does not see), labels left with no room and not drawn,
+  // labels on lines]
+  const drawn = h0 => { const h = seen(h0), ks = kinds(h, routeAudit, throughIssues), n = (...w) => ks.filter(k => w.includes(k)).length;
+    return [n('share'), n('cross', 'through'), besideRuns(h).length, kinds(h, leaveIssues).filter(k => k === 'none').length, n('on')]; };
+  const fewerDrawn = (b, a) => { const i = b.findIndex((v, k) => v !== a[k]); return i >= 0 && b[i] < a[i]; };
+  const size = h => h.bounds.w * h.bounds.h;
+  const whole = t => { moved = false; let [g, tried] = run(t);
+    // (on a tie the smaller of the two pictures: the one without endSides was taken whatever its size, half as wide again)
+    if (t.endSides && moved && room()) { const [h, ht] = run({ ...t, endSides: false }), a = ranked(g), b = ranked(h);
+      if (below(b, a) || (!below(a, b) && size(h) <= size(g))) { g = h; tried = ht; } }
+    return [g, tried]; };
+  const full = t => { let [g, tried] = whole(t);
+  // a view with a row of nodes of other sizes is laid out with each node centred on its row (layoutPass's place), so a chain of
+  // them runs straight. Where check() has something to say of that view, it is laid out with each node at its row's top too
+  // (ROW_TOP, as up to 2026.12.8), every try above taken again, and that kept only where check() says less of it: centring a
+  // node can move a line into a crossing the view did not have
+  // (with as much to say of each: the one with fewer lines the router found no way for, drawn by the last resort, whose hooks
+  // check() says nothing of; then the one with fewer turns in its lines, which is what centring is for)
+  const lost = h => (h.edges || []).filter(e => e.how === 'fallback').length, turnsOf = h => (h.edges || []).reduce((n, e) => n + Math.max(0, (e.pts || []).length - 2), 0);
+  // (a label not drawn comes first, after two lines on one line: in ranked it is one sentence as a crossing is, counted a
+  // place later, so the picture with no crossing and a name missing beat the one that crossed once and drew every name, and a
+  // class view of three classes lost an association's name the release before drew. b and a are ranked(h) and ranked(g))
+  const topBetter = (h, g, b, a) => (lostN(h) < lostN(g) && b[0] <= a[0]) ||
+    (lostN(h) <= lostN(g) && (below(b, a) || (!below(a, b) && (lost(h) < lost(g) || (lost(h) === lost(g) && turnsOf(h) < turnsOf(g))))));
+  // The second view costs as much as the first: a centred view with more than DENSE crossings is not laid out again here
+  // (the view with each side's own gap, further down, is tried at its rows' tops whatever it crosses) (of the
+  // 108 views of the examples, fixtures and stress models that are laid out both ways, right or down, the row-top view won
+  // 22, none with more than 6 crossings; the five with more, of 12 to 141, kept theirs or drew more). The row-top view takes
+  // every try: judged as first laid out it lost views its FAR try then drew clean (audit 74's second class view)
+  let way = t; // the way g was laid out: t, or t at its rows' tops
+  if (!dg.abs && !t[ROW_TOP] && room() && mixedRows(dg) && !(clean(told(g)) && !boxed(g) && !faced(g) && !lost(g))) { const a = ranked(g);
+    if (a[1] <= DENSE) { const u = { ...t, [ROW_TOP]: true }, [h, ht] = whole(u), b = ranked(h);
+      if (boxed(h) <= boxed(g) && faced(h) <= faced(g) && topBetter(h, g, b, a)) { g = h; tried = ht; way = u; } } }
+  // a view in which a label moved ports apart (g.pitched, layoutPass's labelPitch) and that draws two lines on one line, a
+  // crossing, a line through a card or a label on a line is laid out with each side's own gap too (ownGap, as up to
+  // 2026.12.8), every try above taken again, and that kept where it draws fewer of those, in that order: the later passes see a
+  // moved port elsewhere, and in some small views they took a worse route for it or swapped two ports (three nodes in one
+  // column and one role: the line round the middle node crossed the labelled one). With as many, the moved ports stay: check()
+  // does not see what they are for, a label cut short or a multiplicity piled on the next. The second view costs as much as
+  // the first, so it is not made for a view with more than DENSE crossings (as the row-top one) unless it has no more than
+  // 32 lines: six nodes and seven lines drew 9 crossings for the own gap's 7, three classes and ten associations 10 for none,
+  // and five classes and 17 associations 9 for 2 (the bound was DENSE lines, then 16, and the views the moved ends drew worst
+  // were the ones left out). It costs a fifth of the time of class views of 9 to 16 lines, 29 % of those of 8 to 14 classes
+  // and 17 to 28 lines, and more than as much again where 4 to 9 classes hold 17 to 32 (of 300 such views 74 said more than
+  // the release before and 35 do now); a fan of 39 lines is past it. Like every choice here it counts two lines on one line
+  // before a crossing and a crossing before a label on a line, so the picture it
+  // takes can have more of those (a class view laid out down: 10 crossings and 16 labels on lines for 17 crossings). The
+  // row-top view above keeps its bound for that: laid out again for up to 16 lines, 2 flowcharts of 500 took a picture with
+  // 6 and 10 more labels on a line for fewer crossings, and check() said more of 3
+  // (two lines side by side under BESIDE px apart count as well: a port moved towards its neighbour's line drew a composition and
+  // a dependency 3 px apart for 298 px, which the side's own gap draws 16 px apart; and so does a label not drawn: three nodes
+  // in one column and five lines, laid out down, were 214 px narrower with the ports moved and had no room for one label)
+  // The own-gap view has its row placement to choose too, and the one the moved ports kept need not be its better one (five
+  // nodes and six lines: centred, both drew one crossing; at its rows' tops the moved ports drew one and the own gap none). So
+  // where the own-gap view laid out as g was still draws one of those, it is laid out the other way as well, the two judged
+  // as the row-top view is above, and the winner then against g
+  const rowsBoth = !dg.abs && !t[ROW_TOP] && mixedRows(dg);
+  const topWins = (h, c) => boxed(h) <= boxed(c) && faced(h) <= faced(c) && topBetter(h, c, ranked(h), ranked(c));
+  if (g.pitched && room()) { const a = drawn(g);
+    if (a.some(Boolean) && (a[1] <= DENSE || (dg.edges || []).length <= 32)) { let [h, ht] = whole({ ...way, ownGap: true });
+      if (rowsBoth && room() && drawn(h).some(Boolean)) { const [h2, ht2] = whole({ ...t, ownGap: true, [ROW_TOP]: !way[ROW_TOP] }), [top, mid] = way[ROW_TOP] ? [h, h2] : [h2, h];
+        if (topWins(top, mid) !== (top === h)) { h = h2; ht = ht2; } }
+      // (where the own gap wins by lines side by side alone, and those of g are each no longer than BESIDE_SHORT, it may not
+      // cost turns: the shipped C4 deployment view traded a 10 px step 2 px beside a line for a notch of four turns in that line)
+      const b = drawn(h), step = b[0] === a[0] && b[1] === a[1] && b[2] < a[2] && Math.max(...besideRuns(seen(g))) <= BESIDE_SHORT;
+      // (and it wins where it draws more of the labels, no more lines on one line, and is no larger: a label not drawn is
+      // the fourth count, and the picture that drew every label was refused for one crossing, in a view the ports were moved
+      // in for the labels. Where it is larger the wider gaps are tried for the label, as before)
+      if ((fewerDrawn(b, a) || (b[3] < a[3] && b[0] <= a[0] && size(h) <= size(g))) && !(step && turnsOf(h) > turnsOf(g)) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
+    return [g, tried]; };
+  let [g, tried] = full(t);
+  // a line's side that its type gave as a wish (softFrom, softTo: the side point of a decision's exit in a flowchart or an interaction overview)
+  // holds only where it draws no worse: a view that draws two lines on one line, a crossing or a line through a card is laid
+  // out with those ends left to the router too, every try above taken again, and that kept where check() finds fewer lines on
+  // one line, then fewer crossings, then less in all (a decision and a terminator a lane apart, one flow back and two in,
+  // laid out down: the flow back, held to the decision's side point, crossed a flow in). A fault anywhere in the view asks
+  // for the second layout, not only one of a line with such a side: a held side moves the lines beside it too (600 random
+  // flowcharts: asking only for a fault of such a line spared 58 of 262 second layouts and drew two views worse, one with a
+  // crossing where there was none). What asks is read from check()'s kinds alone: lines side by side are not counted here.
+  // A label on a line asks too: a held side put one label on two lines where the router's side drew none (six nodes down,
+  // 540 px against 591), and of 3000 random flowcharts the wider trigger changed 8, each for fewer of check()'s sentences
+  if ((t.edges || []).some(e => e.softFrom || e.softTo) && room()) {
+    if (kinds(seen(g), routeAudit, throughIssues).some(k => k === 'share' || k === 'cross' || k === 'through' || k === 'on')) { const a = ranked(g); const [h, ht] = full({ ...t, sidesOff: true, edges: t.edges.map(e => { if (!e.softFrom && !e.softTo) return e; const { fromSide, toSide, ...o } = e; return { ...o, ...(e.softFrom ? {} : fromSide && { fromSide }), ...(e.softTo ? {} : toSide && { toSide }) }; }) });
+      if (below(ranked(h), a) && boxed(h) <= boxed(g) && faced(h) <= faced(g)) { g = h; tried = ht; } } }
   (said0.get(g) || []).forEach(warn);
   delete g.far; // the layout's own note (layoutPass) that FAR may be tried: not part of the geometry, which is as before audit 78
-  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, rr: !!g.rr && !tried });
+  if (memo) Object.assign(memo, { key, g, dg, runs: (memo.runs || 0) + 1, passes, tops, rr: !!g.rr && !tried, ends: endsOf && { reads: endReads, room: endsOf.room, head: endsOf.head } });
   return g;
 }
 
@@ -162,6 +275,27 @@ function layoutTyped(dg0, memo) {
    stair, two stretches the same way round one shorter than a stub, is folded the same way where it is the last turns before
    an end (audit 26: the shipped container view's Order worker to Database, 10 px across and 7 px up into the card) */
 const LAY_BUDGET = 24;
+// two lines side by side closer than this, for more than BESIDE_RUN px, read as one thick line (check() counts lines on one line,
+// under 1 px apart, and says nothing of these); BESIDE_SHORT: a stretch no longer than the gap between two ports, a step's
+const BESIDE = 4, BESIDE_RUN = 8, BESIDE_SHORT = 16;
+// the pairs of lines of a layout with such a stretch, each by its longest; the branches of one comb (fixed) run together by design
+const besideRuns = h => { const E = h.edges || [], segs = E.map(e => (e.pts || []).slice(1).map((q, k) => [e.pts[k], q])), runs = [];
+  const run = ([a, b], [c, d]) => Math.max(0, ...[0, 1].map(k => { const d0 = Math.abs(a[k] - c[k]), o = 1 - k;
+    return a[k] === b[k] && c[k] === d[k] && d0 >= 1 && d0 < BESIDE ? Math.min(Math.max(a[o], b[o]), Math.max(c[o], d[o])) - Math.max(Math.min(a[o], b[o]), Math.min(c[o], d[o])) : 0; }));
+  for (let i = 0; i < E.length; i++) for (let j = i + 1; j < E.length; j++) { if (E[i].fixed && E[j].fixed) continue;
+    const r = Math.max(0, ...segs[i].flatMap(s => segs[j].map(u => run(s, u)))); if (r > BESIDE_RUN) runs.push(r); }
+  return runs; };
+// ponytail: a view's nodes are centred on their rows only up to this many nodes; a larger one keeps each at its row's top
+const CENTRE_CAP = 40;
+// ponytail: a centred view with more crossings than this is not laid out at its rows' tops too (layoutTyped); the view laid
+// out with each side's own gap, made for up to 32 lines whatever it crosses, is tried at its rows' tops all the same
+const DENSE = 8;
+// a view with a row that holds nodes of other sizes across it (their heights; laid out down, their widths): centring moves one
+const mixedRows = dg => { const H = new Map(), k = dg.direction === 'down' ? 'w' : 'h', d = dg.direction === 'down' ? NW : dg.nodeH || 64, ns = dg.nodes || [];
+  const rs = n => { const r = n.row ?? 0; return [Math.floor(r), Math.ceil(r)]; }, sz = n => (typeof n[k] === 'number' && n[k] > 0 ? n[k] : d);
+  const ported = new Set(); (dg.edges || []).forEach(e => { if (e.fromPort != null) ported.add(e.from); if (e.toPort != null) ported.add(e.to); }); // these keep their row's top
+  ns.forEach(n => rs(n).forEach(r => H.set(r, Math.max(H.get(r) ?? 0, sz(n)))));
+  return ns.some(n => { if (ported.has(n.id)) return false; const [a, b] = rs(n); return a === b ? sz(n) < H.get(a) : sz(n) < Math.max(H.get(a), H.get(b)) || H.get(a) !== H.get(b); }); };
 const UH_EQ = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
 const uhDir = (p, q) => [Math.sign(Math.round((q[0] - p[0]) * 1e6)), Math.sign(Math.round((q[1] - p[1]) * 1e6))];
 const uhLen = (p, q) => Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]);
@@ -172,8 +306,8 @@ const uhTidy = pts => { const o = [];
     o.push(q); }
   return o; };
 // the stretches k between two opposite ones, k shorter than a stub; and between two the same way next to an end's stretch
-const uhAt = (p, stub) => { const o = []; for (let k = 1; k + 2 < p.length; k++) { const a = uhDir(p[k - 1], p[k]), c = uhDir(p[k + 1], p[k + 2]);
-  if ((a[0] || a[1]) && uhLen(p[k], p[k + 1]) < stub && ((a[0] === -c[0] && a[1] === -c[1]) || (a[0] === c[0] && a[1] === c[1] && (k === 2 || k === p.length - 4)))) o.push(k); } return o; };
+const uhAt = (p, stub, all) => { const o = []; for (let k = 1; k + 2 < p.length; k++) { const a = uhDir(p[k - 1], p[k]), c = uhDir(p[k + 1], p[k + 2]);
+  if ((a[0] || a[1]) && uhLen(p[k], p[k + 1]) < stub && ((a[0] === -c[0] && a[1] === -c[1]) || (a[0] === c[0] && a[1] === c[1] && (all || k === 2 || k === p.length - 4)))) o.push(k); } return o; };
 // stretch k (points k and k + 1) moved onto the line through point q, along the other axis
 const uhMove = (p, k, q) => { const o = p.map(x => [...x]), ax = Math.abs(p[k][1] - p[k + 1][1]) < 1e-6 ? 1 : 0; o[k][ax] = q[ax]; o[k + 1][ax] = q[ax]; return o; };
 const uhIn = (a, b, r) => Math.max(a[0], b[0]) > r.x + 0.5 && Math.min(a[0], b[0]) < r.x + r.w - 0.5 && Math.max(a[1], b[1]) > r.y + 0.5 && Math.min(a[1], b[1]) < r.y + r.h - 0.5;
@@ -195,7 +329,9 @@ function unhook(g, stub) {
         const tries = [uhMove(p, k, a <= c ? p[k - 1] : p[k + 2]), ...(k - 1 >= 1 ? [uhMove(p, k - 1, p[k + 1])] : []), ...(k + 1 <= n - 2 ? [uhMove(p, k + 1, p[k])] : []),
           ...(k - 2 >= 1 ? [uhMove(p, k - 2, p[k])] : []), ...(k + 2 <= n - 2 ? [uhMove(p, k + 2, p[k])] : [])];
         for (const t of tries.map(uhTidy)) { const m = t.length - 1;
-          if (m < 1 || !UH_EQ(t[0], p[0]) || !UH_EQ(t[m], p[n]) || uhAt(t, stub).length >= ks.length) continue;
+          // (two stairs in a row before an end: folding the last leaves the one before it next to the end, as many as there were;
+          // that fold is kept too, as it leaves fewer stairs along the whole line, and the next round folds the other)
+          if (m < 1 || !UH_EQ(t[0], p[0]) || !UH_EQ(t[m], p[n]) || (uhAt(t, stub).length >= ks.length && uhAt(t, stub, true).length >= uhAt(p, stub, true).length)) continue;
           const e0 = uhDir(t[0], t[1]), e1 = uhDir(t[m - 1], t[m]);
           if (e0[0] !== d0[0] || e0[1] !== d0[1] || e1[0] !== d1[0] || e1[1] !== d1[1] || uhLen(t[0], t[1]) < Math.min(stub, first) || uhLen(t[m - 1], t[m]) < Math.min(stub, last)) continue;
           if (e.lbl && uhNear(t, e.lbl) > uhNear(p, e.lbl) + 0.5) continue;
@@ -244,7 +380,7 @@ function unhook(g, stub) {
    placePorts(sides, turned), from LP.ports: every end that names a port leaves its side's list for the border its port is on,
    with the other ends on that border, each a group of one; the groups are ordered by the mean of their far ends along the
    border, ties as spreadPorts orders them, and spread over the border's free span (a box's: below its title, off its corners, as layoutPass
-   spreads a box's ends), 8 px apart (down to 4 where they do not fit, and a warning where they still leave the side),
+   spreads a box's ends), 16 px apart (down to 4 where they do not fit, and a warning where they still leave the side),
    centred; a port's ends 10 px apart on each face */
 const PORT_SIDE = Object.assign(Object.create(null), { left: 'L', right: 'R', top: 'T', bottom: 'B' }), PORT_OPP = { L: 'R', R: 'L', T: 'B', B: 'T' };
 function placePorts(sides, turned, plain) {
@@ -304,7 +440,10 @@ function spreadPorts({ n, side, ends }, turned, placed, plain) {
     hi = a0 + len - r1 - (across ? 16 : 20) - (n.grew > 0 && side === (turned ? 'R' : 'B') ? n.grew : 0); }
   // a box with a fit (layoutPass's boxEnd): its ports centred past the title it was sized for, as before, unless that puts them
   // under the title as drawn; then past that (audit 76)
-  const sum = groups.reduce((a, g) => a + g.L, 0), k = groups.length - 1, spread = a => (k ? Math.max(4, Math.min(8, (hi - a - sum) / k)) : 0);
+  // (16 px apart where the side has the room: a port's name, 14 px high, goes between its line and the next port's; 8 px apart,
+  // 20 from centre to centre, left a name no room by its own port, and the names of a side were stacked away from all of them.
+  // A side with a port of a length of its own, portMin, a boundary event's, keeps 8 px: those carry no name beside them)
+  const sum = groups.reduce((a, g) => a + g.L, 0), k = groups.length - 1, wide = groups.some(g => g.ends.some(x => least(x) > 0)) ? 8 : 16, spread = a => (k ? Math.max(4, Math.min(wide, (hi - a - sum) / k)) : 0);
   let gap = spread(lo0), s = (lo0 + hi - sum - gap * k) / 2;
   if (s < lo) { gap = spread(lo); s = (lo + hi - sum - gap * k) / 2; }
   if (sum + gap * k > (n.box ? hi - lo : len)) warn(`the ports on the ${Object.keys(PORT_SIDE).find(w => PORT_SIDE[w] === (turned ? SIDE_T[side] : side))} side of "${n.id}" do not fit it: they need ${Math.ceil(sum + gap * k)} px, it has ${Math.floor(n.box ? hi - lo : len)}`);
@@ -347,8 +486,10 @@ TYPED.rows = (dg, nodes, pitch, NH, RG) => {
     nodes.forEach(n => [Math.floor(n.row), Math.ceil(n.row)].forEach(k => { rowH[k] = Math.max(rowH[k] ?? 0, n.h); }));
     const r0 = Math.min(...Object.keys(rowH).map(Number)), r1 = Math.max(...Object.keys(rowH).map(Number));
     for (let k = r0, y = r0 * pitch; k <= r1 + 1; k++) { rowTop[k] = y; y += (rowH[k] ?? NH) + RG; } }
+  // off(r, h): how far under its row's top a node h tall lies when centred on the row; on a part row, between its two rows' centre lines
   return { at: r => { const k = Math.floor(r), f = r - k; return rowTop[k] == null || rowTop[k + 1] == null ? r * pitch : rowTop[k] + f * (rowTop[k + 1] - rowTop[k]); },
-    ht: r => Math.max(rowH[Math.floor(r)] ?? NH, rowH[Math.ceil(r)] ?? NH) };
+    ht: r => Math.max(rowH[Math.floor(r)] ?? NH, rowH[Math.ceil(r)] ?? NH),
+    off: (r, h) => { const k = Math.floor(r), f = r - k, a = rowH[k] ?? NH, b = f ? rowH[k + 1] ?? NH : a; return Math.max(0, (a + f * (b - a) - h) / 2); } };
 };
 
 // A view laid out down (turned): the labels of lines between one pair are wider than the 16 px between the lines, so the
@@ -362,6 +503,11 @@ TYPED.fan = (free, { simplify, through, STUB, SEP, families = [], heads = [], ne
     const bh = list.map(e => e.label || e.step != null ? labelW(e) : 0), gaps = bh.map((h, i) => i ? Math.max(SEP, (bh[i - 1] + h) / 2 + 6) : 0);
     const mid = list.reduce((a, e) => a + lr(e)[0][1] + lr(e)[1][1], 0) / (2 * list.length), lanes = [];
     gaps.reduce((y, g, i) => (lanes[i] = y + g), mid - gaps.reduce((a, g) => a + g, 0) / 2);
+    // (lines that run level, each pair of neighbours no more than 2 px closer than their labels ask: they stay straight, each on
+    // its ports' line. A retry loop's line back labelled "no", 24 px wide, asked 18 px of the 16 between the two lines' ports,
+    // and each line was drawn with two 1 px steps)
+    const level = list.every(e => lr(e)[0][1] === lr(e)[1][1]), own = list.map(e => lr(e)[0][1]);
+    if (level && gaps.every((g, i) => !i || g <= own[i] - own[i - 1] + 2)) own.forEach((y, i) => { lanes[i] = y; });
     // each line's turn on each side: the k-th line turning towards its lane from the outside turns k SEP px past the stub
     // (nest: a state machine's) lines of the pair the side could not hold leave the same side past the fanned ones and go round
     // the far card: each takes a turn nearer that side than the fanned lines on its way (audit 39: laid out down, six to nine

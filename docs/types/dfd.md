@@ -46,6 +46,34 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Clinic appointments",
+  "nodes": [
+    { "id": "patient", "type": "dfd.ExternalEntity", "label": "Patient" },
+    { "id": "book", "type": "dfd.Process", "label": "Book appointment", "props": { "number": "1" } },
+    { "id": "remind", "type": "dfd.Process", "label": "Send reminder", "props": { "number": "2" } },
+    { "id": "appointments", "type": "dfd.DataStore", "label": "Appointments", "props": { "number": "D1" } }
+  ],
+  "edges": [
+    { "id": "d1", "type": "dfd.DataFlow", "from": "patient", "to": "book", "label": "appointment request" },
+    { "id": "d2", "type": "dfd.DataFlow", "from": "book", "to": "appointments", "label": "new appointment" },
+    { "id": "d3", "type": "dfd.DataFlow", "from": "appointments", "to": "remind", "label": "tomorrow's appointments" },
+    { "id": "d4", "type": "dfd.DataFlow", "from": "remind", "to": "patient", "label": "reminder" }
+  ],
+  "views": [
+    { "id": "clinic", "title": "Clinic appointments, level 1", "diagram": "dfd", "direction": "down", "nodeIds": ["patient", "book", "remind", "appointments"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'dfd'`. `notation`: `yourdon` (default) or `gane-sarson`. A process's `opensView` names its level.
@@ -79,7 +107,7 @@ switch repaints and lays nothing out (§4.3).
 | Process | `dfd.Process`; `props.number` (`1`, `1.2`) | an ellipse sized to its text, its number above its name | a rounded rectangle, its number in a top band |
 | Data store | `dfd.DataStore`; `props.number` (`D1`) | two lines, the name between, the number before it | an open rectangle with an id box |
 | External entity | `dfd.ExternalEntity` | a rectangle | a rectangle with a 4 px shadow inside its box |
-| Data flow | `dfd.DataFlow` | a solid line with a filled arrow, its label cut at 280 px | the same |
+| Data flow | `dfd.DataFlow` | a solid line with a filled arrow, its label cut at 280 px only where there is no room for it whole or wrapped in rows | the same |
 | Level | a process's `opensView` names a `dfd` view whose `parent` is the view the process is on | | |
 | Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line | the same |
 | Any other node | no type, or a kind the view does not draw (`dfd.Entity`, `uml.Class`) | a plain box headed by its keyword, `«element»` (none, or a `dfd.` kind the view does not know) or the kind's own (`«class»`), keyed `Element` | the same |
@@ -108,8 +136,8 @@ and paste, per-type `diff()` writers, deleting a view.
 Layout limits, measured on `examples/bookshop-data-flow.json` and `tests/dfd-stress.json`:
 
 - Port repair and rerouting off (`repair: false`, `reroute: false`, §11); `gap` 64, `rgap` 56.
-- The example's level 1 keeps 1 crossing laid out right and 2 down, in each notation (Node's `check()`; the CI loop's
-  pin); level 2 none. Two flows between one pair that crossed each other (a request and its reply) swap their ports
+- The example's level 1 keeps no crossing laid out right and 1 down, in each notation (Node's `check()`; the CI loop's
+  pin; 1 and 2 till a row's nodes were centred on it); level 2 none. Two flows between one pair that crossed each other (a request and its reply) swap their ports
   with repair off (audit 14). `check()` finds nothing else.
 - `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` levels are clean but for the second level's 1 crossing each way, in both notations (2 right before audit 77); its generated `all` view (50 nodes, 60 flows) is clean both ways.
 - Deleting or hiding an external entity or store a level and its parent both show leaves a `dfd-balance` warning on the

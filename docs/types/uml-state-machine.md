@@ -44,9 +44,39 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "A parcel in a locker",
+  "nodes": [
+    { "id": "start", "type": "uml.Pseudostate", "props": { "kind": "initial" } },
+    { "id": "reserved", "type": "uml.State", "label": "Reserved" },
+    { "id": "stored", "type": "uml.State", "label": "Stored", "props": { "entry": "send the pickup code" } },
+    { "id": "open", "type": "uml.State", "label": "Door open" },
+    { "id": "end", "type": "uml.FinalState" }
+  ],
+  "edges": [
+    { "id": "t1", "type": "uml.Transition", "from": "start", "to": "reserved" },
+    { "id": "t2", "type": "uml.Transition", "from": "reserved", "to": "stored", "props": { "trigger": "parcel loaded" } },
+    { "id": "t3", "type": "uml.Transition", "from": "stored", "to": "open", "props": { "trigger": "code entered", "guard": "code matches" } },
+    { "id": "t4", "type": "uml.Transition", "from": "open", "to": "end", "props": { "trigger": "door closed" } }
+  ],
+  "views": [
+    { "id": "parcel-stay", "title": "A parcel in a locker", "diagram": "uml.state-machine", "direction": "down",
+      "nodeIds": ["start", "reserved", "stored", "open", "end"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'uml.state-machine'`.
+`diagram: 'uml.state-machine'`. A substate's `parent` is its state, or a `uml.Region` member of that state; substates, and the pseudostates inside a region, are listed in `nodeIds` like any other element. An internal transition is a `uml.InternalTransition` member of its state, with `props.trigger`, `props.guard` and `props.effect` as a transition has them: its `label` is not read.
 
 | Type | Values |
 |---|---|
@@ -80,7 +110,7 @@ thing: they are the canvas's, not a diagram type.
 | 14.2 State (composite), Region | `uml.State` with substates (their `parent` the state, or a `uml.Region` member of it) | a box when the view shows a substate: a rectangle with 10 px corners, its name in a header; with two or more regions holding something shown, each a nested box, stretched across the state, a dashed divider between; closed (no substate shown), a simple state with UML's decomposition indicator |
 | 14.2 FinalState | `uml.FinalState` | a ring round a filled circle |
 | 14.2 Pseudostate | `uml.Pseudostate`, `props.kind`: `initial`, `choice`, `junction`, `fork`, `join`, `shallowHistory`, `deepHistory`, `terminate` | a filled circle; a diamond; a small filled circle; a bar (fork and join); a circle with H or H*; an X |
-| 14.2 Transition | `uml.Transition`; `props.trigger`, `props.guard`, `props.effect` (text) | a line with an open arrowhead, labelled `trigger [guard] / effect`, cut at 280 px; one to an open state ends on its border; one to a substate crosses each border on the way |
+| 14.2 Transition | `uml.Transition`; `props.trigger`, `props.guard`, `props.effect` (text) | a line with an open arrowhead, labelled `trigger [guard] / effect`, its `/ effect` on a row of its own where a line of the label is wider than 280 px, its `[guard]` on a row too where what is before the effect is still wider, and a row still wider broken between words, a word wider than a row between its characters (a line break written in a part ends a row, each of its lines measured by itself; an empty line is no row, and a row is drawn without the white space round it; a label whose lines each fit has those lines for its rows, and nothing else on a row of its own): a row is cut at 280 px only where it holds a run with no place to break, or where the rows find no room between the lines beside theirs and the label is drawn on the rows its author wrote alone, one row where none is written, cut at 280 px. F2 on a label on rows stores no break the rows made: the typed text is laid along the drawn rows by the text the two share, so an edit that changes a word in one row and breaks another stores the one break that was typed, and where the words on both sides of a row's break changed the breaks are read by their place, the first typed one the row's. On a label drawn on one row for want of room no break is a row's, and each one typed is stored (the editor hands the type its picture; a caller of `edits.rename` that gives none has the text read against the rows). A part that is set holds the breaks its author wrote and those typed, and no other (three edits at one break, or a text written anew with its breaks elsewhere, can be read another way than was meant); one to an open state ends on its border; one to a substate crosses each border on the way |
 | 14.2 Transition (internal) | `uml.InternalTransition`, a member row of the state | a row of the state's compartment, printed `trigger [guard] / effect` |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 
@@ -111,7 +141,7 @@ panel and `describe()`); a state with both regions and direct substates draws th
 
 Layout limits, measured on `examples/order-states.json` and `tests/state-stress.json`:
 
-- Port repair is off (`notes/stage-4.md` §17): two lines that cross next to a shared side keep their ports. A view of up to 30 cards that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more (audit 78): transitions round a state between two on their row go over and under it by turns, so two returns each two states back, or two from the last state to the first, no longer cross. Example 10 has no crossing laid out right (two before audit 36, when the payment region grew to hold its retry loop, and one before audit 39, when a line that ran through a composite state holding neither of its ends was routed round it) and two laid out down (five before audit 26, six before audit 39); `tests/state-stress.json` none either way in its `edge-cases` view (one laid out down till audit 78), and 19 and 26 in its `all` view (50 states, 60 transitions, composites three deep, two regions a level). Laid out down, the `edge-cases` view's fork into the Payment region runs along that region's border (L11; along the Parcel region's too till audit 78). Laid out down, labels that found no spot were left off with nothing said: since audit 6 they are drawn on a looser spot, which `check()` names (example 10: two labels on lines; the stress file: six on lines in `all`). All pinned, in `tests/state.test.mjs`, `tests/stage4-fixtures.test.mjs` and `tests/cli.py`; CI's example check passes over them.
+- Port repair is off (`notes/stage-4.md` §17): two lines that cross next to a shared side keep their ports. A view of up to 30 cards that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more, or as many crossings, fewer other problems and a label drawn that the first picture lost (audit 78): transitions round a state between two on their row go over and under it by turns, so two returns each two states back, or two from the last state to the first, no longer cross. Example 10 has no crossing laid out right (two before audit 36, when the payment region grew to hold its retry loop, and one before audit 39, when a line that ran through a composite state holding neither of its ends was routed round it) and no laid out down (five before audit 26, six before audit 39, two till a row's nodes were centred on it); `tests/state-stress.json` none either way in its `edge-cases` view (one laid out down till audit 78), and 19 and 26 in its `all` view (50 states, 60 transitions, composites three deep, two regions a level). Laid out down, the `edge-cases` view's fork into the Payment region runs along that region's border (L11; along the Parcel region's too till audit 78). Laid out down, labels that found no spot were left off with nothing said: since audit 6 they are drawn on a looser spot, which `check()` names (example 10: no labels on lines; the stress file: six on lines in `all`). All pinned, in `tests/state.test.mjs`, `tests/stage4-fixtures.test.mjs` and `tests/cli.py`; CI's example check passes over them.
 - Each box level adds 72 px along the flow and 44 px across it; deep orthogonal states grow wide.
 
 ### Interchange: Mermaid's `stateDiagram`

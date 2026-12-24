@@ -218,19 +218,19 @@ SHAPE['chart-rect'] = {
     let accentEl = '';
     if (n.sankeyRail) {
       accentEl = n.sankeyRail === 'horiz'
-        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`
-        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+        ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="4" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`
+        : `<rect x="${r2(x)}" y="${r2(y)}" width="4" height="${r2(h)}" rx="1.5" class="n-accent" fill="${col}" stroke="none"/>`;
     } else if (n.barDir === 'up') {
       accentEl = `<path d="M${r2(x + 2)} ${r2(y + 1.5)}H${r2(x + w - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.barDir === 'right') {
       accentEl = `<path d="M${r2(x + w - 1.5)} ${r2(y + 2)}V${r2(y + h - 2)}" class="n-det n-accent" stroke="${col}" stroke-width="2.2"/>`;
     } else if (n.tileDepth != null) {
-      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(5, h * 0.22))}" rx="1.5" class="n-det n-accent" fill="${col}" stroke="none" opacity="0.7"/>`;
+      accentEl = `<rect x="${r2(x + 1)}" y="${r2(y + 1)}" width="${r2(Math.max(2, w - 2))}" height="${r2(Math.min(5, h * 0.22))}" rx="1.5" class="n-accent" fill="${col}" stroke="none" opacity="0.7"/>`;
     } else if (n.wfKind) {
       const capY = n.wfKind === 'decrease' ? y + h - 1.5 : y + 1.5;
       accentEl = `<path d="M${r2(x + 1.5)} ${r2(capY)}H${r2(x + w - 1.5)}" class="n-det n-accent" stroke="${col}" stroke-width="2.4"/>`;
     } else if (n.unitCard) {
-      accentEl = `<rect x="${r2(x + 2)}" y="${r2(y + 4)}" width="4" height="${r2(Math.max(4, h - 8))}" rx="2" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+      accentEl = `<rect x="${r2(x + 2)}" y="${r2(y + 4)}" width="4" height="${r2(Math.max(4, h - 8))}" rx="2" class="n-accent" fill="${col}" stroke="none"/>`;
     } else {
       accentEl = `<path d="M${r2(x + 4)} ${r2(y + 2)}H${r2(x + w - 4)}" class="n-det n-accent" stroke="${col}" stroke-width="1.6"/>`;
     }
@@ -242,7 +242,7 @@ SHAPE['chart-rect'] = {
     return `<g class="node chart-rect" data-id="${esc(n.id)}" data-shape="chart-rect"${dataAttrs} tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + maskEl + bodyEl + accentEl
       + (n.innerSvg || '')
-      + (n.showText !== false && w >= 28 && h >= 14 ? `<text x="${r2(n.tx ?? x + w / 2)}" y="${r2(textY)}" text-anchor="${n.anchor || 'middle'}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 ${n.px || 10.5}px var(--um-sans, sans-serif)">${esc(fit(labelOr(n.display, elName(n)), n.px || 10.5, Math.max(12, w - 8)))}</text>${subEl}` : '')
+      + (n.showText !== false && w >= 28 && h >= 14 ? `<text x="${r2(n.tx ?? x + w / 2)}" y="${r2(textY)}" text-anchor="${n.anchor || 'middle'}" class="c-name" fill="var(--um-text)" data-o="${esc(n.id)}" style="font:600 ${n.px || 10.5}px var(--um-sans, sans-serif)">${esc(fit(labelOr(n.display, elName(n)), n.px || 10.5, Math.max(12, w - (n.unitCard ? 16 : 8))))}</text>${subEl}` : '')
       + `</g>`;
   },
 };
@@ -257,11 +257,11 @@ SHAPE['chart-dot'] = {
     let accent = '';
     if (n.bubble) {
       const innerR = Math.max(3.5, Math.min(6, r * 0.45));
-      accent = `<path d="${chScatterPath(mk, cx, cy, innerR)}" class="n-det n-accent" fill="${col}" stroke="var(--um-stage-bg)" stroke-width="1"/>`;
+      accent = `<path d="${chScatterPath(mk, cx, cy, innerR)}" class="n-accent" fill="${col}" stroke="var(--um-stage-bg)" stroke-width="1"/>`;
     } else if (n.innerCut) {
       accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(2, r * 0.44))}" class="n-det n-accent" fill="var(--um-stage-bg)" stroke="${col}" stroke-width="1.6"/>`;
     } else {
-      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.8, r * 0.36))}" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+      accent = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.8, r * 0.36))}" class="n-accent" fill="${col}" stroke="none"/>`;
     }
     return `<g class="node chart-dot" data-id="${esc(n.id)}" data-shape="chart-dot" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
       + `<path d="${outer}" class="n-mask"/>`
@@ -1262,7 +1262,7 @@ function chUnitGridGeo({ model, view, pos }) {
   }
   const waffleW = gridCols * (cellSz + cellGap) - cellGap;
   const waffleH = gridRows * (cellSz + cellGap) - cellGap;
-  const lx = gx + waffleW + 28, cardW = 186, cardH = 38, cardGap = 8;
+  const lx = gx + waffleW + 28, cardW = 194, cardH = 38, cardGap = 8; // 178 px for the name and its count, the 16 px clear the colour bar
   const unitShape = String(CH_P(view).unitShape || view?.unitShape || 'waffle').toLowerCase();
   const nodes = shown.map((id, i) => {
     const n = I.at.get(id), col = chColor(i), pct = Math.round((rawVals[i] / sum) * 100);
@@ -1501,7 +1501,7 @@ const CH_P4_SHAPES = {
       const bodyPath = chRrect(x, y, w, h, 6);
       const badgeCx = r2(x + 15), badgeCy = r2(y + h / 2);
       const arcIcon = TYPED_SHAPES.arcSlice(badgeCx, badgeCy, 3.8, 7.5, -Math.PI * 0.5, Math.PI * 0.9);
-      const accentEl = `<path d="${arcIcon}" class="n-det n-accent" fill="${col}" fill-rule="evenodd" stroke="none"/>`;
+      const accentEl = `<path d="${arcIcon}" class="n-accent" fill="${col}" fill-rule="evenodd" stroke="none"/>`;
       const hasSub = Boolean(n.subLabel) && h >= 28;
       const titleY = hasSub ? y + h / 2 - 2 : y + h / 2 + 4;
       const lbl = fit(labelOr(n.display, elName(n)), 10.5, Math.max(24, w - 34));
@@ -1689,10 +1689,10 @@ const CH_P4_SHAPES = {
       const bodyPath = chRrect(x, y, w, h, 12);
       const badge = n.badgeText != null ? String(n.badgeText) : '';
       const accentEl = n.polarity === 'up'
-        ? `<path d="M${r2(dotX)} ${r2(cy - 3)}L${r2(dotX + 3)} ${r2(cy + 2)}H${r2(dotX - 3)}Z" class="n-det n-accent" fill="${col}" stroke="none"/>`
+        ? `<path d="M${r2(dotX)} ${r2(cy - 3)}L${r2(dotX + 3)} ${r2(cy + 2)}H${r2(dotX - 3)}Z" class="n-accent" fill="${col}" stroke="none"/>`
         : n.polarity === 'down'
-          ? `<path d="M${r2(dotX)} ${r2(cy + 3)}L${r2(dotX + 3)} ${r2(cy - 2)}H${r2(dotX - 3)}Z" class="n-det n-accent" fill="${col}" stroke="none"/>`
-          : `<circle cx="${dotX}" cy="${cy}" r="2.6" class="n-det n-accent" fill="${col}" stroke="none"/>`;
+          ? `<path d="M${r2(dotX)} ${r2(cy + 3)}L${r2(dotX + 3)} ${r2(cy - 2)}H${r2(dotX - 3)}Z" class="n-accent" fill="${col}" stroke="none"/>`
+          : `<circle cx="${dotX}" cy="${cy}" r="2.6" class="n-accent" fill="${col}" stroke="none"/>`;
       return `<g class="node chart-p4-slope-pt" data-id="${esc(n.id)}" data-shape="chart-p4-slope-pt" tabindex="-1" role="img" aria-label="${esc(n.aria || elName(n))}">`
         + `<path d="${bodyPath}" class="n-mask"/>`
         + `<path d="${bodyPath}" class="n-body" fill="color-mix(in srgb, ${col} 16%, var(--um-panel))" stroke="${col}" stroke-width="1.5"/>`
@@ -2434,7 +2434,7 @@ registerDiagramType('chart.chord', {
     'chart.Entity': [{ key: 'value', label: 'Fallback Weight', kind: 'number' }],
     'chart.Chord': [{ key: 'value', label: 'Flow Value', kind: 'number' }],
   },
-  layout: CH_P4_chordGeo,
+  layout: Object.assign(CH_P4_chordGeo, { pins: false }), // pins: false: an entity's arc is in the view's nodeIds order and its card beside its arc; a pin, read against the host's ranking, reordered the arcs and moved the cards off them (a drag is put back)
   draw(g) {
     if (!g.chord) return { under: '', over: '' };
     const { cx, cy, rOut, arcs, ribbons } = g.chord;
@@ -2594,7 +2594,7 @@ registerDiagramType('chart.bullet', {
       { key: 'actual', label: 'Actual', kind: 'number' },
       { key: 'target', label: 'Target', kind: 'number' },
       { key: 'prev', label: 'Prior Baseline', kind: 'number' },
-      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'text' },
+      { key: 'ranges', label: 'Qualitative Bands [poor, sat, good]', kind: 'list' },
     ],
   },
   layout: CH_P4_bulletGeo,
@@ -2909,7 +2909,7 @@ registerDiagramType('chart.bump', {
   elements: [{ type: 'chart.Series', label: 'Ranked Series' }, { type: 'chart.Point', label: 'Rank Point' }],
   lines: [],
   props: {
-    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'text' }],
+    'chart.Series': [{ key: 'ranks', label: 'Ranks [r1, r2, ...]', kind: 'list' }],
   },
   layout: CH_P4_bumpGeo,
   draw(g) {
@@ -2928,7 +2928,9 @@ registerDiagramType('chart.bump', {
     CH_ARR(model && model.nodes).forEach((n, i) => {
       if (!CH_OBJ(n) || isGone(n) || !shown.has(n.id)) return;
       const rs = CH_P(n).ranks;
-      if (Array.isArray(rs) && rs.some(r => !(typeof r === 'number' && Number.isFinite(r) && r >= 1))) {
+      // a rank typed in the panel is text (a list field's items are): read as the layout reads it, a number
+      const rank = r => typeof r === 'string' && r.trim() !== '' ? Number(r) : r;
+      if (Array.isArray(rs) && rs.some(r => !(typeof rank(r) === 'number' && Number.isFinite(rank(r)) && rank(r) >= 1))) {
         out.push({ level: 'error', rule: 'bump-rank', path: `nodes[${i}].props.ranks`, ids: [n.id], message: `bump-rank: "${elName(n)}" ranks must be >= 1` });
       }
     });

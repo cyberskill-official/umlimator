@@ -1339,7 +1339,8 @@ test('audit 92 [1]: edgeless and self-loop-only maps align columns via colW and 
     get childNodes() { return this.children; }
     appendChild(c) { if (c && typeof c !== 'string') { if (c.parentNode) c.remove(); c.parentNode = this; this.children.push(c); } return c; }
     insertBefore(c, ref) { if (!ref) return this.appendChild(c); const i = this.children.indexOf(ref); c.parentNode = this; this.children.splice(i < 0 ? 0 : i, 0, c); return c; }
-    insertAdjacentHTML(pos, h) { const kids = parseHTML(h); if (pos === 'afterbegin') { kids.forEach(c => { c.parentNode = this; }); this.children.unshift(...kids); } else if (pos === 'beforeend') kids.forEach(c => this.appendChild(c)); }
+    insertAdjacentHTML(pos, h) { const kids = parseHTML(h); if (pos === 'afterbegin') { kids.forEach(c => { c.parentNode = this; }); this.children.unshift(...kids); } else if (pos === 'beforeend') kids.forEach(c => this.appendChild(c));
+      else if (pos === 'afterend' && this.parentNode) { kids.forEach(c => { c.parentNode = this.parentNode; }); this.parentNode.children.splice(this.parentNode.children.indexOf(this) + 1, 0, ...kids); } } // afterend: a picture goes in after the stage's skip button
     remove() { if (!this.parentNode) return; this.parentNode.children = this.parentNode.children.filter(c => c !== this); this.parentNode = null; }
     removeChild(c) { if (c && c.parentNode === this) c.remove(); return c; }
     closest(sel) { for (let p = this; p; p = p.parentNode) if (p.matches && p.matches(sel)) return p; return null; }
@@ -1396,6 +1397,60 @@ test('audit 92 [1]: edgeless and self-loop-only maps align columns via colW and 
   } finally {
     for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
   }
+});
+
+// The canvas reads a drop's row off the picture (src/canvas/render.js hintAt). It took a pitch from the tops of two cards,
+// which is the rows' pitch only where every row is as tall as the next and as far from it: under a class of nine attributes
+// (181 px) the three rows below it are 104 px apart, the pitch it read was 237, and a card dropped level with the third row
+// was pinned to the second. dropRow reads each row from its own cards
+test("a drop into empty space is in the row whose cards it is level with: each row is read from its own cards, not from a pitch between two of the view's", async () => {
+  const { dropRow } = await import('../src/canvas/render.js');
+  const lo = n => n.y, hi = n => n.y + n.h, card = (row, y, h, more = {}) => ({ row, y, h, ...more });
+  // a class view as layoutTyped draws it: row 0 as tall as its tallest node, the short node beside it centred on the row
+  const cards = [card(0, 0, 181), card(0, 66.5, 48), card(1, 237, 48), card(2, 341, 48), card(3, 445, 48)];
+  const at = (y, cs = cards) => dropRow(cs, y, lo, hi);
+  assert.deepEqual([90.5, 261, 365, 469].map(y => at(y)), [0, 1, 2, 3], "level with each row's cards: that row");
+  { const a = cards[0], b = cards[2], pitch = (b.y - a.y) / (b.row - a.row); // what was read before: 237 px a row
+    assert.deepEqual([365, 469].map(y => Math.round((y - (a.y - a.row * pitch) - 32) / pitch)), [1, 2], 'the pitch between two tops said a row less'); }
+  assert.deepEqual([0, 181, 237, 285, 493].map(y => at(y)), [0, 0, 1, 1, 3], "on a strip's edge: its row");
+  assert.deepEqual([200, 208, 210, 236, 300, 320, 400, 430].map(y => at(y)), [0, 0, 1, 1, 1, 2, 2, 3], 'between two strips: the nearer one');
+  assert.deepEqual([-1, -60, -5000, 500, 530, 540, 593, 801].map(y => at(y)), [0, 0, 0, 3, 3, 4, 4, 6], 'past the first and the last: a mean pitch apart (126 px here), never above row 0');
+  // rows 1 and 2 hold no card: the rows between two strips are spread evenly between them
+  const gap = [card(0, 0, 64), card(3, 324, 64)];
+  assert.deepEqual([32, 70, 100, 140, 190, 250, 300, 356].map(y => at(y, gap)), [0, 0, 1, 1, 1, 2, 2, 3], 'rows of no card between two strips');
+  // a card on a half row is on no row's strip, and one row alone takes the caller's pitch
+  assert.deepEqual([32, 80, 90, 150].map(y => at(y, [card(0, 0, 64), card(0.5, 54, 64), card(1, 108, 64)])), [0, 0, 1, 1], 'a half row draws no strip');
+  assert.deepEqual([32, 140, 250, -200].map(y => dropRow([card(2, 0, 64)], y, lo, hi, 108)), [2, 3, 4, 0], 'one row: the pitch it is given');
+  // a view laid out down: its rows run across, read by x and width
+  assert.deepEqual([144.5, 393, 545].map(x => dropRow([{ row: 0, x: 0, w: 289 }, { row: 1, x: 345, w: 96 }, { row: 2, x: 497, w: 96 }], x, n => n.x, n => n.x + n.w)), [0, 1, 2], 'laid out down');
+  // nothing to read rows from: null, and the caller keeps its own rule
+  assert.equal(at(50, []), null); assert.equal(at(50, [card(0.5, 0, 64)]), null, 'no whole row');
+  assert.equal(at(50, [card(0, 200, 64), card(1, 0, 64)]), null, 'strips out of order'); assert.equal(at(NaN), null); assert.equal(at(50, [card(0, NaN, 64)]), null);
+});
+
+// The column of a drop was the one whose middle line (the mean of its cards' middles) the point is nearest to, read from
+// every node of the view: a port, which sits on the edge of its box and says column 0 wherever that is, pulled column 0's
+// middle line towards it (on a component view with a ported box to the right, a card dropped on column 1's middle line
+// was told it is before the first column, and stayed in column 0), and half way between two middle lines can lie inside the
+// wider column's strip. The canvas leaves the ports out and reads a column from its strip, as it reads a row
+test("a drop into empty space is in the column whose cards it is level with: a column is read from the strip of its own cards, where the columns stand apart", async () => {
+  const { dropRow } = await import('../src/canvas/render.js');
+  const lo = n => n.x, hi = n => n.x + n.w, card = (col, x, w) => ({ col, row: 0, x, w });
+  const at = (x, cs, apart = true) => dropRow(cs, x, lo, hi, 260, 'col', apart);
+  // a wide column before a narrow one: half way between their middle lines (355) is inside the wide one's strip
+  const cards = [card(0, 0, 400), card(0, 150, 100), card(1, 460, 100), card(2, 620, 100)];
+  assert.deepEqual([200, 380, 400, 429, 431, 510, 589, 591, 670].map(x => at(x, cards)), [0, 0, 0, 0, 1, 1, 1, 2, 2], "in a column's strip: that column; between two strips: the nearer");
+  assert.deepEqual([-1, -100, -200, -5000, 721, 780, 860, 1100].map(x => at(x, cards)), [0, 0, 0, 0, 2, 2, 3, 4], 'past the first and the last: a mean pitch apart (235 px here), never before column 0');
+  assert.equal(at(100, cards.map(n => ({ ...n, row: n.col + 5 }))), 0, 'read from the column, whatever the row');
+  // one column alone takes the caller's pitch, and columns of no card between two strips are spread evenly
+  assert.deepEqual([50, 310, 570].map(x => at(x, [card(1, 0, 100)])), [1, 2, 3], 'one column: the pitch it is given');
+  assert.deepEqual([50, 120, 150, 260, 290, 330].map(x => at(x, [card(0, 0, 100), card(2, 300, 100)])), [0, 0, 1, 1, 2, 2], 'a column of no card between two strips');
+  // a type that places its own nodes: columns that reach into each other are not read as strips, and the caller keeps its rule
+  const lapped = [card(0, 0, 300), card(1, 200, 300), card(2, 600, 100)];
+  assert.equal(at(250, lapped), null, 'a strip that reaches into the next: no reading');
+  assert.equal(at(250, lapped, false), 0, 'the rows are read by their order alone, as before');
+  assert.equal(at(300, [card(0, 0, 300), card(1, 300, 100)]), 0, 'strips that touch stand apart');
+  assert.equal(at(50, [card(0, 200, 64), card(1, 0, 64)]), null, 'strips out of order'); assert.equal(at(50, []), null); assert.equal(at(50, [card(0.5, 0, 64)]), null, 'no whole column');
 });
 
 test('audit 92 [2]: negative fractional pinned columns interpolate between Math.floor(col) and Math.ceil(col)', async () => {
@@ -1696,4 +1751,10 @@ test('a map view\'s density "compact" draws narrower cards with a 16 px name and
   const long = 'Customer order reconciliation and settlement batch processor nightly close', l = structuredClone(c); l.nodes[0].label = long;
   const sv = svgOf(layout(l, 'overview')), name = sv.match(new RegExp(`class="n-label" data-o="${l.nodes[0].id}"[^>]*font-size:([\\d.]+)px[^>]*>(.*?)</text>`));
   assert.equal(name[1], '13.0'); assert.equal(name[2].replace(/<[^>]+>/g, ''), long); assert.doesNotMatch(svgOf(g1), /class="n-sub[^>]*>[^<]*\u2026/);
+});
+
+test('a node that opens a view says how in its tooltip, for a pointer and for the keyboard (Enter opens it too)', () => {
+  const m = { nodes: [{ id: 'a', label: 'Shop', kind: 'service', view: 'in' }, { id: 'b', label: 'Till', kind: 'service' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }, { id: 'in', nodeIds: ['b'] }] };
+  const titles = mapContext(m).buildView('v').markup.match(/<title>[^<]*<\/title>/g);
+  assert.deepEqual(titles.filter(t => /Shop|Till/.test(t)), ['<title>Shop · Service / API\nDouble-click or press Enter to open</title>', '<title>Till · Service / API</title>']);
 });

@@ -9,7 +9,7 @@ This page says what a diagram drawn by `render()` or `<umlimator-map>` offers to
 ## What is supported
 
 - **Structure.** A map view is an SVG with `role="group"` and the view's title as its name. Each card is a button named by its label and kind ("Web shop, Client / UI") with `aria-pressed` for the selection, and each line has a focusable key named by its ends and label ("Line from Web shop to Orders API: places orders").
-- **Keyboard on a map.** Tab reaches the cards, then the lines, then the map's controls. Arrow keys move between cards, Enter or Space selects a card and Enter on the selected card opens its view, Esc or Backspace clears the selection or goes back up, `+`, `-`, `0` and `1` zoom. [The standalone page](../use/standalone-page.md#keyboard-and-screen-readers) has the full list.
+- **Keyboard on a map.** Tab reaches the cards, then the lines, then the map's controls. Where the zoom controls are shown, the first Tab stop is a button, "Skip to the zoom controls", seen only while it holds the focus: Enter on it moves the focus past every card and line to the zoom buttons. Arrow keys move between cards, Enter or Space selects a card and Enter on the selected card opens its view, Esc or Backspace clears the selection or goes back up, `+`, `-`, `0` and `1` zoom. [The standalone page](../use/standalone-page.md#keyboard-and-screen-readers) has the full list.
 - **Announcements.** A live region (`role="status"`, `aria-live="polite"`) says what was selected ("Web shop, selected") and what a story step shows.
 - **A text alternative.** `describe(model, viewId)` returns a view in plain sentences. It is not attached to the drawing for you: put it beside the diagram or in its `aria-describedby`.
 - **Motion.** Under `prefers-reduced-motion: reduce`, nothing animates: no flow along the lines, no tours, and zoom snaps instead of easing.
@@ -17,7 +17,7 @@ This page says what a diagram drawn by `render()` or `<umlimator-map>` offers to
 
 ## Known gaps
 
-- **Every card and line of a map, and every element of a typed diagram, is a Tab stop**, with no way to skip past a diagram, so a page with a large diagram has many Tab stops.
+- **Every card and line of a map, and every element of a typed diagram, is a Tab stop**, so a page with a large diagram has many Tab stops. The skip button moves the focus to the diagram's own zoom buttons, not past the diagram, and a diagram drawn with `controls: false` has no skip button: give the page a skip link of its own.
 - **Exported SVG has no `<title>` or `<desc>`.** Add your own text alternative where you place the file.
 - **Some text is small.** At the zoom that fits a large view on screen, labels can be a few pixels high; zoom in, or split the view.
 

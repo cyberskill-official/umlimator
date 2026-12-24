@@ -1,6 +1,6 @@
 # Conformance: the circular chord flow diagram
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/charts`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/charts`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"chart.chord"` is a circular chord flow diagram. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/charts` (or loaded on demand via `loadDiagramPack('chart.chord')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/chart-chord.json`](../../../examples/types/chart-chord.json).
 
@@ -13,7 +13,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.chord"` is a 
 
 Rules (`src/packs/charts.js`): `chord-value` (chord flow values must be finite positive numbers).
 
-**Layout & flow:** Deterministic radial perimeter allocation and interior Bezier chord routing honoring `direction`, `grid` snapping, and `view.layout` pins.
+**Layout & flow:** Deterministic radial perimeter allocation and interior Bezier chord routing honoring `direction` and `grid` snapping. An entity's arc is placed in the order of the view's `nodeIds`, its card beside its arc. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

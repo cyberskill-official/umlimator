@@ -1,6 +1,6 @@
 import { apply } from '../core/apply.js';
 import { isGone } from '../core/model.js';
-import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf } from '../core/registry.js';
+import { aKind, everyOwn, passCtx, registerDiagramType, idTable, countOf, TYPED } from '../core/registry.js';
 import { esc, fit, trimDash } from '../core/text.js';
 import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
 import { labelW } from '../layout/layered.js';
@@ -453,9 +453,13 @@ function actGeo({ model, view, pos, memo }) {
 /* The laid-out graph as it is drawn, a new object (layoutTyped's memo keeps the one it returned, §2.4): the bands, the
    partitions on their headers, geo.order, the slots and the legend */
 function acFinish(model, g, I, down) {
-  let bands = [], bounds = g.bounds;
+  let bands = [], bounds = g.bounds, edges = g.edges;
   if (I.lanes.length) { const L = laneBands(g, I.lanes, I.laneOf, down, AC.rgap), back = b => ({ ...b, x: r2(b.x - L.shift.x), y: r2(b.y - L.shift.y) });
-    bands = L.bands.map(b => ({ ...back(b), head: back(b.head) })); bounds = back(L.bounds); }
+    bands = L.bands.map(b => ({ ...back(b), head: back(b.head) })); bounds = back(L.bounds);
+    // a guard astride a lane's border: beside its line, in one lane (src/typed/draw.js). relabel gives a line its new label,
+    // so it is handed copies of the lines: the memo's own keep the labels the layout gave them, and a view drawn again from
+    // its memo starts from those, as the first time (relabel twice over is not relabel once)
+    if (TYPED.relabel) { edges = g.edges.map(e => ({ ...e })); TYPED.relabel({ ...g, edges, lanes: bands, bounds }); } }
   // a header is aside, off the columns, at the first node's column and row: the canvas reads a drop's column and row from the
   // nodes when every one has them (render.js gridView, hintAt)
   const byId = idTable(g.byId), { col = 0, row = 0 } = g.nodes[0] || {};
@@ -473,7 +477,7 @@ function acFinish(model, g, I, down) {
   order.push(...at(own, null).sort(rank));
   const mid = n => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 });
   const types = new Set([...g.edges.map(e => e.type), ...I.drawn.map(id => I.N.get(id).type)]);
-  return { ...g, nodes: [...order.filter(id => !I.isPart(id)), ...I.parts].map(id => byId[id]), byId, bounds, bands, partitions: heads.map(h => h.id), order: [...order, ...g.edges.map(e => e.id)],
+  return { ...g, nodes: [...order.filter(id => !I.isPart(id)), ...I.parts].map(id => byId[id]), edges, byId, bounds, bands, partitions: heads.map(h => h.id), order: [...order, ...g.edges.map(e => e.id)],
     // the slots (src/typed/edit.js): one per node and one per partition's header, so the palette's add hears what is selected
     slots: [...I.drawn.map(id => ({ after: id, parent: I.laneOf(id), ...mid(byId[id]) })), ...heads.map(h => ({ after: h.id, parent: h.id, ...mid(h) }))], legend: acLegend(types, g.edges) };
 }

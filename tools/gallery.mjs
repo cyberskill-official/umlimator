@@ -17,7 +17,7 @@
 // dependency. `node tools/gallery.mjs` writes the files; tests/gallery.test.mjs fails when a committed file is not what
 // this writes, and when a link, picture or frame names a file the site does not serve. `node tools/gallery.mjs --docs-of
 // <model>` prints the docs page a model's rendered page links back to (docsOf).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spec as typeSpec, model as typeModel, families } from './types.mjs';
@@ -131,7 +131,7 @@ ${links([['Open', `./${t.id}.html`, true], ['PDF', `types/${t.id}.pdf`], ['Model
   return `${front('Diagram types', 'All 187 registered diagram types across 181 type pages umlimator draws besides its maps, each with a live example.')}
 # Diagram types
 
-umlimator draws 187 registered diagram types (across 181 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`charts2\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`, \`ai\`, \`fin\`, \`cloudext\`, \`devops\`, \`proc\`, \`ux\`, \`cs\`, \`hw\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. How much of a standard notation is drawn differs from type to type: some follow their standard closely, others draw typed cards with a glyph, and the conformance note at the end of each page says which. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 187 registered diagram types in 12 domains, on 181 type pages: search or filter them here, or pick one from the list ([about these pages](#about)).
 
 <CatalogFilter />
 
@@ -140,6 +140,14 @@ ${nav}
 </ul></nav>
 
 ${groups}
+
+## About these pages {#about}
+
+umlimator draws 187 registered diagram types (across 181 type pages, plus the backward-compatible [\`strat.loop-venn-pyramid\` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (\`ea\`, \`sec\`, \`data\`, \`charts\`, \`charts2\`, \`ops\`, \`strategy\`, \`org\`, \`tech\`, \`sci\`, \`sysml2\`, \`ai\`, \`fin\`, \`cloudext\`, \`devops\`, \`proc\`, \`ux\`, \`cs\`, \`hw\`). Each is a model of schema version 2 or 3 with \`"diagram"\` set on its views, drawn by \`@cyberskill/umlimator/all\` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share).
+
+Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. How much of a standard notation is drawn differs from type to type: some follow their standard closely, others draw typed cards with a glyph, and the conformance note at the end of each page says which.
+
+The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
 `;
 }
 
@@ -165,6 +173,25 @@ function note(t) {
   let fence = false;
   const body = lines.slice(1).map(l => { if (/^\s*(```|~~~)/.test(l)) fence = !fence; return !fence && /^#{1,5} /.test(l) ? `#${l}` : l; });
   return relink(body.join('\n').trim(), t.id);
+}
+
+// a type's small model (tools/minimal/<type>.json, where there is one): the smallest complete model of the type, shown whole
+// under "How to write it", so a reader has the fields every model has (nodes, a label, a view's nodeIds) before the tables.
+// tests/minimal.test.mjs: each says nothing to validate() and is the file as written
+export const minimalOf = id => { const f = `tools/minimal/${id}.json`; return existsSync(resolve(ROOT_DIR, f)) ? read(f).trimEnd() : null; };
+function small(t) {
+  const m = minimalOf(t.id); if (!m) return '';
+  return `### A small one, complete {#small}
+
+Save it as \`model.json\` and draw it with \`python3 umlimator.py render model.json --out page.html\`. Every model has these fields: \`schemaVersion\`, the elements in \`nodes\` (each an \`id\`, a \`type\` and a \`label\`), the lines in \`edges\` (\`from\` and \`to\` are ids), and \`views\`, each naming its \`diagram\` and listing what it shows in \`nodeIds\`.
+
+\`\`\`json
+${m}
+\`\`\`
+
+### Every type and field {#fields}
+
+`;
 }
 
 function typePage(t) {
@@ -199,7 +226,7 @@ ${alts}
 ` : ''}
 ## How to write it {#model}
 
-The view's \`diagram\`, the types its elements, members and lines may have, and its props types, which describe \`props\` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
+${small(t)}The view's \`diagram\`, the types its elements, members and lines may have, and its props types, which describe \`props\` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 ${t.model}
 

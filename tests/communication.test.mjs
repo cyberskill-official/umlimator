@@ -665,7 +665,9 @@ test('audit 81: a pin one row lower moves no other lifeline but may cross lines 
     assert.deepEqual(at(layout(own, 'v')), a0, `${id} at its own slot`); assert.equal(crossings(own), 0, `${id} at its own slot`); }
   const low = structuredClone(m); low.views[0].layout = { l1: [2, 1] };
   assert.deepEqual(at(layout(low, 'v')), { ...a0, l1: [2, 1] }, 'no other lifeline moves');
-  assert.equal(crossings(low), 2, 'the crossings the pin makes stay');
+  // (2, Store's line to Client over Cache's line to Server, till a typed view's nodes were centred on their rows and a side's
+  // lines put in the order of their far ends' middles: check() finds none now)
+  assert.equal(crossings(low), 0, 'the pin makes no crossing here');
 });
 
 test('audit 83 [11]: commDescribe preserves exact link list order, self-links, and nested message number ordering', () => {

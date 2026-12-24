@@ -372,7 +372,7 @@ with zipfile.ZipFile(${JSON.stringify(pptxOut)}) as z:
 });
 
 describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
-  it('keeps default stdio tools/list at exactly 26 core tools and exposes 30 enterprise tools when opted in', () => {
+  it('keeps default stdio tools/list at exactly 27 core tools and exposes 31 enterprise tools when opted in', () => {
     const srcModel = path.join(ROOT, 'tests/fixtures/enterprise-ea-landscape.json');
     const model = path.join(TMP, 'mcp-stdio-ea.json');
     fs.copyFileSync(srcModel, model);
@@ -384,7 +384,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
     const defaultOut = execFileSync(PY, [CLI, 'mcp', model], { cwd: ROOT, input: reqs, encoding: 'utf8' });
     const defaultList = defaultOut.trim().split('\n').map((l) => JSON.parse(l)).find((m) => m.id === 2);
     const defaultNames = defaultList.result.tools.map((t) => t.name);
-    assert.equal(defaultNames.length, 26, `default stdio must expose 26 core tools, got ${defaultNames.length}`);
+    assert.equal(defaultNames.length, 27, `default stdio must expose 27 core tools, got ${defaultNames.length}`);
     for (const ent of ['diagnose', 'blast_radius', 'split_view', 'export_diagram']) {
       assert.ok(!defaultNames.includes(ent), `default stdio must NOT expose ${ent}`);
     }
@@ -392,7 +392,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
     const entOut = execFileSync(PY, [CLI, 'mcp', model, '--enterprise-tools'], { cwd: ROOT, input: reqs, encoding: 'utf8' });
     const entList = entOut.trim().split('\n').map((l) => JSON.parse(l)).find((m) => m.id === 2);
     const entNames = entList.result.tools.map((t) => t.name);
-    assert.equal(entNames.length, 30, `enterprise stdio must expose 30 tools, got ${entNames.length}`);
+    assert.equal(entNames.length, 31, `enterprise stdio must expose 31 tools, got ${entNames.length}`);
     for (const ent of ['diagnose', 'blast_radius', 'split_view', 'export_diagram']) {
       assert.ok(entNames.includes(ent), `enterprise mode must expose ${ent}`);
     }
@@ -444,7 +444,7 @@ describe('MCP Stdio Compatibility & Streamable HTTP/SSE Server', () => {
         body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
       });
       const listJson = await listRes.json();
-      assert.equal(listJson.result.tools.length, 30);
+      assert.equal(listJson.result.tools.length, 31);
 
       for (const [id, name, args] of [
         [3, 'diagnose', { view: 'archimate-overview' }],
@@ -518,7 +518,7 @@ describe('Enterprise Skill Pack Self-Check (`verify_model.py` & frontmatter)', (
     const script = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py');
     for (const ex of ['ea-landscape.json', 'platform-k8s-threat.json', 'data-lakehouse.json']) {
       const p = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/examples', ex);
-      const out = execFileSync(PY, [script, p, '--strict'], { cwd: ROOT, encoding: 'utf8' });
+      const out = execFileSync(PY, [script, p, '--strict'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, UMLIMATOR_HOME: ROOT } });
       assert.match(out, /^PASS /);
     }
 
@@ -531,10 +531,22 @@ describe('Enterprise Skill Pack Self-Check (`verify_model.py` & frontmatter)', (
     }));
     let exitCode = 0;
     try {
-      execFileSync(PY, [script, broken], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+      execFileSync(PY, [script, broken], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, UMLIMATOR_HOME: ROOT } });
     } catch (e) {
       exitCode = e.status ?? 1;
     }
     assert.notEqual(exitCode, 0);
+  });
+
+  it('looks for Node.js in the absolute entries of PATH only: a file named node in the working folder is not started', { skip: process.platform === 'win32' }, () => {
+    const script = path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/scripts/verify_model.py');
+    const work = fs.mkdtempSync(path.join(TMP, 'planted-')), marker = path.join(work, 'ran');
+    fs.writeFileSync(path.join(work, 'node'), `#!/bin/sh\necho ran > "${marker}"\nexit 0\n`, { mode: 0o755 });
+    // the working folder first, as a PATH entry of . and as an empty one; then the PATH this test runs with
+    const PATH = ['.', '', process.env.PATH].join(path.delimiter);
+    const out = execFileSync(PY, [script, path.join(ROOT, 'plugins/umlimator/skills/enterprise-diagramming/examples', 'ea-landscape.json'), '--strict'],
+      { cwd: work, encoding: 'utf8', env: { ...process.env, UMLIMATOR_HOME: ROOT, PATH } });
+    assert.match(out, /^PASS .*score=\d+\)/, 'the module\'s own check ran in the Node.js of an absolute entry: ' + out);
+    assert.ok(!fs.existsSync(marker), 'the file named node in the working folder was started');
   });
 });

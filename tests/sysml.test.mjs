@@ -320,13 +320,13 @@ test('a titled compartment draws its name as a muted, centred first row, counted
   const u = SHAPE.classifier.draw({ ...m(undefined), x: 0, y: 0, ...plain }, 'c', 'f');
   assert.ok(!u.includes('c-title') && u.includes('aria-label="Block CargoBike (block), 1 part"'), 'no title, no ariaOwn: as before');
 });
-test('the crosshair end: a 14 px hollow circle with a cross, drawn as a typed line\'s end (tests/notation.html: its tip on the outline)', () => {
+test('the crosshair end: a 12 px hollow circle with a cross, drawn as a typed line\'s end (tests/notation.html: its tip on the outline)', () => {
   const [L, H, , fill] = ENDS.crosshair;
-  assert.deepEqual([L, H, fill], [14, 7, 'hollow']);
+  assert.deepEqual([L, H, fill], [12, 6, 'hollow']);
   const n = (id, x) => ({ id, x, y: 0, w: 100, h: 40, shape: 'classifier', k: 'file', label: id, compartments: [] });
   const nodes = [n('a', 0), n('b', 300)], byId = Object.fromEntries(nodes.map(x => [x.id, x]));
   const s = svgOf({ nodes, edges: [{ from: 'a', to: 'b', pts: [[100, 20], [300, 20]], aria: 'Containment', end: { from: 'none', to: 'crosshair' } }], groups: [], bounds: { x: 0, y: 0, w: 400, h: 40 }, byId }, { title: 't' });
-  assert.match(s, /<marker id="[^"]+-crosshair-d" markerWidth="14" markerHeight="14" refX="14" refY="7"[^>]*><path d="M0 7A7 7 0 1 0 14 7A7 7 0 1 0 0 7ZM7 0V14M0 7H14" fill="var\(--um-stage-bg\)"/);
+  assert.match(s, /<marker id="[^"]+-crosshair-d" markerWidth="12" markerHeight="12" refX="12" refY="6"[^>]*><path d="M0 6A6 6 0 1 0 12 6A6 6 0 1 0 0 6ZM6 0V12M0 6H12" fill="var\(--um-stage-bg\)"/);
   assert.match(s, /marker-end="url\(#[^)]+-crosshair-d\)"/);
 });
 

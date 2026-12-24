@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "title": "Borrowing a book",
+  "nodes": [
+    { "id": "member", "type": "uml.Lifeline", "label": "member", "props": { "represents": "Member", "stereotypes": ["actor"] } },
+    { "id": "desk", "type": "uml.Lifeline", "label": "desk", "props": { "represents": "LoanDesk" } },
+    { "id": "loans", "type": "uml.Lifeline", "label": "loans", "props": { "represents": "LoanLedger" } }
+  ],
+  "edges": [],
+  "views": [
+    { "id": "borrow", "title": "Borrowing a book", "diagram": "uml.sequence", "nodeIds": ["member", "desk", "loans"], "edges": [
+      { "id": "m1", "type": "uml.Message", "from": "member", "to": "desk", "label": "borrow(book)", "props": { "sort": "call" } },
+      { "id": "m2", "type": "uml.Message", "from": "desk", "to": "loans", "label": "lend(member, book)", "props": { "sort": "call" } },
+      { "id": "m3", "type": "uml.Message", "from": "loans", "to": "desk", "label": "dueDate", "props": { "sort": "reply", "replyTo": "m2" } },
+      { "id": "m4", "type": "uml.Message", "from": "desk", "to": "member", "label": "receipt", "props": { "sort": "reply", "replyTo": "m1" } }
+    ] }
+  ]
+}

@@ -52,6 +52,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Collecting a parcel",
+  "nodes": [
+    { "id": "start", "type": "uml.InitialNode" },
+    { "id": "enter", "type": "uml.Action", "label": "Enter the pickup code" },
+    { "id": "valid", "type": "uml.DecisionNode", "label": "Code valid?" },
+    { "id": "open", "type": "uml.Action", "label": "Open the compartment" },
+    { "id": "done", "type": "uml.ActivityFinalNode" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "uml.ControlFlow", "from": "start", "to": "enter" },
+    { "id": "f2", "type": "uml.ControlFlow", "from": "enter", "to": "valid" },
+    { "id": "f3", "type": "uml.ControlFlow", "from": "valid", "to": "open", "props": { "guard": "yes" } },
+    { "id": "f4", "type": "uml.ControlFlow", "from": "valid", "to": "enter", "props": { "guard": "else" } },
+    { "id": "f5", "type": "uml.ControlFlow", "from": "open", "to": "done" }
+  ],
+  "views": [
+    { "id": "collect", "title": "Collecting a parcel", "diagram": "uml.activity", "direction": "down", "nodeIds": ["start", "enter", "valid", "open", "done"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.activity'`. A node's `parent` is its partition, drawn as a lane.
@@ -86,7 +116,7 @@ loads, draws it as plain cards with a warning. The vocabulary is `docs/diagrams/
 | 15.3 InitialNode, ActivityFinalNode, FlowFinalNode | `uml.InitialNode`, `uml.ActivityFinalNode`, `uml.FlowFinalNode` | a filled circle; a ring round a filled circle; a circle with an X |
 | 15.3 DecisionNode, MergeNode | `uml.DecisionNode`, `uml.MergeNode` | a diamond, which grows to hold a decision's question on at most two lines (a deviation, below) |
 | 15.3 ForkNode, JoinNode | `uml.ForkNode`, `uml.JoinNode` | a bar across the flow, as long as its busier side needs; lines enter and leave on its long sides |
-| 15.2 ControlFlow, ObjectFlow | `uml.ControlFlow`, `uml.ObjectFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]` (`[else]` for else), cut at 280 px; the two kinds alike, told apart by the legend and the name |
+| 15.2 ControlFlow, ObjectFlow | `uml.ControlFlow`, `uml.ObjectFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]` (`[else]` for else), cut at 280 px only where there is no room for it whole or wrapped in rows; the two kinds alike, told apart by the legend and the name |
 | 15.6 ActivityPartition | `uml.ActivityPartition`; a node's `parent` its partition, a partition's the partition it is nested in | lanes: bands across the flow, as long as the diagram, a 22 px header strip per level of nesting, divided 12 px off the router's lines |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line; a comment is in no lane |
 | A line of another kind the view lists | its own type (`uml.Dependency`) | a plain solid line with no arrowhead, never a flow's look, keyed "Line" in the legend and said by its kind in `describe()` |
@@ -112,7 +142,7 @@ effect; decision input behaviour; an object node's type, state, upper bound and 
 
 Layout limits, measured on `examples/fulfil-activity.json` and `tests/activity-stress.json`:
 
-- Port repair is off (`notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems (audit 70: a do-while loop's back line laid out down crossed the line into its decision). A view of up to 30 nodes that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more: lines round a node between two on their row go over and under it by turns, so two checks in a row whose "no" lines go back past each other no longer cross (audit 78). Example 9 has one crossing laid out down (two before audit 70) and none right; `tests/activity-stress.json` one in its `edge-cases` view laid out right and none down (one till audit 78), and six right and eight down in its `all` view (nine and fourteen before audit 70) (50 nodes, 60 flows, four lanes). All pinned, in `tests/activity.test.mjs`, `tests/stage4-fixtures.test.mjs` and `tests/cli.py`; CI's example check passes over them.
+- Port repair is off (`notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems (audit 70: a do-while loop's back line laid out down crossed the line into its decision). A view of up to 30 nodes that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more, or as many crossings, fewer other problems and a label drawn that the first picture lost: lines round a node between two on their row go over and under it by turns, so two checks in a row whose "no" lines go back past each other no longer cross (audit 78). Example 9 has one crossing laid out down (two before audit 70) and none right; `tests/activity-stress.json` one in its `edge-cases` view laid out right and none down (one till audit 78), and six right and eight down in its `all` view (nine and fourteen before audit 70) (50 nodes, 60 flows, four lanes). All pinned, in `tests/activity.test.mjs`, `tests/stage4-fixtures.test.mjs` and `tests/cli.py`; CI's example check passes over them.
 - No line runs along a lane's divider for more than 24 px in example 9 (`risks.md` L16).
 - The column gap is one for every column: one long guard widens them all. A gap per column needs an option of the
   layout that does not exist yet; the maintainer accepted the uniform gap for 0.21.0 (13 Nov 2026).

@@ -113,7 +113,11 @@ function writeXmi(model, viewId) {
     'sysml.FlowProperty',
   ]);
 
-  const gensByFrom = new Map(), realsByFrom = new Map(), extraEdges = [];
+  const gensByFrom = new Map(), realsByFrom = new Map(), usesByFrom = new Map(), extraEdges = [];
+  const useCase = id => (nodeById.get(id) || {}).type === 'uml.UseCase';
+  // the extension points that are written: an extend's extensionLocation names these and nothing else, so the file holds
+  // no reference to an element it does not hold, nor one to an element of another kind
+  const points = new Set(nodes.flatMap(n => arr(n.members)).filter(mem => mem && typeof mem === 'object' && mem.type === 'uml.ExtensionPoint' && XMW_STR(mem.id)).map(mem => mem.id));
   for (const e of edges) {
     if (e.type === 'uml.Generalization') {
       if (!gensByFrom.has(e.from)) gensByFrom.set(e.from, []);
@@ -121,6 +125,11 @@ function writeXmi(model, viewId) {
     } else if (e.type === 'uml.InterfaceRealization') {
       if (!realsByFrom.has(e.from)) realsByFrom.set(e.from, []);
       realsByFrom.get(e.from).push(e);
+    } else if ((e.type === 'uml.Include' || e.type === 'uml.Extend') && useCase(e.from) && useCase(e.to)) {
+      // an include and an extend are the including and the extending use case's own, as UML owns them: written as an
+      // association they were read back as one between two use cases, which the use case diagram's rule refuses
+      if (!usesByFrom.has(e.from)) usesByFrom.set(e.from, []);
+      usesByFrom.get(e.from).push(e);
     } else {
       extraEdges.push(e);
     }
@@ -140,9 +149,12 @@ function writeXmi(model, viewId) {
     if (cur && at.has(cur.id)) for (const id of path.slice(at.get(cur.id))) onCycle.add(id);
     for (const id of path) settled.add(id);
   }
-  const childrenOf = new Map();
+  // TOP: the key of the nodes with no parent written. No id can equal it: under '' a node whose id is '' was its own child,
+  // and the walk of emitNode, which keeps a list where it once called itself, never ended
+  const TOP = Symbol('top'), childrenOf = new Map();
   for (const n of nodes) {
-    const p = n.parent && exportSet.has(n.parent) && !onCycle.has(n.id) ? n.parent : '';
+    // a parent the view lists but no node has is no parent: filed under it, the node was never written
+    const p = n.parent && exportSet.has(n.parent) && nodeById.has(n.parent) && !onCycle.has(n.id) ? n.parent : TOP;
     if (!childrenOf.has(p)) childrenOf.set(p, []);
     childrenOf.get(p).push(n);
   }
@@ -170,10 +182,10 @@ function writeXmi(model, viewId) {
   };
   // an ownedParameter: self-closed, or holding its <type> child
   const param = (pad, head, ty) => (ty.child ? `${pad}<ownedParameter ${head}${ty.attr}>\n${pad}  ${ty.child}\n${pad}</ownedParameter>` : `${pad}<ownedParameter ${head}${ty.attr} />`);
-  let genK = 0, realK = 0;
+  let genK = 0, realK = 0, useK = 0;
   const stereotypes = [];
-  const emitNode = (n, pad) => {
-    const xt = XMI_TYPES[n.type] || 'uml:Class';
+  // what a node holds of its own, before the nodes inside it: its members, generalizations, realizations and includes
+  const ownOf = (n, pad) => {
     const p = n.props || {};
     const nx = nodeX.get(n);
     if (n.type === 'sysml.Block') {
@@ -198,6 +210,8 @@ function writeXmi(model, viewId) {
       const mx = XMW_STR(mem.id) ? DEF(mem.id) : POS(`${XMW_STR(n.id)}.m${mi}`);
       if (mem.type === 'uml.EnumerationLiteral') {
         inner.push(`${pad}  <ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}" />`);
+      } else if (mem.type === 'uml.ExtensionPoint') {
+        inner.push(`${pad}  <extensionPoint xmi:type="uml:ExtensionPoint" xmi:id="${mx}" name="${XMW_ESC(mem.label ?? mem.id)}" />`);
       } else if (mem.type === 'uml.Operation') {
         const ps = arr(mp.parameters).filter(a => a && typeof a === 'object').map((a, pi) => param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-p${pi}`)}" name="${XMW_ESC(a.name || `p${pi}`)}"${a.direction ? ` direction="${XMW_ESC(a.direction)}"` : ''}`, typeOf(a.valueType)));
         if (mp.returnType) ps.push(param(`${pad}    `, `xmi:type="uml:Parameter" xmi:id="${FRESH(`${mx}-ret`)}" direction="return"`, typeOf(mp.returnType)));
@@ -248,16 +262,43 @@ function writeXmi(model, viewId) {
     for (const r of realsByFrom.get(n.id) || []) {
       inner.push(`${pad}  <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="${XMW_STR(r.id) ? DEF(r.id) : POS(`real-${realK++}`)}" supplier="${XID(r.to)}" contract="${XID(r.to)}" />`);
     }
-    for (const c of childrenOf.get(n.id) || []) {
-      inner.push(emitNode(c, pad + '  '));
+    for (const u of usesByFrom.get(n.id) || []) {
+      const inc = u.type === 'uml.Include', ux = XMW_STR(u.id) ? DEF(u.id) : POS(`use-${useK++}`);
+      const up = u.props && typeof u.props === 'object' ? u.props : {};
+      // an extend names the extension points it is taken at, and holds its condition
+      const at = inc ? '' : arr(up.extensionPoints).filter(x => XMW_STR(x) && points.has(x)).map(XID).join(' ');
+      const cond = inc ? '' : XMW_STR(up.condition);
+      const head = `${pad}  <${inc ? 'include' : 'extend'} xmi:type="uml:${inc ? 'Include' : 'Extend'}" xmi:id="${ux}"${XMW_STR(u.label) ? ` name="${XMW_ESC(u.label)}"` : ''} ${inc ? 'addition' : 'extendedCase'}="${XID(u.to)}"${at ? ` extensionLocation="${at}"` : ''}`;
+      if (!cond) inner.push(`${head} />`);
+      else inner.push(`${head}>\n${pad}    <condition xmi:type="uml:Constraint" xmi:id="${FRESH(`${ux}-cond`)}">\n${pad}      <specification xmi:type="uml:LiteralString" xmi:id="${FRESH(`${ux}-spec`)}" value="${XMW_ESC(cond)}" />\n${pad}    </condition>\n${pad}  </extend>`);
     }
-    const abs = p.isAbstract ? ' isAbstract="true"' : '';
+    return inner;
+  };
+  const closed = (n, pad, inner) => {
+    const xt = XMI_TYPES[n.type] || 'uml:Class', nx = nodeX.get(n);
+    const abs = (n.props || {}).isAbstract ? ' isAbstract="true"' : '';
     if (!inner.length) return `${pad}<packagedElement xmi:type="${xt}" xmi:id="${nx}" name="${XMW_ESC(n.label ?? n.id)}"${abs} />`;
     return `${pad}<packagedElement xmi:type="${xt}" xmi:id="${nx}" name="${XMW_ESC(n.label ?? n.id)}"${abs}>\n${inner.join('\n')}\n${pad}</packagedElement>`;
   };
+  // a node and all it holds, in the order a call a level wrote them (a node's own, then each node inside it), from a list
+  // of the open ones: a nest is as deep as a model makes it, and a few thousand levels ended the call stack. A level is
+  // two spaces further in up to a hundred levels and no further, so the text of a deep nest grows with its nodes and
+  // not with their square (6000 levels were 72 MB of spaces)
+  const inner2 = pad => (pad.length < 200 ? pad + '  ' : pad);
+  const emitNode = (top, topPad) => {
+    const open = [[top, topPad, ownOf(top, topPad), 0]];
+    for (;;) {
+      const at = open[open.length - 1], [n, pad, inner] = at, inside = childrenOf.get(n.id) || [];
+      if (at[3] < inside.length) { const c = inside[at[3]++]; const deeper = inner2(pad); open.push([c, deeper, ownOf(c, deeper), 0]); continue; }
+      const text = closed(n, pad, inner);
+      open.pop();
+      if (!open.length) return text;
+      open[open.length - 1][2].push(text);
+    }
+  };
 
   const pkgBody = [];
-  for (const n of childrenOf.get('') || []) pkgBody.push(emitNode(n, '    '));
+  for (const n of childrenOf.get(TOP) || []) pkgBody.push(emitNode(n, '    '));
   for (const e of extraEdges) {
     const eid = XMW_STR(e.id) || `${XMW_STR(e.from)}-${XMW_STR(e.to)}`, ex = DEF(eid);
     const ep = e.props || {};

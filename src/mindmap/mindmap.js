@@ -165,7 +165,7 @@ function mmDraw(g) {
    it opens a view (as other typed nodes carry it) */
 SHAPE['mm-topic'] = {
   draw(n) { const S = n.root ? MM.root : MM.topic, c = n.ink ? `var(--um-k-${n.ink})` : 'var(--um-text)', cx = r2(n.x + S.pad + n.tw / 2);
-    const text = MM_ARR(n.lines).map((l, i) => `<tspan x="${cx}" y="${r2(n.y + S.pad + S.lh * (i + .5) + S.px * .35)}">${esc(l)}</tspan>`).join('');
+    const text = MM_ARR(n.lines).map((l, i) => `<tspan x="${cx}" y="${r2(n.y + S.pad + S.lh * (i + .5) + S.px * .35)}">${esc(l)}</tspan>`).join('<tspan font-size="0"> </tspan>'); // rows joined by a space of no width, as a line label's (src/draw/svg.js ROW_GAP): the topic's text reads whole
     const hint = n.opens ? (() => { const x = r2(n.x + n.w - 28), y = r2(n.y + n.h / 2 - 7);
       return `<g class="open-hint depth-read"><title>Open ${esc(n.opens)} (or double-click the topic)</title><rect x="${x}" y="${y}" width="20" height="14" rx="7" class="n-mask" stroke="${c}"/><text x="${r2(x + 10)}" y="${r2(y + 10.5)}" text-anchor="middle" class="badge-tx" fill="${c}">⤢</text></g>`; })() : '';
     const accent = `<path d="M${r2(n.x + (n.root ? 12 : 9))} ${r2(n.y + n.h - (n.root ? 3.5 : 2.5))}H${r2(n.x + n.w - (n.root ? 12 : 9))}" class="n-det n-accent" stroke="${c}"${n.root ? '' : ' stroke-opacity="0.55"'}/>`;

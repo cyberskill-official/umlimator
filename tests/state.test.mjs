@@ -96,10 +96,8 @@ const PINNED = { // a pseudostate is named by its id (audit 5)
   right: [],
   // audit 26: the payment region holds the retry loop and its label (its label no longer on two lines), and one more crossing;
   // audit 39: payment-outcome's line into Cancelled, routed again round Fulfilling, four fewer
-  down: ['view order-life: edges payment-outcome→Fulfilling and prepaid→Payment captured cross', 'view order-life: edges Capturing payment→Cancelled and Capturing payment→Payment captured cross',
-    // a label that found no spot and was left off with nothing said: drawn now, on a looser spot (audit 6)
-    'view order-life: label "cancel requested / refund the payment" lies on edge Capturing payment→Cancelled',
-    'view order-life: label "cancel requested / refund the payment" lies on edge Payment captured→ready'],
+  // a row's nodes centred on it: none (two crossings and a label on two lines before)
+  down: [],
 };
 test('order-states.json (example 10) draws: shapes by kind, composites as boxes, regions stacked with dividers across their state, laid out clean right and down', () => {
   assert.deepEqual(validate(SM), []);
@@ -125,7 +123,8 @@ test('order-states.json (example 10) draws: shapes by kind, composites as boxes,
     g.edges.filter(e => e.to === 'ready').forEach(e => assert.equal(e.ts, direction === 'right' ? 'L' : 'T'));
     const e = Object.fromEntries(g.edges.map(x => [x.id, x]));
     assert.deepEqual(e['t-capture-retry'].end, { from: 'none', to: 'open' }); assert.equal(e['t-capture-retry'].cut, 280);
-    assert.equal(e['t-capture-retry'].label, 'capture failed [attempts < 3] / count the attempt');
+    // wider than the 280 px a row is cut at, so its effect is on a row of its own (tests/state-label-rows.test.mjs)
+    assert.equal(e['t-capture-retry'].label, 'capture failed [attempts < 3]\n/ count the attempt');
     assert.equal(e['t-handed-over'].label, '/ hand the parcel to the carrier');
   }
 });
@@ -266,7 +265,7 @@ test('F2 on a transition round-trips its parts: one set per part that changed; a
   // F2 opens the drawn label, «stereotypes» first: they are not read into the trigger
   const st = structuredClone(SM); st.edges.find(x => x.id === 't-capture-retry').props.stereotypes = ['async'];
   const text = layout(st, 'order-life').edges.find(x => x.id === 't-capture-retry').label;
-  assert.equal(text, '«async» capture failed [attempts < 3] / count the attempt');
+  assert.equal(text, '«async» capture failed [attempts < 3]\n/ count the attempt', 'as drawn: the effect on its own row, which reads back as the same parts');
   assert.deepEqual(r('t-capture-retry', text, st), [], 'its own drawn text: nothing changes');
   assert.deepEqual(r('t-capture-retry', '«async» capture lost', st)[0], { op: 'set', id: 't-capture-retry', path: 'props.trigger', value: 'capture lost' });
 });

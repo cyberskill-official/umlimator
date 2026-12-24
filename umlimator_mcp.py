@@ -44,6 +44,11 @@ TOOLS = [
     tool("broken_rules", "Each break of the model's own rules (its `rules`), view by view: {rule, view, message, targets}. [] when every rule holds."),
     tool("validate", "The model's own problems, found before anything is drawn (ids that name nothing or are used twice, unknown kinds): "
          "{level, path, message}. [] when there are none."),
+    tool("check_evidence", "Each card's and line's source citation (a path, path:12-20, or {path, lines, anchor, hash}) checked against the "
+         "working tree of the checkout that holds the model (the nearest folder at or above it that holds .git, below the home folder; else "
+         "the model's folder), as umlimator.py evidence does: {checked, ok, failed, skipped, citations}, each "
+         "citation with its status (ok, missing, outside, invalid, out-of-range, stale, unreadable, skipped), a message, and the lines to cite "
+         "instead when the cited text moved. Nothing outside the checkout is read; for a model kept in the home folder or above it no file is read: each citation is skipped, unless it is refused as written (its path, or lines, an anchor or a hash that cannot be read)."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
          {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),
@@ -147,7 +152,7 @@ def hints(read_only, destructive, idempotent):
 
 READS, SHOWS, RESTARTS, ADDS, SETS, CHANGES = hints(True, False, True), hints(False, False, True), hints(False, False, False), \
     hints(False, False, False), hints(False, True, True), hints(False, True, False)
-HINTS = {**dict.fromkeys(["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "diff", "story_from_flow",
+HINTS = {**dict.fromkeys(["list_views", "describe_view", "paths", "reach", "broken_rules", "validate", "check_evidence", "diff", "story_from_flow",
                           "story_from_diff", "page_state", "preview"], READS),
          **dict.fromkeys(["show_view", "highlight", "clear"], SHOWS), **dict.fromkeys(["tour", "play_story"], RESTARTS),
          **dict.fromkeys(["add_card", "connect"], ADDS), **dict.fromkeys(["rename", "move_to_box", "set_field", "pin", "remove"], SETS),
@@ -448,7 +453,7 @@ def typed_drawn(m):
     """Per-typed-view layout inventory: drawn members, node ids, family box ids and drawn edges."""
     vs = views(m)
     typed_vids = [i for i, v in vs.items() if isinstance(i, str) and is_typed(m, v)]
-    if not typed_vids or not cli.shutil.which("node"):
+    if not typed_vids or not cli.node_bin():
         return {}
     at = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
     if typed_cache[0] == at:
@@ -682,7 +687,7 @@ def element_counts(m):
     (audit 38: list_views gave len(nodeIds), which leaves out regions, parts and lanes). A map view, a view whose layout
     throws, or a copy without src/ or Node: none, and list_views counts its nodeIds."""
     typed = [i for i, v in views(m).items() if is_typed(m, v) and isinstance(i, str)]
-    pieces, node_bin = cli.HERE / "src" / "canvas" / "pieces.js", cli.shutil.which("node")
+    pieces, node_bin = cli.HERE / "src" / "canvas" / "pieces.js", cli.node_bin()
     if not typed or not pieces.is_file() or not node_bin:
         return {}
     at = hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()
@@ -712,7 +717,7 @@ def every(m, key):
 
 def node(fn, *args):
     """One of the module's functions, run in Node as the CLI's js() runs it, its error the tool's; stopped as run() stops it."""
-    if not cli.shutil.which("node"):
+    if not cli.node_bin():
         raise Fail(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
     return script(f"return u[{json.dumps(fn)}](...a);", *args)
 
@@ -1120,7 +1125,7 @@ def steps_of(edits):
 def change(steps):
     """The steps, run on the model by the page's own editor in Node (umlimator_edit.mjs): the commands, the model after
     them as text written as the file is, and what the change adds. A step the page would refuse is the tool's error."""
-    nodejs = cli.shutil.which("node")
+    nodejs = cli.node_bin()
     if not nodejs:
         raise Fail("the edit tools need Node.js 18 or later: they run the page's own editor")
     text, form = model_file()
@@ -1312,6 +1317,18 @@ def call(name, a):
         return node("rules", m)
     if name == "validate":
         return node("validate", m)
+    if name == "check_evidence":  # the model's citations against its checkout (umlimator_evidence.py): read-only, in the checkout only
+        if str(cli.HERE) not in sys.path:
+            sys.path.insert(0, str(cli.HERE))
+        import umlimator_evidence as ev
+        # the root is where diff and story_from_diff read from (readable_roots): the checkout found by its folders, never the
+        # home folder, and never what git says the top is, which files of the repository can set to any folder
+        roots = readable_roots()
+        flat = isinstance(roots[0], FlatRoot)
+        found = ev.check_model(m, Path(roots[0].path if flat else roots[-1]).resolve(), MODEL.name, flat=flat)
+        bad = [f for f in found if f["status"] in ev.FAILED]
+        return {"checked": len(found), "ok": sum(f["status"] == "ok" for f in found), "failed": len(bad),
+                "skipped": sum(f["status"] == "skipped" for f in found), "citations": found}
     if name == "diagnose":
         vid = view(m, a["view"])["id"] if a.get("view") is not None else None
         rep = node("diagnose", m, vid) if vid is not None else node("diagnose", m)
@@ -1596,7 +1613,7 @@ def rides(m, cards, at):
 def script(body, *args):
     """body, JavaScript run in Node with the module as u and the arguments as a, its return value the answer: a few of the
     module's functions in one Node run. An error is the tool's, as node()'s."""
-    nodejs = cli.shutil.which("node")
+    nodejs = cli.node_bin()
     if not nodejs:
         raise Fail("this tool needs Node.js 18 or later: it runs the module's own functions")
     code = (f"import * as u from {json.dumps(cli.LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8'); for await (const c of process.stdin) s += c;"

@@ -32,9 +32,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Ticket gates on Azure",
+  "nodes": [
+    { "id": "sub", "type": "azure.Group", "label": "Transit production", "props": { "groupType": "subscription" } },
+    { "id": "rg", "type": "azure.Group", "label": "rg-gates", "parent": "sub", "props": { "groupType": "resource-group" } },
+    { "id": "check", "type": "azure.Service", "label": "Check a ticket", "parent": "rg", "props": { "icon": "Function-Apps" } },
+    { "id": "tickets", "type": "azure.Service", "label": "Tickets", "parent": "rg", "props": { "icon": "SQL-Database" } },
+    { "id": "insights", "type": "azure.Service", "label": "Logs and traces", "parent": "rg", "props": { "icon": "Application-Insights" } }
+  ],
+  "edges": [
+    { "id": "k1", "type": "azure.Connector", "from": "check", "to": "tickets", "label": "SQL" },
+    { "id": "k2", "type": "azure.Connector", "from": "check", "to": "insights", "label": "logs" }
+  ],
+  "views": [
+    { "id": "gates", "title": "Ticket gates on Azure", "diagram": "azure", "nodeIds": ["sub", "rg", "check", "tickets", "insights"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.
+`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon. `props.icon` is an id of the vendor's icon pack: with the pack fetched, `python3 umlimator.py pack ids aws lambda` lists the ids that hold a word, and `render` warns of an id the pack has no icon of and names the nearest ones. With no pack fetched no id is checked, and every card draws a glyph ([Icons and icon packs](../use/icon-packs.md)).
 
 | Type | Values |
 |---|---|
@@ -64,9 +91,9 @@ Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Service
 
 | Piece | In the model | Drawn as |
 |---|---|---|
-| Group | `azure.Group`, its kind in `props.groupType`: `subscription`, `resource-group`, `region`, `virtual-network`, `subnet`, `generic` | a box holding what it owns by `parent`, at any depth, titled "<label> [<kind>]" ("West Europe [Region]"); dashed for a region, solid otherwise; no group icon (decision 10). A group holding nothing shown is a closed card of that title |
-| Service | `azure.Service`, its icon in `props.icon`, the pinned pack's own id (`Front-Door-and-CDN-Profiles`) | a card 180 to 280 px wide and 56 px tall at least on the map's box outline: the icon, 32 px, on a 39 px tile (dark under a white icon), from the host's `icons` table at `azure/<id>`; beside it the label (13 px, two lines of 180 px, or one per line the author broke it into) and under it the full service name (11 px, muted), from the table's `name`, else the row's `names` entry in `icons/packs.json`, else the id with hyphens and underscores as spaces; a label equal to the name drawn once. With no icon in the table, a 24 px outlined square, the glyph |
-| Line | `azure.Connector` | solid, an open arrow at `to`, its label cut at 280 px. It may start or end at a group, drawn to the group's border |
+| Group | `azure.Group`, its kind in `props.groupType`: `subscription`, `resource-group`, `region`, `virtual-network`, `subnet`, `generic` | a box holding what it owns by `parent`, at any depth, titled "<label> [<kind>]" ("West Europe [Region]"); dashed for a region, solid otherwise; no group icon (decision 10). A group holding nothing shown is a closed card of that title. The title is never cut: in a box no wider than its title it is drawn at 11 px, not 12, and a closed card's title wider than the card's 280 px is on two rows, or on as many as it takes |
+| Service | `azure.Service`, its icon in `props.icon`, the pinned pack's own id (`Front-Door-and-CDN-Profiles`) | a card 180 to 280 px wide and 56 px tall at least on the map's box outline: the icon, 32 px, on a 39 px tile (dark under a white icon), from the host's `icons` table at `azure/<id>`; beside it the label (13 px, two lines of 180 px, or one per line the author broke it into) and under it the full service name (11 px, muted), from the table's `name`, else the row's `names` entry in `icons/packs.json`, else the id with hyphens and underscores as spaces; a label equal to the name drawn once. With no icon in the table, a 24 px outlined glyph of the service's kind, read from its icon id, name or label (people, database, storage, messaging, network, security, monitoring, compute, or a plain service) |
+| Line | `azure.Connector` | solid, an open arrow at `to`, its label cut at 280 px only where there is no room for it whole or wrapped in rows. It may start or end at a group, drawn to the group's border |
 
 An icon is drawn only through `<image>` from a `data:image/` URL, with `preserveAspectRatio="xMidYMid meet"`, never cropped,
 filtered, masked, faded or transformed, in screen, print or PDF; any other entry (another address, markup) draws the glyph.

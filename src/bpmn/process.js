@@ -5,7 +5,8 @@ import { everyOwn, heldBy, passCtx, registerDiagramType, validatePass, countOf }
 import { esc, linesW, trimDash } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { routeAudit } from '../layout/audit.js';
-import { laneBands, laneOrder } from '../layout/lanes.js';
+import { ROW_TOP } from '../layout/layered.js';
+import { LN, laneBands, laneOrder } from '../layout/lanes.js';
 import { layoutTyped } from '../typed/layout.js';
 import { cpPlace } from '../uml/component.js';
 import { boxHead } from '../uml/owners.js';
@@ -447,11 +448,14 @@ function bzGeo({ model, view, pos: pins, memo }) {
     if (G) { const need = s => 16 + onSide(id, s).reduce((a, b) => a + (lined.has(b) ? 40 : 96), 0); w = Math.max(w, need('T'), need('B')); h = Math.max(h, need('L'), need('R')); G.forEach(s => { if (s === 'L' || s === 'R') w += 2 * BZ.ring; else h += BZ.ring; }); }
     return { ...d, w, h }; }), ...[...anchors.values()].map(({ k, ...n }) => n)];
   const lay = s => BZ_NAME[down ? BZ_TURN[s] : s]; // a picture's side as layoutTyped takes it: laid out down, turned
-  const edges = lines.map(l => { const e = l.e, label = BZ_HAS(e.label) ? String(e.label).trim() : '', o = { id: e.id, _id: e.id, type: e.type, from: l.f.at ?? l.anchor.id, to: l.t.at ?? l.anchor.id,
+  const hold = new Map();
+  let edges = lines.map(l => { const e = l.e, label = BZ_HAS(e.label) ? String(e.label).trim() : '', o = { id: e.id, _id: e.id, type: e.type, from: l.f.at ?? l.anchor.id, to: l.t.at ?? l.anchor.id,
     ...(label ? { label, cut: BZ.cut } : {}), end: bzEnds(e, I.isDefault(e) && !l.f.port), aria: bzLineName(I, e), ...(BZ_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) };
     const rank = [l.f, l.t].map(me => (me.port ? onSide(me.at, side.get(me.port)).indexOf(me.port) : null));
     [['from', l.f], ['to', l.t]].forEach(([w, me]) => { if (me.port) Object.assign(o, { [w + 'Port']: me.port, [w + 'Side']: lay(side.get(me.port)) }); });
     if (l.f.port || l.t.port) Object.assign(o, l.f.port && l.t.port ? { portRank: rank, portMin: [32, 32] } : { portRank: rank[l.f.port ? 0 : 1], portMin: 32 });
+    // a sequence flow between two nodes of one pool, and that pool's rows (hold, below)
+    if (e.type === BZ_SEQ && !l.anchor && I.poolOf(l.f.at) != null && I.poolOf(l.f.at) === I.poolOf(l.t.at)) { const s = spans[I.poolOf(l.f.at)]; if (s) hold.set(e.id, [s[0], s[1], BZ.rgap / 2 - LN.off + BZ.grow - 1]); }
     if (l.anchor) o[l.anchor.w + 'Side'] = l.anchor.side;
     // a message flow between activities leaves and enters on the sides toward the other pool (§7.3)
     else if (e.type === BZ_MSG && P.lanes.length && I.poolOf(l.f.at) !== I.poolOf(l.t.at)) { const dn = toward(l.f, l.t); if (!l.f.port) o.fromSide = dn ? 'top' : 'bottom'; if (!l.t.port) o.toSide = dn ? 'bottom' : 'top'; }
@@ -470,8 +474,21 @@ function bzGeo({ model, view, pos: pins, memo }) {
     const minH = hNeed ? Math.ceil(ring.T + ring.B + hNeed) : 0;
     return { ...b, pad: cg ? 60 : 28, titlePx: 12, ring, ...(minW ? { minW } : {}), ...(minH ? { minH } : {}) };
   });
-  const dg = { nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: down ? 'down' : 'right', gap: BZ.gap, rgap: BZ.rgap, repair: false, reroute: false };
-  let g = layoutTyped(dg, memo), E = edges; // E: the lines g was laid out with
+  let dg = { nodes, edges, ...(boxes.length ? { containers: boxes } : {}), direction: down ? 'down' : 'right', gap: BZ.gap, rgap: BZ.rgap, repair: false, reroute: false };
+  let g = layoutTyped(dg, memo);
+  // a sequence flow between two nodes of one pool that the layout drew outside that pool, where it stays inside with each node
+  // at its row's top (ROW_TOP, as up to 2026.12.8: centring a node on its row opened the way out; the router knows no pool, and
+  // the gap beside another pool's row is free to it). The view is laid out once more, on a memo of its own, with every such
+  // flow held to its pool's rows (an edge's rows, layoutPass's heldOut), to 1 px inside the pool's border, and that kept unless
+  // the layout check finds less in the view with its nodes at their rows' tops: a flow held to its rows may cross a message
+  // flow it went round before. (A view with a flow outside its pool either way is left as it is)
+  if (hold.size && P.lanes.length) { const [k, A, S] = down ? [0, 'x', 'w'] : [1, 'y', 'h'];
+    const out = h => { const band = new Map(bzBands(P, h, runs, down).map(b => [b.id, b]));
+      return h.edges.some(e => { const b = hold.has(e.id) && band.get(I.poolOf(e.from)); return b && e.pts.some(p => p[k] < b[A] - .5 || p[k] > b[A] + b[S] + .5); }); };
+    const top = out(g) ? layoutTyped({ ...dg, [ROW_TOP]: true }, memo ? (memo.bzTop ||= {}) : null) : null;
+    if (top && !out(top)) { const held = edges.map(e => (hold.has(e.id) ? { ...e, rows: hold.get(e.id) } : e)), h = layoutTyped({ ...dg, edges: held }, memo ? (memo.bzHeld ||= {}) : null);
+      if (out(h) || routeAudit(top, '').length < routeAudit(h, '').length) { g = top; dg = { ...dg, [ROW_TOP]: true }; } else { g = h; edges = held; dg = { ...dg, edges }; } } }
+  let E = edges; // E: the lines g was laid out with
   // a loop back (a sequence flow to an earlier column: a rework loop) that crosses another line leaves its source and comes into
   // its target over the top, or under the bottom, of the flow instead; the view is laid out so once more, on a memo of its own,
   // and that kept when it has fewer issues (audit 38: Fix order back to Check order crossed the gateway's other exit, OK? to
@@ -527,7 +544,8 @@ function bzRelabel(edges, nodes, frames) {
 
 /* The laid-out graph as it is drawn, a new object: the bands; the activities at their own size and the boundary circles on
    their borders; the anchors gone and their lines' ends on the pools' borders; the headers, groups and labels outside */
-function bzFinish(P, g, { runs, anchors, grown, side, down }) {
+// the pools' and lanes' bands round a laid-out graph, in its own frame
+function bzBands(P, g, runs, down) {
   const { I } = P, [A, S] = down ? ['x', 'w'] : ['y', 'h'];
   let bands = [];
   if (P.lanes.length) { const L = laneBands(g, P.lanes, P.laneOf, down, BZ.rgap, runs), back = b => ({ ...b, x: r2(b.x - L.shift.x), y: r2(b.y - L.shift.y) });
@@ -539,6 +557,10 @@ function bzFinish(P, g, { runs, anchors, grown, side, down }) {
     ps.forEach((p, k) => { const [lo, hi] = ends[k], g0 = k ? Math.min(BZ.grow, (lo - ends[k - 1][1]) / 2 - 4) : BZ.grow, g1 = k < ps.length - 1 ? Math.min(BZ.grow, (ends[k + 1][0] - hi) / 2 - 4) : BZ.grow;
       (poolBands.get(p.id) || BZ_EMPTY).forEach(b => { const b0 = b[A], b1 = b[A] + b[S];
         [b, b.head].forEach(r => { if (Math.abs(b0 - lo) < .5) { r[A] -= Math.max(0, g0); r[S] += Math.max(0, g0); } if (Math.abs(b1 - hi) < .5) r[S] += Math.max(0, g1); }); }); }); }
+  return bands;
+}
+function bzFinish(P, g, { runs, anchors, grown, side, down }) {
+  const { I } = P, [A, S] = down ? ['x', 'w'] : ['y', 'h'], bands = bzBands(P, g, runs, down);
   const band = new Map(bands.map(b => [b.id, b]));
   // each activity grown for its boundary events drawn at its own size, a box's frame 16 px in on each side that holds one
   const shrink = n => { if (!grown.has(n.id)) return n; const c = { ...n }; grown.get(n.id).forEach(s => { if (s === 'R' || s === 'L') c.w -= BZ.ring; else c.h -= BZ.ring; if (s === 'L') c.x += BZ.ring; if (s === 'T') c.y += BZ.ring; }); delete c.ring; delete c.minW; delete c.minH; delete c.titlePx; return c; };
@@ -609,10 +631,12 @@ function bzFinish(P, g, { runs, anchors, grown, side, down }) {
   const groups = P.groups.map(gid => { const ms = P.groupOf(gid).set, f = bpmnGroupFrame(bzLabel(I.el(gid)), [...drawn, ...families].filter(n => ms.has(n.id)), drawn.filter(n => !ms.has(n.id)));
     return f && (byId[gid] = { id: gid, label: bzLabel(I.el(gid)), type: BZ_GROUP, kind: 'file', k: 'file', shape: 'bpmn-group', holder: true, aside: true, col, row, ...f, aria: bzNodeName(P, gid) }); }).filter(Boolean);
   order.push(...groups.map(n => n.id), ...edges.map(e => e.id));
-  // the names of events, gateways and data, outside their shapes (§9.2)
+  // the names of events, gateways and data, outside their shapes (§9.2). An event, gateway or data object with no name
+  // is kept clear of as every other node is: it was in neither list, no line runs inside it, and laid out down, where the
+  // flow passes every place above and below an event, its body was the first clear place in the pool for the next name
   const outs = drawn.filter(n => BZ_OUT.includes(n.shape) && BZ_HAS(n.label)).map(n => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h, label: n.label }));
-  const labels = bpmnLabels(outs, edges.map(e => e.pts), [...drawn.filter(n => !BZ_OUT.includes(n.shape)), ...heads, ...edges.filter(e => e.lbl).map(e => e.lbl), ...families.map(f => ({ x: f.x, y: f.y, w: f.w, h: 26 })),
-    ...bands.flatMap(b => [{ x: b.x, y: b.y, w: b.w, h: 1 }, { x: b.x, y: b.y + b.h - 1, w: b.w, h: 1 }, { x: b.x, y: b.y, w: 1, h: b.h }, { x: b.x + b.w - 1, y: b.y, w: 1, h: b.h }])]); // off the pools' and lanes' borders too
+  const labels = bpmnLabels(outs, edges.map(e => e.pts), [...drawn.filter(n => !BZ_OUT.includes(n.shape) || !BZ_HAS(n.label)), ...heads, ...edges.filter(e => e.lbl).map(e => e.lbl), ...families.map(f => ({ x: f.x, y: f.y, w: f.w, h: 26 })),
+    ...bands.flatMap(b => [{ x: b.x, y: b.y, w: b.w, h: 1 }, { x: b.x, y: b.y + b.h - 1, w: b.w, h: 1 }, { x: b.x, y: b.y, w: 1, h: b.h }, { x: b.x + b.w - 1, y: b.y, w: 1, h: b.h }])], bands); // off the pools' and lanes' borders too; inside its own pool first
   const all = [g.bounds, ...drawn, ...heads, ...groups, ...labels, ...bands].filter(Boolean), x0 = Math.min(...all.map(r => r.x)) - 16, y0 = Math.min(...all.map(r => r.y)) - 16;
   const bounds = { x: r2(x0), y: r2(y0), w: r2(Math.max(...all.map(r => r.x + r.w)) + 16 - x0), h: r2(Math.max(...all.map(r => r.y + r.h)) + 16 - y0) };
   const groupSet = new Set(groups), headSet = new Set(heads), edgeIds = new Set(edges.map(e => e.id));
@@ -628,12 +652,30 @@ function bzFinish(P, g, { runs, anchors, grown, side, down }) {
 }
 
 /* the pools and lanes (§5.3), under the lines: a pool's outline 1.5 px, a lane's 1 px, each closing its header strip; the
-   labels outside, over them */
+   labels outside, over them. Every line is drawn on a halo of the stage's colour, 6 px wide, which rubbed a gap out of each
+   border a flow crossed: so the borders are drawn once more over the lines (bz-borders: the same strokes, nothing to hit or
+   to say), and a border runs unbroken under a flow from lane to lane and under a message flow out of a pool. That second
+   pass is painted after the nodes too (the page has no layer between the lines and the nodes), so it leaves out the
+   stretch of a border a node stands on (a pinned task, say): the border runs under the node's card, as the first pass has
+   it, where drawn whole it ran across the card */
 function bzDraw(g) {
-  const under = BZ_ARR(g.bands).map(b => { const h = b.head, flat = h.w >= h.h, w = b.depth ? 1 : 1.5;
-    return `<rect class="bz-${b.depth ? 'lane' : 'pool'}" data-o="${esc(b.id)}" x="${r2(b.x)}" y="${r2(b.y)}" width="${r2(b.w)}" height="${r2(b.h)}" fill="none" stroke="var(--um-muted)" stroke-width="${w}"/>`
-      + `<path d="${flat ? `M${r2(h.x)} ${r2(h.y + h.h)}H${r2(h.x + h.w)}` : `M${r2(h.x + h.w)} ${r2(h.y)}V${r2(h.y + h.h)}`}" stroke="var(--um-muted)" stroke-width="${w}"/>`; }).join('');
-  return { under: under ? `<g class="bz-pools">${under}</g>` : '', over: BZ_ARR(g.labels).map(bpmnLabelSvg).join('') };
+  // the boxes the second pass stops at: every node but a pool's or a lane's own header and a group's frame
+  const boxes = BZ_ARR(g.nodes).filter(n => BZ_OBJ(n) && !n.holder && n.shape !== 'bpmn-pool' && n.shape !== 'bpmn-lane' && [n.x, n.y, n.w, n.h].every(Number.isFinite));
+  // the stretches of one side of a border (flat: a level one, at c, from a to b; else an upright one) that no box stands on.
+  // A box counts where its outline, 1 px round it, meets the stroke; the stretch ends 2 px short of it, its square cap inside that
+  const free = (flat, c, a, b, w) => { const pad = 1 + w / 2, cuts = boxes.filter(n => flat ? n.y - pad < c && n.y + n.h + pad > c : n.x - pad < c && n.x + n.w + pad > c)
+    .map(n => flat ? [n.x - 2, n.x + n.w + 2] : [n.y - 2, n.y + n.h + 2]).filter(([lo, hi]) => hi > a && lo < b).sort((p, q) => p[0] - q[0]);
+    const out = []; let at = a; for (const [lo, hi] of cuts) { if (lo > at) out.push([at, lo]); at = Math.max(at, hi); } if (at < b) out.push([at, b]); return { whole: !cuts.length, d: out.map(([p, q]) => flat ? `M${r2(p)} ${r2(c)}H${r2(q)}` : `M${r2(c)} ${r2(p)}V${r2(q)}`).join('') }; };
+  const lines = (b, hit) => { const h = b.head, flat = h.w >= h.h, w = b.depth ? 1 : 1.5, look = `stroke="var(--um-muted)" stroke-width="${w}"`;
+    const rect = cls => `<rect class="${cls}" x="${r2(b.x)}" y="${r2(b.y)}" width="${r2(b.w)}" height="${r2(b.h)}" fill="none" ${look}/>`;
+    const strip = flat ? [true, h.y + h.h, h.x, h.x + h.w] : [false, h.x + h.w, h.y, h.y + h.h], whole = flat ? `M${r2(h.x)} ${r2(h.y + h.h)}H${r2(h.x + h.w)}` : `M${r2(h.x + h.w)} ${r2(h.y)}V${r2(h.y + h.h)}`;
+    if (hit) return rect(`bz-${b.depth ? 'lane' : 'pool'}" data-o="${esc(b.id)}`) + `<path d="${whole}" ${look}/>`;
+    const sides = [[true, b.y, b.x, b.x + b.w], [true, b.y + b.h, b.x, b.x + b.w], [false, b.x, b.y, b.y + b.h], [false, b.x + b.w, b.y, b.y + b.h]].map(s => free(...s, w)), close = free(...strip, w);
+    const d = sides.map(s => s.d).join('');
+    return (sides.every(s => s.whole) ? rect('bz-border') : d ? `<path class="bz-border" d="${d}" fill="none" ${look} stroke-linecap="square"/>` : '')
+      + (close.whole ? `<path d="${whole}" class="bz-border" ${look}/>` : close.d ? `<path d="${close.d}" class="bz-border" ${look}/>` : ''); };
+  const bands = BZ_ARR(g.bands), under = bands.map(b => lines(b, true)).join(''), again = bands.map(b => lines(b, false)).join('');
+  return { under: under ? `<g class="bz-pools">${under}</g>` : '', over: (again ? `<g class="bz-borders" pointer-events="none" aria-hidden="true">${again}</g>` : '') + BZ_ARR(g.labels).map(bpmnLabelSvg).join('') };
 }
 
 /* ---- validators (§4). Each problem: { level, rule, path, message, ids }. With a view, what it shows ---- */

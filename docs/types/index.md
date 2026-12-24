@@ -9,7 +9,7 @@ pageClass: gallery-page
 
 # Diagram types
 
-umlimator draws 187 registered diagram types (across 181 type pages, plus the backward-compatible [`strat.loop-venn-pyramid` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share). Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. How much of a standard notation is drawn differs from type to type: some follow their standard closely, others draw typed cards with a glyph, and the conformance note at the end of each page says which. The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.
+umlimator draws 187 registered diagram types in 12 domains, on 181 type pages: search or filter them here, or pick one from the list ([about these pages](#about)).
 
 <CatalogFilter />
 
@@ -329,7 +329,7 @@ SysML v1.7 (`req`, `bdd`, `ibd`, `par`), SysML v2 KerML graphical views (`sysml2
 <h3><a href="./sysml-parametric.html">Parametric</a></h3>
 <div class="ex-meta"><span class="ex-chip ex-chip-motion" title="Semantic motion archetype">state-transition</span></div>
 <p>Constraint blocks that bind a system's values.</p>
-<ul class="ex-shows-short"><li>The frame's header naming its block: <code>par [Block] CargoBike [...]</code></li><li>Value properties as plain boxes <code>name : Type</code> (payload : Mass, batteryCapacity : Energy)</li><li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, cut to the box</li><li><a href="./sysml-parametric.html#shows">4 more</a></li></ul>
+<ul class="ex-shows-short"><li>The frame's header naming its block: <code>par [Block] CargoBike [...]</code></li><li>Value properties as plain boxes <code>name : Type</code> (payload : Mass, batteryCapacity : Energy)</li><li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, whole on one line or two</li><li><a href="./sysml-parametric.html#shows">4 more</a></li></ul>
 <p class="ex-views">Opens on <a href="/examples/types/sysml-parametric.html#view=range" target="_self">The cargo bike's delivery range, empty and laden</a>; also <a href="/examples/types/sysml-parametric.html#view=range-down" target="_self">The same analysis, laid out down</a>, <a href="/examples/types/sysml-parametric.html#view=delivery-frame" target="_self">DeliveryRange, a constraint block as the frame</a></p>
 <div class="ex-links"><a href="./sysml-parametric.html">Open<span class="visually-hidden"> (Parametric)</span></a><a href="/examples/types/sysml-parametric.pdf" target="_self">PDF<span class="visually-hidden"> (Parametric)</span></a><a href="/examples/types/sysml-parametric.json" target="_self">Model<span class="visually-hidden"> (Parametric)</span></a></div>
 </article>
@@ -1754,3 +1754,11 @@ SBGN biological pathways, axonometric stacks, exploded subsystem views, weighted
 <div class="ex-links"><a href="./sci-genogram.html">Open<span class="visually-hidden"> (Family genogram)</span></a><a href="/examples/types/sci-genogram.pdf" target="_self">PDF<span class="visually-hidden"> (Family genogram)</span></a><a href="/examples/types/sci-genogram.json" target="_self">Model<span class="visually-hidden"> (Family genogram)</span></a></div>
 </article>
 </div>
+
+## About these pages {#about}
+
+umlimator draws 187 registered diagram types (across 181 type pages, plus the backward-compatible [`strat.loop-venn-pyramid` alias](./strat-loop-venn-pyramid.md), C4's six view levels, and the layered map) organized into 12 unified domains across UML, SysML v1.7 & v2, C4, BPMN, ER, flowchart, DFD, mindmap, cloud architecture, and 19 modular packs (`ea`, `sec`, `data`, `charts`, `charts2`, `ops`, `strategy`, `org`, `tech`, `sci`, `sysml2`, `ai`, `fin`, `cloudext`, `devops`, `proc`, `ux`, `cs`, `hw`). Each is a model of schema version 2 or 3 with `"diagram"` set on its views, drawn by `@cyberskill/umlimator/all` or its modular subpath pack ([Typed diagrams](../api/typed-diagrams.md) has what they share).
+
+Each type has a page: one example, live, that shows what the type draws, with a checklist of what to find in it and the settings that need a view of their own (a layout direction, a notation); then how to write the type in the model, and what of its notation is drawn and left out, and why. How much of a standard notation is drawn differs from type to type: some follow their standard closely, others draw typed cards with a glyph, and the conformance note at the end of each page says which.
+
+The map is not one of them: every [atlas](../atlas/index.md) opens on one, and the [Bookshop atlas's overview](../atlas/bookshop.md#view-overview) shows everything a map draws.

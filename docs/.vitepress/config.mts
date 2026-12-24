@@ -106,6 +106,10 @@ export default defineConfig({
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'umlimator' }],
     ['meta', { name: 'twitter:card', content: 'summary' }],
+    // The design system's tokens switch on <html data-theme>; VitePress marks dark with html.dark. This keeps the two
+    // equal, whichever one changes (the site's own switch sets the class; a page or a tool may set the attribute), and it
+    // runs in <head>, before the first paint.
+    ['script', { id: 'um-theme-sync' }, `(() => { const d = document.documentElement, c = d.classList; const toAttr = () => { const t = c.contains('dark') ? 'dark' : 'light'; if (d.dataset.theme !== t) d.dataset.theme = t; }; const toClass = () => { const t = d.dataset.theme; if (t === 'dark' || t === 'light') c.toggle('dark', t === 'dark'); else toAttr(); }; toAttr(); new MutationObserver(rs => { for (const r of rs) (r.attributeName === 'class' ? toAttr : toClass)(); }).observe(d, { attributes: true, attributeFilter: ['class', 'data-theme'] }); })();`],
   ],
   // each page's own canonical URL, og:url, og:title and og:description (audit 2026-12-15: every page named the home
   // page as its canonical URL, so search engines read the site as 400 copies of it)
@@ -155,10 +159,14 @@ export default defineConfig({
       { find: /^\.\/VPSidebarItem\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSidebarItem.vue', import.meta.url)) },
       // the search button named by its own text, its keys left out (theme/VPNavBarSearchButton.vue, audit 2026-12-15)
       { find: /^\.\/VPNavBarSearchButton\.vue$/, replacement: fileURLToPath(new URL('./theme/VPNavBarSearchButton.vue', import.meta.url)) },
+      // the theme switch's edge takes the new theme's colour at once (theme/VPSwitch.vue)
+      { find: /^\.\/VPSwitch\.vue$/, replacement: fileURLToPath(new URL('./theme/VPSwitch.vue', import.meta.url)) },
     ] },
   },
   vue: { template: { compilerOptions: { isCustomElement: t => t.startsWith('umlimator-') } } },
   themeConfig: {
+    // the 404 page's link: its accessible name is its visible text (WCAG 2.5.3, Label in Name)
+    notFound: { linkText: 'Take me home', linkLabel: 'Take me home' },
     logo: '/logo.svg',
     nav: [
       { text: 'Docs', link: '/start/install', activeMatch: '^/(start|use|api|maps/(?!motion-and-animation)|compliance|changelog|releasing)' },

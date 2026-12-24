@@ -1,5 +1,5 @@
 import { TYPED, kindWord } from '../core/registry.js';
-import { brLines, esc, fit, textW, widest, linesW, EDGE_BREAK, EDGE_LH } from '../core/text.js';
+import { brLines, esc, fit, textW, widest, linesW, wrapLines, EDGE_BREAK, EDGE_LH } from '../core/text.js';
 import { trimLine } from '../draw/lines.js';
 import { SHAPE, boxOut, drawnPts, num, portsOn, r2 } from '../draw/shapes.js';
 import { hasKey } from '../map/kinds.js';
@@ -20,9 +20,20 @@ const CL = { pad: 8, name: 13, row: 11, st: 14, nl: 18, nlh: 16, rl: 15, gap: 5,
 const VIS = { public: '+', private: '-', protected: '#', package: '~' };
 // a member's row in UML's form, its «stereotypes» first: "+ total: Money [1]", "+ /count: Integer = 0", "+ place(at: Date): Order"; a literal's label
 const obj = x => !!x && typeof x === 'object'; // an entry the classifier reads; null, text or a number is passed over
-function memberText(m) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', name = (Array.isArray(p.stereotypes) ? p.stereotypes.filter(has).map(t => `«${t}» `).join('') : '') + (hasKey(VIS, p.visibility) ? VIS[p.visibility] + ' ' : '') + (p.isDerived ? '/' : '') + (m.label ?? '');
-  if (/Operation$/.test(m.type || '')) return name + '(' + (Array.isArray(p.parameters) ? p.parameters.filter(obj) : []).map(a => (has(a.direction) && a.direction !== 'in' ? a.direction + ' ' : '') + (a.name ?? '') + (has(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + (has(p.returnType) ? ': ' + p.returnType : '');
-  return name + (has(p.valueType) ? ': ' + p.valueType : '') + (has(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (has(p.default) ? ' = ' + p.default : ''); }
+/* An operation's name and what follows it, one text for its row in the box (memberText) and for its text form, which the PDF's
+   member tables and the editor read (TYPED.opSign: src/uml/class.js printMember). A name that ends with its own parameter
+   list ("selfTest()", "place(at: Date): Order") is written as it is: no second list after it (it read "selfTest()()"), and
+   what props.parameters holds is not written (TYPED.opOwn: validate() says so, src/map/codes.js); its return type follows
+   unless the name ends with one. Any other name is followed by the list its parameters give. dir(a): a parameter's
+   direction as the caller writes it (the box leaves out "in", UML's default) */
+const OP_OWN = /\([^()]*\)\s*(:\s*\S.*)?$/;
+function opSign(m, dir) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', label = String(m.label ?? ''), own = OP_OWN.exec(label), ret = has(p.returnType) ? ': ' + p.returnType : '';
+  if (own) return label + (own[1] ? '' : ret);
+  return label + '(' + (Array.isArray(p.parameters) ? p.parameters : []).filter(a => obj(a) && !Array.isArray(a)).map(a => dir(a) + (a.name ?? '') + (has(a.valueType) ? ': ' + a.valueType : '')).join(', ') + ')' + ret; }
+TYPED.opSign = opSign; TYPED.opOwn = label => OP_OWN.test(String(label ?? ''));
+function memberText(m) { const p = obj(m.props) ? m.props : {}, has = x => x != null && x !== '', pre = (Array.isArray(p.stereotypes) ? p.stereotypes.filter(has).map(t => `«${t}» `).join('') : '') + (hasKey(VIS, p.visibility) ? VIS[p.visibility] + ' ' : '') + (p.isDerived ? '/' : '');
+  if (/Operation$/.test(m.type || '')) return pre + opSign(m, a => (has(a.direction) && a.direction !== 'in' ? a.direction + ' ' : ''));
+  return pre + (m.label ?? '') + (has(p.valueType) ? ': ' + p.valueType : '') + (has(p.multiplicity) ? ` [${p.multiplicity}]` : '') + (has(p.default) ? ' = ' + p.default : ''); }
 // the classifier as drawn: its stereotypes, its compartments (all: every one, each with every member; comps: those shown,
 // with their rows and how many they leave out), the head's height, and the size its text needs: as wide as its widest text,
 // within minW and maxW (a longer row is cut: classSvg). An abstract name is in italics, which the measure (upright) does
@@ -131,6 +142,8 @@ function tdBoxGrid(boxes = []) {
 
 function endLabels(e, pts = e.pts, also = [], skip) { // also: boxes to keep clear of too (other lines, their labels: svgOf)
   const T = e.end && e.end.labels, out = []; if (!T || !pts || pts.length < 2) return out;
+  // a port's name (e.port: { r, side, lined, box, sibs, all }, portsDrawn's): by its own port where it can be (portName)
+  if (e.port && also && also[TD_BOXES] && T.from && T.from.role) { const b = portName(T.from.role, e.port.r, e.port.side, pts, e.s, also, e.port.lined, e.port.box, e.port.sibs, e.port.all); if (b) return [b]; }
   const local = [];
   for (let i = 1; i < pts.length; i++) {
     const p = pts[i - 1], q = pts[i];
@@ -156,6 +169,157 @@ function endLabels(e, pts = e.pts, also = [], skip) { // also: boxes to keep cle
       out.push(b || box(8, side, false)); }); });
   return out;
 }
+
+// a port's name (portsDrawn, src/uml/structure.js): by its own port, outside its owner, beside the port's first line out. r: the
+// port's square; side: the side of its owner it is on; pts: its first line from the port outwards (lined false: a line straight
+// out, where one would be); owner: its node or box; grid: what a name keeps clear of (tdBoxGrid: nodes, ports, lines, labels, the
+// names before it). First 4 px out from the square and 3 px off the line, over a line that leaves sideways and left of one that
+// leaves up or down (a role's side; a port with no line: level with its square), then on the line's other side, then by the
+// square's own ends (over or under it, 2 px off the owner's border), then further out along the line's first stretch 8 px at
+// a time, beside its next two stretches, (a node's port: box0 false) past the node's nearer corner, or further from its line
+// 4 px at a time: of these the free one nearest the square. null where none of those is free: the end labels' march then (endLabels: 4 px at a time away from the line, however
+// far), which with ports 20 px apart put every name of a side in one stack 55 to 70 px from its port, in the reverse of the ports' order
+function portName(text, r, side, pts0, owner, grid, lined = true, box0 = false, sibs = [], all = null) {
+  const ls = brLines(text), w = r2(widest(ls, l => textW(l, 10)) + 6), h = 14 + (ls.length - 1) * 12, v = side === 'L' || side === 'R', d = side === 'R' || side === 'B' ? 1 : -1;
+  // the line's turns only: a point on a straight stretch (its stub's end) is no turn
+  const pts = pts0.filter((q, k) => !k || k === pts0.length - 1 || !((Math.abs(pts0[k - 1][0] - q[0]) < 1e-6 && Math.abs(q[0] - pts0[k + 1][0]) < 1e-6) || (Math.abs(pts0[k - 1][1] - q[1]) < 1e-6 && Math.abs(q[1] - pts0[k + 1][1]) < 1e-6)));
+  const A = v ? w : h, C = v ? h : w, i = v ? 0 : 1, face = (v ? r.x : r.y) + (d > 0 ? (v ? r.w : r.h) : 0), p = pts[0];
+  const lc = lined ? p[1 - i] : (v ? r.y + r.h / 2 : r.x + r.w / 2);
+  const r0 = v ? r.y : r.x, near = k => (d > 0 ? face + k : face - k - A), off = lined ? [r0 + 3 - C, r0 + (v ? r.h : r.w) - 3] : [lc - 3 - C, lc + 3]; // over its first line, under its last
+  const box = (a, c) => ({ end: 'from', kind: 'role', text: String(text), x: r2(v ? a : c), y: r2(v ? c : a), w, h });
+  const free = b => !(owner && tdMeets(b, owner)) && !grid.hits(b);
+  const len = v ? r.h : r.w, bc = (v ? r.x + r.w / 2 : r.y + r.h / 2), by = d > 0 ? bc + 2 : bc - 2 - A, end = lined ? pts[1][i] : null;
+  // a name under its line (right of one that leaves up or down) is over the next port's line: only the last port of a side
+  // takes that side of its line, and only the first and last go past their owner's corner (sibs: the squares of the side's ports)
+  const at = q => (v ? q.y : q.x), last = !sibs.some(q => q !== r && at(q) > r0), first = !sibs.some(q => q !== r && at(q) < r0), ok = c => c < lc || last;
+  const tries = lined ? [] : [box(near(4), lc - C / 2)];
+  for (const c of off) if (ok(c)) tries.push(box(near(4), c));
+  for (const c of [r0 - 2 - C, r0 + len + 2]) if (ok(c)) tries.push(box(by, c)); // by the square's end, from 2 px off its owner's border: where the line turns at once
+  const first1 = tries.length; // so far: by the square itself, the first that is free; from here on: the free one nearest the square
+  if (lined) for (let k = 12; k <= 52 && (d > 0 ? near(k) + A <= end + 4 : near(k) >= end - 4); k += 8) for (const c of off) if (ok(c)) tries.push(box(near(k), c));
+  // beside the line's next two stretches, within 60 px of the port along the line: from each one's start, 8 px at a time
+  if (lined) for (let k = 1, reach = Math.abs(end - p[i]); k < 3 && k + 1 < pts.length && reach <= 60; k++) { const a = pts[k], b = pts[k + 1], hz = Math.abs(a[1] - b[1]) < 1e-6, L = Math.abs(hz ? b[0] - a[0] : b[1] - a[1]), dr = Math.sign(hz ? b[0] - a[0] : b[1] - a[1]) || 1;
+    for (let t = 4; t + (hz ? w : h) <= L + 4 && t <= 44; t += 8) for (const sd of hz !== v ? [-d, d] : [-1, 1]) { if (hz === v && sd > 0 && !last) continue;
+      tries.push({ ...box(0, 0), x: r2(hz ? (dr > 0 ? a[0] + t : a[0] - t - w) : sd < 0 ? a[0] - 3 - w : a[0] + 3), y: r2(hz ? (sd < 0 ? a[1] - 3 - h : a[1] + 3) : dr > 0 ? a[1] + t : a[1] - t - h) }); }
+    reach += L; }
+  // a node's port in a gap narrower than its name: past the node's nearer corner, along the side the port is not on
+  if (owner && !box0) { const o0 = v ? owner.y : owner.x, o1 = o0 + (v ? owner.h : owner.w), a = d > 0 ? bc - A : bc, cs = [o0 - 2 - C, o1 + 2];
+    for (const c of lc - o0 <= o1 - lc ? cs : cs.reverse()) if (c < lc ? first : last) tries.push(box(a, c)); }
+  // further from its line, 4 px at a time: over it (as far as the port before it leaves room), under it the side's last only
+  for (let m = 4; m <= 96; m += 4) for (const c of [off[0] - m, off[1] + m]) if (c < lc ? first || m <= 12 : last) tries.push(box(near(4), c));
+  // never nearer another port's square than its own (all: every port's square, a Map's values)
+  const gapTo = (b, q) => Math.max(b.x - q.x - q.w, q.x - b.x - b.w, b.y - q.y - q.h, q.y - b.y - b.h), far = b => gapTo(b, r);
+  const mine = b => { if (all) { const f = far(b); for (const q of all.values()) if (q !== r && gapTo(b, q) < f) return false; } return true; };
+  let best = null, bd = Infinity;
+  for (let k = 0; k < tries.length; k++) { const b = tries[k]; if (k >= first1 && far(b) >= bd) continue; if (!free(b) || !mine(b)) continue; if (k < first1) return b; best = b; bd = far(b); }
+  return best;
+}
+
+/* ---- a typed view's line labels, looked at again once every line is routed (TYPED.relabel) ----
+   The label placer (src/layout/layered.js) cuts a label at a fixed width before it knows the room there is, centres one on a
+   line shorter than it is, over the arrowhead, and may leave one over a turn of its line or off it. relabel() takes the
+   finished geometry: every node, box and line, and each label where it was put. A label with none of these flaws stays where
+   it is. One with a flaw is tried whole on a straight stretch of its line, clear of the stretch's ends (12 px from an end of
+   the line and from a turn, so the line shows either side of it); then wrapped in two or three rows there; then whole or wrapped 5 px beside a stretch (over one
+   that runs sideways, right of one that runs up or down, then the other side); then, where it was cut, as it was cut, on a
+   stretch or beside one (on the stretch it is on now: as near where it is as fits; on another: its middle first). The first spot clear of every node, every other line and label and every box's border and title
+   wins. A label with no such spot stays as it was. A whole label the placer put beside its line, a few px off it, is tried on
+   the line's stretches only, and stays beside where none is clear. Where the geometry has lanes (g.lanes: an activity's
+   partitions, acFinish), a label astride a lane's border is misplaced too, and no spot is astride one or on a lane's header. */
+const LB_END = 12, LB_TURN = 12, LB_OFF = 5;
+const lbGap = (a, b) => Math.max(b.x - a.x - a.w, a.x - b.x - b.w, b.y - a.y - a.h, a.y - b.y - b.h); // under 0: they overlap
+const lbGrow = (r, m) => ({ x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m });
+const lbRect = (p, q) => ({ x: Math.min(p[0], q[0]), y: Math.min(p[1], q[1]), w: Math.abs(q[0] - p[0]), h: Math.abs(q[1] - p[1]) });
+const lbNum = r => !!r && Number.isFinite(r.x) && Number.isFinite(r.y) && Number.isFinite(r.w) && Number.isFinite(r.h);
+/* What a spot is tested against, found by where it lies: rectangles (each with a value: a node, a stretch of a line, a
+   line whose label it is) in cells of 64 px, those too large for 64 of them in cells eight times as wide, and so on to
+   32768 px (a long line's stretch is long and thin), the rest in a list. some(r, test): test(value, rectangle) is asked
+   of every rectangle in a cell r lies in, so of each one that lies over r and of some that do not: `test` is the whole
+   test, as it was against every rectangle of the view, and a spot's answer is the same. put() returns what drop() takes
+   out again (a label that moved). Built once a call of relabel, which then looks at what is near a spot, not at the
+   whole view (on a view of 1600 nodes it took 1.2 s of the layout) */
+function lbIndex() {
+  const tiers = [64, 512, 4096, 32768].map(c => [c, new Map()]), big = [];
+  const span = (r, c) => { const i0 = Math.floor(r.x / c), i1 = Math.floor((r.x + r.w) / c), j0 = Math.floor(r.y / c), j1 = Math.floor((r.y + r.h) / c); return i1 >= i0 && j1 >= j0 ? [i0, i1, j0, j1] : null; };
+  const put = (r, v) => { const it = { r, v, tier: null, sp: null };
+    for (const tier of tiers) { const sp = span(r, tier[0]); if (!sp || (sp[1] - sp[0] + 1) * (sp[3] - sp[2] + 1) > 64) continue;
+      for (let i = sp[0]; i <= sp[1]; i++) { let col = tier[1].get(i); if (!col) tier[1].set(i, col = new Map());
+        for (let j = sp[2]; j <= sp[3]; j++) { const cell = col.get(j); if (cell) cell.push(it); else col.set(j, [it]); } }
+      it.tier = tier; it.sp = sp; return it; }
+    big.push(it); return it; };
+  const drop = it => { if (!it.tier) { big.splice(big.indexOf(it), 1); return; }
+    for (let i = it.sp[0]; i <= it.sp[1]; i++) { const col = it.tier[1].get(i); for (let j = it.sp[2]; j <= it.sp[3]; j++) { const cell = col.get(j); cell.splice(cell.indexOf(it), 1); } } };
+  const some = (r, test) => { for (const it of big) if (test(it.v, it.r)) return true;
+    for (const [c, grid] of tiers) { if (!grid.size) continue; const sp = span(r, c);
+      if (!sp || (sp[1] - sp[0] + 1) * (sp[3] - sp[2] + 1) > 4096) { for (const col of grid.values()) for (const cell of col.values()) for (const it of cell) if (test(it.v, it.r)) return true; continue; } // no rectangle, or one over a great many cells: every cell
+      for (let i = sp[0]; i <= sp[1]; i++) { const col = grid.get(i); if (!col) continue;
+        for (let j = sp[2]; j <= sp[3]; j++) { const cell = col.get(j); if (cell) for (const it of cell) if (test(it.v, it.r)) return true; } } }
+    return false; };
+  return { put, drop, some };
+}
+TYPED.relabel = g => {
+  if (!g || !Array.isArray(g.edges)) return g;
+  const pt = p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+  const lines = g.edges.filter(e => e && Array.isArray(e.pts) && e.pts.length > 1 && e.pts.every(pt));
+  const mine = lines.filter(e => lbNum(e.lbl) && e.label && e.lbl.step == null && e.from !== e.to && !e.fixed);
+  if (!mine.length) return g;
+  const segs = new Map(lines.map(e => [e, e.pts.slice(1).map((q, k) => { const p = e.pts[k];
+    return { p, q, hz: Math.abs(p[1] - q[1]) < 1e-6, vt: Math.abs(p[0] - q[0]) < 1e-6, len: Math.hypot(q[0] - p[0], q[1] - p[1]), first: !k, last: k === e.pts.length - 2, r: lbRect(p, q) }; })]));
+  const nodes = (g.nodes || []).filter(lbNum), fams = (g.families || []).filter(lbNum), all = g.edges.filter(e => e && lbNum(e.lbl)), B = lbNum(g.bounds) ? g.bounds : null, lanes = (g.lanes || []).filter(lbNum);
+  const within = (b, f) => b.x >= f.x + 2 && b.y >= f.y + 2 && b.x + b.w <= f.x + f.w - 2 && b.y + b.h <= f.y + f.h - 2, astride = b => lanes.some(l => lbGap(b, l) < 0 && !within(b, l));
+  // the last 12 px of a line at each end: its arrowhead's, diamond's or crow's foot's room
+  const endsOf = e => { const P = e.pts, n = P.length, z = (p, q) => { const t = Math.min(1, LB_END / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)); return lbRect(p, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); };
+    return [z(P[0], P[1]), z(P[n - 1], P[n - 2])]; };
+  const onTurn = (e, b) => e.pts.slice(1, -1).some(p => p[0] > b.x - 3 && p[0] < b.x + b.w + 3 && p[1] > b.y - 3 && p[1] < b.y + b.h + 3), onEnd = (e, b) => endsOf(e).some(z => lbGap(b, z) < 0);
+  const toLine = (e, b) => Math.min(...segs.get(e).map(s => lbGap(b, s.r))), offLine = (e, b) => toLine(e, b) > LB_OFF + 2;
+  // a spot is clear: in the picture, off every node, off every other line and label, across no box's border and on no box's
+  // title; beside its line it is off its own line too, on a stretch it is off the line's other stretches. The nodes, the
+  // lines' stretches and the labels are looked up by where the spot lies (lbIndex); a label that moves is put in again
+  const nodeAt = lbIndex(), segAt = lbIndex(), lblAt = lbIndex(), lblOf = new Map();
+  for (const n of nodes) nodeAt.put(n, n);
+  for (const [o, ss] of segs) for (const s of ss) { s.e = o; segAt.put(s.r, s); }
+  for (const o of all) if (!lblOf.has(o)) lblOf.set(o, lblAt.put(o.lbl, o));
+  const clear = (e, b, on) => { const b1 = lbGrow(b, 1), b2 = lbGrow(b, 2), b3 = lbGrow(b, 3);
+    if (B && (b.x < B.x || b.y < B.y || b.x + b.w > B.x + B.w || b.y + b.h > B.y + B.h)) return false;
+    if (nodeAt.some(b2, n => lbGap(b2, n) < 0)) return false;
+    for (const f of fams) if (within(b, f) ? b.y < f.y + 28 : lbGap(b2, f) < 0) return false;
+    if (astride(b) || lanes.some(l => lbNum(l.head) && lbGap(b2, l.head) < 0)) return false;
+    if (segAt.some(b2, s => (s.e === e ? s !== on && lbGap(b1, s.r) < 0 : lbGap(b2, s.r) < 0))) return false;
+    if (lblAt.some(b3, (o, r) => o !== e && lbGap(b3, r) < 0)) return false;
+    return !onTurn(e, b) && !onEnd(e, b); };
+  const sizeOf = rows => ({ w: r2(widest(rows, r => textW(r, 10)) + 12), h: 18 + EDGE_LH * (rows.length - 1) });
+  // a label's text: whole, each row of the model's a row; then, wider than 160 px, wrapped to two rows and to three (least: a
+  // misplaced label with no spot for those is wrapped from 60 px wide, the last thing tried)
+  const shapesOf = (e, least = 160) => { const full = String((e.step != null ? e.step + ' \u00b7 ' : '') + e.label).split(EDGE_BREAK), W = widest(full, r => textW(r, 10)), out = [full];
+    if (W > least) for (const k of [2, 3]) { const max = Math.max(least < 160 ? 40 : 120, Math.ceil(W / k) + 12), rows = full.flatMap(r => (textW(r, 10) > max ? wrapLines(r, 10, max).map(l => l[0]) : [r]));
+      if (rows.length > out[out.length - 1].length && rows.length <= 4) out.push(rows); }
+    return out; };
+  // the spots of a text, [box, the stretch it is on or null]: on each straight stretch, the one it is on now first, then the
+  // longest; then beside each
+  const spots = (e, cur, rows) => { const { w, h } = sizeOf(rows), text = rows.join('\n'), cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2, out = [];
+    const box = (x, y) => ({ x: r2(x), y: r2(y), w, h, text }), now = s => (lbGap(cur, s.r) < 0 ? 0 : 1);
+    const S = segs.get(e).filter(s => (s.hz || s.vt) && s.len >= 8).sort((a, b) => now(a) - now(b) || b.len - a.len);
+    const along = s => { const d = Math.sign(s.hz ? s.q[0] - s.p[0] : s.q[1] - s.p[1]) || 1, at0 = s.hz ? s.p[0] : s.p[1]; return { d, at0, was: ((s.hz ? cx : cy) - at0) * d }; };
+    for (const s of S) { const A = s.hz ? w : h, lo = (s.first ? LB_END : LB_TURN) + A / 2, hi = s.len - (s.last ? LB_END : LB_TURN) - A / 2; if (hi < lo - 1e-6) continue;
+      const { d, at0, was } = along(s), near = Math.max(lo, Math.min(hi, was)), mids = [(lo + hi) / 2, lo + (hi - lo) / 4, hi - (hi - lo) / 4], ts = now(s) ? [...mids, near, lo, hi] : [near, ...mids, lo, hi];
+      ts.filter((t, i) => ts.findIndex(u => Math.abs(u - t) < 1) === i).forEach(t => { const c = at0 + d * t; out.push([s.hz ? box(c - w / 2, s.p[1] - h / 2) : box(s.p[0] - w / 2, c - h / 2), s]); }); }
+    for (const s of S) { const A = s.hz ? w : h, { d, at0, was } = along(s), ts = [s.len / 2]; if (s.len > A) ts.unshift(Math.max(A / 2, Math.min(s.len - A / 2, was)));
+      for (const t of ts) { const c = at0 + d * t;
+        out.push(...(s.hz ? [box(c - w / 2, s.p[1] - LB_OFF - h), box(c - w / 2, s.p[1] + LB_OFF)] : [box(s.p[0] + LB_OFF, c - h / 2), box(s.p[0] - LB_OFF - w, c - h / 2)]).map(b => [b, null])); } }
+    return out; };
+  for (const e of mine) { const cur = e.lbl, shapes = shapesOf(e), was = String(cur.text ?? ''), cut = was !== shapes[0].join('\n');
+    const misplaced = offLine(e, cur) || onTurn(e, cur) || onEnd(e, cur) || astride(cur), aside = !cut && !misplaced && toLine(e, cur) >= 0; if (!cut && !misplaced && !aside) continue;
+    const tries = shapes.map(rows => spots(e, cur, rows)); if (cut && misplaced) tries.push(spots(e, cur, was.split(EDGE_BREAK)));
+    let found = null;
+    for (const beside of aside ? [false] : [false, true]) { for (let k = 0; k < shapes.length && !found; k++) found = tries[k].find(([b, s]) => !s === beside && clear(e, b, s)); if (found) break; }
+    if (!found && tries.length > shapes.length) found = tries[shapes.length].find(([b, s]) => clear(e, b, s));
+    if (!found && misplaced) { const had = new Set(shapes.map(r => r.join('\n'))), more = shapesOf(e, 60).filter(r => !had.has(r.join('\n'))).map(rows => spots(e, cur, rows));
+      for (const beside of [false, true]) { for (let k = 0; k < more.length && !found; k++) found = more[k].find(([b, s]) => !s === beside && clear(e, b, s)); if (found) break; } }
+    // (a label put back as it was cut says of itself what it said before: one that shows its step alone, short, is still short,
+    // so check() still says its text has no room, audit.js leaveIssues)
+    if (found) { e.lbl = { ...cur, ...found[0], short: found[0].text === was ? !!cur.short : false }; lblAt.drop(lblOf.get(e)); lblOf.set(e, lblAt.put(e.lbl, e)); } }
+  return g;
+};
 
 // svgOf's typed lines (TYPED.lines): { id, edges, drawn, lstyle, MC } -> defs, the markers of the ends drawn; edge(e, i), a
 // line with ends: its style, its points trimmed for its flow, its markers; labels(i): its end labels' text.
@@ -580,7 +744,7 @@ const PRIMITIVES = Object.freeze({
       },
       det({ x, y, w, h }, stroke) {
         const cx = x + w / 2, cy = y + h / 2, r = radOf(w, h), s = stroke || 'var(--um-accent)';
-        const dot = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.5, r * 0.42))}" class="n-det n-accent" fill="${s}"/>`;
+        const dot = `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="${r2(Math.max(1.5, r * 0.42))}" class="n-accent" fill="${s}"/>`; // filled, so no detail mark: the page hollows every n-det
         return tail > 0 ? `<path d="M${r2(cx + r)} ${r2(cy)}H${r2(cx + r + tail)}" class="n-det" stroke="${s}"/>${dot}` : dot;
       },
     });

@@ -1,6 +1,6 @@
 # Conformance: the packet bitfield header
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/tech`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/tech`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"tech.packet"` is a packet bitfield header. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/tech` (or loaded on demand via `loadDiagramPack('tech.packet')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/tech-packet.json`](../../../examples/types/tech-packet.json).
 
@@ -15,7 +15,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"tech.packet"` is a 
 
 Rules (`src/packs/tech.js`): `packet-bits` (each protocol field must specify a positive integer bit width); `packet-overlap` (explicit bit offsets must not overlap another field).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. A field is placed by its bit offset and its width. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

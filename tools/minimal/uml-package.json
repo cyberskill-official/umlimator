@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 2,
+  "title": "Parcel locker packages",
+  "nodes": [
+    { "id": "parcels", "type": "uml.Package", "label": "parcels" },
+    { "id": "parcel", "type": "uml.Class", "label": "Parcel", "parent": "parcels" },
+    { "id": "lockers", "type": "uml.Package", "label": "lockers" },
+    { "id": "compartment", "type": "uml.Class", "label": "Compartment", "parent": "lockers" },
+    { "id": "shared", "type": "uml.Package", "label": "shared" },
+    { "id": "code", "type": "uml.DataType", "label": "PickupCode", "parent": "shared" }
+  ],
+  "edges": [
+    { "id": "parcels-shared", "type": "uml.PackageImport", "from": "parcels", "to": "shared" },
+    { "id": "lockers-shared", "type": "uml.PackageImport", "from": "lockers", "to": "shared", "props": { "visibility": "private" } }
+  ],
+  "views": [
+    { "id": "packages", "title": "Parcel locker packages", "diagram": "uml.package", "direction": "down",
+      "nodeIds": ["parcels", "parcel", "lockers", "compartment", "shared", "code"] }
+  ]
+}

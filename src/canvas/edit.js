@@ -22,6 +22,14 @@ import { jsonText } from '../map/diff.js';
 const GENERIC_NODE = { type: 'core.Node', label: 'Node' }, GENERIC_LINE = { type: 'core.Line', label: 'Line' };
 const isRec = x => x !== null && typeof x === 'object' && !Array.isArray(x);
 
+/* a list field's text as its items: split at every comma, but for an item the model holds with a comma of its own
+   ("limits : Map<Axis, Real>") that is still there as it was. Brackets are not read: "T<20, T>80" is two items */
+function listItems(text, stored) {
+  const parts = text.split(',').map(x => x.trim()), whole = arrOf(stored).filter(x => typeof x === 'string' && x.includes(',')).map(x => [x, x.split(',').map(y => y.trim())]).sort((p, q) => q[1].length - p[1].length), out = [];
+  for (let i = 0; i < parts.length;) { const w = whole.find(([, ps]) => ps.every((y, k) => parts[i + k] === y)); out.push(w ? w[0] : parts[i]); i += w ? w[1].length : 1; }
+  return out.filter(Boolean);
+}
+
 /* every element of a model by id: { x, kind, owner } (owner: the element a member belongs to) */
 function elementsOf(m) {
   const at = new Map(), put = (x0, kind0) => { for (const s = [[x0, kind0]]; s.length;) { const [x, kind, owner] = s.pop(); if (!isRec(x) || typeof x.id !== 'string' || at.has(x.id)) continue; // a stack: thousands deep (audit 35)
@@ -312,7 +320,7 @@ function typedEditor(api) {
       const key = ` data-key="${esc(f.key)}"${Array.isArray(f.path) ? ` data-path="${esc(JSON.stringify(f.path))}"` : ''}`;
       if (f.kind === 'bool') h += `<label class="um-check"><input type="checkbox" data-f="p:${esc(f.key)}"${key}${v ? ' checked' : ''}${off}>${esc(name)}</label>`;
       else if (f.kind === 'enum') h += `<label>${esc(name)}<select data-f="p:${esc(f.key)}"${key}${off}>${['', ...arrOf(f.options)].map(o => `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`;
-      else h += text('p:' + f.key, f.kind === 'list' ? arrOf(v).join(', ') : v ?? '', name, key + (f.kind === 'list' ? ' data-list' : '')); });
+      else h += text('p:' + f.key, f.kind === 'list' && (v == null || typeof v === 'object') ? arrOf(v).join(', ') : v ?? '', name, key + (f.kind === 'list' ? ' data-list' : '')); });
     // the Owner field (notes/stage-2.md §8): the owners the type offers, less the element and what it holds, and none
     const O = def().owners, os = e.kind !== 'member' && typeof O === 'function' ? O(model(), k === x.type ? x : { ...x, type: k }, view()) : null, under = id => { for (let k = 0, p = id; p != null && k < 64; k++, p = (at.get(p) || { x: {} }).x.parent) if (p === x.id) return true; return false; };
     // its owner is offered too when the type does not offer it (a class in a class), so the field says it and "none" is a change;
@@ -368,7 +376,7 @@ function typedEditor(api) {
       // a member row: given its owner, so a name another member holds is refused (audit 40)
       if (d.m != null && M) { const e = at.get(d.m) || {}, m = e.x, r = m && M.edit(m, value, e.owner); if (!r || r.error) return bad(r ? r.error : 'not a member');
         t.removeAttribute('aria-invalid'); d.was = t.value; return emit(r.commands); }
-      if (value === '') value = undefined; else if (d.list != null) value = value.split(',').map(x => x.trim()).filter(Boolean)
+      if (value === '') value = undefined; else if (d.list != null) value = listItems(value, (d.path ? JSON.parse(d.path) : [d.key]).reduce((o, k) => (isRec(o) && Object.hasOwn(o, k) ? o[k] : undefined), (at.get(d.m ?? id) || { x: {} }).x.props))
         // a stereotype typed as the card draws it, «entity» or <<entity>>: its name, without the marks (audit 47)
         .map(x => (d.key === 'stereotypes' ? x.replace(/^«(.*)»$/s, '$1').replace(/^<<(.*)>>$/s, '$1').trim() || x : x)); }
     const path = d.path ? ['props', ...JSON.parse(d.path)] : d.key == null ? 'label' : d.key.includes('.') ? ['props', d.key] : 'props.' + d.key;
@@ -400,6 +408,7 @@ function typedEditor(api) {
       else if (d.orphans != null) { orphans = b.checked; put('.um-els', outline()); } });
     panel.addEventListener('change', e => { if (e.target.dataset.orphans == null) commit(e.target); });
     panel.addEventListener('keydown', e => { e.stopPropagation(); const t = e.target, K = e.key; // the panel's keys stay in it
+      if (e.isComposing || e.keyCode === 229) return; // an input method's own: its Enter picks a candidate, its Escape drops one
       if (K === 'Escape') { if ((t.tagName === 'INPUT' && t.type !== 'checkbox') || t.tagName === 'TEXTAREA') { t.value = t.dataset.was ?? ''; t.removeAttribute('aria-invalid'); } api.focus(); } // what was typed is not kept
       else if (K === 'Enter' && t.tagName === 'BUTTON') { e.preventDefault(); t.click(); }
       else if (K === 'Enter' && ((t.tagName === 'INPUT' && t.type !== 'checkbox') || (t.tagName === 'TEXTAREA' && !e.shiftKey))) { e.preventDefault(); commit(t); } // Shift + Enter breaks a line

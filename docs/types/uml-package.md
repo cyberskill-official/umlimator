@@ -47,6 +47,35 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Parcel locker packages",
+  "nodes": [
+    { "id": "parcels", "type": "uml.Package", "label": "parcels" },
+    { "id": "parcel", "type": "uml.Class", "label": "Parcel", "parent": "parcels" },
+    { "id": "lockers", "type": "uml.Package", "label": "lockers" },
+    { "id": "compartment", "type": "uml.Class", "label": "Compartment", "parent": "lockers" },
+    { "id": "shared", "type": "uml.Package", "label": "shared" },
+    { "id": "code", "type": "uml.DataType", "label": "PickupCode", "parent": "shared" }
+  ],
+  "edges": [
+    { "id": "parcels-shared", "type": "uml.PackageImport", "from": "parcels", "to": "shared" },
+    { "id": "lockers-shared", "type": "uml.PackageImport", "from": "lockers", "to": "shared", "props": { "visibility": "private" } }
+  ],
+  "views": [
+    { "id": "packages", "title": "Parcel locker packages", "diagram": "uml.package", "direction": "down",
+      "nodeIds": ["parcels", "parcel", "lockers", "compartment", "shared", "code"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.package'`.

@@ -108,6 +108,9 @@ test('every view of the four fixtures and the three examples (cloud views right 
   }
   if (process.env.PIN) console.log(JSON.stringify(counts), other);
   assert.deepEqual(counts, PINNED);
+  // the GCP note states the generated view's crossings as pinned (it said 56 and 54 after the box pass had made them 51 and 47)
+  const gAll = PINNED['cloud-stress'].all, gNote = readFileSync(new URL('../docs/diagrams/conformance/gcp.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(gNote.includes(`crosses ${gAll.right[0]} times laid out right and ${gAll.down[0]} down`), 'the note on the all view, and its pin');
   assert.deepEqual(other, []); // the label "HTTPS" lay on Service 52→Service 5 laid out down till audit 32 placed it again
 });
 

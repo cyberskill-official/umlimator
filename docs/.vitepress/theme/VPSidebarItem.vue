@@ -213,7 +213,7 @@ function onKey(e: KeyboardEvent) {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-right: -7px;
+  margin-right: -8px;
   width: 32px;
   height: 32px;
   color: var(--vp-c-text-3);

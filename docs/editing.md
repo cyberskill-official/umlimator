@@ -310,20 +310,14 @@ out.
 
 ## The use case, activity, state machine and interaction overview diagrams' gestures (0.21.0)
 
-Stage 4 (`docs/diagrams/notes/stage-4.md` §12) adds one hook, `edits.rename(model, view, id, text)`, which F2 (or a
-double-click on a selected element) calls: a type reads the text into its parts and emits a `set` per part that changed,
-or returns `{ error }`, said on the hint line, with the text kept in the field. A hook may also return
-`{ pick: [labels], then }`: a picker opens under the element and the choice is handed back. A palette entry with
-`name: false` (a control node, a pseudostate, a region) is added with no name prompt. `V` on a selected call behaviour
-action, interaction use or inline interaction opens a picker of the model's views of the kind it opens, then emits
-`set opensView`; Enter, or a double-click, on one opens that view.
+Stage 4 (`docs/diagrams/notes/stage-4.md` §12) adds one hook, `edits.rename(model, view, id, text)` (and a fifth argument, `at`, whose `geo` is the picture the editor has drawn. Added in 2026.12.9), which F2 (or a double-click on a selected element) calls: a type reads the text into its parts and emits a `set` per part that changed, or returns `{ error }`, said on the hint line, with the text kept in the field. A hook may also return `{ pick: [labels], then }`: a picker opens under the element and the choice is handed back. A palette entry with `name: false` (a control node, a pseudostate, a region) is added with no name prompt. `V` on a selected call behaviour action, interaction use or inline interaction opens a picker of the model's views of the kind it opens, then emits `set opensView`; Enter, or a double-click, on one opens that view.
 
 The **use case diagram** (`uml.use-case`, `examples/shopping-use-cases.json`):
 
 | Edit | Pointer | Keyboard | Commands |
 |---|---|---|---|
 | add an actor, a use case, a subject, a comment | the palette | `N` (an actor) | `add` with `view` |
-| add an association, include, extend, generalization, comment link | the handle or a drag, then the line's kind | `L`, the other end, Enter, the kind | `add`; an association drawn from a use case to an actor is added from the actor, except in a view with `arrange: "flow"`, where it keeps the drawn direction and so draws that actor, a secondary one, after the use cases |
+| add an association, include, extend, generalization, comment link | the handle or a drag, then the line's kind | `L`, the other end, Enter, the kind | `add`; an association keeps the direction it is drawn in, so one drawn from a use case to an actor draws that actor, a secondary one, after the use cases (`"zones": false` on the view keeps every actor first) |
 | an extend's condition and extension points | the properties panel | Enter | `set props.condition`, `set props.extensionPoints` (ids) |
 | add, rename, reorder an extension point | the use case's member rows | F2, Enter; `Alt + ↑ / ↓` in a row | the member hook; deleting one drops it from every extend that names it, and takes an extend left naming none |
 | put a use case in a subject | drop it into the subject's box | the Owner field | `reparent` |

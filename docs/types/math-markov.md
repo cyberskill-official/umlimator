@@ -41,7 +41,7 @@ The view's `diagram`, the types its elements, members and lines may have, and it
 
 <!-- the conformance note, as written: docs/diagrams/conformance/math-markov.md -->
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"math.markov"` is a Markov chain transition graph. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sci` (or loaded on demand via `loadDiagramPack('math.markov')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/math-markov.json`](../../examples/types/math-markov.json).
 
@@ -56,7 +56,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"math.markov"` is a 
 
 Rules (`src/packs/sci.js`): `markov-prob` (transition probability must be in `[0, 1]`); `markov-row-sum` (outgoing transition probabilities from a state should sum to `1.0`).
 
-**Layout & flow:** Deterministic ring layout with bowed bidirectional transition arcs, self-loops, stationary distribution strip, interactive `trace` simulation, and `direction`/`grid`/`view.layout` pin support.
+**Layout & flow:** Deterministic ring layout with bowed bidirectional transition arcs, self-loops, stationary distribution strip, interactive `trace` simulation, and `direction` and `grid` support. A state is placed on the ring in its order. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

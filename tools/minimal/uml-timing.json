@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "title": "Opening a locker door",
+  "nodes": [
+    { "id": "keypad", "type": "uml.Lifeline", "label": "keypad", "props": { "represents": "Keypad", "states": ["Checking", "Reading", "Idle"] } },
+    { "id": "door", "type": "uml.Lifeline", "label": "door", "props": { "represents": "Door", "states": ["Open", "Locked"] } }
+  ],
+  "edges": [],
+  "views": [
+    { "id": "open-door", "title": "Opening a locker door", "diagram": "uml.timing", "nodeIds": ["keypad", "door"],
+      "edges": [
+        { "id": "m1", "type": "uml.Message", "from": "keypad", "to": "door", "label": "unlock", "props": { "sort": "async", "sentAt": 300, "receivedAt": 320 } }
+      ],
+      "timeline": { "unit": "ms",
+        "changes": [
+          { "id": "k0", "lifeline": "keypad", "at": 0, "state": "Idle" },
+          { "id": "k1", "lifeline": "keypad", "at": 100, "state": "Reading" },
+          { "id": "k2", "lifeline": "keypad", "at": 200, "state": "Checking" },
+          { "id": "k3", "lifeline": "keypad", "at": 300, "state": "Idle" },
+          { "id": "d0", "lifeline": "door", "at": 0, "state": "Locked" },
+          { "id": "d1", "lifeline": "door", "at": 320, "state": "Open" }
+        ],
+        "constraints": [
+          { "id": "c1", "type": "uml.DurationConstraint", "from": "k1", "to": "d1", "label": "{<= 250 ms}" }
+        ] } }
+  ]
+}

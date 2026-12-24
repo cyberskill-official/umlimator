@@ -63,6 +63,43 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Booking a clinic appointment",
+  "nodes": [
+    { "id": "clinic", "type": "bpmn.Participant", "label": "Clinic", "members": [
+      { "id": "reception", "type": "bpmn.Lane", "label": "Reception" },
+      { "id": "doctor", "type": "bpmn.Lane", "label": "Doctor" }
+    ] },
+    { "id": "start", "type": "bpmn.StartEvent", "label": "Request received", "parent": "reception" },
+    { "id": "check", "type": "bpmn.Task", "label": "Check the diary", "parent": "reception", "props": { "taskType": "user" } },
+    { "id": "free", "type": "bpmn.ExclusiveGateway", "label": "Slot free?", "parent": "reception" },
+    { "id": "offer", "type": "bpmn.Task", "label": "Offer another day", "parent": "reception", "props": { "taskType": "user" } },
+    { "id": "see", "type": "bpmn.Task", "label": "See the patient", "parent": "doctor", "props": { "taskType": "user" } },
+    { "id": "done", "type": "bpmn.EndEvent", "label": "Visit done", "parent": "doctor" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "bpmn.SequenceFlow", "from": "start", "to": "check" },
+    { "id": "f2", "type": "bpmn.SequenceFlow", "from": "check", "to": "free" },
+    { "id": "f3", "type": "bpmn.SequenceFlow", "from": "free", "to": "see", "label": "yes" },
+    { "id": "f4", "type": "bpmn.SequenceFlow", "from": "free", "to": "offer", "label": "no" },
+    { "id": "f5", "type": "bpmn.SequenceFlow", "from": "offer", "to": "check" },
+    { "id": "f6", "type": "bpmn.SequenceFlow", "from": "see", "to": "done" }
+  ],
+  "views": [
+    { "id": "appointment", "title": "Booking a clinic appointment", "diagram": "bpmn",
+      "nodeIds": ["clinic", "start", "check", "free", "offer", "see", "done"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'bpmn'`. A pool owns its lanes as members; a flow node's `parent` is its innermost lane, its pool, its sub-process or none.
@@ -146,11 +183,7 @@ an activity or event of its pool, or of any pool for data in none (`data-ends` i
 audit 19; connect and a move keep the same rule, audit 20), an
 association with an annotation at one end; anything else is refused with the rule's words. The BPMN XML reader keeps a line these rules refuse for its scope (`sequence-scope`, `message-scope`, `data-ends`, audit 65) or its ends (`sequence-ends`, `message-ends`, `data-ends`, audit 80) whole under `ext.bpmn.skipped` and says so, so the model it reads passes `validate()`; a none event a message flow leaves or arrives at is read as a message one first, and said (audit 44). A flow node two lanes name, neither inside the other, is read in the first and the others said (audit 80).
 
-**Departures** (2.2.3 allows a tool's own sizes, colours, line styles and text positions; none changes a shape): the name
-of an event, a gateway, a data object or a data store is drawn outside, under the shape, moved aside where a line or a
-node is in the way; the data store is the map's cylinder outline; a message flow to a pool ends on its border at the
-column it comes from; a boundary event is 32 px across; the BPMN XML reader parses through `bpmn-moddle`, not a
-hand-written linear reader (a departure from `risks.md` R2, with the note's §12.2 safeguards).
+**Departures** (2.2.3 allows a tool's own sizes, colours, line styles and text positions; none changes a shape): the name of an event, a gateway, a data object or a data store is drawn outside, under the shape, moved aside where a line or a node is in the way (under, over, right or left of the shape, centred on it or with its left or right edge on the shape's, the nearest clear place), and inside the item's own pool where one of those places is clear there within 200 px, tried 4 px apart and then, within 40 px of the shape, 1 px apart (a name that fits at none of the 4 px places can stand between two of them, 2 px from its shape at the nearest); the data store is the map's cylinder outline; a message flow to a pool ends on its border at the column it comes from; a boundary event is 32 px across; the BPMN XML reader parses through `bpmn-moddle`, not a hand-written linear reader (a departure from `risks.md` R2, with the note's §12.2 safeguards).
 
 ### Left out
 

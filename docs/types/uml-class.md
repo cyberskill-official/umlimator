@@ -56,6 +56,45 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Library loans",
+  "nodes": [
+    { "id": "member", "type": "uml.Class", "label": "Member", "members": [
+      { "id": "member.name", "type": "uml.Property", "label": "name", "props": { "visibility": "public", "valueType": "String" } },
+      { "id": "member.borrow", "type": "uml.Operation", "label": "borrow",
+        "props": { "visibility": "public", "parameters": [{ "name": "item", "valueType": "Item" }], "returnType": "Loan" } }
+    ] },
+    { "id": "loan", "type": "uml.Class", "label": "Loan", "members": [
+      { "id": "loan.dueDate", "type": "uml.Property", "label": "dueDate", "props": { "visibility": "public", "valueType": "Date" } }
+    ] },
+    { "id": "item", "type": "uml.Class", "label": "Item", "props": { "isAbstract": true }, "members": [
+      { "id": "item.title", "type": "uml.Property", "label": "title", "props": { "visibility": "public", "valueType": "String" } }
+    ] },
+    { "id": "book", "type": "uml.Class", "label": "Book", "members": [
+      { "id": "book.pages", "type": "uml.Property", "label": "pages", "props": { "visibility": "public", "valueType": "Integer" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "holds", "type": "uml.Association", "from": "member", "to": "loan", "label": "holds",
+      "props": { "ends": { "from": { "multiplicity": "1" }, "to": { "role": "loans", "multiplicity": "0..*" } } } },
+    { "id": "lends", "type": "uml.Association", "from": "loan", "to": "item", "label": "lends",
+      "props": { "ends": { "from": { "multiplicity": "0..1" }, "to": { "multiplicity": "1", "navigable": true } } } },
+    { "id": "book-is-item", "type": "uml.Generalization", "from": "book", "to": "item" }
+  ],
+  "views": [
+    { "id": "loans", "title": "Library loans", "diagram": "uml.class", "direction": "down", "nodeIds": ["member", "loan", "item", "book"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.class'`.
@@ -140,7 +179,7 @@ something it holds is not drawn (`line-inside`).
   read back (`docs/diagrams/README.md`, log of 1.9).
 - Lines cross where the layered layout finds no better order, more often past 40 elements. In `tests/class-stress.json`
   (from 0.19.0 its packages `shop` and `catalog` are boxes, and it gained two classes so that 50 nodes are still laid
-  out) the `edge-cases` view (13 elements, 12 of them drawn as nodes and `shop` as a box, 15 lines) has 3 crossings, all
+  out) the `edge-cases` view (13 elements, 12 of them drawn as nodes and `shop` as a box, 15 lines) has 2 crossings (3 until the ends of lines that carry labels stood as far apart as the labels take), both
   among the four lines between Order and Customer; the `all` view (52 elements, 50 drawn nodes and 2 boxes, 59 lines)
   has 18 (19 until audit 60): generalizations to Entity and Person across Customer's and Order's lines, Customer's line to Account across
   Invoice's, Shipment's and Gift's, and others. Before 0.19.0 they were 2 and 29 on 13 and 50 elements.

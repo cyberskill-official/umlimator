@@ -51,9 +51,43 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Hire bike blocks",
+  "nodes": [
+    { "id": "bike", "type": "sysml.Block", "label": "HireBike", "members": [
+      { "id": "bike.frame", "type": "sysml.PartProperty", "label": "frame", "props": { "valueType": "Frame" } },
+      { "id": "bike.lock", "type": "sysml.PartProperty", "label": "lock", "props": { "valueType": "SmartLock" } },
+      { "id": "bike.mass", "type": "sysml.ValueProperty", "label": "mass", "props": { "valueType": "Mass" } }
+    ] },
+    { "id": "frame", "type": "sysml.Block", "label": "Frame" },
+    { "id": "lock", "type": "sysml.Block", "label": "SmartLock", "members": [
+      { "id": "lock.release", "type": "uml.Operation", "label": "release" }
+    ] },
+    { "id": "mass", "type": "sysml.ValueType", "label": "Mass", "props": { "unit": "kg", "quantityKind": "mass" } }
+  ],
+  "edges": [
+    { "id": "has-frame", "type": "uml.Association", "from": "bike", "to": "frame",
+      "props": { "ends": { "from": { "aggregation": "composite" }, "to": { "role": "frame", "multiplicity": "1" } } } },
+    { "id": "has-lock", "type": "uml.Association", "from": "bike", "to": "lock",
+      "props": { "ends": { "from": { "aggregation": "composite" }, "to": { "role": "lock", "multiplicity": "1" } } } }
+  ],
+  "views": [
+    { "id": "bike-blocks", "title": "The hire bike's blocks", "diagram": "sysml.block-definition", "nodeIds": ["bike", "frame", "lock", "mass"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|

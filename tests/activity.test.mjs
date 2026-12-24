@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { svgOf } from '../src/draw/svg.js';
-import { diagramOf } from '../src/core/registry.js';
+import { diagramOf, TYPED } from '../src/core/registry.js';
 import { apply } from '../src/core/apply.js';
 import { history } from '../src/core/history.js';
 import { SHAPE, drawnPts } from '../src/draw/shapes.js';
@@ -108,7 +108,7 @@ test('example 9: it validates and lays out clean down and right: lanes as bands,
     console.log(`# example 9, ${d}: ${r.g.nodes.length} nodes, ${r.g.edges.length} flows, ${r.crossings.length} crossings`);
     assert.equal(r.crossings.length, crossings, `${d}: the crossings pinned here (no port repair, §17)`);
     const g = r.g;
-    assert.deepEqual(g.edges.filter(e => e.label).map(e => [e.id, e.lbl && e.lbl.text]), [['f-in-stock', '[all books in stock]'], ['f-short', '[else]']], `${d}: every guard drawn, whole`);
+    assert.deepEqual(g.edges.filter(e => e.label).map(e => [e.id, e.lbl && e.lbl.text.replace(/\n/g, ' ')]), [['f-in-stock', '[all books in stock]'], ['f-short', '[else]']], `${d}: every guard drawn, whole (on one row or on two)`);
     assert.deepEqual(g.bands.map(b => [b.id, b.depth]), [['lane-worker', 0], ['lane-warehouse', 0], ['lane-email', 0]]);
     // the bands follow each other across the flow, each as long as the diagram; each header strip at the flow's start
     g.bands.forEach((b, i) => { const L = d === 'down' ? ['y', 'h', 'x', 'w'] : ['x', 'w', 'y', 'h'];
@@ -152,6 +152,44 @@ test('the geometry is a new object: laid out twice from one memo, the same marku
   assert.equal(unid(a.markup), unid(b.markup));
   assert.equal(JSON.stringify(memos.fulfil.g, (k, v) => (k === 's' || k === 't' ? undefined : v)), was);
   assert.ok(!memos.fulfil.g.nodes.some(n => n.shape === 'partition') && !memos.fulfil.g.bands);
+});
+
+// three partitions and a guard on most flows (found by laying random views out): the lanes' rules move a guard that lies
+// astride a lane's border, and looking at the labels they left a second time moved one again
+const GUARDS = { schemaVersion: 2,
+  nodes: [{"id": "L0", "type": "uml.ActivityPartition", "label": "Lane 0"},
+    {"id": "L1", "type": "uml.ActivityPartition", "label": "Lane 1"},
+    {"id": "L2", "type": "uml.ActivityPartition", "label": "Lane 2"},
+    {"id": "a0", "type": "uml.InitialNode", "parent": "L0"},
+    {"id": "a1", "type": "uml.Action", "label": "Take payment for the order", "parent": "L2"},
+    {"id": "a2", "type": "uml.Action", "label": "Check the stock", "parent": "L0"},
+    {"id": "a3", "type": "uml.Action", "label": "Take payment for the order", "parent": "L1"},
+    {"id": "a4", "type": "uml.Action", "label": "Check the stock", "parent": "L1"},
+    {"id": "a5", "type": "uml.Action", "label": "Check the stock", "parent": "L0"},
+    {"id": "a6", "type": "uml.DecisionNode", "label": "Check the stock", "parent": "L2"}],
+  edges: [{"id": "f1", "type": "uml.ControlFlow", "from": "a0", "to": "a1", "props": {"guard": "payment accepted"}},
+    {"id": "f2", "type": "uml.ControlFlow", "from": "a0", "to": "a2", "props": {"guard": "a guard that is long enough to be cut by the placer at its width"}},
+    {"id": "f3", "type": "uml.ControlFlow", "from": "a1", "to": "a3"},
+    {"id": "f4", "type": "uml.ControlFlow", "from": "a2", "to": "a4", "props": {"guard": "else"}},
+    {"id": "f5", "type": "uml.ControlFlow", "from": "a3", "to": "a5", "props": {"guard": "payment accepted"}},
+    {"id": "f6", "type": "uml.ControlFlow", "from": "a5", "to": "a6", "props": {"guard": "a guard that is long enough to be cut by the placer at its width"}},
+    {"id": "x0", "type": "uml.ControlFlow", "from": "a4", "to": "a5", "props": {"guard": "all books in stock"}},
+    {"id": "x1", "type": "uml.ControlFlow", "from": "a1", "to": "a4", "props": {"guard": "ok"}},
+    {"id": "x2", "type": "uml.ControlFlow", "from": "a6", "to": "a5", "props": {"guard": "payment accepted"}},
+    {"id": "x3", "type": "uml.ControlFlow", "from": "a6", "to": "a4", "props": {"guard": "all books in stock"}}],
+  views: [{"id": "v", "diagram": "uml.activity", "direction": "right", "nodeIds": ["L0", "L1", "L2", "a0", "a1", "a2", "a3", "a4", "a5", "a6"]}] };
+test('a view with partitions laid out twice from one memo draws every guard where it drew it first: the lanes\' rules read copies of the lines, never the memo\'s own', () => {
+  const view = GUARDS.views[0], memo = {}, skip = (k, v) => (k === 's' || k === 't' ? undefined : v), lbls = g => g.edges.map(e => [e.id, e.lbl ?? null]);
+  const real = TYPED.relabel, seen = []; let g1, g2, was, kept;
+  TYPED.relabel = g => { if ((g.lanes || []).some(l => l.head)) seen.push(g.edges); return real(g); }; // every geometry the lanes' rules are run on
+  try { g1 = T.layout({ model: GUARDS, view, pos: {}, memo }); was = JSON.stringify(g1, skip); kept = memo.g.edges.map(e => e.lbl); g2 = T.layout({ model: GUARDS, view, pos: {}, memo }); }
+  finally { TYPED.relabel = real; }
+  assert.equal(memo.runs, 1, 'the second call lays nothing out');
+  assert.equal(seen.length, 2, 'the lanes\' rules, once a call');
+  for (const es of seen) assert.ok(es.length && !es.some(e => memo.g.edges.includes(e)), 'none of the lines handed to them is one the memo holds');
+  memo.g.edges.forEach((e, i) => assert.equal(e.lbl, kept[i], `${e.id}: the memo's line keeps its label`));
+  assert.deepEqual(lbls(g2), lbls(g1), 'every label where it was drawn first');
+  assert.equal(JSON.stringify(g1, skip), was, 'the first geometry is as it was');
 });
 
 test('lanes (§5, §9.2): nested two deep, a node in no lane after the lanes (warned), an empty lane kept, a hidden partition\'s node in the nearest shown one above', () => {

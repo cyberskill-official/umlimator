@@ -29,6 +29,7 @@ A model has `nodes` (cards), `edges` (lines) and `views`. A typed diagram needs 
 - [Command line](https://umlimator.cyberskill.world/use/cli.html)
 - [MCP server](https://umlimator.cyberskill.world/use/mcp.html)
 - [GitHub Action and diff](https://umlimator.cyberskill.world/use/github-action.html)
+- [Code evidence](https://umlimator.cyberskill.world/use/code-evidence.html)
 - [Import and export](https://umlimator.cyberskill.world/use/import-export.html)
 
 ## Optional

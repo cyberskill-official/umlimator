@@ -9,7 +9,9 @@
   umlimator.py check PAGE.html [--views a,pic-*] [--expand] [--ignore right-to-left] [--timeout 600]   # the layout check, on chosen views only;
                                                        # it exits 1 on a rule the model breaks (rules)
   render, check, stills and pdf say each problem validate() finds in the model on stderr (and in their JSON report but
-  stills'); --strict makes any of them exit 1
+  stills'), each with its fix; --strict makes any of them exit 1. Without it render exits 1 for a model it cannot draw
+  (no page is written), and 0 for one it draws, a diagram type's broken rule included; it also exits 1, with the page
+  written, when the page draws cards on top of each other or its layout check did not complete
   umlimator.py diff BEFORE.json AFTER.json --out PAGE.html [--stills DIR] [--no-stable]   # what changed, marked on one map, and in words
   umlimator.py diff --base REF --out DIR [--models 'docs/*.json'] [--no-stable]   # every model changed since a git ref (a pull request)
   umlimator.py drift MODEL.json OBSERVED.json --out PAGE.html [--match MATCH.json] [--stills DIR]   # drawn vs. traffic seen
@@ -42,20 +44,74 @@ PAGE = HERE / "engine" / "assets" / "template.html"  # the page around it; visua
 
 
 # C0 and C1 controls, but tab and newline; and the bidi marks, embeddings, overrides and isolates (U+061C, U+200E, U+200F,
-# U+202A to U+202E, U+2066 to U+2069), which reorder what the terminal shows of the rest of the line (audit 27)
-CONTROLS = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+# U+202A to U+202E, U+2066 to U+2069), which reorder what the terminal shows of the rest of the line (audit 27); and the
+# line and paragraph separators (U+2028, U+2029), which a reader of the log may take for a line end
+CONTROLS = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+def as_json(x, **how):
+    """A report as JSON for stdout. In a job's log the runner reads ##[command] wherever it stands in a line, and a report
+    holds a model's ids and labels: one # of each ##[ is written as JSON's own escape, so no line of the report starts a
+    command and what reads the report back gets the text as it was."""
+    return json.dumps(x, **how).replace("##[", "#\\u0023[")
+
+
+def no_commands(text):
+    """Text for stdout that holds a model's labels (a diagnosis in Markdown, made for a file or a comment): as stderr is
+    written, but for the three marks of direction a right-to-left label needs beside Latin words (U+200E, U+200F, U+061C),
+    which are the label's own here. Every other control is written as an escape, as on stderr: an escape sequence would
+    reach the terminal, and an override, an embedding or an isolate of direction can show a line as another one. Each ##[
+    is written # #[, and a line's leading :: is written : : (a line ends at a line feed here, a carriage return being
+    escaped, and is trimmed of white space first, as the runner trims it)."""
+    text = CONTROLS.sub(lambda c: c[0] if c[0] in "\u200e\u200f\u061c" else f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", text)
+    return re.sub(r"(^|[\r\n])(\s*)::", r"\1\2: :", text.replace("##[", "# #["))
+
+
+def same_file(x, y):
+    """Whether two names are one file: by what they resolve to, or by the file itself (another case, a hard link). A name
+    that cannot be resolved (a loop of links raises before Python 3.13) or that the file system cannot hold is no file."""
+    try:
+        return Path(x).resolve() == Path(y).resolve() or os.path.exists(x) and os.path.exists(y) and os.path.samefile(x, y)
+    except (OSError, RuntimeError, ValueError):
+        return False
 
 
 class Terminal:
     """stderr with each control character written as \\xNN, and each bidi control as \\uNNNN: every line the CLI says
     there (an importer's or a reader's report, which quote the source; a file name; a child's own error) may hold a
     hostile file's text, and its escape sequences would clear the reader's screen, retitle the window, draw a disguised
-    link or set the clipboard (audit 26), and its bidi overrides would show the rest of the line reversed (audit 27)."""
+    link or set the clipboard (audit 26), and its bidi overrides would show the rest of the line reversed (audit 27).
+    In a job's log a line that starts with :: is a workflow command, after any white space the runner trims (a tab, a
+    no-break or an ideographic space: every kind), and so is ##[command] wherever it stands: a file name or a model's
+    text with a line end in it would start one (an annotation on any file, or the end of every later one), so a line's
+    leading :: is written apart (: :) and each ##[ as # #[, also where two writes cut one in two, and a line or paragraph
+    separator is written as \\uNNNN. The commands this CLI means (the evidence check's annotations) are written to the
+    stream's own bytes, past this."""
     def __init__(self, to):
         self.to = to
+        self.head = ""  # the line being written, so far: "" (nothing but white space), ":" (white space and one colon), or None (more)
+        self.tail = ""  # the last two characters written: a ##[ may come in two writes
 
     def write(self, s):
-        self.to.write(CONTROLS.sub(lambda c: f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", s))
+        text = CONTROLS.sub(lambda c: f"\\x{ord(c[0]):02x}" if ord(c[0]) < 0x100 else f"\\u{ord(c[0]):04x}", s).replace("##[", "# #[")
+        if "##[" in self.tail + text[:2]:
+            text = " " + text
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            if i:
+                self.head = ""
+            if self.head == "":
+                rest = line.lstrip()  # every white space, as the runner trims
+                if rest.startswith("::"):
+                    lines[i] = line[:len(line) - len(rest)] + ": :" + rest[2:]
+                self.head = "" if not rest else ":" if rest == ":" else None
+            elif self.head == ":" and line:
+                if line.startswith(":"):
+                    lines[i] = " " + line
+                self.head = None
+        text = "\n".join(lines)
+        self.tail = (self.tail + text)[-2:]
+        self.to.write(text)
         return len(s)
 
     def flush(self):
@@ -208,6 +264,8 @@ def visual_cmd(tmp, *args, docs=None, model_data=None, all_packs=False, brand_cs
            "pl = v.page_layouts; v.page_layouts = lambda page: u.bake(pl, page)\n"
            # the check's screenshots (two to four Chrome starts) are read by nothing: render reports the check's findings only
            "ch = v.chrome; v.chrome = lambda b, *x, **k: '' if any(s.startswith('--screenshot=') for s in x) else ch(b, *x, **k)\n"
+           # the engine's own lookup takes a file named chromium in the working folder for a browser, and gives its bare name
+           "v.find_chrome = u.engine_chrome\n"
            "sys.argv = [sys.argv[1]] + sys.argv[4:]; v.main()")
     # -I: no folder of the caller's on sys.path, so a base64.py where it runs (a mapped repository, a pull request) never loads
     return [sys.executable, "-I", "-c", run, str(VISUAL), str(Path(__file__).resolve()), str(page), *args]
@@ -327,7 +385,7 @@ def bake(chrome_bake, page):
     """upstream's page_layouts (`chrome_bake`, which loads the page in headless Chrome with #check=1&optimize=1 and also
     audits every view, about a second before any work), as the page's own search in Node: the same code on the same model.
     No Node, or a split lib missing, or a Node run that fails: upstream's Chrome bake, as before."""
-    node, lib = shutil.which("node"), HERE / "lib"
+    node, lib = node_bin(), HERE / "lib"
     chunks = [lib / f"umlimator-{c}.min.js" for c in ("core", "layout", "map", "analysis", "canvas", "page")]
     if node and all(c.is_file() for c in chunks):
         data = DATA.search(Path(page).read_text(encoding="utf-8"))
@@ -422,7 +480,12 @@ def not_objects(d):
         seen.add(v.get("id") if isinstance(v.get("id"), str) else None)
         out += [f"views[{i}].{k} is not a list" for k in ("nodes", "nodeIds", "edges", "containers", "stepIds", "browserOrder", "intake", "tour")
                 if k in v and not isinstance(v[k], list)]
-        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k))) if not isinstance(n, dict)]
+        # a view's "nodes" holding ids is its nodeIds under the other name: one line that says so, not one per id
+        as_ids = bool(lst(v.get("nodes"))) and all(isinstance(n, str) for n in v["nodes"])
+        out += [f'views[{i}].nodes holds ids, and a view lists the ids of what it draws in "nodeIds": rename "nodes" to "nodeIds" '
+                '("nodes" holds cards of the view\'s own, each an object)'] if as_ids else []
+        out += [f"views[{i}].{k}[{j}] is not an object" for k in ("nodes", "containers", "intake") for j, n in enumerate(lst(v.get(k)))
+                if not isinstance(n, dict) and not (k == "nodes" and as_ids)]
         out += [f"views[{i}].containers[{j}].nodeIds is not a list" for j, c in enumerate(lst(v.get("containers")))
                 if isinstance(c, dict) and "nodeIds" in c and not isinstance(c["nodeIds"], list)]
         o = v.get("nodeOverrides")
@@ -561,6 +624,47 @@ def upstream_view(d):
 TOPS = json.loads(os.environ.get("UMLIMATOR_GIT_TOPS") or "{}")
 
 
+def path_entries():
+    """PATH's absolute entries (the system's own where PATH is not set): where program() looks, and the PATH of every
+    child process run() starts, so that what the pinned engine starts by name is looked for the same way."""
+    return [e for e in os.environ.get("PATH", os.defpath).split(os.pathsep) if os.path.isabs(e)]
+
+
+def child_env(env=None):
+    """A child process's environment: this process's (or env), with a PATH of the absolute entries only. Whatever the
+    child starts by name (git its helpers, the engine a browser, ffmpeg) is looked for as program() looks, never in the
+    working folder through an entry of . or an empty one."""
+    return {**(os.environ if env is None else env), "PATH": os.pathsep.join(path_entries()) or os.defpath}
+
+
+def program(name):
+    """A program by its name (node, git, a browser, ffmpeg): its whole path, looked for in the absolute entries of PATH
+    only, or None. A relative entry (. or an empty one) is read against the working folder, which is the repository being
+    read: a file there named node is one of its files, not an installation (as the skills' launcher looks for this CLI).
+    Each entry is looked in here, not by shutil.which: on Windows that looks in the working folder first, whatever path
+    it is given, and so does starting a program by its bare name there."""
+    names = [name + e for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(os.pathsep) if e] if sys.platform == "win32" else [name]
+    for entry in path_entries():
+        for n in names:
+            found = os.path.join(entry, n)
+            if os.path.isfile(found) and os.access(found, os.X_OK):
+                return found
+    return None
+
+
+def node_bin():
+    """Node.js (program)."""
+    return program("node")
+
+
+# every git this file starts: a folder that holds HEAD, config, objects and refs is a repository to git, with no .git to
+# show for it, and its core.worktree names any folder on the machine as its top. A repository can ship such a folder, so
+# git is told to take a bare repository only where one is named to it (git 2.38 on; an older git ignores the setting).
+# The git that is started is the one program() finds; where it finds none, no git is started (no_git, soft_git)
+def git_cmd():
+    return (program("git") or "git", "-c", "safe.bareRepository=explicit")
+
+
 def soft_git(run):
     """subprocess.run, but a git that is not installed is a run that printed nothing (status 127), as git outside any
     checkout prints nothing: render, diff and drift need no git, which docs/use/cli.md does not ask for (audit 60).
@@ -584,10 +688,14 @@ def soft_git(run):
         # rev-parse --show-toplevel read a checkout path's letters as mojibake under Latin-1, and recorded a wrong root (audit 74)
         if isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git" and (k.get("text") or k.get("universal_newlines")) and not k.get("encoding"):
             k = {**k, "encoding": sys.getfilesystemencoding(), "errors": sys.getfilesystemencodeerrors()}
+        git = isinstance(cmd, (list, tuple)) and bool(cmd) and cmd[0] == "git"
         try:
-            return run(cmd, *a, **k)
+            if git and not program("git"):  # none installed: as one that could not be started
+                raise FileNotFoundError("git")
+            # the engine's own git calls come through here too: each is run as git_cmd runs it, with child_env's PATH
+            return run([*git_cmd(), *cmd[1:]], *a, **{**k, "env": child_env(k.get("env"))}) if git else run(cmd, *a, **k)
         except FileNotFoundError:
-            if not (isinstance(cmd, (list, tuple)) and cmd and cmd[0] == "git"):
+            if not git:
                 raise
             empty = "" if k.get("text") or k.get("universal_newlines") or k.get("encoding") else b""
             return subprocess.CompletedProcess(cmd, 127, empty, empty)
@@ -596,7 +704,7 @@ def soft_git(run):
 
 def no_git(what):
     """diff --base and timelapse read git's history: without git, one line, never a traceback (audit 60)"""
-    if not shutil.which("git"):
+    if not program("git"):
         sys.exit(f"{what} needs git, and none is installed")
 
 
@@ -609,7 +717,7 @@ def run(cmd, timeout=None, input=None, started=None, env=None):
     # write UTF-8 too. A byte that is no UTF-8 is replaced, never a traceback
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
-                         env={**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})})
+                         env=child_env({**os.environ, "PYTHONIOENCODING": "utf-8", **(env or {})}))
     try:
         if started:
             started(p)
@@ -771,10 +879,21 @@ CHROMES = [
 
 
 def chrome():
-    for c in CHROMES:
-        if Path(c).exists() or shutil.which(c):
-            return c
+    for c in CHROMES:  # a whole path that is there, or a name program() finds: never a file of that name in the working folder
+        found = (c if Path(c).exists() else None) if os.path.isabs(c) else program(c)
+        if found:
+            return found
     raise ChromeError("needs Google Chrome or Chromium, and none is installed")
+
+
+def engine_chrome():
+    """The engine's find_chrome (visual_cmd puts it in its place): the browser chrome() finds, by its whole path, or None.
+    The engine's own takes any file of a candidate's name in the working folder for a browser and answers the bare name,
+    which starts nothing where no browser is installed and, on Windows, starts that file."""
+    try:
+        return chrome()
+    except ChromeError:
+        return None
 
 
 def headless(binary, *args, timeout=90):
@@ -981,7 +1100,7 @@ def read_model(path):
     return m
 
 
-def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=None):
+def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=None, source_link=None):
     """The model as rendered: with an `icons` table of every icon its nodes name (`icon`): a Lucide line icon as its
     inner markup, drawn in the card's kind colour; a brand mark as a data URI on a white tile, never recoloured.
     Returns the path of a temporary copy next to the model, so relative paths still resolve. The copy's name is its
@@ -995,6 +1114,10 @@ def page_model(model_path, out, source=None, view_sources=None, skin=None, grid=
         m["skin"] = skin
     if grid is not None:
         m["grid"] = grid
+    if source_link:  # where the cited files are on the web (render --source-link): the details panel links each source there
+        if not isinstance(m.get("meta"), dict):
+            m["meta"] = {}
+        m["meta"]["sourceLink"] = source_link
     if "title" in m and m["title"] is None:  # no title, as validate() reads it: the root view's, or the file's name (audit 18)
         del m["title"]
     vs = [v for v in m.get("views") or [] if isinstance(v, dict)]
@@ -1059,6 +1182,8 @@ def written(orig, m):
         note(["meta"])
     # ENGINE_ONLY keys (files, hunks, areas, fileNotes, stats) are never written into the page to put back: they can hold a
     # diff's hunks and file paths, which round 19 kept out of a page that gets shared. The export leaves them out too
+    if d(m.get("meta")).get("sourceLink") != d(orig.get("meta")).get("sourceLink"):  # render --source-link
+        note(["meta", "sourceLink"])
     if "icons" in m:  # render's table from the manifest and packs; the model's own, which names addresses, is left out (own_media)
         note(["icons"], keep=False)
     for login, a in d(m.get("authors")).items():
@@ -1266,7 +1391,7 @@ def node_error(err, status=1):
 def js(fn, *args, module=LIB):
     """One of the module's functions run in Node (for diff, drift, trace, the MCP server's read tools, and import's
     Mermaid class reader, an internal source), so the CLI and the module share one implementation."""
-    node = shutil.which("node") or sys.exit(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
+    node = node_bin() or sys.exit(f"{fn} needs Node.js 18 or later: it runs the module's own {fn}()")
     code = (f"import * as u from {json.dumps(module.as_uri())}; let s = ''; process.stdin.setEncoding('utf8'); for await (const c of process.stdin) s += c;"
             f"process.stdout.write(JSON.stringify(u[{json.dumps(fn)}](...JSON.parse(s))));")
     r = run([node, "--input-type=module", "-e", code], input=json.dumps(args))
@@ -1279,7 +1404,7 @@ def validating(m):
     """validate() of the model `m`, started now in Node beside whatever the command does next; the call it returns waits for
     it: each problem the model has as {level, path, message, ids}, ids naming what its path passes through (a view's, a
     card's, a line's ends), or None when there is no Node to ask."""
-    node, box = shutil.which("node"), []
+    node, box = node_bin(), []
     if not node:
         return lambda: None
     code = (f"import {{ validate }} from {json.dumps(LIB.as_uri())}; let s = ''; process.stdin.setEncoding('utf8');"
@@ -1303,6 +1428,65 @@ def validating(m):
     return said
 
 
+def with_icons(found, m):
+    """validating()'s call, with icon_problems(m) after validate()'s own (None stays None: there was no Node to ask)."""
+    def said():
+        got = found()
+        if got is None:
+            return None
+        have = {(f.get("path"), f.get("code")) for f in got}
+        return got + [f for f in icon_problems(m) if (f["path"], f["code"]) not in have]
+    return said
+
+
+def icon_problems(m):
+    """What only a fetched icon pack knows, as validate() would say it: each cloud card whose props.icon the pack has no icon
+    of, with the nearest ids it has. An alias and a product that draws its category's icon are drawn, and not said. Nothing
+    for a pack that is not fetched: its ids are in the vendor's files only, and one line on stderr says so (packs().tell)."""
+    if os.environ.get("UMLIMATOR_NO_PACKS") or not isinstance(m, dict):
+        return []
+    P, out, asked, got = packs(), [], {}, {}
+    rs = P.rows()
+    lst = lambda x: x if isinstance(x, list) else []
+    at = [(f"nodes[{i}]", n) for i, n in enumerate(lst(m.get("nodes")))]
+    at += [(f"views[{i}].nodes[{j}]", n) for i, v in enumerate(lst(m.get("views"))) if isinstance(v, dict) for j, n in enumerate(lst(v.get("nodes")))]
+    for path, n in at:
+        p, i = P.pick(n)
+        if p not in rs or not isinstance(i, str) or not i:
+            continue
+        if p not in got:
+            got[p] = P.ids_of(p, rs[p])  # read once a run, not once a card
+        ids = got[p]
+        if ids is None or i in ids or i in rs[p].get("aliases", {}) or P.row_cat(rs[p], i) in ids:
+            continue
+        near = P.near_ids(i, ids, asked.setdefault(p, {}))  # bounded: a model is untrusted
+        name = n.get("label") if isinstance(n.get("label"), str) and n["label"] else n.get("id")
+        out.append({"level": "warning", "code": "icon-missing", "rule": "icon-missing", "path": f"{path}.props.icon", "ids": [n["id"]] if isinstance(n.get("id"), str) else [],
+                    "message": f"icon-missing: the {rs[p]['vendor']} pack (pin {rs[p]['label']}) has no icon {json.dumps(i)} for {json.dumps(name)}: it is drawn with a glyph",
+                    "fix": (f"Did you mean {' or '.join(json.dumps(x) for x in near)}? " if near else "")
+                    + f"Write an icon id of the pack in props.icon: `umlimator.py pack ids {p}` lists them, and a word after it filters them."})
+    return out
+
+
+def cmd_pack(a):
+    """`pack list` and `pack fetch` (umlimator_packs.py), and `pack ids PACK [WORD...]`: the icon ids a fetched pack has, one
+    a line, those that hold every WORD (letter case aside) when any is given. A card names one in props.icon."""
+    if a.what != "ids":
+        return packs().main(a)
+    P = packs()
+    rs = P.rows()
+    row = rs.get(a.pack) or sys.exit(f"pack ids: no pack {a.pack!r}; packs: {', '.join(rs)}")
+    ids = P.ids_of(a.pack, row)
+    if ids is None:
+        sys.exit(f"pack ids: the {row['vendor']} pack is not fetched, and its icon ids are read from it: "
+                 f"`umlimator.py pack fetch {a.pack}` fetches it after showing its terms")
+    words = [w.lower() for w in a.words]
+    hits = [i for i in sorted({*ids, *(k for k, c in row.get("category", {}).items() if c in ids)}, key=str.lower) if all(w in i.lower() for w in words)]
+    if not hits:
+        sys.exit(f"pack ids: no icon id of the {row['vendor']} pack holds {' and '.join(json.dumps(w) for w in a.words)}")
+    print("\n".join(hits))
+
+
 def ids_on(m, path):
     """The ids the place `path` (validate()'s, as views[2].nodeIds[4] or edges[10]) passes through: each object's id, a line's
     ends, and the id it ends on."""
@@ -1316,13 +1500,40 @@ def ids_on(m, path):
     return list(dict.fromkeys(out))
 
 
-def warn_model(found, cmd, strict, say=True):
-    """validate()'s problems said on stderr, one line each (unless not `say`); with --strict, the end of the command when
-    there are any, or when there was no Node to ask."""
-    for f in (found or []) if say else []:
+CAUSES = ("unknown-property", "unknown-type", "unknown-diagram", "diagram-needs-schema-version", "unknown-kind", "diagram-on-model")
+
+
+def a_cause(f):
+    """Whether the problem is a misspelt or misplaced name (of a field, a type, a diagram, an id): by its code, or by a fix
+    that names what was most likely meant."""
+    return f.get("code") in CAUSES or (isinstance(f.get("fix"), str) and f["fix"].startswith("Did you mean"))
+
+
+def counted(n, word):
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def warn_model(found, cmd, strict, say=True, drawn=True):
+    """validate()'s problems said on stderr, one line each (unless not `say`), and under each the one sentence validate()
+    gives on what to change (its `fix`), when it gives one; with --strict, the end of the command when there are any, or
+    when there was no Node to ask. A model with an error that was drawn all the same (a diagram type's rule it breaks) ends
+    with one line that counts them and names --strict, since they leave the exit status as it is without it (not `drawn`:
+    the command is about to fail for a reason of its own, or --strict is about to say the count itself)."""
+    fixes = set()  # a fix is said once, under the first problem it answers: forty lines to one missing card repeat nothing
+    # a misspelt name (of a field, a type, a diagram) is said first: the problems after it are mostly what it led to
+    for f in sorted(found or [], key=lambda f: not a_cause(f)) if say else []:
         where = f.get("path") or "the model"
         print(f"{cmd}: {f.get('level', 'warning')} at {where}" + (f" ({', '.join(f['ids'])})" if f.get("ids") else "") + f": {f.get('message')}",
               file=sys.stderr)
+        fix = f["fix"].strip() if isinstance(f.get("fix"), str) else ""
+        if fix and fix not in fixes:
+            fixes.add(fix)
+            print(f"  fix: {fix}", file=sys.stderr)
+    errors = sum(1 for f in found or [] if f.get("level") == "error")
+    if say and drawn and errors and not strict:
+        rest = len(found) - errors
+        print(f"{cmd}: the model has {counted(errors, 'error')}" + (f" and {counted(rest, 'warning')}" if rest else "") + " (above). The page is drawn all the same and they leave the exit status as it is: "
+              f"add --strict to exit 1 on any problem", file=sys.stderr)
     if strict and found is None:
         sys.exit(f"{cmd} --strict: the model's own check needs Node.js 18 or later, and it did not run")
     if strict and found:
@@ -1341,7 +1552,7 @@ MODDLE = "bpmn-moddle@10.3.1"  # the version the adapter is tested with (notes/m
 def bpmn(fn, a, *args):
     """readBpmnXml or writeBpmnXml (src/readers/bpmn-xml.js) run in Node with a bpmn-moddle the user installed, found in
     --moddle, else UMLIMATOR_BPMN_MODDLE, else the working folder (notes/milestone-4b.md §12.4)."""
-    node = shutil.which("node") or sys.exit(f"{a.cmd}: BPMN is read and written by the module's adapter in Node.js 18 or later: install Node")
+    node = node_bin() or sys.exit(f"{a.cmd}: BPMN is read and written by the module's adapter in Node.js 18 or later: install Node")
     adapter = HERE / "src" / "readers" / "bpmn-xml.js"
     if not adapter.is_file():
         sys.exit(f"{a.cmd}: BPMN's adapter is src/readers/bpmn-xml.js, which this copy of umlimator does not have: use a full clone of the repository")
@@ -1395,8 +1606,12 @@ def cmd_render(a):
             brand_skin = prof["skin"].strip()
     skin = getattr(a, "skin", None) or brand_skin
     grid = getattr(a, "grid", None)
-    found = validating(read_json(a.model))  # beside the engine's run
-    model = page_model(a.model, a.out, skin=skin, grid=grid)
+    asked = read_json(a.model)
+    found = with_icons(validating(asked), asked)  # beside the engine's run
+    link = getattr(a, "source_link", None)
+    if link is not None and not re.fullmatch(r"https?://[^\s/\\?#][^\s]*", link):
+        sys.exit(f"render: --source-link {link!r} is not a web address (http:// or https://)")
+    model = page_model(a.model, a.out, skin=skin, grid=grid, source_link=link)
     try:
         said = render(a, model, brand_css=brand_css, skin=skin, found=found)
     finally:
@@ -1432,6 +1647,10 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
                 env=env, **(getattr(a, "bound", None) or {}))
         out = r.stdout + r.stderr
         if r.returncode not in (0, 2) or not page.is_file():
+            # the engine's reason names no place in the model: validate()'s problems, each with its path and its fix, are
+            # said first, so a model the engine rejects (a line to a card that is not there, a card with no id) says where
+            if found:
+                warn_model(found(), "render", False, drawn=False)
             sys.exit(out.strip()[-2000:] or f"the engine failed (exit status {r.returncode})")
     i = r.stdout.find("{")  # the engine's report; what it says on stderr (a cache it cannot keep) is passed on, never read as it
     try:
@@ -1442,6 +1661,8 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
         print(r.stderr.strip(), file=sys.stderr)
     chk = rep.get("check", {})
     if chk.get("errors"):  # a check that timed out or never reported is not a clean check
+        if found:  # the model's own problems are said first, as before any other end of this command: the page is written
+            warn_model(found(), "render", False, drawn=False)
         sys.exit(f"{a.out} is written, but its check did not complete: " + "; ".join(chk["errors"]))
     if chk.get("skipped"):  # no Chrome: the engine drew no check, so none is claimed (audit 10)
         print(f"{a.out} is written, but its layout check was skipped: {chk['skipped']}", file=sys.stderr)
@@ -1453,8 +1674,9 @@ def render(a, model, show=print, brand_css=None, skin=None, found=None):
             "problems": chk.get("overlaps", []), "errors": chk.get("errors", []), **({"skipped": chk["skipped"]} if chk.get("skipped") else {})}
     if found:
         said["validate"] = found()
-    show(json.dumps(said, indent=1))
+    show(as_json(said, indent=1))
     if piled := [o for o in chk.get("overlaps", []) if kind_of(o, None, ids) == "drawnOverlap"]:  # the page draws cards on top of each other
+        warn_model(said.get("validate"), "render", False, drawn=False)
         sys.exit(f"{a.out} is written, but it draws cards on top of each other: {piled[0]}")
     return said
 
@@ -1571,7 +1793,7 @@ def cmd_diff(a):
     if a.stills:
         stills_folder(a.stills, "--stills")  # before any work: the page and the summary are not left half done (audit 22)
     r = diff_page(before, after, a.files[1], a.out, a.stills, stable=a.stable, story=a.story, before_near=a.files[0])
-    print(json.dumps({k: v for k, v in r.items() if k != "model"}, indent=1))
+    print(as_json({k: v for k, v in r.items() if k != "model"}, indent=1))
     if r.get("stillsFailed"):
         print(f"diff: {no_pictures(r['stillsFailed'])}", file=sys.stderr)
 
@@ -1644,7 +1866,7 @@ def diff_since(a):
     # a checkout path or a model name holding a non-ASCII letter was mojibake, so an edited model read as removed or not
     # changed (audit 74). A pathspec is written to git the same way; what git says (an error) is UTF-8 text
     def git(*x, env=None, put=None):
-        r = subprocess.run(["git", "-c", "core.quotepath=false", *x], capture_output=True, env=env, input=None if put is None else os.fsencode(put))
+        r = subprocess.run([*git_cmd(), "-c", "core.quotepath=false", *x], capture_output=True, env=child_env(env), input=None if put is None else os.fsencode(put))
         return subprocess.CompletedProcess(r.args, r.returncode, os.fsdecode(r.stdout), r.stderr.decode("utf-8", "replace"))
     shown = lambda x: os.fsencode(x).decode("utf-8", "replace")  # a path as the summary writes it: UTF-8, as git stores it
     # --base is a ref, never an option: a value starting with '-' (--output=FILE) went to git diff as its own option and
@@ -1744,7 +1966,7 @@ def diff_since(a):
         was = moved.get(name, name)
         # bytes: a file need not be UTF-8. cat-file, as git show reads a rev:path it cannot find as a pathspec, so a new
         # model named a*.json was its version at --base, empty, and no JSON (audit 25)
-        old = subprocess.run(["git", "cat-file", "blob", f"{base}:{was}"], capture_output=True)
+        old = subprocess.run([*git_cmd(), "cat-file", "blob", f"{base}:{was}"], capture_output=True, env=child_env())
         # the file's name in the summary: a code span of its own, and the one it moved from
         span = lambda x: "`" + flat(shown(x).replace("`", "'"), code=True) + "`"
         fname = span(name) + (f" (moved from {span(was)})" if was != name else "")
@@ -1754,6 +1976,15 @@ def diff_since(a):
         # Only a file that could be a model is said (audit 44: a shared tsconfig.json linked in was a map that cannot be read):
         # one that was a model at --base, or a link whose target, inside the checkout, is one (reading it leaks nothing), or
         # whose target outside holds "nodes" and "views" (only searched for them, audit 45)
+        try:  # a file the system cannot look at (its whole path is longer than a path is here) is said, as one it cannot read is
+            os.lstat(top / name)
+        except (FileNotFoundError, NotADirectoryError):
+            pass
+        except (OSError, ValueError) as e:
+            why = f"it cannot be looked at ({getattr(e, 'strerror', None) or e})"
+            done.append({"file": shown(name), "error": why})
+            md += [f"**{fname}**: cannot be read: {why}", ""]
+            continue
         if ((top / name).is_symlink() or (top / name).is_file()) and not inside(top / name):  # a dangling link too
             if not linked_model(top / name, old):
                 continue
@@ -1839,7 +2070,7 @@ def diff_since(a):
     if not done:
         md += ["No map model changed."]
     write(out / "summary.md", capped("\n".join(md)) + "\n")
-    print(json.dumps(done, indent=1))
+    print(as_json(done, indent=1))
 
 
 def capped(md, most=60000):
@@ -2034,7 +2265,7 @@ def cmd_drift(a):
     r["model"]["title"] = f"{title_of(m, a.model)}: drawn vs. seen"
     rep = render_model(r["model"], a.model, a.out)
     pngs, failed = shots(a.out, a.stills, r["views"])
-    print(json.dumps({"out": rep["out"], "counts": r["counts"], "views": r["views"], "stills": pngs, **({"stillsFailed": failed} if failed else {})}, indent=1))
+    print(as_json({"out": rep["out"], "counts": r["counts"], "views": r["views"], "stills": pngs, **({"stillsFailed": failed} if failed else {})}, indent=1))
     if failed:
         print(f"drift: {no_pictures(failed)}", file=sys.stderr)
 
@@ -2077,7 +2308,7 @@ def cmd_trace(a):
     if not v["edges"]:
         sys.exit(f"trace: no call in {a.trace} runs between two cards of {a.model} (--match names a service's card)")
     write(a.out, json.dumps(out, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({"out": a.out, "view": a.view, "steps": len(v["edges"]), "cards": len(v["nodeIds"]), "caption": v.get("caption"),
+    print(as_json({"out": a.out, "view": a.view, "steps": len(v["edges"]), "cards": len(v["nodeIds"]), "caption": v.get("caption"),
                       **({"diagram": a.diagram, "report": report} if a.diagram else {})}, indent=1))
 
 
@@ -2089,7 +2320,7 @@ def cmd_timelapse(a):
     no_git("timelapse")
     here = Path(a.model).absolute()
     # the model named as a literal path, never a pattern: map[v].json is no glob that takes in mapv.json's history (audit 29)
-    git = lambda *x: subprocess.run(["git", "-C", str(here.parent), *x], capture_output=True, env={**os.environ, "GIT_LITERAL_PATHSPECS": "1"})
+    git = lambda *x: subprocess.run([*git_cmd(), "-C", str(here.parent), *x], capture_output=True, env=child_env({**os.environ, "GIT_LITERAL_PATHSPECS": "1"}))
     # -z: each path as it is, never C-quoted ("s\306\241.json", audit 29: a name with a non-ASCII letter, a quote, a
     # backslash or a tab had no version). Read as fields at NUL: "", "sha\tdate\tsubject", "\n" and its first path, its
     # other paths, then "" before the next commit's; no path is empty, so the field after an empty one is a commit's
@@ -2129,7 +2360,7 @@ def cmd_timelapse(a):
             "/*__VERSIONS__*/": script_json(data), "/*__UMLIMATOR_LIB__*/": LIB.read_text(encoding="utf-8")}
     page = re.sub("|".join(map(re.escape, fill)), lambda x: fill.pop(x[0], x[0]), page)
     write(a.out, page)
-    print(json.dumps({"out": a.out, "versions": [v["label"] for v in versions]}, indent=1))
+    print(as_json({"out": a.out, "versions": [v["label"] for v in versions]}, indent=1))
 
 
 def above_0(s):
@@ -2173,7 +2404,7 @@ def at_least_1(s):
 
 # The kinds of the layout check's messages, each by the words the check itself writes, rules first and each message of
 # one kind: a label or a rule title may hold another kind's words ("Apps never cross ..."), which must not move it. Each
-# is read from the start of what follows "view <id>: ", where its own words begin (audit 31: a card labelled "Red cross"
+# is read from the start of what follows "view <id>: ", where its own words begin (audit 31: a card labelled "Rail cross"
 # ended a label-on-line message in " cross", which read as a crossing)
 KINDS = {"rules": r'(?:edge .+|boxes .+ form a cycle, which) breaks rule ".*"$', "crossings": r"edges .+ and .+ cross$", "rightToLeft": r"edge .+ runs (?:right-to-left|left-to-right|bottom-to-top)$",
          "detours": r"edge .+ takes a detour \(\d+px for \d+px\)$", "shortLine": r'label ".*" leaves its line \d+ px \(.*\)$',
@@ -2246,9 +2477,9 @@ def cmd_check(a):
     of = [kind_of(o, rules, ids) for o in ov]
     counts = counts_of(ov, rules, ids)
     shown = [o for o, k in zip(ov, of) if k not in asked]
-    print(json.dumps({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
+    print(as_json({"checked": rep.get("checked"), "counts": counts, "ignored": len(ov) - len(shown),
                       "problems": shown, "errors": rep.get("errors", []), "validate": (said := found())}, indent=1))
-    warn_model(said, "check", False)  # said before the check's own ends, whose exit status stays as it was
+    warn_model(said, "check", False, drawn=not a.strict)  # said before the check's own ends, whose exit status stays as it was
     if rep.get("errors"):
         sys.exit("check reported errors")
     if broken := sum(k == "rules" for k in of if k not in asked):  # the model's own rules (#70) are a contract: CI fails on them
@@ -2471,7 +2702,7 @@ def cmd_stills(a):
     if failed:
         sys.exit(f"stills: {len(failed)} view(s) failed ({len(done)} exported, {len(skipped)} unchanged): "
                  + "; ".join(f"{v}: {why}" for v, why in failed.items()))
-    print(json.dumps(done, indent=1))  # a list, as before: the model's problems are said on stderr
+    print(as_json(done, indent=1))  # a list, as before: the model's problems are said on stderr
     print(f"{len(done)} still(s) exported, {len(skipped)} unchanged and skipped (--all exports every view)", file=sys.stderr)
     warn_model(found(), "stills", a.strict)
 
@@ -2494,7 +2725,7 @@ def cmd_pdf(a):
         if pages < 2:  # the cover and a view; a page from before 0.13.0 has no #pdf and prints as one screen
             sys.exit(f"pdf: no view printed ({pages} page(s)): the views have no cards, or the page is older than umlimator 0.13.0"
                      f" (render it again){f'; {a.out} is as it was' if out.exists() else ''}")
-    print(json.dumps({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
+    print(as_json({"out": a.out, "pages": pages, "bytes": out.stat().st_size, "validate": (said := found())}, indent=1))
     warn_model(said, "pdf", a.strict)
 
 
@@ -2632,7 +2863,7 @@ def cmd_import(a):
     elif fmt in imp.BIDIR_FORMATS:
         bidir_fn = {"drawio": "readDrawio", "excalidraw": "readExcalidraw", "plantuml-uml": "readPlantUml",
                     "archimate": "readArchimateXml", "xmi": "readXmi"}[fmt]
-        if not shutil.which("node"):
+        if not node_bin():
             sys.exit(f"import: {a.file} is {fmt}, which the module's reader reads in Node.js 18 or later; install Node to import it")
         r = js(bidir_fn, text)
         m, unread = r["model"], [(x.get("line") or None, f"{x.get('status', 'warning')}: {x['message']}") for x in r.get("report") or []]
@@ -2646,7 +2877,7 @@ def cmd_import(a):
         if fmt in imp.NODE_FORMATS and size > imp.LIMIT:  # hostile input (milestone-2.md §8): before Node or @dbml/core parses it
             sys.exit(f"import: {a.file} is {size} bytes, over the limit of {imp.LIMIT} (1 MiB) for {what}: nothing read, nothing written")
         reader = HERE / "src" / "readers" / name
-        if not shutil.which("node"):
+        if not node_bin():
             sys.exit(f"import: {a.file} is {what}, which the module's reader reads in Node.js 18 or later; install Node to import it"
                      + (", or import it without --typed, as a map, which needs only Python" if kind == "flowchart" else
                         ". Structurizr DSL, C4-PlantUML, compose, Kubernetes and Mermaid's flowcharts and C4 diagrams need only Python"))
@@ -2662,7 +2893,7 @@ def cmd_import(a):
                     "try { db = P.parse(s, 'dbmlv2') } catch (e) { process.stdout.write(JSON.stringify({ diags: (Array.isArray(e && e.diags) ? e.diags : [e])"
                     ".map(d => [d && d.location && d.location.start ? d.location.start.line : null, String(d && d.message || d)]) })); process.exit(0) }"
                     "process.stdout.write(JSON.stringify(readDbml(db)));")
-            p = run([shutil.which("node"), "--input-type=module", "-e", code], input=text)
+            p = run([node_bin(), "--input-type=module", "-e", code], input=text)
             if p.returncode:
                 sys.exit(node_error(p.stderr, p.returncode))
             r = json.loads(p.stdout)
@@ -2700,7 +2931,7 @@ def cmd_import(a):
         print(f"{a.file}: a lone surrogate code point (U+D800 to U+DFFF), which no UTF-8 file holds: written as U+FFFD", file=sys.stderr)
     write(a.out, fixed)
     inline = sum(isinstance(e, dict) for v in m["views"] for e in v.get("edges") or [])  # a sequence view's messages
-    print(json.dumps({"out": a.out, "format": fmt, "cards": len(m["nodes"]), "lines": len(m["edges"]) + inline,
+    print(as_json({"out": a.out, "format": fmt, "cards": len(m["nodes"]), "lines": len(m["edges"]) + inline,
                       "views": [v["id"] for v in m["views"]], "arranged": flowed, "unread": len(unread),
                       "notImported": [{"where": w, "message": msg} for w, msg in unread]}, indent=1))
 
@@ -2753,7 +2984,7 @@ def cmd_export(a):
         if not r["xml"]:
             sys.exit(f"export: nothing written to {a.out}")
         write(a.out, r["xml"])
-        print(json.dumps({"out": a.out, "format": "bpmn", "view": view, "notWritten": len(r["report"])}, indent=1))
+        print(as_json({"out": a.out, "format": "bpmn", "view": view, "notWritten": len(r["report"])}, indent=1))
         return
 
     all_views = [v for v in m.get("views") or [] if isinstance(v, dict) and isinstance(v.get("id"), str)]
@@ -2770,21 +3001,21 @@ def cmd_export(a):
             said = "; ".join(x.strip()[2:].strip() for x in str(out_text).splitlines() if x.strip().startswith("%%"))
             sys.exit(f"export: nothing to write to {a.out} as Mermaid" + (f" ({said})" if said else "") + (f"; {a.out} is as it was" if Path(a.out).exists() else ""))
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": "mermaid", "writer": fn, "view": vid}, indent=1))
+        print(as_json({"out": a.out, "format": "mermaid", "writer": fn, "view": vid}, indent=1))
         return
 
     if fmt in BIDIR_WRITERS:
         fn = BIDIR_WRITERS[fmt]
         out_text = js(fn, m, a.view) if a.view is not None else js(fn, m)
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": fmt, "view": a.view}, indent=1))
+        print(as_json({"out": a.out, "format": fmt, "view": a.view}, indent=1))
         return
 
     if fmt == "sql":
         dialect = getattr(a, "dialect", "postgres") or "postgres"
         out_text = js("exportSqlDdl", m, dialect)
         write(a.out, out_text)
-        print(json.dumps({"out": a.out, "format": "sql", "dialect": dialect}, indent=1))
+        print(as_json({"out": a.out, "format": "sql", "dialect": dialect}, indent=1))
         return
 
     sys.exit(f"export: unsupported format {fmt!r}")
@@ -2802,7 +3033,7 @@ def cmd_brand(a):
     except OSError as e:
         sys.exit(f"brand init: cannot read {a.source} ({getattr(e, 'strerror', None) or e})")
     write(a.out, json.dumps(profile, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({"out": a.out, "name": profile.get("name"), "skin": profile.get("skin"), "wcag": profile.get("wcag")}, indent=1))
+    print(as_json({"out": a.out, "name": profile.get("name"), "skin": profile.get("skin"), "wcag": profile.get("wcag")}, indent=1))
 
 
 def cmd_sync(a):
@@ -2823,9 +3054,9 @@ def cmd_diagnose(a):
         sys.exit(f"diagnose: no view {a.view!r} in {a.model}; its views: {', '.join(views) or 'none'}")
     rep = js("diagnose", m, a.view) if getattr(a, "view", None) is not None else js("diagnose", m)
     if getattr(a, "format", "json") == "markdown":
-        print(rep.get("markdown", ""))
+        print(no_commands(rep.get("markdown", "")))
     else:
-        print(json.dumps(rep, indent=1))
+        print(as_json(rep, indent=1))
 
 
 def cmd_mcp(a):
@@ -2843,10 +3074,20 @@ def cmd_mcp(a):
         umlimator_mcp.serve(a.model, a.port, transport=transport, host=host, mcp_port=mcp_port, enterprise=enterprise)
 
 
+class PlainParser(argparse.ArgumentParser):
+    """A parser, and each of its subcommands' (they take their parent's class), that writes usage and errors in plain
+    characters. From Python 3.14 argparse colours them where stderr is a terminal or FORCE_COLOR is set, and Terminal
+    writes each escape character as the four characters \\x1b: every usage error showed escape codes as text. Before 3.14
+    the attribute is read by nothing."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.color = False
+
+
 def main():
     if not isinstance(sys.stderr, Terminal):
         sys.stderr = Terminal(sys.stderr)
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p = PlainParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("render"); r.add_argument("model"); r.add_argument("--out", required=True)
     r.add_argument("--no-check", action="store_true")
@@ -2855,8 +3096,11 @@ def main():
     r.add_argument("--grid", type=at_least_1, help="snap layout coordinates to multiples of N pixels (e.g. 4)")
     r.add_argument("--brand", metavar="PROFILE.json", help="brand profile JSON from `brand init` to inject --um-* CSS overrides")
     r.add_argument("--all-packs", action="store_true", help="inline all diagram packs rather than only those used by views[].diagram")
+    r.add_argument("--source-link", metavar="URL", help="where the repository's files are on the web, as https://forge/owner/repo/blob/<commit>/: each card's and line's source links there, at its lines (#L12-L20)")
     r.add_argument("--no-stamp", action="store_true", help="no meta.generated time in the page, so the same model gives the same bytes (SOURCE_DATE_EPOCH, when set, is the time written otherwise)")
-    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way)")
+    r.add_argument("--strict", action="store_true", help="exit 1 when validate() finds any problem with the model (each is said on stderr and in the JSON either way); "
+                   "without it a model that can be drawn exits 0, a diagram type's broken rule included, and one that cannot exits 1 with no page written; "
+                   "with or without it, a written page that draws cards on top of each other, or whose layout check did not complete, exits 1")
     r.set_defaults(f=cmd_render)
     s = sub.add_parser("stills"); s.add_argument("page"); s.add_argument("--out", required=True)
     s.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)"); s.add_argument("--scale", type=above_0, default=2.0); s.add_argument("--theme", default="light", choices=["light", "dark"])
@@ -2886,7 +3130,9 @@ def main():
     pks = pk.add_subparsers(dest="what", required=True); pks.add_parser("list", help="each pack's pin, whether it is fetched and accepted")
     pf = pks.add_parser("fetch", help="show a pack's terms, ask for a yes, then download its pinned zips into the cache"); pf.add_argument("pack")
     pf.add_argument("--accept-terms", metavar="PACK@LABEL", help="with no terminal: the user's yes to the terms printed, for this pack and pin only")
-    pk.set_defaults(f=lambda a: packs().main(a))
+    pi = pks.add_parser("ids", help="the icon ids a fetched pack has (what a cloud card's props.icon names), one a line; words after the pack filter them")
+    pi.add_argument("pack"); pi.add_argument("words", nargs="*", metavar="WORD", help="keep the ids that hold every word, letter case aside")
+    pk.set_defaults(f=cmd_pack)
     c = sub.add_parser("check"); c.add_argument("page"); c.add_argument("--views", help="a,b,pic-* (a trailing * is a prefix)")
     c.add_argument("--timeout", type=seconds, default=600, help="how long Chrome may take, in seconds, 1 to 86400 (default 600)")
     c.add_argument("--expand", action="store_true", help="also check each view with each stacked card unfolded in place, one at a time (#71)")
@@ -2939,6 +3185,23 @@ def main():
     dg.add_argument("model"); dg.add_argument("--view", help="view id (default: root/first view)")
     dg.add_argument("--format", choices=["json", "markdown"], default="json")
     dg.set_defaults(f=cmd_diagnose)
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    try:  # code evidence: evidence (check citations against the working tree) and cite, from umlimator_evidence.py beside this file
+        import umlimator_evidence
+    except ImportError:  # umlimator.py copied on its own: render, check, diff and stills still work, and these two say what they need
+        def missing(a):
+            sys.exit(f"{a.cmd}: needs umlimator_evidence.py next to umlimator.py (a full clone of the repository has it)")
+        for name in ("evidence", "cite"):
+            # no flag is read here (prefix_chars names no character a word starts with), so "evidence --models x" says
+            # the same one line as "evidence x --strict": REMAINDER alone takes no flag that comes first
+            sp = sub.add_parser(name, help="needs umlimator_evidence.py next to umlimator.py", prefix_chars="\0", add_help=False)
+            sp.add_argument("rest", nargs=argparse.REMAINDER)
+            sp.set_defaults(f=missing, cmd=name)
+    else:
+        ev, ci = umlimator_evidence.add_parsers(sub)
+        ev.set_defaults(f=umlimator_evidence.run_evidence)
+        ci.set_defaults(f=umlimator_evidence.run_cite)
     mc = sub.add_parser("mcp", help="a Model Context Protocol server over stdio or Streamable HTTP/SSE: an AI assistant reads/edits the model and drives its page")
     mc.add_argument("model"); mc.add_argument("--port", type=port, default=7391, help="the page's port on 127.0.0.1 (default 7391; another if it is taken)")
     mc.add_argument("--transport", choices=["stdio", "http"], default="stdio", help="MCP transport (default stdio)")
@@ -2952,9 +3215,8 @@ def main():
     # trace's --out may be MODEL.json itself, never its TRACE or --match (audit 14); so may sync's (`sync infra --model m.json
     # --out m.json` updates the model in place, as documented): it reads the model whole, then write() renames a finished temp
     # file over it, so the model is never half-written. Never the sync SOURCE.
-    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
-    if getattr(a, "out", None) and any(x and (Path(x).resolve() == Path(a.out).resolve()
-            or os.path.exists(x) and os.path.exists(a.out) and os.path.samefile(x, a.out)) for x in ins):  # the file, not its spelling: case, hard links
+    ins = [getattr(a, k, None) for k in ("model", "file", "page", "observed", "trace", "match", "source", "brand") if not (a.cmd in ("trace", "sync") and k == "model")] + (getattr(a, "files", None) or [])
+    if getattr(a, "out", None) and any(isinstance(x, str) and x and same_file(x, a.out) for x in ins):  # the file, not its spelling: case, hard links
         sys.exit(f"{a.cmd}: --out {a.out} is its input: name another file")  # else replacing() renames the output over it
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # as Ctrl-C: temp files go, and the children run() started
     try:

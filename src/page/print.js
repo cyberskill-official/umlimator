@@ -4,7 +4,7 @@ import { esc, md } from '../core/text.js';
 import { stepOrder } from '../layout/layered.js';
 import { edgeRefIds } from '../map/api.js';
 import { KIND, kindOf } from '../map/kinds.js';
-import { andList, arrOf, boxesNamed, handBoxes, rules } from '../map/validate.js';
+import { andList, arrOf, boxesNamed, citesOf, handBoxes, rules } from '../map/validate.js';
 import { labelOr, elName } from '../core/model.js';
 
 /* #pdf=1[&views=a,pic-*][&paper=letter] (umlimator.py pdf): the map as a document to hand in for a review, laid out here a
@@ -60,6 +60,7 @@ function printDoc(X, model, Q, teardown) {
     #um-pdf i.num { min-width: 10pt; height: 10pt; padding: 0 2pt; border-radius: 5pt; background: var(--um-text); color: var(--um-bg); font: 700 6.5pt/10pt var(--um-sans, sans-serif); text-align: center; }
     #um-pdf .cards th:nth-child(1), #um-pdf .boxes th:nth-child(1) { width: 32%; } #um-pdf .cards th:nth-child(2) { width: 20%; }
     #um-pdf .lines th.n { width: 6%; } #um-pdf .lines th:nth-last-child(3) { width: 42%; } #um-pdf .lines th:last-child { width: 24%; }
+    #um-pdf .sources th:nth-child(1) { width: 38%; } #um-pdf .sources p { font: 7.5pt/1.35 var(--um-mono, monospace); }
     #um-pdf .rules th:nth-child(1) { width: 30%; } #um-pdf .rules th:nth-child(2) { width: 24%; } #um-pdf .rules th:nth-child(3) { width: 10%; }
     #um-pdf .ok { color: var(--um-green); font-weight: 650; } #um-pdf .no { color: var(--um-rose); font-weight: 650; }
     #um-pdf .cover .body { flex-direction: row; gap: 28pt; margin-top: 0; } #um-pdf .cover .ttl { flex: 0 0 40%; padding-top: 34mm; } #um-pdf .cover .cols { padding-top: 34mm; }
@@ -173,6 +174,12 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
   const name = (v, id) => esc(N[id] ? drawn(id) : (typed && at[id] && typeof at[id].label === 'string' && at[id].label) || (boxBy.get(id) || {}).label || id);
   const idSet = new Set(ids), held = bs.map(c => [c, arrOf(c.nodeIds).filter(i => idSet.has(i))]).filter(([, ins]) => ins.length);
   const T = diagramOf(v) || {}, asText = (T.member || {}).print || elName; // a member as its type writes it, else its name ("" too: its id, audit 35)
+  let nCited = 0; const cited = (what, x) => { const cs = citesOf(x), out = []; if (cs.length) nCited++;
+    // ten to a row, fewer when they are long (1,200 characters): a row is never split over two pages, and one taller than a page would lose its end
+    for (let i = 0, j; i < cs.length; i = j) { let n = cs[i].text.length; for (j = i + 1; j < cs.length && j < i + 10 && (n += cs[j].text.length) <= 1200;) j++;
+      out.push(`<tr><td>${what}${i ? ' (continued)' : ''}</td><td>${cs.slice(i, j).map(c => `<p>${esc(c.text)}</p>`).join('')}</td></tr>`); }
+    return out; };
+  const srcRows = [...ids.flatMap(id => cited(`<b>${esc(drawn(id))}</b>`, nodeIn(id, v.id))), ...es.flatMap(e => cited(`${name(v, e.from)} → ${name(v, e.to)}`, e))];
   return Object.assign([
     { title: `${typed ? 'Elements' : 'Cards'} <span>${ids.length}</span>`, cls: 'cards', head: `<th>Card</th><th>Kind</th><th>${typed ? 'Members' : 'What it is'}</th>`, rows: ids.map(id => { const c = nodeIn(id, v.id), t = KIND[kindOf(c.kind, true)], d = at[id] || {}, sub = c.sublabel ?? c.sub, rs = typed && T.rows?.(D, v, id);
       return `<tr><td>${d.step ? `<i class="num">${esc(d.step)}</i>` : ''}<b>${esc(drawn(id))}</b>${d.kids || d.opens ? ' ⤢' : ''}${sub ? `<small>${esc(sub)}</small>` : ''}</td>`
@@ -181,6 +188,8 @@ function tablesOf({ D, N, nodeIn, viewEdges }, v, g) {
     { title: `Lines <span>${es.length}</span>`, cls: 'lines', head: `${seq || stepped ? '<th class="n">#</th>' : ''}<th>From → to</th><th>Label</th><th>${typed ? 'Kind' : 'Technology'}</th>`, rows: (stepped && !seq ? [...es].sort((a, b) => stepOrder(a.step, b.step)) : es).map((e, i) => { const w = wk.get(e._id) || 'calls', t = typed && T.text?.(D, v, e._id); // a type's text for the line (S17), else its label
       return `<tr>${seq ? `<td>${i + 1}</td>` : stepped ? `<td>${esc(e.step ?? '')}</td>` : ''}<td><i class="w" style="border-color:var(--um-w-${w})"></i>${name(v, e.from)} → ${name(v, e.to)}</td><td>${t || e.label ? esc(t || e.label) : typed ? '' : `<span class="up">${w}</span>`}</td><td>${esc(typed ? lineWordOf(T, e.type) : e.sublabel || '')}</td></tr>`; }) },
     { title: `Boxes <span>${held.length}</span>`, cls: 'boxes', head: '<th>Box</th><th>Holds</th>', rows: held.map(([c, ins]) => `<tr><td><b>${esc(c.label || c.id)}</b></td><td>${andList(ins.map(i => name(v, i)))}</td></tr>`) },
+    // the code evidence of its cards and lines: where a reviewer checks each against the code (a table only when any has one)
+    { title: `Sources <span>${nCited}</span>`, cls: 'sources', head: '<th>Card or line</th><th>Source</th>', rows: srcRows },
   ], { cardIds: ids, lineIds: es.map(e => mine.has(e) ? v.id + '\0' + e._id : e._id) }); // the cards and lines it lists, for the cover's count: a view's own line by its view too, as two lists name theirs alike (a->b#0)
 }
 

@@ -9,5 +9,8 @@
   },
   "devDependencies": {
     "vitepress": "1.6.4"
+  },
+  "dependencies": {
+    "@cyberskill/design": "2026.12.1"
   }
 }

@@ -21,6 +21,7 @@ Any MCP client that starts a stdio server works the same way. The server needs N
 | `paths(view, from, to)` | every card and line on a path from one card to another (`paths()`; on a sequence view, in time order), as Refs for `highlight` |
 | `reach(view, card, backward?, depth?)` | what a card leads to, or what leads to it, with the distance of each (`reach()`) |
 | `broken_rules()`, `validate()` | each break of the model's `rules` (`rules()`), and its own problems (`validate()`) |
+| `check_evidence()` | each card's and line's source citation checked against the checkout that holds the model (the nearest folder at or above it that holds `.git`, below the home folder), as `umlimator.py evidence` checks it ([Code evidence](./code-evidence.md)): its status, why, and the lines to cite instead when the cited text moved |
 | `diff(other_model_path)` | what changed from another model file to this one, in words, and the views that show it (`diff()`) |
 | `story_from_diff(other_model_path, view, id?, title?, audience?)` | a story of what changed on the view from another model file to this one (`storyFromDiff()`), returned and not saved: a step per card and line added, changed or removed, along the view's main flow; `play_story(story=...)` plays it on the page of the model as it is now |
 | `story_from_flow(view, id?, title?, chapters?, audience?)` | a story told from the view's main flow (`storyFromFlow()`), returned and not saved: a step per card on the main flow, each with its select, highlight, tour and caption, and each branch as a chapter with the step it leaves from; `audience: "business"` leaves the stores out of the captions; `play_story(story=...)` plays it as it is, and to keep it, add it to the model's `stories` with `set_field` or `apply` |
@@ -126,4 +127,17 @@ The `map-repo` skill reads a codebase, writes a C4-style model (context, contain
 /plugin install umlimator@umlimator
 ```
 
-From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-official/umlimator`), Claude Code does both in one step. The skill needs git, Python 3.9+ and Chrome; on first use it fetches the CLI of one pinned release into `~/.cache/umlimator/cli`.
+From a terminal CLI (`claude plugin install umlimator --marketplace cyberskill-official/umlimator`), Claude Code does both in one step. The skill needs Python 3.9+ and Chrome, and runs a local umlimator checkout: it never downloads code. It finds one in three places and no other: `UMLIMATOR_HOME` (the checkout's folder, or its `umlimator.py`), `UMLIMATOR_CLI_CACHE`, or `umlimator` on `PATH`. A cache or a `PATH` hit inside the working directory is passed over, whether the file lies there or is a link there to a program elsewhere, and a `PATH` entry that is not an absolute path is never searched. It never runs a `umlimator.py` because of where it lies: not one in the repository being mapped, not one beside or above the skill, not the umlimator checkout the skill may be a file of. So a skill copied into a project never runs that project's files, whatever they are named and whatever symlinks the project ships, and a skill run out of a umlimator checkout needs `UMLIMATOR_HOME` like any other: `export UMLIMATOR_HOME=~/umlimator`. With none of the three, the skill says so and stops.
+
+## Other agents
+
+The two skills, `map-repo` and `enterprise-diagramming`, are plain [Agent Skills](https://agentskills.io) folders (`SKILL.md` and its scripts), so any agent that reads that format runs them. Each agent reads skills from a folder of its own, which its documentation names: Claude Code reads `.claude/skills/` in a project and `~/.claude/skills/` in your home folder, and the commands below copy to `~/.agents/skills/`, so write your agent's folder in its place. Clone a release ([Command line](./cli.md) names the latest tag), then copy the folders into the one your agent reads, and point the skills at the checkout:
+
+```bash
+git clone --depth 1 --branch <release tag> https://github.com/cyberskill-official/umlimator.git ~/umlimator   # the tag the Command line guide names
+mkdir -p ~/.agents/skills && cp -R ~/umlimator/plugins/umlimator/skills/map-repo ~/umlimator/plugins/umlimator/skills/enterprise-diagramming ~/.agents/skills/
+export UMLIMATOR_HOME=~/umlimator   # in your shell profile: the copied skills run this checkout's umlimator.py
+```
+
+For one project only, copy them into that project's `.agents/skills/` instead (or `.claude/skills/` for Claude Code). A copy does not update itself: copy again after you pull a new release. The MCP server above works with any MCP client the same way.
+

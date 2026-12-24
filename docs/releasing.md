@@ -8,13 +8,13 @@ Versions are `YYYY.M.INT`:
 
 - `YYYY`: four-digit release year (`2026`).
 - `M`: release month without a leading zero (`1`-`12`, because npm rejects leading zeros).
-- `INT`: positive integer (`1`, `2`, `3`, ...) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` -> `2026.12.8` -> `2027.1.4`).
+- `INT`: positive integer (`1`, `2`, `3`, ...) that **always increments monotonically** and **never resets** when the month or year changes (`2026.12.1` -> `2026.12.2` -> `2027.1.3`).
 
 Use `tools/bump-version.mjs` to update versions everywhere and verify parity:
 
 ```bash
 node tools/bump-version.mjs --next --release-notes   # increments INT, updates packages/docs/plugins, inserts RELEASE_NOTES.md section
-node tools/bump-version.mjs 2026.12.8                # explicit YYYY.M.INT bump
+node tools/bump-version.mjs 2026.12.9                # explicit YYYY.M.INT bump
 node tools/bump-version.mjs --check                  # verifies package.json, packages/*, docs/, .claude-plugin/, plugins/, RELEASE_NOTES.md
 ```
 
@@ -27,7 +27,7 @@ The floating Action tag is `v<major>`, where `<major>` is the year (`cyberskill-
 | npm dist-tag `latest` | The newest stable release | `publish.yml` for a stable release not older than an existing stable tag |
 | npm dist-tag `next` | Pre-releases (when `publishConfig.tag` is `"next"` or `-pre` suffix) | `publish.yml` |
 | npm dist-tag `maintenance-v<major>` | Stable patch on an older line | `publish.yml` when a stable version is behind an existing stable tag |
-| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.8`), never moved or reused | `publish.yml` (`tag-and-release`) after npm publish succeeds |
+| Git tag `vYYYY.M.INT` | Immutable release tag (`v2026.12.9`), never moved or reused | `publish.yml` (`tag-and-release`) after npm publish succeeds |
 | Git tag `v<year>` (`v2026`) | Floating major tag for `uses: cyberskill-official/umlimator@v2026` | `publish.yml` (`update-floating-tag`) after a GA publish |
 
 ## Workflows
@@ -61,7 +61,7 @@ Because npmjs.com configures Trusted Publishers per existing package:
    - **Workflow filename**: `publish.yml`
    - **Environment name**: `npm-release`
    - Enable **Allow npm publish** (and optionally **Allow npm dist-tag** if promoting an existing pre-release via `workflow_dispatch` `promote_latest` without an `NPM_TOKEN` secret).
-3. Run **Actions -> Release (npm, Tag, Pages & Plugins)** on `main` and approve `npm-release` in GitHub Actions to publish `2026.12.8` with OIDC provenance (automatically setting/verifying `latest`).
+3. Run **Actions -> Release (npm, Tag, Pages & Plugins)** on `main` and approve `npm-release` in GitHub Actions to publish `2026.12.9` with OIDC provenance (automatically setting/verifying `latest`).
 
 ## Rollback
 

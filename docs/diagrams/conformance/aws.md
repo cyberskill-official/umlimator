@@ -34,9 +34,9 @@ and every other output in its first row stays icon-free (`docs/diagrams/notes/mi
 
 | In the model | Drawn as |
 |---|---|
-| `aws.Group`, `props.groupType` one of `cloud`, `account`, `region`, `availability-zone`, `vpc`, `public-subnet`, `private-subnet`, `security-group`, `generic` | A box titled "<label> [<kind>]", dashed for a region and an availability zone, nested by `parent`; holding nothing shown, a card of that title |
-| `aws.Service`, `aws.Resource`, `props.icon` an id of the pinned pack (`Amazon-Simple-Storage-Service`, `Amazon-VPC_NAT-Gateway`, `Users`) | The family's card: the icon at 32 px on the logo tile, the label, the full service name under it; with no icon given or fetched, a 24 px outlined square and "icon not available" in its name |
-| `aws.Connection` | Solid, an open arrow at `to`, its label cut at 280 px; from or to a group, it ends on the group's border |
+| `aws.Group`, `props.groupType` one of `cloud`, `account`, `region`, `availability-zone`, `vpc`, `public-subnet`, `private-subnet`, `security-group`, `generic` | A box titled "<label> [<kind>]", dashed for a region and an availability zone, nested by `parent`; holding nothing shown, a card of that title. The title is never cut: in a box no wider than its title it is drawn at 11 px, not 12, and a closed card's title wider than the card's 280 px is on two rows, or on as many as it takes |
+| `aws.Service`, `aws.Resource`, `props.icon` an id of the pinned pack (`Amazon-Simple-Storage-Service`, `Amazon-VPC_NAT-Gateway`, `Users`) | The family's card: the icon at 32 px on the logo tile, the label, the full service name under it; with no icon given or fetched, a 24 px outlined glyph of the service's kind, read from its icon id, name or label (people, database, storage, messaging, network, security, monitoring, compute, or a plain service) and "icon not available" in its name |
+| `aws.Connection` | Solid, an open arrow at `to`, its label cut at 280 px only where there is no room for it whole or wrapped in rows; from or to a group, it ends on the group's border |
 
 An icon id is the name of the pack's 64 px service icon (`Arch_<id>_64.svg`) or 48 px resource icon (`Res_<id>_48.svg`,
 the general icons' light set); the name drawn is the row's `names` entry, read with no pack fetched too, else the id with hyphens and underscores as spaces

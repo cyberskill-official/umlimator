@@ -33,7 +33,7 @@ pageClass: gallery-page
 
 <!-- the conformance note, as written: docs/diagrams/conformance/strat-loop-venn-pyramid.md -->
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/strategy`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyramid"` is a backward-compatible alias that dispatches by `view.mode` (`loop`, `venn`, `pyramid`, or `funnel`) to the four explicit types: [`strat.causal-loop`](./strat-causal-loop.md#conformance), [`strat.venn`](./strat-venn.md#conformance), [`strat.pyramid`](./strat-pyramid.md#conformance), and [`strat.funnel`](./strat-funnel.md#conformance). It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/strategy` (or loaded on demand via `loadDiagramPack('strat.loop-venn-pyramid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The compatibility example is [`examples/types/strat-loop-venn-pyramid.json`](../../examples/types/strat-loop-venn-pyramid.json).
 
@@ -51,7 +51,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"strat.loop-venn-pyr
 
 Rules (`src/packs/strategy.js`): `lvp-mode` (mode must be one of loop, venn, pyramid or funnel); `lvp-items` (diagram should contain at least 2 elements).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction` and `grid` snapping. An item is placed by its order, in the mode the view names. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ### Left out
 

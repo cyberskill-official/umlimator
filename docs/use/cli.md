@@ -2,10 +2,10 @@
 
 `umlimator.py` turns a model into files: an interactive page, still pictures, a vector PDF, an animated APNG/MP4/WebM story, or a `16:9` PPTX deck. It also checks models, diagnoses architecture risks, syncs from infrastructure/API specs, imports existing diagrams, and compares versions.
 
-**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and, when it is installed, for `render`'s layout search and the model's own check in `render`, `check`, `stills` and `pdf` (without Node, `render` searches in Chrome and the model's own check is skipped, or fails `--strict`), and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Get it by cloning the repository at a release tag:
+**Requirements.** Python 3.9+ (standard library only); Google Chrome or Chromium for `stills`, `check`, `record` and `pdf` (plus `ffmpeg` on PATH when encoding MP4/WebM); Node 18+ for `diff`, `drift`, `trace`, `mcp` and `export`, and, when it is installed, for `render`'s layout search and the model's own check in `render`, `check`, `stills` and `pdf` (without Node, `render` searches in Chrome and the model's own check is skipped, or fails `--strict`), and for `import` of a Mermaid class, sequence, state, ER, requirement or mindmap diagram (or a flowchart with `--typed`), a Structurizr JSON workspace, DBML or BPMN XML (DBML and BPMN also need a package you install: [Import and export](./import-export.md) has each format's needs); and git for `diff --base` and `timelapse`. Each of these programs is looked for in the absolute entries of `PATH` only, and is started with a `PATH` of those entries: an entry of `.` or an empty one is not read, so a file of the repository being mapped that is named `node` or `git` is never started, by this CLI or by a program it starts. Get it by cloning the repository at a release tag:
 
 ```bash
-git clone --depth 1 --branch v2026.12.8 https://github.com/cyberskill-official/umlimator.git
+git clone --depth 1 --branch v2026.12.9 https://github.com/cyberskill-official/umlimator.git
 ```
 
 A command that fails leaves its previous output as it was.
@@ -20,6 +20,7 @@ python3 umlimator.py render examples/sales-classes.json --out classes.html   # a
 ```
 
 - `render` writes [the standalone page](./standalone-page.md), then runs the layout check on it.
+- `render --source-link URL` writes the model's `meta.sourceLink` into the page, so each cited path in the details panel links to the repository's file at that address, with its lines ([Code evidence](./code-evidence.md)); only an http(s) address is taken, a query in it follows the cited path, a fragment in it is left out, and a cited path with a `..` part is shown and not linked.
 - `render --docs HREF` puts a Back to Docs link to HREF (a relative path or an http(s) address; protocol-relative `//host` URLs and control characters are refused) at the end of the page's header; the site's example pages link their type page or atlas page this way (`node tools/gallery.mjs --docs-of MODEL.json` prints the href).
 - `stills` skips a view whose inputs have not changed since its last export (`--all` exports every view), and exits 1,
   saying why, when a view can't be exported.
@@ -63,9 +64,24 @@ python3 umlimator.py diagnose model.json --format markdown       # SPOFs, depend
 
 ```text
 render: warning at edges[10] (e11, billing): a line from the box "billing" to itself: not drawn
+  fix: Point the line at another card or box, or remove it.
 ```
 
-`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "ids"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills. A warning does not change the exit status, so a page is still written; add `--strict` to exit 1 on any (after the page or pictures are written), for CI.
+Under a problem is its `fix`: one sentence on what to change, said once however many problems share it. It names what was most likely meant where the model says enough (`Did you mean "loan"?` for a line that ends at `laon`, the view to move a model-level `diagram` to, the nearest icon ids of a fetched pack). A misspelt or misplaced name is printed first, since the problems after it are mostly what it led to.
+
+`render`, `check` and `pdf` list them in their JSON report too, as `validate`: `[{"level", "path", "message", "code", "ids", "fix"}]` (`null` when Node is not installed); `stills` keeps its report a list of the stills.
+
+What `render`'s exit status says of the model:
+
+| Case | Page | Exit status |
+|---|---|---|
+| The model cannot be drawn: a line to an id that names nothing, an element with no `id`, a view's `nodes` holding ids | not written; the page already at `--out` is left as it was | 1 |
+| A warning, or an error of a diagram type's own rule (the element is drawn as the message says) | written | 0, and with an error one last line counts the problems and names `--strict` |
+| Any problem this check prints, with `--strict` | written | 1 |
+| The page draws cards on top of each other, or its layout check did not complete (it timed out, or the page never reported) | written | 1, and the last line says which |
+| Nothing found | written | 0 |
+
+`check`, `stills` and `pdf` read a page that is already drawn, so the model's problems leave their exit status as it is; `--strict` exits 1 on any, after the pictures are written. Use `--strict` in CI and when an agent writes the model. A problem here is one this check prints: `--strict` does not turn on `validate()`'s `strict` option, so a field no release reads, and that is near no known name, is not reported and leaves the exit status at 0.
 
 `check` reports crossings, shared lines, detours, labels on lines and text that overflows its card, and each rule the model breaks. It also reads the map view the page opens on as the page drew it, and reports cards drawn on top of each other there (`drawnOverlap`), whatever the layout says. It exits 1 when the model breaks a rule or the page draws cards on top of each other (unless `--ignore` leaves the kind out), or when the check itself fails; crossings, detours and the other layout problems are reported with exit 0. `render` without `--no-check` exits 1 on `drawnOverlap` too, after writing the page. Run it in CI to fail a build on a broken rule. For a model with cloud diagrams, it also compares the model's `iconPacks` with the release's ([Icons and icon packs](./icon-packs.md)).
 
@@ -107,6 +123,16 @@ python3 umlimator.py sync schema.sql --model model.json --out model.json   # pin
 
 `sync` supports `--source-type {auto,terraform,helm,kustomize,openapi,asyncapi,graphql,proto,sql}`, `--diagram`, `--prune {synced,all,false}`, and `--stable | --no-stable`. [GitHub Action and diff](./github-action.md) has the details for PR automation.
 
+## Code evidence
+
+```bash
+python3 umlimator.py cite src/api/main.go:12-40 --anchor "func main"   # a citation to paste into a card's or a line's source
+python3 umlimator.py evidence docs/architecture/map.json --strict       # every citation against the working tree; exit 1 on one that no longer holds
+python3 umlimator.py evidence --models "docs/*.json" --markdown evidence.md   # every tracked map model git matches, and a section for a pull request
+```
+
+`evidence` names each citation that is missing, out of range or stale, and where the cited text went when it can find it. It reads nothing outside the repository root. [Code evidence](./code-evidence.md) has the citation's fields, each status and the JSON report.
+
 ## Traces
 
 ```bash
@@ -130,6 +156,7 @@ python3 umlimator.py brand init https://example.com                   # extract 
 ```bash
 python3 umlimator.py pack list        # the cloud icon packs: each one's label, and whether it is fetched and accepted
 python3 umlimator.py pack fetch gcp   # Google Cloud's icons: their terms first, then your yes
+python3 umlimator.py pack ids gcp run # the icon ids of a fetched pack that hold "run": what a card writes in props.icon
 python3 umlimator.py pin-icons        # records each new logo's sha256
 ```
 

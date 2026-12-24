@@ -397,6 +397,25 @@ try {
     const h13 = render(el11, many, { on: { click() {} } }), keys13 = [...el11.querySelector('.umlimator').shadowRoot.querySelectorAll('.chip-key')].map(k => k.getAttribute('aria-label'));
     check('a chip that stands for the verbs with no room ("+3") is named by them', keys13.length > 1 && keys13.length < 12 && /^\+\d+ \(more: .*extract\)$/.test(keys13.at(-1)) && keys13[0] === 'search', keys13);
     h13.destroy();
+    // past the cards by key: a view of 60 cards is 60 tab stops before the zoom strip, so the map's first tab stop goes to the strip
+    {
+      const h14 = render(el11, KEYS), sr14 = el11.querySelector('.umlimator').shadowRoot, skip = sr14.querySelector('.um-skip');
+      const tabs = () => [...sr14.querySelectorAll('button, [tabindex="0"]')].filter(x => !x.disabled), look = () => skip ? [getComputedStyle(skip).opacity, getComputedStyle(skip).pointerEvents].join() : '';
+      check("the map's first tab stop is a button before every card, named by what it does", !!skip && tabs()[0] === skip && tabs()[1] === sr14.querySelector('.node[data-id="a"]') && skip.textContent === 'Skip to the zoom controls' && !skip.hasAttribute('aria-label'),
+        tabs().slice(0, 3).map(x => x.dataset.id || x.className || x.textContent));
+      const away = look(); if (skip) skip.focus(); const held = look();
+      check('...not seen and under no pointer until the focus is on it', away === '0,none' && held === '1,auto' && sr14.activeElement === skip, [away, held]);
+      if (skip) skip.click();
+      check('...pressed, it gives the focus to the first zoom button that can be pressed, and selects nothing', sr14.activeElement === sr14.querySelector('.ctl button:not(:disabled)') && sr14.activeElement.dataset.z === 'out' && h14.selection == null && look() === '0,none',
+        [sr14.activeElement && sr14.activeElement.outerHTML.slice(0, 80), h14.selection]);
+      h14.setView('w'); await until(() => h14.view === 'w');
+      check('...a new picture goes in after it, so it stays the first', !!skip && tabs()[0] === skip && skip.nextElementSibling === sr14.querySelector('svg.map-svg') && sr14.querySelectorAll('svg.map-svg').length === 1, tabs().slice(0, 2).map(x => x.dataset.id || x.className));
+      check('...and it is in no file drawn from the map', !/um-skip|Skip to/.test(h14.toSVG()));
+      h14.destroy();
+      const h15 = render(el11, KEYS, { controls: false }), sr15 = el11.querySelector('.umlimator').shadowRoot;
+      check('controls: false, with no zoom strip to go to, draws none', !sr15.querySelector('.um-skip') && !sr15.querySelector('button') && sr15.querySelectorAll('.node').length === 2, sr15.querySelectorAll('button').length);
+      h15.destroy();
+    }
   }
   // at fit, no card sits under the zoom controls or, when it is on, the minimap (#50)
   {
@@ -775,7 +794,7 @@ try {
       && c.label && c.label.fs === 13 && c.label.fw >= 600 && isSans(c.label.ff, wantHost)
       && c.edge && c.edge.fs === 10.5 && c.edge.fw === 600 && isSans(c.edge.ff, wantHost)
       && c.ft && c.ft.fs === 11 && isMono(c.ft.ff)
-      && c.depth && c.depth.fs === 10 && isMono(c.depth.ff)
+      && c.depth && c.depth.fs === 11 && isMono(c.depth.ff) // 11 px: the smallest size the page's chrome sets (it was 10)
       && !/font:[^;]*var\(--um-(?:sans|mono)/.test(c.svg);
     const clsOk = fr.umlClass && fr.umlClass.fs <= 13.5 && fr.umlClass.fw === 600 && isSans(fr.umlClass.ff, false) && fr.umlClass.w <= fr.umlClass.boxW + 0.5 && !/font:[^;]*var\(--um-(?:sans|mono)/.test(fr.umlClass.svg);
     check('audit 95 [0]: render() and uml.class keep font sizes, weights and fallbacks when --um-mono or both font vars are unset',
@@ -874,6 +893,24 @@ try {
       check('far titles: a card with a step number shows it ahead of its name', h2.state.camera.zoom < .69 && fs.length === 12 && fs.every(t => { const s = t.querySelector('.n-far-step'); return stepOf(t) && s && s.textContent === stepOf(t) && t.textContent.startsWith(stepOf(t) + ' '); }), { zoom: h2.state.camera.zoom, n: fs.length, first: fs.slice(0, 3).map(t => t.textContent) });
       h2.destroy?.(); el2.remove(); }
     h.destroy(); el.remove();
+  }
+  // the skip control, seen, is clear of what else sits in the map's top left corner. A typed view's editing panel lay over the whole of it (the focus on a control nobody could see), and
+  // it lay over the views list's button. It sits beside that button, and else in the corner the cards keep off at fit: right of the panel, or under one docked across the top
+  {
+    const all = await import('../lib/umlimator-all.js'), el = document.createElement('div'), got = []; document.body.appendChild(el);
+    const box = x => x.getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, within = (a, b) => a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+    const CLS = { schemaVersion: 2, nodes: ['Order', 'Line', 'Book'].map((label, i) => ({ id: 'c' + i, type: 'uml.Class', label })), edges: [{ id: 'e', type: 'uml.Association', from: 'c0', to: 'c1' }], views: [{ id: 'v', diagram: 'uml.class', nodeIds: ['c0', 'c1', 'c2'] }] };
+    const MAP = { root: 'v', nodes: [{ id: 'a', label: 'Orders' }, { id: 'b', label: 'Store' }], edges: [{ id: 'e', from: 'a', to: 'b' }], views: [{ id: 'v', nodeIds: ['a', 'b'] }] };
+    for (const [name, w, model, opts, pieces] of [['editing panel', 900, CLS, { editable: true }, ['.um-editor']], ['views list button', 900, MAP, { nav: true }, ['.um-navbtn']],
+      ['panel and button', 900, CLS, { editable: true, nav: true }, ['.um-editor', '.um-navbtn']], ['panel docked across the top', 380, CLS, { editable: true }, ['.um-editor']]]) {
+      el.style.cssText = `width:${w}px;height:520px`;
+      const h = all.render(el, model, { view: 'v', ...opts }), sr = el.querySelector('.umlimator').shadowRoot, skip = sr.querySelector('.um-skip'); await new Promise(r => setTimeout(r, 80));
+      const ps = pieces.map(p => sr.querySelector(p)); if (skip) skip.focus();
+      const S = skip && box(skip), clear = !!skip && sr.activeElement === skip && S.width > 100 && S.height > 20 && within(S, box(sr.querySelector('.stage'))) && ps.every(x => x && box(x).width > 0 && !hit(S, box(x)));
+      got.push([name, clear, S && [S.left, S.top, S.right, S.bottom].map(Math.round), ps.map(x => x && [box(x).left, box(x).top, box(x).right, box(x).bottom].map(Math.round))]);
+      h.destroy(); }
+    check("the skip control, seen, lies over no piece of the map's top left corner and under none: a typed view's editing panel, the views list's button", got.length === 4 && got.every(g => g[1]), got);
+    el.remove();
   }
 } catch (e) { out.fail.push('threw: ' + (e && e.stack || e)); }
 const pre = document.createElement('pre'); pre.id = 'result'; pre.textContent = JSON.stringify(out); document.body.appendChild(pre);

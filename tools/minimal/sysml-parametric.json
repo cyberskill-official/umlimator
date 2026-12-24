@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "title": "Bike hire charge",
+  "nodes": [
+    { "id": "hire", "type": "sysml.Block", "label": "Hire", "members": [
+      { "id": "hire.minutes", "type": "sysml.ValueProperty", "label": "minutes", "props": { "valueType": "Integer" } },
+      { "id": "hire.rate", "type": "sysml.ValueProperty", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "hire.charge", "type": "sysml.ValueProperty", "label": "charge", "props": { "valueType": "Money" } },
+      { "id": "hire.price", "type": "sysml.ConstraintProperty", "label": "price", "props": { "valueType": "ChargeFormula" } }
+    ] },
+    { "id": "formula", "type": "sysml.ConstraintBlock", "label": "ChargeFormula", "props": { "constraint": "cost = time * rate" }, "members": [
+      { "id": "formula.time", "type": "sysml.ConstraintParameter", "label": "time", "props": { "valueType": "Integer" } },
+      { "id": "formula.rate", "type": "sysml.ConstraintParameter", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "formula.cost", "type": "sysml.ConstraintParameter", "label": "cost", "props": { "valueType": "Money" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "b1", "type": "sysml.BindingConnector", "from": "hire.minutes", "to": "formula.time", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b2", "type": "sysml.BindingConnector", "from": "hire.rate", "to": "formula.rate", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b3", "type": "sysml.BindingConnector", "from": "formula.cost", "to": "hire.charge", "props": { "ends": { "from": { "part": "hire.price" } } } }
+  ],
+  "views": [
+    { "id": "hire-charge", "title": "What a hire costs", "diagram": "sysml.parametric", "subject": "hire", "nodeIds": ["hire"] }
+  ]
+}

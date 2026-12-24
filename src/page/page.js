@@ -142,7 +142,7 @@ export function mountPage(container, model, options = {}) {
         <div class="menu-pop" id="m-lenses-pop" hidden>${D.lenses.filter(l => l && l.id).map(l => `<button data-lens="${esc(l.id)}" aria-pressed="false">${esc(labelOr(l.title, l.id))}</button>`).join('')}<hr><button data-lens="" aria-pressed="true">No lens</button></div></div>` : ''}
       <div class="menu"><button class="pbtn" id="m-export" aria-controls="m-export-pop" aria-expanded="false">Export ▾</button>
         <div class="menu-pop" id="m-export-pop" hidden><button data-x="svg">SVG · this view</button><button data-x="png">PNG · this view (2×)</button><button data-x="link">Copy link to view</button><hr><button data-x="json">Map model (JSON)</button><button data-x="record">Record a story…</button></div></div>
-      <button class="ibtn" id="m-pause" type="button" title="Pause" aria-label="Pause" aria-pressed="false">❚❚</button>
+      <button class="ibtn" id="m-pause" type="button" title="Pause" aria-label="Pause">❚❚</button>
       <button class="ibtn" id="m-help" title="Keys (?)" aria-label="Keyboard shortcuts" aria-haspopup="dialog" aria-controls="m-helpbox" aria-expanded="false">?</button>${docs ? `
       <a class="docslink" id="m-docs" href="${esc(docs)}"><span class="lbl">Back to </span>Docs</a>` : ''}
     </header>
@@ -341,7 +341,7 @@ export function mountPage(container, model, options = {}) {
   // a theme set from outside the page (a docs frame following its site's switch, a host's script) is said too (audit 59)
   if (typeof MutationObserver === 'function') { const mo = new MutationObserver(themed); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); signal.addEventListener('abort', () => mo.disconnect()); }
   $('m-theme').addEventListener('click', () => { toggleTheme(); themed(); write(); }); // a link that names the theme names the one shown
-  $('m-pause').addEventListener('click', e => { paused = !paused; const b = e.currentTarget, l = paused ? 'Play' : 'Pause'; if (X) X.pause(paused); b.setAttribute('aria-pressed', paused); b.title = l; b.setAttribute('aria-label', l); b.textContent = paused ? '▶' : '❚❚'; });
+  $('m-pause').addEventListener('click', e => { paused = !paused; const b = e.currentTarget, l = paused ? 'Play' : 'Pause'; if (X) X.pause(paused); b.title = l; b.setAttribute('aria-label', l); /* the name says the state: no aria-pressed, or a paused page reads "Play, pressed" */ b.textContent = paused ? '▶' : '❚❚'; });
   $('m-export-pop').addEventListener('click', e => { const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return;
     const a = document.activeElement, from = a && $('m-export-pop').contains(a) ? $('m-export') : a; openMenu(null); exportView(x, from); });
 
@@ -452,6 +452,7 @@ export function mountPage(container, model, options = {}) {
     };
     box.addEventListener('input', e => { const i = e.target.dataset.i; if (i != null) rec.steps[+i].caption = e.target.value; });
     box.addEventListener('keydown', e => {
+      if (e.isComposing || e.keyCode === 229) return; // a key that belongs to an input method's composition
       if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && layer() === 'recorder') {
         e.preventDefault(); e.stopPropagation(); closeRec(true);
       }
@@ -495,7 +496,7 @@ export function mountPage(container, model, options = {}) {
       res.innerHTML = ''; q.setAttribute('aria-expanded', false);
       if (!qs) { none.innerHTML = `<div class="none"><div aria-hidden="true">⌕</div><h2>No views yet</h2>${nodes.length ? 'Type a node name to search.' : 'This map has no views or nodes yet.'}</div>`; return; }
       const near = nodes.map(n => [n, lev(qs, String(n.label || n.id).toLowerCase().replace(/^\//, '').slice(0, qs.length + 2))]).sort((a, b) => a[1] - b[1])[0];
-      none.innerHTML = `<div class="none"><div aria-hidden="true">⌕</div><h2>Nothing called “${esc(q.value.trim())}”</h2>${near && near[1] <= Math.max(2, qs.length / 3) ? `Did you mean <button data-fill="${esc(near[0].label || near[0].id)}">${esc(near[0].label || near[0].id)}</button>?` : 'Try a skill, verb, script or view name.'}</div>`;
+      none.innerHTML = `<div class="none"><div aria-hidden="true">⌕</div><h2>Nothing called “${esc(q.value.trim())}”</h2>${near && near[1] <= Math.max(2, qs.length / 3) ? `Did you mean <button data-fill="${esc(near[0].label || near[0].id)}">${esc(near[0].label || near[0].id)}</button>?` : 'Try part of a node, group or view name.'}</div>`;
       return;
     }
     let html = '', last = '', gi = 0; none.innerHTML = ''; q.setAttribute('aria-expanded', true);
@@ -517,6 +518,7 @@ export function mountPage(container, model, options = {}) {
   const pickHit = h => { if (!h) return; closePal(); if (!X) return; Promise.resolve(h.t === 'n' ? findNode(h.n.id) : go(h.v.id)).then(ok => { if (ok !== false) X.focus(); }); };
   q.addEventListener('input', () => { hi = 0; drawHits(); });
   q.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return; // Enter and the arrows pick a candidate while an input method composes
     if (e.key === 'ArrowDown') { hi = Math.min(hits.length - 1, hi + 1); drawHits(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { hi = Math.max(0, hi - 1); drawHits(); e.preventDefault(); }
     else if (e.key === 'Enter') { pickHit(hits[hi]); e.preventDefault(); }

@@ -388,7 +388,8 @@ function csRank(ids, links) {
   loose.forEach((id, k) => { at[id] = [k % per, under + Math.floor(k / per)]; });
   return at;
 }
-function csGeo({ model, view, pos: pins, memo, head, denseGap }) {
+// least(id): the least size a caller's own shape needs for the node (a SysML constraint property's room for its expression), or null
+function csGeo({ model, view, pos: pins, memo, head, denseGap, least }) {
   const P = csPic(model, view), down = view.direction === 'down', present = CS_OBJ(view.present) ? view.present : {};
   // the ranking: the subject's parts and uses, then each open collaboration's roles, then the rest, block after block to the right
   const pos = Object.create(null), sBox = P.boxed.has(P.sid), blocks = [], lineNode = l => [l.f.node, l.t.node];
@@ -440,8 +441,8 @@ function csGeo({ model, view, pos: pins, memo, head, denseGap }) {
         : x.type === 'uml.Component' ? { shape: 'component', stereotypes: st } : x.type === 'uml.Package' ? { shape: 'package', stereotypes: st }
           // another kind: a classifier with its kind's keyword (a class has none), as it is named and as the class view draws it (audit 34)
           : { shape: 'classifier', stereotypes: [...(x.type !== 'uml.Class' && typeof x.type === 'string' && x.type.startsWith('uml.') ? [snKindWord(x.type)] : []), ...st], compartments: [] };
-    const d = { id, label: csName(x), type: x.type, kind: 'file', ...shape, aria: csNodeName(P, id), col: pos[id][0], row: pos[id][1] }, s = SHAPE[d.shape].size(d), m = (Object.hasOwn(fit, id) && fit[id]) || { w: 0, h: 0 };
-    return { ...d, w: Math.max(s.w, m.w, id === P.sid && bareTop.length ? Math.ceil(clear + 20 * bareTop.length) : 0), h: Math.max(s.h, m.h) }; });
+    const d = { id, label: csName(x), type: x.type, kind: 'file', ...shape, aria: csNodeName(P, id), col: pos[id][0], row: pos[id][1] }, s = SHAPE[d.shape].size(d), m = (Object.hasOwn(fit, id) && fit[id]) || { w: 0, h: 0 }, l = (least && least(id)) || { w: 0, h: 0 };
+    return { ...d, w: Math.max(s.w, m.w, l.w, id === P.sid && bareTop.length ? Math.ceil(clear + 20 * bareTop.length) : 0), h: Math.max(s.h, m.h, l.h) }; });
   // each line: its ports, the side each leaves by (in the layout's own axes: a view laid out down is laid out turned), inner
   // ends leaving the other way (§5), and the port's place among its owner's ports (portRank)
   const sPortRank = new Map(P.sPorts.map((q, i) => [q.id, i])), partPortRanks = new Map();

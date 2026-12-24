@@ -47,9 +47,48 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Inside a parcel locker",
+  "nodes": [
+    { "id": "locker", "type": "sysml.Block", "label": "ParcelLocker", "members": [
+      { "id": "locker.keypad", "type": "sysml.PartProperty", "label": "keypad", "props": { "valueType": "Keypad" } },
+      { "id": "locker.controller", "type": "sysml.PartProperty", "label": "controller", "props": { "valueType": "Controller" } },
+      { "id": "locker.latch", "type": "sysml.PartProperty", "label": "latch", "props": { "valueType": "Latch" } }
+    ] },
+    { "id": "keypad", "type": "sysml.Block", "label": "Keypad", "members": [
+      { "id": "keypad.keys", "type": "sysml.Port", "label": "keys" }
+    ] },
+    { "id": "controller", "type": "sysml.Block", "label": "Controller", "members": [
+      { "id": "controller.codeIn", "type": "sysml.Port", "label": "codeIn" },
+      { "id": "controller.drive", "type": "sysml.Port", "label": "drive" }
+    ] },
+    { "id": "latch", "type": "sysml.Block", "label": "Latch", "members": [
+      { "id": "latch.coil", "type": "sysml.Port", "label": "coil" }
+    ] }
+  ],
+  "edges": [
+    { "id": "code", "type": "sysml.Connector", "from": "keypad.keys", "to": "controller.codeIn",
+      "props": { "ends": { "from": { "part": "locker.keypad" }, "to": { "part": "locker.controller" } }, "itemFlow": { "item": "PickupCode", "direction": "from-to" } } },
+    { "id": "release", "type": "sysml.Connector", "from": "controller.drive", "to": "latch.coil",
+      "props": { "ends": { "from": { "part": "locker.controller" }, "to": { "part": "locker.latch" } } } }
+  ],
+  "views": [
+    { "id": "inside-locker", "title": "Inside the parcel locker", "diagram": "sysml.internal-block", "subject": "locker", "nodeIds": ["locker"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|
@@ -119,11 +158,7 @@ Layout limits, measured on `examples/ebike-structure.json` and `tests/internal-b
 
 - The composite type's geometry, `repair: false`, `reroute: false`. Every port sits centred on its owner's border.
 - The example lays out clean right and down, in Node and in Chrome.
-- The stress file's `edge-cases` view (item flows each way, a reference part, a value property, proxy, full and conjugated
-  ports with flow arrows, two connectors on one port, a delegation to the frame's port, a part typed by no block, a
-  connector through a part to a port its type lacks) crosses once right and twice down; `ec-ports-only` (a subject with
-  ports and no parts) is clean, a frame with its ports on it. The generated `all` (30 parts, 60 connectors) crosses 1 times right and 21 down
-  (5 times right till audit 79; 20 down with one finding before M1a), with no non-cross findings.
+- The stress file's `edge-cases` view (item flows each way, a reference part, a value property, proxy, full and conjugated ports with flow arrows, two connectors on one port, a delegation to the frame's port, a part typed by no block, a connector through a part to a port its type lacks) crosses once right and twice down; `ec-ports-only` (a subject with ports and no parts) is clean, a frame with its ports on it. The generated `all` (30 parts, 60 connectors) crosses 0 times right and 16 down (1 and 21 before two ports of a side stood 28 px apart; 5 times right till audit 79; 20 down with one finding before M1a), with no non-cross findings. Laid out down, one connector there (`c51`) leaves its port on a part's top inward and runs through the next port on that side.
 
 ### Writers: what each shows of an internal block diagram
 

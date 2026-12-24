@@ -12,6 +12,7 @@ const CHG = Object.assign(Object.create(null), { added: ['green', 'NEW'], new: [
 const chgW = n => { const c = n && typeof n.change === 'string' && CHG[n.change.toLowerCase()]; return c ? c[1].length * 6 + 12 : 0; };
 // a line's fromSide or toSide, as its side's letter; no prototype: a side named toString is none, as validate() says (audit 28: it was a function)
 const EDGE_SIDE = Object.assign(Object.create(null), { left: 'L', right: 'R', top: 'T', bottom: 'B' });
+const FACING = { L: 'R', R: 'L', T: 'B', B: 'T' }; // layoutPass: the side of a part that faces a line from its box's border port, by the way the line leaves the port
 const NW = 168, CG0 = 84, RG0 = 44;
 const pillW = (label, sub, max = 440) => Math.max(sansW(fit(label, 10.5, max), 10.5, .92), sub ? sansW(fit(sub, 9.5, max), 9.5, .92) : 0) + 18; // a line's label, and its sublabel under it (#44)
 const stepW = s => String(s).length > 1 ? Math.max(20, sansW(String(s), 9.5, .9) + 8) : 16; // a line's step mark: a 16 px circle, or a pill for 2a, 12 or 4.1 (#82)
@@ -47,6 +48,29 @@ const FAR = Symbol('far');
 // line that climbs most moved first, the returns routed by their way), and the one with fewer crossings kept (layoutTyped): a
 // symbol, as TURNS
 const FAR_78 = Symbol('far 78');
+// ponytail: a typed view of more nodes than this keeps its ports' own gap where lines carry labels (layoutPass's labelPitch):
+// two views of 50 nodes drew 7 crossings more between them with the wider ports, none of up to 40 drew one more
+const LABEL_PITCH_CAP = 40;
+const LABEL_TRACK = 48; // of the labelled lines at one side of a node, each beside the widest counts its label up to this in the gap to the next rank (layoutPass's gapAfter)
+const HEAD_H = { triangle: 7, 'filled-triangle': 7, diamond: 6, 'filled-diamond': 6, open: 5, socket: 11 }; // half the height of an end's symbol
+// A layout with FAR in which a way FAR takes and FAR_78 does not changed something says so (farOwn: layoutPass marks each such
+// place, farOnly): one that does not would be the same layout with FAR_78, so layoutTyped does not lay that out. The field
+// is not enumerable: a copy of the geometry, its JSON and a comparison of two layouts never see it
+const farOwn = g => { if (!g.farOwn) Object.defineProperty(g, 'farOwn', { value: true }); };
+// A layout in which a label moved ports apart says so the same way (pitched: layoutPass's labelPitch): layoutTyped lays such a
+// view out with each side's own gap too, where it draws something that one may not
+const pitchedSo = g => { if (!g.pitched) Object.defineProperty(g, 'pitched', { value: true }); };
+// The room an end label takes of the gap between two ports (wide: on a side whose lines leave up or down, where the label lies
+// beside its line and its width counts, not its rows), and an end symbol's: half its height and 1 px, 4 px at least. A layout
+// notes each one it read (endsRead: a line's id, its end, which of the three, and the room), with these two to find them again:
+// layoutTyped draws an edited view from its memo while every end the layout read still takes the room it took then, so a role
+// typed where it moves no port is paint, and one that moves a port lays the view out again
+const endRoomOf = (t, wide) => { if (t == null || t === '') return 0; const ls = brLines(t); return wide ? widest(ls, l => textW(l, 10)) + 6 : 14 + (ls.length - 1) * 12; };
+const headRoomOf = k => Math.max(4, (HEAD_H[k] || 0) + 1);
+const endsReadSo = (g, reads) => { if (!reads || !reads.size) return; if (!g.endsRead) Object.defineProperty(g, 'endsRead', { value: Object.assign(new Map(), { room: endRoomOf, head: headRoomOf }) });
+  reads.forEach((v, k) => g.endsRead.set(k, v)); };
+// a typed view laid out with each node at the top of its row, not centred on it (layoutPass's place): a symbol, as TURNS
+const ROW_TOP = Symbol('row top');
 // a typed view's labels placed only once routing was done, on a looser spot (layoutPass's last try): they ask for room as a lost one does
 const LOOSE = new WeakSet();
 // ponytail: the searches a label's spot may take with a label near it moved to each of that label's other spots (placeLabel),
@@ -420,15 +444,34 @@ function pinCells(at, P, up, order = Object.keys(at)) {
 /* Geometry: node boxes, ports, orthogonal routes, label slots. A view with lines the router found no route for is laid
    out once more, with room where those lines need it (#40); a view whose lines all route keeps its geometry. */
 function layoutGraph(dg, map) {
-  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far;
-  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; g = g2; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
+  let g = layoutPass(dg, map, null), rr = g.rr, turns = g.turns, grew = g.grew, pitched = g.pitched, kept = g.kept, side = g.side, ends = g.ends, farMv = g.far, farOnly = g.farOwn;
+  if (g.room) { const g2 = layoutPass(dg, map, g.room, true); g2.ms.probe = g.ms.probe; endsReadSo(g2, g.endsRead); g = g2; farOnly ||= g.farOwn; rr ||= g.rr; turns ||= g.turns; grew ||= g.grew; pitched ||= g.pitched; kept ||= g.kept; side ||= g.side; ends ||= g.ends; farMv ||= g.far; }
   // a label with no room where it fits: the view laid out again with room for it, kept with fewer issues and labels cut short
-  if (g.labelRoom) { const g2 = layoutPass(dg, map, g.labelRoom, true), cut = h => h.edges.reduce((n, e) => n + (e.label || e.step != null ? !e.lbl ? 2 : e.lbl.short || LOOSE.has(e) ? 1 : 0 : 0), 0) + (snaked(dg) ? leaveIssues(h, '').length : 0); // a label not drawn the worst; on a snake, one that leaves its line too
-    delete g.labelRoom; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far; if (routeAudit(g2, '').length + cut(g2) < routeAudit(g, '').length + cut(g)) g = g2; }
+  if (g.labelRoom) { const { full, old, ...first } = g.labelRoom, cut = h => h.edges.reduce((n, e) => n + (e.label || e.step != null ? !e.lbl ? 2 : e.lbl.short || LOOSE.has(e) ? 1 : 0 : 0), 0) + (snaked(dg) ? leaveIssues(h, '').length : 0); // a label not drawn the worst; on a snake, one that leaves its line too
+    const lostN = h => h.edges.filter(e => (e.label || e.step != null) && !e.lbl).length, saidN = (h, kind) => { const refs = []; routeAudit(h, '', null, refs); return refs.filter(r => r.kind === kind).length; };
+    // on a tie the picture with fewer labels not drawn: two labels the late tries placed (LOOSE: drawn whole, off every
+    // line) weigh what one label not drawn weighs, and a picture that drew them all was thrown away for one that lost one.
+    // Only where routeAudit has no more to say of it: a picture that drew the label on another line, or with a crossing
+    // more, weighs the same too, and kept the later try (the gaps of the release before) from a clean one.
+    // forOn, a try made for a label on a line alone: kept where it adds no crossing and no more than 30% of the width (a
+    // label off a line is worth less than a label drawn: one sentence fewer took a view of 1017 px to 1570)
+    const again = (room, forOn) => { const g2 = layoutPass(dg, map, room, true);
+      endsReadSo(g, g2.endsRead); endsReadSo(g2, g.endsRead); farOnly ||= g2.farOwn; rr ||= g2.rr; turns ||= g2.turns; grew ||= g2.grew; pitched ||= g2.pitched; kept ||= g2.kept; side ||= g2.side; ends ||= g2.ends; farMv ||= g2.far;
+      const r2 = routeAudit(g2, '').length, r1 = routeAudit(g, '').length, m2 = r2 + cut(g2), m1 = r1 + cut(g);
+      if ((m2 < m1 || (m2 === m1 && r2 <= r1 && lostN(g2) < lostN(g))) && !(forOn && (saidN(g2, 'cross') > saidN(g, 'cross') || g2.bounds.w > 1.3 * g.bounds.w))) g = g2; };
+    delete g.labelRoom; again(first);
+    // a gap that took less than its labels in full (the pass's full) and a label still not drawn, or one drawn on another
+    // line (check() says so): once more, with them in full. And a label not drawn even so: a last time, with the gaps as
+    // they were opened before LABEL_TRACK (the pass's old)
+    const none = h => lostN(h) > 0, on = h => saidN(h, 'on') > 0;
+    if (full && (none(g) || on(g))) again({ ...first, lx: full }, !none(g));
+    if (old && none(g)) again({ ...first, lx: old }); }
   if (turns) g.turns = true; // layoutTyped judges those turns
   if (grew) g.grew = true; // and a side grown over a box's title
+  if (pitched) pitchedSo(g); // and ports moved apart for their labels, in any of the passes
   if (kept) g.kept = true; // and a main line that kept its side
   if (farMv) g.far = true; // and a small typed view, which layoutTyped may lay out with FAR
+  if (farOnly) farOwn(g); // in any of the passes
   if (side) g.side = true; // a side swap kept (dg.sideSwap): layoutTyped judges it by check()
   if (ends) g.ends = true; // an end moved to another side (dg.endSides): layoutTyped judges it by check()
   if (rr) g.rr = true; // a typed view's request/reply swap kept: buildGeo (context.js) judges it by the finished picture
@@ -491,7 +534,7 @@ function layoutGraph(dg, map) {
 }
 const CARD_MAX = 1e5; // the largest w or h a card from a model is drawn at (px)
 function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: px } } (lx, ly: a label's, past the boxes'); last: lay out with it, find no more
-  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, grew = false, kept = false, farMoved = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
+  const __ms = { t: performance.now() }, t0 = __ms.t, NEST = !map && !!dg.typed && !!dg.nest && !dg[PLAIN], BOXES = NEST || (!map && !!dg.typed && !!dg.shutBoxes); let used = false, turns = false, pitched = false, grew = false, kept = false, farMoved = false, farOnly = false; // NEST: audit 38's ways (PLAIN); used: one of them changed the layout
   const px = x => typeof x === 'number' && x > 0 ? Math.min(x, 2000) : 0; // a gap that is no positive number is the default (audit 9)
   // a card's w or h that is no finite positive number is the default: a string went into the markup as it was (audit cf1); one
   // over CARD_MAX is held there, as a pin far off the grid is (audit 77: w 1e306 made the layout score Infinity or NaN, so bestFlow kept no way)
@@ -522,13 +565,19 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   // a labelled line between neighbouring columns gets a gap wide enough for its label and 27 px of line on each side (a
   // numbered line with no label: for its step mark). A typed view's too, so lines between one pair keep their own labels (risks.md F2)
   const fDefs = dg.containers || [];
-  const gapAfter = {}, colOf = Object.create(null), boxOfMap = Object.create(null);
+  const gapAfter = {}, colOf = Object.create(null), boxOfMap = Object.create(null); let gapWide = null;
   fDefs.forEach(f => (f.nodeIds || []).forEach(id => { boxOfMap[id] = f.id; }));
   const boxOf = id => boxOfMap[id];
   if ((map || dg.typed) && !dg.abs) { nodes.forEach(n => colOf[n.id] = n.col);
     // labelled lines that leave (or reach) one card side by side run 16 px apart, too close for their pills to stack,
-    // so the pills sit next to each other: the gap fits them all, with 6 px between pills
-    const sum = {};
+    // so the pills sit next to each other: the gap fits them all, with 6 px between pills (sumAll; a map's gap, as ever). In a
+    // typed view that holds for the lines whose far ends share a row (sum, by the far end's row): they run side by side all
+    // the way. A line to another row has its own stretch into its far node for its label, so of all the lines at the side the
+    // widest label counts in full and each other up to LABEL_TRACK, never more than side by side. Counted side by side wherever
+    // they led, four lines with labels of 300 px opened a gap of 1250 px between two ranks, and a box across the gap kept a
+    // band that wide with nothing in it
+    const sum = {}, sumAll = {};
+    gapWide = {};
     // a line to a container ends on its box's border, beside the box's nearest column of cards; precompute spans + lane flags
     const inLaneSet = new Set(), kids0 = new Map(), fById = new Map();
     fDefs.forEach(f => { fById.set(f.id, f); kids0.has(f.parent) || kids0.set(f.parent, []); kids0.get(f.parent).push(f);
@@ -556,7 +605,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     (dg.edges || []).forEach(e => { const p = colOf[e.from] ?? near(e.from, colOf[e.to]), q = colOf[e.to] ?? near(e.to, colOf[e.from]); if (p == null || q == null || (!e.label && e.step == null) || Math.abs(p - q) !== 1) return;
       const c = Math.min(p, q), w = !map ? (dg.turned ? 18 : labelW(e)) : (e.label ? pillW(e.label, e.sublabel) : 0) + (e.step != null ? stepW(e.step) + (e.label ? 4 : 6) : 0), box = boxOf(e.from) !== boxOf(e.to) || !(e.from in colOf) || !(e.to in colOf) ? 48 + ([e.from, e.to].some(inLane) ? 12 : 0) : 0;
       gapAfter[c] = Math.max(gapAfter[c] || 0, w + 54 + box);
-      [e.from, e.to].forEach(id => { const k = c + '|' + id, t = sum[k] ||= { w: -6, box: 0 }; t.w += w + 6; t.box = Math.max(t.box, box); gapAfter[c] = Math.max(gapAfter[c], t.w + 54 + t.box); }); }); }
+      [e.from, e.to].forEach(id => { const far = byId[id === e.from ? e.to : e.from], k = c + '|' + id, t = sum[k + '|' + (far ? far.row : '')] ||= { w: -6, box: 0 }, all = sumAll[k] ||= { w: -6, box: 0, cap: 0, top: 0 };
+        t.w += w + 6; t.box = Math.max(t.box, box); all.w += w + 6; all.box = Math.max(all.box, box); all.cap += Math.min(w + 6, LABEL_TRACK); all.top = Math.max(all.top, w);
+        const wide = all.w + 54 + all.box; gapWide[c] = Math.max(gapWide[c] || 0, wide); gapAfter[c] = Math.max(gapAfter[c], dg.typed ? Math.max(t.w + 54 + t.box, Math.min(all.w, all.top + all.cap - Math.min(all.top + 6, LABEL_TRACK)) + 54 + all.box) : wide); }); }); }
   const extraX = { ...(room || {}).x }, extraY = { ...(room || {}).y }; // more room after a column (row): for lines with no route, and where a box would touch another box (below)
   // lines from a card to itself, drawn as loops (risks.md F1): the room they take, their ports and routes (selfLoops, and TYPED.loops in src/typed/layout.js)
   const loops = Object.create(null), LP = dg.abs ? null : dg.typed ? TYPED.loops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : (dg.edges || []).some(e => e.from === e.to) ? selfLoops(loops, dg, { byId, extraX, extraY, STUB, RG, CG, SEP, gapAfter }) : null; // a map's loops: only where it has one, so a map with none lays out as before
@@ -569,12 +620,28 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   const rowY = r => { let a = 0, b = eyKeys.length; while (a < b) { const m = (a + b) >> 1; if (eyKeys[m] < r) a = m + 1; else b = m; }
     return (rows ? rows.at(r) : r * pitch) + eySum[a]; };
   syncEy();
-  const place = () => {
+  // a typed view's line held to rows (an edge's rows: [first, last, pad], as BPMN's sequence flow to its pool's): what lies more
+  // than pad before or after those rows' nodes and the boxes that hold them (by default just past the line in the gap beside
+  // them) is shut to it as a card is. The router knows no pool: with the gap beside another pool's row free, a sequence flow
+  // ran down it, inside that pool's border
+  const HELD = 1e6, NO_RECTS = [], heldMemo = new Map(), heldOut = e => { if (!rows || !Array.isArray(e.rows)) return NO_RECTS;
+    const [r0, r1, pad = RG / 2 + 2] = e.rows, key = r0 + '|' + r1 + '|' + pad; let R = heldMemo.get(key); if (R) return R;
+    const mine = nodes.filter(n => n.row >= r0 && n.row <= r1), inside = (n, f) => n.x >= f.x && n.y >= f.y && n.x + n.w <= f.x + f.w && n.y + n.h <= f.y + f.h;
+    let lo = rowY(r0), hi = rowY(r1) + rows.ht(r1); [...mine, ...families.filter(f => mine.some(n => inside(n, f)))].forEach(b => { lo = Math.min(lo, b.y); hi = Math.max(hi, b.y + b.h); });
+    heldMemo.set(key, R = [{ x: -HELD, y: -HELD, w: 2 * HELD, h: HELD + lo - pad }, { x: -HELD, y: hi + pad, w: 2 * HELD, h: HELD }]); return R; };
+  const ported = new Set(); if (rows) (dg.edges || []).forEach(e => { if (e.fromPort != null) ported.add(e.from); if (e.toPort != null) ported.add(e.to); });
+  const place = () => { heldMemo.clear();
     syncEy();
     x = 0; for (let c = Math.floor(cols[0] ?? 0); c <= Math.ceil(cols[cols.length - 1] ?? 0); c++) { colX[c] = x; x += (colW[c] || NW) + gap(c); }
     nodes.forEach(n => { n.x = cx(n.col) + ((colW[n.col] || n.w) - n.w) / 2; n.y = rowY(n.row); if (map && n.k === 'm-script') { n.h = NH - 22; n.y += 11; } });
+    // a typed view's nodes are centred on their row, as they are on their column: a chain of nodes of other sizes, one a rank,
+    // is drawn on one axis and its lines run straight (a half row's node between its two rows' centre lines). ROW_TOP: laid out
+    // with each node at its row's top, as up to 2026.12.8, which layoutTyped takes for a view of more than 40 nodes and tries where the centred view leaves check() something to say
+    // A node with a line that names a port of it stays at its row's top: placePorts spreads its ports from there, so two such
+    // nodes side by side have their ports level, and centred they were a few px apart (a notch in every line between them)
+    if (rows && !dg[ROW_TOP]) nodes.forEach(n => { if (!ported.has(n.id)) n.y += rows.off(n.row, n.h); });
     // an arranged typed view's main cards (mainCard, layout-flow.md section 12 step 10) centred on the tallest main card of their row
-    if (dg.typed && nodes.some(n => n.mainCard)) { const H = Object.create(null); nodes.forEach(n => { if (n.mainCard) H[n.row] = Math.max(H[n.row] || 0, n.h); });
+    else if (dg.typed && nodes.some(n => n.mainCard)) { const H = Object.create(null); nodes.forEach(n => { if (n.mainCard) H[n.row] = Math.max(H[n.row] || 0, n.h); });
       nodes.forEach(n => { if (n.mainCard) n.y += (H[n.row] - n.h) / 2; }); }
     let prev = null; // that row in column order: each card at its column, or right of the one before when that one is wider
     nodes.filter(n => n.aside).sort((a, b) => a.row - b.row || a.col - b.col).forEach(n => { if (prev && prev.row === n.row) n.x = Math.max(n.x, prev.x + prev.w + CG); prev = n; });
@@ -990,6 +1057,12 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     if (s.box || t.box ? gapX >= gapY : gapX > 24) { e.fs = tc > sc ? 'R' : 'L'; e.ts = tc > sc ? 'L' : 'R'; } // a box: the sides facing across the wider gap
     else { e.fs = ty >= sy ? 'B' : 'T'; e.ts = ty >= sy ? 'T' : 'B'; }
     if (EDGE_SIDE[e.fromSide]) e.fs = EDGE_SIDE[e.fromSide]; if (EDGE_SIDE[e.toSide]) e.ts = EDGE_SIDE[e.toSide];
+    // a line between a port on a box's border and a part inside the box (e.inner: that end leaves the port inwards, and its
+    // fromSide or toSide is the way in) meets the part on the side that faces the port. By the centres alone a part left of
+    // the middle of its box took the line of the left border's port on its right side, and the passes after brought it round
+    // into the part's top with a hook; a side the model or the type gives the part's end still wins
+    if (dg.typed && e.inner === 'from' && EDGE_SIDE[e.fromSide] && !EDGE_SIDE[e.toSide] && !t.box) e.ts = FACING[EDGE_SIDE[e.fromSide]];
+    if (dg.typed && e.inner === 'to' && EDGE_SIDE[e.toSide] && !EDGE_SIDE[e.fromSide] && !s.box) e.fs = FACING[EDGE_SIDE[e.toSide]];
   });
   // a side holds only as many ports as fit 14px apart; the steepest extras move to the top/bottom side
   const sideSpan = (n, side) => { // longest stretch of a top/bottom border free of decorations
@@ -1047,7 +1120,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       // (and of lines as steep to cards off its row, the one that climbs most for its run: a line to a card up and far along the row above, moved
       // over the card, came back down under the row and crossed the line to the near card it had passed, audit 79)
       const reach = e => Math.abs(oth(e).x + oth(e).w / 2 - (n.x + n.w / 2)), slope = e => (flat(n, oth(e)) ? 0 : Math.abs(far(e)) / Math.max(1, reach(e)));
-      const byFar = (a, b) => pinned(a) - pinned(b) || steep(a, b) || (dg[FAR_78] ? 0 : slope(b) - slope(a)) || reach(b) - reach(a);
+      const byFar = (a, b) => { const k = pinned(a) - pinned(b) || steep(a, b), sl = k || dg[FAR_78] ? 0 : slope(b) - slope(a); if (sl) farOnly = true; return k || sl || reach(b) - reach(a); };
       const moved = mine.sort(dg[FAR] ? byFar : (a, b) => pinned(a) - pinned(b) || steep(a, b)).filter(e => !facesLoop(n, far(e) < 0 ? 'T' : 'B')).slice(0, over);
       moved.forEach(e => {
         const o = oth(e), k = turn.get(o) || 0, all = mine.every(d => oth(d) === o), two = !!(level(o) || NEST && !o.box && Math.abs(far(e)) < 1) && (all || NEST && !dg[TURNS] && (TB || !!level(o)) && moved.filter(d => oth(d) === o).length > 1) && moved.length > 1; turn.set(o, k + 1); if (two && (TB || !level(o))) used = true; if (two && !all) turns = true;
@@ -1060,12 +1133,48 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   edges.filter(e => e.under > 0).forEach(e => pushSide(e.t, 'R', e, e.s)); // a loop under the boxes takes its port with the side's other lines
   if (LP) LP.ports(pushSide, sides);
   const portAt = (it, side, p) => { if (it.n === it.e.s && it.e.fs === side) it.e.p1 = p; else it.e.p2 = p; };
+  // A typed view's lines into one side stand as far apart as the labels they carry there take (labelPitch: 0 where neither of
+  // two neighbours carries one, and the side's own gap holds). An end's role is drawn 8 px before its line in the side's order
+  // (over a line that leaves sideways, left of one that leaves up or down) and its multiplicity 8 px after it (endLabels,
+  // src/typed/draw.js), each clear of the next line by 4 px or by that line's end symbol (headRoom); a label of two rows or more on
+  // its line, or one cut that TYPED.relabel wraps to two, takes half its height and 3 px either side of a line that leaves sideways
+  // (two rows are counted: a label that wraps to three stays cut between close neighbours). 16 px apart,
+  // three lines into one side piled their multiplicities by the first line or marched them along it, and a long label
+  // between two others stayed cut. Two lines to one node keep the room their far ends' labels take too, so they run level
+  const endsRead = new Map(), readEnd = (e, at, kind, wide, v) => { endsRead.set(e.id + '\u0001' + at + kind + (wide ? 1 : 0), [e.id, at, kind, wide, v]); return v; };
+  const endRoom = (it, side, kind, far) => { const L = it.e.end && it.e.end.labels, mine = it.n === it.e.s && it.e.fs === side, at = mine !== !!far ? 'from' : 'to', wide = (side === 'L' || side === 'R') === !!TB;
+    return readEnd(it.e, at, kind, wide, endRoomOf(L && L[at] && L[at][kind], wide)); };
+  const rowsRoom = (it, side) => { const e = it.e; if (!e.label || (side === 'L' || side === 'R') === !!TB) return 0;
+    const full = String((e.step != null ? e.step + ' \u00b7 ' : '') + e.label).split(EDGE_BREAK), rows = Math.max(full.length, widest(full, r => textW(r, 10)) > (e.cut || 150) ? 2 : 1);
+    return rows > 1 ? (18 + EDGE_LH * (rows - 1)) / 2 + 3 : 0; };
+  // the room a line's own end symbol takes of the gap to a neighbour's label: half its height and 1 px, 4 px at least (ENDS, src/typed/draw.js)
+  const headRoom = (it, side, far) => { const mine = it.n === it.e.s && it.e.fs === side, at = mine !== !!far ? 'from' : 'to'; return readEnd(it.e, at, 'head', false, headRoomOf(it.e.end && it.e.end[at])); };
+  const labelPitch = (a, b, side) => { if (!dg.typed || map) return 0; // a before b in the side's order
+    const ends = far => { const m = endRoom(a, side, 'mult', far), r = endRoom(b, side, 'role', far); return m && r ? m + r + 17 : m ? m + 8 + headRoom(b, side, far) : r ? r + 8 + headRoom(a, side, far) : 0; };
+    return Math.max(ends(false), a.other === b.other ? ends(true) : 0, rowsRoom(a, side), rowsRoom(b, side)); };
+  // the pitches of a side's ports in their order, each the gap or the labels' room where that is more, the more taken down
+  // together where the side (room: from its first port to its last) is too short for them; null where no label asks for more
+  // (dg.ownGap: the view laid out with each side's own gap, no port moved for a label. layoutTyped lays a view whose ports moved
+  // out that way too, and keeps the one that draws fewer crossings, lines on one line and labels on lines; a field, as dg.endSides)
+  // (a port moved for a label lies on a 1/64 px grid, onGrid: summed from scaled pitches, two ports that are one coordinate on
+  // paper, each where its side's middle 84 % starts, came out 7.68 and 7.679999999999993, two tracks to the router, which
+  // compares coordinates as they are and laid one line on the other. A port that kept its place has the side's own coordinate)
+  const onGrid = v => Math.round(v * 64) / 64;
+  const pitches = (items, side, gap, room) => { if (items.length < 2 || nodes.length > LABEL_PITCH_CAP || dg.ownGap) return null; const P = items.slice(1).map((b, i) => Math.max(gap, labelPitch(items[i], b, side)));
+    const more = P.reduce((n, v) => n + v - gap, 0); if (!(more > 0)) return null; const f = Math.min(1, Math.max(0, room - gap * P.length) / more);
+    if (f > 0) pitched = true;
+    return f > 0 ? P.map(v => gap + (v - gap) * f) : null; };
   Object.entries(sides).sort(([, a], [, b]) => !!a[0].n.box - !!b[0].n.box).forEach(([key, list]) => { // cards first: a box's port lines up with them
     const side = key.split('|').pop(), vertical = side === 'L' || side === 'R';
     const n = list[0].n;
     if (n.box) { // each port in line with its line's other end where the border allows (a straight line): below the title on
       // a side, off the title, tabs and corners on top or bottom; in that order, 16 (26) px apart
-      const want = it => { const q = it.e.s === n ? it.e.p2 : it.e.p1, o = it.other; return q ? q[vertical ? 1 : 0] : vertical ? o.y + o.h / 2 : o.x + o.w / 2; };
+      // (a typed view's nodes centred on their rows, not ROW_TOP: a line that leaves its other end's top or bottom for a side of
+      // the box comes in over, or under, that end's row, where it runs past what stands between them. In line with that end's
+      // top it came down beside the box to a port 5 px over the line of a fork bar taller than its end, which crossed it)
+      const over = it => { const o = it.other, os = it.e.s === n ? it.e.ts : it.e.fs; if (!rows || dg[ROW_TOP] || !vertical || o.box || !Number.isFinite(o.row) || (os !== 'T' && os !== 'B')) return null;
+        return os === 'T' ? Math.min(o.y - STUB, rowY(o.row) - RG / 2) : Math.max(o.y + o.h + STUB, rowY(o.row) + rows.ht(o.row) + RG / 2); };
+      const want = it => { const q = it.e.s === n ? it.e.p2 : it.e.p1, o = it.other; return q ? (vertical ? over(it) ?? q[1] : q[0]) : vertical ? o.y + o.h / 2 : o.x + o.w / 2; };
       // (turned: the title runs down the left side, and the sides across the header room are the top and bottom)
       const across = TB ? !vertical : vertical, a0 = vertical ? n.y : n.x, len = vertical ? n.h : n.w;
       const sp = across ? [a0 + 40, a0 + len - 16] : TB ? [side === 'L' ? n.y + n.hd + 16 : n.y, n.y + n.h] : sideSpan(n, side) || [n.x, n.x + n.w];
@@ -1077,9 +1186,10 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       if (dg.typed && !dg[SPAN] && list.length > 1 && gap < PORT) { grew = true; const need = (list.length - 1) * PORT, f0 = a0 + 20, f1 = a0 + len - 20;
         lo = Math.max(Math.min(f0, lo), Math.min(lo, hi - need)); if (hi - lo < need) hi = Math.max(hi, Math.min(f1, lo + need)); gap = Math.min(PORT, (hi - lo) / (list.length - 1)); }
       const ws = list.map(want), order = list.map((_, i) => i).sort((a, b) => ws[a] - ws[b]);
-      const v = order.map(i => Math.min(hi, Math.max(lo, ws[i])));
-      for (let k = 1; k < v.length; k++) v[k] = Math.max(v[k], v[k - 1] + gap);
-      for (let k = v.length - 1; k >= 0; k--) v[k] = Math.min(v[k], k === v.length - 1 ? hi : v[k + 1] - gap);
+      const v = order.map(i => Math.min(hi, Math.max(lo, ws[i]))), P = pitches(order.map(i => list[i]), side, gap, hi - lo), step = k => (P ? P[k - 1] : gap); // step(k): from port k - 1 to port k
+      const grid = P ? onGrid : x => x; // a port pushed along by its neighbour; one level with its far end keeps that coordinate
+      for (let k = 1; k < v.length; k++) v[k] = Math.max(v[k], grid(v[k - 1] + step(k)));
+      for (let k = v.length - 1; k >= 0; k--) v[k] = Math.min(v[k], k === v.length - 1 ? hi : grid(v[k + 1] - step(k + 1)));
       order.forEach((i, k) => portAt(list[i], side, vertical ? [side === 'R' ? n.x + n.w : n.x, v[k]] : [v[k], side === 'T' ? n.y : n.y + n.h]));
       return;
     }
@@ -1099,8 +1209,12 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     const py = it => { const q = pt(it); return q ? q[1] : it.other.y + it.other.h / 2; };
     const px = it => { const q = pt(it); return q ? q[0] : it.other.x + it.other.w / 2; };
     const bySlope = map && nodes.length >= 40;
+    // a typed view's nodes centred on their rows (not ROW_TOP): by the far end's middle, or by its port where the line names one.
+    // The tops of two nodes on one row no longer tell that they are level: a gateway's line from the gateway beside it, 20 px
+    // under the row's top, took the port under the line from a boundary event on the activity before, at the row's top, and crossed it
+    const oy = rows && !dg[ROW_TOP] ? it => Math.round(py(it) * 8) / 8 : it => it.other.y;
     list.sort((a, b) => vertical
-      ? ((a.e.under || 0) - (b.e.under || 0)) || (bySlope ? (lean(a) - lean(b)) || (a.other.y - b.other.y) : (a.other.y - b.other.y) || (lean(a) - lean(b))) || ((side === 'R' ? -1 : 1) * (a.other.x - b.other.x))
+      ? ((a.e.under || 0) - (b.e.under || 0)) || (bySlope ? (lean(a) - lean(b)) || (a.other.y - b.other.y) : (oy(a) - oy(b)) || (lean(a) - lean(b))) || ((side === 'R' ? -1 : 1) * (a.other.x - b.other.x))
         || (a.other === b.other && pt(a) && pt(b) ? (py(a) - py(b)) || (leanPt(a) - leanPt(b)) || ((side === 'R' ? -1 : 1) * (px(a) - px(b))) : 0)
       : (turn(a) - turn(b)) || (a.other === b.other && pt(a) && pt(b) ? turnPt(a) - turnPt(b) : 0));
     // a typed view's three or more lines to cards level with this one: the line to the nearest takes the middle port and the
@@ -1116,7 +1230,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       // (FAR: and where two lines out of this side go round the same way, the lines to cards level with this one keep the middle
       // of the side, those that go round above and below them, so the line to the card beside it runs straight and the returns'
       // runs out keep clear of its turn, audit 79)
-      if (dg[FAR] && !dg[FAR_78] && out.length && list.some(it => it.e.s === n && it.e.fs === side && twin(it.e)) && T.length + out.length + B.length === list.length) lvMid = T.length + (out.length - 1) / 2; }
+      if (dg[FAR] && !dg[FAR_78] && out.length && list.some(it => it.e.s === n && it.e.fs === side && twin(it.e)) && T.length + out.length + B.length === list.length) { lvMid = T.length + (out.length - 1) / 2; farOnly = true; } }
     const sp = vertical ? null : sideSpan(n, side);
     const len = vertical ? n.h : sp ? sp[1] - sp[0] : n.w, mid = sp ? (sp[0] + sp[1]) / 2 : n.x + n.w / 2;
     // mainPort (layout-flow note, section 6.2): a main-flow line takes the side's middle, the others spread round it in their
@@ -1132,8 +1246,17 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
       slide = Math.max(-len * 0.42 - (0 - mid0) * gap, Math.min(len * 0.42 - (list.length - 1 - mid0) * gap, want)); if (!(slide * want > 0)) slide = 0; }
     const underTaken = edges.filter(x => x.under && x.s === n && side === 'R').map(x => x.p1[1]);
     const stepD = gap;
+    // (labelled lines: each port its pitch past the one before. A line whose port lay level with its far node, where it can
+    // run straight, keeps that port where the rest allow: the ports move together by the middle one of those lines' moves,
+    // and with none the port that had the side's middle keeps it; then all together where one would leave the side's middle 84 %)
+    const P = pitches(list, side, gap, len * 0.84), at = P && P.reduce((a, v) => (a.push(a[a.length - 1] + v), a), [0]);
+    const atMid = P && (i => { const k = Math.min(at.length - 2, Math.max(0, Math.floor(i))); return at[k] + (at[k + 1] - at[k]) * (i - k); })(mid0);
+    let fitIn = 0; if (P) { const was = i => (i - mid0) * stepD, now = i => at[i] - atMid, c0 = vertical ? cy : mid;
+      const level = list.map((it, i) => { const o = it.other, c = c0 + was(i) + slide, lo = vertical ? o.y : o.x; return c >= lo && c <= lo + (vertical ? o.h : o.w) ? was(i) - now(i) : null; }).filter(d => d != null).sort((a, b) => a - b);
+      if (level.length) fitIn = level.length % 2 ? level[(level.length - 1) / 2] : (level[level.length / 2 - 1] + level[level.length / 2]) / 2;
+      fitIn += Math.max(0, -len * 0.42 - (now(0) + slide + fitIn)) + Math.min(0, len * 0.42 - (now(list.length - 1) + slide + fitIn)); }
     list.forEach((it, i) => {
-      let off = (i - mid0) * stepD + slide;
+      let off = (i - mid0) * stepD + slide; if (P) { const o = at[i] - atMid + slide + fitIn; if (Math.abs(o - off) > 1e-9) off = onGrid(o); } // (a port that kept its place: as without labels, to the bit)
       if (underTaken.length) {
         let vy = cy + off;
         for (const uy of underTaken) if (Math.abs(vy - uy) < 8) vy = uy - 12;
@@ -1199,7 +1322,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     nodes.forEach(n => gapLinesY.push(n.y - RG / 2, n.y + n.h + RG / 2));
   } else {
     Object.keys(colX).map(Number).forEach(c => gapLinesX.push(colX[c] - CG / 2, colX[c] + (colW[c] || NW) + CG / 2));
-    const rowByY = new Map(); nodes.forEach(n => { if (!rowByY.has(n.y)) rowByY.set(n.y, n.row); });
+    const rowByY = new Map(); nodes.forEach(n => { const y = rows && !dg[ROW_TOP] ? rowY(n.row) : n.y; if (!rowByY.has(y)) rowByY.set(y, n.row); }); // a typed view's rows by their tops: its nodes are centred on them
     rowByY.forEach((row, y) => gapLinesY.push(y - RG / 2, y + (rows ? rows.ht(row) : NH) + RG / 2));
   }
   const fxSorted = families.length ? Float64Array.from(new Set(families.flatMap(f => [f.x, f.x + f.w]))).sort() : null;
@@ -1429,12 +1552,13 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     // shut to it, as a card is, though its border makes no grid line (audit 27: a dependency out of an open package turned back
     // in, ran down inside it and crossed its border again)
     // (shut, the box pass below) and a box that holds neither end, as a card is
+    // (heldOut: and the rows a line is held out of, an edge's rows)
     const own = dg.typed && !loose && !e.inner ? [...[[e.s, e.t], [e.t, e.s]].filter(([b, o]) => b.box && !holds(b, o)).map(([b]) => ({ x: b.x, y: b.y, w: b.w, h: b.h })),
-      ...(shut ? nearFams.filter(f => !holds(boxEnd[f.id], e.s) && !holds(boxEnd[f.id], e.t)).map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })) : [])] : [];
+      ...(shut ? nearFams.filter(f => !holds(boxEnd[f.id], e.s) && !holds(boxEnd[f.id], e.t)).map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })) : []), ...heldOut(e)] : heldOut(e);
     // (FAR: a line out of the same side of the same card that goes round the same way and is not routed yet holds its run out
     // across the gap to the card beyond, so this one turns outside it: laid out down, a return to the second state turned between
     // the card and the return to the first, whose run out then crossed it, audit 79)
-    const nest = o => dg[FAR] && !dg[FAR_78] && way.has(e) && way.get(o) === way.get(e) && o.s === e.s && o.fs === e.fs;
+    const nest = o => { const y = dg[FAR] && !dg[FAR_78] && way.has(e) && way.get(o) === way.get(e) && o.s === e.s && o.fs === e.fs; if (y) farOnly = true; return y; };
     const segHitsClip = ([a, b]) => !clipBox || (Math.max(a[0], b[0]) >= clipBox.x && Math.min(a[0], b[0]) <= clipBox.x2 && Math.max(a[1], b[1]) >= clipBox.y && Math.min(a[1], b[1]) <= clipBox.y2);
     const avoid = [];
     if (!bare) {
@@ -1473,11 +1597,13 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     avoid.forEach(([a, b]) => { if (a[0] === b[0]) keep.add(a[0]); else keep.add(a[1]); }); // a route's own line is never merged away
     // (FAR: and the tracks a line's width either side of a line that goes round over or under: merged into a row's gap line 3 px
     // off, they left a second return no track outside the first, which it then crossed, audit 79)
-    if (dg[FAR] && !dg[FAR_78] && !bare) routed.forEach(r => { if (way.has(r)) segsOf(r.pts).forEach(([a, b]) => { const v = a[0] === b[0] ? a[0] : a[1]; keep.add(v - SEP); keep.add(v + SEP); }); });
+    let farKept = null; // those tracks, where nothing else keeps them: FAR's own where one is a line of the grid (farOnly, below)
+    if (dg[FAR] && !dg[FAR_78] && !bare) routed.forEach(r => { if (way.has(r)) segsOf(r.pts).forEach(([a, b]) => { const v = a[0] === b[0] ? a[0] : a[1]; for (const k of [v - SEP, v + SEP]) if (!keep.has(k)) { keep.add(k); (farKept ||= new Set()).add(k); } }); });
     const cxLo = clipBox ? W.x - 32 : -Infinity, cxHi = clipBox ? W.x2 + 32 : Infinity, cyLo = clipBox ? W.y - 32 : -Infinity, cyHi = clipBox ? W.y2 + 32 : Infinity;
     let X = mergeCo(staticX, dxs, keep, cxLo, cxHi), Y = mergeCo(staticY, dys, keep, cyLo, cyHi);
     if (families.length) { X = X.filter(v => keep.has(v) || !near8(fxSorted, v)); Y = Y.filter(v => keep.has(v) || !near8(fySorted, v)); } // once, not per line
     const XF = X, YF = Y; // the whole grid's lines, which the window's are among
+    if (farKept && !farOnly && (XF.some(v => farKept.has(v)) || YF.some(v => farKept.has(v)))) farOnly = true; // keeping a track that is no line of the grid changes nothing (mergeCo)
     const xfPre = clipBox && staticX.length > 100 && staticX[0] < cxLo ? 1 : 0, xfPost = clipBox && staticX.length > 100 && staticX[staticX.length - 1] > cxHi ? 1 : 0;
     const yfPre = clipBox && staticY.length > 100 && staticY[0] < cyLo ? 1 : 0, yfPost = clipBox && staticY.length > 100 && staticY[staticY.length - 1] > cyHi ? 1 : 0;
     if (W) {
@@ -1766,7 +1892,8 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   }
   // Fast O(1)-gridless orthogonal corridor check (0 crossings, 0 shares, 0 obstacles) before A* allocation
   function fastCorridorRoute(e, allowCross = false) {
-    if (NEST || (dg[FAR] && !dg[FAR_78]) || hasEnclose) return null;
+    if (NEST || hasEnclose) return null;
+    if (dg[FAR] && !dg[FAR_78]) { farOnly = true; return null; }
     const st = [e.p1[0] + OUT[e.fs][0] * STUB, e.p1[1] + OUT[e.fs][1] * STUB];
     const en = [e.p2[0] + OUT[e.ts][0] * STUB, e.p2[1] + OUT[e.ts][1] * STUB];
     const minX = Math.min(st[0], en[0]), maxX = Math.max(st[0], en[0]);
@@ -1780,7 +1907,8 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     const ownFams = dg.typed && !e.inner ? [
       ...[[e.s, e.t], [e.t, e.s]].filter(([b, o]) => b.box && !holds(b, o)).map(([b]) => ({ x: b.x, y: b.y, w: b.w, h: b.h })),
       ...(BOXES ? families.filter(f => !holds(boxEnd[f.id], e.s) && !holds(boxEnd[f.id], e.t)).map(f => ({ x: f.x, y: f.y, w: f.w, h: f.h })) : []),
-    ] : [];
+      ...heldOut(e),
+    ] : heldOut(e);
     const nearFamBorders = families.length ? families.filter(f => f.x + f.w + 10 >= bx0 && f.x - 10 <= bx1 && f.y + f.h + 10 >= by0 && f.y - 10 <= by1) : [];
     const nearRouted = [];
     for (let i = 0; i < routed.length; i++) {
@@ -2131,6 +2259,7 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     // in the gap beside a card leaves them their way: laid out down, a transition's trigger by the last state shut in its two returns, audit 79)
     const held = dg[FAR] && !dg[FAR_78] && !relax ? free.filter(o => o !== e && !routed.includes(o) && twin(o)).map(o => { const [a, b] = runOut(o);
       return { x: Math.min(a[0], b[0]) - 3, y: Math.min(a[1], b[1]) - 3, w: Math.abs(b[0] - a[0]) + 6, h: Math.abs(b[1] - a[1]) + 6 }; }) : [];
+    if (held.length) farOnly = true;
     const cards = held.length ? [...cardsOf(relax), ...held] : cardsOf(relax), others = routed.filter(r => r !== e).map(r => runsOf(r.pts)), all = [...others, runsOf(e.pts)];
     const meets = (r, C) => r.x < C.x + C.w && C.x < r.x + r.w && r.y < C.y + C.h && C.y < r.y + r.h; // hit
     // runs meeting C: as boxes { x, y, w, h } of the other lines' and then e's (box), else as their least and most x and y of
@@ -2325,8 +2454,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   // over its line to the far one and the two crossed, audit 78)
   if (dg[FAR]) { const outOf = {}; free.forEach(e => (outOf[e.s.id + '|' + e.fs] ||= []).push(e));
     Object.entries(outOf).forEach(([k, list]) => { if (list.length < 2) return; const ax = /\|[LR]$/.test(k) ? 1 : 0;
-      const farFirst = e => { const d = ax && !dg[FAR_78] && way.has(e) ? (way.get(e) === 'B' ? 1 : -1) : e.p2[ax] - e.p1[ax]; return d > 0 ? e.p1[ax] : d < 0 ? -e.p1[ax] - 1e6 : 1e7; };
+      const owns = e => !!ax && !dg[FAR_78] && way.has(e), farFirst = (e, own = owns(e)) => { const d = own ? (way.get(e) === 'B' ? 1 : -1) : e.p2[ax] - e.p1[ax]; return d > 0 ? e.p1[ax] : d < 0 ? -e.p1[ax] - 1e6 : 1e7; };
       const slots = list.map(e => order.indexOf(e)).sort((a, b) => a - b), turns = [...list].sort((a, b) => farFirst(a) - farFirst(b));
+      if (!farOnly && list.some(owns) && [...list].sort((a, b) => farFirst(a, false) - farFirst(b, false)).some((e, i) => e !== turns[i])) farOnly = true; // FAR's own order where FAR_78's is another
       slots.forEach((at, i) => { order[at] = turns[i]; }); }); }
   // fan-in (issue 111): lines into a card that six or more lines come into go first, in that order, so they take the tracks by
   // the card and the rest go round them (r19's logger has seven; its lines crossed the ones routed before them).
@@ -3039,12 +3169,30 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
     const rowBot = new Map(); if (!map) nodes.forEach(n => rowBot.set(n.row, Math.max(rowBot.get(n.row) ?? -Infinity, n.y + n.h)));
     const gaps = [...cs.filter(c => colX[c + 1] != null).map(c => ['x', c, colX[c] + (colW[c] || NW), colX[c + 1]]),
       ...Array.from({ length: r1 - r0 }, (_, k) => ['y', r0 + k, map ? rowY(r0 + k) + NH : Math.max(rowY(r0 + k), rowBot.get(r0 + k) ?? -Infinity), rowY(r0 + k + 1)])];
+    const beside = {};
+    const shortOf = c => { const G = gaps.find(g => g[0] === 'x' && g[1] === c); return G && gapWide ? (gapWide[c] || 0) - (G[3] - G[2]) : 0; }, wider = (c, w) => { const short = shortOf(c); return short > 1 ? Math.min(w, short) : w; };
     tight.forEach(e => { const { w, hgt: h } = sizeOf(e, fullOf(e)), L = !LOOSE.has(e) && e.lbl, c = L && { x: L.x + L.w / 2, y: L.y + L.h / 2 }, gs = map || lost(e) ? gaps : gaps.filter(g => g[0] === 'x');
-      let best = c && ['x', 'y'].map(k => gs.find(([gk, g, p, q]) => gk === k && c[k] >= p && c[k] <= q)).find(Boolean);
+      let best = c && ['x', 'y'].map(k => gs.find(([gk, g, p, q]) => gk === k && c[k] >= p && c[k] <= q)).find(Boolean), at = c && c.y;
       if (!best) segsOf(e.pts).forEach(([a, b]) => { const k = a[1] === b[1] ? 'x' : 'y', i = k === 'x' ? 0 : 1, lo = Math.min(a[i], b[i]), hi = Math.max(a[i], b[i]);
-        gs.forEach(([gk, g, p, q]) => { const run = Math.min(hi, q) - Math.max(lo, p); if (gk === k && run > 0 && (!best || (k === 'x') > (best[0] === 'x') || ((k === 'x') === (best[0] === 'x') && run > best[2]))) best = [k, g, run]; }); });
-      if (best) need[best[0]][best[1]] = (need[best[0]][best[1]] || 0) + (best[0] === 'x' ? w : h + 14); });
-    if (Object.keys(need.x).length + Object.keys(need.y).length) labelRoom = { ...room, lx: need.x, ly: need.y };
+        gs.forEach(([gk, g, p, q]) => { const run = Math.min(hi, q) - Math.max(lo, p); if (gk === k && run > 0 && (!best || (k === 'x') > (best[0] === 'x') || ((k === 'x') === (best[0] === 'x') && run > best[2]))) { best = [k, g, run]; at = a[1]; } }); });
+      if (best && best[0] === 'x' && dg.typed && !dg.turned) (beside[best[1]] ||= []).push([at, w, h]);
+      else if (best) need[best[0]][best[1]] = (need[best[0]][best[1]] || 0) + (best[0] === 'x' ? w : h + 14); });
+    // a gap between two ranks of a typed view laid out sideways takes the widest of its labels that found no room, not all of
+    // them side by side (as gapAfter: each has its own stretch). Labels of lines that run closer together than a label is high
+    // (beside: by the line's height in the gap) cannot stack, so those add up, and a gap that gapAfter opened for less than its
+    // labels side by side (gapWide) goes back to that first, the gap it had before LABEL_TRACK. Where the labels stack in the
+    // gap (down, and between rows) they add up as ever. gapWide is room for the gap's labels side by side, and a label that
+    // has its place stands mid-gap, so a label with no room has half of what is left at most and the gap gapWide gives may
+    // not hold it (a data flow's label of 288 px was not drawn in a gap of 510 with two short labels in the middle, where
+    // the view before LABEL_TRACK drew it). full: such a gap with its labels in full, for layoutGraph's one more try.
+    // old: the gap as it was opened before LABEL_TRACK, gapWide and on it every label of the gap that found no room, one
+    // beside the other whatever their lines' heights, for a last try: a line that runs through two gaps has its label
+    // beside the labels of the lines next to it along the whole run, and the widest of the gap's own did not hold it (a
+    // data flow's label of 288 px between two placed ones, lines 18 px apart: 694 px and not drawn, 1090 px as before)
+    const full = {}, old = {};
+    Object.keys(beside).forEach(k => { let top = 0, sum = 0, last = null, all = 0; beside[k].sort((a, b) => a[0] - b[0]).forEach(([y, w, h]) => { all += w; sum = last != null && y - last < h + 6 ? sum + w : w; last = y; top = Math.max(top, sum); }); need.x[k] = wider(+k, top); if (need.x[k] < top) full[k] = top;
+      const was = all + Math.max(0, shortOf(+k)); if (was > top) old[k] = was; });
+    if (Object.keys(need.x).length + Object.keys(need.y).length) labelRoom = { ...room, lx: need.x, ly: need.y, ...(Object.keys(full).length ? { full: { ...need.x, ...full } } : {}), ...(Object.keys(old).length ? { old: { ...need.x, ...full, ...old } } : {}) };
   }
   const groups = (dg.groups || []).map(g => {
     const ms = (g.nodes || []).map(i => byId[i]).filter(Boolean);
@@ -3062,6 +3210,9 @@ function layoutPass(dg, map, room, last) { // room: { x: { col: px }, y: { row: 
   __ms.moves = moves;
   const outGeo = { ms: __ms, ...(BOXES && !NEST && !TITLES ? { [SHUT_BOXES]: true } : {}), ...(used ? { nested: true } : {}), ...(turns ? { turns: true } : {}), ...(grew ? { grew: true } : {}), ...(kept ? { kept: true } : {}), ...(farMoved ? { far: true } : {}), ...(labelRoom ? { labelRoom } : {}), ...(rrSwap ? { rr: true } : {}), ...(sideKept ? { side: true } : {}), ...(endsKept ? { ends: true } : {}), stats, nodes, edges, subAndChips: !!dg.subAndChips, groups, families, intake, tour: dg.tour || null, byId, map, hub: dg.hub || null, lanes: dg.lanes || [], blocks: dg.blocks || [], bounds: { x: minX, y: minY, w: most(xs) - minX + M, h: most(ys) - minY + M } };
   if (Number(dg['grid']) > 0) snapGeoToGrid(outGeo, Number(dg['grid']));
+  if (farOnly) farOwn(outGeo);
+  if (pitched) pitchedSo(outGeo);
+  endsReadSo(outGeo, endsRead);
   return outGeo;
 }
 
@@ -3134,4 +3285,4 @@ function padRun(P, families) {
     return ((c > lo + .5 && c < lo + d - .5) || (c < hi - .5 && c > hi - d + .5)) && Math.min(s1, o1) - Math.max(s0, o0) > 12; }); });
 }
 
-export { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid };
+export { MAX_EXPANSIONS, CARD_MAX, CHG, chgW, NW, padRun, OWN_ROUTE, LABEL_TRIES, LABEL_CAP, PLAIN, SPAN, TURNS, MAIN_SIDE, FAR, FAR_78, ROW_TOP, labelW, pillW, selfLoops, stepW, stepOrder, hit, mainFlow, untangle, pullSources, rowsFor, layoutGraph, settlePins, pinCells, unpile, snapGeoToGrid };

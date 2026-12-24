@@ -21,7 +21,7 @@ pageClass: gallery-page
 <ol class="ex-shows">
 <li>The frame's header naming its block: <code>par [Block] CargoBike [...]</code></li>
 <li>Value properties as plain boxes <code>name : Type</code> (payload : Mass, batteryCapacity : Energy)</li>
-<li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, cut to the box</li>
+<li>Constraint properties as boxes with rounded corners, <code>name : ConstraintBlock</code>, the block's expression in braces under the name, whole on one line or two</li>
 <li>Two constraint properties typed by one constraint block (empty and laden : RangeEquation)</li>
 <li>Parameters as squares on a constraint property's border, <code>name : Type</code> beside each</li>
 <li>Binding connectors, plain lines with no ends, from value properties to parameters</li>
@@ -45,9 +45,43 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Bike hire charge",
+  "nodes": [
+    { "id": "hire", "type": "sysml.Block", "label": "Hire", "members": [
+      { "id": "hire.minutes", "type": "sysml.ValueProperty", "label": "minutes", "props": { "valueType": "Integer" } },
+      { "id": "hire.rate", "type": "sysml.ValueProperty", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "hire.charge", "type": "sysml.ValueProperty", "label": "charge", "props": { "valueType": "Money" } },
+      { "id": "hire.price", "type": "sysml.ConstraintProperty", "label": "price", "props": { "valueType": "ChargeFormula" } }
+    ] },
+    { "id": "formula", "type": "sysml.ConstraintBlock", "label": "ChargeFormula", "props": { "constraint": "cost = time * rate" }, "members": [
+      { "id": "formula.time", "type": "sysml.ConstraintParameter", "label": "time", "props": { "valueType": "Integer" } },
+      { "id": "formula.rate", "type": "sysml.ConstraintParameter", "label": "rate", "props": { "valueType": "Money" } },
+      { "id": "formula.cost", "type": "sysml.ConstraintParameter", "label": "cost", "props": { "valueType": "Money" } }
+    ] }
+  ],
+  "edges": [
+    { "id": "b1", "type": "sysml.BindingConnector", "from": "hire.minutes", "to": "formula.time", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b2", "type": "sysml.BindingConnector", "from": "hire.rate", "to": "formula.rate", "props": { "ends": { "to": { "part": "hire.price" } } } },
+    { "id": "b3", "type": "sysml.BindingConnector", "from": "formula.cost", "to": "hire.charge", "props": { "ends": { "from": { "part": "hire.price" } } } }
+  ],
+  "views": [
+    { "id": "hire-charge", "title": "What a hire costs", "diagram": "sysml.parametric", "subject": "hire", "nodeIds": ["hire"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram` one of the four `SysmlViewType` values.
+`diagram` one of the four `SysmlViewType` values. In an internal block or a parametric view, `nodeIds` lists the subject only: its parts, ports, value properties and constraint properties are members, drawn with it. A connector or binding that ends on a port or parameter of a part's or constraint property's type has that member's id as its `from` or `to`, and the part or constraint property in `props.ends.from.part` or `props.ends.to.part`. An end on the subject's own port or value property names no part; a binding between the parameters of two constraint properties names both.
 
 | Type | Values |
 |---|---|
@@ -80,7 +114,7 @@ composite structure type.
 | SysML v1.7 | In the model | Drawn as |
 |---|---|---|
 | Annex A, the frame | the view's `subject`, a block or a constraint block | `par [Block] CargoBike [view title]`; a constraint block subject's own parameters on the frame |
-| 10, constraint properties | `sysml.ConstraintProperty`, typed by a constraint block | a box with 10 px rounded corners, `laden : RangeEquation`, its block's expression `{range = energy / consumption}` under the name, cut to the box |
+| 10, constraint properties | `sysml.ConstraintProperty`, typed by a constraint block | a box with 10 px rounded corners, `laden : RangeEquation`, its block's expression `{range = energy / consumption}` under the name, the box as wide as the expression needs |
 | 10, parameters | `sysml.ConstraintParameter` of the constraint block | squares on the constraint property's border, their names beside them |
 | 8, value properties | `sysml.ValueProperty` of the subject | a plain box `ladenRange : Distance` |
 | 8, binding connectors | `sysml.BindingConnector`, ends through constraint properties (`ends.to.part`) | a plain solid line, no ends |
@@ -102,7 +136,7 @@ Rules (`src/sysml/parametric.js`), each with a passing and a failing fixture in 
 **Departures from SysML v1.7:**
 
 - **Parameters** are drawn as stage 5's ports, their names outside the constraint property, where SysML puts them inside.
-- **A constraint property's expression** is cut to the box, which is sized by its name (the composite type's part size);
+- **A constraint property's expression** is drawn whole: the box is as wide as the expression needs, up to 300 px of text. A longer expression is filled word by word onto a second line, which is cut;
   whole in its accessible name and the PDF's rows.
 - **A binding drawn from a parameter** to a value runs from the value, so the parameter's constraint property is
   `ends.to.part` either way; one drawn to a constraint property's box is refused.
@@ -121,7 +155,7 @@ Layout limits, measured on `examples/ebike-range.json` and `tests/parametric-str
 - The composite type's geometry, `repair: false`, `reroute: false`. A parameter's name the geometry places outside the
   frame is placed again inside it.
 - The example lays out clean right and down, in Node and in Chrome.
-- The stress file's `edge-cases` view (two constraint properties of one type, a parameter bound twice, an unbound parameter, a binding to a parameter the type lacks, a binding between two values, a 120-character expression, cut) crosses once, right and down. `ec-constraint-block` (a constraint block subject built from constraint properties of another, its parameters on the frame) is clean right and down. The frame is laid out for its SysML header: a parameter on the frame's top sits right of the header, the frame growing for it, and no line crosses the header (till audit 76, laid out down, one parameter on the frame's top crossed the header band with its line inward). The generated `all` (16 constraint properties, 48 parameters, 30 values, 60 bindings) crosses 208 times right and 210 down, with 0 and 0 findings of lines sharing a track (201 down and 16 and 18 findings before M1a; 207 and 205 crossings, 22 and 24 findings, till audit 60).
+- The stress file's `edge-cases` view (two constraint properties of one type, a parameter bound twice, an unbound parameter, a binding to a parameter the type lacks, a binding between two values, a 120-character expression, on two lines, the second cut) crosses once, right and down. `ec-constraint-block` (a constraint block subject built from constraint properties of another, its parameters on the frame) is clean right and down. The frame is laid out for its SysML header: a parameter on the frame's top sits right of the header, the frame growing for it, and no line crosses the header (till audit 76, laid out down, one parameter on the frame's top crossed the header band with its line inward). The generated `all` (16 constraint properties, 48 parameters, 30 values, 60 bindings) crosses 209 times right and 195 down, with 0 and 0 findings of lines sharing a track (208 and 207 crossings before two ports of a side stood 28 px apart; 210 down before a constraint property was as wide as its expression; 201 down and 16 and 18 findings before M1a; 207 and 205 crossings, 22 and 24 findings, till audit 60).
 
 ### Writers: what each shows of a parametric diagram
 

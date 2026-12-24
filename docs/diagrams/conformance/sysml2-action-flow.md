@@ -1,6 +1,6 @@
 # Conformance: the SysML v2 action flow view
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"sysml2.action-flow"` is a SysML v2 action flow view. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sysml2` (or loaded on demand via `loadDiagramPack('sysml2.action-flow')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/sysml2-action-flow.json`](../../../examples/types/sysml2-action-flow.json).
 
@@ -22,6 +22,8 @@ A view of a schema version 2 or 3 model whose `diagram` is `"sysml2.action-flow"
 Rules (`src/packs/sysml2.js`): `action-self-control` (start, done, and fork/join nodes cannot self-loop).
 
 **Layout & flow:** Deterministic layered layout with partition frames honoring `direction`, `grid` snapping, and `view.layout` pins.
+
+**A decision's question:** drawn whole on one row where it is up to 108 px wide (about 18 letters), and on two rows of up to 132 px each past that, the diamond as wide as its rows need. A question longer than two rows hold has its second row cut, with an ellipsis; `describe()` and the accessible name say it whole.
 
 ## Left out
 

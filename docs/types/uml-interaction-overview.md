@@ -67,6 +67,47 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Borrowing at the loan desk",
+  "nodes": [
+    { "id": "start", "type": "uml.InitialNode" },
+    { "id": "find", "type": "uml.InteractionUse", "label": "Find the member", "opensView": "sd-find" },
+    { "id": "standing", "type": "uml.DecisionNode", "label": "In good standing?" },
+    { "id": "lend", "type": "uml.InteractionUse", "label": "Lend the item", "opensView": "sd-lend" },
+    { "id": "done", "type": "uml.ActivityFinalNode" },
+    { "id": "clerk", "type": "uml.Lifeline", "label": "clerk", "props": { "represents": "DeskClerk" } },
+    { "id": "ledger", "type": "uml.Lifeline", "label": "ledger", "props": { "represents": "LoanLedger" } }
+  ],
+  "edges": [
+    { "id": "f1", "type": "uml.ControlFlow", "from": "start", "to": "find" },
+    { "id": "f2", "type": "uml.ControlFlow", "from": "find", "to": "standing" },
+    { "id": "f3", "type": "uml.ControlFlow", "from": "standing", "to": "lend", "props": { "guard": "yes" } },
+    { "id": "f4", "type": "uml.ControlFlow", "from": "standing", "to": "done", "props": { "guard": "else" } },
+    { "id": "f5", "type": "uml.ControlFlow", "from": "lend", "to": "done" }
+  ],
+  "views": [
+    { "id": "loan-desk", "title": "Borrowing at the loan desk", "diagram": "uml.interaction-overview", "direction": "down",
+      "nodeIds": ["start", "find", "standing", "lend", "done"] },
+    { "id": "sd-find", "title": "Find the member", "diagram": "uml.sequence", "nodeIds": ["clerk", "ledger"], "edges": [
+      { "id": "find1", "type": "uml.Message", "from": "clerk", "to": "ledger", "label": "lookUp(card)", "props": { "sort": "call" } },
+      { "id": "find2", "type": "uml.Message", "from": "ledger", "to": "clerk", "label": "member", "props": { "sort": "reply", "replyTo": "find1" } }
+    ] },
+    { "id": "sd-lend", "title": "Lend the item", "diagram": "uml.sequence", "nodeIds": ["clerk", "ledger"], "edges": [
+      { "id": "lend1", "type": "uml.Message", "from": "clerk", "to": "ledger", "label": "lend(item)", "props": { "sort": "call" } },
+      { "id": "lend2", "type": "uml.Message", "from": "ledger", "to": "clerk", "label": "dueDate", "props": { "sort": "reply", "replyTo": "lend1" } }
+    ] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.interaction-overview'`. Flows take `UmlFlowProps`; an interaction use's or inline interaction's `opensView` names a `uml.sequence` view.
@@ -99,7 +140,7 @@ UML 2.5.1 §17.10 builds the interaction overview diagram from activity notation
 | 17.7 InteractionUse | `uml.InteractionUse`; `opensView` a `uml.sequence` view | a box with `ref` in its tag and its name; Enter or a double-click opens its view |
 | 17.10 Interaction (inline) | `uml.Interaction`; `opensView` a `uml.sequence` view | an `sd` frame with the sequence diagram drawn inside at full size, read only (heads, stems, bars, messages, fragments' tags and guards, interaction uses); above 8 lifelines or 20 messages, the frame and its name only, with the warning `inline-size` |
 | 15.3 InitialNode, ActivityFinalNode, FlowFinalNode, DecisionNode, MergeNode, ForkNode, JoinNode | the activity's control nodes | as in the activity diagram: circles, a diamond that holds a decision's question (a deviation from UML), a bar |
-| 15.2 ControlFlow | `uml.ControlFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]`, cut at 280 px |
+| 15.2 ControlFlow | `uml.ControlFlow`; `label` the name, `props.guard` | a solid line with an open arrowhead, labelled `name [guard]`, cut at 280 px only where there is no room for it whole or wrapped in rows |
 | 7.8 Comment | `uml.Comment`, `uml.CommentLink` | a note, a dashed line |
 
 Rules, each `validate()` problem naming its `rule` and its elements (`notes/stage-4.md` §11.3): the activity's shared
@@ -116,7 +157,8 @@ value; inline interactions of other kinds than a sequence. And for all four stag
 
 Layout limits, measured on `examples/buy-book-overview.json` and `tests/overview-stress.json`:
 
-- Port repair is off (`notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there, as in the activity view (audit 70), and a view of up to 30 nodes that still crosses is laid out a second time as the activity view is (audit 78: a second check whose "no" went back to the step the first check guards crossed the line into that decision). The example has no crossing either way; `tests/overview-stress.json` has none in its `edge-cases` view either way (one laid out down before audit 70), and none and three in its `all` view (40 nodes, 50 flows, 10 inline interactions). Laid out down, three guards `[in stock]` lay on the next decision's line till audit 32 placed again a label a later line runs across. Pinned in `tests/stage4-fixtures.test.mjs`.
+- A decision's or merge's exits are given their sides, as a flowchart's are: of its exits ahead to another lane, the one that goes furthest to either side takes that side of the diamond, and the exit ahead in its own lane keeps the front. An exit leaves by the diamond's point where no other line of the node shares its side; where one does (a second exit to the lanes on one side, which the router sends out by that side or by the front; a line that comes in there; a loop back that takes that side), the lines of that side stand apart, each on a slanted edge beside the point, as the router spaces them: 16 px apart, more along a long side and less where a short one has no room for it. A loop back along its own lane leaves a free side point and comes into a merge by the point on the same side; two loops back of one lane that overlap, neither inside the other, are left to the router, which sends them over and under by turns; a loop inside another keeps its side point, as one alone does, the outer drawn outside the inner. The side is a wish: where a view that holds an exit or a loop back to its side draws a crossing, two lines on one line, a line through a node or a label on a line, the view is laid out with those ends left to the router as well, and that picture is kept where it draws fewer of them.
+- Port repair is off (`notes/stage-4.md` §17), but two lines that cross after leaving or entering one side of a node side by side swap their ports there, as in the activity view (audit 70), and a view of up to 30 nodes that still crosses is laid out a second time as the activity view is (audit 78: a second check whose "no" went back to the step the first check guards crossed the line into that decision). The example has no crossing either way; `tests/overview-stress.json` has none in its `edge-cases` view either way (one laid out down before audit 70), and none either way in its `all` view (40 nodes, 50 flows, 10 inline interactions; three laid out down till a row's nodes were centred on it). Laid out down, three guards `[in stock]` lay on the next decision's line till audit 32 placed again a label a later line runs across. Pinned in `tests/stage4-fixtures.test.mjs`.
 - The column gap is one for every column, twice the widest guard and 26 px: one long guard widens them all (the example
   laid out right is 3,503 px wide). A gap per column needs an option of the layout that does not exist yet; the
   maintainer accepted the uniform gap for 0.21.0 (13 Nov 2026).

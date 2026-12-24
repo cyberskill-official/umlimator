@@ -6,7 +6,7 @@ import { WIRES, badgesOf } from '../map/cards.js';
 import { critical, msText, paths, reach, whatIf } from '../map/insight.js';
 import { edgeRefIds } from '../map/api.js';
 import { KIND, SIGIL, kindOf } from '../map/kinds.js';
-import { arrOf, runSteps } from '../map/validate.js';
+import { arrOf, citesOf, runSteps } from '../map/validate.js';
 import { elementCount } from '../map/context.js';
 import { wordOf } from '../page/print.js';
 import { labelOr } from '../core/model.js';
@@ -145,7 +145,7 @@ function pieces(X, el, o) {
     return '<ul class="relation-list">' + list.map(({ e, id, inView, view }) => { const vid = view || curVid, at = view ? X().geoOf(view).byId : here, o = (N[id] ? nodeIn(id, vid) : at[id] || boxIn(id, vid)) || { label: id, kind: '' }, k = kindOf(o.kind, true);
       const up = !N[id] && o.owner != null && (N[o.owner] || at[o.owner]), label = up ? `${o.label} of ${String(up.label).split(" : ")[0]}` : o.label; // a port or a parameter: of its part, as it is announced
       return `<li><button class="rel" data-n="${esc(id)}"${view ? ` data-v="${esc(view)}"` : ''} title="${esc((e.when ? e.when + ' — ' : '') + (inView ? 'Select' : 'Find in another view'))}"><i style="background:var(--um-${KIND[k][0]})"></i><span class="rel-l">${esc(label)}</span>
-        <span class="rel-e">${e.step != null ? esc(e.step) + ' · ' : ''}${esc(e.label || '')}${inView ? '' : ' ↗'}</span></button></li>`; }).join('') + '</ul>';
+        <span class="rel-e">${e.step != null ? esc(e.step) + ' · ' : ''}${esc(e.said || e.label || '')}${inView ? '' : ' ↗'}</span></button></li>`; }).join('') + '</ul>';
   }
   // a model is data: a link it names is http(s), mailto, file or relative, never javascript: (audit 7). Cleaned as a browser
   // reads a URL first (tabs and newlines dropped, controls and spaces trimmed), so "java\tscript:" is caught too
@@ -157,20 +157,41 @@ function pieces(X, el, o) {
     const { D, N, V, views, nodeIn, opensOf, kidCount, unfoldable, viewsWith, viewEdges } = X().ctx(), geo = X().geo(), cur = X().view(), panel = el.panel;
     const root = D.meta && D.meta.root ? String(D.meta.root).replace(/\/$/, '') : '';
     const base = D.sourcesBase ? String(D.sourcesBase).replace(/\/$/, '') + '/' : '';
-    const srcPath = p => p.replace(/:\d+(-\d+)?$/, '');
     // meta.root is the repo root relative to this page (older pages: absolute). `~/…` sources live
     // outside the repo, so they get no link.
     // meta.sourceBase (render --source-base): in-pack sources were rewritten to URLs under it and
     // show as their pack-relative path; any other relative source gets no link on a published page.
     const sb = D.meta && D.meta.sourceBase ? String(D.meta.sourceBase) : '';
     const decode = s => { try { return decodeURI(s); } catch { return s; } }; // a bare % (100%off.ts) is no escape: shown as written
-    const srcLabel = p => sb && p.startsWith(sb) ? decode(p.slice(sb.length)).replace(/#L(\d+)(?:-L(\d+))?$/, (_, a, b) => ':' + a + (b ? '-' + b : '')) : p;
-    const srcHref = p => safeUrl(/^https?:/.test(p) ? p
+    // a citation (validate.js citeOf): { path, start, end, text }, text as written, or path:12-20 for a citation object
+    const srcLabel = c => sb && c.text.startsWith(sb) ? decode(c.text.slice(sb.length)).replace(/#L(\d+)(?:-L(\d+))?$/, (_, a, b) => ':' + a + (b ? '-' + b : '')) : c.text;
+    // the host's sourceLink option, else meta.sourceLink (render --source-link): a web address the repository's files are
+    // under, as https://forge/owner/repo/blob/<commit>/; a cited path is linked under it, at its lines (#L12-L20). A query
+    // in it (?plain=1) follows the cited path and comes before the lines; a fragment in it names a place on one page, and is left out
+    const sl = String(o.sourceLink ?? (D.meta && D.meta.sourceLink) ?? ''), [, slPath, slQuery = ''] = /^(https?:\/\/[^\s?#][^?#]*)(\?[^#]*)?/.exec(sl) || [];
+    const link = slPath ? slPath.replace(/\/?$/, '/') : '', query = slQuery.length > 1 ? slQuery : '';
+    const local = p => !/^https?:/.test(p) && !p.startsWith('~') && !p.startsWith('/') && !/^[a-z]:/i.test(p);
+    // a path's own # or ? (or any mark an address reads) is part of a file's name: each part of the path is encoded, under a
+    // sourceLink and in a link to the file itself, where the first part keeps its colon as written (a drive's C:, or a
+    // scheme's, javascript:, which safeUrl then refuses as before)
+    const parts = s => s.split('/').map(encodeURIComponent).join('/'), file = s => parts(s).replace(/^[^/]+/, x => x.replaceAll('%3A', ':'));
+    // a citation object's path that is a web address is the address: its lines are no part of it (c.text is path:lines)
+    // (under a sourceLink a path that climbs, a ".." part in it or in sourcesBase, is shown and not linked: a browser takes
+    // the part out of the address with the part before it, so the link opened a place outside the address the host gave,
+    // another repository of that host; `evidence` calls such a path outside)
+    const climbs = s => s.split('/').includes('..');
+    // what stands before a cited path, meta.root and sourcesBase, is a folder, or an address when it names a host
+    // (https://host:8443/, or //host:8443/ in sourcesBase) or holds a query (/code?path=, ../viewer.html?file=): an address
+    // stays as written, its port, its query and its own escapes (%20) too
+    const pre = (root ? root + '/' : '') + base, address = s => /^(https?:)?\/\//i.test(s) || s.includes('?');
+    const srcHref = c => { const p = c.path; return safeUrl(/^https?:/.test(p) ? (c.structured ? p : c.text)
+      : link && local(p) ? climbs(base + p) ? '' : link + parts(base + p) + query + (c.start ? `#L${c.start}${c.end > c.start ? '-L' + c.end : ''}` : '')
       : p.startsWith('~') || sb ? ''
-      : p.startsWith('/') ? 'file://' + encodeURI(srcPath(p))
-      : root.startsWith('/') ? 'file://' + encodeURI(root + '/' + base + srcPath(p))
-      : encodeURI((root ? root + '/' : '') + base + srcPath(p)));
-    const srcList = n => (Array.isArray(n.source) ? n.source : n.source ? [n.source] : []).filter(s => typeof s === 'string'); // a path is text
+      : p.startsWith('/') ? 'file://' + file(p)
+      : root.startsWith('/') ? 'file://' + file(root + '/' + base + p)
+      : address(pre) ? encodeURI(pre).replace(/%25(?=[0-9a-f]{2})/gi, '%') + parts(p)
+      : file(pre + p)); };
+    const srcList = citesOf; // a path as text, or a citation object; anything else is no source
     // a part or a port is no card: its drawn name and type, so its kind word, never the map's "Script INTERNAL" (audit 12)
     const bx = !N[nid] && !geo.byId?.[nid] ? boxIn(nid, cur) : null;
     const n = N[nid] ? nodeIn(nid, cur) : geo.byId?.[nid] ? { ...geo.byId[nid] } : bx || nodeIn(nid, cur);
@@ -205,7 +226,14 @@ function pieces(X, el, o) {
     const text = (h4, body, key) => body ? `<h3>${h4}</h3><ul class="detail-bullets">${detailBullets(body).map(b => `<li title="${esc(b)}">${inline(b)}</li>`).join('')}</ul>` : `<h3>${h4}</h3><div class="pnone">Not written yet — add <code>${key}</code> to this node in the map model.</div>`;
     const vs = Array.isArray(n.verbs) ? n.verbs : [];
     const verbs = vs.length ? `<div class="pverbs">${vs.map(v => { const vid = N[nid + ':' + v] ? nid + ':' + v : null; return `<${vid ? `button data-n="${esc(vid)}"` : 'span'} class="pverb" style="--c:${c}">${esc(v)}</${vid ? 'button' : 'span'}>`; }).join('')}</div>` : '';
-    const srcHtml = srcs.length ? '<ul class="source-list">' + srcs.map(s => `<li class="src">${srcHref(s) ? `<a href="${esc(srcHref(s))}" title="Open ${esc(sb ? srcLabel(s) : base + s)}"${sb ? ' target="_blank" rel="noopener"' : ''}>${esc(srcLabel(s))}</a>` : `<span>${esc(s)}</span>`}<button class="ibtn sm" data-copy="${esc(sb ? srcLabel(s) : base + s)}" title="Copy path" aria-label="Copy path">⧉</button></li>`).join('') + '</ul>' : '<div class="rel-none">No source listed</div>';
+    // each card source, then each source of a line to or from it, "→ B" or "← A" first; a citation's anchor in its title
+    // a drawn line stands for one model edge or several (e.all): each one's citations, once
+    const edgesOf = e => (e && Array.isArray(e.all) ? e.all : [e]).filter(Boolean).map(x => (x._id != null && (D.edges || []).find(y => y && (y._id === x._id || y.id === x._id))) || x);
+    const lineSrcs = [...ups.map(r => ['← ', r]), ...downs.map(r => ['→ ', r])].flatMap(([d, r]) => { const of = d + ((N[r.id] ? nodeIn(r.id, cur).label : '') || r.id), once = new Set();
+      return edgesOf(r.e).flatMap(citesOf).filter(c => !once.has(c.text) && once.add(c.text)).map(c => [c, of]); });
+    const srcRow = (s, of) => { const at = sb ? srcLabel(s) : base + s.text, href = srcHref(s), out = !!sb || !!link && local(s.path), t = `Open ${at}${s.anchor ? ` (${s.anchor})` : ''}`;
+      return `<li class="src">${of ? `<span class="src-of">${esc(of)}</span>` : ''}${href ? `<a href="${esc(href)}" title="${esc(t)}"${out ? ' target="_blank" rel="noopener"' : ''}>${esc(srcLabel(s))}</a>` : `<span title="${esc(s.anchor || '')}">${esc(s.text)}</span>`}<button class="ibtn sm" data-copy="${esc(at)}" title="Copy path" aria-label="Copy path">⧉</button></li>`; };
+    const srcHtml = srcs.length || lineSrcs.length ? '<ul class="source-list">' + srcs.map(s => srcRow(s)).join('') + lineSrcs.map(([s, of]) => srcRow(s, of)).join('') + '</ul>' : '<div class="rel-none">No source listed</div>';
     const bodies = {
       when: text('When to use', n.when, 'when'),
       what: text('What it is', n.what, 'what') + verbs,

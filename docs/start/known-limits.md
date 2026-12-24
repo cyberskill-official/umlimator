@@ -29,7 +29,9 @@ What is still a limit:
 ## Models and validation
 
 - **A typed view needs `"schemaVersion": 2` (or 3).** Without it, `diagram` is ignored and the view is drawn as a map; `validate()` warns about it (`diagram-needs-schema-version`). [A first diagram](./first-diagram.md) shows the model.
-- **An unknown field is reported only when it looks like a typo.** `validate()` warns about a misspelt field and suggests the name; `validate(model, { strict: true })`, or the CLI's `--strict`, reports every unknown field as an error. An element type a typed diagram does not know (`uml.Clas`) is still not reported. Copy the shape from the type's example model.
+- **An unknown field is reported only when it looks like a typo.** `validate()` looks at the fields of five kinds of object: nodes, edges, views, boxes and the model itself (its top level). It warns about a misspelt field and suggests the name; at the top level it names only a common other name (`links` for `edges`), so `rule` for `rules` passes with nothing said. `validate(model, { strict: true })` reports every unknown field of those five as an error. A field of any other object (a member, `props`, a story or its steps, a rule, a lens) is not looked at by either. The CLI's `--strict` is not that option: it exits 1 on what the ordinary check prints, so a field no release reads and that is near no known name passes it with nothing said. An element type that is a slip of one a diagram reads (`uml.Clas`, `uml.Assoc`, `uml.Attribute`) is a warning with the type it meant (`unknown-type`); a type name that is simply wrong, and near none, is reported with no suggestion when a view of a notation that is one diagram (`gcp`, `aws`, `azure`, `bpmn`, `er`, `dfd`, `mindmap`, `flowchart`) shows the element or the line (a `gcp` view's `gcp.Flow`), and this check does not report it in any other place (a few diagram types have a rule of their own that does, such as `ea.archimate`): a notation of several diagrams (`uml`, `sysml`, `c4`, and every pack's) may be loaded in part. Copy the shape from the type's example model.
+- **A cloud card's icon id is checked only against a fetched pack.** The ids are in the vendor's files, which umlimator does not ship. With the pack fetched, `render` warns of an id it has no icon of and names the nearest; with none fetched the card draws a glyph and no id is checked ([Icons and icon packs](../use/icon-packs.md)).
+- **`render` exits 0 for a model it can draw, even with an error of a diagram type's rule.** It prints the error, its fix and a line that counts them; `--strict` exits 1 on any problem it prints. With or without it, a page that is written and draws cards on top of each other, or whose layout check did not complete, exits 1 ([Command line](../use/cli.md#checks-diagnosis)).
 - **`apply()` checks the ends of a line it adds, not of one it changes.** A new line to a missing id is refused (`edge-unknown-end`); a `set` that moves `from` or `to`, and a line added without an `id`, are not checked. Call `validate()` after such a change.
 
 ## Layout and pictures
@@ -45,6 +47,6 @@ What is still a limit:
 
 ## Bundle size
 
-The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.75 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
+The entry that draws every diagram type, `@cyberskill/umlimator/all`, is 1.86 MB gzip. [Install](./install.md#npm-modular-packages) lists the size of each entry; import the smallest one that draws your models.
 
 See also [Browser support](./browser-support.md) and [Accessibility](./accessibility.md).

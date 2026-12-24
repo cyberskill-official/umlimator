@@ -50,6 +50,39 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Picking up a parcel",
+  "nodes": [
+    { "id": "arrive", "type": "flow.Terminator", "label": "Customer arrives" },
+    { "id": "scan", "type": "flow.InputOutput", "label": "Scan the pickup code" },
+    { "id": "valid", "type": "flow.Decision", "label": "Code valid?" },
+    { "id": "open", "type": "flow.Process", "label": "Open the compartment" },
+    { "id": "refuse", "type": "flow.Process", "label": "Show an error" },
+    { "id": "done", "type": "flow.Terminator", "label": "Done" }
+  ],
+  "edges": [
+    { "id": "f1", "type": "flow.Flow", "from": "arrive", "to": "scan" },
+    { "id": "f2", "type": "flow.Flow", "from": "scan", "to": "valid" },
+    { "id": "f3", "type": "flow.Flow", "from": "valid", "to": "open", "label": "yes" },
+    { "id": "f4", "type": "flow.Flow", "from": "valid", "to": "refuse", "label": "no" },
+    { "id": "f5", "type": "flow.Flow", "from": "open", "to": "done" },
+    { "id": "f6", "type": "flow.Flow", "from": "refuse", "to": "done" }
+  ],
+  "views": [
+    { "id": "pickup", "title": "Picking up a parcel", "diagram": "flowchart", "direction": "down",
+      "nodeIds": ["arrive", "scan", "valid", "open", "refuse", "done"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'flowchart'`. Laid out down by default.
@@ -109,7 +142,8 @@ paste, per-type `diff()` writers, deleting a view.
 
 Layout limits, measured on `examples/returns-flowchart.json` and `tests/flowchart-stress.json`:
 
-- Port repair and rerouting off (`repair: false`, `reroute: false`, §11), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems, as in the activity view (audit 78: laid out down, a loop back into a decision came into its bottom between its two exits and crossed one). A view of up to 30 nodes that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more: lines round a node between two on their row go over and under it by turns, a line to the farthest node leaves a full side first, a side's ports slide towards their far ends, and lines out of one side are routed so their turns nest (audit 78). The same second try runs for every graph-laid typed view but the deployment view.
+- A decision's exits are given their sides: of its exits to another lane, the one that goes furthest to either side takes that side of the diamond (of two that go as far, the one to the nearest rank ahead), and the exit ahead keeps the front. An exit leaves by the diamond's point where no other line of the decision shares its side, as in a decision with one exit to each side and one ahead. Where a second line leaves or comes in by the same side (a second exit to the lanes on one side, which the router sends out by that side or by the front; a line that comes in there), the lines of that side stand apart, each on a slanted edge beside the point, as the router spaces them: 16 px apart, more along a long side and less where a short one has no room for it. Left to the router alone, the two exits of a plain decision stood so on the front side. The side is a wish: where a view that holds an exit to its side draws a crossing, two lines on one line, a line through a node or a label on a line, the view is laid out with those ends left to the router as well, and that picture is kept where it draws fewer of them.
+- Port repair and rerouting off (`repair: false`, `reroute: false`, §11), but two lines that cross after leaving or entering one side of a node side by side swap their ports there when that leaves fewer layout check problems, as in the activity view (audit 78: laid out down, a loop back into a decision came into its bottom between its two exits and crossed one). A view of up to 30 nodes that still crosses is laid out a second time, kept when `check()` finds fewer crossings and nothing more, or as many crossings, fewer other problems and a label drawn that the first picture lost: lines round a node between two on their row go over and under it by turns, a line to the farthest node leaves a full side first, a side's ports slide towards their far ends, and lines out of one side are routed so their turns nest (audit 78). The same second try runs for every graph-laid typed view, a deployment view of up to 20 cards and boxes.
 - The example lays out clean down, right, and down with no direction: `check()` finds nothing.
 - `tests/m2-fixtures.test.mjs` pins the stress file. Its `edge-cases` view (every symbol, two starts, a decision with
   three exits, a loop back, a connector as a junction, a 130-character label, a node no start reaches) is clean both

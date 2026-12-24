@@ -1,6 +1,6 @@
 # Conformance: the mathematical plot and vector field
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/sci`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"sci.math-plot"` is a mathematical coordinate plot and vector field. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sci` (or loaded on demand via `loadDiagramPack('sci.math-plot')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/sci-math-plot.json`](../../../examples/types/sci-math-plot.json).
 
@@ -17,7 +17,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"sci.math-plot"` is 
 
 Rules (`src/packs/sci.js`): `plot-domain` (domain `[min, max]` must have finite `min < max`); `plot-coord` (plot point coordinates `(x, y)` must be finite numbers).
 
-**Layout & flow:** Deterministic Cartesian coordinate mapping with tick marks, gridlines, legend strip, `grid` snapping, and `view.layout` pin overrides.
+**Layout & flow:** Deterministic Cartesian coordinate mapping with tick marks, gridlines, legend strip, and `grid` snapping. A point is drawn at its x and y values, and a function's card in the legend in its order. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

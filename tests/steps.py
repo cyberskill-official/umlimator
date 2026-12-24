@@ -342,6 +342,117 @@ ok("action · stable is on by default: the input's default is \"true\", and the 
    and r_on[0] == 0 and a_on and "--stable" in a_on and "--no-stable" not in a_on
    and r_off[0] == 0 and a_off and "--no-stable" in a_off and "--stable" not in a_off, (r_on, a_on, r_off, a_off))
 
+ok("action · the comment step's FORK compares the head repository with this one (a fork's own pull request is no fork here)",
+   "        FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}\n" in (ROOT / "action.yml").read_text(encoding="utf-8"))
+
+# ---------- the diff Action's evidence step (action.yml): each map model's source citations against the checkout ----------
+econd, EVIDENCE = step("action.yml", "evidence")
+ev_repo = tmp / "evidence-repo"
+(ev_repo / "src").mkdir(parents=True)
+(ev_repo / "src" / "api.js").write_text("one\ntwo\n")
+(ev_repo / "package.json").write_text('{"name": "not a model"}')
+(ev_repo / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": [{"path": "src/api.js", "lines": 2, "anchor": "two"}, "src/gone.js"]}],
+                                              "views": [{"id": "v", "nodeIds": ["a"]}]}))
+subprocess.run([real_git, "-C", str(ev_repo), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(ev_repo), "add", "-A"], check=True, capture_output=True)
+
+
+def evidence_step(mode, repo=ev_repo, workspace=None, report=False):
+    d = Path(tempfile.mkdtemp(dir=tmp))
+    env = {"STATE": str(fresh()), "MODELS": "*.json", "MODE": mode, "OUT": str(d / "ev"), "GITHUB_ACTION_PATH": str(ROOT), "GITHUB_OUTPUT": str(d / "gho"), "GITHUB_ACTIONS": "true",
+           "GITHUB_WORKSPACE": str(workspace or repo)}
+    r = bash(EVIDENCE, env, repo)
+    md = (d / "ev.md").read_text() if (d / "ev.md").is_file() else None
+    if report:
+        return r, json.loads((d / "ev.json").read_text()) if (d / "ev.json").is_file() else None
+    return r, (d / "gho").read_text() if (d / "gho").is_file() else "", md
+
+
+r_rep, out_rep, md_rep = evidence_step("report")
+r_str, out_str, _ = evidence_step("strict")
+r_bad, _, _ = evidence_step("loud")
+ok("action · the evidence step runs after a failed diff too, unless evidence is \"false\"; its default is \"report\"",
+   econd == "${{ !cancelled() && inputs.evidence != 'false' }}"
+   and re.search(r'^  evidence:\n(?:    .*\n)*?    default: report$', (ROOT / "action.yml").read_text(encoding="utf-8"), re.M) is not None, econd)
+ok("action · evidence \"report\" checks every tracked map model the pathspecs match (no other JSON), annotates and writes the comment's section, and passes",
+   r_rep[0] == 0 and "failed=1" in out_rep and "::warning file=map.json" in r_rep[1] and md_rep and "### Code evidence" in md_rep
+   and "`src/gone.js` - missing" in md_rep and "package.json" not in r_rep[1], (r_rep, out_rep, md_rep))
+ok("action · evidence \"strict\" fails the step on a citation that no longer holds, with an error annotation; another value is refused",
+   r_str[0] == 1 and "failed=1" in out_str and "::error file=map.json" in r_str[1] and r_bad[0] == 1 and "evidence is report, strict or false" in r_bad[1], (r_str, r_bad))
+# The root of every citation is the workspace, handed to the step in its environment. A pull request chooses the files of
+# the checkout, and git answers from files: a folder holding HEAD, config, objects and refs is a repository to git, whose
+# core.worktree names any folder of the runner as its top. Asked for the top from a model in that folder, git gave the
+# folder above the workspace, and the step said which lines of a file there hold which words
+ev_empty = tmp / "evidence-elsewhere"
+ev_empty.mkdir()
+r_else, rep_else = evidence_step("report", workspace=ev_empty, report=True)
+ok("action · the evidence step reads from $GITHUB_WORKSPACE and nowhere else: --root, from the environment, never written into the script",
+   '--root "$GITHUB_WORKSPACE"' in EVIDENCE and "${{" not in EVIDENCE and r_else[0] == 0 and rep_else is not None
+   and [c["status"] for c in rep_else["citations"]] == ["missing", "missing"], (r_else, rep_else))
+ev_top = tmp / "evidence-runner"
+ev_hostile = ev_top / "workspace"
+evil = ev_hostile / "vendor" / "evil"
+for f, text in ((ev_top / "leak.txt", "one\nthe runner's secret words\n"), (ev_hostile / "src" / "api.js", "one\ntwo\n"), (evil / "HEAD", "ref: refs/heads/main\n"),
+                (evil / "config", f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = {ev_top}\n"), (evil / "objects" / ".keep", ""), (evil / "refs" / ".keep", ""),
+                (evil / "map.json", json.dumps({"nodes": [{"id": "a", "source": [{"path": "leak.txt", "anchor": "secret words"}, {"path": "leak.txt", "lines": 9}, "src/api.js:2"]}],
+                                                "views": [{"id": "v", "nodeIds": ["a"]}]}))):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text)
+subprocess.run([real_git, "-C", str(ev_hostile), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(ev_hostile), "add", "-A"], check=True, capture_output=True)
+r_evil, rep_evil = evidence_step("report", repo=ev_hostile, report=True)
+ok("action · a pull request that ships a repository of its own (HEAD, config, objects, refs: core.worktree names the runner's folder) learns nothing of a file outside the workspace",
+   r_evil[0] == 0 and rep_evil is not None and [(c["model"], c["status"]) for c in rep_evil["citations"]] == [("vendor/evil/map.json", "missing"), ("vendor/evil/map.json", "missing"), ("vendor/evil/map.json", "ok")]
+   and not re.search(r"is at line|lines hold|file is there|cites past the end|leak\.txt has", r_evil[1] + json.dumps(rep_evil["citations"][:2])), (r_evil, rep_evil))
+s = fresh()
+(s / "head").write_text(A)
+ev_md = tmp / "evidence.md"
+ev_md.write_text("\n### Code evidence\n\n1 of 2 citations no longer holds against this commit:\n\n- `map.json` nodes[0].source[1] (a): `src/gone.js` - missing\n")
+d = Path(tempfile.mkdtemp(dir=tmp))
+(d / "summary.md").write_text(f"{MARK}\n### Map changes\n\nNo map model changed.\n")
+r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": "0", "DIFF": "success", "SUMMARY": str(d / "summary.md"), "EVIDENCE": str(ev_md),
+                   "PICTURES": "", "PR": "7", "HEAD": A, "FORK": "false", "RUN": "https://github.com/o/r/actions/runs/9", "GITHUB_REPOSITORY": "o/r",
+                   "GITHUB_SHA": "f" * 40, "GITHUB_STEP_SUMMARY": str(d / "job.md"), "GH_FAIL": "", "STUB_DELAY": "0"}, d)
+b = bodies(s)
+ok("action · a citation that no longer holds is commented even when no map model changed: the code moved under the map",
+   r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "src/gone.js" in b[0], (r, b))
+
+
+# a check that ended before it wrote its section is said in the comment a changed map gets; one that failed under strict
+# wrote its section, and says it
+def checked_comment(evidence, changed="1", checked="failure"):
+    s, d = fresh(), Path(tempfile.mkdtemp(dir=tmp))
+    (s / "head").write_text(A)
+    if changed != "0":  # (with no map changed the diff step wrote no summary: the comment step starts one)
+        (d / "summary.md").write_text(f"{MARK}\n### Map changes\n\n1 map model changed.\n")
+    r = bash(COMMENT, {"STATE": str(s), "GH_TOKEN": "t", "COMMENT": "true", "CHANGED": changed, "DIFF": "success", "CHECKED": checked, "SUMMARY": str(d / "summary.md"),
+                       "EVIDENCE": str(evidence), "PICTURES": "", "PR": "7", "HEAD": A, "FORK": "false", "RUN": "https://github.com/o/r/actions/runs/9",
+                       "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "f" * 40, "GITHUB_STEP_SUMMARY": str(d / "job.md"), "GH_FAIL": "", "STUB_DELAY": "0"}, d)
+    return r, bodies(s)
+
+
+r, b = checked_comment(tmp / "no-section.md")
+ok("action · an evidence check that ended before it wrote its section is said in the comment, with its run: no section never reads as every citation holding",
+   r[0] == 0 and len(b) == 1 and f"The code evidence check failed for {A[:7]}: [its run](https://github.com/o/r/actions/runs/9) says why." in b[0], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0")
+ok("action · an evidence check that ended before it wrote its section is said in a comment when no map changed and nothing was said before as well",
+   r[0] == 0 and len(b) == 1 and b[0].startswith(MARK) and f"The code evidence check failed for {A[:7]}: [its run](https://github.com/o/r/actions/runs/9) says why." in b[0], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0", checked="success")
+ok("action · no map changed, the evidence check ran and found nothing, and nothing was said before: no comment", r[0] == 0 and b == [], (r, b))
+r, b = checked_comment(tmp / "no-section.md", changed="0", checked="skipped")
+ok("action · no map changed and the evidence check was not asked for: no comment", r[0] == 0 and b == [], (r, b))
+r, b = checked_comment(ev_md)
+ok("action · a strict check that failed on a citation wrote its section: the comment shows it, and does not call the check itself failed",
+   r[0] == 0 and len(b) == 1 and "### Code evidence" in b[0] and "evidence check failed" not in b[0], (r, b))
+long_repo = tmp / "evidence-long"
+long_repo.mkdir()
+(long_repo / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": ["src/" + "x" * 300 + "/a.js:1"]}], "views": [{"id": "v", "nodeIds": ["a"]}]}))
+subprocess.run([real_git, "-C", str(long_repo), "init", "-q"], check=True, capture_output=True)
+subprocess.run([real_git, "-C", str(long_repo), "add", "-A"], check=True, capture_output=True)
+r_long, out_long, md_long = evidence_step("report", repo=long_repo)
+ok("action · a citation with a name no file system holds is one missing citation in the report and the comment: the step does not end in a traceback",
+   r_long[0] == 0 and "failed=1" in out_long and md_long and "### Code evidence" in md_long and "Traceback" not in r_long[1], (r_long, out_long))
+
 # ---------- map-repo's cli.py: local-only resolution (zero git fetch / network download) ----------
 src = tmp / "src"
 src.mkdir()

@@ -90,7 +90,7 @@ test('drawing (§4.1): a profile a box with «profile»; stereotypes «stereotyp
   assert.deepEqual(n('entity').stereotypes, ['stereotype']); assert.deepEqual(n('entity').compartments.map(c => [c.name, c.members.map(m => m.label)]), [['attributes', ['table']]]);
   assert.deepEqual(n('mc-class').stereotypes, ['metaclass']); assert.deepEqual(n('mc-class').compartments, []);
   assert.deepEqual(n('order').compartments.map(c => c.members.map(m => m.label)), [['«aggregateRoot»', 'table = orders', 'boundedContext = sales'], ['«owned»', 'team = checkout'],
-    ['«column» - placedAt: Instant {name = placed_at, indexed = true}']]);
+    ['«column» - placedAt: Instant', '{name = placed_at, indexed = true}']]); // one row is wider than the box holds: the tags on a row of their own
   assert.match(s, /class="c-row"[^>]*>table = orders<\/text>/);
   const edge = id => g.edges.find(e => e.id === id);
   assert.deepEqual(edge('entity-extends-class').end, { from: 'none', to: 'filled-triangle' });
@@ -374,7 +374,7 @@ test('audit 17: a member\'s standard or unresolved stereotypes stay in its row a
   const m = structuredClone(PROFILE), x = by(m, 'order').members[0];
   x.props.stereotypes = ['document', 'column', 'BookshopConventions::column', 'nowhere'];
   const g = layout(m, 'profile'), rows = g.byId.order.compartments.at(-1).members.map(r => r.label);
-  assert.deepEqual(rows, ['«column» «document» «nowhere» - placedAt: Instant {name = placed_at, indexed = true}']);
+  assert.deepEqual(rows, ['«column» «document» «nowhere» - placedAt: Instant', '{name = placed_at, indexed = true}']);
   assert.match(T.rows(m, m.views[0], 'order').at(-1), /^«document» «nowhere» - placedAt: Instant: «column» name = placed_at/);
   assert.match(describe(m, 'profile'), /«document» «nowhere» - placedAt/);
 });
@@ -981,7 +981,7 @@ test('audit 89 [6]: uml.profile PDF rows and stereotyped member rows omit defaul
   assert.ok(rows.includes('+ run(a: Int, out b: Str): Bool: «audit» tag = ?'), JSON.stringify(rows));
   assert.ok(eRows.includes('+ ping(x: Str): Void'), JSON.stringify(eRows));
   assert.ok(!rows.concat(eRows).some(r => /\bin (?:a: Int|x: Str)/.test(r)), JSON.stringify([rows, eRows]));
-  assert.equal(layout(m, 'vp').byId.C.compartments.at(-1).members[0].label, '«audit» + run(a: Int, out b: Str): Bool {tag = ?}');
+  assert.deepEqual(layout(m, 'vp').byId.C.compartments.at(-1).members.map(r => r.label), ['«audit» + run(a: Int, out b: Str): Bool', '{tag = ?}']);
 });
 
 test('Finding [2]: uml.Profile with applied stereotypes includes stereotype and tag rows in prRows, tablesOf, aria, and describe', () => {

@@ -277,7 +277,9 @@ test('all 6 M9b types pass layout, 3-tier SVG, check, grid, direction, pins, edi
       const mPin = FIXTURES[id]();
       mPin.views[0].layout = { [pinId]: [4, 3] };
       const gp = layout(mPin, 'v');
-      assert.notDeepEqual([gp.byId[pinId].x, gp.byId[pinId].y], [g1.byId[pinId].x, g1.byId[pinId].y], `${id} pin honored`);
+      // math.markov and sci.math-plot read no pin (layout.pins false, tests/pack-pins.test.mjs): the node is where it was
+      if (diagramOf({ diagram: id }).layout.pins === false) assert.deepEqual([gp.byId[pinId].x, gp.byId[pinId].y], [g1.byId[pinId].x, g1.byId[pinId].y], `${id} reads no pin`);
+      else assert.notDeepEqual([gp.byId[pinId].x, gp.byId[pinId].y], [g1.byId[pinId].x, g1.byId[pinId].y], `${id} pin honored`);
 
       // 3-tier SVG markup
       const ctx = mapContext(m);

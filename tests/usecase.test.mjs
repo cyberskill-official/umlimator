@@ -218,16 +218,18 @@ test('extension points are member rows by name; deleting one drops it from every
   assert.equal(layout(k, 'shopping').edges.find(e => e.id === 'voucher-extends-checkout').label, '«extend» (gift) [the shopper has a voucher code]');
 });
 
-test('the Owner field and connect: subjects and packages for a use case, packages for an actor; an association drawn from a use case starts at the actor', () => {
+test('the Owner field and connect: subjects and packages for a use case, packages for an actor; an association keeps the direction it was drawn in', () => {
   const m = structuredClone(UC); m.nodes.push({ id: 'pk', type: 'uml.Package', label: 'shop' });
   assert.deepEqual(T.owners(m, m.nodes.find(n => n.id === 'check-out')), [{ id: 'bookshop', label: 'Online bookshop' }, { id: 'pk', label: 'shop' }]);
   assert.deepEqual(T.owners(m, m.nodes[0]), [{ id: 'pk', label: 'shop' }]);
   assert.equal(T.owners(m, m.edges[0]), null);
   const v = UC.views[0], line = t => ({ type: 'uml.' + t });
-  assert.deepEqual(T.edits.connect(UC, v, 'track', 'shopper', null, line('Association')), [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'shopper', to: 'track' }, view: 'shopping' }]);
-  assert.equal(T.edits.connect(UC, v, 'shopper', 'track', null, line('Association')), null, 'from the actor: the default');
+  // null: the canvas's own add, as drawn. From the use case it was turned round to start at the actor, in a view that is not
+  // arranged; every use case view reads the direction now (a secondary actor), so the gesture is kept
+  assert.equal(T.edits.connect(UC, v, 'track', 'shopper', null, line('Association')), null, 'from the use case: as drawn');
+  assert.equal(T.edits.connect(UC, v, 'shopper', 'track', null, line('Association')), null, 'from the actor: as drawn');
   assert.equal(T.edits.connect(UC, v, 'track', 'sign-in', null, line('Include')), null);
-  assert.deepEqual(validate(apply(UC, T.edits.connect(UC, v, 'track', 'shopper', null, line('Association')))), []);
+  assert.deepEqual(validate(apply(UC, [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'track', to: 'shopper' }, view: 'shopping' }])), []);
 });
 
 test('save and reopen (DoD 6): a 30-step session undoes and redoes to byte-identical models, and reopening its saved JSON midway ends where the session does', () => {
@@ -496,11 +498,12 @@ test('audit 50: connect refuses a line validate() calls an error, in the rule\'s
     assert.ok(validate(apply(UC, { op: 'add', element: { id: 'x', type: 'uml.' + type, from: f, to: t }, view: v.id })).some(p => p.level === 'error' && p.rule === rule), rule); }
   assert.equal(c('redeem-voucher', 'check-out', 'Extend'), null, 'an extend between two use cases: its extension points are picked after (extend-points is its own)');
   assert.equal(c('track', 'sign-in', 'Include'), null); assert.equal(c('shopper', 'track', 'Association'), null);
-  assert.deepEqual(c('track', 'shopper', 'Association'), [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'shopper', to: 'track' }, view: 'shopping' }]);
+  assert.equal(c('track', 'shopper', 'Association'), null); // as drawn, the canvas's own add (it was turned round to start at the actor)
 });
 
-// audit 66: in an arranged view, connect keeps an association's drawn direction, so a line dragged from a use case to an actor
-// (the secondary actor's way) reaches the zone that draws that actor last; any other view still adds it from the actor
+// audit 66: connect keeps an association's drawn direction, so a line dragged from a use case to an actor (the secondary
+// actor's way) reaches the zone that draws that actor last. In a view that is not arranged it was added from the actor, till
+// every use case view read the direction: there too the actor is drawn where the gesture says
 test('audit 66: connect from a use case to an actor in an arranged view keeps the direction, and the actor is drawn last', () => {
   const m = { schemaVersion: 2, nodes: [A('shopper', 'Shopper'), A('bank', 'Bank'), U('buy', 'Buy'), U('pay', 'Pay')],
     edges: [L('a1', 'Association', 'shopper', 'buy'), L('i', 'Include', 'buy', 'pay')],
@@ -515,9 +518,14 @@ test('audit 66: connect from a use case to an actor in an arranged view keeps th
   const b = canvas(m, 'bank', 'pay'); assert.equal(T.zoneOf(b.nodes[1], b, b.views[0]), 'first'); assert.ok(col(b, 'bank') < col(b, 'pay'));
   // a second use case dragged to the bank keeps it last; one from the bank makes it primary again
   const c = canvas(canvas(m, 'pay', 'bank'), 'buy', 'bank'); assert.ok(col(c, 'bank') > col(c, 'pay'));
-  // not arranged: added from the actor, as before (actors ranked first)
+  // not arranged: the drawn direction too, and the bank after the use cases; drawn again from the bank, before them
   const p = structuredClone(m); delete p.views[0].arrange;
-  assert.deepEqual(T.edits.connect(p, p.views[0], 'pay', 'bank', null, line), [{ op: 'add', element: { id: 'association1', type: 'uml.Association', from: 'bank', to: 'pay' }, view: 'v' }]);
+  assert.equal(T.edits.connect(p, p.views[0], 'pay', 'bank', null, line), null, 'not arranged: the drawn direction');
+  const pa = canvas(p, 'pay', 'bank'); assert.ok(col(pa, 'bank') > col(pa, 'pay') && col(pa, 'shopper') < col(pa, 'buy'), 'not arranged: the bank after the use cases');
+  const pb = canvas(p, 'bank', 'pay'); assert.ok(col(pb, 'bank') < col(pb, 'pay'), 'not arranged, from the actor: the bank before them');
+  // an actor with an association each way is a primary actor, and "zones": false keeps every actor first whatever was drawn
+  const pc = canvas(canvas(p, 'pay', 'bank'), 'bank', 'buy'); assert.ok(col(pc, 'bank') < col(pc, 'pay'), 'one each way: first');
+  const pz = structuredClone(p); pz.views[0].zones = false; const pd = canvas(pz, 'pay', 'bank'); assert.ok(col(pd, 'bank') < col(pd, 'pay'), 'zones false: first');
   // the shipped example arranged: every use case to actor drag keeps its direction and validates
   const ex = structuredClone(UC), v = ex.views[0]; v.arrange = 'flow';
   const ty = t => ex.nodes.filter(n => n.type === t && v.nodeIds.includes(n.id)).map(n => n.id);
@@ -540,9 +548,11 @@ test('a pinned view warns only of the layout it draws (audit 59)', () => {
   assert.deepEqual(said.filter(s => /runs through/.test(s)), []);
 });
 
-// Layout by business flow, section 12 step 10 (docs/diagrams/notes/layout-flow.md section 7.2): the use case's zoneOf, read
-// only in an arranged view: a primary actor first (where every actor goes today), a secondary actor (whose associations all
-// come from use cases) last; no flowRole, so no line is a dependency and the view has no main flow
+// Layout by business flow, section 12 step 10 (docs/diagrams/notes/layout-flow.md section 7.2): the use case's zoneOf: a
+// primary actor first, a secondary actor (whose associations all come from use cases) last; no flowRole, so no line is a
+// dependency and the view has no main flow. A view that is not arranged read none of it till the secondary actor of a plain
+// view was seen beside the primary ones, its association led back round the subject: it now stands after the use cases
+// there too (ucLast in src/uml/usecase.js), and "zones": false on the view puts every actor back in the actors' column
 test('zoneOf: a primary actor first, a secondary actor last; an arranged view draws the secondary actor after the use cases', () => {
   const m = { schemaVersion: 2, nodes: [A('shopper', 'Shopper'), A('bank', 'Bank'), A('idle', 'Idle'), U('buy', 'Buy'), U('pay', 'Pay')],
     edges: [L('a1', 'Association', 'shopper', 'buy'), L('a2', 'Association', 'pay', 'bank'), L('i', 'Include', 'buy', 'pay')],
@@ -551,7 +561,9 @@ test('zoneOf: a primary actor first, a secondary actor last; an arranged view dr
   assert.deepEqual(['shopper', 'bank', 'idle', 'buy'].map(id => T.zoneOf(el(id), m, v)), ['first', 'last', 'first', null]);
   assert.equal(T.flowRole, undefined);
   const col = (mm, id) => layout(mm, 'v').byId[id].col;
-  assert.ok(col(m, 'bank') < col(m, 'pay'), 'not arranged: every actor in the actors\' column');
+  assert.ok(col(m, 'shopper') < col(m, 'buy') && col(m, 'bank') > col(m, 'pay'), 'not arranged: the bank after the use cases too');
+  const z = structuredClone(m); z.views[0].zones = false;
+  assert.ok(col(z, 'bank') < col(z, 'pay') && col(z, 'shopper') < col(z, 'buy'), '"zones": false: every actor in the actors\' column');
   const a = structuredClone(m); a.views[0].arrange = 'flow';
   assert.ok(col(a, 'shopper') < col(a, 'buy') && col(a, 'bank') > col(a, 'pay'), 'arranged: the bank after the use cases');
   assert.equal(T.layout.keepsRank(a, a.views[0], 'bank'), null, 'a last actor\'s pin holds');

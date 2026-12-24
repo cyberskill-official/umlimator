@@ -30,7 +30,7 @@ if sys.argv[1:2] == ["--cli"]:
         if s == "no-chrome":  # none for the CLI, and none for the engine's layout check
             u.CHROMES[:] = ["/nonexistent/chrome"]
             vc = u.visual_cmd
-            u.visual_cmd = lambda *x: [c.replace("v.main()", "v.CHROME_CANDIDATES = []; v.main()") for c in vc(*x)]
+            u.visual_cmd = lambda *x, **k: [c.replace("v.main()", "u.CHROMES[:] = []; v.main()") for c in vc(*x, **k)]
         elif s.startswith("chrome="):
             u.CHROMES.insert(0, s[7:])
         elif s.startswith("timeout="):

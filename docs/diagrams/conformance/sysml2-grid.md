@@ -1,6 +1,6 @@
 # Conformance: the SysML v2 grid / matrix view
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/sysml2`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"sysml2.grid"` is a SysML v2 grid / matrix view. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/sysml2` (or loaded on demand via `loadDiagramPack('sysml2.grid')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/sysml2-grid.json`](../../../examples/types/sysml2-grid.json).
 
@@ -16,7 +16,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"sysml2.grid"` is a 
 
 Rules (`src/packs/sysml2.js`): `grid-rel-type` (matrix relationship should use `sysml2.Satisfy`, `sysml2.Verify`, or `sysml2.Allocate`).
 
-**Layout & flow:** Deterministic row-by-column traceability matrix honoring `direction` (transposing when `'down'`), `grid` snapping, and `view.layout` ordering pins.
+**Layout & flow:** Deterministic row-by-column traceability matrix honoring `direction` (transposing when `'down'`) and `grid` snapping. The view holds no pins: a drag on the canvas is put back, Alt + an arrow moves nothing, and a pin in `view.layout` is not read.
 
 ## Left out
 

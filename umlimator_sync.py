@@ -195,5 +195,5 @@ def run_sync(cli, a):
         "stats": res.get("stats", {}),
         "views": [v.get("id") for v in (out_model.get("views") or []) if isinstance(v, dict)],
     }
-    print(json.dumps(summary, indent=1))
+    print(cli.as_json(summary, indent=1))
     return summary

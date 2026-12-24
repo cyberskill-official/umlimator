@@ -1,5 +1,5 @@
 import { aKind, kindWord, registerDiagramType, countOf } from '../core/registry.js';
-import { esc } from '../core/text.js';
+import { esc, textW } from '../core/text.js';
 import { SHAPE } from '../draw/shapes.js';
 import { CLASSIFIERS, classAdd, classDefField, classOwner, classOwners, classRename, closesCycle, commentConnect, compartmentsOf, CLASS_DEF, CLASS_LINES, CLASS_TYPE, RULES, multBounds, rowMember, classProblems, drawnLines, lineName, typeGeo, umlModelMemo } from './class.js';
 import { OWN_BOXES, OWNER_RULES, PROFILE_OWNED, boxHead, holdsLine, ownerProblems, ownersOn, readingOrder, modelLines, umlPassMemo } from './owners.js';
@@ -173,6 +173,7 @@ function prReads(model, I, x) {
 const prRead = (d, rd) => { if (!rd.length) return d; const cur = PR_ARR(d.reads), all = cur.length ? [...new Set([...cur, ...rd])] : rd; return all.length ? { ...d, reads: all } : d; };
 SHAPE.profiled = { ...SHAPE.classifier, draw: (n, c, f) => SHAPE.classifier.draw(n, c, f).replace(/aria-label="[^"]*"/, () => `aria-label="${esc(n.aria)}"`) };
 const row = text => ({ type: 'uml.Property', label: text }); // a compartment row as the classifier prints it: its text alone
+const PR_ROW = 304; // the widest row a class box holds: its 320 px less its two 8 px pads (CL, src/typed/draw.js), at 11 px
 function prNode(d, n, model, pic, view) {
   if (d.shape === 'note') return d;
   const I = prIdxFor(model, pic), aria = prAria(model, n, pic.name(n.id), I);
@@ -182,10 +183,17 @@ function prNode(d, n, model, pic, view) {
   if (n.type === 'uml.Stereotype') return { ...d, shape: 'profiled', aria, compartments: d.compartments.filter(c => c.name === 'attributes') };
   d = prRead(d, prReads(model, I, n));
   const tags = appliedOf(model, n.id).map(e => ({ name: `«${e.key}»`, members: [row(`«${e.key}»`), ...prTags(e).map(row)] })), has = m => PR_OBJ(m) && (prGone(n) || !prGone(m)) && appliedOf(model, m.id).length > 0;
-  const mrow = m => { const A = appliedOf(model, m.id), t = A.flatMap(prTags); return row(`${A.map(e => `«${e.key}»`).join(' ')} ${prBare(model, m)}${t.length ? ` {${t.join(', ')}}` : ''}`); };
+  // a member's row: its stereotypes, itself, its tags in braces. Wider than a class box holds (PR_ROW), the tags go on rows of
+  // their own under it, as many to a row as fit: it was one row, cut ("{name = placed_a...")
+  const mrow = m => { const A = appliedOf(model, m.id), t = A.flatMap(prTags), head = `${A.map(e => `«${e.key}»`).join(' ')} ${prBare(model, m)}`, one = head + (t.length ? ` {${t.join(', ')}}` : '');
+    if (!t.length || textW(one, 11) <= PR_ROW) return [row(one)];
+    const out = [head]; let cur = '';
+    t.forEach((x, i) => { const piece = (i ? '' : '{') + x + (i < t.length - 1 ? ',' : '}'), next = cur ? cur + ' ' + piece : piece;
+      if (cur && textW(next, 11) > PR_ROW) { out.push(cur); cur = piece; } else cur = next; });
+    return [...out, cur].map(row); };
   // a metaclass and an enumeration keep their own compartments (none; the literals), the tag compartments over them
-  if (n.type === 'uml.MetaclassReference' || n.type === 'uml.Enumeration') return { ...d, shape: 'profiled', aria, compartments: [...tags, ...d.compartments.map(c => ({ ...c, members: c.members.map(m => (has(m) ? mrow(m) : m)) }))] };
-  const ms = PR_ARR(n.members).filter(has).map(mrow);
+  if (n.type === 'uml.MetaclassReference' || n.type === 'uml.Enumeration') return { ...d, shape: 'profiled', aria, compartments: [...tags, ...d.compartments.map(c => ({ ...c, members: c.members.flatMap(m => (has(m) ? mrow(m) : [m])) }))] };
+  const ms = PR_ARR(n.members).filter(has).flatMap(mrow);
   return { ...d, shape: 'profiled', aria, compartments: [...tags, ...(ms.length ? [{ name: 'members', members: ms }] : [])] };
 }
 // an open package's or profile's box: over its name the stereotypes it has, the required ones too; its tags in its accessible name

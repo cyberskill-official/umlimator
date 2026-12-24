@@ -1,7 +1,7 @@
 import { registerDiagramType, idTable, kindWord, countOf } from '../core/registry.js';
 import { usedIds, jsonText, labelOr, elName } from '../core/model.js';
 import { brLines, esc, fit, textW } from '../core/text.js';
-import { SHAPE, boxOut, portsOn, r2 } from '../draw/shapes.js';
+import { SHAPE, boxOut, portsOn, r2, accentRing } from '../draw/shapes.js';
 import { PRIMITIVES, minOf, maxOf, safeNum, safePin } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
 
@@ -296,7 +296,7 @@ const CSP_SHAPES = {
       }
       return `<g class="node cs-rr-nonterm" data-id="${esc(n.id)}" data-shape="cs-railroad-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="2" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="2" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.6"/>`
-        + `<rect x="${r2(n.x + 2)}" y="${r2(n.y + 3)}" width="3" height="${r2(n.h - 6)}" rx="1" class="n-det n-accent" fill="${tone}"/>`
+        + `<rect x="${r2(n.x + 2)}" y="${r2(n.y + 3)}" width="3" height="${r2(n.h - 6)}" rx="1" class="n-accent" fill="${tone}"/>`
         + `<text x="${cx}" y="${r2(cy + 4)}" text-anchor="middle" class="n-label" fill="var(--um-text)" style="font:italic 600 11.5px var(--um-sans, sans-serif)" data-o="${esc(n.id)}">${esc(fit(n.label, 11.5, n.w - 18))}</text></g>`;
     },
   },
@@ -313,8 +313,8 @@ const CSP_SHAPES = {
       const bw = byteTag ? Math.max(22, Math.ceil(textW(byteTag, 9) + 10)) : 0;
       const addrTag = n.addr ? `<text x="${r2(n.x - 10)}" y="${r2(n.y + 11)}" text-anchor="end" fill="var(--um-muted)" style="font:600 9.5px var(--um-mono, monospace)">${esc(n.addr)}</text>` : '';
       const accent = n.isPtr
-        ? `<circle cx="${r2(n.x + n.w - 10)}" cy="${cy}" r="3.8" class="n-det n-accent" fill="${tone}"/>`
-        : `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 2)}" width="3" height="${r2(n.h - 4)}" class="n-det n-accent" fill="${tone}"/>`;
+        ? `<circle cx="${r2(n.x + n.w - 10)}" cy="${cy}" r="3.8" class="n-accent" fill="${tone}"/>`
+        : `<rect x="${r2(n.x + 1.5)}" y="${r2(n.y + 2)}" width="3" height="${r2(n.h - 4)}" class="n-accent" fill="${tone}"/>`;
       const spanBadge = byteTag && n.w >= 88
         ? `<rect x="${r2(n.x + n.w - bw - (n.isPtr ? 20 : 6))}" y="${r2(cy - 8)}" width="${bw}" height="16" rx="3" fill="var(--um-panel)" stroke="${tone}" stroke-width="0.9"/><text x="${r2(n.x + n.w - bw / 2 - (n.isPtr ? 20 : 6))}" y="${r2(cy + 3)}" text-anchor="middle" fill="${tone}" style="font:700 8.5px var(--um-mono, monospace)">${esc(byteTag)}</text>`
         : '';
@@ -366,7 +366,7 @@ const CSP_SHAPES = {
         }).join('');
         const slots = Array.from({ length: keys.length + 1 }, (_, idx) => {
           const sx = r2(n.x + (idx + 0.5) * (n.w / (keys.length + 1)));
-          return `<circle cx="${sx}" cy="${r2(n.y + n.h - 5)}" r="2.2" fill="${tone}" class="${idx === 0 ? 'n-det n-accent' : 'n-det'}"/>`;
+          return `<circle cx="${sx}" cy="${r2(n.y + n.h - 5)}" r="2.2" fill="${tone}"${idx === 0 ? ' class="n-accent"' : ''}/>`;
         }).join('');
         return `<g class="node cs-ds-btree" data-id="${esc(n.id)}" data-shape="cs-ds-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="4" class="n-body" fill="${bg}" stroke="${tone}" stroke-width="1.6"/>`
@@ -377,7 +377,7 @@ const CSP_SHAPES = {
       const splitX = r2(n.x + n.w - 28);
       const nextMark = n.nextNull
         ? `<path d="M${r2(splitX + 5)} ${r2(n.y + n.h - 6)}L${r2(n.x + n.w - 5)} ${r2(n.y + 6)}" class="n-det n-accent" stroke="${tone}" stroke-width="1.6"/>`
-        : `<circle cx="${r2(splitX + 14)}" cy="${cy}" r="3.4" class="n-det n-accent" fill="${tone}"/>`;
+        : `<circle cx="${r2(splitX + 14)}" cy="${cy}" r="3.4" class="n-accent" fill="${tone}"/>`;
       const idxBadge = n.heapIdx != null
         ? `<text x="${r2(n.x + 8)}" y="${r2(n.y + 11)}" fill="${tone}" style="font:700 8px var(--um-mono, monospace)">[${esc(String(n.heapIdx))}]</text>` : '';
       return `<g class="node cs-ds-list" data-id="${esc(n.id)}" data-shape="cs-ds-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
@@ -434,7 +434,7 @@ const CSP_SHAPES = {
         const bg = `color-mix(in srgb, ${tone} 14%, var(--um-panel))`;
         return `<g class="node cs-kmap-imp" data-id="${esc(n.id)}" data-shape="cs-kmap-cell" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" class="n-body" fill="${bg}" stroke="${tone}" stroke-dasharray="5 3" stroke-width="1.6"/>`
-          + `<circle cx="${r2(n.x + 12)}" cy="${r2(n.y + n.h / 2)}" r="4" class="n-det n-accent" fill="${tone}"/>`
+          + `<circle cx="${r2(n.x + 12)}" cy="${r2(n.y + n.h / 2)}" r="4" class="n-accent" fill="${tone}"/>`
           + `<text x="${r2(n.x + 22)}" y="${r2(n.y + n.h / 2 + 4)}" class="n-label" fill="var(--um-text)" style="font:700 11px var(--um-mono, monospace)" data-o="${esc(n.id)}">${esc(fit(n.label, 11, n.w - 28))}</text></g>`;
       }
       const val = String(n.val ?? '0');
@@ -443,7 +443,7 @@ const CSP_SHAPES = {
       const mTag = n.minterm != null ? `<text x="${r2(n.x + 5)}" y="${r2(n.y + 11)}" fill="var(--um-muted)" style="font:500 8px var(--um-mono, monospace)">m${esc(String(n.minterm))}</text>` : '';
       return `<g class="node cs-kmap-cell" data-id="${esc(n.id)}" data-shape="cs-kmap-cell" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
         + `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="3" class="n-mask"/><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="3" class="n-body" fill="${bg}" stroke="var(--um-border-2)"/>`
-        + `<rect x="${r2(n.x + n.w - 6)}" y="${r2(n.y + 3)}" width="3" height="8" rx="1" class="n-det n-accent" fill="${hot ? tone : 'var(--um-border)'}"/>`
+        + `<rect x="${r2(n.x + n.w - 6)}" y="${r2(n.y + 3)}" width="3" height="8" rx="1" class="n-accent" fill="${hot ? tone : 'var(--um-border)'}"/>`
         + mTag
         + `<text x="${r2(n.x + n.w / 2)}" y="${r2(n.y + n.h / 2 + 6)}" text-anchor="middle" class="n-label" fill="${hot ? tone : 'var(--um-text)'}" style="font:700 14px var(--um-mono, monospace)" data-o="${esc(n.id)}">${esc(val)}</text></g>`;
     },
@@ -469,12 +469,12 @@ const CSP_SHAPES = {
       if (n.scKind === 'initial') {
         return `<g class="node cs-sc-init" data-id="${esc(n.id)}" data-shape="cs-statechart-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${cx}" cy="${cy}" r="11" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="11" class="n-body" fill="${tone}" stroke="${tone}"/>`
-          + `<circle cx="${cx}" cy="${cy}" r="4" class="n-det n-accent" fill="var(--um-panel)"/></g>`;
+          + accentRing(`M${r2(cx - 11)} ${cy}a11 11 0 1 0 22 0a11 11 0 1 0 -22 0Z`, tone) + '</g>'; // the initial state is a filled disc: its accent is its own outline, unpainted (a panel dot in its middle made it a ring)
       }
       if (n.scKind === 'final') {
         return `<g class="node cs-sc-final" data-id="${esc(n.id)}" data-shape="cs-statechart-node" tabindex="-1" role="img" aria-label="${esc(n.aria)}"><title>${esc(n.label)}</title>`
           + `<circle cx="${cx}" cy="${cy}" r="13" class="n-mask"/><circle cx="${cx}" cy="${cy}" r="13" class="n-body" fill="var(--um-panel)" stroke="${tone}" stroke-width="1.8"/>`
-          + `<circle cx="${cx}" cy="${cy}" r="7.5" class="n-det n-accent" fill="${tone}"/></g>`;
+          + `<circle cx="${cx}" cy="${cy}" r="7.5" class="n-accent" fill="${tone}"/></g>`;
       }
       if (n.scKind === 'history' || n.scKind === 'deepHistory') {
         const tag = n.scKind === 'deepHistory' ? 'H*' : 'H';
@@ -1132,7 +1132,7 @@ const CS_DATA_STRUCT = registerDiagramType('cs.data-struct', {
   ],
   props: {
     'cs.ListNode': [{ key: 'nextNull', label: 'Null next', kind: 'boolean' }],
-    'cs.BTreeNode': [{ key: 'keys', label: 'Sorted keys', kind: 'text' }],
+    'cs.BTreeNode': [{ key: 'keys', label: 'Sorted keys', kind: 'list' }],
   },
   layout: csDataStructLayout,
   validate: csDataStructValidate,
@@ -1324,7 +1324,7 @@ const CS_AST = registerDiagramType('cs.ast', {
     'cs.Operator': [{ key: 'span', label: 'Source span', kind: 'text' }],
     'cs.Identifier': [{ key: 'span', label: 'Source span', kind: 'text' }],
   },
-  layout: { run: csAstLayout, rank: false },
+  layout: { run: csAstLayout, rank: false, pins: false }, // pins: false: a node's place is its depth and its order among its parent's children; a pin drew it off both (a drag is put back)
   validate: csAstValidate,
   rules: CS_AST_RULES,
   word: CSP_WORD_HOOK('AstNode'),

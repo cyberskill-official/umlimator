@@ -79,7 +79,7 @@ const PINNED = {
     all: { right: [19, []], down: [26, ['view all: label "evt [x > 0] / act" lies on edge State 40→State 2', 'view all: label "evt [x > 0] / act" lies on edge State 40→State 22', 'view all: label "evt [x > 0] / act" lies on edge State 42→State 10', 'view all: label "evt [x > 0] / act" lies on edge State 16→State 42', 'view all: label "evt [x > 0] / act" lies on edge State 42→State 30', 'view all: label "evt [x > 0] / act" lies on edge State 42→State 11']] } },
   'overview-minimal': { v: { right: [0, []], down: [0, []] } },
   'overview-stress': { 'edge-cases': { right: [0, []], down: [0, []] }, // down 1 before audit 70's side swap
-    all: { right: [0, []], down: [3, []] } }, // three labels on lines till a label a later line runs across was placed again (audit 32)
+    all: { right: [0, []], down: [0, []] } }, // down 3 till a row's nodes were centred on it; three labels on lines till a label a later line runs across was placed again (audit 32)
 };
 
 test('every view of the eight fixtures lays out clean right and down: no line through a node or a header, every end on its outline, every node in its lane, check() finding only what is pinned', () => {
@@ -91,6 +91,9 @@ test('every view of the eight fixtures lays out clean right and down: no line th
   }
   if (process.env.PIN) console.log(JSON.stringify(seen));
   assert.deepEqual(seen, PINNED);
+  // the interaction overview note states the generated view's crossings as pinned (it said three laid out down after the pin had moved to none)
+  const ovAll = PINNED['overview-stress'].all, ovNote = readFileSync(new URL('../docs/diagrams/conformance/uml-interaction-overview.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.equal(/and none either way in its `all` view/.test(ovNote), ovAll.right[0] + ovAll.down[0] === 0, 'the note on the all view, and its pin');
 });
 
 test('the minimal fixtures: what §16 says each holds, and no problem', () => {

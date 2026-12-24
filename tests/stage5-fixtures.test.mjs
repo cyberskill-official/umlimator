@@ -54,9 +54,7 @@ function clean(m, vid) {
 // "no overlap, no line along a box's border, no port name over a node or a line": these are limits, stated in the type's
 // conformance note and notes/stage-5.md §13's "As built". Port repair is off for the three types (§14). The stress views'
 // all are generated: there the crowding leaves lines sharing a line or along a box's border, box headers crossed, a
-// label on a line (deployment, down), and in the component view a ball's name under a port (Api0 and in) and port names
-// over lines and, once, over a sibling component (c0.b over c4; the layout keeps no room for names, §4.3, L5). On
-// edge-cases: ten ports on one side of a box, which cannot grow (§4.1), five held at its span's start (over), 15 pairs
+// label on a line (deployment, down). On edge-cases: ten ports on one side of a box, which grows to hold them (none over).
 // Labels that found no spot were left off with nothing said; drawn now on a looser spot (audit 6), a few lie on a line or a
 // box's border, and the deployment view all laid out down, laid out with room for them, crosses once more.
 const PINNED = {
@@ -69,8 +67,8 @@ const PINNED = {
       right: [2,[],[]],
       down: [1,[],[]] },
     'all': {
-      right: [128,[],[]],
-      down: [138,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings
+      right: [131,[],[]],
+      down: [141,[],[]] } }, // M1a: zero-overlap port growth + through=0, 0 line sharing, 0 header crossings; 128 and 138 crossings till two ports of a side stood 28 px apart, not 20 (a name between their lines)
   'deployment-minimal': {
     'v': {
       right: [0,[],[]],
@@ -104,6 +102,12 @@ test('every view of the six fixtures, right and down: line through a node, port 
   }
   if (process.env.PIN) console.log(JSON.stringify(seen));
   assert.deepEqual(seen, PINNED);
+  // the component note states the generated view's crossings as pinned (it said 114 and 128 while the pin went from 128 and 138 to 131 and 141)
+  const cAll = PINNED['component-stress'].all, cNote = readFileSync(new URL('../docs/diagrams/conformance/uml-component.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+  assert.ok(cNote.includes(`${cAll.right[0]} crossings right and ${cAll.down[0]} down`), 'the note on the all view, and its pin');
+  // and what it says of port names there (it named six over a node after the pin's third column was empty)
+  assert.equal(cNote.includes('No port\'s name lies over a node, right or down.'), cAll.right[2].length + cAll.down[2].length === 0, 'the note on port names, and its pin');
+  assert.ok(!/marked `over`, and `check\(\)` reports them overlapping/.test(cNote), 'the ten ports on a box\'s side are held by the box (the edge-cases test)');
 });
 
 // audit 74: the deployment note (and the type page tools/gallery.mjs writes from it) gave the stress view all's counts from
@@ -152,6 +156,10 @@ test('component-stress.json, edge-cases: each case of §13', () => {
   assert.deepEqual(Array.from({ length: 10 }, (_, k) => port(`ec-ten.p${k}`).side + (port(`ec-ten.p${k}`).over ? '!' : '')).join(''), 'L'.repeat(10), 'ten ports on one side of a node: it grows to hold them');
   assert.deepEqual(Array.from({ length: 10 }, (_, k) => !!port(`ec-tenbox.p${k}`).over), Array(10).fill(false),
     'ten on one side of a box: the box grows cleanly to hold all ten ports without overlap (§4.1)');
+  // the box is sized at 28 px a port, and the ten stand evenly over the side it then has: the note says how far apart
+  const ten = Array.from({ length: 10 }, (_, k) => port(`ec-tenbox.p${k}`)), along = ten.map(p => (/[LR]/.test(p.side) ? p.y + p.h / 2 : p.x + p.w / 2)).sort((a, b) => a - b), apart = [...new Set(along.slice(1).map((v, k) => Math.round(v - along[k])))];
+  assert.deepEqual(apart, [27], 'ten ports on one side of a box, evenly apart');
+  assert.ok(readFileSync(new URL('../docs/diagrams/conformance/uml-component.md', import.meta.url), 'utf8').includes(`the ten stand ${apart[0]} px apart`), 'the component note says how far apart the ten ports stand');
   assert.deepEqual([g.byId['ec-i-ball'].shape, g.edges.filter(e => e.to === 'ec-i-ball').map(e => e.end.to), g.byId['ec-i-rect'].shape], ['ball', ['none', 'socket', 'socket'], 'classifier'], 'a ball with two requirers; a rectangle');
   assert.deepEqual([edge(m, 'ec-asm').props.kind, node(m, 'ec-x').parent, node(m, 'ec-y').parent], ['assembly', 'ec-pair', 'ec-pair'], 'an assembly between two nested components\' ports');
   assert.equal(g.edges.find(e => e.id === 'ec-m1').end.to, 'open', 'a manifestation');
@@ -166,7 +174,10 @@ test('deployment-stress.json, edge-cases: each case of §13, and the six-level w
   assert.deepEqual([node(m, 'ec-d6').type, node(m, 'ec-d5').type], ['uml.ExecutionEnvironment', 'uml.ExecutionEnvironment'], 'an execution environment in one');
   assert.deepEqual([edge(m, 'ec-deep-path').from, edge(m, 'ec-deep-path').to, node(m, 'ec-top').parent], ['ec-d6', 'ec-top', undefined], 'a path from the deepest to the top (L8)');
   const long = g.edges.find(e => e.id === 'ec-long');
-  assert.ok(long.lbl.w <= 300 && edge(m, 'ec-long').label.length > 80, 'a long path label, cut');
+  // a long path label: cut at 288 px by the placer, then drawn whole on two rows or more. Its
+  // line runs between two others into one side of ec-n2, which stand 18 px either side of it for the label's two rows
+  // (layoutPass's labelPitch, src/layout/layered.js): 16 px apart, no spot on the line or beside it held two rows and it stayed cut
+  assert.ok(long.lbl.w <= 312 && edge(m, 'ec-long').label.length > 80 && long.lbl.text.split('\n').length >= 2 && long.lbl.text.replace(/\n/g, ' ') === edge(m, 'ec-long').label, `a long path label, wrapped: ${JSON.stringify(long.lbl)}`);
   assert.deepEqual([edge(m, 'ec-short').from, edge(m, 'ec-short').to], [edge(m, 'ec-long').from, edge(m, 'ec-long').to], 'two paths between one pair');
   assert.deepEqual([node(m, 'ec-spec').type, edge(m, 'ec-specdep').from], ['uml.DeploymentSpecification', 'ec-spec'], 'a deployment specification with its dependency');
   assert.deepEqual(['ec-man1', 'ec-man2'].map(id => node(m, edge(m, id).to).type), ['uml.Component', 'uml.Component'], 'manifestations into components');

@@ -1,0 +1,13 @@
+{
+  "nodes": [
+    {"id":"n0","col":1,"row":2,"w":160,"h":80},
+    {"id":"n1","col":0,"row":2,"w":160,"h":80},
+    {"id":"n2","col":0,"row":1,"w":160,"h":80}
+  ],
+  "edges": [
+    {"id":"e0","from":"n0","to":"n2","end":{"from":"none","to":"none","labels":{"to":{"mult":"1"}}}},
+    {"id":"e1","from":"n1","to":"n0"},
+    {"id":"e2","from":"n0","to":"n2"},
+    {"id":"e4","from":"n0","to":"n2"}
+  ]
+}

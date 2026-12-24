@@ -17,7 +17,9 @@ import { labelOr } from '../core/model.js';
      leads the move; a card's at also holds pt, the point its centre was dropped at, and col, how many of the view's other
      cards (nodeIds) are drawn left of pt, measured on the canvas in the host's font), Alt + arrows ({ by: [dx, dy] }), or a
      member's ↑ and ↓ in the panel and Alt + Up/Down on it ({ by: [0, ±1] }; null: the member list's own move). Null: the
-     card's pin, as before, unless the type has layout.pins false.
+     card's pin, as before, unless the type has layout.pins false. On such a type an answer of pins alone (each command
+     a set of ['layout', id]) is read as null too, and nothing is emitted (noPin below); so is, on any type, a pin for
+     an id that is no card of the picture (a line picked), and any answer of pins alone to a member's move.
    - wrap(model, view, ids, kind): W, then a picker of the type's `wraps` (strings, or entries with a label).
    - add(model, view, entry, label, at): the palette and N, once the name is typed; at as for L, with sel, the ids selected.
    - owner(model, view, id, parent): the properties panel's Owner field set to parent (null: none), and, where the type has
@@ -25,8 +27,9 @@ import { labelOr } from '../core/model.js';
      view's subject or none). Null: reparent,
      and the removal of a pin it had, as before (a BPMN activity's boundary events move with it, audit 18).
    - remove(model, view, ids, fromModel): Delete (fromModel false), Shift + Delete, the panel's buttons, a member row's ✕ and the outline's ✕.
-   - rename(model, view, id, text): F2 or a double-click on a selected element, Enter with the text typed (I.label). Null:
-     set label, as before (notes/stage-4.md §12.1). An id may be a geometry id no element has (a port on a part,
+   - rename(model, view, id, text, at): F2 or a double-click on a selected element, Enter with the text typed (I.label);
+     at holds geo, the canvas's geometry, as moveTo's does (a state machine reads from it how a label is drawn). Null:
+     set label, as before (notes/stage-4.md §12.1, which gives the four arguments it had). An id may be a geometry id no element has (a port on a part,
      `<part>-><port>`, notes/stage-5.md §6): rename, remove and key hear it as drawn, and map it back themselves. An
      emptied field reaches rename only where rename.empty(model, view, id) is true (the timing ruler: no unit); else nothing.
    - member(model, view, owner, id, text): Enter or a change on a row of the panel's Members (id: the member's; null for the
@@ -43,7 +46,7 @@ import { labelOr } from '../core/model.js';
    Any hook may also return { pick: [label, …], then: i => result }: a picker of the labels opens under the element selected
    (else the view's first node), and the index chosen goes to then, whose result is read as the hook's; an empty pick is
    said and does nothing. A palette entry with name: false is added with no name field (add gets an empty label; with no
-   add hook, the element has no label). moveTo's at, for a card dropped or Alt + arrows, holds geo, the canvas's geometry.
+   add hook, the element has no label). moveTo's at, for a card dropped or Alt + arrows, holds geo, the canvas's geometry, and so does rename's.
    V on a selected node whose palette entry has opens (a diagram kind, 'uml.sequence'), under rename: a picker of the
    model's views of that kind, then set opensView.
    A slot is an entry of the geometry's `slots` ({ index, y, parent, after }, src/layout/timeaxis.js; x too where a type has
@@ -78,6 +81,14 @@ TYPED.edit = (I, c) => {
     return true; }
 
   I.connect = (from, to, ev, at) => base.connect(from, to, ev, at !== undefined ? at : ev ? near(...world(ev)) : keyAt());
+  // a type that places its own nodes (layout.pins false) stores no pin, whoever asks: a moveTo that answers with pins and
+  // nothing else is the default's to answer, which refuses it (the packs' shared moveTo wrote the pin a drag or Alt + arrow
+  // named, the card stayed where it was, and validate() then warned of a pin the editor wrote itself). Nor is a pin stored,
+  // on any type, for an id that is no card of the picture: that moveTo pinned a line picked, and a member moved in the panel
+  const pins = r => { const cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : null;
+    return cs && cs.length && cs.every(x => isRec(x) && x.op === 'set' && Array.isArray(x.path) && x.path[0] === 'layout') ? cs : null; };
+  const noPin = r => { const cs = pins(r), by = cs && (api.geo() || {}).byId;
+    return cs && ((c.def().layout || {}).pins === false || cs.some(x => !isRec(by) || !Object.hasOwn(by, x.path[1]))) ? null : r; };
   I.drop = (n, hint, into, from) => { const h = hook('moveTo'), dy = hint.y - (n.y + n.h / 2);
     // a drop into another box is a new owner, which the owner hook guards as it guards the Owner field (cloud, audit 19), and
     // so does a moveTo's default (null): TYPED.owns, the rule on a stereotype's owner, in every view (audit 46)
@@ -88,7 +99,7 @@ TYPED.edit = (I, c) => {
     const g = api.geo(), col = arrOf((view() || {}).nodeIds).filter(id => id !== n.id && isRec(g.byId[id]) && g.byId[id].x + g.byId[id].w / 2 < hint.x).length;
     if (!h || !can('move')) return dflt();
     // a moveTo's own reparent is asked of TYPED.owns too (a stereotype dropped into a state or a partition, audit 47)
-    const r = h(model(), view(), n.id, { ...near(hint.x, hint.y + Math.sign(dy) * n.h / 2), pt: [hint.x, hint.y], col, geo: g }), cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : [];
+    const r = noPin(h(model(), view(), n.id, { ...near(hint.x, hint.y + Math.sign(dy) * n.h / 2), pt: [hint.x, hint.y], col, geo: g })), cs = Array.isArray(r) ? r : isRec(r) && Array.isArray(r.commands) ? r.commands : [];
     return ran(cs.map(x => isRec(x) && x.op === 'reparent' && owns(x.id, x.parent)).find(Boolean) ?? r, dflt); };
   I.addNode = (i, name) => { const h = hook('add'), t = c.nodeTypes()[i], cam = api.cam(); if (!t || !can('add') || !cam || (!h && t.name !== false && name === undefined)) return base.addNode(i);
     const s = keyAt(), at = s && { ...s, sel: c.picks() }; // where the selection is now, before the name field takes the focus
@@ -98,7 +109,8 @@ TYPED.edit = (I, c) => {
     api.editor({ x: cam.s.cx - 80, y: cam.s.cy - 13, w: 160, h: 26 }, '', go); };
   const refId = ref => ref && (ref.type === 'edge' ? arrOf(ref.ids).find(x => !String(x).includes('->')) : ref.id);
   I.label = (ref, text) => { const h = hook('rename'), id = refId(ref), dflt = () => (text === '' ? true : base.label(ref, text)); // an empty text: the hook's alone (I.empty)
-    return h && can('rename') && id != null ? ran(h(model(), view(), id, text), dflt) : dflt(); };
+    // the hook is handed the picture too (at.geo, as a moveTo is): a label may be drawn another way than its text alone tells
+    return h && can('rename') && id != null ? ran(h(model(), view(), id, text, { geo: api.geo() }), dflt) : dflt(); };
   // a field of the properties panel set (Name, a schema field): the type's field hook may add to it or refuse it (audit 37)
   I.field = (id, path, value, dflt) => { const h = hook('field'); return h && id != null ? ran(h(model(), view(), id, path, value), dflt) : dflt(); };
   // F2's field passes an empty text on only where the rename hook says it reads one (rename.empty: the timing ruler's unit, audit 18)
@@ -126,7 +138,7 @@ TYPED.edit = (I, c) => {
     if (I.linking()) return base.key(e);
     const K = e.key, ids = c.picks(), mv = hook('moveTo'), kh = hook('key');
     if (kh && ids.length && !e.altKey && !e.ctrlKey && !e.metaKey && can('rename')) { const r = kh(model(), view(), ids, K); if (r != null) { ran(r); return true; } }
-    if (e.altKey && DIR[K] && mv && ids.length && can('move')) { const r = mv(model(), view(), ids.at(-1), { by: DIR[K], geo: api.geo() }); if (r == null) return base.key(e); ran(r, () => base.key(e)); return true; }
+    if (e.altKey && DIR[K] && mv && ids.length && can('move')) { const r = noPin(mv(model(), view(), ids.at(-1), { by: DIR[K], geo: api.geo() })); if (r == null) return base.key(e); ran(r, () => base.key(e)); return true; }
     if ((K === 'w' || K === 'W') && !e.altKey && hook('wrap') && can('add') && ids.length) { wrap(ids); return true; }
     if ((K === 'v' || K === 'V') && !e.altKey && !e.ctrlKey && !e.metaKey && can('rename') && ids.length && opens(ids.at(-1))) return true;
     return base.key(e);
@@ -185,7 +197,8 @@ TYPED.edit = (I, c) => {
   }, true);
   /* a member's ↑ and ↓ in the panel, and Alt + Up/Down on it, ask moveTo first: an operand's occurrences move with it */
   const memberMove = (id, by, e) => { const h = hook('moveTo'); if (!h || !can('reorder') || !I.on()) return;
-    const r = h(model(), view(), id, { by: [0, by] }); if (r == null) return;
+    // pins alone are no answer to a member's move (the packs' shared moveTo pinned the member's id and the list stayed as it was)
+    const r = h(model(), view(), id, { by: [0, by] }); if (r == null || pins(r)) return;
     e.preventDefault(); e.stopPropagation(); ran(r); };
   api.root.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.um-editor [data-up], .um-editor [data-down]');
     if (b) memberMove(b.dataset.up ?? b.dataset.down, b.dataset.up != null ? -1 : 1, e); }, true);
@@ -205,6 +218,6 @@ TYPED.edit = (I, c) => {
       else { t.removeAttribute('aria-invalid'); if (d.new != null) t.value = ''; else d.was = t.value; }
       return x; };
     ran(settle(r)); };
-  api.root.addEventListener('keydown', e => { if (e.key === 'Enter') row(e); }, true);
+  api.root.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) row(e); }, true); // not the Enter that picks an input method's candidate
   api.root.addEventListener('change', row, true);
 };

@@ -1,5 +1,5 @@
 import { everyOwn, registerDiagramType, countOf } from '../core/registry.js';
-import { esc, fit, textW, widest, wrap2 } from '../core/text.js';
+import { esc, fit, textW, widest, wrap2, wrapLines } from '../core/text.js';
 import { SHAPE, r2 } from '../draw/shapes.js';
 import { brLines } from '../typed/draw.js';
 import { layoutTyped } from '../typed/layout.js';
@@ -78,15 +78,43 @@ function clParts(n) {
   const tw = Math.max(widest(label, t => textW(t, CLD.label)), widest(name, t => textW(t, CLD.name))), text = label.length * CLD.llh + (name.length ? 2 + name.length * CLD.nlh : 0);
   return { label, name, left, text, w: Math.ceil(Math.min(CLD.maxW, Math.max(CLD.minW, left + tw + CLD.pad))), h: Math.max(CLD.minH, Math.ceil(text + 20)) };
 }
+/* ---- a card's mark where there is no icon to draw (no pack fetched, or none for this service): a plain glyph of the service's
+   kind, drawn by this library in the line colour, in the 24 px the empty square took: a cylinder for a database, drawers for
+   storage, a chip for compute, a globe for networking, an envelope for messaging, a shield for security, a chart for
+   monitoring, a person for users, a cube for anything else. No vendor's artwork or mark. The kind is read from the words of
+   the service's id (its name or label where it has none); the first kind one of them names, in this order ---- */
+const CL_KINDS = [
+  ['people', /^(users?|clients?|customers?|people|person|visitors?)$/],
+  ['database', /^(rds|sql|databases?|db|dynamodb|aurora|cosmos|spanner|bigtable|firestore|redshift|bigquery|synapse|cache|redis|memorystore|elasticache|datastore|documentdb|neptune)$/],
+  ['storage', /^(storage|s3|buckets?|blobs?|disks?|ebs|efs|files|filestore|backup|archive|glacier)$/],
+  ['messaging', /^(queues?|sqs|sns|pub|sub|pubsub|bus|events?|eventbridge|kinesis|streams?|email|ses|notifications?|mq|messaging|kafka)$/],
+  ['network', /^(vpc|route|dns|cdn|cloudfront|load|balanc\w*|gateway|door|network\w*|nat|vpn|interconnect|endpoints?|firewall|peering|subnet)$/],
+  ['security', /^(iam|identity|keys?|vaults?|kms|secrets?|cognito|shield|waf|certificates?|guard|guardduty|security|directory|armor)$/],
+  ['monitoring', /^(cloudwatch|watch|monitor\w*|logging|logs|trac\w+|insights|metrics|analytics|observability|xray)$/],
+  ['compute', /^(ec2|compute|lambda|functions?|run|containers?|kubernetes|eks|gke|aks|ecs|fargate|apps?|vms?|machines?|batch|engine|instances?)$/],
+];
+const CL_GLYPH = { __proto__: null,
+  people: 'M12 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM5 20c0-3.6 3.1-6 7-6s7 2.4 7 6',
+  database: 'M4 6.5C4 4.6 7.6 3 12 3s8 1.6 8 3.5v11c0 1.9-3.6 3.5-8 3.5s-8-1.6-8-3.5zM4 6.5C4 8.4 7.6 10 12 10s8-1.6 8-3.5M4 12c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5',
+  storage: 'M4 4h16v5H4zM4 9.5h16v5H4zM4 15h16v5H4zM7 6.5h2.5M7 12h2.5M7 17.5h2.5',
+  messaging: 'M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5l8.5-6.5',
+  network: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM3 12h18M12 3c-3.2 2.6-3.2 15.4 0 18M12 3c3.2 2.6 3.2 15.4 0 18',
+  security: 'M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5c-4.5-1.5-7.5-5-7.5-9.5V6zM8.8 12l2.2 2.2l4.2-4.4',
+  monitoring: 'M4 4v16h16M7 15l3.5-4l3 2.5L19 7',
+  compute: 'M7 7h10v10H7zM10 10h4v4h-4zM9.5 4v3M14.5 4v3M9.5 17v3M14.5 17v3M4 9.5h3M4 14.5h3M17 9.5h3M17 14.5h3',
+  service: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9' };
+const clKind = n => { const ws = String(n.iconId ?? n.name ?? n.label ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  for (const [k, re] of CL_KINDS) if (ws.some(w => re.test(w))) return k;
+  return 'service'; };
 const clNodeG = (n, cls, body) => `<g class="node ${cls}" data-id="${esc(n.id)}" data-shape="${cls}" tabindex="-1" role="img" aria-label="${esc(n.aria || n.label || n.id)}">${body}</g>`;
 SHAPE['cloud-card'] = {
   size: n => { const p = clParts(n); return { w: p.w, h: p.h }; },
   out: SHAPE.box.out, face: SHAPE.box.face, inset: SHAPE.box.inset,
   draw(n) {
     const P = clParts(n), o = SHAPE.box.out(n), tx = n.x + CLD.pad, ty = n.y + (n.h - CL_TILE) / 2, max = n.w - P.left - CLD.pad, x = n.x + P.left, I = n.img;
-    // the icon unmodified, scaled only (S6); the glyph risks.md §6 asks for where the table has none
+    // the icon unmodified, scaled only (S6); the glyph risks.md §6 asks for where the table has none: one of its service's kind (clKind)
     const mark = I ? `<rect x="${r2(tx)}" y="${r2(ty)}" width="${r2(CL_TILE)}" height="${r2(CL_TILE)}" rx="${CLD.icon / 4}" class="n-logo${I.dark ? ' dark' : ''}"/><image class="cl-icon" href="${esc(I.src)}" x="${r2(tx + CLD.icon * 3 / 28)}" y="${r2(ty + CLD.icon * 3 / 28)}" width="${CLD.icon}" height="${CLD.icon}" preserveAspectRatio="xMidYMid meet"/>`
-      : `<rect x="${r2(tx + (CL_TILE - 24) / 2)}" y="${r2(n.y + (n.h - 24) / 2)}" width="24" height="24" rx="3" class="cl-glyph" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>`;
+      : `<g class="cl-glyph" fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${clKind(n)}" transform="translate(${r2(tx + (CL_TILE - 24) / 2)} ${r2(n.y + (n.h - 24) / 2)})"><path d="${CL_GLYPH[clKind(n)]}"/></g>`;
     let y = n.y + (n.h - P.text) / 2; const t = [];
     P.label.forEach((s, i) => { t.push(clText(x, y + 12.5, fit(s, CLD.label, max, true), CLD.label, 600, 'var(--um-text)', 'c-name', i ? '' : ` data-o="${esc(n.id)}"`)); y += CLD.llh; });
     if (P.name.length) y += 2;
@@ -97,14 +125,21 @@ SHAPE['cloud-card'] = {
 // a group (§5.3): open, stage 2's box titled "<label> [<kind>]", dashed by kind; closed (holding nothing shown), a card of that title.
 // A title the author broke: a line each, 16 px apart, the card taller and the box's header room grown for them (titleLh, audit 23)
 const clDash = d => (d ? ' stroke-dasharray="6 4"' : '');
+// a closed group's title, "name [Kind]" at 12 px: a line wider than the card's most is on two rows of about one width where
+// two hold it, and on as many rows as it takes where they do not (it was cut to the card, then to two rows)
+const clTitle = t => brLines(t).flatMap(l => { const max = CLD.maxW - 24; if (textW(l, 12) <= max) return [l];
+  const two = wrap2(l, 12, max, true); return two && two.every(r => textW(r, 12) <= max) && two.join(' ') === l ? two : wrapLines(l, 12, max).map(r => r[0]); });
 SHAPE['cloud-group'] = {
-  size: n => { const ls = brLines(n.title); return { w: Math.ceil(Math.min(CLD.maxW, Math.max(120, widest(ls, l => textW(l, 12) + 24)))), h: 44 + (ls.length - 1) * 16 }; },
+  size: n => { const ls = clTitle(n.title); return { w: Math.ceil(Math.min(CLD.maxW, Math.max(120, widest(ls, l => textW(l, 12) + 24)))), h: 44 + (ls.length - 1) * 16 }; },
   out: SHAPE.box.out, face: SHAPE.box.face, inset: SHAPE.box.inset,
   draw: n => { const o = SHAPE.box.out(n);
     return clNodeG(n, 'cloud-group', `<path d="${o}" class="n-mask"/><path d="${o}" class="n-body" fill="var(--um-stage-bg)" stroke="var(--um-muted)"${clDash(n.dashed)}/>`
-      + `<g class="c-head">${brLines(n.title).map((l, i, a) => clText(n.x + n.w / 2, n.y + n.h / 2 + 4 + (i - (a.length - 1) / 2) * 16, fit(l, 12, n.w - 24), 12, 600, 'var(--um-text)', 'c-name', ` data-o="${esc(n.id)}"`, 'middle')).join('')}</g><path d="M${r2(n.x + 12)} ${r2(n.y + 4)}H${r2(n.x + n.w - 12)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.5"/>`); },
-  frame: f => `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="6" fill="none" stroke="var(--um-muted)"${clDash(f.dashed)}/>`
-    + brLines(f.title ?? f.label ?? f.id).map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="var(--um-text)" style="font:600 12px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, 12, f.w - 24))}</text>`).join(''),
+      + `<g class="c-head">${clTitle(n.title).map((l, i, a) => clText(n.x + n.w / 2, n.y + n.h / 2 + 4 + (i - (a.length - 1) / 2) * 16, fit(l, 12, n.w - 24), 12, 600, 'var(--um-text)', 'c-name', ` data-o="${esc(n.id)}"`, 'middle')).join('')}</g><path d="M${r2(n.x + 12)} ${r2(n.y + 4)}H${r2(n.x + n.w - 12)}" class="n-det n-accent" stroke="var(--um-muted)" stroke-opacity="0.5"/>`); },
+  // an open group's title, at 12 px. The layout makes a box as wide as its title measured at 11 px, so a box no wider than
+  // that cut the title ("Database security group [Security gro..."): such a title is drawn at the 11 px it was given room for
+  frame: f => { const ls = brLines(f.title ?? f.label ?? f.id), px = ls.every(l => textW(l, 12) <= f.w - 24) ? 12 : 11;
+    return `<rect class="family-box" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="6" fill="none" stroke="var(--um-muted)"${clDash(f.dashed)}/>`
+      + ls.map((l, i) => `<text class="family-title" x="${r2(f.x + 12)}" y="${r2(f.y + 18 + i * 16)}" fill="var(--um-text)" style="font:600 ${px}px var(--um-sans, sans-serif)" data-t="ft" data-o="${esc(f.id)}">${esc(fit(l, px, f.w - 24))}</text>`).join(''); },
   titleLh: 16,
 };
 // a user (gcp.User): the map's person, no icon, its name under the head
@@ -212,12 +247,18 @@ function clNodeName(F, D, n) {
 const clLineName = (F, e, I) => { const nm = id => clName(I.at.get(id) || { id }); return `${F.line[1]} ${CL_HAS(e.label) ? e.label + ' ' : ''}from ${nm(e.from)} to ${nm(e.to)}`; };
 
 /* ---- the legend (§5.7): each icon drawn with its full name, the glyph, the group kinds, the user, the line; Google's line ---- */
-const clItem = (name, says, svg) => `<span class="lgi" title="${esc(name + ' — ' + says)}"><svg class="lgs" viewBox="0 0 28 16" aria-hidden="true">${svg}</svg><b>${esc(name)}</b><span>${esc(says)}</span></span>`;
+// svg: the entry's mark, or a list of marks side by side; more: said in the tooltip alone
+const clItem = (name, says, svg, more = '') => `<span class="lgi" title="${esc(name + ' — ' + says + more)}">${[].concat(svg).map(x => `<svg class="lgs" viewBox="0 0 28 16" aria-hidden="true">${x}</svg>`).join('')}<b>${esc(name)}</b><span>${esc(says)}</span></span>`;
 function clLegend(F, nodes, boxes, edges, legal) {
   const icons = [...new Map(nodes.filter(n => n.img).map(n => [n.iconId, n])).values()];
+  const bare = [...new Set(nodes.filter(n => n.shape === 'cloud-card' && !n.img).map(clKind))];
   const kinds = [...new Map([...boxes, ...nodes.filter(n => n.shape === 'cloud-group')].map(b => [b.gkind, b])).values()];
   return [...icons.map(n => clItem(n.name, `icon ${n.iconId}`, `<rect x="5" y="-1" width="18" height="18" rx="4" class="n-logo${n.img.dark ? ' dark' : ''}"/><image class="cl-icon" href="${esc(n.img.src)}" x="6" y="0" width="16" height="16" preserveAspectRatio="xMidYMid meet"/>`)),
-    ...(nodes.some(n => n.shape === 'cloud-card' && !n.img) ? [clItem('Icon not available', 'the pack is not fetched, or has no such icon', '<rect x="8" y="2" width="12" height="12" rx="2" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>')] : []),
+    // a card with no icon draws the glyph of its service's kind: the legend shows each glyph the view draws (it showed one empty
+    // square, a mark no card draws), all in one entry, their kinds and the reason in its tooltip: an entry a kind made the
+    // legend so large that the page fitted the picture smaller
+    ...(bare.length ? [clItem('Icon not available', 'a glyph of its kind', bare.map(k => `<g fill="none" stroke="var(--um-muted)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" data-kind="${k}" transform="translate(6 0) scale(0.6667)"><path d="${CL_GLYPH[k]}"/></g>`),
+      ` (${bare.join(', ')}): the pack is not fetched, or has no such icon`)] : []),
     ...kinds.map(b => clItem(F.kinds[b.gkind] || 'Group', 'a group, its kind in brackets', `<rect x="3" y="2" width="22" height="12" rx="3" fill="none" stroke="var(--um-muted)" stroke-width="1.4"${b.dashed ? ' stroke-dasharray="3 2"' : ''}/>`)),
     ...(nodes.some(n => n.shape === 'cloud-user') ? [clItem('User', 'a person who uses the system', '<circle cx="14" cy="5" r="3.5" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/><path d="M7 15C7 10 21 10 21 15" fill="none" stroke="var(--um-muted)" stroke-width="1.4"/>')] : []),
     ...(edges.length ? [clItem(F.line[1], 'a request or a flow of data, to the arrow', '<g stroke="var(--um-muted)" stroke-width="1.4" fill="none"><path d="M2 8H25"/><path d="M17 4L26 8L17 12"/></g>')] : []),

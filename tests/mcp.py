@@ -143,6 +143,61 @@ ok("audit 68 · a NaN, 1e400 or [Infinity] _meta protocolVersion gets -32022 wit
    and strict68(mcp.wire(bad68)) == mcp.failure(7, -32603, "Internal error: the reply holds NaN, Infinity or a number out of range")
    and strict68(mcp.wire([bad68, meta68[3]])) == [mcp.failure(7, -32603, "Internal error: the reply holds NaN, Infinity or a number out of range"), meta68[3]]
    and mcp.wire(meta68[3]) == json.dumps(meta68[3]).encode() + b"\n", (meta68,))
+# code evidence: check_evidence reads each citation of the model against the git checkout that holds it, and nothing outside it
+keep_ev = mcp.MODEL
+d_ev = Path(tempfile.mkdtemp())
+(d_ev / "repo" / "src").mkdir(parents=True)
+(d_ev / "repo" / "src" / "api.js").write_text("one\nexport function api() {}\n", encoding="utf-8")
+(d_ev / "secret.txt").write_text("outside\n", encoding="utf-8")
+subprocess.run(["git", "init", "-q"], cwd=d_ev / "repo", check=True, capture_output=True)
+(d_ev / "repo" / "map.json").write_text(json.dumps({"nodes": [{"id": "a", "source": [{"path": "src/api.js", "lines": 2, "anchor": "function api"}, "src/gone.js", {"path": "../secret.txt", "anchor": "outside"}]}],
+                                                   "edges": [], "views": [{"id": "v", "nodeIds": ["a"]}]}), encoding="utf-8")
+mcp.MODEL = d_ev / "repo" / "map.json"
+ev_said = mcp.call("check_evidence", {})
+mcp.MODEL = keep_ev
+shutil.rmtree(d_ev, ignore_errors=True)
+ok("code evidence · check_evidence checks the model's citations against its checkout: one holds, one is missing, one outside is refused unread",
+   [c["status"] for c in ev_said["citations"]] == ["ok", "missing", "outside"] and (ev_said["checked"], ev_said["ok"], ev_said["failed"]) == (3, 1, 2)
+   and mcp.TOOL["check_evidence"]["annotations"]["readOnlyHint"], ev_said)
+# check_evidence reads where diff and story_from_diff read (readable_roots), and git is never asked for the top: git answers
+# from files. A home folder kept in git is the top of everything under it, and a folder of a repository that holds HEAD,
+# config, objects and refs is a repository whose core.worktree names any folder: both opened files outside the checkout
+keep_ev3, keep_home3 = mcp.MODEL, {k: os.environ.get(k) for k in ("HOME", "USERPROFILE")}
+d_ev3 = Path(tempfile.mkdtemp()).resolve()
+home3, repo3 = d_ev3 / "home", d_ev3 / "repo"
+for f, text in ((home3 / ".ssh" / "id_test", "PRIVATE KEY MATERIAL\n"), (home3 / ".netrc", "password hunter2\n"), (home3 / "todo.txt", "buy milk\n"),
+                (home3 / "notes" / "own.txt", "mine\n"), (d_ev3 / "secret.txt", "outside the repository\n"), (repo3 / "src" / "api.js", "one\ntwo\n"),
+                (repo3 / "docs" / "evil" / "HEAD", "ref: refs/heads/main\n"), (repo3 / "docs" / "evil" / "objects" / ".keep", ""), (repo3 / "docs" / "evil" / "refs" / ".keep", ""),
+                (repo3 / "docs" / "evil" / "config", f"[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = {d_ev3}\n")):
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text, encoding="utf-8")
+for top3 in (home3, repo3):
+    subprocess.run(["git", "init", "-q"], cwd=top3, check=True, capture_output=True)
+probes3 = [{"path": ".ssh/id_test", "anchor": "PRIVATE"}, {"path": ".netrc", "anchor": "hunter2"}, {"path": ".ssh/id_test", "lines": 7}]
+model3 = lambda source: json.dumps({"nodes": [{"id": "a", "source": source}], "edges": [], "views": [{"id": "v", "nodeIds": ["a"]}]})
+(home3 / "notes" / "map.json").write_text(model3(["own.txt:1", *probes3]), encoding="utf-8")
+(home3 / "map.json").write_text(model3(["todo.txt:1", "notes/own.txt", *probes3]), encoding="utf-8")
+(repo3 / "docs" / "evil" / "map.json").write_text(model3([{"path": "secret.txt", "anchor": "outside"}, {"path": "secret.txt", "lines": 9}, "src/api.js:2"]), encoding="utf-8")
+said3 = {}
+try:
+    os.environ.update(HOME=str(home3), USERPROFILE=str(home3))
+    for key3, at3 in (("notes", home3 / "notes" / "map.json"), ("home", home3 / "map.json"), ("evil", repo3 / "docs" / "evil" / "map.json")):
+        mcp.MODEL = at3
+        said3[key3] = mcp.call("check_evidence", {})
+finally:
+    mcp.MODEL = keep_ev3
+    for k, v in keep_home3.items():
+        os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    shutil.rmtree(d_ev3, ignore_errors=True)
+status3 = {k: [c["status"] for c in v["citations"]] for k, v in said3.items()}
+unread3 = lambda v: not re.search(r"is at line|nowhere in the file|lines hold|file is there|cites past the end", json.dumps([c for c in v["citations"] if c["status"] != "ok"]))
+ok("code evidence · check_evidence never takes the home folder for the checkout: a model in a folder of a home kept in git reads that folder only",
+   status3["notes"] == ["ok", "missing", "missing", "missing"] and unread3(said3["notes"]), said3["notes"])
+ok("code evidence · check_evidence on a model kept in the home folder checks nothing there: the home folder is no repository, and no file of it is looked at",
+   status3["home"] == ["skipped"] * 5 and unread3(said3["home"]) and said3["home"]["failed"] == 0
+   and said3["home"]["citations"][1]["message"].startswith("not checked: the model is kept in the home folder or above it"), said3["home"])
+ok("code evidence · check_evidence finds the checkout by its folders: a repository's own files (HEAD, config, objects, refs with core.worktree) cannot move the root out of it",
+   status3["evil"] == ["missing", "missing", "ok"] and unread3(said3["evil"]), said3["evil"])
 # audit 83 finding 29: falsy non-object params and arguments ([], 0, false, "") must return -32602 Invalid params, not coerce to {}
 keep29 = mcp.MODEL
 d29 = Path(tempfile.mkdtemp())
@@ -821,7 +876,7 @@ HINTED = {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
 listed = rpc("tools/list")["result"]["tools"]
 hinted = {t["name"]: t.get("annotations") for t in listed}
 ok("annotations · every tool says all four hints, each a boolean, and no other",
-   len(listed) == 26 and all(isinstance(h, dict) and set(h) == HINTED and all(type(x) is bool for x in h.values()) for h in hinted.values()), hinted)
+   len(listed) == 27 and all(isinstance(h, dict) and set(h) == HINTED and all(type(x) is bool for x in h.values()) for h in hinted.values()), hinted)
 ok("annotations · a read (describe_view, preview) writes nothing; a page tool (show_view) changes the page, not the model; add_card adds, "
    "remove and apply can take away; none reaches past the model, its page and the files it is given",
    all(hinted[x]["readOnlyHint"] and not hinted[x]["destructiveHint"] for x in ("describe_view", "preview"))

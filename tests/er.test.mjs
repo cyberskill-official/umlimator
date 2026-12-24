@@ -90,6 +90,10 @@ test('one geometry, two skins (§4.3, §11): a notation switch repaints with no 
   assert.doesNotMatch(b.markup, /aria-label="Table order,[^"]*"><rect [^>]*rx=/, 'order is independent');
   assert.doesNotMatch(a.markup, /data-shape="entity"[^>]*><rect [^>]*rx=/, 'no corner rounded in crow\'s foot');
   ctx(EX); assert.equal(memos[VID].runs, 1, 'and back');
+  // and laid out afresh, each notation draws that one geometry, right and down: ports moved apart for IDEF1X's letters by the
+  // dots gave the view opened as IDEF1X other ports than the view switched to it (erGeo's ownGap)
+  for (const direction of ['right', 'down']) { const geo = notation => { const g = layout({ ...EX, views: EX.views.map(v => (v.id === VID ? { ...v, direction, notation } : v)) }, VID); return JSON.stringify([g.nodes.map(n => [n.id, n.x, n.y, n.w, n.h]), g.edges.map(e => e.pts)]); };
+    assert.equal(geo('idef1x'), geo('crowsfoot'), direction); }
 });
 
 test('the entity (§7.1): the name in its header, its key columns, a divider, the rest; marks PK, FK, UK and ?; types muted; 120 to 320 px wide, every text cut; rows and collapsed as the classifier\'s', () => {
@@ -477,7 +481,7 @@ test('audit 28: a line the last resort routed round its own table (er-through2-m
   const g = layout(ER_WRAP, 'v'), e = g.edges.find(x => x.id === 'r14'), s = g.nodes.find(n => n.id === 'e11');
   const round = ['left', 'above', 'right', 'below'].filter((w, k) => e.pts.some(([x, y]) => [x < s.x, y < s.y, x > s.x + s.w, y > s.y + s.h][k]));
   assert.deepEqual(round.filter(w => w === "left" || w === "above"), [], `r14 runs ${round.join(', ')} of its own source: ${JSON.stringify(e.pts)}`);
-  assert.deepEqual(check(ER_WRAP, 'v').map(p => p.message), ['view v: edges customer→address and supplier→address cross'], 'one crossing at most, as before');
+  assert.deepEqual(check(ER_WRAP, 'v').map(p => p.message), [], 'no crossing (one, customer to address over supplier to address, till a row\'s nodes were centred on it)');
 });
 
 // audit 33: an entity sized to hold its widest column name cut it with an ellipsis all the same, the name's room (worked out

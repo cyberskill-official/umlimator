@@ -1,0 +1,97 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Satellite Mode State Transition",
+ "root": "state-transition",
+ "nodes": [
+  {
+   "id": "init",
+   "type": "sysml2.InitialState",
+   "label": "Initial"
+  },
+  {
+   "id": "boot",
+   "type": "sysml2.State",
+   "label": "SafeMode",
+   "props": {
+    "entry": "enableBeacons()",
+    "do": "stabilizeAttitude()"
+   }
+  },
+  {
+   "id": "comp",
+   "type": "sysml2.CompositeState",
+   "label": "NominalOps"
+  },
+  {
+   "id": "nominal",
+   "type": "sysml2.State",
+   "label": "PayloadActive",
+   "parent": "comp",
+   "props": {
+    "entry": "powerSensor()",
+    "do": "captureTelemetry()",
+    "exit": "flushBuffer()"
+   }
+  },
+  {
+   "id": "downlink",
+   "type": "sysml2.State",
+   "label": "Downlink",
+   "parent": "comp",
+   "props": {
+    "do": "transmitSband()"
+   }
+  },
+  {
+   "id": "fin",
+   "type": "sysml2.FinalState",
+   "label": "Decommissioned"
+  }
+ ],
+ "edges": [
+  {
+   "id": "t1",
+   "type": "sysml2.Transition",
+   "from": "init",
+   "to": "boot"
+  },
+  {
+   "id": "t2",
+   "type": "sysml2.Transition",
+   "from": "boot",
+   "to": "nominal",
+   "props": {
+    "trigger": "healthOk",
+    "guard": "soc > 40%",
+    "effect": "armPayload"
+   }
+  },
+  {
+   "id": "t3",
+   "type": "sysml2.Transition",
+   "from": "nominal",
+   "to": "downlink",
+   "props": {
+    "trigger": "groundPass",
+    "effect": "openLink"
+   }
+  },
+  {
+   "id": "t4",
+   "type": "sysml2.Transition",
+   "from": "downlink",
+   "to": "fin",
+   "props": {
+    "trigger": "eolCommand"
+   }
+  }
+ ],
+ "views": [
+  {
+   "id": "state-transition",
+   "title": "Satellite Operational States",
+   "diagram": "sysml2.state-transition",
+   "nodeIds": ["init", "boot", "comp", "nominal", "downlink", "fin"]
+  }
+ ]
+}

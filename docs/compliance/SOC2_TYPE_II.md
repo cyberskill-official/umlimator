@@ -2,7 +2,7 @@
 
 > **A control mapping, not a certification.** The maintainers wrote this page. It is not an auditor's report, and it does not say that umlimator, its maintainers or any deployment holds a SOC 2 report. It maps umlimator's technical controls to the standard's criteria so that an organisation running umlimator can use it as input to its own assessment.
 
-**System**: Umlimator Core + `@cyberskill/umlimator-hub` (`v2026.12.8`)  
+**System**: Umlimator Core + `@cyberskill/umlimator-hub` (`v2026.12.9`)  
 **Trust Services Categories**: Security (Common Criteria CC1-CC9), Availability (A1), Processing Integrity (PI1), Confidentiality (C1)
 
 ---

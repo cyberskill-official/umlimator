@@ -145,11 +145,13 @@ ENTITY.ports = (n, side, k = 1) => portsOn(ENTITY, n, side, k);
 SHAPE.entity = ENTITY;
 
 /* ---- the ends (§4.1, §4.2): six rows of src/typed/draw.js's table, pointing right with the tip on the entity's outline.
-   Crow's foot's are 18 px long, a ring hollow (the stage's background); IDEF1X's dot is a filled 6 px circle, its letter an
-   end label; its diamond, at an optional parent, hollow ---- */
-const ER_RING = 'M1 7A4 4 0 1 0 9 7A4 4 0 1 0 1 7Z';
-Object.assign(ENDS, { 'cf-one': [18, 7, 'M0 7H18M8 0V14M12 0V14', 'none'], 'cf-zero-one': [18, 7, `M0 7H1M9 7H18M13 0V14${ER_RING}`, 'hollow'],
-  'cf-one-many': [18, 7, 'M0 7H18M4 0V14M8 7L18 0M8 7L18 14', 'none'], 'cf-zero-many': [18, 7, `M0 7H1M9 7H18M10 7L18 0M10 7L18 14${ER_RING}`, 'hollow'],
+   Crow's foot's are 18 px long and 10 px across, a ring hollow (the stage's background): two ends side by side on one border
+   are 16 px apart, and a foot or a bar 14 px across (as these were) touched its neighbour's, the prongs of two feet reading as
+   one zigzag and two pairs of bars as one tall pair. IDEF1X's dot is a filled 6 px circle, its letter an end label; its
+   diamond, at an optional parent, hollow ---- */
+const ER_RING = 'M1 5A4 4 0 1 0 9 5A4 4 0 1 0 1 5Z';
+Object.assign(ENDS, { 'cf-one': [18, 5, 'M0 5H18M8 0V10M12 0V10', 'none'], 'cf-zero-one': [18, 5, `M0 5H1M9 5H18M13 0V10${ER_RING}`, 'hollow'],
+  'cf-one-many': [18, 5, 'M0 5H18M4 0V10M8 5L18 0M8 5L18 10', 'none'], 'cf-zero-many': [18, 5, `M0 5H1M9 5H18M10 5L18 0M10 5L18 10${ER_RING}`, 'hollow'],
   'idef-dot': [6, 3, 'M0 3A3 3 0 1 0 6 3A3 3 0 1 0 0 3Z', 'line'], 'idef-diamond': [12, 5, 'M0 5L6 0L12 5L6 10Z', 'hollow'] });
 
 // a multiplicity's bounds when a relationship's end can have them (an upper bound of 1 or more, the lower not above it)
@@ -267,7 +269,10 @@ function erGeo({ model, view, pos, memo }) {
     return { ...x, ...SHAPE[x.shape].size(x) }; });
   const edges = lines.map(e => ({ id: e.id, _id: e.id, type: e.type, from: e.from, to: e.to, label: ER_HAS(e.label) ? String(e.label) : undefined, end: erLook(e, idef), aria: erLineName(e, I), cut: 280,
     ...(ER_OBJ(e.style) || typeof e.style === 'string' ? { style: e.style } : {}) }));
-  const g = layoutTyped({ nodes, edges, direction: view.direction === 'down' ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, ...(nodes.length <= 30 ? { sideSwap: true, endSides: true } : {}) }, memo);
+  // (ownGap: each side's own gap between its ports. A line's end is a symbol in one notation and a letter by a dot in the other,
+  // and ports moved apart for the letters (layoutPass's labelPitch) gave the two notations two geometries, where a switch is a
+  // repaint, section 4.3: the example laid out afresh as IDEF1X drew other ports than the same view switched to it)
+  const g = layoutTyped({ nodes, edges, direction: view.direction === 'down' ? 'down' : 'right', gap: 48, rgap: 56, labelGaps: true, repair: false, reroute: false, ownGap: true, ...(nodes.length <= 30 ? { sideSwap: true, endSides: true } : {}) }, memo);
   return { ...g, legend: erLegend(g.edges, nodes.some(n => n.dep)), order: [...ids, ...lines.map(e => e.id)] }; // a new object: what layoutTyped returned is not edited
 }
 

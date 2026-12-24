@@ -1,0 +1,113 @@
+{
+ "schemaVersion": 2,
+ "title": "SysML v2 Autonomous Braking Action Flow",
+ "root": "action-flow",
+ "nodes": [
+  {
+   "id": "part_sens",
+   "type": "sysml2.Partition",
+   "label": "Perception"
+  },
+  {
+   "id": "start",
+   "type": "sysml2.StartNode",
+   "label": "Start",
+   "parent": "part_sens"
+  },
+  {
+   "id": "scan",
+   "type": "sysml2.Action",
+   "label": "Fuse Radar & Lidar",
+   "parent": "part_sens",
+   "props": {
+    "duration": "12ms"
+   }
+  },
+  {
+   "id": "dec",
+   "type": "sysml2.Decision",
+   "label": "TTC < 1.5s?",
+   "parent": "part_sens"
+  },
+  {
+   "id": "fork",
+   "type": "sysml2.ForkJoin",
+   "label": "Brake Fork"
+  },
+  {
+   "id": "clamp",
+   "type": "sysml2.Action",
+   "label": "Apply Hydraulic Brake",
+   "props": {
+    "duration": "30ms"
+   }
+  },
+  {
+   "id": "warn",
+   "type": "sysml2.Action",
+   "label": "Trigger HUD Alert",
+   "props": {
+    "duration": "8ms"
+   }
+  },
+  {
+   "id": "done",
+   "type": "sysml2.DoneNode",
+   "label": "Done"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "type": "sysml2.Succession",
+   "from": "start",
+   "to": "scan"
+  },
+  {
+   "id": "e2",
+   "type": "sysml2.ItemFlow",
+   "from": "scan",
+   "to": "dec",
+   "label": "trackList"
+  },
+  {
+   "id": "e3",
+   "type": "sysml2.Succession",
+   "from": "dec",
+   "to": "fork",
+   "label": "[hazard]"
+  },
+  {
+   "id": "e4",
+   "type": "sysml2.Succession",
+   "from": "fork",
+   "to": "clamp"
+  },
+  {
+   "id": "e5",
+   "type": "sysml2.Succession",
+   "from": "fork",
+   "to": "warn"
+  },
+  {
+   "id": "e6",
+   "type": "sysml2.Succession",
+   "from": "clamp",
+   "to": "done"
+  },
+  {
+   "id": "e7",
+   "type": "sysml2.Succession",
+   "from": "warn",
+   "to": "done"
+  }
+ ],
+ "views": [
+  {
+   "id": "action-flow",
+   "title": "Autonomous Braking Action Flow",
+   "diagram": "sysml2.action-flow",
+   "nodeIds": ["part_sens", "start", "scan", "dec", "fork", "clamp", "warn", "done"]
+  }
+ ]
+}

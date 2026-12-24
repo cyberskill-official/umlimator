@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "title": "Bike hire in service",
+  "nodes": [
+    { "id": "dock", "type": "uml.Device", "label": "Dock terminal" },
+    { "id": "dock-app", "type": "uml.Artifact", "label": "dock-ui.bin", "parent": "dock" },
+    { "id": "server", "type": "uml.Node", "label": "Hire server" },
+    { "id": "runtime", "type": "uml.ExecutionEnvironment", "label": "Java runtime", "parent": "server" },
+    { "id": "api", "type": "uml.Artifact", "label": "hire-api.jar", "parent": "runtime" },
+    { "id": "db", "type": "uml.Node", "label": "Database server" }
+  ],
+  "edges": [
+    { "id": "dock-server", "type": "uml.CommunicationPath", "from": "dock", "to": "server", "label": "HTTPS" },
+    { "id": "server-db", "type": "uml.CommunicationPath", "from": "server", "to": "db", "label": "SQL" }
+  ],
+  "views": [
+    { "id": "service", "title": "Bike hire in service", "diagram": "uml.deployment", "nodeIds": ["dock", "dock-app", "server", "runtime", "api", "db"] }
+  ]
+}

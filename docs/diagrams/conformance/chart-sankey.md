@@ -1,6 +1,6 @@
 # Conformance: the sankey flow chart
 
-Release 2026.12.8 (v3 modular pack `@cyberskill/umlimator/charts`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
+Release 2026.12.9 (v3 modular pack `@cyberskill/umlimator/charts`). Support is claimed by level: **render**, **validate**, **describe**, and **edit** via `apply()` on the subset below.
 
 A view of a schema version 2 or 3 model whose `diagram` is `"chart.sankey"` is a sankey flow chart. It is drawn by `lib/umlimator-all.js` (`umlimator/all`) and `umlimator/charts` (or loaded on demand via `loadDiagramPack('chart.sankey')`); `lib/umlimator.js`, what a map-only host loads, draws it as plain cards with a warning. The example is [`examples/types/chart-sankey.json`](../../../examples/types/chart-sankey.json).
 
@@ -13,7 +13,7 @@ A view of a schema version 2 or 3 model whose `diagram` is `"chart.sankey"` is a
 
 Rules (`src/packs/charts.js`): `sankey-value` (Sankey flow values must be positive finite numbers).
 
-**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `stableFrom` pins.
+**Layout & flow:** Deterministic specialized pack geometry honoring `direction`, `grid` snapping, and `view.layout` pins. A stage's column is its `column`, or one after the stage that flows into it; a pin orders the bars of a column, by the pin's column and then its row. So a bar dragged up or down takes that place among the bars of its column, and a bar dragged toward another column stays in its own and goes to that end of it.
 
 ## Left out
 

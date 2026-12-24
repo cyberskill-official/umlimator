@@ -62,6 +62,7 @@ interface RenderOptions {
   controls?: boolean;
   wheel?: 'zoom' | 'ctrl';
   images?: 'data' | 'local' | 'remote';
+  sourceLink?: string;
   minimap?: boolean;
   flow?: boolean;
   speed?: number;
@@ -89,6 +90,7 @@ interface RenderOptions {
 | `controls` | `true` | The up, zoom, fit, 1:1, flow and speed buttons over the canvas. |
 | `wheel` | `'zoom'` | `'zoom'`: the wheel zooms and a trackpad pans. `'ctrl'`: only Ctrl or ⌘ with the wheel (or a pinch) zooms, and the wheel otherwise scrolls the page, as a map inside a document should. |
 | `images` | `'data'` | Which images a model names the map draws, and so the browser fetches: an author's avatar, an icon's `src`, an intake logo, an example's thumb and full. `'data'`: only a `data:` image, so a model fetches nothing. `'local'`: also a path on the page's own site (no scheme, no host). `'remote'`: also any http(s) address; a model you did not write can then make each reader's browser call an address it names (an intranet one too). An image left out is not drawn (a card shows its sigil, a name tag its initials) and is said once in the console. |
+| `sourceLink` | the model's `meta.sourceLink` | A web address the repository's files are under, such as `https://forge.example/owner/repo/blob/<commit>/`: each cited path in the details panel links there, with its lines as `#L12-L20` ([Code evidence](../use/code-evidence.md)). A query in the address (`?plain=1`) follows the cited path and comes before the lines; a fragment in it (`#readme`) is left out. A cited path with a `..` part, in it or in `sourcesBase`, is shown and not linked there. Only an http(s) address is taken; without one, a path links to the file beside the page. A `#` or a `?` in a cited path is part of the file's name in both kinds of link. |
 | `minimap` | `false` | A small overview of the view in a corner. |
 | `flow` | on, unless the reader prefers reduced motion | Animated flow along lines. |
 | `speed` | the model's [`motion.speed`](./model-and-schema.md#motion), else 1 | The motion speed, from 0.25 to 4: one multiplier on a tour's dot, a story step's time and the flow along lines. Reduced motion still stops all motion. |

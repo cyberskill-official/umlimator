@@ -47,9 +47,38 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Hotel booking on Google Cloud",
+  "nodes": [
+    { "id": "guests", "type": "gcp.User", "label": "Guests" },
+    { "id": "project", "type": "gcp.Zone", "label": "hotel-prod", "props": { "zoneType": "project" } },
+    { "id": "region", "type": "gcp.Zone", "label": "europe-west3", "parent": "project", "props": { "zoneType": "region" } },
+    { "id": "lb", "type": "gcp.Product", "label": "Load balancer", "parent": "project", "props": { "icon": "Cloud-Load-Balancing" } },
+    { "id": "booking", "type": "gcp.Product", "label": "Booking service", "parent": "region", "props": { "icon": "Cloud-Run" } },
+    { "id": "rooms", "type": "gcp.Product", "label": "Rooms database", "parent": "region", "props": { "icon": "Cloud-SQL" } }
+  ],
+  "edges": [
+    { "id": "p1", "type": "gcp.Path", "from": "guests", "to": "lb", "label": "HTTPS" },
+    { "id": "p2", "type": "gcp.Path", "from": "lb", "to": "booking", "label": "/book" },
+    { "id": "p3", "type": "gcp.Path", "from": "booking", "to": "rooms", "label": "SQL" }
+  ],
+  "views": [
+    { "id": "hotel", "title": "Hotel booking on Google Cloud", "diagram": "gcp", "nodeIds": ["guests", "project", "region", "lb", "booking", "rooms"] }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
-`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon.
+`diagram: 'gcp'`, `'azure'` or `'aws'`. Groups own what they hold by `parent`. A service's icon is drawn from the model's `icons` table at `<pack>/<props.icon>`, else as a glyph with its full name; the module never fetches an icon. `props.icon` is an id of the vendor's icon pack: with the pack fetched, `python3 umlimator.py pack ids aws lambda` lists the ids that hold a word, and `render` warns of an id the pack has no icon of and names the nearest ones. With no pack fetched no id is checked, and every card draws a glyph ([Icons and icon packs](../use/icon-packs.md)).
 
 | Type | Values |
 |---|---|
@@ -79,10 +108,10 @@ Umlimator is not affiliated with, endorsed by or sponsored by Amazon Web Service
 
 | Piece | In the model | Drawn as |
 |---|---|---|
-| Group | `gcp.Zone`, its kind in `props.zoneType`: `project`, `region`, `zone`, `network`, `subnetwork`, `generic` | a box holding what it owns by `parent`, at any depth, titled "<label> [<kind>]" ("europe-west1 [Region]"); dashed for a region and a zone, solid otherwise; no group icon (decision 10). A group holding nothing shown is a closed card of that title |
-| Product | `gcp.Product`, its icon in `props.icon`, the pinned pack's own id (`Cloud-Run`) | a card 180 to 280 px wide and 56 px tall at least on the map's box outline: the icon, 32 px, on a 39 px tile (dark under a white icon), from the host's `icons` table at `gcp/<id>`; beside it the label (13 px, two lines of 180 px, or one per line the author broke it into) and under it the full service name (11 px, muted), from the table's `name`, else the row's `names` entry in `icons/packs.json`, which is read with no pack fetched too (`Pub-Sub` is "Pub/Sub"), else the id with hyphens and underscores as spaces; a label equal to the name drawn once. With no icon in the table, a 24 px outlined square, the glyph |
+| Group | `gcp.Zone`, its kind in `props.zoneType`: `project`, `region`, `zone`, `network`, `subnetwork`, `generic` | a box holding what it owns by `parent`, at any depth, titled "<label> [<kind>]" ("europe-west1 [Region]"); dashed for a region and a zone, solid otherwise; no group icon (decision 10). A group holding nothing shown is a closed card of that title. The title is never cut: in a box no wider than its title it is drawn at 11 px, not 12, and a closed card's title wider than the card's 280 px is on two rows, or on as many as it takes |
+| Product | `gcp.Product`, its icon in `props.icon`, the pinned pack's own id (`Cloud-Run`) | a card 180 to 280 px wide and 56 px tall at least on the map's box outline: the icon, 32 px, on a 39 px tile (dark under a white icon), from the host's `icons` table at `gcp/<id>`; beside it the label (13 px, two lines of 180 px, or one per line the author broke it into) and under it the full service name (11 px, muted), from the table's `name`, else the row's `names` entry in `icons/packs.json`, which is read with no pack fetched too (`Pub-Sub` is "Pub/Sub"), else the id with hyphens and underscores as spaces; a label equal to the name drawn once. With no icon in the table, a 24 px outlined glyph of the service's kind, read from its icon id, name or label (people, database, storage, messaging, network, security, monitoring, compute, or a plain service) |
 | User | `gcp.User` | the map's person shape, no icon |
-| Line | `gcp.Path` | solid, an open arrow at `to`, its label cut at 280 px. It may start or end at a group, drawn to the group's border |
+| Line | `gcp.Path` | solid, an open arrow at `to`, its label cut at 280 px only where there is no room for it whole or wrapped in rows. It may start or end at a group, drawn to the group's border |
 | Google's legal line | none: drawn by the type | 10 px, muted, under any picture that draws a Google icon, in a card or the legend, inside its bounds; the legend and `describe()` end with it. Its words are in `icons/packs.json` and in the type, and a test keeps them equal |
 
 An icon is drawn only through `<image>` from a `data:image/` URL, with `preserveAspectRatio="xMidYMid meet"`, never cropped,
@@ -111,7 +140,7 @@ Layout limits, with port repair and rerouting off (`repair: false`, `reroute: fa
   an alias a re-pin moved, a line from a group to a product in a sibling group, one between a group and what it holds, a
   white icon and a coloured one, a wrong kind, a subnetwork outside a network, a product with no icon) is clean both ways but
   for the line inside its group, which is not drawn; `ec-no-product` draws no legal line. Its `all` view (60 products in
-  five levels of groups, 80 paths) crosses 56 times laid out right and 54 down (one path's label lay on another down till audit 32 placed it again).
+  five levels of groups, 80 paths) crosses 51 times laid out right and 47 down (56 and 54 before the box pass that leads a path round a group holding neither of its ends; one path's label lay on another down till audit 32 placed it again).
   Laid out right, three labels found no spot and were left off with nothing said; since audit 6 they are drawn, the view
   laid out with room for them. The example's "paid order" (and the Azure example's "secrets") too.
 - A label is wrapped to two lines of 180 px, the full name to two, then cut with an ellipsis. A label or full name the author broke (a Mermaid `<br>`, a newline) keeps each of its lines as written, however many, and the card grows to hold them (audit 23); only unbroken text is wrapped and cut. Both are in the card's accessible name, `describe()` and the PDF.

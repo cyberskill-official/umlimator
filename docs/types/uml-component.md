@@ -54,6 +54,36 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Clinic appointment components",
+  "nodes": [
+    { "id": "portal", "type": "uml.Component", "label": "Patient portal" },
+    { "id": "appointments", "type": "uml.Interface", "label": "Appointments" },
+    { "id": "booking", "type": "uml.Component", "label": "Booking service", "members": [
+      { "id": "booking.sms", "type": "uml.Port", "label": "sms" }
+    ] },
+    { "id": "gateway", "type": "uml.Component", "label": "Text message gateway" }
+  ],
+  "edges": [
+    { "id": "requires", "type": "uml.Usage", "from": "portal", "to": "appointments" },
+    { "id": "provides", "type": "uml.InterfaceRealization", "from": "booking", "to": "appointments" },
+    { "id": "sends", "type": "uml.Connector", "from": "booking.sms", "to": "gateway" }
+  ],
+  "views": [
+    { "id": "components", "title": "Clinic appointment components", "diagram": "uml.component",
+      "nodeIds": ["portal", "appointments", "booking", "gateway"], "present": { "appointments": { "as": "ball" }, "booking.sms": { "side": "bottom" } } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'uml.component'`.
@@ -132,16 +162,7 @@ Layout limits, measured on `examples/bookshop-components.json` and `tests/compon
 - A line whose ends are both outside a box is routed round it (the class view's box pass, which here ranks a line through a
   box above a crossing, audit 70), and a port with no line keeps off where a line crosses its box's border.
 - A view of up to 20 cards and boxes takes the side swap (audit 70: two crossing lines out of one side of a card swap their ports), kept only when `check()` finds no more crossings and no more other problems than the view laid out without swaps through every other try, FAR's among them, nor more lines through a box (audit 81: a ring of three components with a leaf crossed laid out down, with two leaves right; `tests/component.test.mjs`). The box pass's last round, a line with an end on a box tried with that end on each side of its box (audit 80), is the deployment view's only (audit 81: here its summed weighing traded a line through a box for three crossings).
-- `tests/stage5-fixtures.test.mjs` pins the stress file. Its `edge-cases` view: laid out right two crossings, down one,
-  both between lines of the component whose four ports are pinned to the four sides (a pin against the ranking). Ten
-  ports on one side of a box: a box is sized by its contents, not its ports (§4.1), so five are held at the start of the
-  side's free span, marked `over`, and `check()` reports them overlapping (15 pairs); ten on one side of a node: the node
-  grows and every port fits. A port with no line and a 40-character name: the name is drawn whole, but on a crowded side
-  the end labels' search may place it far from its port (L5). Its generated `all` view (50 elements, 60 lines, 54 ports
-  in boxes three deep): 114 crossings right (116 before audit 60) and 128 down. Laid out right: a port's name over a node in six cases (`c0.b`
-  over `c4`, `u1`, `u9` and `u14`; `c21.b` over `r8` and `r9`), since the layout keeps no room for names (§4.3).
-  Laid out down: no line sharing and no header crossings (along a box's border before audit 21). Since audit 71 `check()` given `throughBoxes` names a line that runs through a box holding neither of its ends: 0 such runs of 0 lines laid out right and 0 of 0 lines down, following M1a's zero-overlap component layout fixes (previously the box pass left them since it tried such lines only in a view of up to 30 cards). These are stated limits, not §13's
-  "no overlap, no line along a box's border, no port name over a node or a line".
+- `tests/stage5-fixtures.test.mjs` pins the stress file. Its `edge-cases` view: laid out right two crossings, down one, both between lines of the component whose four ports are pinned to the four sides (a pin against the ranking). Ten ports on one side of a box: the box grows to hold them (it is sized at 28 px a port, and the ten stand 27 px apart over the side it then has), none is marked `over`, and `check()` reports no overlap; ten on one side of a node: the node grows and every port fits. A port with no line and a 40-character name: the name is drawn whole, but on a crowded side the end labels' search may place it far from its port (L5). Its generated `all` view (50 elements, 60 lines, 54 ports in boxes three deep): 131 crossings right and 141 down (128 and 138 till two ports of a side stood 28 px apart). No port's name lies over a node, right or down. Laid out down: no line sharing and no header crossings (along a box's border before audit 21). Since audit 71 `check()` given `throughBoxes` names a line that runs through a box holding neither of its ends: 0 such runs of 0 lines laid out right and 0 of 0 lines down, following M1a's zero-overlap component layout fixes (previously the box pass left them since it tried such lines only in a view of up to 30 cards). These are stated limits, not §13's "no overlap, no line along a box's border, no port name over a node or a line".
 - Found in 5.8 (`tests/stage5.html`): in the browser under a font wider than the layout's estimate (the page's monospace
   font, laid out right), two of the `all` view's usages that come into a ball from below end on its node's bottom beside the circle, not on the circle
   (`risks.md` L17).

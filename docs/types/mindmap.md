@@ -44,6 +44,31 @@ pageClass: gallery-page
 
 ## How to write it {#model}
 
+### A small one, complete {#small}
+
+Save it as `model.json` and draw it with `python3 umlimator.py render model.json --out page.html`. Every model has these fields: `schemaVersion`, the elements in `nodes` (each an `id`, a `type` and a `label`), the lines in `edges` (`from` and `to` are ids), and `views`, each naming its `diagram` and listing what it shows in `nodeIds`.
+
+```json
+{
+  "schemaVersion": 2,
+  "title": "Booking a hotel room",
+  "nodes": [
+    { "id": "root", "type": "mindmap.Topic", "label": "Booking a hotel room" },
+    { "id": "search", "type": "mindmap.Topic", "label": "Search", "parent": "root" },
+    { "id": "dates", "type": "mindmap.Topic", "label": "Pick the dates", "parent": "search" },
+    { "id": "guests", "type": "mindmap.Topic", "label": "Say how many guests", "parent": "search" },
+    { "id": "payment", "type": "mindmap.Topic", "label": "Payment", "parent": "root" },
+    { "id": "deposit", "type": "mindmap.Topic", "label": "Pay the deposit", "parent": "payment" }
+  ],
+  "views": [
+    { "id": "booking", "title": "Booking a hotel room", "diagram": "mindmap", "nodeIds": ["root", "search", "dates", "guests", "payment", "deposit"],
+      "present": { "payment": { "side": "left" } } }
+  ]
+}
+```
+
+### Every type and field {#fields}
+
 The view's `diagram`, the types its elements, members and lines may have, and its props types, which describe `props` (every field in them is optional). The element envelope, typed views and the props all UML types share are on [Typed diagrams](../api/typed-diagrams.md).
 
 `diagram: 'mindmap'`. Topics only, the tree by `parent`; a first-level topic's half in `present.<id>.side`.
@@ -74,6 +99,7 @@ strategy (`src/layout/tree.js`, §6): each subtree takes a band, bands are stack
 | Topic | `mindmap.Topic`; its tree by `parent` (a topic with none is a root) | a rounded box: the root 15 px, 600, the others 13 px; text wrapped to four lines of 200 px and cut with an ellipsis; its border in its branch's colour, its text always `--um-text` |
 | Branch | the topic's `parent` (no line elements) | a cubic curve from the parent's edge to the child's, horizontal at both ends, 2.5 px from the root and 1.5 px below, each first-level branch in a colour of the map's kind palette, cycled |
 | Order | the view's `nodeIds` | children in that order, top to bottom |
+| Pins | none | the view holds no pins: a topic's place is its place in the tree, a pin in `view.layout` is not read, and `validate()` says so (`pins-ignored`) |
 | Side | `present.<id>.side` on a first-level topic | that half; with none, the half whose first-level bands are shorter so far (right on a tie) |
 | A topic that opens a view | `opensView` | the drill-down mark (⤢), the only typed node that draws one (other typed elements that open a view say so in their names: "..., opens <view>"); the topic 26 px wider for it |
 
