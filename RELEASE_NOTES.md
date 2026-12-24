@@ -6,7 +6,7 @@ Version highlights for **umlimator (`@cyberskill/umlimator`)**. Versions follow 
 
 
 
-## v2026.12.9 (2026-12-22, dist-tag `latest`) - Code Evidence, Fixes Said With Each Problem, and Tighter Layouts
+## v2026.12.9 (2026-12-24, dist-tag `latest`) - Code Evidence, Fixes Said With Each Problem, and Tighter Layouts
 
 A map can now cite the code it describes and be checked against it, `validate()` and `render` say what a slip most likely meant, and layouts are narrower. Pictures change in this release: a row is centred under the rows it connects to, the gap between two ranks follows the labels that cross it, the ends of lines that carry labels stand as far apart as the labels take (an ER view keeps the gap it had), a decision's exits leave by its points, a use case view puts a secondary actor past its subject, an org chart reads a reporting line from the report to its manager, so one written the other way is drawn with its root at the bottom, and a shape that is not a rectangle loses the pale mark inside it. A pin a model holds is honoured as before, except on the thirteen types listed below that place their own elements.
 
