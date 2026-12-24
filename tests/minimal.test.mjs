@@ -54,7 +54,18 @@ test('the known limits and the skill say where validate() looks for a misspelt f
   const at = { model: plain(m => { m.rule = []; }), 'model, another name': plain(m => { m.links = m.edges; delete m.edges; }), node: plain(m => { m.nodes[0].lable = 'x'; }), edge: plain(m => { m.edges[0].lable = 'x'; }), view: plain(m => { m.views[0].titel = 'x'; }),
     box: plain(m => { m.views[0].containers[0].lable = 'x'; }), member: plain(m => { m.nodes.find(n => n.members).members[0].lable = 'x'; }), props: plain(m => { m.nodes[0].props = { ...m.nodes[0].props, abstarct: true }; }) };
   assert.deepEqual(at, { model: [0, 1], 'model, another name': [1, 1], node: [1, 1], edge: [1, 1], view: [1, 1], box: [1, 1], member: [0, 0], props: [0, 0] });
-  assert.match(read('../docs/start/known-limits.md'), /Without `strict` that is for the fields of nodes, edges, views and boxes: at the top level of the model it names only a common other name for a field \(`links` for `edges`\), so `rule` for `rules` passes with nothing said\. An unknown field of a member, or in `props`, is not reported by either\./);
+  // with strict: a field no release reads, put on every object of a model of each kind, is reported on five kinds of object and no other
+  const map = { root: 'v', meta: { root: '.' }, budget: { cards: 40 }, nodes: [{ id: 'a', label: 'A', badges: [{ text: 'x' }] }, { id: 'b', label: 'B', source: { path: 'a.js' } }], edges: [{ id: 'e', from: 'a', to: 'b' }], rules: [{ forbid: { from: 'a', to: 'b' }, why: 'x' }],
+    stories: [{ id: 's', title: 'S', steps: [{ view: 'v', select: 'a', caption: 'c' }] }], lenses: [{ id: 'l', title: 'L', hide: { kind: 'x' } }], views: [{ id: 'v', title: 'V', nodeIds: ['a', 'b'], containers: [{ id: 'box', label: 'Box', nodeIds: ['a'] }], nodeOverrides: { a: { sublabel: 'x' } } }] };
+  const looked = new Set(), passed = new Set();
+  for (const m of [map, ...FILES.map(f => JSON.parse(read('../tools/minimal/' + f)))]) { const at = new Map();
+    const walk = (x, p) => { if (Array.isArray(x)) x.forEach(y => walk(y, p + '[]')); else if (x && typeof x === 'object') { if (!at.has(p)) at.set(p, x); for (const [k, y] of Object.entries(x)) walk(y, `${p}.${k}`); } };
+    walk(m, ''); for (const [p, x] of at) { x.zebraStripe = 1; (validate(m, { strict: true }).some(q => q.code === 'unknown-property' && /zebraStripe/.test(q.message)) ? looked : passed).add(p); delete x.zebraStripe; } }
+  assert.deepEqual([...looked].sort(), ['', '.edges[]', '.nodes[]', '.views[]', '.views[].containers[]', '.views[].edges[]']);
+  for (const p of ['.nodes[].members[]', '.nodes[].props', '.stories[]', '.stories[].steps[]', '.rules[]', '.lenses[]', '.meta', '.budget', '.nodes[].badges[]', '.nodes[].source']) assert.ok(passed.has(p), p);
+  assert.deepEqual([...looked].filter(p => passed.has(p)), []);
+  assert.match(read('../docs/start/known-limits.md'), /looks at the fields of five kinds of object: nodes, edges, views, boxes and the model itself[^\n]* reports every unknown field of those five as an error\. A field of any other object [^\n]* is not looked at by either\./);
+  assert.match(read('../docs/api/apply-and-commands.md'), /of a node, an edge, a view, a box or the model's top level, the only objects whose fields it looks at/);
   assert.match(read('../plugins/umlimator/skills/enterprise-diagramming/SKILL.md'), /on nodes, edges, views and boxes only: one at the top level of the model \(`rule` for `rules`\), on a member or in `props` passes every gate with nothing said/);
 });
 

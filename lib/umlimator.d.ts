@@ -914,8 +914,8 @@ export interface Problem {
   rule?: string;
 }
 /** strict: the strict codes' warnings (a misspelt field, an unknown kind, shape or diagram, a typed diagram with no
- *  schemaVersion 2) said as errors, and also any field no release reads and any card no view shows. budget: the
- *  complexity budget's limits (the model's own when left out). */
+ *  schemaVersion 2) said as errors, and also any field no release reads of the model, a node, an edge, a view or a box (of no
+ *  other object) and any card no view shows. budget: the complexity budget's limits (the model's own when left out). */
 export function validate(model: MapModel, options?: { strict?: boolean; budget?: ComplexityBudget | false }): Problem[];
 /** The model at the schema version this release reads (0.17.0). Versions 1 and 2 come back unchanged; lines with no id
  *  keep their positional names. Throws on a newer version (a whole number above 2). */
