@@ -48,7 +48,7 @@ TOOLS = [
          "working tree of the checkout that holds the model (the nearest folder at or above it that holds .git, below the home folder; else "
          "the model's folder), as umlimator.py evidence does: {checked, ok, failed, skipped, citations}, each "
          "citation with its status (ok, missing, outside, invalid, out-of-range, stale, unreadable, skipped), a message, and the lines to cite "
-         "instead when the cited text moved. Nothing outside the checkout is read; a model kept in the home folder or above it has no citation checked."),
+         "instead when the cited text moved. Nothing outside the checkout is read; for a model kept in the home folder or above it no file is read: each citation is skipped, unless its path is refused as written."),
     tool("diff", "What changed from another model file to this one: the changes in words, and the views that show them.",
          {"other_model_path": {"type": "string", "description": "the other model's JSON file, absolute or relative to the model's folder; it must be in the model's folder or the git checkout that holds it (never the home folder as a whole), its links followed, or the call is refused"}},
          "other_model_path"),

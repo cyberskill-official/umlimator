@@ -410,8 +410,8 @@ function xmrRead(xml, asClasses) {
     // a classifier as a box with its name and an association as a bare line. So a file is read without its use cases, and the report
     // says so, when a classifier that holds none has a member, or two classifiers are joined by a dependency or by an association
     // with something at an end (a diamond, a multiplicity, a role, an arrow). When no line ends at a use case, anything that view
-    // leaves out is enough: a member of a subject, any other such line, an abstract classifier or one of another kind than a class.
-    // A file that stays a use case model has what its view leaves out named in the report
+    // leaves out is enough: a member of a subject, any other such line, an abstract classifier or one of another kind than a class that holds none.
+    // A file that stays a use case model has these named in the report as not shown
     let unseen = '';
     if (ownCases.size && !nodes.some(n => n.type === 'uml.UseCase' && !ownCases.has(n.id))) {
       const cls = nodes.filter(n => !['uml.Actor', 'uml.UseCase', 'uml.Package'].includes(n.type)), ids = new Set(cls.map(n => n.id)), joins = e => ids.has(e.from) && ids.has(e.to);

@@ -48,6 +48,16 @@ test('the guide and the enterprise-diagramming skill name the types whose view n
   assert.match(skill, /needs them \(sequence, communication, timing, C4 dynamic\)/); assert.match(skill, /The messages of a sequence, communication or timing diagram go in the view's own `edges`/);
 });
 
+test('the known limits and the skill say where validate() looks for a misspelt field', () => {
+  const plain = put => { const m = JSON.parse(read('../tools/minimal/uml-class.json')); m.views[0].containers = [{ id: 'box', label: 'Box', nodeIds: [m.nodes[0].id] }]; const n0 = validate(m, { strict: true }).length;
+    put(m); const said = o => validate(m, o).filter(p => p.code === 'unknown-property').length; assert.ok(validate(m, { strict: true }).length >= n0); return [said(), said({ strict: true })]; };
+  const at = { model: plain(m => { m.rule = []; }), 'model, another name': plain(m => { m.links = m.edges; delete m.edges; }), node: plain(m => { m.nodes[0].lable = 'x'; }), edge: plain(m => { m.edges[0].lable = 'x'; }), view: plain(m => { m.views[0].titel = 'x'; }),
+    box: plain(m => { m.views[0].containers[0].lable = 'x'; }), member: plain(m => { m.nodes.find(n => n.members).members[0].lable = 'x'; }), props: plain(m => { m.nodes[0].props = { ...m.nodes[0].props, abstarct: true }; }) };
+  assert.deepEqual(at, { model: [0, 1], 'model, another name': [1, 1], node: [1, 1], edge: [1, 1], view: [1, 1], box: [1, 1], member: [0, 0], props: [0, 0] });
+  assert.match(read('../docs/start/known-limits.md'), /Without `strict` that is for the fields of nodes, edges, views and boxes: at the top level of the model it names only a common other name for a field \(`links` for `edges`\), so `rule` for `rules` passes with nothing said\. An unknown field of a member, or in `props`, is not reported by either\./);
+  assert.match(read('../plugins/umlimator/skills/enterprise-diagramming/SKILL.md'), /on nodes, edges, views and boxes only: one at the top level of the model \(`rule` for `rules`\), on a member or in `props` passes every gate with nothing said/);
+});
+
 test('validate() has nothing to say of a small model, with strict too', () => {
   for (const f of FILES) { const m = JSON.parse(read('../tools/minimal/' + f));
     assert.deepEqual(validate(m).map(p => `${p.level} ${p.path}: ${p.message}`), [], f);

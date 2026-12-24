@@ -87,7 +87,7 @@ Save this as `index.html` beside `model.json` and `node_modules/`:
 
 Serve the folder over HTTP, for example with `python3 -m http.server`, and open `http://localhost:8000/`. Opened as a `file://` page, the browser blocks `fetch('model.json')`.
 
-`umlimator.js` draws maps (519 kB gzip). For diagram types, import from `umlimator-all.js` instead (1.86 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
+`umlimator.js` draws maps (520 kB gzip). For diagram types, import from `umlimator-all.js` instead (1.86 MB gzip); [Install](./install.md#npm-modular-packages) lists the size of each entry. With a bundler, write the package names instead of the paths:
 
 ```js
 import { render } from '@cyberskill/umlimator';   // or '@cyberskill/umlimator/all'

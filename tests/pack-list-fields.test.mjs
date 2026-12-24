@@ -82,10 +82,20 @@ test('the panel shows a pack\'s list joined by commas and writes what is typed b
     assert.ok(validate(x).some(w => /bump-rank/.test(w.message) && w.level === 'error'), `a rank of ${JSON.stringify(bad)} is an error`); }
 });
 
-test('an edit of one item of a list leaves an item with a comma in its brackets whole', () => {
-  const m = page('sysml2-general'), part = m.nodes.find(n => n.type === 'sysml2.PartDef' && Array.isArray(n.props.attributes));
-  const write = value => { const P = panelOf(m, { type: 'node', id: part.id }); P.change({ value, dataset: { f: 'p:attributes', key: 'attributes', list: '', was: '' } }); return P.got[0][0].value; };
-  for (const items of [['limits : Map<Axis, Real>', 'volts : Real'], ['m : Map<A, List<B, C>>', 'x'], ['move(x, y)', 'p : Real[2, 3]', 'set{a, b}'], ['a < 5', 'b > 3'], ['f : (A, B) -> C', 'g'], ['f(A -> B, C)', 'g'], ['a) b', 'c']]) assert.deepEqual(write(items.join(', ')), items);
-  // a bracket left open: every comma splits
-  assert.deepEqual(write('limits : Map<Axis, volts : Real'), ['limits : Map<Axis', 'volts : Real']);
+test('an edit of a list splits at every comma, but for an item stored with a comma that is still there as it was', () => {
+  const write = (stored, value, id = 'sysml2-general', type = 'sysml2.PartDef', key = 'attributes') => { const m = page(id), x = m.nodes.find(n => n.type === type); x.props = { ...x.props, [key]: stored };
+    const P = panelOf(m, { type: 'node', id: x.id }); P.change({ value, dataset: { f: 'p:' + key, key, list: '', was: '' } }); return P.got[0][0].value; };
+  const map = 'limits : Map<Axis, Real>';
+  assert.deepEqual(write([map, 'voltage : Real'], map + ', volts : Real'), [map, 'volts : Real']);
+  assert.deepEqual(write(['x', map], 'y, ' + map), ['y', map]);
+  assert.deepEqual(write([map, 'x'], 'x, ' + map + ', y'), ['x', map, 'y'], 'moved');
+  assert.deepEqual(write(['a, b', 'a, b, c'], 'a, b, c, a, b, d'), ['a, b, c', 'a, b', 'd'], 'the longest first');
+  assert.deepEqual(write(['a,b', 'c'], 'a,b, d'), ['a,b', 'd'], 'as it was stored');
+  // the item with the comma edited itself: every comma of it splits, as in a list that holds none
+  assert.deepEqual(write([map, 'x'], 'limits : Map<Axis, Int>, x'), ['limits : Map<Axis', 'Int>', 'x']);
+  // no bracket is read: a comparison is no bracket
+  assert.deepEqual(write(['T<20', 'T>80'], 'T<20, T>80, Off'), ['T<20', 'T>80', 'Off']);
+  assert.deepEqual(write(['x', 'lag<1ms'], 'x, lag<1ms, lead>2ms,'), ['x', 'lag<1ms', 'lead>2ms']);
+  // no list stored (nothing, a text): every comma
+  for (const none of [undefined, '40, 70', { a: 1 }, [1, null]]) assert.deepEqual(write(none, '40, 71'), ['40', '71']);
 });
